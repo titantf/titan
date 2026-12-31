@@ -42,6 +42,7 @@ const finishedTrades = (side: "partnerId" | "senderId", userIds: ObjectId[]) =>
 				[side]: { $in: userIds },
 				gift: { $ne: true },
 				status: "accepted",
+				test: { $ne: true },
 			},
 		},
 		{ $group: { _id: `$${side}`, count: { $sum: 1 } } },

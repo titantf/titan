@@ -82,6 +82,7 @@ export function HqPanels({
 					className={place.rival}
 					flag={guild}
 					nowMs={nowMs}
+					own={hq.viewer !== null}
 					picked={hq.rivalPicked}
 					rival={rival}
 					weekEndsAt={weekEndsAt}

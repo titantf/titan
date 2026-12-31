@@ -3,13 +3,19 @@
 //
 // Run: bun test src/services/inventory/pets/care.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
-import { PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
+import { PET_FOOD_ITEM_TYPE, PET_SLOT_ID } from "@hype/contracts/pets";
 import {
 	PET_FOODS,
 	type PetFoodKey,
 	petFoodFunction,
 } from "@hype/contracts/pets/care";
-import { InventoryItemModel } from "@hype/db";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
+import {
+	InventoryItemModel,
+	mongoose,
+	TradeItemModel,
+	TradeOfferModel,
+} from "@hype/db";
 
 import {
 	entriesOf,
@@ -19,6 +25,8 @@ import {
 	type Player,
 	setupHistoryDb,
 } from "../history-test-helpers";
+import { equipItem } from "../loadout";
+import { changePreset } from "../presets/edit";
 import { feedPet, renamePet } from "./care";
 import { gamePets, myPets } from "./list";
 import { givePet } from "./testing";
@@ -154,6 +162,37 @@ describe("feeding", () => {
 		await feed(pet.id, "bread");
 		expect(await owned(hearted)).toBe(false);
 	});
+
+	test("a food offered in a trade is eaten after the others, before a heart", async () => {
+		const pet = await givePet(player, { food: 0 });
+		const [hearted = "", offered = "", plain = ""] = await giveFood("bread", 3);
+		await InventoryItemModel.updateOne(
+			{ _id: hearted },
+			{ $set: { favourite: true } }
+		);
+		const trade = await TradeOfferModel.create({
+			partnerId: new mongoose.Types.ObjectId(),
+			partnerSteamId: "76561197960265730",
+			senderId: player.userId,
+			senderSteamId: player.steamId,
+			status: "pending",
+		});
+		await TradeItemModel.create({
+			inventoryItemId: offered,
+			itemId: (await InventoryItemModel.findById(offered).lean())?.itemId,
+			ownerId: player.userId,
+			tradeId: trade._id,
+		});
+		const left = async () => [
+			await owned(hearted),
+			await owned(offered),
+			await owned(plain),
+		];
+		await feed(pet.id, "bread");
+		expect(await left()).toEqual([true, true, false]);
+		await feed(pet.id, "bread");
+		expect(await left()).toEqual([true, false, false]);
+	});
 });
 
 describe("naming", () => {
@@ -220,6 +259,33 @@ describe("the lists", () => {
 		expect(game.foods).toEqual([
 			{ count: 1, key: "banana", name: "Second Banana" },
 			{ count: 3, key: "bread", name: "Bread" },
+		]);
+	});
+
+	test("in game start with the pets that walk, also the one of a class", async () => {
+		const medics = await givePet(player, { xp: 0 });
+		const shared = await givePet(player, { xp: 60 });
+		const high = await givePet(player, { xp: 600 });
+		await equipItem(player, shared.id, 0, PET_SLOT_ID);
+		await equipItem(player, medics.id, loadoutLayer(0, 5), PET_SLOT_ID);
+		const listed = async () =>
+			(await gamePets(player.userId, 0)).pets.map((pet) => [
+				pet.copy,
+				pet.equipped,
+			]);
+
+		// The pick of a class counts only while each class has its own.
+		expect(await listed()).toEqual([
+			[shared.id, true],
+			[high.id, false],
+			[medics.id, false],
+		]);
+
+		await changePreset(player, 0, { perClass: true });
+		expect(await listed()).toEqual([
+			[shared.id, true],
+			[medics.id, false],
+			[high.id, false],
 		]);
 	});
 });

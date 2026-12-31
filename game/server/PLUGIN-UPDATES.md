@@ -14,7 +14,7 @@ the server. For a change to `titan-api.smx` (other plugins depend on it) a resta
 - Pull (server, as `tf2`): `plugin-pull.py --target titan --plugins-dir <tf>/addons/sourcemod/plugins`
   downloads only changed files, checks size and sha256, swaps them in by rename and keeps the previous
   files in `<tf>/addons/sourcemod/plugin-pull-backup/<time>/` (last 5). `--dry-run`, `--status`,
-  `--rollback` (puts back the files the last pull replaced). It never deletes a plugin.
+  `--rollback` (puts back the files from before the last release). It never deletes a plugin.
 - Install (timer OFF): `sudo sh game/server/plugin-pull-install.sh <instance> <target> <plugins dir>`.
   Turn on with `sudo systemctl enable --now plugin-pull@<instance>.timer` (every 5 min), off with
   `disable --now`. Logs: `journalctl -u plugin-pull@<instance>`.
@@ -37,7 +37,8 @@ manifest.json>`) stay the way to hold a server on one release.
 
 titan-test-1 also has the line `Zombie-Mod stable` since 25 Dec 2026 (#1755): `disabled/zombiemod.smx` follows the releases
 of titantf/Zombie-Mod. A release that changes its config, gamedata or texts also needs the new version and sha256 in
-`setup-addons.sh`, because this updater replaces only the plugin.
+`setup-addons.sh`, because this updater replaces only the plugin. The same goes for the line `Bowling stable`, on
+titan-test-1 (`disabled/bowling.smx`) and titan-mvm-2 (`bowling.smx`) since 29 Dec 2026 (#5375).
 
 The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
@@ -53,8 +54,8 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
 - Off: `updates off` in that file. It is read on every run.
 - Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
   in `plugin_github.py`; add a new server plugin there, and run `plugin-pull-install.sh` once more on the servers that
-  have it). The copies that map configs load by hand count too: `plugins/disabled/`, and there `slender/` (Slender Fortress) and
-  `randomizer/` (our build of Randomizer, #2904). The ten map vote plugins (`umc-*`, #3341) come with a release too, all
+  have it). The copies that map configs load by hand count too: `plugins/disabled/`, and there `slender/` (Slender Fortress),
+  `randomizer/` (our build of Randomizer, #2904) and `freakfortress/` (our build of Freak Fortress 2's main plugin, #5209). The ten map vote plugins (`umc-*`, #3341) come with a release too, all
   from one build, for they share functions. No config is touched except the MvM goal files, the
   Slender Fortress boss files and the lists below.
 - The `titan` line also brings Titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
@@ -83,6 +84,10 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   that changes only these files makes a release too. A boss that left the repo stays until it is deleted by hand, and new
   models and sounds still come with `setup-slender.sh` and FastDL: put those in place before the boss file. A server
   installed before this needs `plugin-pull-install.sh` once more.
+- The same goes for the boss files of Freak Fortress (#5070): every `.cfg` of `configs/freak_fortress_2`, and
+  `characters.cfg` (the boss list), `modifiers.cfg` (the difficulties) and `loadout.cfg` of `data/freak_fortress_2`. The
+  boss files of the Freak Fortress release that this repo does not have still come with `setup-addons.sh`, and so do new
+  models and sounds. A server installed before this needs `plugin-pull-install.sh` once more.
 - The `titan` line also replaces the lists its plugins read (#2590): `configs/pets.cfg`,
   `configs/titan/precache.default.txt`, `content-defaults.txt`, `bootstrap.default.json` and `configs/titan/modes/*.ini`,
   from the same checked zip, with the same backup and rollback, and only where the server has the file. Do not edit these
@@ -134,7 +139,8 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   does need `tuf-repo.github.com` and `tuf-repo-cdn.sigstore.dev`. No gh, no attestation, a wrong one or no network:
   that line is refused, the other lines go on. A repo that renames its default branch needs a change in `MAIN`.
 - Roll back one server: `sudo plugin-pull-rollback <instance>`, then change the map (or wait for the next one).
-  It undoes the last pull (all repos in it). Those releases are not pulled again (`held.json` in the backup folder).
+  It undoes the last pull (all repos in it), and the pulls right before it that took a part of the same release: a file
+  that was repaired later, or files that only a newer updater takes. Those releases are not pulled again (`held.json` in the backup folder).
   To see it work on a real, empty TF2 server: run the workflow `plugin-rollback-test.yml` by hand.
 - Never back by itself: right after a release GitHub can serve the previous `plugins-stable` manifest again for a minute
   or two. A line with `stable` takes nothing when the offered release is older than the one last installed from that
@@ -142,6 +148,10 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   than <tag> installed here, not taken`. A tag that cannot be compared is not taken either and the run fails. A server
   without a record takes what is offered, as before, and has one from then on. `plugin-pull-rollback` and a line with a
   release tag still go back.
+- Cut off halfway (#5031): a pull or rollback that a reboot, a kill or a full disk stops goes back to the previous files at
+  the next run, a minute later, and the release is then taken again as a whole. So old and new plugins do not stay
+  together, and one rollback undoes all of it. The journal says `was cut off, undone`. A server installed before this
+  needs `plugin-pull-install.sh` once more.
 - Roll back every server, one command from a PC with the Azure CLI (`plugins-back.sh`, #3251), about a minute:
   `GROUP=<resource group> SERVERS="<machine> <machine> ..." game/server/plugins-back.sh titan plugins-v3.1.0.<n>`.
   It puts that release in place of `stable` in `/etc/plugin-pull/<instance>.sources` on each server and updates at once,
@@ -159,7 +169,8 @@ The sha256 shows that a download is whole. The attestation shows that the shared
 branch, so a release made or edited by hand is refused. It does not stop somebody who can push to that branch. An older
 attested release is refused only by a server that recorded a newer one. A plugin can do anything the game server's user can. So
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
-Tests: `python3 game/server/plugin_github_test.py`, `plugin_github_files_test.py`, `plugin_events_test.py`,
+Tests: `python3 game/server/plugin_github_test.py`, `plugin_github_files_test.py`, `plugin_cutoff_test.py`,
+`plugin_events_test.py`,
 `plugin_pause_test.py` and `python3 game/server/plugin_load_test.py`.
 
 ## Plugins admins upload in the portal (#1749)

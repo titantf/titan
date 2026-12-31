@@ -1,9 +1,18 @@
 // User text for Discord messages.
+import { cutText } from "@hype/game-contract";
 
 const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/g;
 const URL_SCHEME = /([a-z][a-z0-9+.-]*):(?=\/\/)/gi;
 const LINE_BREAKS = /\s*[\r\n]+\s*/g;
 const TRAILING_BACKSLASHES = /\\+$/;
+const HALF_CHARACTERS = /\p{Surrogate}/gu;
+
+/**
+ * Without half an emoji where an earlier cut went through one: Discord refuses
+ * a whole message with half a character in it.
+ */
+export const wholeCharacters = (text: string): string =>
+	text.replace(HALF_CHARACTERS, "");
 
 /**
  * User text for a Discord message: one line (no headers, quotes or lists),
@@ -12,19 +21,19 @@ const TRAILING_BACKSLASHES = /\\+$/;
  * `scheme:`), so nothing renders as a clickable link under the site webhook's name.
  */
 export function escapeDiscordText(text: string): string {
-	return text
+	return wholeCharacters(text)
 		.replace(LINE_BREAKS, " ")
 		.trim()
 		.replace(URL_SCHEME, "$1:​")
 		.replace(DISCORD_MARKDOWN, (ch) => `\\${ch}`);
 }
 
-/** Escaped user text cut to `max` characters without leaving a dangling escape. */
+/** Escaped user text cut to `max` characters: no dangling escape, no half emoji. */
 export function truncateEscaped(escaped: string, max: number): string {
 	if (escaped.length <= max) {
 		return escaped;
 	}
-	const cut = escaped.slice(0, max - 1);
+	const cut = cutText(escaped, max - 1);
 	const trailing = cut.length - cut.replace(TRAILING_BACKSLASHES, "").length;
 	return `${trailing % 2 === 1 ? cut.slice(0, -1) : cut}…`;
 }

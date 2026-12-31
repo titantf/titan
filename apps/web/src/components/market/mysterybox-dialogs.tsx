@@ -21,9 +21,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemPicker } from "@/components/items/picker/item-picker";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey } from "@/lib/form-draft";
 import { isSubmitEnter } from "@/lib/keys";
 
 import { marketPickerItem, shopPrice } from "./market-picker";
@@ -46,6 +49,17 @@ export function CreateMysteryboxDialog({
 	const [message, setMessage] = useState("");
 	const [price, setPrice] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
+	const { data: me } = useMe();
+	const clearDraft = useKeptDraft(
+		draftKey("market-bundle", me?.user.id),
+		{ message, name, price, selected },
+		(kept) => {
+			setMessage(kept.message);
+			setName(kept.name);
+			setPrice(kept.price);
+			setSelected(kept.selected);
+		}
+	);
 	const stake = useQuery({
 		enabled: open,
 		queryFn: () =>
@@ -61,6 +75,8 @@ export function CreateMysteryboxDialog({
 		}
 		return selected.flatMap((id) => known.current.get(id) ?? []);
 	}, [stake.data, selected]);
+	// A kept draft can name items that left the inventory since.
+	const chosen = useMemo(() => packed.map((b) => b.id), [packed]);
 	// Where a picked item was on screen, for its flight into the box.
 	const origins = useRef(new Map<string, DOMRect>());
 	// The box is created: it closes and is taped before the dialog goes.
@@ -94,7 +110,7 @@ export function CreateMysteryboxDialog({
 			setSelected((s) => s.filter((x) => x !== id));
 			return;
 		}
-		if (selected.length >= MAX_ITEMS) {
+		if (chosen.length >= MAX_ITEMS) {
 			return;
 		}
 		if (pressed.current) {
@@ -112,6 +128,7 @@ export function CreateMysteryboxDialog({
 		{
 			onSuccess: () => {
 				attempt.reset();
+				clearDraft();
 				setSealed(true);
 				sealTimer.current = window.setTimeout(
 					() => {
@@ -129,7 +146,7 @@ export function CreateMysteryboxDialog({
 		}
 	);
 	const empty =
-		stake.data && stake.data.items.length === 0 && selected.length === 0;
+		stake.data && stake.data.items.length === 0 && chosen.length === 0;
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -154,7 +171,7 @@ export function CreateMysteryboxDialog({
 						className="grid gap-4 md:grid-cols-2"
 						onSubmit={(e) => {
 							e.preventDefault();
-							create.mutate({ itemIds: selected, message, name, price });
+							create.mutate({ itemIds: chosen, message, name, price });
 						}}
 					>
 						<div className="space-y-3">
@@ -218,9 +235,9 @@ export function CreateMysteryboxDialog({
 								meta={shopPrice}
 								onRetry={() => stake.refetch()}
 								onToggle={(item) => toggle(item.id)}
-								picked={selected}
+								picked={chosen}
 								toolbar={
-									selected.length >= MAX_ITEMS ? (
+									chosen.length >= MAX_ITEMS ? (
 										<p className="text-muted-foreground text-xs" role="status">
 											{t(
 												"A bundle holds at most {max} items. Take one out to add another.",
@@ -238,7 +255,7 @@ export function CreateMysteryboxDialog({
 									sealed ||
 									!name.trim() ||
 									!(Number(price) > 0) ||
-									selected.length === 0
+									chosen.length === 0
 								}
 								type="submit"
 							>

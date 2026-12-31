@@ -268,6 +268,36 @@ describe("ensureDailyDrop", () => {
 		});
 	});
 
+	test("a setting somebody else changed is refused; others stay (#5850)", async () => {
+		const seen = (await getDropAdmin()).settings;
+		const now = at("2027-08-31T10:00:00.000Z");
+		const units = (count: number): SupplyDropSettings => ({
+			...seen,
+			enabled: false,
+			rarities: {
+				...seen.rarities,
+				Rare: { ...seen.rarities.Rare, stock: count },
+			},
+		});
+		await updateDropSettings(staff, { ...units(9), seen }, now);
+		const view = await updateDropSettings(
+			staff,
+			{ ...seen, markupPercent: 150, seen },
+			now
+		);
+		expect(view.settings).toEqual({ ...units(9), markupPercent: 150 });
+		await expect(
+			updateDropSettings(staff, { ...units(7), seen }, now)
+		).rejects.toMatchObject({
+			code: "CHANGED_MEANWHILE",
+			details: { stored: view.settings },
+			message: expect.stringContaining("Rare units is now 9"),
+		});
+		// Back to the defaults and no log, for the tests below.
+		await SupplyDropSettingsModel.deleteMany({});
+		await ServerLogModel.deleteMany({});
+	});
+
 	test("the shelf off: no rotation, and the change is logged", async () => {
 		const off: SupplyDropSettings = {
 			...SUPPLY_DROP_DEFAULTS,

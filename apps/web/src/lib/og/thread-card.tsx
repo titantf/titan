@@ -17,6 +17,8 @@ import type { ThreadCardModel } from "./models";
 import { COLORS } from "./theme";
 
 const THREAD_PANEL = 420;
+/** The author's column: clear of the panel's slant and of the card's edge. */
+const AUTHOR = { left: 58, width: 318 } as const;
 
 export function ThreadCard({
 	model,
@@ -49,10 +51,10 @@ export function ThreadCard({
 						display: "flex",
 						flexDirection: "column",
 						gap: 8,
-						left: 60,
+						left: AUTHOR.left,
 						position: "absolute",
 						top: 150,
-						width: THREAD_PANEL - 80,
+						width: AUTHOR.width,
 					}}
 				>
 					{avatar ? (
@@ -87,7 +89,7 @@ export function ThreadCard({
 								color: ink ? COLORS.brandInk : "#ffffff",
 								fontSize: 34,
 								fontWeight: 700,
-								maxWidth: THREAD_PANEL - 80,
+								maxWidth: AUTHOR.width,
 							}}
 						>
 							{author}

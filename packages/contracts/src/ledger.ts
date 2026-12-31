@@ -4,6 +4,7 @@ import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
 import { COLOURED_GEM_LEDGER_REASONS } from "./coloured-gem-ledger";
 import { COLOURED_GEM_CURRENCIES } from "./coloured-gem-rules";
 import { FARM_LEDGER_REASONS } from "./farm-ledger";
+import { GIFT_LEDGER_REASONS } from "./gift-ledger";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 import { MARKET_LEDGER_REASONS } from "./market-ledger";
 import { SITE_REWARD_LEDGER_REASONS } from "./site-reward-ledger";
@@ -81,6 +82,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...COIN_GAME_LEDGER_REASONS,
 	...COLOURED_GEM_LEDGER_REASONS,
 	...FARM_LEDGER_REASONS,
+	...GIFT_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
 	...MARKET_LEDGER_REASONS,
 	...SITE_REWARD_LEDGER_REASONS,
@@ -158,11 +160,12 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		out: "Converted gems to credits",
 		text: "Credits from converting gems",
 	},
-	"exchange.staff-gems": { group: "exchange", text: "Gems added by staff" },
-	"exchange.withdraw": {
+	"exchange.staff-credits": {
 		group: "exchange",
-		text: "Withdrew gems",
+		text: "Credits added by staff",
 	},
+	"exchange.staff-gems": { group: "exchange", text: "Gems added by staff" },
+	"exchange.withdraw": { group: "exchange", text: "Withdrew gems" },
 	"fishing.sell": {
 		group: "rewards",
 		text: "Sold a catch from The Old Pond",
@@ -286,11 +289,8 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"seed.demo": { group: "staff", text: "Demo starting balance" },
 	"shop.bundle": { group: "shop", text: "Bought a shop bundle" },
 	"shop.cart": { group: "shop", text: "Cart checkout" },
-	"shop.cart.gift": { group: "gifts", text: "Gifted a cart" },
 	"shop.cheatcode": { group: "shop", text: "Bought a cheat code" },
 	"shop.exppack": { group: "shop", text: "Bought an EXP pack" },
-	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
-	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
 	// The player ended the run.
 	"site:challenges.winRun": { group: "rewards", text: "Win run reward" },

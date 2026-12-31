@@ -30,7 +30,8 @@ import {
 	releaseDonation,
 } from "./donations";
 import { cancelOrder, createOrder } from "./orders";
-import { listPaymentsToVerify, recordTradeVerification } from "./refunds";
+import { listPaymentsToVerify } from "./payments-verify";
+import { recordTradeVerification } from "./refunds";
 
 const config: TradebotConfig = {
 	...tradebotConfigFromEnv({}),

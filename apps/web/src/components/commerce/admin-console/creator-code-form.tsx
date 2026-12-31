@@ -32,6 +32,7 @@ import { LabeledField } from "@/components/core/labeled-field";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { changedFields } from "@/lib/changed-fields";
 import { formatCreditsFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -226,7 +227,12 @@ export function CreatorCodeEditDialog({
 			toast.error("Give a reason for the staff log.");
 			return;
 		}
-		save.mutate({ ...read.numbers, reason: reason.trim() });
+		const changes = code ? changedFields(read.numbers, code) : {};
+		if (Object.keys(changes).length === 0) {
+			onClose();
+			return;
+		}
+		save.mutate({ ...changes, reason: reason.trim() });
 	};
 
 	return (

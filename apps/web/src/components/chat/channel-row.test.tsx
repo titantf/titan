@@ -20,6 +20,10 @@ const COVERS = new Map([
 /** The message line, cut at the edge of the row. */
 const ONE_LINE = /class="[^"]*\btruncate\b[^"]*">Kiwi: x{120}</;
 
+/** The newest message's time, with the full date as its hint. */
+const TIME =
+	/<time[^>]*dateTime="2026-12-25T10:00:00\.000Z"[^>]*title="Dec 25, 2026/;
+
 const html = (
 	row: ChatChannel,
 	{ compact = false, emotes = {} as Record<string, string> } = {}
@@ -87,8 +91,23 @@ describe("a server's row", () => {
 		expect(text(html(channel()))).toContain("No messages yet");
 	});
 
-	test("offline: dimmed, with its flag and region", () => {
-		const row = html(channel({ joinable: false, map: "", name: "" }));
+	test("when it was sent, with the full date on hover, and the players", () => {
+		const row = html(channel({ last: last("gg"), players: 5 }));
+		expect(row).toMatch(TIME);
+		expect(text(row)).toContain("Kiwi: gg, 5/24");
+	});
+
+	test("no message yet: the players, and no time", () => {
+		const row = html(channel({ players: 5 }));
+		expect(row).not.toContain("<time");
+		expect(text(row)).toContain("No messages yet, 5/24");
+	});
+
+	test("offline: dimmed, with its flag and region, and no time", () => {
+		const row = html(
+			channel({ joinable: false, last: last("gg"), map: "", name: "" })
+		);
+		expect(row).not.toContain("<time");
 		expect(row).toContain("opacity-60");
 		expect(row).toContain("data-map-picture");
 		expect(row).toContain('data-flag="');
@@ -98,9 +117,13 @@ describe("a server's row", () => {
 	});
 
 	test("the picker's row is one line", () => {
-		const row = text(html(channel({ last: last("gg") }), { compact: true }));
+		const row = text(
+			html(channel({ last: last("gg"), players: 5 }), { compact: true })
+		);
 		expect(row).toContain("Singapore");
+		expect(row).toContain("5/24");
 		expect(row).not.toContain("gg");
+		expect(row).not.toContain("ago");
 	});
 });
 
@@ -110,5 +133,6 @@ describe("Global's row", () => {
 		expect(row).not.toContain("data-map-picture");
 		expect(row).not.toContain("data-flag");
 		expect(text(row)).toContain("Kiwi: hello");
+		expect(row).toMatch(TIME);
 	});
 });

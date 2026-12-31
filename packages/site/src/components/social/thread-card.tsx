@@ -22,26 +22,27 @@ export function ThreadCard({ thread }: { thread: ThreadCardT }) {
 			<AuthorAvatar author={thread.author} size="lg" />
 			<div className="min-w-0 flex-1">
 				<div className="flex items-start justify-between gap-2">
-					<div className="min-w-0">
-						<p className="text-muted-foreground text-sm">
-							<AuthorLine author={thread.author} /> posted in the forum
-						</p>
-						<Link
-							className="mt-0.5 flex items-center gap-1.5 font-bold text-[17px] leading-snug hover:underline"
-							href={`/forum/thread/${thread.id}` as Route}
-							prefetch={false}
-						>
-							{thread.pinned ? <PinIcon className="size-3.5" /> : null}
-							{thread.locked ? <LockIcon className="size-3.5" /> : null}
-							{thread.poll ? <VoteIcon className="size-3.5" /> : null}
-							<span className="truncate">{thread.title}</span>
-						</Link>
-					</div>
+					<p className="min-w-0 text-muted-foreground text-sm">
+						<AuthorLine author={thread.author} /> posted in the forum
+					</p>
 					<TimeAgo
 						className="shrink-0 text-muted-foreground text-xs"
 						date={thread.createdAt}
 					/>
 				</div>
+				{/* Two lines over the whole card: beside the date a phone fits few words (#4527). */}
+				<Link
+					className="mt-0.5 flex items-start gap-1.5 font-bold text-[17px] leading-snug hover:underline [&>svg]:h-[1lh] [&>svg]:shrink-0"
+					href={`/forum/thread/${thread.id}` as Route}
+					prefetch={false}
+				>
+					{thread.pinned ? <PinIcon className="size-3.5" /> : null}
+					{thread.locked ? <LockIcon className="size-3.5" /> : null}
+					{thread.poll ? <VoteIcon className="size-3.5" /> : null}
+					<span className="wrap-anywhere line-clamp-2 min-w-0">
+						{thread.title}
+					</span>
+				</Link>
 				{thread.excerpt ? (
 					<p className="mt-1 line-clamp-2 text-[15px] text-muted-foreground">
 						{thread.excerpt}

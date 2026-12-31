@@ -31,7 +31,10 @@ const DELIVERED = {
 	type: WITHDRAWAL.type,
 } as const;
 
-/** Delivered withdrawals whose trade is due for another look, longest ago first. */
+/**
+ * Delivered withdrawals whose trade is due for another look. The one asked for
+ * longest ago comes first, so trades without an answer hold nobody back.
+ */
 export async function listDeliveredPayouts(
 	now = new Date(),
 	limit = 50
@@ -51,9 +54,15 @@ export async function listDeliveredPayouts(
 		},
 		{ "payout.tradeOfferId": 1 }
 	)
-		.sort({ "payout.verifiedAt": 1 })
+		.sort({ "payout.verifyTriedAt": 1, _id: 1 })
 		.limit(limit)
 		.lean<PayoutOrderLean[]>();
+	if (rows.length > 0) {
+		await ExchangeOrderModel.updateMany(
+			{ ...DELIVERED, _id: { $in: rows.map((r) => r._id) } },
+			{ $set: { "payout.verifyTriedAt": now } }
+		);
+	}
 	return rows.map((r) => ({
 		orderId: String(r._id),
 		tradeOfferId: r.payout?.tradeOfferId ?? "",

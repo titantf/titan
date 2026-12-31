@@ -36,7 +36,7 @@ export function MemberCardChip({
 		<>
 			<button
 				aria-haspopup="dialog"
-				className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium text-foreground text-xs tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+				className="-mx-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium text-foreground text-xs tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => setOpen(true)}
 				onFocus={preloadDialog}
 				onPointerEnter={preloadDialog}
@@ -70,7 +70,7 @@ export function MemberCardChip({
 export function MemberCardPending({ own }: { own: boolean }) {
 	return (
 		<span
-			className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2 py-0.5 font-medium text-muted-foreground text-xs"
+			className="inline-flex items-center gap-1.5 py-0.5 font-medium text-muted-foreground text-xs"
 			title={
 				own
 					? "Your Titan 3 number comes with your next sign-in or game on a Titan server"

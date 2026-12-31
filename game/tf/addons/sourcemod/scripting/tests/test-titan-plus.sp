@@ -1,7 +1,8 @@
 // Tests of the lost trail rules (titan-plus/lost_pure.sp, #1817): which values need Titan+, what a random
 // pick may take, how players without Titan+ share the point limit and how many effects fit on one player
 // (#4622); and of the names of the presets
-// (titan-plus/lost_presets_pure.sp, #374); and of how a typed colour is read (titan-plus/color_pure.sp, #1915).
+// (titan-plus/lost_presets_pure.sp, #374); of how a typed colour is read (titan-plus/color_pure.sp, #1915); and of
+// when the Titan+ trail is drawn again (titan-plus/trail_pure.sp, #4889).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -12,12 +13,13 @@
 #include "../titan-plus/color_pure.sp"
 #include "../titan-plus/lost_pure.sp"
 #include "../titan-plus/lost_presets_pure.sp"
+#include "../titan-plus/trail_pure.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan tests: titan-plus",
 	author = "Titan",
-	description = "SourceMod tests of titan-plus/color_pure.sp, lost_pure.sp and lost_presets_pure.sp",
+	description = "SourceMod tests of titan-plus/color_pure.sp, lost_pure.sp, lost_presets_pure.sp and trail_pure.sp",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -34,7 +36,20 @@ public void OnPluginStart()
 	Tests_Run("long preset names", Test_PresetNameLength);
 	Tests_Run("a typed colour", Test_Color);
 	Tests_Run("what is no colour", Test_NoColor);
+	Tests_Run("when the trail is drawn again", Test_Trail);
 	Tests_End();
+}
+
+void Test_Trail()
+{
+	AssertFalse("no trail", Trail_Differs(0, "", 0, ""));
+	AssertFalse("the same trail", Trail_Differs(2, "FF8800", 2, "ff8800"));
+	AssertTrue("Titan+ ended", Trail_Differs(0, "FF8800", 2, "FF8800"));
+	AssertFalse("it ended before, the saved colour stays", Trail_Differs(0, "FF8800", 0, ""));
+	AssertTrue("Titan+ started", Trail_Differs(2, "FF8800", 0, ""));
+	AssertTrue("another type", Trail_Differs(1, "FF8800", 2, "FF8800"));
+	AssertTrue("another colour", Trail_Differs(2, "00FF00", 2, "FF8800"));
+	AssertTrue("back to white", Trail_Differs(2, "", 2, "FF8800"));
 }
 
 void Test_Particles()

@@ -4,7 +4,8 @@
 //   only after its owner turned sharing on, and it is off by default;
 // - a private profile answers not_found to everyone but its owner;
 // - the request log never holds a Discord id, also not for unlink;
-// - unlinking removes the sharing choice with the link.
+// - unlinking removes the sharing choice with the link, and the messages that
+//   wait for that Discord account.
 import { describe, expect, test } from "bun:test";
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
@@ -30,7 +31,7 @@ const {
 	steamIds,
 	userIds,
 } = await bootBotApi();
-const { BanModel } = await import("@hype/db");
+const { BanModel, SupportRelayModel } = await import("@hype/db");
 
 const putSharing = (body: unknown, discordId?: string) =>
 	call("/link/sharing", { body, discordId, method: "PUT" });
@@ -281,10 +282,20 @@ describe("unlink", () => {
 	});
 
 	test("DELETE removes only that Discord link and never the Steam account", async () => {
+		await SupportRelayModel.create(
+			[ID.alpha, ID.bravo].map((target) => ({
+				channel: "discord" as const,
+				target,
+				text: "Staff replied",
+				ticketNumber: 1,
+			}))
+		);
 		const gone = await call("/link", { discordId: ID.bravo, method: "DELETE" });
 		expect(gone.body).toEqual({ removed: true });
 		expect(await discordLink(ID.bravo)).toBeNull();
 		expect(await discordLink(ID.alpha)).not.toBeNull();
+		// What waited for Bravo goes with the link; Alpha still gets theirs.
+		expect(await SupportRelayModel.distinct("target")).toEqual([ID.alpha]);
 		expect(await AccountModel.countDocuments({ providerId: "steam" })).toBe(3);
 
 		const again = await call("/link", {

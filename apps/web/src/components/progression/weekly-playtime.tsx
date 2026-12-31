@@ -1,8 +1,8 @@
 import type { DailiesState } from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import { Progress } from "@hype/ui/components/progress";
 import { TodoMark } from "@/components/site/section-count";
+import { CountStepper } from "@/components/steps/stepper";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { Section } from "./section";
@@ -76,10 +76,11 @@ export function WeeklyPlaytime({
 								/>
 							</div>
 							<div className="flex items-center gap-2">
-								<Progress
-									aria-label={`Play ${tier.hours} hours in 7 days`}
+								<CountStepper
 									className="flex-1"
-									value={progress.percent}
+									label={`Play ${tier.hours} hours in 7 days`}
+									max={tier.hours}
+									value={progress.hours}
 								/>
 								<span className="w-20 shrink-0 text-right text-muted-foreground text-xs tabular-nums">
 									{progress.text}

@@ -22,7 +22,7 @@ import {
 import { GamePlayerSocialModel, GamePlaytimeDayModel } from "@hype/db";
 
 import { playPaysNothing } from "../core/idle-server";
-import type { EventCtx } from "../core/registry";
+import type { CounterEntryInput, EventCtx } from "../core/registry";
 import { bucketExpiresAt, daysBefore, ensureSocial, utcDay } from "./util";
 
 /** What a day needs to count, and what it pays. The one place to change it. */
@@ -89,7 +89,38 @@ export const battleSeconds = (
 		? Math.max(0, played.team.red + played.team.blu - played.afk)
 		: 0;
 
-/** Add the kills and robots of one flush, if it had any, to today's bucket (economy's `stat` handler). */
+/** The events whose kills are in today's bucket, by one run of the transaction. */
+const killsSaved = new WeakSet<EventCtx>();
+
+/** How often `stat:<key>` is in a report. */
+const statOf = (entries: readonly CounterEntryInput[], key: string): number =>
+	entries
+		.filter(({ parts }) => parts.length === 1 && parts[0] === key)
+		.reduce((sum, { delta }) => sum + Math.max(0, delta), 0);
+
+/**
+ * The kills and robots of a report that also has play time, for the write of
+ * that play time to the same bucket (#4610). `countBattleKills` then leaves
+ * them out. Undefined when there are none that count.
+ */
+export function killsWithPlay(
+	ctx: EventCtx,
+	stats: readonly CounterEntryInput[]
+): { kills: number; robots: number } | undefined {
+	const kills = statOf(stats, "kills");
+	const robots = statOf(stats, "robotKills");
+	const count = ctx.userId && kills + robots > 0 && playCounts(ctx);
+	if (!count || killsSaved.has(ctx)) {
+		return;
+	}
+	killsSaved.add(ctx);
+	return { kills, robots };
+}
+
+/**
+ * Add the kills and robots of one flush, if it had any, to today's bucket
+ * (economy's `stat` handler), unless its play time was saved with them.
+ */
 export async function countBattleKills(
 	ctx: EventCtx,
 	{ kills = 0, robots = 0 }: { kills?: number; robots?: number }
@@ -98,6 +129,10 @@ export async function countBattleKills(
 	if (!(steamId && kills + robots > 0 && playCounts(ctx))) {
 		return;
 	}
+	if (killsSaved.has(ctx)) {
+		return;
+	}
+	killsSaved.add(ctx);
 	const day = utcDay(ctx.receivedAt);
 	const today = await GamePlaytimeDayModel.findOneAndUpdate(
 		{ day, steamId },

@@ -4,7 +4,7 @@ import { Input } from "@hype/ui/components/input";
 import { useId } from "react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
-import { formatDate } from "@/lib/format";
+import { formatViewerDate } from "@/lib/utc";
 
 import {
 	DURATION_PRESETS,
@@ -38,6 +38,7 @@ export function DurationPicker({
 		<fieldset className="min-w-0 space-y-1.5">
 			<legend className="mb-1.5 font-medium text-sm">{label}</legend>
 			<FilterChips
+				className="md:flex-wrap"
 				label={label}
 				onChange={(next: string) =>
 					onChange(
@@ -74,7 +75,7 @@ export function DurationPicker({
 				</div>
 			) : null}
 			<p className="text-muted-foreground text-xs">
-				{describeDuration(value, now, formatDate)}
+				{describeDuration(value, now, formatViewerDate)}
 			</p>
 		</fieldset>
 	);

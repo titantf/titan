@@ -7,8 +7,8 @@
 //   reject    pending -> rejected, full refund (pool and fee)
 //   takedown  live or ended (not settled) -> taken_down: open runs closed
 //             without the abandon fee, unpaid escrow refunded, fee kept
-//   cancel    author, pending or live, nobody holding a run: unpaid escrow
-//             refunded, fee kept
+//   cancel    author, pending or live, no run that can still be paid: unpaid
+//             escrow refunded, fee kept
 import type { PlayerContractActionResult } from "@hype/contracts/player-contracts";
 import { ContractRunModel, mongoose, PlayerContractModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -23,6 +23,7 @@ import {
 } from "./errors";
 import { type Settled, settleContract } from "./money";
 import { givenText, notifyPlayerContract } from "./notify";
+import { countPayableRuns } from "./slots";
 import { closeContract, goLive } from "./state";
 
 type Id = mongoose.Types.ObjectId;
@@ -263,9 +264,12 @@ export async function cancelContract(
 				"Only a pending or live contract can be cancelled."
 			);
 		}
-		const held = await ContractRunModel.countDocuments(
-			{ contractId: before.contractId, status: { $in: [...OPEN_RUNS] } },
-			{ session }
+		// A run past its time limit pays nothing and gave its slot back (#5975).
+		const held = await countPayableRuns(
+			before.contractId,
+			before.runLimitHours,
+			now,
+			session
 		);
 		if (held > 0) {
 			throw new PlayerContractError(

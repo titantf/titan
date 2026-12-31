@@ -29,6 +29,7 @@ import { type AppEnv, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
+	ALREADY_DECIDED,
 	createApplication,
 	deleteApplication,
 	OWN_APPLICATION,
@@ -115,6 +116,7 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 			errors: [
 				NOT_FOUND,
 				OWN_APPLICATION,
+				ALREADY_DECIDED,
 				{ code: "NOT_A_CANDIDACY", status: 400 },
 			],
 			response: applicationDetailSchema,

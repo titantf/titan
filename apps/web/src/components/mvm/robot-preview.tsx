@@ -124,7 +124,7 @@ function CarriedItem({
 					<Tf2ItemTile
 						className={cn(
 							"size-10 shrink-0 p-0.5",
-							stats.length > 0 && "ring-2 ring-brand"
+							stats.length > 0 && "ring-2 ring-brand-text"
 						)}
 						icon={look.icon}
 						src={look.src}

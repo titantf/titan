@@ -142,7 +142,9 @@ export function DecisionButtons({
 					confirmLabel="Accept"
 					description={acceptText(application, give.allowed)}
 					disabled={busy}
-					onConfirm={() => accept.mutate({ status: "accepted" })}
+					onConfirm={() =>
+						accept.mutate({ status: "accepted", undecided: true })
+					}
 					size="default"
 					title={`Accept the application of ${applicant.name}?`}
 					variant="default"
@@ -157,7 +159,9 @@ export function DecisionButtons({
 				description="Records the decision. No message is sent: reply in the conversation below to tell them why. Logged in the staff log."
 				destructive
 				disabled={busy}
-				onConfirm={() => decline.mutate({ status: "rejected" })}
+				onConfirm={() =>
+					decline.mutate({ status: "rejected", undecided: true })
+				}
 				size="default"
 				title={`Decline the application of ${applicant.name}?`}
 				variant="outline"

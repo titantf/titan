@@ -1,16 +1,18 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { apiRecheck } from "./api-recheck";
+import { API_DOWN_ANSWER_S, apiRecheck } from "./api-recheck";
 
 function screen() {
 	const page = { hidden: false };
 	const answers: (() => void)[] = [];
 	const said: number[] = [];
+	const signals: AbortSignal[] = [];
 	let asks = 0;
 	const recheck = apiRecheck({
-		ask: () => {
+		ask: (signal) => {
 			asks += 1;
+			signals.push(signal);
 			return new Promise<void>((resolve) => {
 				answers.push(resolve);
 			});
@@ -30,6 +32,7 @@ function screen() {
 			page.hidden = !shown;
 			recheck.seen();
 		},
+		signals,
 		tick: (times: number) => {
 			for (let i = 0; i < times; i += 1) {
 				recheck.tick();
@@ -69,5 +72,23 @@ describe("the API-down screen's countdown", () => {
 		expect(s.asks()).toBe(1);
 		s.tick(1);
 		expect(s.asks()).toBe(2);
+	});
+
+	test("an ask without an answer is given up on, and the next one follows", async () => {
+		const s = screen();
+		s.tick(30);
+		s.tick(API_DOWN_ANSWER_S - 1);
+		expect(s.said.at(-1)).toBe(0);
+		expect(s.signals[0]?.aborted).toBe(false);
+		s.tick(1);
+		expect(s.signals[0]?.aborted).toBe(true);
+		expect(s.said.at(-1)).toBe(30);
+		s.tick(30);
+		expect(s.asks()).toBe(2);
+		// The first one ends now: the second is still out.
+		await s.answer();
+		expect(s.said.at(-1)).toBe(0);
+		await s.answer();
+		expect(s.said.at(-1)).toBe(30);
 	});
 });

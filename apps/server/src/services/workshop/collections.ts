@@ -15,6 +15,7 @@ import { type CollectionDoc, findCollection } from "./collection-queries";
 import {
 	type Actor,
 	forbiddenError,
+	notFoundError,
 	notifyUser,
 	type ObjectId,
 	toObjectId,
@@ -90,18 +91,21 @@ export async function createCollection(
 	return { id: String(id) };
 }
 
-/** PATCH /collections/:id: owner only. An unlisted collection is not featured. */
+/**
+ * PATCH /collections/:id: owner only, and only the fields of `input` (#6095).
+ * An unlisted collection is not featured.
+ */
 export async function updateCollection(
 	actor: Actor,
 	id: string,
-	input: CollectionInput
+	input: Partial<CollectionInput>
 ): Promise<{ id: string }> {
 	const doc = await ownCollection(actor, id);
 	await WorkshopCollectionModel.updateOne(
 		{ _id: doc._id, deleted: false, userId: doc.userId },
 		{
 			$set:
-				input.visibility === "public" ? input : { ...input, featured: false },
+				input.visibility === "unlisted" ? { ...input, featured: false } : input,
 		}
 	);
 	return { id: String(doc._id) };
@@ -114,7 +118,7 @@ export async function deleteCollection(
 ): Promise<{ ok: true }> {
 	const doc = await ownCollection(actor, id);
 	await WorkshopCollectionModel.updateOne(
-		{ _id: doc._id, userId: doc.userId },
+		{ _id: doc._id, deleted: false, userId: doc.userId },
 		{
 			$set: {
 				deleted: true,
@@ -137,8 +141,9 @@ export async function takeDownCollection(
 ): Promise<{ ok: true }> {
 	const doc = await findCollection(id);
 	await withTransaction(async (session) => {
-		await WorkshopCollectionModel.updateOne(
-			{ _id: doc._id },
+		// Two moderators at once: the first one's reason and message stay.
+		const res = await WorkshopCollectionModel.updateOne(
+			{ _id: doc._id, deleted: false },
 			{
 				$set: {
 					deleted: true,
@@ -149,6 +154,9 @@ export async function takeDownCollection(
 			},
 			{ session }
 		);
+		if (res.matchedCount === 0) {
+			throw notFoundError("Collection");
+		}
 		await logStaffAction(
 			staff,
 			`took down workshop collection ${doc._id} "${doc.title}" of user ${doc.userId} (reason: ${reason})`,

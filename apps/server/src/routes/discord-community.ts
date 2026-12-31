@@ -129,7 +129,7 @@ export const discordCommunityRoutes = (auth: string) =>
 		.post(
 			"/roles/report",
 			describe({
-				description: `${auth} Reports one member: ok (roles are as they should be), absent (not in the server) or failed (Discord refused), and how many managed roles they hold now.`,
+				description: `${auth} Reports one member: ok (roles are as they should be), absent (not in the server) or failed (Discord refused), and how many managed roles they hold now. With their Discord name, the link takes it over.`,
 				response: z.object({ enabled: z.boolean() }),
 				summary: "Report one member's Discord role check",
 				tags: ["discord"],
@@ -140,6 +140,7 @@ export const discordCommunityRoutes = (auth: string) =>
 					discordId: snowflake,
 					held: z.number().int().min(0).max(250),
 					outcome: z.enum(["ok", "absent", "failed"]),
+					username: z.string().min(1).max(64).optional(),
 				})
 			),
 			async (c) => {

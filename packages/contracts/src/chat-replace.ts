@@ -233,7 +233,7 @@ const plainText = (max: number, empty: string) => {
 
 const modeSchema = z.enum(CHAT_REPLACE_MODES);
 
-/** What staff send: the whole rule, on create and on every change. */
+/** A whole rule: what staff send to add one. */
 export const chatReplaceInputSchema = z.object({
 	enabled: z.boolean(),
 	mode: modeSchema,
@@ -244,6 +244,21 @@ export const chatReplaceInputSchema = z.object({
 	).refine((v) => !MARKUP.test(v), "Leave out colour codes."),
 });
 export type ChatReplaceInput = z.infer<typeof chatReplaceInputSchema>;
+
+/**
+ * A change of a rule: only what is sent changes, so the switch sends `enabled`
+ * alone. `version` is the rule's `updatedAt` when the form was opened; with it,
+ * a save over somebody else's change is refused.
+ */
+export const chatReplaceChangeSchema = chatReplaceInputSchema
+	.partial()
+	.extend({ version: z.iso.datetime().optional() })
+	.refine(
+		({ version: _version, ...change }) =>
+			Object.values(change).some((value) => value !== undefined),
+		"Send what to change."
+	);
+export type ChatReplaceChange = z.infer<typeof chatReplaceChangeSchema>;
 
 const staffNameSchema = z.object({ id: z.string(), name: z.string() });
 

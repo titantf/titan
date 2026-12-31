@@ -5,6 +5,7 @@ import {
 	INTERESTED_NEEDED,
 	type InterestedTarget,
 	MVM_TEAM,
+	PICK_TILES,
 	type PickKind,
 	parseInterested,
 } from "@hype/contracts/interested-limits";
@@ -16,16 +17,18 @@ import { HandIcon } from "lucide-react";
 import { SignInLink } from "@/components/site/sign-in-link";
 import { useMe } from "@/hooks/use-me";
 
-import { usePickTargets } from "../party/use-party";
+import { usePickTiles } from "../party/use-party";
 import { kindLine, nobodyYet } from "./interested-model";
 import { useSetInterested } from "./use-interested";
 import { WantPicture } from "./want-picture";
 
-const TILES = 5;
 const LOADING = ["a", "b", "c", "d", "e"];
-/** A swipe row on phones, three on a tablet, five on a desktop. */
+/**
+ * A swipe row on phones, three on a tablet, five on a desktop. Its own margins
+ * replace the gap of the section, so they leave the same 12px below it.
+ */
 const ROW =
-	"-mx-4 -my-1 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:my-0 md:grid md:grid-cols-3 md:overflow-visible md:p-0 xl:grid-cols-5";
+	"-mx-4 -mt-1 mb-2 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:mt-0 md:mb-3 md:grid md:grid-cols-3 md:overflow-visible md:p-0 xl:grid-cols-5";
 const TILE =
 	"relative isolate flex h-44 w-50 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[20px] bg-black p-4 text-left text-white outline-none focus-visible:ring-3 focus-visible:ring-ring md:w-auto";
 const LATE = "md:max-xl:hidden";
@@ -94,7 +97,7 @@ function Tile({ late, target }: { late: boolean; target: PickTarget }) {
  * kind, or the first of the kind the list is filtered on.
  */
 export function WantTiles({ kind }: { kind: PickKind | null }) {
-	const { data, isPending } = usePickTargets(true);
+	const { data, isPending } = usePickTiles();
 	if (isPending) {
 		return (
 			<div className={ROW}>
@@ -112,7 +115,7 @@ export function WantTiles({ kind }: { kind: PickKind | null }) {
 	}
 	const items = data?.items ?? [];
 	const shown = kind
-		? items.filter((item) => item.kind === kind).slice(0, TILES)
+		? items.filter((item) => item.kind === kind).slice(0, PICK_TILES)
 		: (data?.tips ?? []).flatMap(
 				(key) => items.find((item) => item.key === key) ?? []
 			);

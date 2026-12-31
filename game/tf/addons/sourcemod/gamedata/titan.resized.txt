@@ -1,0 +1,17 @@
+// titan-server/resized.sp: the pointer TF2 keeps to the collision part of its physics engine. Linux keeps the symbol in
+// .symtab. Without it nothing changes and the plugin logs that once.
+"Games"
+{
+	"tf"
+	{
+		"Signatures"
+		{
+			// IPhysicsCollision *physcollision
+			"physcollision"
+			{
+				"library"	"server"
+				"linux"		"@physcollision"
+			}
+		}
+	}
+}

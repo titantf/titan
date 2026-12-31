@@ -23,7 +23,11 @@ import { matches } from "@/components/events/event-server-list";
 import { modeOf } from "@/components/servers/modes";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 
@@ -93,7 +97,7 @@ export function ServerPresets() {
 			empty={
 				<p className="text-muted-foreground text-sm">No servers are listed.</p>
 			}
-			error={query.error}
+			error={firstLoadError(query)}
 			errorTitle="Couldn't load the servers"
 			isEmpty={servers.length === 0}
 			loading={query.isPending}

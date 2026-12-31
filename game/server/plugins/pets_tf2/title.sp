@@ -12,6 +12,7 @@
 // - No title in Slender Fortress (#2746): text in the dark gives a hiding player away. titan-hud has none there either.
 
 #define TITLE_RANGE   1000.0 // units from the eyes of a player
+#define TITLE_KEEP    1200.0 // and for one that they see already, so nothing flickers at the edge
 #define TITLES_NEAR   8
 #define EFFECTS_NEAR  4
 #define TITLE_EVERY   0.25   // seconds
@@ -57,7 +58,7 @@ void Title_Keep(int client)
 	int pet = PetEntity(client);
 	if (pet == -1)
 		return;
-	bool effect = (g_Item[client].unusual != UNUSUAL_NONE || g_Item[client].effect[0] != '\0')
+	bool effect = !Glow_Paused() && (g_Item[client].unusual != UNUSUAL_NONE || g_Item[client].effect[0] != '\0')
 		&& Extra(g_ParticleRef[client]) == -1;
 	bool title = g_Item[client].title[0] != '\0' && Extra(s_Title[client]) == -1 && Title_Allowed();
 	if ((!effect && !title) || FreeEdicts() <= (g_MvM ? PET_RESERVE_MVM : PET_RESERVE) + 2 * ACT_ROOM)
@@ -66,6 +67,18 @@ void Title_Keep(int client)
 		MakeEffect(client, pet);
 	if (title)
 		MakeTitle(client, pet);
+}
+
+/** Ends the effect of the pet, not its title, and makes it again when it may have one now (glow.sp). */
+void Title_Renew(int client)
+{
+	int effect = s_Effect[client] ? Extra(g_ParticleRef[client]) : -1;
+	if (effect <= MaxClients)
+		return;
+	Titan_EndEffect(effect);
+	g_ParticleRef[client] = INVALID_ENT_REFERENCE;
+	s_Effect[client] = false;
+	Title_Keep(client);
 }
 
 /** The pet that is out has another title or effect now. */
@@ -185,6 +198,7 @@ void Title_Unsee(int client)
 		s_SeesTitle[client][viewer] = false;
 		s_SeesEffect[client][viewer] = false;
 	}
+	Glow_Forget(client);
 }
 
 /** DropEffect: the title goes with the effect. */
@@ -242,7 +256,8 @@ public Action Timer_Titles(Handle timer)
 			sees[i] = s_SeesTitle[owners[i]][viewer];
 			seesGlow[i] = s_SeesEffect[owners[i]][viewer];
 			float distance = looks && !Alone_Hides(owners[i], viewer) ? GetVectorDistance(at[i], eye, true) : -1.0;
-			if (distance > TITLE_RANGE * TITLE_RANGE)
+			float range = sees[i] || seesGlow[i] ? TITLE_KEEP : TITLE_RANGE;
+			if (distance > range * range)
 				distance = -1.0;
 			far[i] = titled[i] ? distance : -1.0;
 			glow[i] = shines[i] && !LowPerf_NoEffects(viewer) ? distance : -1.0;
@@ -251,10 +266,13 @@ public Action Timer_Titles(Handle timer)
 		Unusual_Nearest(glow, seesGlow, count, EFFECTS_NEAR);
 		for (int i = 0; i < count; i++)
 		{
+			if (s_SeesEffect[owners[i]][viewer] && !seesGlow[i] && IsClientInGame(viewer))
+				Glow_Lost(owners[i]);
 			s_SeesTitle[owners[i]][viewer] = sees[i];
 			s_SeesEffect[owners[i]][viewer] = seesGlow[i];
 		}
 	}
+	Glow_Renew();
 	return Plugin_Continue;
 }
 

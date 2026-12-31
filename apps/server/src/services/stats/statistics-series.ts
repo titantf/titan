@@ -11,7 +11,7 @@ import {
 
 import { inTurn } from "../../lib/in-turn";
 import { STATS_TIME_ZONE, WINDOWS } from "./formulas";
-import { aggregateSamples } from "./samples";
+import { aggregateSamples, DAY_MS } from "./samples";
 import type { Aggregatable } from "./sources";
 
 export type Bucket = "hour" | "day" | "weekday";
@@ -57,6 +57,32 @@ export const since = (
 		? {}
 		: { [dateField]: { $gt: new Date(Date.now() - seconds * 1000) } };
 
+/** When the UTC day that runs now began. */
+const today = (): number => Math.floor(Date.now() / DAY_MS) * DAY_MS;
+
+/**
+ * The whole UTC days of a window. The day that runs now is not one: the
+ * statistics are made minutes after midnight, so its few minutes would end
+ * every chart by day with a drop to almost nothing.
+ */
+const wholeDays = (seconds: number): { from: Date; to: Date } => ({
+	from: new Date(today() - seconds * 1000),
+	to: new Date(today()),
+});
+
+/** Filter for the window of a chart: whole days when it is by day. */
+function inWindow(
+	dateField: string,
+	seconds: number | null,
+	bucket: Bucket
+): Record<string, unknown> {
+	if (bucket !== "day" || seconds === null) {
+		return since(dateField, seconds);
+	}
+	const { from, to } = wholeDays(seconds);
+	return { [dateField]: { $gte: from, $lt: to } };
+}
+
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Group rows into time buckets (UTC days, hours and weekdays). */
@@ -69,7 +95,7 @@ export async function bucketed(
 	match: Record<string, unknown> = {}
 ): Promise<SeriesPoint[]> {
 	const rows = await model.aggregate<BucketRow>([
-		{ $match: { ...match, ...since(dateField, windowSeconds) } },
+		{ $match: { ...match, ...inWindow(dateField, windowSeconds, bucket) } },
 		{ $group: { _id: bucketKey(dateField, bucket), ...accumulators } },
 		{ $sort: { _id: 1 } },
 	]);
@@ -158,8 +184,11 @@ async function sampleBuckets(
 	accumulators: Record<string, unknown>,
 	finish: Record<string, unknown>
 ): Promise<SeriesPoint[]> {
-	const from = new Date(Date.now() - windowSeconds * 1000 + 1);
-	const rows = await aggregateSamples<BucketRow>({ from, ip: ALL_ROWS.ip }, [
+	const span =
+		bucket === "day"
+			? wholeDays(windowSeconds)
+			: { from: new Date(Date.now() - windowSeconds * 1000 + 1) };
+	const rows = await aggregateSamples<BucketRow>({ ...span, ip: ALL_ROWS.ip }, [
 		{ $group: { _id: bucketKey("date", bucket), ...accumulators } },
 		{ $project: finish },
 		{ $sort: { _id: 1 } },
@@ -319,7 +348,13 @@ export async function players(): Promise<
 	NonNullable<StatisticsData["players"]>
 > {
 	const hours = await sampleHours();
-	const daily = fold(hours, "day", HOUR_KEYS.day, peaks);
+	const midnight = today();
+	const daily = fold(
+		hours.filter(({ _id }) => _id.getTime() < midnight),
+		"day",
+		HOUR_KEYS.day,
+		peaks
+	);
 	const last24hRaw = await ServerStatModel.aggregate<{
 		bots: number;
 		d: Date;

@@ -17,8 +17,9 @@ import {
 } from "@hype/ui/components/empty";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { cn } from "@hype/ui/lib/utils";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 
 import { FilterChip } from "@/components/site/filter-chip";
 import { PageContainer } from "@/components/site/page-header";
@@ -28,6 +29,7 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { ITEM_QUALITIES, qualityColor } from "@/lib/items";
 
 import { BlueprintCard, type BlueprintStatus } from "./blueprint-card";
+import { BLUEPRINT_LIST, usableFilters } from "./blueprint-list";
 import { CraftHistory } from "./craft-history";
 import { CraftingRules } from "./crafting-rules";
 import { craftableTimes, needsOf } from "./fill";
@@ -226,9 +228,9 @@ export function BlueprintsView({
 	state: CraftingState | null;
 	onOpen: (blueprint: Blueprint) => void;
 }) {
-	const [onlyReady, setOnlyReady] = useState(false);
-	const [category, setCategory] = useState<BlueprintCategory | "all">("all");
-	const [quality, setQuality] = useState("all");
+	// Kept in the browser: a recipe is a page of its own, and Back from it
+	// came to a list without the filters.
+	const { pending, reset, set, values } = useListMemory(BLUEPRINT_LIST);
 
 	const statuses = useMemo(() => {
 		const map = new Map<string, BlueprintStatus>();
@@ -251,6 +253,11 @@ export function BlueprintsView({
 	const qualities = ITEM_QUALITIES.filter((q) =>
 		blueprints.some((b) => outputQuality(b.output) === q)
 	);
+	const { category, onlyReady, quality } = usableFilters(values, {
+		categories,
+		qualities,
+		signedIn: state !== null,
+	});
 	const shown = ownedFirst(blueprints, state?.inventory ?? []).filter(
 		(b) =>
 			(category === "all" || b.category === category) &&
@@ -258,17 +265,12 @@ export function BlueprintsView({
 			!(onlyReady && (statuses.get(b.id)?.times ?? 0) === 0)
 	);
 	const filtered = onlyReady || category !== "all" || quality !== "all";
-	const reset = () => {
-		setOnlyReady(false);
-		setCategory("all");
-		setQuality("all");
-	};
 	const filterProps: FilterProps = {
 		categories,
 		category,
-		onCategory: setCategory,
-		onOnlyReady: setOnlyReady,
-		onQuality: setQuality,
+		onCategory: (next) => set({ category: next }),
+		onOnlyReady: (next) => set({ onlyReady: next }),
+		onQuality: (next) => set({ quality: next }),
 		onlyReady,
 		qualities,
 		quality,
@@ -317,7 +319,7 @@ export function BlueprintsView({
 			)}
 
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-				<div className="space-y-4">
+				<div className="space-y-4" {...pending}>
 					{blueprints.length > 1 ? (
 						<FilterBar
 							filters={filterProps}

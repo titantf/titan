@@ -53,6 +53,13 @@ const SAMPLE_SAFES: SafeHistoryItem[] = Array.from({ length: 8 }, (_, n) => ({
 	winner: n % 3 === 2 ? null : sampleUser(n),
 }));
 
+/**
+ * An opened safe without attempts is one from the old site, which did not keep
+ * them: somebody did try the code that opened it (#5148).
+ */
+const attemptsUnknown = (safe: SafeHistoryItem) =>
+	safe.status === "unlocked" && safe.attemptCount === 0;
+
 function Attempts({ safeId }: { safeId: string }) {
 	const query = useQuery({
 		queryFn: () =>
@@ -135,12 +142,22 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					/>
 				</span>
 				<span className="text-muted-foreground text-xs max-sm:order-1">
-					{formatDuration(safe.durationSec ?? 0)} ·{" "}
-					<Num value={safe.attemptCount} />{" "}
-					{safe.attemptCount === 1 ? "attempt" : "attempts"}
+					{formatDuration(safe.durationSec ?? 0)}
+					{attemptsUnknown(safe) ? null : (
+						<>
+							{" · "}
+							<Num value={safe.attemptCount} />{" "}
+							{safe.attemptCount === 1 ? "attempt" : "attempts"}
+						</>
+					)}
 				</span>
 				{/* On a phone an opener has a line of their own. */}
-				<span className={cn("ml-auto text-sm", unlocked && "max-sm:order-2")}>
+				<span
+					className={cn(
+						"text-sm",
+						unlocked ? "max-sm:order-2 sm:ml-auto" : "ml-auto"
+					)}
+				>
 					{unlocked ? (
 						<span className="flex items-center gap-1.5">
 							<span className="text-muted-foreground">Opened by</span>
@@ -180,7 +197,13 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 							</dd>
 						</div>
 					</dl>
-					<Attempts safeId={safe.id} />
+					{attemptsUnknown(safe) ? (
+						<p className="text-muted-foreground text-sm">
+							The attempts on this safe were not kept.
+						</p>
+					) : (
+						<Attempts safeId={safe.id} />
+					)}
 				</div>
 			) : null}
 		</div>

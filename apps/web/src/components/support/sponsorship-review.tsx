@@ -154,12 +154,15 @@ function Status({ review }: { review: SponsorshipReview }) {
  */
 export function SponsorshipReviewPanel({
 	actions,
+	brief = false,
 	number,
 	owner,
 	onApproved,
 }: {
 	/** Beside Approve: how else to decide it. */
 	actions?: ReactNode;
+	/** The state, the video and the channel already stand beside it. */
+	brief?: boolean;
 	number: number;
 	owner: string;
 	onApproved?: () => void;
@@ -198,9 +201,11 @@ export function SponsorshipReviewPanel({
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<h2 className="font-medium text-sm">Sponsorship request</h2>
-					<Badge variant={approved ? "default" : "outline"}>
-						{SPONSORSHIP_STATUS_TEXT[review.status]}
-					</Badge>
+					{brief ? null : (
+						<Badge variant={approved ? "default" : "outline"}>
+							{SPONSORSHIP_STATUS_TEXT[review.status]}
+						</Badge>
+					)}
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					{actions}
@@ -217,19 +222,23 @@ export function SponsorshipReviewPanel({
 				</div>
 			</div>
 			<dl className="grid gap-2 text-sm">
-				<Row label="Video">
-					<a
-						className="text-primary underline-offset-4 hover:underline"
-						href={review.link}
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						{review.link}
-					</a>
-				</Row>
-				<Row label="YouTube channel">
-					<CreatorHandle value={review.youtubeHandle} />
-				</Row>
+				{brief ? null : (
+					<>
+						<Row label="Video">
+							<a
+								className="text-primary underline-offset-4 hover:underline"
+								href={review.link}
+								rel="noopener noreferrer"
+								target="_blank"
+							>
+								{review.link}
+							</a>
+						</Row>
+						<Row label="YouTube channel">
+							<CreatorHandle value={review.youtubeHandle} />
+						</Row>
+					</>
+				)}
 				<Row label="Steam account">
 					{review.steamId ?? (
 						<span className="text-destructive">none linked</span>

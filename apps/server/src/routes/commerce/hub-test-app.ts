@@ -45,7 +45,7 @@ export interface CallOptions {
 }
 
 export function call(
-	method: "GET" | "POST" | "PUT" | "PATCH",
+	method: "DELETE" | "GET" | "PATCH" | "POST" | "PUT",
 	path: string,
 	{ as = null, body, key, role = "user" }: CallOptions = {}
 ): Promise<Response> {

@@ -22,6 +22,7 @@ import {
 	cleanItemName,
 	otherCurrencyOf,
 	type StoreItemLean,
+	saleRulesOf,
 } from "../../commerce/items";
 import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
 import { inShopFilter, isInShopNow } from "../../commerce/sale-window";
@@ -246,6 +247,25 @@ export async function catalogPage(query: {
 	return page;
 }
 
+/**
+ * Who can buy an item on sale and how many are left (#5273), as the badges of
+ * the website say it (components/commerce/sale-rules.tsx).
+ */
+function saleRuleText(doc: CatalogDoc): string {
+	const rules = isInShopNow(doc) ? saleRulesOf(doc) : null;
+	if (!rules) {
+		return "";
+	}
+	const { left, limit, plusOnly } = rules;
+	return [
+		plusOnly ? "Only Titan+ players can buy this." : "",
+		left === 0 ? "Sold out." : "",
+		left ? `Limited: ${left} of ${limit} left.` : "",
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
 /** One item with its description (inspect panel). Null when unknown. */
 export async function catalogItemDetail(ref: string) {
 	let filter: Record<string, unknown>;
@@ -257,12 +277,18 @@ export async function catalogItemDetail(ref: string) {
 	const doc = await StoreItemModel.findOne(filter, {
 		...PROJECTION,
 		description: 1,
+		limitSold: 1,
+		plusOnly: 1,
+		shopLimit: 1,
 	}).lean<CatalogDoc & { description?: string }>();
 	if (!doc) {
 		return null;
 	}
 	return {
-		description: cleanItemDescription(doc.description).slice(0, 1024),
+		description: [saleRuleText(doc), cleanItemDescription(doc.description)]
+			.filter(Boolean)
+			.join("\n")
+			.slice(0, 1024),
 		item: toCatalogItem(doc, await parentRefsOf([doc])),
 		typeExplanation: itemExplanation(doc) ?? "",
 	};

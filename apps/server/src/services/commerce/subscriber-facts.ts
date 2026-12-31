@@ -1,6 +1,6 @@
 // What the records say about a player's Titan Plus: since when, how many
 // months, and how the most recent time was obtained. Read for a batch of
-// players in four queries (never one per player).
+// players in a few queries (never one per player).
 import type { SubscriberSource } from "@hype/contracts/staff-people";
 import {
 	DonationModel,
@@ -9,7 +9,7 @@ import {
 } from "@hype/db";
 
 import { sortBy } from "./sort";
-import { plusCouponClaims } from "./staff-perk";
+import { plusCouponClaims, plusPassUses } from "./staff-perk";
 import type { ObjectId } from "./types";
 
 /** Key payments are billed as `tf2keys:<trade offer id>` (services/tradebot/orders.ts). */
@@ -20,7 +20,7 @@ export interface PlusFacts {
 	last: { at: number; source: SubscriberSource } | null;
 	/** Months bought or granted in total. */
 	months: number;
-	/** First payment, grant, coupon or trial (ms); null when undated or unknown. */
+	/** First payment, grant, coupon, pass or trial (ms); null when undated or unknown. */
 	since: number | null;
 }
 
@@ -118,8 +118,9 @@ async function donationFacts(
 /**
  * Records behind each player's Titan Plus: payments and staff grants
  * (Donation, plus PaymentOrder for the latest one), free trial and promotions
- * (PromotionClaim), and Titan Plus coupons (CouponClaim + Coupon). Players
- * without any record are not in the map.
+ * (PromotionClaim), Titan Plus coupons (CouponClaim + Coupon), and Titan+
+ * passes used from the inventory (ItemHistory). Players without any record are
+ * not in the map.
  */
 export async function loadPlusFacts(
 	userIds: ObjectId[]
@@ -128,13 +129,14 @@ export async function loadPlusFacts(
 	if (userIds.length === 0) {
 		return facts;
 	}
-	const [, promotions, coupons] = await Promise.all([
+	const [, promotions, coupons, passes] = await Promise.all([
 		donationFacts(userIds, facts),
 		PromotionClaimModel.find(
 			{ userId: { $in: userIds } },
 			{ date: 1, userId: 1 }
 		).lean<{ date?: Date | null; userId: ObjectId }[]>(),
 		plusCouponClaims(userIds),
+		plusPassUses(userIds),
 	]);
 	for (const p of promotions) {
 		note(facts, String(p.userId), {
@@ -148,6 +150,13 @@ export async function loadPlusFacts(
 			at: c.at?.getTime() ?? null,
 			months: c.months,
 			source: "coupon",
+		});
+	}
+	for (const p of passes) {
+		note(facts, p.userId, {
+			at: p.at.getTime(),
+			months: p.months,
+			source: "pass",
 		});
 	}
 	return facts;

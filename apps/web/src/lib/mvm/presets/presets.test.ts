@@ -42,9 +42,9 @@ const gameValue = (key: string, value: string) => {
 /**
  * The blocks as the game reads them: the order between different keys does
  * not count, the order of the same key does, and a Templates block with
- * nothing in it is none.
+ * nothing in it is none. `anySquadOrder`: the order of a wave's squads neither.
  */
-function meaning(nodes: readonly KvNode[]): string {
+function meaning(nodes: readonly KvNode[], anySquadOrder: boolean): string {
 	const keys = new Map<string, string[]>();
 	for (const { key, value } of nodes) {
 		const name = key.toLowerCase();
@@ -52,23 +52,26 @@ function meaning(nodes: readonly KvNode[]): string {
 			continue;
 		}
 		const text = Array.isArray(value)
-			? `{${meaning(value)}}`
+			? `{${meaning(value, anySquadOrder)}}`
 			: JSON.stringify(gameValue(name, value));
 		keys.set(name, [...(keys.get(name) ?? []), text]);
 	}
 	return [...keys]
 		.sort(([a], [b]) => (a < b ? -1 : 1))
-		.map(([key, values]) => `${key} ${values.join(" ")}`)
+		.map(([key, values]) => {
+			const isFree = anySquadOrder && key === "wavespawn";
+			return `${key} ${(isFree ? values.toSorted() : values).join(" ")}`;
+		})
 		.join("\n");
 }
 
-function read(pop: string) {
+function read(pop: string, anySquadOrder = false) {
 	const parsed = parseKv(pop);
 	if (!parsed.ok) {
 		throw new Error(parsed.error);
 	}
 	const { bases, nodes } = parsed.file;
-	return JSON.stringify({ bases, meaning: meaning(nodes) });
+	return JSON.stringify({ bases, meaning: meaning(nodes, anySquadOrder) });
 }
 
 describe("the list of Valve's missions", () => {
@@ -196,10 +199,14 @@ describe("taking pieces out of a mission", () => {
 /** The missions an export changes. By name: what they say is the game's, and
  * the log of a failed test is public. */
 const changedByExport = (
-	files: ReturnType<typeof readPresetFolder>["files"]
+	files: ReturnType<typeof readPresetFolder>["files"],
+	anySquadOrder = false
 ): string[] =>
 	files
-		.filter(({ mission, pop }) => read(exportPop(mission)) !== read(pop))
+		.filter(
+			({ mission, pop }) =>
+				read(exportPop(mission), anySquadOrder) !== read(pop, anySquadOrder)
+		)
 		.map(({ mission }) => mission.name);
 
 describe.skipIf(!hasFiles)("every mission file of the game", () => {
@@ -222,7 +229,9 @@ describe.skipIf(!hasFiles)("every mission file of the game", () => {
 			});
 			expect(mission.needsRafmod).toBe(false);
 		}
-		expect(changedByExport(files)).toEqual([]);
+		expect(changedByExport(files, true)).toEqual([]);
+		// One squad there stands above one it waits for: it goes below it (#4962).
+		expect(changedByExport(files)).toEqual(["mvm_ghost_town_666"]);
 	});
 
 	test("the robot files export the same robots", () => {

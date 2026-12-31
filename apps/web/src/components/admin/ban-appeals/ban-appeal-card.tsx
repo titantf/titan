@@ -40,12 +40,13 @@ export function AppealCard({
 	root: boolean;
 	row: AdminBanAppealRow;
 }) {
+	const folded = !isOpenBanAppeal(row.status);
 	return (
 		<CaseCard
 			errorTitle="Couldn't load this appeal"
-			folded={!isOpenBanAppeal(row.status)}
+			folded={folded}
 			head={(detail) => (
-				<Head appeal={detail ?? row} brief={detail === undefined} />
+				<Head appeal={detail ?? row} brief={folded && detail === undefined} />
 			)}
 			query={banAppealQuery(row.number)}
 		>
@@ -54,7 +55,7 @@ export function AppealCard({
 	);
 }
 
-/** `brief`: the ban in one line, while the case below is closed. */
+/** `brief`: the ban in one line, while the case of a decided appeal is folded. */
 function Head({
 	appeal,
 	brief,

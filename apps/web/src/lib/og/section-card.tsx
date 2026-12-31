@@ -51,7 +51,7 @@ function Words({
 			{title ? (
 				<Heading
 					lineHeight={1.06}
-					step={sectionTitleStep(title)}
+					step={sectionTitleStep(title, width)}
 					text={title}
 					width={width}
 				/>

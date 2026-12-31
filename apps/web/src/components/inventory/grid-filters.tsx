@@ -106,7 +106,7 @@ function itemFilters(
 	}
 	if (facets?.broken || filters.broken) {
 		shown.push({
-			anyLabel: t("Broken and working"),
+			anyLabel: t("Any condition"),
 			display: (value) => t(BROKEN_NAMES[value] ?? value),
 			facets: [
 				{ value: "hide" },

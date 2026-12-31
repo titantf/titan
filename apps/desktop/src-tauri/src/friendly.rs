@@ -4,7 +4,7 @@
 
 use std::io::ErrorKind;
 
-use crate::error::AppError;
+use crate::error::{is_cut_off, AppError};
 
 const AGAIN: &str = "Something went wrong. Try again.";
 const DOWN: &str = "titan.tf has a problem right now. Try again in a few minutes.";
@@ -83,7 +83,7 @@ fn http(e: &reqwest::Error) -> &'static str {
         "That took too long. Check your internet and try again."
     } else if e.is_connect() {
         "Couldn't connect. Check your internet and try again."
-    } else if e.is_request() || e.is_body() {
+    } else if e.is_request() || is_cut_off(e) {
         "The connection was cut off. Try again."
     } else {
         AGAIN

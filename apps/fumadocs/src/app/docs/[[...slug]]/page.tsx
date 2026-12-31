@@ -1,3 +1,4 @@
+import { findNeighbour, type Item } from "fumadocs-core/page-tree";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import {
 	DocsBody,
@@ -24,15 +25,28 @@ import { pagesToPrerender } from "@/lib/prerender";
 import { appName, getPageImageUrl, getPageMarkdownUrl } from "@/lib/shared";
 import { type DocsSourcePage, source } from "@/lib/source";
 
-/** Previous and next page, then the site footer, as on the site's reading pages. */
-const pageFooter = {
-	component: (
-		<>
-			<PageFooter />
-			<SiteFooter />
-		</>
-	),
-};
+/** What a card of the page footer shows. */
+const cardOf = (item: Item | undefined) =>
+	item && { description: item.description, name: item.name, url: item.url };
+
+/**
+ * Previous and next page, then the site footer, as on the site's reading
+ * pages. The menu in the browser has no descriptions (lib/menu-tree), so the
+ * two pages are looked up here.
+ */
+function pageFooter(url: string) {
+	const { next, previous } = findNeighbour(source.getPageTree(), url);
+	return {
+		component: (
+			<>
+				<PageFooter
+					items={{ next: cardOf(next), previous: cardOf(previous) }}
+				/>
+				<SiteFooter />
+			</>
+		),
+	};
+}
 
 /** A guide's title, set like a site page title (PageHeader in apps/web). */
 const GUIDE_TITLE_CLASS =
@@ -40,6 +54,12 @@ const GUIDE_TITLE_CLASS =
 /** An API page's title is a whole sentence: its own case, and smaller. */
 const API_TITLE_CLASS =
 	"text-balance font-bold font-display text-[1.375rem] leading-tight md:text-[1.75rem]";
+
+/**
+ * The buttons under a title: a name stays on one line (the row wraps on a
+ * narrow phone), and a finger gets 44px.
+ */
+const ACTION_CLASS = "whitespace-nowrap pointer-coarse:min-h-11";
 
 /** Last git change of a guide page; API reference pages are generated and have none. */
 function lastModifiedOf(page: DocsSourcePage): Date | undefined {
@@ -55,6 +75,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
 	const markdownUrl = getPageMarkdownUrl(page).url;
 	const lastModified = lastModifiedOf(page);
+	const footer = pageFooter(page.url);
 	const header = (
 		<>
 			<JsonLd
@@ -76,14 +97,16 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			<DocsDescription className="mb-0 text-[15px]">
 				{page.data.description}
 			</DocsDescription>
-			<div className="flex flex-row items-center gap-2 pb-4">
-				<MarkdownCopyButton markdownUrl={markdownUrl} />
+			<div className="flex flex-wrap items-center gap-2 pb-4">
+				<MarkdownCopyButton
+					className={ACTION_CLASS}
+					markdownUrl={markdownUrl}
+				/>
 				{/* Not in the menu below: that opens every item in a new tab, and this
 				    page is ours. The menu keeps only the third-party links. */}
 				<a
 					className={buttonVariants({
-						className:
-							"gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
+						className: `${ACTION_CLASS} gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground`,
 						size: "sm",
 						variant: "secondary",
 					})}
@@ -92,7 +115,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 					<TextIcon />
 					View Markdown
 				</a>
-				<ViewOptionsPopover />
+				<ViewOptionsPopover className={ACTION_CLASS} />
 			</div>
 		</>
 	);
@@ -105,7 +128,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			apiProps.operations ?? []
 		);
 		return (
-			<DocsPage footer={pageFooter} full={page.data.full} toc={page.data.toc}>
+			<DocsPage footer={footer} full={page.data.full} toc={page.data.toc}>
 				{header}
 				<DocsBody>
 					<OpenAPIPage
@@ -119,7 +142,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
 	const MDX = page.data.body;
 	return (
-		<DocsPage footer={pageFooter} full={page.data.full} toc={page.data.toc}>
+		<DocsPage footer={footer} full={page.data.full} toc={page.data.toc}>
 			{header}
 			<DocsBody>
 				<MDX

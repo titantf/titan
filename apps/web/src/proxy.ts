@@ -23,7 +23,11 @@ import {
 	sgtTime,
 	upcomingTime,
 } from "@/lib/api-down-copy";
-import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
+import {
+	API_WATCH_DEFAULTS,
+	API_WATCH_PROBE_TIMEOUT_MS,
+	createApiWatch,
+} from "@/lib/api-watch";
 import { cleanAddress } from "@/lib/clean-addresses";
 import {
 	CRAWL_RETRY_SECONDS,
@@ -43,6 +47,7 @@ import {
 } from "@/lib/maintenance";
 import { maintenanceStatus } from "@/lib/maintenance-status";
 import { createNetworkLimit } from "@/lib/network-limit";
+import { createProfileLine } from "@/lib/profile-line";
 import { isPublicFile } from "@/lib/public-file";
 import { hasSessionCookie } from "@/lib/session-cookie";
 import { statusPageHtml } from "@/lib/status-html";
@@ -126,15 +131,18 @@ function prefetched(request: NextRequest) {
  * detector.) One watch per web process.
  */
 const apiWatch = createApiWatch(
-	async () =>
-		(await checkApiReady(ENV.SERVER_URL, fetch, API_WATCH_PROBE_TIMEOUT_MS))
-			.ready
+	() => checkApiReady(ENV.SERVER_URL, fetch, API_WATCH_PROBE_TIMEOUT_MS),
+	Date.now,
+	API_WATCH_DEFAULTS,
+	(line) => console.warn(line)
 );
 
 /** Crawlers open pages at a fixed pace (#1467, #2032). */
 const crawlLimit = createCrawlLimit((line) => console.warn(line));
 /** And so do the signed-out visitors of one busy network together (#2032). */
 const networkLimit = createNetworkLimit((line) => console.warn(line));
+/** Many signed-out visits to profiles at the same moment take turns (#2032). */
+const profileLine = createProfileLine((line) => console.warn(line));
 
 const clientIp = (request: NextRequest) =>
 	resolveClientIp(request.headers, null, {
@@ -223,6 +231,21 @@ function overPace(request: NextRequest, requestId: string) {
 	return busyNetwork
 		? tooManyPages(request, requestId, TOO_MANY.network)
 		: null;
+}
+
+/** Waits for this visit's turn. A click inside the site (`rsc`) never waits. */
+async function takeTurn(request: NextRequest) {
+	if (request.headers.has("rsc") || isRouterPrefetch(request)) {
+		return;
+	}
+	const wait = profileLine.waitOf({
+		agent: request.headers.get("user-agent"),
+		pathname: request.nextUrl.pathname,
+		signedIn: hasSessionCookie(request.cookies),
+	});
+	if (wait > 0) {
+		await new Promise((resolve) => setTimeout(resolve, wait));
+	}
 }
 
 /** Headers every 503 status answer carries: never cached, never indexed. */
@@ -418,6 +441,7 @@ export async function proxy(request: NextRequest) {
 	if (apiDown) {
 		return apiDownPage(csp, nonce, requestId);
 	}
+	await takeTurn(request);
 	const response = NextResponse.next({ request: { headers } });
 	response.headers.set("Content-Security-Policy", csp);
 	response.headers.set(REQUEST_ID_HEADER, requestId);

@@ -7,6 +7,7 @@ import {
 	CLASS_TIERS,
 	type ClassTier,
 	priorContract,
+	RANK_DEFAULTS,
 	RANK_LIMITS,
 	RANK_NAMES,
 	type RankRule,
@@ -25,10 +26,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { Section, SectionEmpty } from "./section";
+import { Section } from "./section";
 
 const PATH = "/api/progression/admin/contract-ranks";
 const KEY = ["progression-admin", "contract-ranks"] as const;
@@ -67,27 +69,58 @@ export function ContractRanksAdmin() {
 		},
 	});
 
-	if (!draft) {
-		return (
-			<Section title="Contract ranks">
-				<SectionEmpty>
-					{ranks.isError ? "Could not load the ranks." : "Loading ranks…"}
-				</SectionEmpty>
-			</Section>
-		);
-	}
-	const set = (tier: ClassTier, key: keyof RankRule, value: number) =>
-		setDraft({ ...draft, [tier]: { ...draft[tier], [key]: value } });
-	const valid = CLASS_TIERS.every((tier) =>
-		FIELDS.every(({ key }) => inRange(key, draft[tier][key]))
-	);
-	const dirty = JSON.stringify(draft) !== JSON.stringify(ranks.data?.rules);
-
 	return (
 		<Section
 			description="Class contracts climb one ladder. A player takes a rank once they reach its level and have finished enough contracts of the rank below (S Class counts bounties). A contract without its own time limit gets its rank's."
 			title="Contract ranks"
 		>
+			{/* The whole table keeps its place while it loads, so the cards below stay put. */}
+			<QueryView
+				data={draft ?? ranks.data?.rules}
+				error={ranks.error}
+				errorClassName=""
+				errorTitle="Could not load the ranks"
+				label="Loading the contract ranks"
+				onRetry={() => ranks.refetch()}
+				sample={RANK_DEFAULTS}
+			>
+				{(rules) => (
+					<RanksForm
+						onChange={setDraft}
+						onSave={(reason) => save.mutateAsync({ reason, rules })}
+						rules={rules}
+						saved={ranks.data?.rules ?? rules}
+						saving={save.isPending}
+					/>
+				)}
+			</QueryView>
+		</Section>
+	);
+}
+
+function RanksForm({
+	onChange,
+	onSave,
+	rules,
+	saved,
+	saving,
+}: {
+	onChange: (rules: RankRules) => void;
+	onSave: (reason: string) => Promise<unknown>;
+	/** What the fields show: the saved rules with the changes made here. */
+	rules: RankRules;
+	saved: RankRules;
+	saving: boolean;
+}) {
+	const set = (tier: ClassTier, key: keyof RankRule, value: number) =>
+		onChange({ ...rules, [tier]: { ...rules[tier], [key]: value } });
+	const valid = CLASS_TIERS.every((tier) =>
+		FIELDS.every(({ key }) => inRange(key, rules[tier][key]))
+	);
+	const dirty = JSON.stringify(rules) !== JSON.stringify(saved);
+
+	return (
+		<>
 			<StackTable stack="xl">
 				<TableHeader>
 					<TableRow>
@@ -111,14 +144,14 @@ export function ContractRanksAdmin() {
 							{FIELDS.map(({ key, label, unit }) => (
 								<StackCell className="w-36" key={key} label={label}>
 									<Input
-										aria-invalid={!inRange(key, draft[tier][key])}
+										aria-invalid={!inRange(key, rules[tier][key])}
 										aria-label={`${RANK_NAMES[tier].name} ${label.toLowerCase()} (${unit})`}
 										inputMode="numeric"
 										max={RANK_LIMITS[key].max}
 										min={RANK_LIMITS[key].min}
 										onChange={(e) => set(tier, key, Number(e.target.value))}
 										type="number"
-										value={draft[tier][key]}
+										value={rules[tier][key]}
 									/>
 								</StackCell>
 							))}
@@ -128,9 +161,9 @@ export function ContractRanksAdmin() {
 			</StackTable>
 			<div className="flex justify-end gap-2 px-3 py-2.5">
 				<Button
-					busy={save.isPending}
+					busy={saving}
 					disabled={!dirty}
-					onClick={() => setDraft(ranks.data?.rules ?? draft)}
+					onClick={() => onChange(saved)}
 					size="sm"
 					variant="ghost"
 				>
@@ -139,19 +172,15 @@ export function ContractRanksAdmin() {
 				<ReasonDialog
 					confirmLabel="Save ranks"
 					description="Level and finished-contract rules apply from the next accept. A new time limit also moves the deadline of running contracts that use their rank's limit."
-					onConfirm={(reason) => save.mutate({ reason, rules: draft })}
+					onConfirm={onSave}
 					title="Save the contract ranks?"
 					trigger={
-						<Button
-							busy={save.isPending}
-							disabled={!(dirty && valid)}
-							size="sm"
-						/>
+						<Button busy={saving} disabled={!(dirty && valid)} size="sm" />
 					}
 				>
 					Save ranks
 				</ReasonDialog>
 			</div>
-		</Section>
+		</>
 	);
 }

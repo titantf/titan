@@ -82,7 +82,7 @@ export function SponsoredMachinePanel({
 				}
 				power={{
 					api: sponsoredApi(server.id, "/power"),
-					note: "You, your co-admins and Titan staff can read it.",
+					note: "The owner, the co-admins and Titan staff can read it.",
 					onSent: () => {
 						for (const { queryKey } of [
 							sponsoredMachineQuery(server.id),

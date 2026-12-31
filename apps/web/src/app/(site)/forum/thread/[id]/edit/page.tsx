@@ -10,7 +10,7 @@ import { apiGetOrNull, apiGetPublicForPage } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Edit Thread · Forum" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit thread · Forum" };
 
 export default async function EditThreadPage({
 	params,
@@ -26,7 +26,7 @@ export default async function EditThreadPage({
 	if (!me) {
 		return (
 			<PageContainer className="max-w-3xl">
-				<PageHeader title="Edit Thread" />
+				<PageHeader title="Edit thread" />
 				<SignInRequired
 					callbackURL={`/forum/thread/${encodeURIComponent(id)}/edit`}
 				/>
@@ -42,7 +42,7 @@ export default async function EditThreadPage({
 	const { thread } = detail;
 	return (
 		<PageContainer className="max-w-3xl">
-			<PageHeader title="Edit Thread" />
+			<PageHeader title="Edit thread" />
 			<ThreadForm
 				categories={categories.items}
 				initial={{

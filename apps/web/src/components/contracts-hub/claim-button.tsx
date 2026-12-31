@@ -40,13 +40,16 @@ function OpenBonusList({ bonuses }: { bonuses: readonly OpenBonus[] }) {
 /**
  * Claims finished contracts. With a bonus still open it first shows what the
  * player would miss (#1795): a contract that is turned in counts no more.
+ * `nowMs`: the server's time, the clock of the device can be off (#5945).
  */
 export function ClaimButton({
 	contracts,
+	nowMs,
 	onClaim,
 	...button
 }: Omit<ComponentProps<typeof Button>, "onClick"> & {
 	contracts: readonly HubContract[];
+	nowMs: number;
 	onClaim: HubActions["onClaim"];
 }) {
 	const [asking, setAsking] = useState(false);
@@ -58,7 +61,7 @@ export function ClaimButton({
 			<Button
 				{...button}
 				onClick={() => {
-					const open = contracts.flatMap((c) => openBonuses(c, Date.now()));
+					const open = contracts.flatMap((c) => openBonuses(c, nowMs));
 					if (open.length === 0) {
 						claim();
 						return;

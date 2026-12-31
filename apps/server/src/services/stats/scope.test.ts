@@ -56,6 +56,9 @@ describe("country → region map", () => {
 		expect(playerRegionOf("Russian Federation")).toBe("eu");
 		expect(playerRegionOf("United States")).toBe("na");
 		expect(playerRegionOf("Taiwan, Province of China")).toBe("asia");
+		for (const stored of ["AN", "CW", "Curaçao", "Netherlands Antilles"]) {
+			expect(playerRegionOf(stored)).toBe("na");
+		}
 		expect(playerRegionOf("")).toBeNull();
 		expect(playerRegionOf(null)).toBeNull();
 		expect(playerRegionOf("Unknown Country")).toBeNull();

@@ -16,8 +16,8 @@ import type { StaffItemsMeta } from "@hype/contracts/staff-items";
 import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
+import { OptionSelect } from "@hype/ui/components/option-select";
 
-import { SimpleSelect } from "@/components/admin/simple-select";
 import { CustomPaintEditor } from "@/components/paint/custom-paint-editor";
 
 import { NumberBox } from "./editor-inputs";
@@ -129,10 +129,10 @@ function ListInput({
 	return (
 		<Field className="sm:col-span-2">
 			<FieldLabel htmlFor={id}>{label}</FieldLabel>
-			<SimpleSelect
+			<OptionSelect
 				className="max-w-sm"
 				id={id}
-				onChange={(next) => onChange(next === NONE ? "" : next)}
+				onValueChange={(next) => onChange(next === NONE ? "" : next)}
 				options={[
 					{ label: "Not set", value: NONE },
 					...(value && !known ? [{ label: `${value} (unknown)`, value }] : []),

@@ -58,6 +58,9 @@ const snapshot = () => current;
 export const useConnection = (): ConnectionView =>
 	useSyncExternalStore(subscribe, snapshot);
 
+/** Whether titan.tf answers right now, for a message that is said once. */
+export const isOnline = () => current.state === "online";
+
 const subscribeNetwork = (notify: () => void) => {
 	window.addEventListener("online", notify);
 	window.addEventListener("offline", notify);

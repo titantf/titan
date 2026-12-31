@@ -1,10 +1,11 @@
 // "Look at this member's Discord roles on the next round": called when
 // something a role follows changed (Titan+ started, renewed, was cut short or
-// ended; a Discord link was made or removed; sharing changed) or the member
-// joined the server, where they could have no roles before. The bot asks
-// once a minute (apps/discord-bot/src/community.ts), so the change shows in
-// Discord within a minute or two. The 6-hourly check and the check at the end
-// of Titan+ (role-sync.ts) catch anything a nudge missed.
+// ended; a Discord link was made or removed; sharing changed; the profile was
+// made private or public) or the member joined the server, where they could
+// have no roles before. The bot asks once a minute
+// (apps/discord-bot/src/community.ts), so the change shows in Discord within a
+// minute or two. The 6-hourly check and the check at the end of Titan+
+// (role-sync.ts) catch anything a nudge missed.
 //
 // Kept apart from role-sync.ts so that commerce and auth code can call it
 // without loading the season and level code the role rules need.

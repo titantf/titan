@@ -16,6 +16,11 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import {
+	changedMeanwhile,
+	nextVersion,
+	versionFilter,
+} from "../../lib/edit-version";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { notify } from "../core/notifications";
 import {
@@ -35,7 +40,7 @@ const windowOf = (values: ContestValues): string =>
 /** POST /admin. Answers the new contest's id. */
 export const createContest = (
 	actor: StaffActor,
-	values: ContestValues
+	{ version: _version, ...values }: ContestValues
 ): Promise<string> =>
 	withTransaction(async (session) => {
 		const contest = new ArtContestModel({ ...values, createdById: actor.id });
@@ -91,20 +96,27 @@ async function assertEditable(
 	}
 }
 
-/** PUT /admin/:id: the whole contest, while it is not finished. */
+/**
+ * PUT /admin/:id: the whole contest, while it is not finished; with a
+ * `version`, only while nobody changed it since.
+ */
 export const updateContest = (
 	actor: StaffActor,
 	id: string,
-	values: ContestValues
+	{ version, ...values }: ContestValues
 ): Promise<void> =>
 	withTransaction(async (session) => {
 		const contest = await contestOf(id);
 		await assertEditable(contest, values, session);
-		await ArtContestModel.updateOne(
-			{ _id: contest._id },
-			{ $set: values },
-			{ session }
+		const { matchedCount } = await ArtContestModel.updateOne(
+			{ _id: contest._id, ...versionFilter(version) },
+			{ $set: { ...values, updatedAt: nextVersion(version) } },
+			// The time is set here, so it is always later than the one before.
+			{ session, timestamps: false }
 		);
+		if (matchedCount === 0) {
+			throw changedMeanwhile("contest");
+		}
 		await logStaffAction(
 			actor,
 			`changed the art contest "${values.title}" (${CONTEST_TYPE_LABEL[values.type]}, ${windowOf(values)})`,

@@ -9,6 +9,7 @@ import {
 	economyLedgerHref,
 } from "@/components/commerce/economy-paths";
 import { HistoryView } from "@/components/commerce/exchange/history-view";
+import { WalletLedger } from "@/components/commerce/exchange/wallet-ledger";
 
 export const metadata: Metadata = { title: "Every player's entries" };
 
@@ -101,6 +102,8 @@ export default async function AdminEconomyLedgerPage({
 			title={
 				country ? `Entries of players in ${country}` : "Every player's entries"
 			}
-		/>
+		>
+			<WalletLedger />
+		</HistoryView>
 	);
 }

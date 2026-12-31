@@ -23,12 +23,20 @@ const boostProviders: {
 /**
  * `unboosted`: the reasons this provider never raises. A provider that names
  * them answers the same for all other reasons, so one grant asks it once.
+ * Returns what takes the provider away again, for a test that adds its own.
  */
 export function registerXpBoostProvider(
 	provider: XpBoostProvider,
 	unboosted?: ReadonlySet<string>
-): void {
-	boostProviders.push({ provider, unboosted });
+): () => void {
+	const added = { provider, unboosted };
+	boostProviders.push(added);
+	return () => {
+		const at = boostProviders.indexOf(added);
+		if (at !== -1) {
+			boostProviders.splice(at, 1);
+		}
+	};
 }
 
 let suspended = false;

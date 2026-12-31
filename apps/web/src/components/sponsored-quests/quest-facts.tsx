@@ -53,7 +53,10 @@ export function QuestFacts({ quest }: { quest: SponsoredQuestSummary }) {
 	const { review } = quest;
 	return (
 		<>
-			<p className="text-sm">{quest.objective}</p>
+			{/* Without a text of its own the objective is already the title. */}
+			{quest.objective === quest.description ? null : (
+				<p className="text-sm">{quest.objective}</p>
+			)}
 			<dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-4">
 				<Money label="Paid in">
 					<Credits cents={quest.poolCents} />

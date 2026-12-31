@@ -59,6 +59,8 @@ const liveTradeSchema = new Schema(
 		state: { required: true, type: Schema.Types.Mixed },
 		/** The trade tax both players see (#147). */
 		taxPercent: { default: 0, min: 0, required: true, type: Number },
+		/** Made by the two test accounts while the feature was off (#535). */
+		test: { type: Boolean },
 	},
 	{
 		collection: "live_trades",

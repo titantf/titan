@@ -72,12 +72,16 @@ function SelectContent({
 	alignItemWithTrigger = true,
 	"aria-label": label,
 	"aria-labelledby": labelledBy,
+	phoneTitle,
 	...props
 }: SelectPrimitive.Popup.Props &
 	Pick<
 		SelectPrimitive.Positioner.Props,
 		"align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
-	>) {
+	> & {
+		/** The title of the drawer it is on a phone. */
+		phoneTitle?: string | undefined;
+	}) {
 	return (
 		<SelectPrimitive.Portal>
 			<SelectPrimitive.Backdrop
@@ -107,7 +111,7 @@ function SelectContent({
 					data-slot="select-content"
 					{...props}
 				>
-					<MenuGrip />
+					<MenuGrip title={phoneTitle} />
 					<SelectScrollUpButton />
 					{/* The list is what a screen reader names, not the box around it. */}
 					<SelectPrimitive.List aria-label={label} aria-labelledby={labelledBy}>

@@ -9,6 +9,7 @@
 //   /outpost?kind=tf2&itemQuality=unusual&itemEffect=13
 //   /outpost?kind=tf2&itemSkin=14&itemWear=1
 //   /outpost/mine?kind=titan
+//   /outpost/mine?closed=1
 //   /outpost/<id>
 
 import { WEARS, type Wear } from "@hype/contracts/tf2-items/skin";
@@ -57,6 +58,8 @@ const BOARD_KEYS = [
 ] as const;
 
 export interface OutpostAddress {
+	/** Your own TF2 trades: the closed ones instead of the open ones. */
+	closed: boolean;
 	/** The unusual effect TF2 trades are searched for, by id; null for any. */
 	effect: number | null;
 	/** Words of an item name the lists are searched for. */
@@ -76,6 +79,7 @@ export interface OutpostAddress {
 }
 
 const KEYS = [
+	"closed",
 	"kind",
 	"item",
 	"itemQuality",
@@ -104,6 +108,7 @@ export const hasLook = ({ effect, quality, skin, wear }: LookFilter): boolean =>
 
 export const OUTPOST_HOME: OutpostAddress = {
 	...ANY_LOOK,
+	closed: false,
 	item: "",
 	kind: "both",
 	show: "open",
@@ -119,12 +124,15 @@ export function readOutpost(pathname: string, search: string): OutpostAddress {
 	const effect = query.get("itemEffect") ?? "";
 	const skin = query.get("itemSkin") ?? "";
 	const wear = query.get("itemWear");
+	const show =
+		SHOWS.find((one) => OUTPOST_PAGES[one].path === pathname) ?? "open";
 	return {
+		closed: show === "mine" && query.get("closed") === "1",
 		effect: EFFECT_ID.test(effect) ? Number(effect) : null,
 		item: (query.get("item") ?? "").slice(0, MAX_ITEM_SEARCH),
 		kind: OUTPOST_KINDS.find((known) => known === kind) ?? "both",
 		quality: qualityOf(query.get("itemQuality")),
-		show: SHOWS.find((one) => OUTPOST_PAGES[one].path === pathname) ?? "open",
+		show,
 		side: LISTING_SIDES.find((known) => known === side) ?? "any",
 		skin: SKIN_ID.test(skin) ? Number(skin) : null,
 		trade: isTradeId(trade) ? trade : "",
@@ -153,6 +161,9 @@ function outpostQuery(address: OutpostAddress, search: string): string {
 	}
 	if (address.trade) {
 		return query.toString();
+	}
+	if (address.closed && address.show === "mine") {
+		query.set("closed", "1");
 	}
 	if (address.kind !== "both") {
 		query.set("kind", address.kind);

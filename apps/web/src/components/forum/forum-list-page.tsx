@@ -5,6 +5,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { CategoryWatchButton } from "./category-watch-button";
 import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
@@ -33,12 +34,17 @@ export type ForumSearchParams = Promise<
 const first = (v: string | string[] | undefined) =>
 	(Array.isArray(v) ? v[0] : v) ?? "";
 
-async function loadPinned(enabled: boolean): Promise<ThreadListItem[]> {
+/** The pinned threads, of one category on its page: its feed leaves them out. */
+async function loadPinned(
+	enabled: boolean,
+	category: string | undefined
+): Promise<ThreadListItem[]> {
 	if (!enabled) {
 		return [];
 	}
 	const { items } = await apiGet<{ items: ThreadListItem[] }>(
-		"/api/forum/threads/pinned"
+		"/api/forum/threads/pinned",
+		{ category }
 	);
 	return items;
 }
@@ -99,13 +105,13 @@ export function LiveBadge() {
 	);
 }
 
-function HeaderTitle({ category }: { category: Category | null }) {
+export function HeaderTitle({ category }: { category: Category | null }) {
 	return (
 		<span className="inline-flex items-center gap-2">
 			{category ? (
 				<span
 					aria-hidden
-					className="size-3 rounded-full bg-muted-foreground"
+					className="size-3 shrink-0 rounded-full bg-muted-foreground"
 					style={{ backgroundColor: tagDotColor(category.color) }}
 				/>
 			) : null}
@@ -115,12 +121,12 @@ function HeaderTitle({ category }: { category: Category | null }) {
 }
 
 /** Watching the category (#1232), and the forum's feed. */
-function HeaderActions({ category }: { category: Category | null }) {
+export function HeaderActions({ category }: { category: Category | null }) {
 	return (
 		<>
 			{category ? <CategoryWatchButton category={category} /> : null}
 			<a
-				className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground"
+				className={`${TAP_TALL} inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground`}
 				href="/api/forum/rss"
 			>
 				<RssIcon className="size-4" />
@@ -166,7 +172,7 @@ export async function ForumListPage({
 			needsSearch
 				? { initial: null, signInRequired: false }
 				: loadFeed(feed, categoryRef, q, search),
-			loadPinned(showPinned && !categoryRef),
+			loadPinned(showPinned, categoryRef),
 		]);
 	// Categories are a shared, cached read (apiGetPublic). The overview and
 	// feeds do not depend on them, so their threads load in parallel; only a

@@ -50,6 +50,7 @@ function KindFilter({ kind }: { kind: HireKind | null }) {
 				}}
 				size="sm"
 				value={[kind ?? ALL]}
+				variant="outline"
 			>
 				{FILTERS.map(({ label, value }) => (
 					<ToggleGroupItem key={value} value={value}>

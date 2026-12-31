@@ -123,7 +123,7 @@ function Badges({ row }: { row: Row }) {
 				</Badge>
 			) : null}
 			{row.server.dailyRaid ? (
-				<TapHint tip="Today's daily raid gamemode: double gems and experience points.">
+				<TapHint tip="Today's daily raid: double gems and XP on this game mode.">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
 						Daily raid 2X
 					</Badge>

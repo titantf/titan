@@ -236,6 +236,20 @@
 	}
 }
 
+/* shadcn's `scroll-fade-x` also takes the place of the mask above, but keeps
+ * its size: the box plus 4rem on each side. Its fade then lies in that margin,
+ * outside the box, and a row of tabs is cut off hard. Back to our own mask. */
+@layer utilities {
+	@supports (animation-timeline: scroll()) {
+		.scroll-fade-x:not([data-ending-style], [data-closed], :root[data-lite] *) {
+			mask-image: revert-layer;
+			animation: revert-layer;
+			animation-timeline: revert-layer;
+			animation-range: revert-layer;
+		}
+	}
+}
+
 @utility scroll-fade {
 	--sf-on-t: 1;
 }

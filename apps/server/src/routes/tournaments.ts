@@ -113,7 +113,7 @@ const staffRoutes = new Hono<AppEnv>()
 		"/:id",
 		describe({
 			description:
-				"Rounds that opened stay as they are stored, whatever the body has for them. The rewards can change until the tournament ends.",
+				"Rounds that opened stay as they are stored, whatever the body has for them. The rewards can change until the tournament ends. With `version` a tournament that somebody changed since is left alone.",
 			errors: [
 				invalid,
 				notFound,
@@ -121,6 +121,7 @@ const staffRoutes = new Hono<AppEnv>()
 				overlap,
 				passed,
 				{ code: CODES.roundOpened, status: 409 },
+				{ code: "CONFLICT", status: 409 },
 			],
 			response: staffTournamentSchema,
 			summary: "Change a tournament that is not over",

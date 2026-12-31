@@ -60,14 +60,17 @@ describe("ready-made parts", () => {
 	});
 
 	test("each goes into a wave without a problem, and comes", () => {
+		const isMain = (spawn: WaveSpawn) => spawn.support === "off";
+		const mains = READY_PARTS.map(({ spawn }) => spawn).filter(isMain);
 		for (const { spawn, title } of READY_PARTS) {
 			const target = newMission();
 			const waves = target.waves.map((wave) => ({ ...wave, spawns: [] }));
-			const { mission } = addSquad(
-				{ ...target, bases: [], waves },
-				READY_SOURCE,
-				spawn,
-				waves[0]?.id ?? ""
+			// A wave with only support squads would be won at once.
+			const parts = isMain(spawn) ? [spawn] : [...mains.slice(0, 1), spawn];
+			const mission = parts.reduce<Mission>(
+				(into, part) =>
+					addSquad(into, READY_SOURCE, part, waves[0]?.id ?? "").mission,
+				{ ...target, bases: [], waves }
 			);
 			expect(mission.bases).toEqual([...READY_SOURCE.bases]);
 			expectSound(title, mission);

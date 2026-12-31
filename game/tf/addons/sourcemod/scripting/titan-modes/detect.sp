@@ -13,6 +13,7 @@
 
 static Handle s_hTimer;
 static bool s_bReload = true;
+static char s_sMap[PLATFORM_MAX_PATH];   // the map of g_Mode
 
 void Detect_Init()
 {
@@ -32,6 +33,7 @@ void Detect_OnMapEnd()
 	Sources_Stop();
 	g_Mode = none;
 	g_sGamemode[0] = '\0';
+	s_sMap[0] = '\0';
 	g_hObjectives.Clear();
 	g_hSources.Clear();
 }
@@ -205,6 +207,7 @@ static void Detect_Set(ModeDef mode, const char[] reason, const char[] map)
 	bool start = changed || s_bReload;
 	s_bReload = false;
 	g_Mode = mode;
+	strcopy(s_sMap, sizeof(s_sMap), map);
 	strcopy(g_sReason, sizeof(g_sReason), reason);
 	char before[sizeof(g_sGamemode)];
 	strcopy(before, sizeof(before), g_sGamemode);
@@ -222,8 +225,8 @@ static void Detect_Set(ModeDef mode, const char[] reason, const char[] map)
 		}
 		else
 		{
-			LogMessage("Game mode on %s: %s (%s.ini; %s). Own objectives: %d from %d sources. %s", map, g_Mode.name, g_Mode.id, g_sReason,
-				g_hObjectives.Length, sources, played);
+			LogMessage("Game mode on %s: %s (%s.ini; %s). Contracts see \"%s\". Own objectives: %d from %d sources. %s", map, g_Mode.name, g_Mode.id,
+				g_sReason, g_sGamemode, g_hObjectives.Length, sources, played);
 		}
 	}
 	if (changed || !StrEqual(before, g_sGamemode))
@@ -235,20 +238,12 @@ static void Detect_Set(ModeDef mode, const char[] reason, const char[] map)
 	}
 }
 
-/** The names law filters compare against (TitanMode_GetGamemode): "servertype|mode name". */
+/** The names law filters compare against (TitanMode_GetGamemode; titan-modes/names.sp). */
 void Detect_Gamemode(char[] buffer, int maxlen)
 {
-	Detect_ServerType(buffer, maxlen);
-	if (g_Mode.id[0] == '\0' || StrEqual(buffer, g_Mode.name, false))
-	{
-		return;
-	}
-	if (buffer[0] == '\0')
-	{
-		strcopy(buffer, maxlen, g_Mode.name);
-		return;
-	}
-	Format(buffer, maxlen, "%s|%s", buffer, g_Mode.name);
+	char type[MODE_NAME_LEN];
+	Detect_ServerType(type, sizeof(type));
+	Names_Gamemode(type, g_Mode.id, g_Mode.name, s_sMap, buffer, maxlen);
 }
 
 /** "Map read as Payload, played for payload." (law/map.inc: game rules, entities, AOT). */

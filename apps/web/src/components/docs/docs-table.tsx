@@ -57,22 +57,34 @@ function labelled(node: ReactNode, names: readonly string[]): ReactNode {
 /** Two columns fit a phone as they are. */
 const STACKS_FROM = 3;
 
+/** From five columns on, the article has no room for a cell with a sentence. */
+const WIDE_FROM = 5;
+const SENTENCE = 60;
+
 /**
  * A table of the docs. With three or more columns a phone has no room for it:
  * there each row is a block, its first cell on top and every other cell under
- * it with the name of its column, without the empty ones (`docs.css`). Wider screens show the table,
- * which scrolls sideways inside its panel; the page never does.
+ * it with the name of its column, without the empty ones (`docs.css`). A table
+ * with five or more columns and a sentence in one is drawn like that on every
+ * screen. Wider screens show the other tables as they are, and one that is still
+ * too wide scrolls sideways inside its panel; the page never does.
  */
 export function DocsTable({ children, ...props }: ComponentProps<"table">) {
 	const names = tagged(children, "th").map((th) =>
 		textOf(th.props.children).trim()
 	);
 	const stacks = names.length >= STACKS_FROM;
+	const always =
+		names.length >= WIDE_FROM &&
+		tagged(children, "td").some(
+			(td) => textOf(td.props.children).length > SENTENCE
+		);
+	const mode = always ? "always" : "";
 	const rows = stacks ? labelled(children, names) : children;
 	return (
 		<div
 			className="docs-table scroll-fade-x"
-			data-stack={stacks ? "" : undefined}
+			data-stack={stacks ? mode : undefined}
 		>
 			<table {...props}>{rows}</table>
 		</div>

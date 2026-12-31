@@ -14,6 +14,7 @@ import {
 	ApplicationThreadModel,
 	mongoose,
 	ProfileModel,
+	RateLimitModel,
 	ServerPlaytimeModel,
 	StaffApplicationModel,
 	StaffApplicationVoteModel,
@@ -110,6 +111,7 @@ beforeAll(async () => {
 			StaffApplicationModel,
 			StaffApplicationVoteModel,
 			ApplicationThreadModel,
+			RateLimitModel,
 		].map((m) => m.createIndexes())
 	);
 }, 120_000);
@@ -120,6 +122,17 @@ afterAll(async () => {
 }, 60_000);
 
 describe("applying", () => {
+	test("the same form sent from two tabs at once is one application", async () => {
+		const user = await player();
+		const send = () => code(submitStaffApplication(user, "moderator", input()));
+		const results = await Promise.all([send(), send()]);
+		expect(results).toContain(null);
+		expect(results).toContain("APPLICATION_PENDING");
+		expect(
+			await StaffApplicationModel.countDocuments({ userId: user.userId })
+		).toBe(1);
+	});
+
 	test("admin is open to moderators only; one open application at a time", async () => {
 		const user = await player();
 		const mod = await player("mod");
@@ -227,6 +240,67 @@ describe("player support", () => {
 		expect(asStaff.ticketNumber).not.toBeNull();
 	});
 
+	test("many later supporters don't hide a concern from staff (#6198)", async () => {
+		const id = (
+			await submitStaffApplication(await player(), "moderator", input())
+		).candidateId as string;
+		await raiseConcern(await player(), id, "Sold items for real money.");
+		await StaffApplicationVoteModel.insertMany(
+			Array.from({ length: 200 }, () => ({
+				applicationId: new mongoose.Types.ObjectId(id),
+				kind: "support" as const,
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		const asStaff = await getCandidate(await player("admin"), id);
+		expect(asStaff.concerns.map((c) => c.reason)).toEqual([
+			"Sold items for real money.",
+		]);
+		expect(asStaff.supporterList).toHaveLength(100);
+		const asPlayer = await getCandidate(await player(), id);
+		expect(asPlayer.concerns).toHaveLength(0);
+		expect(asPlayer.supporterList).toHaveLength(100);
+	});
+
+	test("ended candidacies don't take the places of open ones (#6197)", async () => {
+		const id = (
+			await submitStaffApplication(await player(), "moderator", input())
+		).candidateId as string;
+		const ended = await submitStaffApplication(
+			await player(),
+			"moderator",
+			input()
+		);
+		const closed = await StaffApplicationModel.findById(
+			ended.candidateId
+		).lean();
+		await ApplicationThreadModel.updateOne(
+			{ _id: closed?.ticketId },
+			{ $set: { status: TICKET_STATUS.closed } }
+		);
+		// Newer than the open one: decided by status, or by a closed conversation.
+		const newer = (fields: object) =>
+			Array.from({ length: 100 }, () => ({
+				listed: true,
+				position: "moderator" as const,
+				supportClosesAt: new Date(Date.now() + 30 * DAY),
+				ticketId: new mongoose.Types.ObjectId(),
+				type: "Moderator Application",
+				userId: new mongoose.Types.ObjectId(),
+				...fields,
+			}));
+		const rows = await StaffApplicationModel.insertMany([
+			...newer({ decidedAt: new Date(), status: "rejected" }),
+			...newer({ ticketId: closed?.ticketId }),
+		]);
+		const board = await listCandidates(null, "moderator");
+		await StaffApplicationModel.deleteMany({
+			_id: { $in: rows.map((r) => r._id) },
+		});
+		expect(board.items.map((x) => x.id)).toContain(id);
+		expect(board.items.map((x) => x.id)).not.toContain(ended.candidateId);
+	});
+
 	test("support freezes when the window ends; decided candidates leave the board", async () => {
 		const c = await player();
 		const id = (await submitStaffApplication(c, "moderator", input()))
@@ -249,6 +323,23 @@ describe("player support", () => {
 		const board = await listCandidates(null);
 		expect(board.items.some((x) => x.id === id)).toBe(false);
 		expect(await code(getCandidate(null, id))).toBe("NOT_FOUND");
+	});
+
+	test("a candidate taken off the list frees the supporter's place", async () => {
+		const fan = await player();
+		const res = await submitStaffApplication(
+			await player(),
+			"moderator",
+			input()
+		);
+		const id = res.candidateId as string;
+		await supportCandidate(fan, id, "");
+		expect((await listCandidates(fan)).viewer?.activeSupports).toBe(1);
+		await StaffApplicationModel.updateOne(
+			{ _id: id },
+			{ $set: { listed: false } }
+		);
+		expect((await listCandidates(fan)).viewer?.activeSupports).toBe(0);
 	});
 
 	test("a decision ends the candidacy while its conversation is still open", async () => {

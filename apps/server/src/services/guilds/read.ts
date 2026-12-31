@@ -23,7 +23,9 @@ import {
 	mongoose,
 	ServerPlaytimeModel,
 } from "@hype/db";
+import { escapeRegex } from "@hype/db/lib/text";
 
+import { opensEveryPage } from "../../lib/owner-or-root";
 import { shownRole } from "../../lib/staff-buttons";
 import { loadUserCards, type UserCard } from "../core/user-cards";
 import {
@@ -73,11 +75,14 @@ export async function leaderboardPosition(
 	return ahead + 1;
 }
 
+/** Where a word of a guild's name starts: GUILD_NAME_RE allows single spaces only. */
+const WORD_START = "(?:^| )";
+
 /**
  * GET /api/guilds: guilds by this season's score (#1207: members' season XP
  * plus the guild's weekly scores), or by members' total XP on the all-time
- * board. With `q`, tag or name prefix matches (case-insensitive, index
- * ranges), same order; positions are only given for the unfiltered board.
+ * board. With `q`, the guilds whose tag, or a word of whose name, starts with
+ * it (case-insensitive), same order; positions are only given for the unfiltered board.
  */
 export async function listGuilds(
 	page: { limit: number; page: number; skip: number },
@@ -85,14 +90,19 @@ export async function listGuilds(
 	board: GuildRankingBoard = "season"
 ): Promise<PageResult<GuildSummary>> {
 	const term = q?.trim();
-	// Tags are stored upper-case and names have a lower-case key, so both
-	// prefixes are plain index ranges (no regex).
-	const prefix = (value: string) => ({ $gte: value, $lt: `${value}￿` });
+	// Tags are stored upper-case and names have a lower-case key, so neither
+	// search needs a case-blind one. A tag matches from its start (an index
+	// range), a name from the start of any of its words (#5831).
+	const tag = term?.toUpperCase();
 	const filter = term
 		? {
 				$or: [
-					{ tag: prefix(term.toUpperCase()) },
-					{ nameKey: prefix(term.toLowerCase()) },
+					{ tag: { $gte: tag, $lt: `${tag}\uffff` } },
+					{
+						nameKey: {
+							$regex: `${WORD_START}${escapeRegex(term.toLowerCase())}`,
+						},
+					},
 				],
 			}
 		: {};
@@ -236,8 +246,11 @@ export async function getGuildDetail(
 	const inThis =
 		viewerMember && String(viewerMember.guildId) === String(guild._id);
 	const rank = inThis ? viewerMember.rank : null;
-	// Officers and the owner see the open invites and requests.
-	const showPending = guildCan(rank, "invite") || guildCan(rank, "requests");
+	// Root runs the members and settings of every guild (#5077); the owner does already.
+	const manage = rank !== "owner" && opensEveryPage(shownRole(viewer?.role));
+	// Officers, the owner and root see the open invites and requests.
+	const showPending =
+		manage || guildCan(rank, "invite") || guildCan(rank, "requests");
 	const owner = members.find((m) => m.rank === "owner");
 	return {
 		guild: {
@@ -262,6 +275,7 @@ export async function getGuildDetail(
 			signedIn: Boolean(viewer),
 			staff: {
 				disband: hasRole(shownRole(viewer?.role), "admin"),
+				manage,
 				rename: hasRole(shownRole(viewer?.role), "mod"),
 			},
 			userId: viewer?.id ?? null,

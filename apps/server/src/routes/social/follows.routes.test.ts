@@ -187,6 +187,32 @@ describe("follow and unfollow", () => {
 		expect(back.following).toBe(true);
 		expect(back.mutualSince).not.toBeNull();
 	});
+
+	test("the bell for new posts is off until asked for, and goes with the follow", async () => {
+		const eve = await player();
+		const path = `/api/social/follows/${dan.steamId}`;
+		const put = async (body: unknown) =>
+			(await (await send("PUT", path, eve, body)).json()) as FollowStatus;
+		expect((await follow(eve, dan)).notifyPosts).toBe(false);
+		expect(
+			(await put({ following: true, notifyPosts: true })).notifyPosts
+		).toBe(true);
+		// A client that does not know the bell leaves it as it is.
+		expect((await follow(eve, dan)).notifyPosts).toBe(true);
+		const read = await send("GET", path, eve);
+		expect(((await read.json()) as FollowStatus).notifyPosts).toBe(true);
+		expect(
+			(await put({ following: true, notifyPosts: false })).notifyPosts
+		).toBe(false);
+		// Following and the bell in one go, then an unfollow.
+		await put({ following: true, notifyPosts: true });
+		expect(await put({ following: false, notifyPosts: true })).toMatchObject({
+			following: false,
+			notifyPosts: false,
+		});
+		expect((await follow(eve, dan)).notifyPosts).toBe(false);
+		await follow(eve, dan, false);
+	});
 });
 
 describe("the 'followed you' notification", () => {

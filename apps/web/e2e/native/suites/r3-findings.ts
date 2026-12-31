@@ -53,7 +53,7 @@ export function r3Findings() {
 		// The visit and the Steam group are the only tasks claimed by hand.
 		await expect(
 			page.getByRole("button", {
-				name: /^Claim .+ for (?!(?:Visit Website|Steam Group)$)/,
+				name: /^Claim .+ for (?!(?:Visit the website|Steam group)$)/,
 			})
 		).toHaveCount(0);
 		await expect(

@@ -2,7 +2,7 @@
 // and every member has a row for the same servers, so the queue's matching
 // (../queue/rules.ts) sends them together. Who joins gets a place, who leaves
 // gives it back.
-import { type mongoose, ServerQueueModel } from "@hype/db";
+import { ChallengeNowModel, type mongoose, ServerQueueModel } from "@hype/db";
 
 import type { PartyPlayer, PartyRow } from "./rules";
 
@@ -74,6 +74,24 @@ export async function dropOldPlaces(
 	);
 }
 
+/** A new party of one: what its player waits for already is the party's now. */
+export async function takeOver(
+	{ _id, leaderId, leaderSteamId }: PartyRow,
+	session: Session
+): Promise<void> {
+	await ServerQueueModel.updateOne(
+		{ userId: leaderId },
+		{ $set: { partyId: _id, partyLeader: leaderSteamId } },
+		{ session }
+	);
+	// Without it, a server they asked for would leave out who joins now.
+	await ChallengeNowModel.updateOne(
+		{ userId: leaderId },
+		{ $set: { partyId: _id } },
+		{ session }
+	);
+}
+
 /** After a change of the party: its places follow its members. */
 export async function syncQueue(
 	before: PartyRow,
@@ -101,6 +119,17 @@ export async function syncQueue(
 	}
 	if (!after) {
 		return;
+	}
+	if (after.target !== before.target) {
+		// They play something else now: nobody waits for the old one any more.
+		await ServerQueueModel.deleteMany(
+			{
+				matchId: null,
+				partyId: after._id,
+				target: { $ne: after.target ?? null },
+			},
+			{ session }
+		);
 	}
 	const { leaderId, leaderSteamId, members } = after;
 	const ids = members.map(({ userId }) => userId);

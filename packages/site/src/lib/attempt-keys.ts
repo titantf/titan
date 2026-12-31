@@ -11,10 +11,18 @@
  * purchase. A success, or an answer after which the same key can never
  * succeed (`attemptFinished`: a 4xx such as `IDEMPOTENT_REPLAY_UNAVAILABLE`
  * or `INSUFFICIENT_FUNDS`), retires the key.
+ *
+ * The keys of the hooks also outlive their component: the same attempt from
+ * the next page, or after a reload, goes out with the key of the one that got
+ * no answer (@hype/contracts/unanswered-keys).
  */
 import { useRef } from "react";
 
-import { attemptFinished, newIdempotencyKey } from "@/lib/api-client";
+import {
+	attemptFinished,
+	newAttemptKey,
+	newIdempotencyKey,
+} from "@/lib/api-client";
 
 export interface AttemptKeys {
 	/** Forget every attempt. */
@@ -27,9 +35,12 @@ export interface AttemptKeys {
 	settle: (scope: string, error: unknown) => boolean;
 }
 
-/** Plain store behind the hooks (unit-tested). */
+/**
+ * Plain store behind the hooks (unit-tested). `newKey` gets the scope and the
+ * payload as text.
+ */
 export function createAttemptKeys(
-	newKey: () => string = newIdempotencyKey
+	newKey: (attempt: string) => string = newIdempotencyKey
 ): AttemptKeys {
 	const attempts = new Map<string, { key: string; payload: string }>();
 	return {
@@ -43,7 +54,7 @@ export function createAttemptKeys(
 			if (current?.payload === serialized) {
 				return current.key;
 			}
-			const key = newKey();
+			const key = newKey(`${scope}\n${serialized}`);
 			attempts.set(scope, { key, payload: serialized });
 			return key;
 		},
@@ -60,7 +71,7 @@ export function createAttemptKeys(
 /** Several concurrent attempts (one per item, recipient…) for a component. */
 export function useAttemptKeys(): AttemptKeys {
 	const ref = useRef<AttemptKeys | null>(null);
-	ref.current ??= createAttemptKeys();
+	ref.current ??= createAttemptKeys(newAttemptKey);
 	return ref.current;
 }
 

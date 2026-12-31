@@ -13,6 +13,7 @@ import type { TitleGradient } from "@hype/contracts/title-gradient-spec";
 import { type ReactNode, useId } from "react";
 
 import { EarlyPicture } from "@/components/site/early-picture";
+import { HeartText } from "@/components/social/heart-text";
 
 import { FadeLayer, FlowLayer } from "./paint-flow-layer";
 
@@ -179,7 +180,7 @@ function Tag({
 			>
 				{lines.map(({ text, y }) => (
 					<tspan key={y} x={TAG_FACE.x} y={y}>
-						{text}
+						<HeartText as="tspan">{text}</HeartText>
 					</tspan>
 				))}
 			</text>

@@ -78,11 +78,14 @@ function DeleteButton({ number }: { number: number }) {
 export function ReportDetailView({
 	initial,
 	canDelete,
+	seen,
 	viewerId,
 }: {
 	initial: ReportDetail;
 	/** Admins delete (the API checks the same). */
 	canDelete: boolean;
+	/** The player's answers on the page (`answersSeen`). */
+	seen?: number | undefined;
 	viewerId: string;
 }) {
 	const client = useQueryClient();
@@ -102,7 +105,7 @@ export function ReportDetailView({
 						<StatusPill tone={statusTone(r.status)}>
 							{statusWords(r.status)}
 						</StatusPill>
-						<EditReportButton key={r.number} report={r} />
+						<EditReportButton key={r.number} report={r} seen={seen} />
 						{canDelete ? <DeleteButton number={r.number} /> : null}
 					</div>
 				</div>

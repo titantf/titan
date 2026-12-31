@@ -85,10 +85,15 @@ export function MapSection({
 	missions: readonly MissionListItem[];
 	name: string;
 }) {
+	const single = missions.length === 1;
 	return (
 		<section
 			aria-label={name}
-			className="space-y-3 rounded-xl bg-tint p-3 sm:p-4"
+			className={cn(
+				"space-y-3 rounded-xl bg-tint p-3 sm:p-4",
+				// One mission goes beside its map, not alone in a row of three.
+				single && "md:grid md:grid-cols-2 md:items-center md:gap-4 md:space-y-0"
+			)}
 		>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<MapPicture
@@ -111,7 +116,7 @@ export function MapSection({
 				</div>
 				{chest ? <MapChest chest={chest} /> : null}
 			</div>
-			<ul className={MISSION_GRID}>
+			<ul className={single ? "grid" : MISSION_GRID}>
 				{missions.map((mission) => (
 					<li className="flex min-w-0" key={mission.id}>
 						<MissionCard

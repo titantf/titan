@@ -8,6 +8,7 @@ use crate::content::download::hash_file_blocking;
 use super::gamebanana::record::RECORD_FILE;
 use crate::content::manifest::{InstallMode, LocalFile, STATE_FILE};
 use crate::error::AppResult;
+use crate::fsutil;
 
 /// Edits that can't stay in place wait here; TF2 reads nothing from it. It
 /// sorts first, so a new edit of a file replaces the one saved before.
@@ -24,6 +25,10 @@ pub struct Carried {
 fn copy(from: &Path, to: &Path) -> AppResult<()> {
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent)?;
+    }
+    // An older copy that is read-only can't be written over.
+    if to.is_file() {
+        fsutil::remove_file(to)?;
     }
     std::fs::copy(from, to)?;
     Ok(())

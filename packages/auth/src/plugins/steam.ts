@@ -74,7 +74,12 @@ import {
 } from "./steam-openid";
 import { readOpenIdFields } from "./steam-openid-fields";
 import { lateReturn, rememberReturn } from "./steam-return";
-import { createSteamSession, refuseBanned, signInHere } from "./steam-session";
+import {
+	createSteamSession,
+	type MoveSession,
+	refuseBanned,
+	signInHere,
+} from "./steam-session";
 import {
 	assertTrusted,
 	type Ctx,
@@ -135,6 +140,8 @@ export interface SteamPluginOptions {
 	defaultErrorCallbackURL?: string;
 	/** Override for tests. */
 	fetch?: typeof fetch;
+	/** Called when a browser signs the same player in again (steam-session.ts). */
+	moveSession?: MoveSession | undefined;
 	/** Called after the user/account exist and before the session is created (e.g. upsert Profile). */
 	onSignIn?: (event: SteamSignInEvent) => Promise<void> | void;
 }
@@ -281,7 +288,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 					user,
 				});
 			}
-			await signInHere(ctx, user.id, steamId);
+			await signInHere(ctx, user.id, steamId, options.moveSession);
 		} catch (error) {
 			ctx.context.logger.error("Steam sign-in failed", error);
 			return signInFailedRedirect(ctx, stored.errorCallbackURL, steamId, error);

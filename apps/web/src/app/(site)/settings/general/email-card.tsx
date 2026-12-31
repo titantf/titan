@@ -19,7 +19,12 @@ import {
 	errorMessage,
 	SETTINGS_QUERY_KEY,
 } from "@/components/core/use-settings";
+import {
+	CODE_LENGTH,
+	cleanCode,
+} from "@/components/security/two-step/code-input";
 import { NewBadge } from "@/components/site/new-badge";
+import { QueryError } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -86,9 +91,14 @@ export function EmailCard() {
 	const [code, setCode] = useState("");
 	const onSaved = (next: EmailStatus) =>
 		queryClient.setQueryData(EMAIL_QUERY_KEY, next);
+	// The answer can be lost after the server did it: read what holds now.
+	const onFailed = (error: unknown) => {
+		toast.error(errorMessage(error));
+		queryClient.invalidateQueries({ queryKey: EMAIL_QUERY_KEY });
+	};
 	const sendCode = useMutation({
 		mutationFn: () => api.post<EmailStatus>(`${PATH}/verify/send`),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (next) => {
 			onSaved(next);
 			setCode("");
@@ -99,7 +109,7 @@ export function EmailCard() {
 	});
 	const confirm = useMutation({
 		mutationFn: () => api.post<EmailStatus>(`${PATH}/verify`, { code }),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (next) => {
 			onSaved(next);
 			toast.success(t("Email confirmed"));
@@ -116,6 +126,17 @@ export function EmailCard() {
 	});
 
 	const { data } = status;
+	if (!data && status.error) {
+		return (
+			<SettingsCard id="email-settings" title={t("Email")}>
+				<QueryError
+					error={status.error}
+					onRetry={() => status.refetch()}
+					title={t("Couldn't load your settings")}
+				/>
+			</SettingsCard>
+		);
+	}
 	if (!data?.sendingEnabled) {
 		return null;
 	}
@@ -183,13 +204,13 @@ export function EmailCard() {
 							className="w-32 font-mono tracking-widest"
 							id="email-code"
 							inputMode="numeric"
-							maxLength={6}
-							onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+							// No maxLength: the browser would cut a pasted "123 456".
+							onChange={(e) => setCode(cleanCode(e.target.value))}
 							value={code}
 						/>
 						<Button
 							busy={confirm.isPending}
-							disabled={code.length !== 6}
+							disabled={code.length !== CODE_LENGTH}
 							size="sm"
 							type="submit"
 						>

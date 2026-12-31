@@ -20,8 +20,8 @@ export interface ShownRow {
 	repost?: PostLean;
 }
 
-/** The `originals` read narrowed to these posts. */
-const amongIds = ({ filter }: PostRead, ids: ObjectIdT[]) => ({
+/** The read narrowed to these posts. */
+export const amongIds = ({ filter }: PostRead, ids: ObjectIdT[]) => ({
 	...filter,
 	// Under $and: the filter may ask something of `_id` itself.
 	$and: [

@@ -21,8 +21,8 @@ let fast: boolean | null = null;
 
 /**
  * WebGL on a graphics card, not worked out by the processor. For 3D that has a
- * flat picture to fall back on, asked before its code loads: `watchSpeed` only
- * looks once the page can be used.
+ * flat picture to fall back on, asked before its code loads, which can be
+ * before `watchSpeed` has its answer.
  */
 export function drawsFast(): boolean {
 	if (fast === null) {
@@ -70,15 +70,16 @@ const watched = () =>
 	document.visibilityState === "visible" && document.hasFocus();
 
 /**
- * Calls `onSlow` once: for a weak device as soon as the page can be used, when
- * its heavy 3D would start (that waits for this look: when-judged.ts), or later
- * for a page that stays slow. The website
- * (components/site/lite-watch.tsx) and the launcher (its lib/lite.ts) use it.
+ * Calls `onSlow` once: for a weak device at once, while its page still loads
+ * (every second before that is one at 10 to 30 pictures a second), or later for
+ * a page that stays slow. Heavy 3D waits for this look (when-judged.ts). The
+ * website (lib/lite-watch.ts) and the launcher (its lib/lite.ts) use it.
  */
 export function watchSpeed(onSlow: () => void): () => void {
 	const looks: number[] = [];
 	let stopped = false;
 	let timer: number | undefined;
+	let forget: (() => void) | undefined;
 
 	const look = async () => {
 		const fps = watched() ? await countFrames() : null;
@@ -109,15 +110,25 @@ export function watchSpeed(onSlow: () => void): () => void {
 		}
 		deviceJudged();
 	};
-	const forget = whenUsable(async () => {
-		// What the browser says at once is enough for most weak devices.
-		const weak = isWeakDevice(readDevice(""));
-		judge(weak || isWeakDevice(readDevice(await rendererName())));
-	});
+	/** The page stands still while it is asked itself, so not while it loads. */
+	const calm = () =>
+		new Promise<void>((resolve) => {
+			if (!stopped) {
+				forget = whenUsable(resolve);
+			}
+		});
+	// What the browser says at once is enough for most weak devices.
+	if (isWeakDevice(readDevice(""))) {
+		judge(true);
+	} else {
+		rendererName(calm)
+			.then((name) => judge(isWeakDevice(readDevice(name))))
+			.catch(() => undefined);
+	}
 
 	return () => {
 		stopped = true;
-		forget();
+		forget?.();
 		window.clearTimeout(timer);
 	};
 }

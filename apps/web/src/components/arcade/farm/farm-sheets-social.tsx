@@ -61,18 +61,23 @@ function growingText({ crop, growing, stageName }: FarmFriendRow): string {
 export function FarmFriendsSheet({
 	open,
 	onOpenChange,
+	failed = false,
 	friends,
 	loading = false,
 	note,
 	pendingId = null,
+	onRetry,
 	onWater,
 }: FarmSheetProps & {
+	/** True when the list could not be read: nothing is known of the friends. */
+	failed?: boolean;
 	friends: readonly FarmFriendRow[];
 	/** True while the list is on its way: no empty message yet. */
 	loading?: boolean;
 	/** A line under the list, for example when the day starts again. */
 	note?: string;
 	pendingId?: string | null;
+	onRetry?: () => void;
 	onWater: (id: string) => void;
 }) {
 	return (
@@ -88,7 +93,18 @@ export function FarmFriendsSheet({
 					Loading your friends.
 				</p>
 			) : null}
-			{!loading && friends.length === 0 ? (
+			{failed && !loading ? (
+				<div
+					className="flex flex-col items-center gap-3 px-5 py-8 text-center text-sm"
+					role="alert"
+				>
+					<p className="tf-sheet-soft">Your friends could not be loaded.</p>
+					<Button className="tf-sheet-button" onClick={onRetry} size="sm">
+						Try again
+					</Button>
+				</div>
+			) : null}
+			{!(failed || loading) && friends.length === 0 ? (
 				<p className="tf-sheet-soft px-5 py-8 text-center text-sm">
 					No friends on the farm yet. Add friends from their profile, then water
 					each other's crops once a day.

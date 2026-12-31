@@ -7,8 +7,8 @@ import { sweepOverdueContracts } from "./contract-sweep";
  * `game-contracts-overdue`: unfinished job and class runs still open 2 days
  * after their deadline become `overdue` and are charged the overdue fee;
  * unfinished side runs `expire` at their deadline at no cost. Finished runs
- * are never charged (./contract-sweep.ts). The delayed job queue runs it at
- * each open run's overdue time (./overdue.ts,
+ * are never charged (./contract-sweep.ts). The delayed job queue runs it when
+ * a run's time is over (`contractSweepAt` in ./overdue.ts,
  * apps/server/src/jobs/stream/arm-rules.ts); the hourly schedule is the
  * backstop.
  */

@@ -33,10 +33,11 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::error::{AppError, AppResult};
+use crate::notices::spread;
 use crate::state::{describe_job, AppState};
 
 pub use install_kind::configure;
-use pace::{count_failures, next_check, Next};
+use pace::{after_failure, after_outage, count_failures, next_check, spread_out, Next};
 use trouble::{advice, download_step};
 
 /// Every change of [`UpdateStatus`], with the whole status as payload.
@@ -128,6 +129,8 @@ pub struct UpdaterSlot {
     busy: AtomicBool,
     /// The plugin said goodbye for the installer: no window or tray icon is left.
     left: AtomicBool,
+    /// The last check, download or install failed, also one out of sight.
+    failed: AtomicBool,
     /// Steps already reported in this update attempt (#854).
     reported: Mutex<Vec<&'static str>>,
 }
@@ -160,7 +163,7 @@ fn set_phase<R: Runtime>(app: &AppHandle<R>, phase: Phase) {
 }
 
 /// Checks and, when a new version exists, downloads it. Returns the phase
-/// it ended in. While a finished download waits for the restart this happens
+/// it ended in, `Error` after any failure. While a finished download waits for the restart this happens
 /// out of sight: that one stays ready until a newer one takes its place.
 async fn check_and_download(app: &AppHandle) -> Phase {
     if pubkey().is_none() {
@@ -169,7 +172,7 @@ async fn check_and_download(app: &AppHandle) -> Phase {
     let slot = app.state::<UpdaterSlot>();
     let out_of_sight = slot.waiting().is_some();
     // A try after a failed one is still the same attempt: reported once.
-    if !matches!(slot.phase(), Phase::Error { .. }) {
+    if !slot.failed.swap(false, Ordering::AcqRel) {
         if let Ok(mut reported) = slot.reported.lock() {
             reported.clear();
         }
@@ -277,13 +280,12 @@ fn fail_saying<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: Stri
         report::report_failure(app, step, &message);
     }
     let slot = app.state::<UpdaterSlot>();
-    if slot.waiting().is_some() {
-        // Only the look for a newer one failed.
-        return slot.phase();
+    slot.failed.store(true, Ordering::Release);
+    let (ended, shown) = after_failure(slot.waiting().is_some(), shown);
+    if let Some(phase) = shown {
+        set_phase(app, phase);
     }
-    let phase = Phase::Error { message: shown.into() };
-    set_phase(app, phase.clone());
-    phase
+    ended
 }
 
 /// Steps whose failure is a client error (#854). A failed check is most
@@ -327,8 +329,11 @@ pub fn spawn_background_checks(app: &AppHandle) {
             let ended = run_check(&app).await;
             failures = count_failures(failures, ended.as_ref());
             tokio::select! {
-                () = tokio::time::sleep(next_check(failures, ended.is_none())) => {}
-                () = state.offline.back_online() => failures = 0,
+                () = tokio::time::sleep(spread_out(next_check(failures, ended.is_none()), spread())) => {}
+                () = state.offline.back_online() => {
+                    failures = 0;
+                    tokio::time::sleep(after_outage(spread())).await;
+                }
             }
         }
     });

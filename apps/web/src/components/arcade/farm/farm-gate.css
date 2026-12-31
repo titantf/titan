@@ -12,6 +12,7 @@
 	width: min(26rem, 34cqw, calc((100cqh - 26rem) * 0.86));
 }
 .tf-gate {
+	position: relative;
 	display: grid;
 	gap: 0.55rem;
 	align-content: center;
@@ -24,9 +25,17 @@
 	color: var(--tf-cream);
 	text-align: center;
 	text-shadow: 0 1px 0 rgb(14 8 5 / 0.7);
+	isolation: isolate;
+	rotate: -1.2deg;
+}
+/* The board on its own, so the night dims the wood and not the lettering. */
+.tf-gate::before {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	content: "";
 	background: url("/arcade/farm/tf2/sign.webp") center / 100% 100% no-repeat;
 	filter: drop-shadow(0 0.4rem 0.3rem rgb(20 10 4 / 0.45));
-	rotate: -1.2deg;
 }
 .tf-gate-title {
 	font-size: clamp(1.15rem, 3.4cqw, 1.5rem);
@@ -37,7 +46,7 @@
 	font-size: 0.85rem;
 	font-weight: 600;
 	line-height: 1.3;
-	color: var(--tf-cream-soft);
+	color: var(--tf-cream);
 }
 .tf-gate-button {
 	margin-top: 0.3rem;
@@ -63,7 +72,7 @@
 		0 0.06rem 0 var(--tf-red-deep);
 	translate: 0 0.22rem;
 }
-.dark .tf-scene:not([data-theme]) .tf-gate {
+.dark .tf-scene:not([data-theme]) .tf-gate::before {
 	filter: brightness(0.82) drop-shadow(0 0.4rem 0.3rem rgb(4 6 14 / 0.6));
 }
 .dark .tf-scene:not([data-theme]) .tf-plot-svg {

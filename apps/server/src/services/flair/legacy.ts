@@ -32,6 +32,12 @@ export interface RosterEntry {
 	joinedAt: Date | null;
 }
 
+/** A stored roster row with its dates checked. */
+const entryOf = (row: Partial<RosterEntry>): RosterEntry => ({
+	firstActivityAt: joinDateOrNull(row.firstActivityAt),
+	joinedAt: joinDateOrNull(row.joinedAt),
+});
+
 /** The player's roster entry, or null when they were not on Titan 2 (one indexed lookup). */
 export async function legacyRosterEntry(
 	steamId: string
@@ -43,12 +49,7 @@ export async function legacyRosterEntry(
 		{ steamId },
 		{ _id: 0, firstActivityAt: 1, joinedAt: 1 }
 	).lean<Partial<RosterEntry>>();
-	return row
-		? {
-				firstActivityAt: joinDateOrNull(row.firstActivityAt),
-				joinedAt: joinDateOrNull(row.joinedAt),
-			}
-		: null;
+	return row ? entryOf(row) : null;
 }
 
 /** `rosterJoinDate` of a roster entry that is read already. */
@@ -62,6 +63,19 @@ export const joinDateOfEntry = (row: RosterEntry | null): Date | null =>
  */
 export async function rosterJoinDate(steamId: string): Promise<Date | null> {
 	return joinDateOfEntry(await legacyRosterEntry(steamId));
+}
+
+/** `rosterJoinDate` of many players in one read; without those not on Titan 2. */
+export async function rosterJoinDates(
+	steamIds: readonly string[]
+): Promise<Map<string, Date | null>> {
+	const rows = await LegacyVeteranModel.find(
+		{ steamId: { $in: [...steamIds] } },
+		{ _id: 0, firstActivityAt: 1, joinedAt: 1, steamId: 1 }
+	).lean<(Partial<RosterEntry> & { steamId: string })[]>();
+	return new Map(
+		rows.map((row) => [row.steamId, joinDateOfEntry(entryOf(row))])
+	);
 }
 
 const badgeOfEntry = (row: RosterEntry | null): LegacyBadge | null =>

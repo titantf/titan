@@ -391,6 +391,16 @@ describe("the daily limit", () => {
 		});
 	});
 
+	test("leaves room for one more item until the last scrap (#5437)", async () => {
+		const some = await player();
+		const none = await player();
+		// 89 and 90 scrap of the 10 refined.
+		await earlier(some.userId, 89 / 9, ago(0.5));
+		await earlier(none.userId, 10, ago(0.5));
+		expect(await limitOf(some.userId)).toMatchObject({ state: "met" });
+		expect(await limitOf(none.userId)).toMatchObject({ state: "missing" });
+	});
+
 	test("counts a failed withdrawal: it can still be delivered", async () => {
 		const { userId } = await player();
 		await earlier(userId, 7, ago(0.5), "failed");

@@ -6,7 +6,8 @@
 #
 # One server plays koth_viaduct, koth_harvest_final and mvm_decoy (a short mission of two waves):
 #   a round      winners win and play it once, losers only play it, a spectator gets nothing, one who went to the
-#                spectators during it still played it; a kill counts once for the killer, a suicide for nobody
+#                spectators during it still played it; a kill counts once for the killer, a suicide for nobody; who helped
+#                a bot with its kill has the assist; an infection of Zombie Mod is a kill and an assist against a human
 #   a map change a round won in the tick of the map change counts once, and so does a round on the next map
 #   a wave       a lost wave is played and not won, a won wave both, the last wave of a mission too, each once
 #   an episode   as in Machine Attacks only mvm_mission_complete ends the last wave: that wave is played and won once
@@ -252,6 +253,24 @@ mark; send "lt_kill 1"; wait_new 5 'LT law 1 kill ' ; sleep 1
 counts "a kill" kill:1000 assist:0000 kill_all:1110 outlive:0000
 sleep 2; mark; send "lt_kill 0"; wait_new 5 'LT law 1 kill_all '; sleep 1
 counts "a suicide" kill:0000 kill_all:1110
+sleep 2; mark; send "lt_assist"; wait_new 5 'LT law 1 assist '; sleep 1
+counts "help with a bot's kill" kill:0000 assist:1000
+sleep 2; mark; send "lt_building"; wait_new 5 'LT law 1 destroy_building '; sleep 1
+counts "help to destroy a building when a bot does it" destroy_building:1000
+stabs() { # what, health, kills
+	local lost points
+	sleep 2; ready 3; mark; send "lt_stab $2"; wait_new 5 'LT stab '; sleep 1
+	counts "$1" damage:1000 "kill:$3"
+	lost=$(new | grep -aoE 'LT stab [0-9]+' | cut -d' ' -f3)
+	points=$(new | grep -aoE 'LT law 1 damage [0-9]+' | awk '{ sum += $5 } END { print sum + 0 }')
+	[[ ${lost:-0} -gt 0 && $points == "$lost" ]] && ok "$1: $points points for $lost health" || fail "$1: $points points for ${lost:-no} health"
+}
+stabs "a stab in the back of a boss" 10000 0000
+stabs "a stab that kills" 150 1000
+sleep 2; ready 3; mark; send "lt_infect"; wait_new 5 'LT law 2 assist '; sleep 1
+counts "an infection" kill:1000 assist:0100
+rules=$(new | grep -aoE 'LT rule .*' | sort | paste -sd,)
+[[ $rules == "LT rule 1 kill 1,LT rule 2 assist 1" ]] && ok "a rule on zombies against humans counts it" || fail "a rule on zombies against humans: ${rules:-nothing}"
 mark; send "lt_round 2"; wait_new 5 'LT event teamplay_round_win'; sleep 2
 counts "RED wins" win_round:1100 play_round:1110
 wait_new 40 'LT event teamplay_round_start'; ready 3

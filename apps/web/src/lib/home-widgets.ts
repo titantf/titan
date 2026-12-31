@@ -322,3 +322,24 @@ export function newerLayout(
 	}
 	return Date.parse(a.updatedAt) >= Date.parse(b.updatedAt) ? a : b;
 }
+
+/**
+ * This page's own layout once its save `sent` came back as `stored`. The
+ * server stamps a save with its own time, so an edit made meanwhile (`own` is
+ * no longer `sent`) is set after that time: it is the later one, whatever the
+ * clocks say. Without one, the stored copy takes over.
+ */
+export function afterSave(
+	own: NavLayout | null,
+	sent: NavLayout,
+	stored: NavLayout
+): NavLayout {
+	// The same edit under a new time keeps its sections.
+	if (!own || own.sections === sent.sections) {
+		return stored;
+	}
+	const storedAt = Date.parse(stored.updatedAt);
+	return Date.parse(own.updatedAt) > storedAt
+		? own
+		: { ...own, updatedAt: new Date(storedAt + 1).toISOString() };
+}

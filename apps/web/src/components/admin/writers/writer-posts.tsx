@@ -8,7 +8,11 @@ import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
 import { EmptyState } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { useWriterPosts } from "./queries";
 import { WriterPeople } from "./writer-people";
@@ -49,7 +53,7 @@ function Posts({
 	return (
 		<QueryState
 			empty={<EmptyState {...EMPTY[status]} icon={PenLineIcon} />}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={posts.length === 0}
 			loading={query.isPending}
 			onRetry={query.refetch}

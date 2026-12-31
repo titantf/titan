@@ -37,7 +37,7 @@ void Jackpot_Init()
 	static const char aliases[][] = { "sm_dep", "sm_deposit", "sm_jp", "sm_jack", "sm_pot", "sm_jackpot" };
 	for (int i = 0; i < sizeof(aliases); i++)
 	{
-		RegConsoleCmd(aliases[i], Command_Jackpot, "Enter the jackpot with Lucky Coins: !jackpot <coins>");
+		RegConsoleCmd(aliases[i], Command_Jackpot, "Enter the jackpot with Lucky Coins: !jackpot [coins]");
 	}
 	s_Deposits = new StringMap();
 	s_hHud = CreateHudSynchronizer();
@@ -262,6 +262,8 @@ public Action Timer_JackpotHud(Handle timer)
 	}
 	char total[40], mine[40];
 	Casino_CoinsText(s_TotalCoins, total, sizeof(total));
+	bool idle = Casino_IsIdleServer();
+	int left = s_TimeLeft < 0 ? 0 : s_TimeLeft;
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Casino_IsHuman(i) || !Casino_NotInScore(i))
@@ -276,9 +278,17 @@ public Action Timer_JackpotHud(Handle timer)
 		if (!s_Selecting)
 		{
 			Casino_CoinsText(deposit, mine, sizeof(mine));
+			if (idle)
+			{
+				// The strange display has the left edge there (docs/game/HUD.md).
+				SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, 1.1, 255, 255, 255, 255);
+				ShowSyncHudText(i, s_hHud, "Time left: %i %s   Players: %i\nJackpot: %s\nChance: %.2f%% (%s)", left,
+					left == 1 ? "second" : "seconds", s_Players, total, Jackpot_Chance(deposit), mine);
+				continue;
+			}
 			SetHudTextParams(0.02, -1.0, 1.1, 255, 255, 255, 255);
-			ShowSyncHudText(i, s_hHud, "Time left: %i %s\nJackpot: %s\nPlayers: %i\nChance: %.2f%% (%s)", s_TimeLeft < 0 ? 0 : s_TimeLeft,
-				s_TimeLeft == 1 ? "second" : "seconds", total, s_Players, Jackpot_Chance(deposit), mine);
+			ShowSyncHudText(i, s_hHud, "Time left: %i %s\nJackpot: %s\nPlayers: %i\nChance: %.2f%% (%s)", left,
+				left == 1 ? "second" : "seconds", total, s_Players, Jackpot_Chance(deposit), mine);
 		}
 	}
 	return Plugin_Continue;

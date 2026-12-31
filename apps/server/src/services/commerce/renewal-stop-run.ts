@@ -8,12 +8,15 @@
 // of that period. It never revokes and never refunds. A subscription that is
 // already set to end, that Polar no longer knows, or that the ban does not
 // outlast (`not_needed`, no Polar write) is an outcome, not an error, so a
-// second run changes nothing. A subscription the database has as renewing
-// that Polar does not know is closed as `gone` too, but reported apart for a
-// staff alert: it can mean the client talks to the wrong Polar organisation
-// or server, which would close every stop with nothing ended. Any other
-// failure (Polar down, timeout, 5xx) keeps the row pending for a later
-// attempt; the ban itself was committed before and does not depend on this.
+// second run changes nothing. Polar's list leaves out a subscription whose
+// last renewal was refused, though it goes on once the card works; the
+// database still has it (CHARGING_SUBSCRIPTION), so it is set to end by id.
+// A subscription the database has as renewing that Polar does not know is
+// closed as `gone` too, but reported apart for a staff alert: it can mean the
+// client talks to the wrong Polar organisation or server, which would close
+// every stop with nothing ended. Any other failure (Polar down, timeout, 5xx)
+// keeps the row pending for a later attempt; the ban itself was committed
+// before and does not depend on this.
 import { PlusSubscriptionModel } from "@hype/db";
 
 import {
@@ -27,7 +30,7 @@ import {
 	type RenewalStopResult,
 	requestMissingRenewalStops,
 } from "./renewal-stops";
-import { RENEWING_SUBSCRIPTION } from "./staff-perk";
+import { CHARGING_SUBSCRIPTION } from "./staff-perk";
 
 /** A Polar subscription, as much as a stop needs of it. */
 export interface PolarRenewal {
@@ -78,7 +81,7 @@ export async function stopRenewalsOf(
 	const [listed, local] = await Promise.all([
 		gateway.activeSubscriptions(String(userId)),
 		PlusSubscriptionModel.find(
-			{ ...RENEWING_SUBSCRIPTION, userId },
+			{ ...CHARGING_SUBSCRIPTION, userId },
 			{ currentPeriodEnd: 1, polarSubscriptionId: 1 }
 		).lean<{ currentPeriodEnd?: Date | null; polarSubscriptionId: string }[]>(),
 	]);
@@ -108,9 +111,9 @@ export async function stopRenewalsOf(
 			});
 		}
 	}
-	// Renewing on record but not listed for this customer (another Polar
-	// customer, or the list is behind): ask Polar about each one directly,
-	// judged by the period end on record.
+	// Renewing on record but not listed for this customer (a refused payment,
+	// another Polar customer, or the list is behind): ask Polar about each one
+	// directly, judged by the period end on record.
 	const seen = new Set(listed.map((s) => s.id));
 	for (const row of local) {
 		if (!seen.has(row.polarSubscriptionId)) {

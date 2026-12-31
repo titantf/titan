@@ -6,8 +6,8 @@
 // Loaded before the server (apps/web/Dockerfile: `node --import`): a request
 // for a file that has a copy is handed to Next as a request for the copy, so
 // caching, ranges and the security headers stay Next's own. It also makes the
-// pages' early hints usable (plainHints). Not loaded in dev or by a plain
-// `next start`.
+// pages' early hints usable (plainHints) and complete (sharedStyles). Not
+// loaded in dev or by a plain `next start`.
 
 import { existsSync, readdirSync } from "node:fs";
 import http, {
@@ -78,18 +78,47 @@ const KEYED_HINT = /(<[^>]*>[^,<]*; as="(?:font|style)"[^,<]*); nonce="[^"]*"/g;
 export const plainHints = (link: string): string =>
 	link.replace(KEYED_HINT, "$1");
 
-/** Makes a response write its Link header through `plainHints`. */
-export function sendPlainHints(res: Pick<ServerResponse, "setHeader">): void {
+const STYLE_HINT = /<[^>]*>[^,<]*; as="style"[^,<]*/g;
+const FONT_HINT = '; as="font"';
+
+/**
+ * The stylesheets to add to a page's (plain) Link header. React names them
+ * there only while a part of the page is still being drawn: a page that is
+ * ready in one go names its font alone, and the browser learns of the 100 KB
+ * stylesheet every page waits for with the page itself (#1459). So this keeps
+ * the stylesheets that every page with a list had in it, once two lists
+ * differed: before that a page's own sheet looks like a shared one.
+ */
+export function sharedStyles(): (link: string) => readonly string[] {
+	let shared: readonly string[] = [];
+	let lists = 0;
+	return (link) => {
+		const named: readonly string[] = link.match(STYLE_HINT) ?? [];
+		if (named.length === 0) {
+			return lists > 1 && link.includes(FONT_HINT) ? shared : [];
+		}
+		const both =
+			lists === 0 ? named : shared.filter((style) => named.includes(style));
+		if (both.length !== shared.length || both.length !== named.length) {
+			lists += 1;
+		}
+		shared = both;
+		return [];
+	};
+}
+
+/** Makes a response write its Link header through the two above. */
+export function sendPlainHints(
+	res: Pick<ServerResponse, "setHeader">,
+	missing: ReturnType<typeof sharedStyles>
+): void {
 	const { setHeader } = res;
 	res.setHeader = function set(this: ServerResponse, name, value) {
 		if (name.toLowerCase() !== "link") {
 			return setHeader.call(this, name, value);
 		}
-		return setHeader.call(
-			this,
-			name,
-			Array.isArray(value) ? value.map(plainHints) : plainHints(String(value))
-		);
+		const link = plainHints([value].flat().join(", "));
+		return setHeader.call(this, name, [link, ...missing(link)].join(", "));
 	};
 }
 
@@ -100,6 +129,7 @@ const written = withCopies(
 		: []
 );
 
+const missingStyles = sharedStyles();
 const { createServer } = http;
 Object.assign(http, {
 	createServer(...args: unknown[]) {
@@ -107,7 +137,7 @@ Object.assign(http, {
 		if (typeof listener === "function") {
 			args[args.length - 1] = ((req, res) => {
 				sendCopy(written, req, res);
-				sendPlainHints(res);
+				sendPlainHints(res, missingStyles);
 				listener(req, res);
 			}) satisfies RequestListener;
 		}

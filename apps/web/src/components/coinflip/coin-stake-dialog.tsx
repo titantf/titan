@@ -18,6 +18,7 @@ import { type ReactNode, useState } from "react";
 import { QuickAmounts } from "@/components/casino/quick-stake-bar";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
+import { wholeAmount } from "@/lib/whole-amount";
 
 const CHIPS = [5, 10, 25, 50, 100];
 const DIGITS = String(COIN_STAKE_MAX).length;
@@ -62,7 +63,7 @@ export function CoinStakeDialog({
 	const me = useMe();
 	const balance = me.data?.balances.luckycoins ?? 0;
 	const [text, setText] = useState("");
-	const coins = fixed ?? Number(text);
+	const coins = fixed ?? (Number(text) || 0);
 	const max = Math.min(balance, COIN_STAKE_MAX);
 	const short = coins > balance;
 	const tooMany = coins > COIN_STAKE_MAX;
@@ -93,8 +94,7 @@ export function CoinStakeDialog({
 									autoComplete="off"
 									id="coin-stake"
 									inputMode="numeric"
-									maxLength={DIGITS}
-									onChange={(e) => setText(e.target.value.replace(/\D/g, ""))}
+									onChange={(e) => setText(wholeAmount(e.target.value, DIGITS))}
 									placeholder="10"
 									value={text}
 								/>

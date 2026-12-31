@@ -15,6 +15,7 @@ import { TITLES_PAGES, type TitlesTab } from "@/config/titles-pages";
 import { apiGet } from "@/lib/api";
 
 import { EarnedTitles } from "./earned-titles";
+import { EarnedTitlesFailed } from "./earned-titles-failed";
 import { TITLES_PATH } from "./query";
 import { TitlesView } from "./titles-view";
 
@@ -50,7 +51,7 @@ export async function TitlesPage({ tab }: { tab: TitlesTab }) {
 			/>
 			<SubNav items={TABS} label="Titles" scroll={false} />
 			<TitlesView initial={initial} tab={tab} />
-			<EarnedTitles rows={held?.rows ?? []} />
+			{held ? <EarnedTitles rows={held.rows} /> : <EarnedTitlesFailed />}
 		</PageContainer>
 	);
 }

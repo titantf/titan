@@ -4,11 +4,15 @@
 // time ran out is left out, before the game's next drop check closes it.
 
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
-import { mongoose, QuestModel, QuestReportModel } from "@hype/db";
+import { mongoose, QuestReportModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { isOver } from "../../game/quests-law/quest-expiry";
-import type { QuestOwner } from "../../game/quests-law/quest-rows";
+import {
+	type ActiveQuest,
+	loadActive,
+	type QuestOwner,
+} from "../../game/quests-law/quest-rows";
 import { sponsorPrefix } from "../../game/quests-law/quest-text";
 import {
 	loadQuestsSection,
@@ -16,6 +20,7 @@ import {
 } from "../../game/quests-law/quests";
 import type { QuestSponsorRow } from "../../sponsored-quests/offers";
 import { moduleDescriptions, questCard } from "./hub-parts";
+import { type HubShared, hubShared } from "./hub-shared";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));
 
@@ -45,18 +50,14 @@ async function reportCounts(questIds: string[], owner: QuestOwner) {
 }
 
 /** The sponsors of the sponsored ones among these quests (#174). */
-async function sponsorsOf(
-	questIds: string[]
-): Promise<Map<string, QuestSponsorRow>> {
-	if (questIds.length === 0) {
-		return new Map();
-	}
-	const rows = await QuestModel.find(
-		{ _id: { $in: questIds }, sponsor: { $ne: null } },
-		{ sponsor: 1 }
-	).lean<{ _id: unknown; sponsor: QuestSponsorRow }[]>();
-	return new Map(rows.map((row) => [String(row._id), row.sponsor]));
-}
+const sponsorsOf = (
+	active: readonly ActiveQuest[]
+): Map<string, QuestSponsorRow> =>
+	new Map(
+		active.flatMap(({ pq, quest }) =>
+			quest?.sponsor ? [[String(pq.questId), quest.sponsor] as const] : []
+		)
+	);
 
 /** The card names the sponsor itself: its words do not have to. */
 const withoutPrefix = (text: string, sponsor: QuestSponsorRow | undefined) => {
@@ -78,20 +79,34 @@ function nextDrop(
 	return at && at > now ? at.toISOString() : null;
 }
 
+/**
+ * `reads`: what other parts of the hub read of this player too. `active` are
+ * the quests they hold.
+ */
 export async function heldQuests(
 	owner: QuestOwner,
 	profile: QuestProfile,
-	now: Date
+	now: Date,
+	reads: Pick<HubShared, "pass"> & { active: Promise<ActiveQuest[]> } = {
+		active: loadActive(owner),
+		pass: hubShared(owner.userId, now).pass,
+	}
 ): Promise<{ cards: HubContract[]; quests: ContractsHub["quests"] }> {
-	const section = await loadQuestsSection(owner, profile, now);
+	const [section, active] = await Promise.all([
+		loadQuestsSection(owner, profile, now, {
+			active: reads.active,
+			pass: reads.pass(),
+		}),
+		reads.active,
+	]);
+	const sponsors = sponsorsOf(active);
 	const items = section.items.filter(
 		(q) => !isOver({ expiresAt: fromUnix(q.expiresAt) }, now)
 	);
 	const questIds = items.map((q) => q.questId);
-	const [descriptions, reports, sponsors] = await Promise.all([
+	const [descriptions, reports] = await Promise.all([
 		moduleDescriptions(items.map((q) => q.code)),
 		reportCounts(questIds, owner),
-		sponsorsOf(questIds),
 	]);
 	const cards = items.map((q) => {
 		const sponsor = sponsors.get(q.questId);

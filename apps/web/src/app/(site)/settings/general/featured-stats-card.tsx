@@ -32,7 +32,7 @@ export function FeaturedStatsCard({ steamId }: { steamId: string }) {
 	const [opened, setOpened] = useState(false);
 	const view = settings.data?.view;
 	let shown = t("Loading your stats…");
-	if (settings.isError) {
+	if (settings.isLoadingError) {
 		shown = t("Your stats could not be loaded.");
 	} else if (view) {
 		shown = view.picked

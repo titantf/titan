@@ -123,8 +123,8 @@ export const sponsorshipRoutes = new Hono<AppEnv>()
 	.post(
 		"/youtube",
 		describe({ status: 201 }),
-		successLimit({ key: "support.sponsorship", max: 5, windowMs: 60 * 60_000 }),
 		idempotent(),
+		successLimit({ key: "support.sponsorship", max: 5, windowMs: 60 * 60_000 }),
 		validate(
 			"json",
 			z.object({

@@ -14,6 +14,7 @@ import { HttpError } from "../../lib/http";
 import { incCounter } from "../../lib/metrics";
 import { describe } from "../../lib/route-meta";
 import { processBatch, tallyResults } from "../../services/game/core/batch";
+import { createBatchTimes } from "../../services/game/core/batch-times";
 import { followReportedBuild } from "../../services/servers/stable-build";
 import { type GameEnv, gameServer, perServerLimit, readJsonBody } from "./auth";
 
@@ -28,6 +29,7 @@ async function handleBatch(c: Context<GameEnv>) {
 		);
 	}
 	const log = c.get("log");
+	const times = createBatchTimes();
 	const res = await processBatch(gameServer(c), body, {
 		log: (message, err) =>
 			log.error(err instanceof Error ? err : new Error(message), {
@@ -35,6 +37,7 @@ async function handleBatch(c: Context<GameEnv>) {
 			}),
 		// No new event starts once the plugin gave up on this request.
 		signal: c.req.raw.signal,
+		times,
 	});
 	const sender = (
 		body as {
@@ -49,6 +52,7 @@ async function handleBatch(c: Context<GameEnv>) {
 	log.set({
 		game: {
 			batch: tallyResults(res.results),
+			times: times.view(),
 			...(lane === "press" ? { lane } : {}),
 			...(typeof installId === "string"
 				? { installId: installId.slice(0, 64) }

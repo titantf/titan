@@ -29,6 +29,7 @@ import { serverBoostXp } from "../../servers/boosts/active";
 import { findServerSponsor } from "../../servers/sponsored/lookup";
 import { activeWelcomeBoost } from "../../welcome-boost/active";
 import type { XpBoostInput } from "../core/rewards";
+import { sessionRowOf } from "../core/session-row";
 import type { GameServerCtx, ObjectId } from "../core/types";
 import { BUDDY_BOND_PCT, buddyBondPct } from "../store/buddy-active";
 import {
@@ -77,12 +78,15 @@ export const SUPERCHARGE_TIERS = [
 
 /**
  * XP rewards granted without boosts (legacy `bIgnoreBoost = true`), the
- * Auto seed extra, which is a share of the base XP by itself (#1691), and
- * breakthroughs, which pay the XP they name (#150).
+ * Auto seed extra, which is a share of the base XP by itself (#1691),
+ * breakthroughs, which pay the XP they name (#150), and the goals and set
+ * bonuses of campaigns ("challenge"), where boosts made one goal pay hundreds
+ * of levels (#5085).
  */
 export const UNBOOSTED_REASONS = new Set([
 	"autoSeed",
 	"breakthrough",
+	"challenge",
 	"loot:xpVial",
 	"loot:faucet",
 ]);
@@ -299,11 +303,7 @@ async function sessionSeconds(input: XpBoostInput): Promise<number> {
 		ctx.userId !== null &&
 		String(ctx.userId) === String(input.userId);
 	const presence = isActor
-		? await GamePresenceModel.findOne(
-				{ installId: ctx.install.installId, sessionId: ctx.sessionId },
-				{ carriedSeconds: 1, startedAt: 1 },
-				{ session: ctx.session }
-			).lean()
+		? await sessionRowOf(ctx)
 		: await GamePresenceModel.findOne(
 				{
 					endedAt: null,

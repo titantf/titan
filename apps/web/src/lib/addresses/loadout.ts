@@ -47,6 +47,7 @@ function partOf(query: URLSearchParams): string {
 
 const BUILDER_KEYS = ["view", "l", "cls", "sort"] as const;
 const BUILDER = /^\/loadout\/(?:builder|tf2)(?:\/(mine|browse))?$/;
+const COSMETICS = /^\/(?:loadout\/cosmetics|wardrobe)$/;
 
 /** Old addresses (#1637) of the Loadout, its Builder and the inventory. */
 export const LOADOUT_ADDRESSES: readonly AddressRule[] = [
@@ -60,6 +61,11 @@ export const LOADOUT_ADDRESSES: readonly AddressRule[] = [
 		keys: BUILDER_KEYS,
 		to: (query, pathname) =>
 			builderOf(query, BUILDER.exec(pathname)?.[1] ?? query.get("view")),
+	},
+	{
+		from: COSMETICS,
+		keys: [],
+		to: () => SITE_SHELF_HREF,
 	},
 	pageByKey(INVENTORY_PAGES.inspect.path, "mode", {
 		delete: INVENTORY_PAGES.delete.path,

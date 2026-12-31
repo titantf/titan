@@ -71,6 +71,24 @@ export const createMysteryboxSchema = z.object({
 });
 export type CreateMysteryboxBody = z.input<typeof createMysteryboxSchema>;
 
+/** `POST /api/market/mysteryboxes/:id/buy`. */
+export const buyMysteryboxSchema = z.object({
+	/**
+	 * `item.wear.percent` of each weapon in the bundle as the buyer saw it, by
+	 * the `id` of its content. With one that lost much since, nothing is sold.
+	 */
+	wear: z
+		.array(
+			z.object({
+				id: marketId,
+				percent: z.number().int().min(0).max(200),
+			})
+		)
+		.max(ITEM_IDS_MAX)
+		.default([]),
+});
+export type BuyMysteryboxBody = z.input<typeof buyMysteryboxSchema>;
+
 /** `POST /api/market/listings/:id/buy`. */
 export const buyListingQuerySchema = z.object({
 	/**
@@ -344,6 +362,8 @@ export const offerSideSchema = z.object({
 	gems: z.number(),
 	items: z.array(
 		z.object({
+			/** An open offer: its owner has it no more, so it cannot be traded. */
+			gone: z.boolean().optional(),
 			inventoryItemId: z.string(),
 			item: marketItemSchema.nullable(),
 			/** Serial of the copy: links to `/item/<serial>`. */
@@ -363,6 +383,8 @@ export const tradeOfferSchema = z.object({
 	/** Sent as a gift (#1351). */
 	gift: z.boolean().optional(),
 	id: z.string(),
+	/** How the items the viewer gets look, by inventory id: the accept sends it back. */
+	looks: z.record(z.string(), z.string()).optional(),
 	message: z.string(),
 	/** The rating the viewer gave (#1695). */
 	myRating: ownTradeRatingSchema.optional(),

@@ -10,7 +10,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 
 import type { ServerView } from "../types";
 import { Booster } from "./boost-badge";
@@ -23,7 +23,7 @@ import {
 
 /** Who boosts this server and its extra XP, on the server page (#429). */
 export function ServerBoostPanel({ server }: { server: ServerView }) {
-	const now = useNow(30_000);
+	const now = useServerNow(30_000);
 	const { boost } = server;
 	return (
 		<Card>

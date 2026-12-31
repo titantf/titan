@@ -9,6 +9,8 @@ import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, Trash2Icon, XIcon } from "lucide-react";
 import { PostBody } from "@/components/social/photo-stack/post-body";
 import { api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
+import { isGone } from "@/lib/delete-gone";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
 import type { CommentItemProps } from "./comment-item";
@@ -32,21 +34,30 @@ function HeldActions({
 	onApproved: (comment: FeedComment) => void;
 	onDropped: () => void;
 }) {
+	const path = `/api/social/pending-replies/${comment.id}`;
+	const keys = useAttemptKeys();
+	const failed = (error: unknown, fallback?: string) => {
+		errorToast(error, fallback);
+		// Handled already, here or by the other player (#5335).
+		if (isGone(error)) {
+			onDropped();
+		}
+	};
 	const approve = useMutation({
 		mutationFn: () =>
-			api.post<{ comment: FeedComment }>(
-				`/api/social/pending-replies/${comment.id}/approve`,
-				{}
+			sendAttempt(keys, "approve", (init) =>
+				api.post<{ comment: FeedComment }>(`${path}/approve`, {}, init)
 			),
-		onError: (error) => errorToast(error, "Couldn't approve the reply."),
+		onError: (error) => failed(error, "Couldn't approve the reply."),
 		onSuccess: ({ comment: approved }) => {
 			toast.success("Reply approved");
 			onApproved(approved);
 		},
 	});
 	const drop = useMutation({
-		mutationFn: () => api.delete(`/api/social/pending-replies/${comment.id}`),
-		onError: (error) => errorToast(error),
+		mutationFn: () =>
+			sendAttempt(keys, "drop", (init) => api.delete(path, undefined, init)),
+		onError: (error) => failed(error),
 		onSuccess: () => {
 			toast.success(reviewsReplies ? "Reply declined" : "Reply withdrawn");
 			onDropped();

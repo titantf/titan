@@ -100,6 +100,10 @@ export function splitHuds(huds: readonly Hud[]) {
 	return { alsoOn, inUse, parked: huds.filter((h) => !h.enabled) };
 }
 
+/** What TF2 shows once a HUD that is on has gone. `left`: the others on. */
+export const afterHud = ([next]: readonly string[]) =>
+	`TF2 ${next ? `uses ${next}` : "shows its own HUD"} the next time the game starts.`;
+
 export interface PlanCheck {
 	text: string;
 	title: string;

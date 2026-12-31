@@ -49,8 +49,10 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertKept } from "./kept";
 import { boxContents } from "./mysterybox-contents";
 import type { BoxLean } from "./mysterybox-list";
+import { assertBundleWearAsSeen, type SeenWear } from "./sale-wear";
 import { assertMayLeave } from "./tradable";
 import { transferAllowedEffect } from "./transfer-guard";
 
@@ -137,6 +139,7 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 		return yield* transaction((session) =>
 			Effect.gen(function* () {
 				yield* transferAllowedEffect({ actor, kind: "market", session });
+				yield* tryFromPromise(() => assertKept(actor, session), isMarketError);
 				// The picker leaves these out, but a copy can change while the form
 				// is open: say why, not that it is gone.
 				const rows = yield* fromPromise(() =>
@@ -285,18 +288,33 @@ const releaseBoxItems = Effect.fnUntraced(function* (
 /**
  * The items' own switches, asked again at the sale: staff can stop an item
  * while it is in an open bundle, as in an open listing (#4814). Taking the
- * bundle back never asks, so the seller always gets the items back.
+ * bundle back never asks, so the seller always gets the items back. A weapon can
+ * wear down in there too: it is compared with what the buyer saw.
  */
 const assertBoxSellable = Effect.fnUntraced(function* (
 	boxId: ObjectId,
+	seenWear: readonly SeenWear[],
 	session: Session
 ) {
 	const rows = yield* fromPromise(() =>
-		MysteryboxItemModel.find({ boxId }, { itemId: 1 }, { session }).lean()
+		MysteryboxItemModel.find(
+			{ boxId },
+			{ bankItemId: 1, itemId: 1 },
+			{ session }
+		).lean()
 	);
 	const itemIds = rows.flatMap((row) => (row.itemId ? [row.itemId] : []));
 	yield* tryFromPromise(
 		() => assertMayLeave(itemIds, "market", session),
+		isMarketError
+	);
+	yield* tryFromPromise(
+		() =>
+			assertBundleWearAsSeen(
+				rows.map((row) => row.bankItemId),
+				seenWear,
+				session
+			),
 		isMarketError
 	);
 });
@@ -304,7 +322,8 @@ const assertBoxSellable = Effect.fnUntraced(function* (
 /** buy_mysterybox.php: pay the creator, move the box's items to the buyer's inventory. */
 export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	actor: Actor,
-	boxId: Id
+	boxId: Id,
+	seenWear: readonly SeenWear[] = []
 ) {
 	const { box: sold, got } = yield* transaction((session) =>
 		Effect.gen(function* () {
@@ -343,7 +362,7 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 					"You cannot buy your own bundle."
 				);
 			}
-			yield* assertBoxSellable(box._id, session);
+			yield* assertBoxSellable(box._id, seenWear, session);
 			yield* transferAllowedEffect({
 				actor,
 				creditsFrom: [actor],
@@ -387,8 +406,11 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	};
 });
 
-export const buyMysterybox = (actor: Actor, boxId: Id) =>
-	runPromise(buyMysteryboxEffect(actor, boxId));
+export const buyMysterybox = (
+	actor: Actor,
+	boxId: Id,
+	seenWear?: readonly SeenWear[]
+) => runPromise(buyMysteryboxEffect(actor, boxId, seenWear));
 
 /** (new) Creator withdraws an unsold box; the items go back to their inventory. */
 export const cancelMysteryboxEffect = Effect.fn("market.cancelMysterybox")(

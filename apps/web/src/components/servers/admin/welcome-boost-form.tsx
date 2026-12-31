@@ -10,6 +10,7 @@ import { Card, CardContent } from "@hype/ui/components/card";
 import {
 	Field,
 	FieldDescription,
+	FieldError,
 	FieldGroup,
 	FieldLabel,
 	FieldLegend,
@@ -18,6 +19,7 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
 import { useState } from "react";
+import { ruleProblems } from "./rule-problems";
 import { useRulesSave } from "./use-rules-save";
 
 type FlagKey = "creditsOn" | "enabled";
@@ -84,7 +86,7 @@ export function WelcomeBoostForm({
 			])
 		),
 	});
-	const wrong = new Set(parsed.error?.issues.map((issue) => issue.path[0]));
+	const wrong = ruleProblems(parsed.error);
 	const save = useRulesSave({
 		block: "welcomeBoost",
 		onSaved: () => {
@@ -138,6 +140,11 @@ export function WelcomeBoostForm({
 										{label}
 									</FieldLabel>
 									<Input
+										aria-describedby={
+											wrong.has(key)
+												? `cfg-welcomeBoost-${key}-error`
+												: undefined
+										}
 										aria-invalid={wrong.has(key) || undefined}
 										id={`cfg-welcomeBoost-${key}`}
 										inputMode="numeric"
@@ -150,6 +157,9 @@ export function WelcomeBoostForm({
 									<FieldDescription>
 										{hint} Normally {WELCOME_BOOST_DEFAULT_RULES[key]}.
 									</FieldDescription>
+									<FieldError id={`cfg-welcomeBoost-${key}-error`}>
+										{wrong.get(key)}
+									</FieldError>
 								</Field>
 							))}
 							<Button

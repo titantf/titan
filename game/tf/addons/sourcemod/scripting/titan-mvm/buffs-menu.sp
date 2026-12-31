@@ -16,7 +16,7 @@ static bool s_bPayFromTeam[MAXPLAYERS + 1]; // the page of a team buff was opene
 
 void BuffsMenu_Init()
 {
-	RegConsoleCmd("sm_buffs", Command_Buffs, "Spend leftover cash on buffs until the wave ends (MvM)");
+	RegConsoleCmd("sm_buffs", Command_Buffs, "Spend leftover cash on buffs until the wave ends (MvM): sm_buffs [buff] [amount]");
 }
 
 void BuffsMenu_Forget(int client)

@@ -125,7 +125,7 @@ function PictureTile({
 	);
 }
 
-const BLEND_LABELS = ["From", "Color 2", "Color 3", "Color 4"] as const;
+const BLEND_LABELS = ["From", "Colour 2", "Colour 3", "Colour 4"] as const;
 
 function BlendPart({
 	dark,
@@ -178,7 +178,7 @@ function BlendPart({
 					onClick={() => put([...colors, to])}
 					variant="outline"
 				>
-					Add a color
+					Add a colour
 				</Button>
 			) : null}
 			<SliderRow

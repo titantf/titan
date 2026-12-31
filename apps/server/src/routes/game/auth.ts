@@ -90,11 +90,13 @@ export function resetGameAuthThrottle(): void {
  * and expect the very next request to see it. `auth-cache.test.ts` turns it
  * on and covers the cached path.
  */
-let tokenCacheEnabled = ENV.NODE_ENV !== "test";
+let tokenCacheForTests: boolean | null = null;
+/** Read per request: auth-surface.test.ts loads the app as "development". */
+const tokenCacheOn = () => tokenCacheForTests ?? ENV.NODE_ENV !== "test";
 
 /** Tests only: switch the token cache on or off (and empty it). */
 export function setGameTokenCache(enabled: boolean): void {
-	tokenCacheEnabled = enabled;
+	tokenCacheForTests = enabled;
 	forgetServerTokens();
 }
 
@@ -175,7 +177,7 @@ export const requireGameServer = tagRoute(
 		// against MongoDB, so a revoked, suspended or re-tiered server never
 		// writes on a stale answer, whichever process made the change.
 		const cacheable =
-			tokenCacheEnabled && (c.req.method === "GET" || c.req.method === "HEAD");
+			tokenCacheOn() && (c.req.method === "GET" || c.req.method === "HEAD");
 		const server = await (cacheable
 			? cachedServerFromToken(token)
 			: freshServerFromToken(token));

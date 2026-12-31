@@ -164,22 +164,25 @@ async function settlePart(
 	});
 }
 
-/** Settles every member of a full run that is not settled yet. */
-export async function payRun(key: string, now = new Date()): Promise<void> {
+/**
+ * Settles every member of a full run that is not settled yet. Returns how many
+ * could not be paid: the run stays open for them (#6138).
+ */
+export async function payRun(key: string, now = new Date()): Promise<number> {
 	const run = await GameGroupQuestRunModel.findOne({
 		key,
 		settledAt: null,
 		status: "complete",
 	}).lean<Run | null>();
 	if (!run) {
-		return;
+		return 0;
 	}
 	const old =
 		now.getTime() - (run.completedAt ?? now).getTime() >= SETTLE_AFTER_MS;
 	// Until then only who has the minimum is settled.
 	const enough = old ? {} : { points: { $gte: run.minPart } };
 	let after: ObjectId | null = null;
-	let failed = false;
+	let failed = 0;
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: one page of members after the other
 		const parts: Part[] = await GameGroupQuestPartModel.find(
@@ -215,15 +218,16 @@ export async function payRun(key: string, now = new Date()): Promise<void> {
 					now
 				);
 			} catch (error) {
-				failed = true;
+				failed += 1;
 				logGameError("[game] group contract payout failed", error);
 			}
 		}
 	}
-	if (old && !failed) {
+	if (old && failed === 0) {
 		await GameGroupQuestRunModel.updateOne(
 			{ key, settledAt: null },
 			{ $set: { settledAt: now } }
 		);
 	}
+	return failed;
 }

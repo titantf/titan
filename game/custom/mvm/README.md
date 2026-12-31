@@ -149,7 +149,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `scripts/game/mvm-assets-gen.ts`, which also fetches the additions for a pack build (`--fetch`).
 - `mission-fixes.txt`: text fixes for the missions that only the old servers' archive has
   (`tf/custom/titan-mvm-archive`), such as a misspelt icon or a sound that no longer exists. `mission_archive.py`
-  applies them when `setup.sh` runs, and moves the archive's copies of files this repo has to
+  applies them when `setup.sh` or `mission-pull.sh` runs, and moves the archive's copies of files this repo has to
   `scripts/population.replaced`, so the repo's own play (titantf/titan#805).
 - `item-names.txt`: item names that missions use and TF2 does not know, with the right one. `mission_archive.py`
   corrects them in the archive's missions, and `bun run game:test` fails when a mission here has one (titantf/titan#2370).

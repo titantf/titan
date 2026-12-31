@@ -24,6 +24,20 @@ function solidColour(classes: string): string | null {
 }
 
 describe("low performance mode", () => {
+	// The browser's default is a transition of `all`: with 0.01ms, a changed
+	// size stayed old for a frame and the page jumped (#5697).
+	test("an element without a transition of its own runs none", () => {
+		const base = css.slice(css.indexOf("@layer base {"));
+		const [lite = "", reduced = ""] = base.split(
+			"@media (prefers-reduced-motion: reduce)"
+		);
+		expect(lite).toContain(":where(:root[data-lite], :root[data-lite] *)");
+		expect(lite).toContain("transition-property: none;");
+		expect(reduced).toContain("transition-property: none;");
+		// `!important` in a layer would beat the transitions of the elements.
+		expect(base).not.toContain("transition-property: none !important");
+	});
+
 	test("a see-through background turns solid", () => {
 		expect(solidColour("bg-background/85 px-3 backdrop-blur")).toBe(
 			"background"

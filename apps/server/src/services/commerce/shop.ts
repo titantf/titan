@@ -90,7 +90,7 @@ export function buyItem(
 /** Read out with a vowel first: "Epic", "Uncommon", "$8", "$11.50", not "Unique". */
 const VOWEL_START = /^(?:[aeio]|u(?!ni)|\$?(?:8|1[18](?!\d|,)))/i;
 
-const withArticle = (thing: string): string =>
+export const withArticle = (thing: string): string =>
 	`${VOWEL_START.test(thing) ? "an" : "a"} ${thing}`;
 
 function giftPurchase(

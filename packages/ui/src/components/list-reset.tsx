@@ -23,7 +23,6 @@ export function ListReset({
 				keepFocusNear(event);
 				onReset();
 			}}
-			size="sm"
 			type="button"
 			variant="ghost"
 		>

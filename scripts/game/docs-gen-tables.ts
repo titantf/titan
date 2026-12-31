@@ -1,5 +1,12 @@
 // Draws the command and convar tables of the generated pages.
-import { PLAYER_PREFIX, sectionOf } from "./commands-site";
+import {
+	type CommandSource,
+	isPlus,
+	PLAYER_PREFIX,
+	PLUS_CATEGORY,
+	plusHelp,
+	sectionOf,
+} from "./commands-site";
 import { ADMIN_FLAGS, type Command, commandArgs } from "./docs-gen-commands";
 import type { Convar } from "./docs-gen-convars";
 
@@ -29,8 +36,12 @@ export const COMMANDS_START =
 	"{/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}";
 export const COMMANDS_END = "{/* generated:commands:end */}";
 
-export function renderPlayerCommands(commands: Command[]): string {
-	const player = commands.filter((c) => c.admin === null);
+/** Everything a player can type, with the perks only Titan+ members have (#5341). */
+export function renderPlayerCommands(commands: CommandSource[]): string {
+	const player = commands.filter((c) => c.admin === null || isPlus(c));
+	const titleOf = (c: CommandSource) =>
+		isPlus(c) ? PLUS_CATEGORY : sectionOf(c.plugin);
+	const helpOf = (c: CommandSource) => (isPlus(c) ? plusHelp(c.help) : c.help);
 	const lines = [
 		COMMANDS_START,
 		"",
@@ -38,9 +49,9 @@ export function renderPlayerCommands(commands: Command[]): string {
 		"",
 	];
 	// A feature with one command gets no table of its own.
-	const sections = [...Map.groupBy(player, (c) => sectionOf(c.plugin))];
+	const sections = [...Map.groupBy(player, titleOf)];
 	const single = sections.filter(([, rows]) => rows.length === 1);
-	const shown: [string, Command[]][] = [
+	const shown: [string, CommandSource[]][] = [
 		...sections.filter(([, rows]) => rows.length > 1),
 		["Other features", single.flatMap(([, rows]) => rows)],
 	];
@@ -50,7 +61,7 @@ export function renderPlayerCommands(commands: Command[]): string {
 		for (const c of rows) {
 			const [primary = "", ...aliases] = c.names.map(PLAYER_PREFIX);
 			lines.push(
-				`| ${inlineCode(usage(primary, c.help))} | ${aliases.map(inlineCode).join(", ")} | ${c.help ? mdxText(c.help) : ""} |`
+				`| ${inlineCode(usage(primary, c.help))} | ${aliases.map(inlineCode).join(", ")} | ${mdxText(helpOf(c))} |`
 			);
 		}
 		lines.push("");

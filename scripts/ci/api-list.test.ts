@@ -57,6 +57,13 @@ describe("the API list before a push", () => {
 	test("reads the fields of a file, not its comments", () => {
 		expect([
 			...fieldsOf("// a: z.string()\n\tb: z\n\t\t.int(),\n\tc: petSchema,"),
+		]).toEqual([
+			["b", 1],
+			["c", 1],
+		]);
+		// On one line or on more: the same fields, and `response` is none.
+		expect([
+			...fieldsOf("response: z.object({ b: z.int(), c: petSchema }),").keys(),
 		]).toEqual(["b", "c"]);
 	});
 
@@ -75,6 +82,34 @@ describe("the API list before a push", () => {
 		const inside = schemaFile("queue", "retries", "worker");
 		const more = schemaFile("queue", "retries", "worker", "mood");
 		expect(missingInList([change(SCHEMAS, inside, more)], LIST)).toEqual([]);
+	});
+
+	// 28 Dec: `wrapped` and `tool` were in the list for other routes, so the
+	// push went through and main was red.
+	test("a field that another route has too needs its own place in the list", () => {
+		const after = `${OLD_FIELDS}\n${schemaFile("food")}`;
+		const more = LIST.replace(
+			`"level": {"type":"number"}`,
+			`"level": {"type":"number"},"food": {"type":"string"}`
+		);
+		const files = [change(SCHEMAS, OLD_FIELDS, after)];
+		expect(missingInList(files, LIST)).toEqual([`field food (${SCHEMAS})`]);
+		expect(missingInList(files, more, LIST)).toEqual([]);
+	});
+
+	test("a filter that arrives in a new file is seen, a moved one is not new", () => {
+		const list = LIST.replace(
+			`"tags":["pets"],"properties"`,
+			`"parameters":[{"in":"query","name":"mood"}],"properties"`
+		);
+		const old = schemaFile("name", "level", "food", "mood");
+		const moved = change("apps/server/src/routes/pets-query.ts", "", old);
+		const gone = change(ROUTES, old, "");
+		expect(missingInList([gone, moved], list)).toEqual([]);
+		const grown = { ...moved, after: `${old}\n${schemaFile("tool")}` };
+		expect(missingInList([gone, grown], list)).toEqual([
+			`field tool (${moved.path})`,
+		]);
 	});
 
 	test("the push stops, unless the message says it is on purpose", () => {

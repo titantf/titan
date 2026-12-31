@@ -4,15 +4,26 @@ import { usePathname } from "next/navigation";
 
 import { ContractsMerchant } from "@/components/merchants/merchants";
 
-import { BIG_TABS, TAB_HREF } from "./hub-tabs";
+import {
+	type ContractsTab,
+	isHandlerInLayout,
+	isHandlerInPage,
+} from "./hub-tabs";
 
 /**
  * The Handler above the tabs of Contracts (#1602). On the board's tabs he
  * stands in the banner of the open tab instead (#1667), the Guild tab shows
- * the guild there, and a bare /contracts moves on to a tab at once.
+ * the guild there, and on a bare /contracts the page draws him.
  */
 export function TabsMerchant() {
-	const pathname = usePathname();
-	const big = BIG_TABS.some((tab) => TAB_HREF[tab] === pathname);
-	return pathname === "/contracts" || big ? null : <ContractsMerchant />;
+	return isHandlerInLayout(usePathname()) ? <ContractsMerchant /> : null;
+}
+
+/**
+ * The Handler above the tab a bare /contracts opened. The address becomes the
+ * tab's own a moment later, and in that same step the layout's Handler takes
+ * his place: without this one he pushed the whole page down.
+ */
+export function SavedTabMerchant({ tab }: { tab: ContractsTab }) {
+	return isHandlerInPage(usePathname(), tab) ? <ContractsMerchant /> : null;
 }

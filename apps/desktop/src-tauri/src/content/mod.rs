@@ -50,6 +50,7 @@ use self::disk::{
 };
 pub use self::files::PackFile;
 pub use self::listing::{ContentOverview, PackView};
+pub use self::verify::VerifyReport;
 use self::listing::{list_content_packs_in, local_info, local_packs, PacksResponse};
 use self::queue::emit;
 use self::staged::{not_staged, stage_reused, until_cancelled};
@@ -397,7 +398,16 @@ pub async fn install_content_pack(
     if !is_valid_key(&key) {
         return Err(AppError::invalid("invalid pack key"));
     }
-    install_pack(&app, &state, &key, mode.unwrap_or_default()).await
+    let page = {
+        let queue = app.state::<queue::Queue>();
+        queue.allow(&key);
+        queue.page()
+    };
+    let mode = mode.unwrap_or_default();
+    let item = queue::Item { fresh: mode == InstallMode::Fresh, ..queue::Item::new(key) };
+    let result = install_pack(&app, &state, &item.key, mode).await;
+    queue::tell_next_page(&app, page, queue::Outcome::of(&item, &result));
+    result
 }
 
 async fn install_pack<R: Runtime>(
@@ -449,17 +459,6 @@ fn finish<R: Runtime>(app: &AppHandle<R>, key: &str, result: &AppResult<InstallR
     emit(app, done);
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct VerifyReport {
-    pub key: String,
-    pub ok: bool,
-    pub checked: u64,
-    pub missing: Vec<String>,
-    pub corrupted: Vec<String>,
-    pub extra: Vec<String>,
-}
-
 /// Read-only integrity check of an installed pack (see [`verify::run_verify`]).
 /// Like installs, it always ends with a done / failed / cancelled event.
 #[tauri::command]
@@ -471,19 +470,9 @@ pub async fn verify_content_pack(
     if !is_valid_key(&key) {
         return Err(AppError::invalid("invalid pack key"));
     }
-    let guard = state.begin_job(&job_key(&key))?;
-    let result = verify::run_verify(&app, &state, &key, &guard.token).await;
-    let mut last = ProgressEvent::new(&key, Phase::Done);
-    match &result {
-        Ok(_) => {}
-        Err(AppError::Cancelled) => last.phase = Phase::Cancelled,
-        Err(e) => {
-            log::warn!("content {key}: verify failed: {e}");
-            last.phase = Phase::Failed;
-            last.message = Some(e.friendly());
-        }
-    }
-    emit(&app, last);
+    let page = app.state::<queue::Queue>().page();
+    let result = verify::verify(&app, &state, &key).await;
+    queue::tell_next_page(&app, page, queue::Outcome::verified(&key, &result));
     result
 }
 

@@ -30,6 +30,8 @@ const CASE_TRIAGE = ["assigneeId", "bug", "github", "priority", "tags"];
 export const EXPORT_HIDDEN: Record<string, readonly string[]> = {
 	application_threads: CASE_TRIAGE,
 	ban_appeals: ["decisionNote", "notes"],
+	// What staff wrote when they sent a wrapped gift back.
+	birthday_gifts: ["returnedNote"],
 	bug_reports: CASE_TRIAGE,
 	// What staff wrote when they looked an order up on Steam, with their name.
 	exchange_orders: ["tradeLookup"],
@@ -42,9 +44,12 @@ export const EXPORT_HIDDEN: Record<string, readonly string[]> = {
 	// How the timing of a round looked to the cheat check.
 	rhythm_rounds: ["spread", "tooExact"],
 	role_levels: ["reason"],
-	// That the other player said no to being friends.
-	social_follows: ["friendDeclinedAt"],
+	// That the other player said no to being friends, and who of the followers
+	// hears about new posts.
+	social_follows: ["friendDeclinedAt", "postBellAt", "postToldAt"],
 	sponsor_order_threads: CASE_TRIAGE,
+	// Why staff gave the server to a sponsor, and who agreed it.
+	sponsored_servers: ["note"],
 	sponsorship_threads: CASE_TRIAGE,
 	strikes: [
 		"confirmReason",
@@ -56,4 +61,6 @@ export const EXPORT_HIDDEN: Record<string, readonly string[]> = {
 	],
 	support_tickets: CASE_TRIAGE,
 	titanium_requests: CASE_TRIAGE,
+	// Only the staff page of a player says why they are out of the seasons.
+	user: ["seasonExcludedReason"],
 };

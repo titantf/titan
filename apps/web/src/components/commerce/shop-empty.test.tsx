@@ -38,7 +38,7 @@ describe("a shop grid with nothing in it", () => {
 		);
 	});
 
-	test("without favourites: how to keep one, and the way to the items", () => {
+	test("without wishes: how to add one, and the way to the items", () => {
 		const page = html({ favouritesOnly: true });
 		expect(page).toContain("Tap the heart");
 		expect(page).toContain(BACK);

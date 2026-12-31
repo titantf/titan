@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { HubContract } from "@hype/contracts/contracts-hub";
 
-import { trackedCard } from "./tracked-card";
+import { trackedCard, trackedTeam } from "./tracked-card";
 
 const card = (over: Partial<HubContract>): HubContract => ({
 	author: "Titan",
@@ -78,5 +78,6 @@ describe("trackedCard", () => {
 		expect(href({ kind: "side" })).toBe("/contracts/side?q=Street%20Sweeper");
 		expect(href({ kind: "class" })).toBe("/contracts/elite?q=Street%20Sweeper");
 		expect(href({ guildContractId: "g" })).toBe("/contracts/guild");
+		expect(trackedTeam({ id: "c", kind: "team" }).href).toBe("/contracts/team");
 	});
 });

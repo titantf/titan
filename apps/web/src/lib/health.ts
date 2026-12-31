@@ -1,4 +1,5 @@
 import { unreachableReason } from "./api-down";
+import type { ApiProbe } from "./api-watch";
 
 /**
  * Web health probes (route handlers `app/healthz` and `app/readyz`, excluded
@@ -14,7 +15,7 @@ export async function checkApiReady(
 	serverUrl: string,
 	fetchImpl: typeof fetch = fetch,
 	timeoutMs = API_READY_TIMEOUT_MS
-): Promise<{ ready: boolean; detail: string }> {
+): Promise<ApiProbe> {
 	try {
 		const res = await fetchImpl(
 			`${serverUrl.replace(TRAILING_SLASH, "")}/readyz`,
@@ -32,6 +33,7 @@ export async function checkApiReady(
 				? `api unreachable (${reason})`
 				: `api probe failed (${error instanceof Error ? error.name : "error"})`,
 			ready: false,
+			...(reason === "TimeoutError" ? { slow: true } : {}),
 		};
 	}
 }

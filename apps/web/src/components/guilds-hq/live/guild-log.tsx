@@ -1,11 +1,10 @@
 "use client";
 
 import type { GuildActivity, GuildEvent } from "@hype/contracts/guild-social";
-import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
-import Link from "next/link";
 
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useShownZone } from "@/hooks/use-viewer-zone";
@@ -72,20 +71,15 @@ export function GuildLog({
 	return (
 		<PageContainer className="space-y-6">
 			<GuildsNav current={mine ? "hq" : null} links={links} />
-			<PageHeader
-				actions={
-					<Button
-						nativeButton={false}
-						render={<Link href={hqHref as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						Back to the guild
-					</Button>
-				}
-				description={`[${tag}] ${name}. All times are in ${zonePlace(zone)}.`}
-				title="Guild log"
-			/>
+			<div>
+				<BackLink className="mb-3" href={hqHref as Route}>
+					Guild HQ
+				</BackLink>
+				<PageHeader
+					description={`[${tag}] ${name}. All times are in ${zonePlace(zone)}.`}
+					title="Guild log"
+				/>
+			</div>
 			<div style={guildVars(color)}>
 				<CursorList
 					emptyDescription="Joins, ranks, contracts and rare finds show up here."

@@ -1,8 +1,6 @@
 //! Failed update steps as client errors (#854), with nothing private in them.
 
-use tauri::{AppHandle, Manager, Runtime};
-
-use crate::state::AppState;
+use tauri::{AppHandle, Runtime};
 
 /// The report for a failed step, in the UI crash reporter's shape
 /// (`commands::client_error_body`): no user folder names, no URL queries.
@@ -16,20 +14,10 @@ fn failure_report(step: &str, message: &str) -> crate::commands::ClientErrorRepo
     }
 }
 
-/// Sends one client error report in the background. Best effort: it never
-/// blocks or fails the updater, and a failed send is only logged.
+/// Sends one client error report in the background; it never blocks or fails
+/// the updater.
 pub fn report_failure<R: Runtime>(app: &AppHandle<R>, step: &str, message: &str) {
-    let version = app.package_info().version.to_string();
-    let body = crate::commands::client_error_body(&failure_report(step, message), &version);
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let Some(state) = app.try_state::<AppState>() else {
-            return;
-        };
-        if let Err(e) = crate::api::post_json(&state, "/core/client-errors", &body).await {
-            log::warn!("update failure report failed: {e}");
-        }
-    });
+    crate::commands::send_client_error(app, &failure_report(step, message));
 }
 
 /// Error text that is safe to send: the user folder name in paths becomes

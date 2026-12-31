@@ -13,7 +13,6 @@ import {
 	BULK_DISCOUNTS,
 	type PurchaseQuantity,
 } from "@hype/game-contract/domains/store/consumables";
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	DialogDescription,
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { AmountControl } from "@/components/core/amount-control";
@@ -58,10 +58,11 @@ import { useIsSample } from "@/components/site/skullet";
 import { TrySiteThemeButton } from "@/components/site-themes/try-site-theme-button";
 import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { mostAffordable } from "@/lib/amount";
 
 import { PartOfBundles } from "./bundles/part-of-bundles";
-import { FavouriteButton } from "./favourites";
+import { SaleMark } from "./front/tile-parts";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { SaleRuleBadges } from "./sale-rules";
@@ -105,9 +106,7 @@ function ItemHeading({
 	const name = (
 		<>
 			<ItemName name={sample ? "Loading the item" : shownName(item)} />
-			{item.sale > 0 ? (
-				<Badge variant="destructive">{Math.round(item.sale * 100)}% OFF</Badge>
-			) : null}
+			<SaleMark sale={item.sale} />
 		</>
 	);
 	const facts = (
@@ -250,7 +249,7 @@ export function ItemBody({
 			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
 				<div className="flex flex-wrap gap-2">
-					<FavouriteButton itemId={item.id} withLabel />
+					<WishButton itemId={item.id} withLabel />
 					<Button
 						nativeButton={false}
 						render={
@@ -367,11 +366,13 @@ function ItemActions({
 	addPending: boolean;
 }) {
 	const block = useSaleBlock(item.saleRules);
+	// The window opens over other pages too: a bundle, the seasonal items.
+	const pathname = usePathname() || "/shop";
 	if (!signedIn) {
 		return (
 			<Button
 				nativeButton={false}
-				render={<SignInLink callbackURL="/shop" />}
+				render={<SignInLink callbackURL={pathname} />}
 				size="sm"
 			>
 				Sign in to buy

@@ -98,7 +98,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (78 commands). Run them
 
 | Command | Aliases | Flag | Description |
 | --- | --- | --- | --- |
-| `sm_fakeitem` |  | `t` | Print a fake item found message |
+| `sm_fakeitem <player> <method> <quality> <item>` |  | `t` | Print a fake item found message: sm_fakeitem <player> <method> <quality> <item> |
 
 ## titan-mvm (Mann vs. Machine)
 

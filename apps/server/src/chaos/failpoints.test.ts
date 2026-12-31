@@ -256,7 +256,7 @@ describe.skipIf(!ctx)("chaos: fault injection", () => {
 		expect(await credits(target.id)).toBe(100);
 		expect(
 			await db.LedgerEntryModel.countDocuments({
-				reason: "exchange.buy-credits",
+				reason: "exchange.staff-credits",
 				userId: target.id,
 			})
 		).toBe(1);
@@ -365,7 +365,7 @@ describe.skipIf(!ctx)("chaos: fault injection", () => {
 		expect(await credits(target.id)).toBe(100);
 		expect(
 			await db.LedgerEntryModel.countDocuments({
-				reason: "exchange.buy-credits",
+				reason: "exchange.staff-credits",
 				userId: target.id,
 			})
 		).toBe(1);

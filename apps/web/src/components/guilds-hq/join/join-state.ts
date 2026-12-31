@@ -1,5 +1,7 @@
 // What the join button of a guild does for one player: the same rules as the
 // server (services/guilds/membership.ts, joinGuild).
+import type { GuildJoinResult } from "@hype/contracts/guilds";
+
 import type { BoardRow } from "../types";
 
 /**
@@ -27,9 +29,14 @@ export function joinState(
 	return joinMode === "request" ? "ask" : "closed";
 }
 
-/** True when a press makes the player a member at once. */
-export const joinsAtOnce = (state: JoinState): boolean =>
-	state === "accept" || state === "join";
+/** What a press did. The server says it: the guild may have opened or closed since the page was loaded. */
+export const joinedText = (
+	status: GuildJoinResult["status"],
+	tag: string
+): string =>
+	status === "joined"
+		? `Welcome to [${tag}].`
+		: "Request sent. An Officer will answer it.";
 
 /** What the Leave question says about coming back. */
 export const leaveText = (joinMode: BoardRow["joinMode"]): string =>

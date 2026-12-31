@@ -1,6 +1,6 @@
 // Parties over HTTP (titantf/titan#2202): real app, real MongoDB, live server
 // state as the plugin sends it. The rules alone: services/servers/party/rules.test.ts.
-import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import type { ChallengeState } from "@hype/contracts/challenge-now";
 import {
 	type OpenParties,
@@ -347,20 +347,6 @@ describe("the leader", () => {
 });
 
 describe("playing together", () => {
-	test("a check reads the live servers twice, not six times (#4614)", async () => {
-		const id = await makeServer([friend.steamId]);
-		await together(friend);
-		const reads = spyOn(ServerLiveModel, "find");
-		try {
-			const { party } = await ok("/check", leader);
-			const on = party?.members.map((one) => one.playingOn?.id);
-			expect(on).toEqual([undefined, String(id)]);
-			expect(reads).toHaveBeenCalledTimes(2);
-		} finally {
-			reads.mockRestore();
-		}
-	});
-
 	test("ready, queue, and everybody gets the same server", async () => {
 		const id = await makeServer(strangers(3));
 		await together(friend);

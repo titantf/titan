@@ -28,6 +28,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { fortuneSceneArt, fortuneSymbolSrc } from "./fortune-art";
+import { damageLine } from "./fortune-attack-view";
 import {
 	FortuneBoard,
 	type FortuneBoardMark,
@@ -255,10 +256,13 @@ function AttackHitCard({
 	aimedName,
 	hit,
 	onDone,
+	stageBefore,
 }: {
 	aimedName: string;
 	hit: FortuneAttackResult;
 	onDone: () => void;
+	/** The landmark's stage when the rocket was fired. */
+	stageBefore: number;
 }) {
 	return (
 		<MomentCard
@@ -266,7 +270,7 @@ function AttackHitCard({
 			detail={
 				hit.blocked
 					? `${hit.target.name}'s Uber took the hit on ${aimedName}.${ubersLeftLine(hit.shieldsLeft)}`
-					: `${aimedName} is damaged. ${hit.target.name} has to repair it.`
+					: damageLine(hit, aimedName, stageBefore)
 			}
 			headline={hit.blocked ? "Uber blocked it" : "Direct hit"}
 			onDone={onDone}
@@ -392,7 +396,15 @@ export function FortuneAttack({
 				/>
 			)}
 			{hit ? (
-				<AttackHitCard aimedName={aimedName} hit={hit} onDone={onDone} />
+				<AttackHitCard
+					aimedName={aimedName}
+					hit={hit}
+					onDone={onDone}
+					stageBefore={
+						pending.map.landmarks.find((l) => l.id === hit.landmarkId)?.stage ??
+						hit.stageAfter
+					}
+				/>
 			) : null}
 		</section>
 	);

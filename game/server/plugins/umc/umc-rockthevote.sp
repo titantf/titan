@@ -921,6 +921,13 @@ public UMC_OnVoteFailed()
 	}
 }
 
+//Called when UMC has extended a map.
+//titan (#4795): the players chose to stay, so the next RTV is a vote again and not a change to the old next map.
+public UMC_OnMapExtended()
+{
+	vote_completed = false;
+}
+
 //Called when UMC has set a next map.
 public UMC_OnNextmapSet(Handle:kv, const String:map[], const String:group[], const String:display[])
 {

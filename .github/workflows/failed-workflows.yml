@@ -1,0 +1,46 @@
+# Opens one issue for each workflow that stays red on main for more than 3 hours, and closes it with the run that
+# passes (titantf/titan#5280). Before this, a check on a timer or a path-filtered one could be red for days unseen.
+# Left out: ci.yml, runs by hand and cancelled runs (scripts/ci/failed-workflows.ts). GitHub starts timed runs of this
+# repository hours late, so an issue can come later than that.
+name: Failed workflows
+
+on:
+  schedule:
+    - cron: "49 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - scripts/ci/failed-workflows.ts
+      - .github/workflows/failed-workflows.yml
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: Only say what it would do
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: failed-workflows
+  cancel-in-progress: false
+
+jobs:
+  look:
+    if: github.repository == 'titantf/titan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: Look at the newest result of each workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ inputs.dry || false }}
+        run: bun scripts/ci/failed-workflows.ts

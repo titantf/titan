@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
+import { formatDayUtc } from "@/lib/format";
 
 import { type ChartPoint, LineChart } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
@@ -21,7 +22,10 @@ export function statsPoints(
 	local: boolean
 ): { allTime: ChartPoint[]; last24h: ChartPoint[] } {
 	return {
-		allTime: stats.allTime.map((p) => ({ label: p.day, value: p.players })),
+		allTime: stats.allTime.map((p) => ({
+			label: formatDayUtc(p.day),
+			value: p.players,
+		})),
 		last24h: stats.last24h.map((p) => ({
 			label: chartTimeLabel(p.date, local),
 			value: p.players,
@@ -79,7 +83,10 @@ export function ServerHistory({
 				{map && history.length > 0 ? (
 					<Panel title="This map on every server, last 30 days">
 						<LineChart
-							points={history.map((h) => ({ label: h.day, value: h.peak }))}
+							points={history.map((h) => ({
+								label: formatDayUtc(h.day),
+								value: h.peak,
+							}))}
 						/>
 					</Panel>
 				) : null}

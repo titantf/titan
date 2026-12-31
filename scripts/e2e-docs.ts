@@ -88,11 +88,17 @@ try {
 		await run("build docs", ["bun", "run", "build"], DOCS);
 	}
 	console.log(`\n▸ start docs on ${origin}`);
-	// The next binary itself (not a `bun x` wrapper), so stop() ends it.
+	// The next binary itself (not a `bun x` wrapper), so stop() ends it. With the
+	// heap the live container leaves it (768 MB): the links test opens every
+	// reference page for the first time, a few at a time (#5974).
 	server = spawn(
 		join(DOCS, "node_modules/.bin/next"),
 		["start", "--port", String(port)],
-		{ cwd: DOCS, env, stdio: ["ignore", "inherit", "inherit"] }
+		{
+			cwd: DOCS,
+			env: { ...env, NODE_OPTIONS: "--max-old-space-size=432" },
+			stdio: ["ignore", "inherit", "inherit"],
+		}
 	);
 	await waitFor(origin);
 	await run(

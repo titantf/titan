@@ -45,7 +45,12 @@ export function ReferralLink({ code }: { code: string }) {
 				readOnly
 				value={url}
 			/>
-			<CopyButton label="Copy invite link" value={url} variant="outline" />
+			<CopyButton
+				label="Copy invite link"
+				size="icon"
+				value={url}
+				variant="outline"
+			/>
 			<Button onClick={share} type="button">
 				<Share2Icon />
 				Share

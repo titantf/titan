@@ -32,7 +32,11 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { Prose } from "@/components/site/prose";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ReviewActions } from "@/components/workshop/review-actions";
 import { ResultBars } from "@/components/workshop/vote-results";
@@ -129,7 +133,7 @@ export function CommunityVoteList() {
 						title={empty.title}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

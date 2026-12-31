@@ -2,7 +2,37 @@
 import { coinsText } from "@hype/contracts/coinflip";
 import { formatClock, formatCredits } from "@/lib/format";
 
-import type { JackpotParticipant } from "./types";
+import type { JackpotParticipant, JackpotResult } from "./types";
+
+/** The pot of a round as it stood just before its draw. */
+export interface DrawnPot {
+	participants: JackpotParticipant[];
+	round: number;
+}
+
+/** A round that is being drawn. */
+export interface DrawnRound extends DrawnPot {
+	/** Null while the server has not told the winner yet. */
+	result: JackpotResult | null;
+}
+
+/**
+ * What the page shows of a round that is over: the pot until the winner is
+ * known, then the winner. Nothing for a pot of one, which is never drawn
+ * (those coins went back), or for a round that ended without a winner.
+ */
+export function drawOf(
+	pot: DrawnPot | null,
+	result: JackpotResult | undefined
+): DrawnRound | null {
+	if (!pot) {
+		return null;
+	}
+	if (result) {
+		return result.ended && result.message ? { ...pot, result } : null;
+	}
+	return pot.participants.length > 1 ? { ...pot, result: null } : null;
+}
 
 /** Monochrome slice shades (cycled); rows show the same shade as a swatch. */
 export const SHADES = [

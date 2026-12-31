@@ -9,6 +9,7 @@ const TEXT = new Map([
 		"banned_user",
 		"This account is banned. Your browser shows the ban and how to appeal it.",
 	],
+	["expired", "Sign-in timed out. Try again."],
 	[
 		"keyring",
 		"This computer couldn't save your sign-in. Restart the launcher and sign in again.",

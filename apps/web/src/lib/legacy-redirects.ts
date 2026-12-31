@@ -71,6 +71,20 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// since #1923, trade posts in the Outpost since #1356).
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
+	// Team missions are team contracts, and the minigames are part of them: the
+	// generated pages of their old plugins are gone (23 Dec 2026).
+	[
+		"/docs/developer/commands/minigames",
+		"/docs/developer/commands/team-contracts",
+	],
+	[
+		"/docs/developer/commands/team-missions",
+		"/docs/developer/commands/team-contracts",
+	],
+	[
+		"/docs/developer/config/team-missions",
+		"/docs/developer/config/team-contracts",
+	],
 	["/votes/my", "/forum/votes/mine"],
 	["/market/posts/mine", "/outpost/mine?kind=titan"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
@@ -130,11 +144,10 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/arcade/chests", "/inventory?category=Chest"],
 	["/cards", "/inventory/cards"],
 	["/loadouts", "/loadout"],
-	// The Loadout is Game and Website; its Cosmetics are sold in the Shop only
-	// (#1944). The Builder's old addresses are in lib/addresses/loadout.ts.
+	// The Loadout is Game and Website. The old addresses of its Builder and of
+	// its Cosmetics (#1944) are in lib/addresses/loadout.ts: Next would send a
+	// destination like `?category=Site+Look` with a bare space in it.
 	["/loadout/site", "/loadout/website"],
-	["/loadout/cosmetics", "/shop?category=Site+Look"],
-	["/wardrobe", "/shop?category=Site+Look"],
 	// The Gems exchange is the Bank (#1335, 22 Dec 2026). The game's menus and
 	// old notifications still open /gems; Next keeps the query string.
 	// EXP packs are sold in the Supply Store only (#1734).
@@ -148,8 +161,15 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/donate", "/plus"],
 	["/marketplace", "/market"],
 	["/trade", "/trading"],
+	// First match wins: the pages that are still there, before the rest.
+	["/trade/faq", "/trading/faq"],
+	["/trade/history", "/trading/history"],
+	["/trade/sent", "/trading/sent"],
+	["/trade/url", "/trading/url"],
 	["/trade/:path*", "/trading"],
 	["/exchange", "/bank"],
+	["/exchange/history", "/bank/history"],
+	["/exchange/withdraw", "/bank/withdraw"],
 	["/exchange/:path*", "/bank"],
 	["/countries", "/leaderboards/countries"],
 	["/leaderboards/overall", "/leaderboards/career"],

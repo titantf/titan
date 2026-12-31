@@ -258,7 +258,9 @@ export function FlairChoices({
 		...items.filter((i) => !owned.has(i.id)),
 	];
 	return (
-		<div className="flex max-h-[44vh] flex-wrap gap-2 overflow-y-auto pt-1">
+		// On a phone the drawer scrolls, not a box inside it; the side room is for
+		// the ring of the chosen tile.
+		<div className="-mx-1 flex flex-wrap gap-x-1.5 gap-y-2 px-1 pt-1 sm:gap-x-2 md:max-h-[44vh] md:overflow-y-auto">
 			<ChoiceTile
 				disabled={pending}
 				name="Empty slot"

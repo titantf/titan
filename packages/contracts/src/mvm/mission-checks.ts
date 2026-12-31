@@ -4,7 +4,7 @@
 // unless the mission is marked as needing rafmod, whose keys it adds.
 
 import type { CheckField, CheckFix } from "./check-fix";
-import type { KvNode } from "./keyvalues";
+import { childText, type KvNode } from "./keyvalues";
 import {
 	type Mission,
 	type MissionEntry,
@@ -21,6 +21,7 @@ import {
 	waveDoubts,
 } from "./mission-doubts";
 import { type BlockKind, lowerSet, nonStockKeys } from "./stock-keys";
+import { templateLoops } from "./template-loops";
 
 /** The wave, squad or support mission a check is about, by id. */
 export interface Place {
@@ -58,8 +59,8 @@ export function checkAt(
 }
 
 const doubtsAt = (where: Where, doubts: readonly Doubt[]): Check[] =>
-	doubts.map(({ detail, field, fix }) =>
-		checkAt(where, "warning", detail, { field, fix })
+	doubts.map(({ detail, field, fix, level }) =>
+		checkAt(where, level ?? "warning", detail, { field, fix })
 	);
 
 const missionError = (message: string, field: CheckField): Check => ({
@@ -256,12 +257,38 @@ const USUAL_POINT = "spawnbot";
 /** The most robots a server has room for. */
 const MAX_ALIVE = 22;
 
+/** The room for robots, which a mission with Rafmod can set itself. */
+function roomFor({ extra }: Mission): number {
+	const own = Number(childText(extra, "RobotLimit"));
+	return own > 0 ? own : MAX_ALIVE;
+}
+
 /** How many come, how many of them at once, and in groups of how many. */
-function countChecks(spawn: WaveSpawn, where: Where): Check[] {
+function countChecks(spawn: WaveSpawn, where: Where, room: number): Check[] {
 	const checks: Check[] = [];
 	const group = Number(spawn.spawnCount || 1);
 	const maxActive = Number(spawn.maxActive || 999);
-	if (group > maxActive) {
+	if (group > room) {
+		const fits = Math.min(room, maxActive);
+		checks.push(
+			checkAt(
+				where,
+				"error",
+				`more arrive together than a server has room for (${room}), so nothing spawns`,
+				{
+					field: "spawnCount",
+					fix:
+						Number.isInteger(fits) && fits > 0
+							? {
+									label: `${fits} at a time`,
+									on: "squad",
+									patch: { spawnCount: `${fits}` },
+								}
+							: undefined,
+				}
+			)
+		);
+	} else if (group > maxActive) {
 		checks.push(
 			checkAt(
 				where,
@@ -269,14 +296,13 @@ function countChecks(spawn: WaveSpawn, where: Where): Check[] {
 				"more arrive together than may be alive at once, so nothing spawns",
 				{
 					field: "maxActive",
-					fix:
-						Number.isInteger(group) && group <= MAX_ALIVE
-							? {
-									label: `Allow ${group} at once`,
-									on: "squad",
-									patch: { maxActive: `${group}` },
-								}
-							: undefined,
+					fix: Number.isInteger(group)
+						? {
+								label: `Allow ${group} at once`,
+								on: "squad",
+								patch: { maxActive: `${group}` },
+							}
+						: undefined,
 				}
 			)
 		);
@@ -336,7 +362,7 @@ function spawnChecks(
 		...SPAWN_NUMBERS.flatMap(([label, field]) =>
 			numberCheck(where, label, field, spawn[field])
 		),
-		...countChecks(spawn, where),
+		...countChecks(spawn, where, roomFor(mission)),
 		...botChecks(spawn.spawner, where, mission),
 	];
 }
@@ -347,6 +373,12 @@ const NEEDS_RAFMOD: CheckFix = {
 	patch: { needsRafmod: true },
 };
 
+/** The same checks, errors first. */
+export function errorsFirst(checks: readonly Check[]): Check[] {
+	const rank = (check: Check) => (check.level === "error" ? 0 : 1);
+	return [...checks].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Everything that is wrong or doubtful in the mission, errors first. */
 export function checkMission(mission: Mission): Check[] {
 	const checks: Check[] = [];
@@ -356,14 +388,20 @@ export function checkMission(mission: Mission): Check[] {
 	if (mission.waves.length === 0) {
 		checks.push(missionError("Add at least one wave", "waves"));
 	}
+	checks.push(
+		...templateLoops(mission.templates).map((detail) =>
+			checkAt(SETTINGS, "error", detail)
+		)
+	);
 	for (const { detail } of settingDoubts(mission)) {
 		checks.push(checkAt(SETTINGS, "warning", detail, { field: "extra" }));
 	}
 	for (const [w, wave] of mission.waves.entries()) {
-		if (wave.spawns.length === 0 && !sendsOther(wave.extra)) {
+		const hasOther = sendsOther(wave.extra);
+		if (wave.spawns.length === 0 && !hasOther) {
 			checks.push(checkAt(waveWhere(w, wave), "error", "sends nothing yet"));
 		}
-		checks.push(...doubtsAt(waveWhere(w, wave), waveDoubts(wave)));
+		checks.push(...doubtsAt(waveWhere(w, wave), waveDoubts(wave, hasOther)));
 		for (const spawn of wave.spawns) {
 			const where = spawnWhere(w, wave, spawn);
 			checks.push(
@@ -398,8 +436,7 @@ export function checkMission(mission: Mission): Check[] {
 			}
 		}
 	}
-	const rank = (check: Check) => (check.level === "error" ? 0 : 1);
-	return checks.sort((a, b) => rank(a) - rank(b));
+	return errorsFirst(checks);
 }
 
 /** Whether any block holds a key only rafmod reads. */

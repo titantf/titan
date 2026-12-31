@@ -4,7 +4,10 @@
 // queue count, and what deleting an account leaves on the wall.
 import { describe, expect, test } from "bun:test";
 
-import { GALLERY_SUBMISSION_ERROR_CODES as CODES } from "@hype/contracts/gallery-submissions";
+import {
+	GALLERY_SUBMISSION_ERROR_CODES as CODES,
+	galleryLastYear,
+} from "@hype/contracts/gallery-submissions";
 import {
 	galleryAdminPageSchema,
 	galleryBansSchema,
@@ -220,7 +223,7 @@ describe("accept", () => {
 			images: [{ id: taggedKey }],
 			nextCursor: null,
 		});
-		const next = new Date().getUTCFullYear() + 1;
+		const next = galleryLastYear() + 1;
 		const late = await submitted(owner);
 		await expectError(
 			await accept(mod, late.id, { year: next }),

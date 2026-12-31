@@ -1,15 +1,14 @@
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-
+import { DocsMenuLayout } from "@/components/docs-menu-layout";
 import { SiteShell } from "@/components/site-shell";
 import { baseOptions } from "@/lib/layout.shared";
-import { source } from "@/lib/source";
+import { menu } from "@/lib/menu";
 
 export default function Layout({ children }: LayoutProps<"/docs">) {
 	return (
 		<SiteShell>
-			<DocsLayout tree={source.getPageTree()} {...baseOptions()}>
+			<DocsMenuLayout menu={menu} {...baseOptions()}>
 				{children}
-			</DocsLayout>
+			</DocsMenuLayout>
 		</SiteShell>
 	);
 }

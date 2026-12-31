@@ -33,7 +33,9 @@ export function writeQuery(query: string) {
 	} else {
 		url.searchParams.delete("q");
 	}
-	window.history.replaceState(window.history.state, "", url);
+	// Without a state of its own: with Next's one, Next does not notice the new
+	// address, and pressing the open tab again left the old query in the box.
+	window.history.replaceState(null, "", url);
 }
 
 const isTyping = (target: EventTarget | null) =>

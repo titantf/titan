@@ -9,7 +9,8 @@ import type { DownloadLink } from "./types";
 /**
  * A card's link chips. A chip that fetches a file (a spray's VMT, a zip)
  * shows how the download goes under the row; one that opens a page (a
- * GameBanana listing, a website) says nothing, since nothing downloads.
+ * GameBanana listing, a website) says nothing, since nothing downloads, and
+ * has an arrow. "Download" on a file host keeps the download icon.
  */
 export function LinkChips({ links }: { links: readonly DownloadLink[] }) {
 	const files = links
@@ -25,6 +26,7 @@ export function LinkChips({ links }: { links: readonly DownloadLink[] }) {
 						href={href}
 						key={href}
 						onClick={file ? fileClick(file) : undefined}
+						page={!(file || label.startsWith("Download"))}
 					>
 						{label}
 					</DownloadChip>

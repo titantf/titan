@@ -113,6 +113,11 @@ export const sponsorLineInputSchema = z
 		note: z.string().trim().max(SPONSOR_LINE_LIMITS.note),
 		/** What was agreed and how it is paid, for staff only. */
 		price: z.string().trim().min(1).max(SPONSOR_LINE_LIMITS.price),
+		/**
+		 * The one the editor was opened with. The change is refused when the line
+		 * has another by then; left out, it goes through.
+		 */
+		revision: z.number().int().min(1).optional(),
 		sponsor: shownText(SPONSOR_LINE_LIMITS.sponsor),
 		startsAt: isoDateTimeSchema,
 		surfaces: z

@@ -56,7 +56,13 @@ export function CareerLevelChip({
 	const n = Math.max(1, Math.floor(level) || 1);
 	const request = { career: n, name, rebirths, steamId };
 	return (
-		<span className={cn("inline-flex shrink-0 items-center gap-1", className)}>
+		// In the middle of its line: on the baseline it stands too high in a cell.
+		<span
+			className={cn(
+				"inline-flex shrink-0 items-center gap-1 align-middle",
+				className
+			)}
+		>
 			<BadgeTrigger
 				className="inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none"
 				request={{ ...request, family: "career" }}

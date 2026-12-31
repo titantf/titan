@@ -23,6 +23,7 @@ import { showPlayReward } from "@/components/arcade/play-reward";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { NEWS_KEY } from "@/lib/live/query-keys";
+import { putAnswer, seenAt } from "@/lib/page-answer";
 import { toast } from "@/lib/toast";
 import { type FortuneApi, type FortuneSend, fortuneApi } from "./fortune-api";
 import { replayFailureText, withReplay } from "./fortune-replay";
@@ -45,6 +46,7 @@ const call = async <R>(use: (game: FortuneApi) => Promise<R>): Promise<R> =>
 export function useFortuneState(initial?: FortuneState) {
 	return useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: initial && seenAt(initial),
 		queryFn: () => call((game) => game.state()),
 		queryKey: FORTUNE_KEY,
 	});
@@ -97,8 +99,8 @@ function useFortuneAction<
 			toast.error(replayFailureText(error));
 			queryClient.invalidateQueries({ queryKey: FORTUNE_KEY });
 		},
-		onSuccess: (result, vars) => {
-			queryClient.setQueryData(FORTUNE_KEY, result.state);
+		onSuccess: async (result, vars) => {
+			await putAnswer(queryClient, FORTUNE_KEY, result.state);
 			if (movesStars) {
 				queryClient.invalidateQueries({ predicate: isStarList });
 			}

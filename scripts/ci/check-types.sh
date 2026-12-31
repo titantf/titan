@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # One part of the type check, for ci.yml's "Type check" jobs:
-#   packages  every package and app except web
+#   packages  every package and app except web and server
+#   server    apps/server alone, 3 to 4 minutes: after the packages it uses (45 seconds)
+#             it was often the last job a release waited for (#991). Not through turbo:
+#             without the packages before it, turbo's cache would not see a change in them.
+#             tsc saves what it knows (tsconfig.tsbuildinfo) and next time checks only
+#             what a change can touch, as for web.
 #   web       apps/web and the packages it uses
 # A check the runner cut off (out of time or memory) says nothing about the
 # code, so it runs once more, one package at a time. Cut off again, it prints
@@ -8,10 +13,11 @@
 # the commit broken.
 set -uo pipefail
 case "${1:-}" in
-  packages) filter='!web' ;;
-  web) filter=web ;;
+  packages) filters=('--filter=!web' '--filter=!server') ;;
+  server) filters=() ;;
+  web) filters=(--filter=web) ;;
   *)
-    echo "usage: check-types.sh <packages|web>" >&2
+    echo "usage: check-types.sh <packages|server|web>" >&2
     exit 2
     ;;
 esac
@@ -24,8 +30,12 @@ measure=()
 [ -x /usr/bin/time ] && measure=(/usr/bin/time -f 'Biggest type check: %M KB of memory, %e s in all')
 
 for concurrency in 4 1; do
-  timeout -k 10 480 "${measure[@]}" bunx turbo run check-types --continue \
-    --concurrency="$concurrency" --filter="$filter" 2>&1 | tee "$log"
+  if [ "$1" = server ]; then
+    check=(bun run --cwd apps/server check-types --incremental --tsBuildInfoFile tsconfig.tsbuildinfo)
+  else
+    check=(bunx turbo run check-types --continue --concurrency="$concurrency" "${filters[@]}")
+  fi
+  timeout -k 10 480 "${measure[@]}" "${check[@]}" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
   [ "$rc" -eq 0 ] && exit 0
   case "$rc" in

@@ -30,6 +30,7 @@ type Id = mongoose.Types.ObjectId | string;
 
 export interface StoredQuest extends QuestDoc {
 	dropWeight?: number | null;
+	editedAt?: Date | null;
 	endsAt?: Date | null;
 	filter?: unknown;
 	pay?: QuestReward | null;

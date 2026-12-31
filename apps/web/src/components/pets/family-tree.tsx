@@ -11,6 +11,7 @@ import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { FamilyPetLink } from "./family-pet-link";
+import { PETS_KEY } from "./pet-api";
 
 const HEADING = "font-medium text-muted-foreground text-xs";
 
@@ -72,7 +73,7 @@ export function FamilyTreeView({ parents, young }: PetFamilyResponse) {
 export function FamilyTree({ serial }: { serial: number }) {
 	const family = useQuery({
 		queryFn: () => api.get<PetFamilyResponse>(`/api/pets/family/${serial}`),
-		queryKey: ["pet-family", serial],
+		queryKey: [...PETS_KEY, "family", serial],
 	});
 	if (family.data) {
 		return <FamilyTreeView {...family.data} />;

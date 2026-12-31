@@ -101,7 +101,10 @@ static bool StrayMenu_Here(int client)
 		return false;
 	}
 	if (!StrayMenu_Plays(client))
+	{
+		PrintToChat(client, TITAN_TAG ... "You need to be alive to feed this pet. You keep your food.");
 		return false;
+	}
 	float feet[3];
 	GetClientAbsOrigin(client, feet);
 	if (Stray_Near(feet, g_Stray.at, STRAY_AWAY * STRAY_REACH))

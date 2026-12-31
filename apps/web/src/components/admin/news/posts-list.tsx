@@ -22,7 +22,7 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
-
+import { useSearchText } from "../content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
@@ -30,8 +30,9 @@ import {
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
+import { LoadError } from "../kit/load-error";
 import { EmptyState, Panel } from "../kit/surface";
-import { ListError, ListSkeleton } from "./list-state";
+import { ListSkeleton } from "./list-state";
 import {
 	POST_SORT_OPTIONS,
 	type PostFilters,
@@ -41,7 +42,6 @@ import {
 import { PostRow } from "./post-row";
 import { POSTS_KEY } from "./post-words";
 import { ToggleChip } from "./toggle-chip";
-import { useSearchText } from "./use-search";
 
 const LIMIT = 25;
 
@@ -200,7 +200,7 @@ export function PostsList({
 	let body: ReactNode;
 	if (!data) {
 		body = query.isError ? (
-			<ListError
+			<LoadError
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Could not load the blog posts"

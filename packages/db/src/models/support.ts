@@ -148,6 +148,7 @@ const startupOrderSchema = new Schema(
 	{
 		...legacyField, // id
 		amountCents: { required: true, type: Number }, // amount (DECIMAL USD → cents)
+		billedFrom: { type: Date }, // new: the billing day is this day of the month (#4867); older orders have none
 		customIp: { default: "", trim: true, type: String }, // customip
 		endedAt: { type: Date }, // ended
 		gamemode: { required: true, trim: true, type: String }, // gamemode

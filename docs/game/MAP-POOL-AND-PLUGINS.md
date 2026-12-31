@@ -258,7 +258,8 @@ On the game server (`titan-server/template.sp`):
   the per-map plugins, then the settings (a second later when it loaded a
   plugin, so that plugin's own config file does not undo them). A plugin that is
   off for the whole server is loaded from `plugins/disabled/` for the map. All
-  of it is undone at the map end;
+  of it is undone at the map end. When the website does not answer, the server
+  asks again every 10 seconds during the first minute;
   `sv_cheats` and `rcon*` are never applied.
 - Sends `template: {id, revision}`, or `null`, in `POST /plugins/report`.
 - A template change shows one chat line and applies at the next map change.

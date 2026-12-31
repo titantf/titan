@@ -52,7 +52,10 @@ export function LedgerRows({
 					key={item.id}
 				>
 					<div className="min-w-0 flex-1">
-						<p className="truncate font-medium text-sm" title={item.text}>
+						<p
+							className="line-clamp-2 break-words font-medium text-sm"
+							title={item.text}
+						>
 							{item.href ? (
 								<Link
 									className="underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-current"

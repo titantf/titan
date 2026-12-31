@@ -75,6 +75,15 @@ stock bool TitanSlender_RoundRuns(TitanSlenderRound state)
 	return state == TitanSlender_Grace || state == TitanSlender_Active || state == TitanSlender_Escape;
 }
 
+/**
+ * Out through the exit, so there is nothing left to play until the next round. Still so in the
+ * outro, when the win is paid. The mode forgets it when the next round starts.
+ */
+stock bool TitanSlender_Finished(TitanSlenderRound state, bool escaped)
+{
+	return escaped && (TitanSlender_RoundRuns(state) || state == TitanSlender_Outro);
+}
+
 /** The special round "Single Player" is on (#2965). */
 stock bool TitanSlender_SinglePlayer()
 {

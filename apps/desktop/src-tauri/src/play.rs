@@ -85,7 +85,10 @@ pub async fn stop_tf2(app: AppHandle) -> AppResult<()> {
         } else if idle::is_running() {
             idle::stop().inspect(|()| auto::end())
         } else {
-            window::close()
+            // TF2 closes because the player asked for it (`join/ended.rs`).
+            window::close().inspect(|()| {
+                join::forget();
+            })
         }
     })
     .await?
@@ -112,6 +115,12 @@ pub fn window_minimized() -> bool {
     window_state() == Some(true)
 }
 
+/// Whether TF2's window has stopped answering Windows; `None` while it has none
+/// (Windows). A map that loads does this for a while too.
+pub fn window_hangs() -> Option<bool> {
+    window::hangs()
+}
+
 /// Every Source game's window has the class `Valve001`; the title says which
 /// game it is ("Team Fortress 2 - Direct3D 9 - 64 Bit").
 #[cfg(any(target_os = "windows", test))]
@@ -127,7 +136,8 @@ mod window {
 
     use windows_sys::Win32::Foundation::{GetLastError, ERROR_ACCESS_DENIED, HWND};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetWindowTextW, IsIconic, PostMessageW, ShowWindowAsync, SW_SHOWMINNOACTIVE, WM_CLOSE,
+        FindWindowExW, GetWindowTextW, IsHungAppWindow, IsIconic, PostMessageW, ShowWindowAsync, SW_SHOWMINNOACTIVE,
+        WM_CLOSE,
     };
 
     use super::{is_tf2_title, AppError, AppResult};
@@ -168,6 +178,11 @@ mod window {
         find().map(|window| unsafe { IsIconic(window) } != 0)
     }
 
+    pub fn hangs() -> Option<bool> {
+        // SAFETY: no pointers; Windows answers from its own notes, TF2 isn't asked.
+        find().map(|window| unsafe { IsHungAppWindow(window) } != 0)
+    }
+
     pub fn close() -> AppResult<()> {
         let window = find().ok_or_else(|| {
             AppError::invalid("TF2 hasn't opened its window yet. Try again in a moment.")
@@ -203,6 +218,10 @@ mod window {
     }
 
     pub fn minimized() -> Option<bool> {
+        None
+    }
+
+    pub fn hangs() -> Option<bool> {
         None
     }
 }

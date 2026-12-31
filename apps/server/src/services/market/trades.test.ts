@@ -22,6 +22,7 @@ import {
 	setupMarketDatabase,
 } from "./market.fixtures";
 import { getOrCreateSecret } from "./trade-partner";
+import { listOffers } from "./trade-views";
 import {
 	acceptOffer,
 	cancelOffer,
@@ -309,6 +310,43 @@ describe("trade offers", () => {
 		await expect(cancelOffer(alice, o2.id)).resolves.toMatchObject({
 			status: "cancelled",
 		});
+	});
+
+	test("the next history page has the trades without an end date", async () => {
+		const { userId: senderId } = await makeTrader("alice");
+		const { userId: partnerId } = await makeTrader("bob");
+		const row = {
+			createdAt: new Date("2020-01-01T00:00:00.000Z"),
+			gems: 0,
+			money: 100,
+			partnerGems: 0,
+			partnerId,
+			partnerMoney: 0,
+			senderId,
+			status: "declined",
+		};
+		// Straight into the collection, as the import wrote an old trade with no end.
+		const { insertedIds } = await TradeOfferModel.collection.insertMany([
+			{ ...row, endedAt: new Date("2026-01-02T00:00:00.000Z") },
+			{ ...row, endedAt: new Date("2026-01-01T00:00:00.000Z") },
+			{ ...row },
+			{ ...row },
+			{ ...row },
+		]);
+		const ids = Object.values(insertedIds).map(String);
+		// Last ended first, then the others from the last to the first.
+		const inOrder = [ids[0], ids[1], ids[4], ids[3], ids[2]];
+		for (const limit of [1, 2, 3]) {
+			const seen: string[] = [];
+			let cursor: string | undefined;
+			do {
+				// biome-ignore lint/performance/noAwaitInLoops: one page after the other
+				const page = await listOffers(senderId, "history", cursor, limit);
+				seen.push(...page.items.map(({ id }) => id));
+				cursor = page.nextCursor ?? undefined;
+			} while (cursor && seen.length < 10);
+			expect(seen).toEqual(inOrder.map(String));
+		}
 	});
 
 	test("expiry job is idempotent and notifies both sides", async () => {

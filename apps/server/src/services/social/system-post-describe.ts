@@ -180,7 +180,7 @@ function safeStatusDetails({ n }: Reader): string {
 	const bonus =
 		n("bonusCents") > 0 ? `a bonus of ${money(n("bonusCents"))}` : "";
 	if (n("attempts") > 0) {
-		const tries = `with a total of ${fmt(n("attempts"))} unlock attempts`;
+		const tries = `with a total of ${count(n("attempts"), "unlock attempt")}`;
 		return bonus ? `${tries} and ${bonus}` : `${tries}.`;
 	}
 	return bonus ? `with ${bonus}` : "No unlock attempts yet.";
@@ -368,7 +368,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 				? `${lottery()} currently has ${money(n("sumCents"))}`
 				: `${lottery()} is open`,
 			n("tickets") > 0
-				? `with a total of ${fmt(n("tickets"))} tickets.`
+				? `with a total of ${count(n("tickets"), "ticket")}.`
 				: "No tickets have been bought yet."
 		),
 	lottery_winner: lotteryWinner,

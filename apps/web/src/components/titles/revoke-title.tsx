@@ -43,7 +43,7 @@ export function RevokeTitle({ card }: { card: TitleCard }) {
 			confirmLabel="Take title away"
 			description={`${who} loses ${card.name} now: the chip beside their name and the chat tag go${card.boostPct > 0 ? `, and so does the ${card.boostPct}% XP boost` : ""}. The title rests until it moves on; it does not pass to second place. Their items, credits and XP stay as they are. They are told, without the reason. The reason is saved in the staff log.`}
 			destructive
-			onConfirm={(reason) => revoke.mutate(reason)}
+			onConfirm={(reason) => revoke.mutateAsync(reason)}
 			title={`Take ${card.name} away?`}
 			trigger={
 				<Button

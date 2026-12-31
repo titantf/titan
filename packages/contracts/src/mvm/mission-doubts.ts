@@ -1,6 +1,7 @@
 // Doubts about a mission the game loads but does not play as it reads (#919):
 // waits for squads that are not there, numbers that are none, support missions
-// nobody sees and squads with a robot of no kind. All of them are warnings.
+// nobody sees and squads with a robot of no kind. They are warnings, but errors
+// where the wave would never end or be over at once.
 // ./mission-checks says where each one stands.
 
 import type { CheckField, CheckFix } from "./check-fix";
@@ -12,6 +13,8 @@ export interface Doubt {
 	/** The setting it is about; without one it is about the whole block. */
 	field?: CheckField;
 	fix?: CheckFix;
+	/** A warning when it is not said. */
+	level?: "error";
 }
 
 const childrenOf = (node: KvNode): readonly KvNode[] =>
@@ -77,30 +80,48 @@ function waitProblem(
 	wave: Wave,
 	spawn: WaveSpawn,
 	name: string
-): string | null {
+): Pick<Doubt, "detail" | "level"> | null {
 	const own = id(spawn.name);
+	// A wave is over without its support squads, never without another one.
+	const level = spawn.support === "off" ? "error" : undefined;
 	if (id(name) === own) {
-		return `waits for its own name, “${name}”, so it never comes`;
+		return {
+			detail: `waits for its own name, “${name}”, so it never comes`,
+			level,
+		};
 	}
-	if (!wave.spawns.some((other) => id(other.name) === id(name))) {
+	const awaited = wave.spawns.filter((other) => id(other.name) === id(name));
+	if (awaited.length === 0) {
 		return wave.spawns.some(fromTemplate)
 			? null
-			: `waits for “${name}”, but no squad of this wave has that name, so it does not wait`;
+			: {
+					detail: `waits for “${name}”, but no squad of this wave has that name, so it does not wait`,
+				};
 	}
-	return own && waitsForItself(wave, spawn, id(name))
-		? `waits for “${name}”, which waits for this one, so neither comes`
+	if (own && waitsForItself(wave, spawn, id(name))) {
+		return {
+			detail: `waits for “${name}”, which waits for this one, so neither comes`,
+			level,
+		};
+	}
+	// It goes on until the others are done, this one too (#4960).
+	return awaited.some(({ support }) => support === "unlimited")
+		? {
+				detail: `waits for “${name}”, a support squad that never runs out, so it never comes`,
+				level,
+			}
 		: null;
 }
 
 function waitDoubts(wave: Wave, spawn: WaveSpawn): Doubt[] {
 	return WAITS.flatMap((key): Doubt[] => {
 		const name = spawn[key].trim();
-		const detail = name && waitProblem(wave, spawn, name);
+		const problem = name ? waitProblem(wave, spawn, name) : null;
 		const patch: Partial<Record<typeof key, string>> = { [key]: "" };
-		return detail
+		return problem
 			? [
 					{
-						detail,
+						...problem,
 						field: "waits",
 						fix: { label: "Don't wait", on: "squad", patch },
 					},
@@ -166,8 +187,20 @@ export const settingDoubts = (mission: Mission): Doubt[] =>
 		["Respawn time", mission.respawnWaveTime],
 	]);
 
-export const waveDoubts = (wave: Wave): Doubt[] =>
-	numberDoubts([["Wait when done", wave.waitWhenDone]]);
+/** `hasOther`: the wave sends something beside its squads, such as a boss. */
+export function waveDoubts(wave: Wave, hasOther: boolean): Doubt[] {
+	const doubts = numberDoubts([["Wait when done", wave.waitWhenDone]]);
+	const { spawns } = wave;
+	const isOnlySupport =
+		spawns.length > 0 && spawns.every(({ support }) => support !== "off");
+	if (isOnlySupport && !(hasOther || spawns.some(fromTemplate))) {
+		doubts.push({
+			detail: "has only support squads, so it is won at once",
+			level: "error",
+		});
+	}
+	return doubts;
+}
 
 export const squadDoubts = (
 	wave: Wave,

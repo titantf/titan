@@ -14,7 +14,8 @@
 //   claim path titan.tf shares (weekly-claim.ts);
 // - adds the active seconds by game mode and class to the same bucket, for the
 //   Maniac titles (active-time.ts);
-// - adds the seconds that count for the battle streak (battle-streak.ts);
+// - adds the seconds that count for the battle streak, with the kills of the
+//   same report (battle-streak.ts);
 // - hands the clamped seconds to registered listeners (economy derives the
 //   time-based rewards from the non-AFK seconds, §6.1). Those that count in the
 //   player's state row share one read and one save of it (#4610).
@@ -46,6 +47,7 @@ import {
 	BATTLE_DAY_FIELDS,
 	type BattleDay,
 	battleSeconds,
+	killsWithPlay,
 	settleBattleDay,
 } from "./battle-streak";
 import { bucketExpiresAt, daysBefore, hoursOf, utcDay } from "./util";
@@ -245,6 +247,8 @@ async function handlePlaytime(
 				active: battleSeconds(ctx, kept),
 				afk: kept.afk,
 				total: kept.total,
+				// The kills of the same report count in the same bucket.
+				...killsWithPlay(ctx, window.entriesOf?.("stat") ?? []),
 			},
 			$setOnInsert: { expiresAt: bucketExpiresAt(day), userId: ctx.userId },
 		},

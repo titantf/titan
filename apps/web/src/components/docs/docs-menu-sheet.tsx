@@ -38,7 +38,7 @@ export function DocsMenuSheet({ groups }: { groups: DocsMenuGroup[] }) {
 		<div className="sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-20 mb-5 lg:hidden">
 			<button
 				aria-haspopup="dialog"
-				className="flex h-11 w-full items-center gap-2.5 rounded-full bg-popover px-4 text-left text-[15px] shadow-black/10 shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="flex h-11 w-full items-center gap-2.5 rounded-full bg-muted px-4 text-left text-[15px] shadow-black/10 shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => setOpen(true)}
 				type="button"
 			>

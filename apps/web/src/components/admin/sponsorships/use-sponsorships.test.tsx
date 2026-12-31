@@ -6,7 +6,13 @@ import type { SponsorshipDetail } from "@hype/contracts/admin-sponsorships";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { sponsorshipReviewKey, useUpdateSponsorship } from "./use-sponsorships";
+import { memoryOf } from "@/components/admin/kit/filter-memory";
+
+import {
+	SPONSORSHIP_DEFAULTS,
+	sponsorshipReviewKey,
+	useUpdateSponsorship,
+} from "./use-sponsorships";
 
 const SAVED: SponsorshipDetail = {
 	addedBy: null,
@@ -36,6 +42,11 @@ const realFetch = globalThis.fetch;
 
 afterEach(() => {
 	globalThis.fetch = realFetch;
+});
+
+test("a typed sponsor or server is not on again at the next visit", () => {
+	const { choices } = memoryOf("/admin/sponsorships", SPONSORSHIP_DEFAULTS);
+	expect(Object.keys(choices).sort()).toEqual(["amount", "period", "status"]);
 });
 
 test("a saved edit makes the approve panel read the request again", async () => {

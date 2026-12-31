@@ -1,3 +1,4 @@
+import { hostedCopy } from "@/lib/hosted-copy";
 import { siteArt } from "@/lib/platform";
 
 /**
@@ -8,7 +9,8 @@ import { siteArt } from "@/lib/platform";
  * width and ART_VERSION (the encoder settings: bump it when they change).
  * Legacy uploads on media.titan.tf (/legacy/..., battle pass banners) go the
  * same way under /img/<v>/<w>/media/legacy/..., and so do the site's own large
- * pictures that small places draw (SITE_ART).
+ * pictures that small places draw (SITE_ART) and the covers of updates
+ * (UPDATE_MEDIA).
  */
 export const ART_VERSION = "v1";
 
@@ -28,6 +30,8 @@ export type ArtWidth = (typeof ART_WIDTHS)[number];
 
 const ART_ROOT = "/assets/";
 const ART_PREFIX = `${ART_ROOT}images/`;
+/** The same art where a post or a banner was saved with its whole address. */
+const ART_WHOLE = `https://titan.tf${ART_PREFIX}`;
 /** Legacy uploads (the old site's Discord media), served by media.titan.tf. */
 export const MEDIA_ORIGIN = "https://media.titan.tf";
 const MEDIA_PREFIX = `${MEDIA_ORIGIN}/legacy/`;
@@ -61,13 +65,26 @@ function galleryWidth(width: MapWidth): 480 | 960 | 1600 {
 /**
  * Pictures of apps/web/public that are drawn far smaller than they are
  * (#1459): the trading cards (512px PNG of 110 to 190 KB, stored with their
- * whole address) and the seven legends' stills (1000px tall).
+ * whole address), the stills of titan.tf's own cards (640px PNG of 124 to 246
+ * KB), the seven legends' stills (1000px tall) and the pictures of
+ * challenges (1280px wide, in rows of 48px).
  */
 const SITE_ART =
-	/^(?:https:\/\/titan\.tf)?\/((?:art\/cards\/series\d+\/[\w-]+\.png|legends\/seven\/[\w-]+\.webp))$/;
+	/^(?:https:\/\/titan\.tf)?\/((?:art\/cards\/series\d+\/[\w-]+\.png|art\/brand-cards\/[\w-]+\.png|art\/challenges\/(?:[\w-]+\/)*[\w-]+\.webp|legends\/seven\/[\w-]+\.webp))$/;
 /** Are these the parts of a picture from apps/web/public (SITE_ART)? */
 export const isSiteArt = (path: readonly string[]): boolean =>
 	SITE_ART.test(`/${path.join("/")}`);
+/**
+ * A picture of the Updates (#1459): PNG files of up to 650 KB from Steam
+ * posts, drawn 64 to 360px wide. Only staff add them, each under the hash of
+ * its bytes. Not a GIF, which moves.
+ */
+const UPDATE_MEDIA =
+	/^\/api\/updates\/media\/([0-9a-f]{64}\.(?:png|jpe?g|webp))$/;
+/** Is this a picture titan.tf itself serves: SITE_ART or UPDATE_MEDIA? */
+export const isServedHere = (path: readonly string[]): boolean =>
+	isSiteArt(path) ||
+	(path[0] === "updates" && UPDATE_MEDIA.test(originalUrl(path)));
 /**
  * The version at the end of the address of a picture that was drawn again
  * under its old name (#4165): browsers keep the old one for up to a week.
@@ -93,12 +110,17 @@ const BAD_PART = /^$|^\.|[/\\\0]/;
 /**
  * The /img path of `url` when /img can resize it: `images/...png` for art
  * under /assets, `media/legacy/...png` for legacy uploads on media.titan.tf,
- * `art/cards/...png` for the site's own pictures.
+ * `art/cards/...png` for the site's own pictures, `updates/...png` for those of
+ * the Updates.
  */
 export function artPath(url: string | null | undefined): string | null {
 	const own = url ? SITE_ART.exec(url)?.[1] : undefined;
 	if (own) {
 		return own;
+	}
+	const update = url ? UPDATE_MEDIA.exec(url)?.[1] : undefined;
+	if (update) {
+		return `updates/${update}`;
 	}
 	if (!url || QUERY_OR_HASH.test(url) || !ART_SOURCE.test(url)) {
 		return null;
@@ -207,27 +229,10 @@ export function mapHeroSources(url: string): {
 	};
 }
 
-/** A picture on imgur, by its id; other addresses there (a GIF, an album) stay. */
-const IMGUR =
-	/^https:\/\/i\.imgur\.com\/([A-Za-z0-9]{5}|[A-Za-z0-9]{7})\.(?:jpe?g|png)$/;
-/**
- * The copies imgur makes itself, as WebP: the width it sends and the
- * `maxwidth` that asks for it. It only sends these steps, never wider than
- * the picture is.
- */
-const IMGUR_COPIES = [
-	{ ask: 160, width: 145 },
-	{ ask: 320, width: 320 },
-	{ ask: 640, width: 640 },
-	{ ask: 760, width: 760 },
-	{ ask: 1200, width: 1125 },
-	{ ask: 1280, width: 1280 },
-] as const;
-
 /**
  * The smallest copy of a banner that has `px` pixels across (#1459): of a
- * map's picture and of a legacy upload from /img, of a picture on imgur from
- * imgur itself (/img takes no other hosts). The banner as it is when it is
+ * picture of our own from /img, of one on imgur or Unsplash from that site
+ * itself (/img takes no other hosts). The banner as it is when it is
  * needed wider than the copies are, and from every other place. Events and
  * posts draw banners as a CSS background, which has no `srcSet`, so give `px`
  * for a sharp screen: twice the CSS pixels. No banner is "".
@@ -236,21 +241,35 @@ export function bannerSrc(url: string | null | undefined, px: number): string {
 	if (!url) {
 		return "";
 	}
-	const imgur = IMGUR.exec(url)?.[1];
-	if (imgur) {
-		const copy = IMGUR_COPIES.find((c) => c.width >= px);
-		return copy
-			? `https://i.imgur.com/${imgur}_d.webp?maxwidth=${copy.ask}&fidelity=grand`
-			: url;
+	const hosted = hostedCopy(url, px);
+	if (hosted) {
+		return hosted;
 	}
-	// A GIF may move, and its copy is often larger than it is.
-	if (url.startsWith(MEDIA_PREFIX) && !url.toLowerCase().endsWith(".gif")) {
-		const small = px <= WIDEST ? artSrc(url, artWidthFor(px, WIDEST)) : null;
-		return small ? siteArt(small) : url;
+	const own = px <= WIDEST ? ownBannerSrc(url, px) : null;
+	if (own) {
+		return own;
 	}
 	const width = MAP_COPIES.find((w) => w >= px);
 	const small = width ? mapSrc(url, width) : url;
 	return small === url ? url : siteArt(small);
+}
+
+/** The copy /img makes of a banner of our own that is no map's picture, or null. */
+function ownBannerSrc(banner: string, px: number): string | null {
+	const url = banner.startsWith(ART_WHOLE)
+		? banner.slice(ART_WHOLE.length - ART_PREFIX.length)
+		: banner;
+	const upload = uploadSrc(url);
+	if (upload) {
+		return upload;
+	}
+	// A GIF may move, and its copy is often larger than it is. Item art has
+	// copies already (itemThumbSrc).
+	if (url.toLowerCase().endsWith(".gif") || itemThumbSrc(url)) {
+		return null;
+	}
+	const small = artSrc(url, artWidthFor(px, WIDEST));
+	return small ? siteArt(small) : null;
 }
 
 /**
@@ -389,8 +408,9 @@ function onlyWidth(source: readonly string[]): ArtWidth | null {
 /**
  * The art an /img path names (`v1/<width>/images/.../<file>.png.webp`,
  * `v1/<width>/media/legacy/...`, `v1/<width>/media/maps/...`, a player's
- * upload or a picture of the site's own), or null when it is not one: other versions and widths,
- * other folders, other types, and empty, dot or slash parts all refuse.
+ * upload, a picture of the site's own or one of the Updates), or null when it
+ * is not one: other versions and widths, other folders, other types, and
+ * empty, dot or slash parts all refuse.
  */
 export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	const [version, w, ...path] = parts;
@@ -412,7 +432,7 @@ export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	if (width > (maps ? MAP_WIDE : WIDEST)) {
 		return null;
 	}
-	if (isSiteArt(source)) {
+	if (isServedHere(source)) {
 		return { path: source, width };
 	}
 	if (path[1] === "uploads" || path[1] === "gallery") {
@@ -434,6 +454,9 @@ export const encodePath = (path: readonly string[]) =>
 export function originalUrl(path: readonly string[]): string {
 	if (path[0] === "media") {
 		return `${MEDIA_ORIGIN}/${encodePath(path.slice(1))}`;
+	}
+	if (path[0] === "updates") {
+		return `/api/updates/media/${encodePath(path.slice(1))}`;
 	}
 	return isSiteArt(path)
 		? `/${encodePath(path)}`

@@ -302,7 +302,6 @@ declare module "@hype/site/components/tf2/hud/use-font-files" {
 		add: (id: string, file: FontFile) => Promise<void>;
 		files: ReadonlyMap<string, FontFile>;
 		missing: (layout: HudLayout) => FontSource[];
-		remove: (id: string) => void;
 		uploads: (layout: HudLayout) => FontUpload[];
 	}
 }

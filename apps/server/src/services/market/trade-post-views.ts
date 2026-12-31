@@ -2,6 +2,7 @@
 // (item art, poster card, "no longer has this item" marks, the owner's offer
 // count) and the id / share-code lookup. Reads only.
 
+import type { AutoBumpState } from "@hype/contracts/outpost-limits";
 import {
 	TRADE_POST_BUMP_MINUTES,
 	TRADE_POST_CODE_RE,
@@ -15,6 +16,7 @@ import { InventoryItemModel, TradeOfferModel, TradePostModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { loadUserCards, type UserCard } from "../core/user-cards";
+import { brokenAmong } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 import {
@@ -130,6 +132,14 @@ async function pendingOfferCounts(
 	return new Map(rows.map((r) => [String(r._id), r.n]));
 }
 
+/** What the auto-bump switch does now; the job skips a dead post (#4301). */
+function autoBumpOf(plus: boolean, dead: boolean): AutoBumpState {
+	if (!plus) {
+		return "paused";
+	}
+	return dead ? "stopped" : "on";
+}
+
 /** Map posts to DTOs. `viewerId` decides `isOwner` and the offer count. */
 export async function toPostViews(
 	posts: PostLean[],
@@ -142,7 +152,11 @@ export async function toPostViews(
 		...p.has.map((h) => h.itemId),
 		...p.wants.flatMap((w) => (w.itemId ? [w.itemId] : [])),
 	]);
-	const [items, cards, gone, offers, copies, prices, refusals] =
+	const ownBumped = posts.filter(
+		(p) =>
+			p.autoBump && p.status === "open" && String(p.userId) === String(viewerId)
+	);
+	const [items, cards, gone, offers, copies, prices, refusals, dead] =
 		await Promise.all([
 			loadItemViews(itemIds),
 			loadUserCards(posts.map((p) => p.userId)),
@@ -156,6 +170,7 @@ export async function toPostViews(
 			),
 			marketPrices(itemIds),
 			loadMoveRefusals(posts.flatMap((p) => p.has.map((h) => h.itemId))),
+			deadPosts(ownBumped),
 		]);
 	/** The item's Market price as a field, left out when nobody knows one. */
 	const priced = (itemId: ObjectId | null | undefined) => {
@@ -169,7 +184,7 @@ export async function toPostViews(
 		return {
 			allowOffers: p.allowOffers !== false,
 			...(isOwner && p.autoBump && p.status === "open"
-				? { autoBump: card?.plus ? ("on" as const) : ("paused" as const) }
+				? { autoBump: autoBumpOf(Boolean(card?.plus), dead.has(id)) }
 				: {}),
 			bumpedAt: p.bumpedAt.toISOString(),
 			closedAt: p.closedAt ? p.closedAt.toISOString() : null,
@@ -252,14 +267,15 @@ export const everyItemGone = (post: PostLean, gone: Set<string>): boolean =>
 
 /**
  * Ids of the open posts nobody can get anything from: they offer only items,
- * and each one left the inventory or can't be traded any more (#4301).
+ * and each one left the inventory, broke or can't be traded any more (#4301).
  */
 export async function deadPosts(posts: PostLean[]): Promise<Set<string>> {
 	const itemsOnly = posts.filter(
 		(p) => p.has.length > 0 && !(p.hasCredits > 0 || p.hasGems > 0)
 	);
-	const [gone, refusals] = await Promise.all([
+	const [gone, broken, refusals] = await Promise.all([
 		goneItems(itemsOnly),
+		brokenAmong(itemsOnly.flatMap((p) => p.has.map((h) => h.inventoryItemId))),
 		loadMoveRefusals(itemsOnly.flatMap((p) => p.has.map((h) => h.itemId))),
 	]);
 	return new Set(
@@ -268,6 +284,7 @@ export async function deadPosts(posts: PostLean[]): Promise<Set<string>> {
 				p.has.every(
 					(h) =>
 						gone.has(`${String(p._id)}:${String(h.inventoryItemId)}`) ||
+						broken.has(String(h.inventoryItemId)) ||
 						stoppedPostItem(refusals.get(String(h.itemId)))
 				)
 			)

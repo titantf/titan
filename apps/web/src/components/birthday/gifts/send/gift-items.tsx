@@ -13,12 +13,14 @@ import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import {
 	ItemPicker,
 	ItemPickerDialog,
 } from "@/components/items/picker/item-picker";
+import { lostPicks } from "@/components/items/picker/lost-picks";
+import { LostPicksNote } from "@/components/items/picker/lost-picks-note";
 import { idTime } from "@/lib/object-id";
 
 import { GiftItemTile } from "../gift-contents";
@@ -99,6 +101,7 @@ export function GiftItems({
 	invalid?: { "aria-describedby"?: string; "aria-invalid"?: true };
 }) {
 	const mobile = useIsMobile();
+	const box = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
 	const [hint, setHint] = useState("");
 	const list = useGiftableItems();
@@ -107,6 +110,8 @@ export function GiftItems({
 		[list.data]
 	);
 	const ids = useMemo(() => picked.map((p) => p.id), [picked]);
+	// The picks are kept while the player is elsewhere on the site (#6164).
+	const lost = useMemo(() => lostPicks(picked, items), [picked, items]);
 	const toggle = (item: BirthdayGiftableItem) => {
 		setHint("");
 		if (ids.includes(item.id)) {
@@ -120,6 +125,11 @@ export function GiftItems({
 	const remove = (item: BirthdayGiftableItem) => {
 		setHint("");
 		onChange(picked.filter((p) => p.id !== item.id));
+	};
+	const takeOut = (gone: string[]) => {
+		setHint("");
+		onChange(picked.filter((p) => !gone.includes(p.id)));
+		box.current?.focus();
 	};
 	const common = {
 		empty: <NothingToGive />,
@@ -135,6 +145,7 @@ export function GiftItems({
 		<div
 			className="space-y-3 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			id="gift-items"
+			ref={box}
 			// Focus target of the form's error summary (useFormErrors).
 			tabIndex={-1}
 			{...invalid}
@@ -148,6 +159,7 @@ export function GiftItems({
 				<p className="text-muted-foreground text-sm tabular-nums">{count}</p>
 			</div>
 			<Picked onRemove={remove} picked={picked} />
+			<LostPicksNote lost={lost} onTakeOut={takeOut} />
 			{mobile ? (
 				<>
 					<Button

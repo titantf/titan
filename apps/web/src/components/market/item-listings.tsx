@@ -187,7 +187,7 @@ export function ItemListings({
 					book: market.book,
 					history: market.history,
 					onCancelOrder: (order) => market.cancel.mutate(order.id),
-					onPlaceOrder: (body) => market.place.mutate(body),
+					onPlaceOrder: (body) => market.place.mutateAsync(body),
 					onSellNow: (inventoryItemId, minPrice) =>
 						market.sellNow.mutate({ inventoryItemId, minPrice }),
 					onTrade: (listing, give) =>
@@ -204,13 +204,14 @@ export function ItemListings({
 					sales: market.sales,
 					summary: market.summary,
 					trades: {
-						data: trades.query.isSuccess ? trades.items : undefined,
+						data: trades.loaded,
 						error: trades.query.error,
 						retry: () => {
 							trades.query.refetch();
 						},
 					},
 					tradesFooter: <LoadMore noun="listings" query={trades.query} />,
+					tradesMore: trades.query.hasNextPage,
 					viewerState: market.viewer.data,
 				}}
 				onBuy={(listing) =>

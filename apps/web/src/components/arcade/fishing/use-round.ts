@@ -15,8 +15,9 @@ import type {
 import type { ReelSetup } from "@hype/contracts/fishing-reel";
 import { strikeWindow } from "@hype/contracts/fishing-rules";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api, newIdempotencyKey } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { type ReplayOptions, withReplay } from "../fortune/fortune-replay";
 import type { Miss } from "./fishing-text";
 
 export type Phase =
@@ -66,23 +67,55 @@ async function floatUnder(
 	return floatUnder(line, signal, left - 1);
 }
 
-/** The key makes a second try the same request, so it can not pay twice. */
-async function sendFight(
+/**
+ * Sends the fight, and again while the server is restarting or busy. Every try
+ * has the same key, so it can not pay twice.
+ */
+export const sendFight = (
 	body: { line: string; toggles: number[] },
-	key = newIdempotencyKey(),
-	again = true
-): Promise<FishingReelResult> {
-	try {
-		return await api.post<FishingReelResult>("/api/fishing/reel", body, {
-			idempotencyKey: key,
-		});
-	} catch (error) {
-		if (again && !(error instanceof ApiError)) {
-			return sendFight(body, key, false);
-		}
-		throw error;
-	}
-}
+	options?: ReplayOptions
+): Promise<FishingReelResult> =>
+	withReplay(
+		(idempotencyKey) =>
+			api.post<FishingReelResult>("/api/fishing/reel", body, {
+				idempotencyKey,
+			}),
+		options
+	);
+
+/**
+ * Strikes, and again while no answer comes. Only the answer has the fight in
+ * it, and the server judges the first strike that reached it.
+ */
+export const sendStrike = (
+	line: string,
+	options?: ReplayOptions
+): Promise<FishingStrikeResult> =>
+	withReplay(
+		(idempotencyKey) =>
+			api.post<FishingStrikeResult>(
+				"/api/fishing/strike",
+				{ line },
+				{ idempotencyKey }
+			),
+		options
+	);
+
+/**
+ * Casts, and again while no answer comes. The same key gets the line that is
+ * out already, so a lost answer does not leave it in the water unseen.
+ */
+export const sendCast = (
+	body: { calm: boolean; cut: boolean },
+	options?: ReplayOptions
+): Promise<FishingCastResult> =>
+	withReplay(
+		(idempotencyKey) =>
+			api.post<FishingCastResult>("/api/fishing/cast", body, {
+				idempotencyKey,
+			}),
+		options
+	);
 
 function firstPhase({ line }: FishingState): Phase {
 	if (!line) {
@@ -171,8 +204,7 @@ export function useRound({
 		}
 		const cut = phase.kind === "out";
 		setPhase({ kind: "casting" });
-		api
-			.post<FishingCastResult>("/api/fishing/cast", { calm, cut })
+		sendCast({ calm, cut })
 			.then((line) => {
 				restUntil.current = Date.now() + CAST_REST_MS;
 				setPhase({ calm: line.calm, kind: "waiting", line: line.line });
@@ -189,8 +221,7 @@ export function useRound({
 		}
 		const { calm, line } = phase;
 		setPhase({ calm, kind: "striking", line });
-		api
-			.post<FishingStrikeResult>("/api/fishing/strike", { line })
+		sendStrike(line)
 			.then(({ reel, result }) => {
 				if (reel) {
 					setPhase({ kind: "reeling", line, setup: reel });

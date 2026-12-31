@@ -33,7 +33,7 @@
   "PDA | 25,737 | engy dispenser radius increased=10 | engy building health bonus=31.6",
   "Kritzkrieg | 35 | ubercharge rate bonus=500",
   "Blutsauger | 36 | heal on hit for rapidfire=3000 | health drain=-2000",
-  "Ubersaw | 37,1003 | add uber charge on hit=2501 | fire rate penalty=201",
+  "Ubersaw | 37,1003 | add uber charge on hit=1 | fire rate penalty=201",
   "Axtinguisher | 38,1000 | dmg penalty vs nonburning=0 | no crit vs nonburning=1 | damage bonus=201 | single wep deploy time increased=101 | fire rate penalty=201",
   "Flare Gun | 39,1081 | damage bonus=2000 | dmg penalty vs nonburning=0",
   "Backburner | 40,1146 | airblast cost increased=1000 | airblast vertical pushback scale=1000 | airblast pushback scale=1000 | damage bonus=26",

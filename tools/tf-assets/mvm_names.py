@@ -6,7 +6,8 @@ from an installed TF2 and from the missions in this repo; nothing is made up.
   python -I tools/tf-assets/mvm_names.py --game <tf> --repo .
 
 Writes apps/web/src/lib/mvm/names/*.json, which the site loads when a picker
-opens. Each list is one line of names per folder or group, so a TF2 update
+opens, and packages/contracts/src/mvm/map-spawns.json, which the server checks
+missions with too. Each list is one line of names per folder or group, so a TF2 update
 shows as a short diff. A leading + marks a name the repo's missions use. Rerun
 it after a TF2 update or when missions are added.
 """
@@ -208,7 +209,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--game", default=DEFAULT_GAME)
     parser.add_argument("--repo", default=os.path.join(HERE, "..", ".."))
-    parser.add_argument("--out", help="default: apps/web/src/lib/mvm/names of the repo")
+    parser.add_argument("--out", help="one folder for all lists; default: their places in the repo")
     args = parser.parse_args(argv)
     game = Game(args.game)
     missions = list(read_missions(args.repo, game))
@@ -233,11 +234,13 @@ def main(argv=None):
         "sounds": sound_names(game, uses["sound"]),
         "words": {"tags": joined(tags), "weapons": joined(weapon_classes(args.game), uses["weapon"])},
     }
-    out = args.out or os.path.join(args.repo, "apps", "web", "src", "lib", "mvm", "names")
-    os.makedirs(out, exist_ok=True)
+    site = os.path.join(args.repo, "apps", "web", "src", "lib", "mvm", "names")
+    shared = os.path.join(args.repo, "packages", "contracts", "src", "mvm")
     for name, value in lists.items():
+        out = args.out or (shared if name == "map-spawns" else site)
+        os.makedirs(out, exist_ok=True)
         write_json(os.path.join(out, f"{name}.json"), value)
-    print(f"{len(missions)} missions read, {len(lists)} lists -> {out}")
+    print(f"{len(missions)} missions read, {len(lists)} lists -> {args.out or args.repo}")
 
 
 if __name__ == "__main__":

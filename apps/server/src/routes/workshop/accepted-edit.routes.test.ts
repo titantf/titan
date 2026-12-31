@@ -140,6 +140,37 @@ describe("an edit of an accepted submission", () => {
 	});
 });
 
+test("an edit never undoes one that was saved while its form was open", async () => {
+	const id = await seedSubmission(maker, { result: "pending", type: "Map" });
+	const lastChange = async () => {
+		const { body } = await call<{ changelogs: { id: string }[] }>(
+			"GET",
+			`/submissions/${id}`,
+			maker
+		);
+		return body.changelogs.at(-1)?.id ?? null;
+	};
+	// Both open the form: nobody has edited it yet.
+	const opened = await lastChange();
+	expect(opened).toBe(null);
+	const form = { ...page, lastChangeId: opened, type: "Map" };
+	const first = await edit(id, mod, { ...form, title: "By staff" });
+	expect(first.status).toBe(200);
+
+	const late = await edit(id, maker, { ...form, title: "By its maker" });
+	expect(late).toMatchObject({ code: "CONFLICT", status: 409 });
+	expect((await read(id))?.title).toBe("By staff");
+
+	// Opened again, it saves.
+	const again = await edit(id, maker, {
+		...form,
+		lastChangeId: await lastChange(),
+		title: "By its maker",
+	});
+	expect(again.status).toBe(200);
+	expect((await read(id))?.title).toBe("By its maker");
+});
+
 test("one that waits for staff still changes in full", async () => {
 	const id = await seedSubmission(maker, { result: "pending", type: "Map" });
 	const reply = await edit(id, maker, {

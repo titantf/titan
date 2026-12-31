@@ -9,7 +9,9 @@ import {
 } from "@hype/ui/components/table";
 import Link from "next/link";
 
-import { BillingSection, billingDate } from "./billing-section";
+import { ViewerDate } from "@/components/core/viewer-date";
+
+import { BillingSection } from "./billing-section";
 import { checkoutName, checkoutPath, paymentStatus } from "./checkout-text";
 import { formatUsd } from "./format";
 import type { BillingHistory } from "./types";
@@ -51,7 +53,9 @@ export function BillingCardPayments({
 											{checkoutName(checkout.slug)}
 										</Link>
 									</TableCell>
-									<TableCell>{billingDate(checkout.createdAt)}</TableCell>
+									<TableCell>
+										<ViewerDate at={checkout.createdAt} />
+									</TableCell>
 									<TableCell />
 									<TableCell className="text-right">
 										<Badge variant="outline">Waiting</Badge>
@@ -63,7 +67,9 @@ export function BillingCardPayments({
 								return (
 									<TableRow key={p.id}>
 										<TableCell>{p.productName || p.slug}</TableCell>
-										<TableCell>{billingDate(p.createdAt)}</TableCell>
+										<TableCell>
+											<ViewerDate at={p.createdAt} />
+										</TableCell>
 										<TableCell className="text-right tabular-nums">
 											{formatUsd(p.amountCents, p.currency)}
 										</TableCell>

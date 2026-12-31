@@ -19,7 +19,7 @@ const IDS_RE = /s_sCheatIds\[\]\[\] =\n\{\n([^}]*)\n\}/u;
 const NAME_RE = /`((?:sm|tf)_[a-z0-9_]+)`/gu;
 const OVERRIDE_RE = /^\s*"((?:sm|tf)_[a-z0-9_]+)"/gmu;
 const STRING_RE = /"([a-z]*)"/gu;
-const RULE_RE = /^(?:|\d|target|on|self|person|cvar|own)$/u;
+const RULE_RE = /^(?:|\d|target|on|self|typed|amount|person|cvar|own)$/u;
 const SPACE_RE = /\s+/u;
 
 /** Staff commands that change nothing in a fight. */
@@ -60,6 +60,8 @@ const HARMLESS = new Set(
 	sm_playtime sm_r sm_range sm_s sm_setang sm_size sm_sizee sm_slayall sm_slaycommon sm_slaywitches
 	sm_solid sm_solidf sm_spit sm_stopang sm_temp sm_uptime sm_users sm_v sm_val sm_vertex sm_viewmodel
 	sm_views sm_watchents sm_weapons sm_wearables sm_zspawnv
+	sm_rtds sm_rtdsearch sm_reloadrtd sm_proj sm_stop_off sm_stop_boom_off sm_bhop_enabled sm_fc_reload
+	sm_clearspawn sm_clearplayerspawn sm_aot_maps sm_aot_check sm_aot_mission sm_aot_tank_route
 	`
 		.trim()
 		.split(SPACE_RE)
@@ -98,9 +100,10 @@ function registered(): Set<string> {
 /** The staff commands of other people's plugins: the live list, and the rights file. */
 function documented(): Set<string> {
 	const names = new Set<string>();
-	for (const line of read("docs/game/live-commands/third-party.md").split(
-		"\n"
-	)) {
+	const rows = ["third-party", "fight-plugins"]
+		.map((file) => read(`docs/game/live-commands/${file}.md`))
+		.join("\n");
+	for (const line of rows.split("\n")) {
 		const cells = line.split("|").map((cell) => cell.trim());
 		if (cells.includes("admin")) {
 			for (const [, name = ""] of (cells[1] ?? "").matchAll(NAME_RE)) {
@@ -136,6 +139,17 @@ describe("commands that make a run invalid (#1831)", () => {
 			[...commands].filter((name) => !(cheats.has(name) || HARMLESS.has(name))),
 			"add it to include/titan/cheat-commands.inc, or to HARMLESS in this file"
 		).toEqual([]);
+	});
+
+	// Their plugins are only on the servers: without a row in fight-plugins.md
+	// nothing here knows them (#5103).
+	test("rate of fire and a forced RTD effect are cheats", () => {
+		const rules = new Map(entries.map((entry) => [entry.command, entry.rule]));
+		expect(rules.get("sm_rof")).toBe("amount");
+		// Never "target": the RTD items run it from the server console.
+		expect(rules.get("sm_forcertd")).toBe("typed");
+		expect(commands).toContain("sm_rof");
+		expect(commands).toContain("sm_forcertd");
 	});
 
 	test("no command is both", () => {

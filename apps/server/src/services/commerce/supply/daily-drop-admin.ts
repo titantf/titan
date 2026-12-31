@@ -8,6 +8,8 @@ import {
 	type SupplyDropItemRef,
 	type SupplyDropPlanInput,
 	type SupplyDropSettings,
+	type SupplyDropSettingsSave,
+	supplyDropSettingsSchema,
 } from "@hype/contracts/supply-drop";
 import {
 	SUPPLY_MIN_DELIVERY_HOURS,
@@ -29,6 +31,8 @@ import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { dayBounds, dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
 import { cleanItemName, type StoreItemLean } from "../items";
+import { assertPlanSeen, type StoredPlan } from "../plan-conflict";
+import { mergeSettings } from "../settings-conflict";
 import { sortBy } from "../sort";
 import type { ObjectId } from "../types";
 import { ensureDailyDrop } from "./daily-drop";
@@ -44,6 +48,7 @@ import {
 	nextRotationAt,
 	withoutDeals,
 } from "./daily-drop-settings";
+import { dropSettingNow } from "./drop-setting-text";
 import { soldCounts } from "./offer-list";
 
 const DAY_MS = 86_400_000;
@@ -245,16 +250,25 @@ function describeChange(
  * PUT /commerce/admin/supply/daily-drop/settings. Applies from the next
  * rotation; a shelf turned on today while today has no rotation yet fills
  * now. Turning a shelf off leaves today's offers on sale. The deals shelf
- * stays off whatever is sent.
+ * stays off whatever is sent. With `seen` a setting that somebody else changed
+ * meanwhile refuses the save, and the others stay as they are stored (#5850).
  */
 export async function updateDropSettings(
 	actor: StaffActor,
-	input: SupplyDropSettings,
+	{ seen, ...sent }: SupplyDropSettingsSave,
 	now = new Date()
 ): Promise<SupplyDropAdmin> {
-	const next = withoutDeals(input);
-	await withTransaction(async (session) => {
+	const saved = await withTransaction(async (session) => {
 		const before = await getDropSettings(session);
+		const next = withoutDeals(
+			mergeSettings<SupplyDropSettings>({
+				contract: supplyDropSettingsSchema,
+				nowText: dropSettingNow,
+				seen,
+				sent,
+				stored: before,
+			})
+		);
 		await SupplyDropSettingsModel.updateOne(
 			{ key: SUPPLY_DROP_SETTINGS_KEY },
 			{ $set: next, $setOnInsert: { key: SUPPLY_DROP_SETTINGS_KEY } },
@@ -266,8 +280,9 @@ export async function updateDropSettings(
 			`changed the Supply Store daily rotation: ${changes.join(", ") || "no change"}`,
 			{ session }
 		);
+		return next;
 	});
-	if (next.enabled || next.deals.enabled) {
+	if (saved.enabled || saved.deals.enabled) {
 		await ensureDailyDrop({ now });
 	}
 	return getDropAdmin(now);
@@ -362,6 +377,15 @@ export async function putDropPlan(
 				"Today's rotation is already on sale. Plan a later day."
 			);
 		}
+		await assertPlanSeen({
+			day,
+			itemsById,
+			seen: input.seen,
+			sent: { pins, skips },
+			stored: await SupplyDropPlanModel.findOne({ day })
+				.session(session)
+				.lean<StoredPlan>(),
+		});
 		if (pins.length + skips.length === 0) {
 			await SupplyDropPlanModel.deleteOne({ day }, { session });
 		} else {

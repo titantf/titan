@@ -25,7 +25,10 @@ import {
 	titanHatFor,
 } from "@hype/contracts/flair-titan-birthday";
 import { HUNT_CARD_TYPE, HUNT_PATH } from "@hype/contracts/hunt";
-import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
+import type {
+	CatalogItem,
+	CatalogWay,
+} from "@hype/contracts/item-catalog-schemas";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { sleighSeason } from "@hype/contracts/sleigh-season";
 import { titleKeyLabel } from "@hype/contracts/title-keys";
@@ -85,6 +88,14 @@ export function shopPlace(item: StoreItemLean): string | null {
 		return `/shop?item=${id}`;
 	}
 	return isGiftCard(item) || isGemItem(item) ? `/gifts?item=${id}` : null;
+}
+
+/** The shop that sells the item now; null when none does (#5440). */
+export function soldInOf(doc: CatalogDoc): CatalogItem["soldIn"] {
+	if (doc.retiredAt || !shopPlace(doc)) {
+		return null;
+	}
+	return isSoldInShop(doc) ? "shop" : "giftShop";
 }
 
 /** The shop that sells the item now, with its price there. */

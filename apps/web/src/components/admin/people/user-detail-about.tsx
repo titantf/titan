@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { CopyButton } from "@/components/core/copy-button";
 import { Num } from "@/components/core/num";
+import { countryName } from "@/lib/country-name";
 
 import { dayCount, joinDate, plusState, roleEnd } from "./people-format";
 import { immunitySummary, staffFlagsSummary } from "./sourcemod-flags";
@@ -71,7 +71,9 @@ export function AboutPanel({ data }: { data: Detail }) {
 						<Num value={profile?.score ?? 0} />
 					</span>
 				</Fact>
-				<Fact label="Country">{profile?.country || muted("Unknown")}</Fact>
+				<Fact label="Country">
+					{profile?.country ? countryName(profile.country) : muted("Unknown")}
+				</Fact>
 				<Fact label="Joined">
 					<StaffTime
 						date={joinDate(profile?.joinedAt, user.createdAt)}
@@ -89,10 +91,6 @@ export function AboutPanel({ data }: { data: Detail }) {
 					{profile ? <PlusFact profile={profile} /> : muted("None")}
 				</Fact>
 				<Fact label="Where now">{profile?.status || muted("Offline")}</Fact>
-				<Fact label="User ID">
-					<span className="break-all tabular-nums">{user.id}</span>
-					<CopyButton label="Copy User ID" size="icon-xs" value={user.id} />
-				</Fact>
 			</dl>
 		</Panel>
 	);

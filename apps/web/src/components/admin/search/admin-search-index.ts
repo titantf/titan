@@ -308,15 +308,6 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Force update",
 	},
 	{
-		anchor: "v-announce",
-		icon: TagIcon,
-		keywords: "new patch discord post build",
-		minRole: "root",
-		page: "/admin/servers/version",
-		sub: "Required version · post each new patch on Discord",
-		title: "Announce new patches",
-	},
-	{
 		anchor: "rotation-enabled",
 		icon: TruckIcon,
 		keywords: "daily drop rotation on off switch",
@@ -467,9 +458,9 @@ export function settingEntries(
 		? FEATURE_FLAG_KEYS.map((key) => ({
 				href: `/admin/flags#${flagAnchor(key)}`,
 				icon: ToggleRightIcon,
-				keywords: `setting feature flag switch ${FEATURE_FLAGS[key].description}`,
+				keywords: `setting feature flag switch ${key} ${FEATURE_FLAGS[key].description}`,
 				sub: `Site feature · ${flagSummary(FEATURE_FLAGS[key].description)}`,
-				title: key,
+				title: FEATURE_FLAGS[key].name,
 			}))
 		: [];
 	return [...forms, ...flagRows];

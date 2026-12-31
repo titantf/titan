@@ -27,6 +27,7 @@ import { requeueDead } from "./queue/store";
 import { findJob, jobs } from "./registry";
 import { drainRuns, resumeRuns, runJob } from "./runner";
 import { slotOfTick, spreadSchedule } from "./spread";
+import { runStartJobs } from "./start";
 import { jobStatuses } from "./status";
 
 export { scheduleSlot } from "./catch-up";
@@ -107,31 +108,17 @@ function startCrons() {
 	);
 }
 
-/** Jobs marked `runOnStart` run once now (each deploy), under their lock. */
-function runStartJobs() {
-	for (const job of jobs) {
-		if (job.runOnStart) {
-			runJob(job, "start").catch((error: unknown) => {
-				log.error({
-					action: "job.start_failed",
-					error: error instanceof Error ? error.message : String(error),
-					job: job.name,
-				});
-			});
-		}
-	}
-}
-
 /**
  * Start the scheduler: the backstop cron schedules (and once, the
- * `runOnStart` jobs and the runs that were missed, ./catch-up.ts), the
- * delayed job dispatcher and the job change stream (`live: false` skips the
- * last two). Returns a stop function.
+ * `runOnStart` jobs, ./start.ts, and the runs that were missed,
+ * ./catch-up.ts), the delayed job dispatcher and the job change stream
+ * (`live: false` skips the last two). Returns a stop function.
  */
 export function startScheduler({ live: withLive = true } = {}): () => void {
 	stopScheduler();
 	startCrons();
-	runStartJobs();
+	// Not awaited: the server starts to answer while they run.
+	runStartJobs(jobs, (job) => runJob(job, "start"));
 	runMissedJobs();
 	if (withLive) {
 		live = startLiveJobs().catch((error: unknown) => {

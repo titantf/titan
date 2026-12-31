@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"The players married the longest on Titan and the couples with the most time together.",
+		"The married players on Titan with the highest couple score, how long they are married and their time together.",
 	path: COUPLES_HREF,
 	title: "Couple leaderboards",
 });

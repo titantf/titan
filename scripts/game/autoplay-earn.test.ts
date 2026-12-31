@@ -85,6 +85,19 @@ describe("AFK autoplay, what counts for whom", () => {
 		).toContain('Showdown_Lost(client, "went AFK");');
 	});
 
+	test("who got out of a Slender round and goes AFK keeps the win (#1417)", () => {
+		const plugin = read("titan-autoplay.sp");
+		expect(body(plugin, "static bool Autoplay_IsFinished(")).toContain(
+			"TitanSlender_Finished(TitanSlender_Round(), SF2_DidClientEscape(client))"
+		);
+		const watch = body(plugin, "public Action Timer_Watch(");
+		const gate = watch.indexOf("!Autoplay_IsFinished(i)");
+		// Only the start asks: a bot that plays when it gets out plays on, its win is no win of the player.
+		expect(watch.split("Autoplay_IsFinished(").length).toBe(2);
+		expect(gate).toBeGreaterThan(watch.indexOf("Autoplay_Stop("));
+		expect(gate).toBeLessThan(watch.indexOf("Autoplay_Start("));
+	});
+
 	test("a new life has a new route (#4252)", () => {
 		const plugin = read("titan-autoplay.sp");
 		expect(plugin).toContain('HookEvent("player_spawn", Event_Spawn);');

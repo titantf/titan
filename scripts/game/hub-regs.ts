@@ -18,6 +18,7 @@ const HUB_PLUGINS = "game/server/plugins";
 const LIVE_SNAPSHOTS = [
 	"docs/game/live-commands/third-party.md",
 	"docs/game/live-commands/server-plugins.md",
+	"docs/game/live-commands/fight-plugins.md",
 ];
 
 const OWN_RE = /\bown\+?=\((?<names>[^)]*)\)/gu;

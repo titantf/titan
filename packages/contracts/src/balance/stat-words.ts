@@ -18,6 +18,8 @@ import { BAN, type BalanceAttribute, LINE_TEXT } from "./lists";
 const MODE =
 	/^(?:Counter type|Crits unless target|Fires projectile type|Medigun charge type|Sound effect number|Weapon mode) /;
 const MINUS = /-(?=\d)/g;
+/** TF2 writes "-10%" with a hyphen; the catalogue's words have a real minus. */
+const LEADING_HYPHEN = /^-(?=\d)/;
 const SPACES = /\s+/g;
 
 /** Values that mean something else than their attribute says. */
@@ -256,7 +258,7 @@ export function statLine(attribute: BalanceAttribute): ItemStat {
 	return {
 		text: grouped(
 			shown && !(info && saysMore(info, shown.text))
-				? shown.text
+				? shown.text.replace(LEADING_HYPHEN, "−")
 				: catalogWords(attribute)
 		),
 		tone,

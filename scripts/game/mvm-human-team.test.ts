@@ -81,6 +81,7 @@ describe("the players' side on Attack on Teufort", () => {
 			read("titan-economy.sp"),
 			read("titan-law.sp"),
 			read("titan-players.sp"),
+			read("titan-robotweapons.sp"),
 			read("titan-server.sp"),
 			plugin("Amplifier.sp"),
 			plugin("mvm_jumptowave.sp"),
@@ -115,6 +116,17 @@ describe("the players' side on Attack on Teufort", () => {
 		}
 	});
 
+	test("alone votes on a wave jump or restart, spectators do not (#4794)", () => {
+		for (const vote of ["mvm_jumptowave.sp", "mvm_restart_wave.sp"]) {
+			const source = plugin(vote);
+			expect(source).not.toContain("NativeVotes_DisplayToAll(");
+			expect(source).toContain("int iCount = GetDefenders(iVoters);");
+			const defenders = body(source, "int GetDefenders(int[] iPlayers)");
+			expect(defenders).toContain("int iTeam = Titan_HumanTeam();");
+			expect(defenders).toContain("GetClientTeam(i) == iTeam");
+		}
+	});
+
 	test("has its robots on the other team: Saxton Hale Egg and stall alert", () => {
 		const saxton = read("titan-consumables/saxton_mvm.sp");
 		expect(saxton).toContain("GetClientTeam(robot) == Titan_HumanTeam()");
@@ -135,6 +147,15 @@ describe("the players' side on Attack on Teufort", () => {
 		expect(read("titan-economy/progression.sp")).toContain(
 			"if (mvm && Titan_HumansOnBlu())"
 		);
+	});
+
+	test("gets the weapons its robots drop (#4887)", () => {
+		const drop = read("titan-robotweapons/drop.sp");
+		expect(drop).toContain(
+			"!RobotWeapon_IsRobotSide(GetClientTeam(victim), Titan_HumanTeam())"
+		);
+		const take = body(drop, "static bool Drop_CanTake(int i, int client)");
+		expect(take).toContain("Titan_HumanTeam(), IsPlayerAlive(client)");
 	});
 
 	test("buys the buffs and gets them", () => {
@@ -173,5 +194,82 @@ describe("team contracts on Attack on Teufort (#3606)", () => {
 		]) {
 			expect(kinds(file), file).not.toContain("TFTeam_");
 		}
+	});
+});
+
+// Attack on Teufort starts every mission on RED, so each one the players win on BLU had a side change.
+describe("a change of side on Attack on Teufort", () => {
+	const cheats = read("titan-mvm/times-cheats.sp");
+
+	test("does not make the run invalid (#4897)", () => {
+		const next = body(
+			cheats,
+			"static bool Times_IsNextWave(int client, const char[] command, int args)"
+		);
+		expect(next).toContain(
+			'client != 0 || args != 1 || g_bWaveActive || !StrEqual(command, "tf_mvm_jump_to_wave", false)'
+		);
+		expect(next).toContain("return !Times_JumpSkips(");
+		const skip = body(
+			cheats,
+			"public Action Times_OnSkipCommand(int client, const char[] command, int args)"
+		);
+		expect(skip.split("Times_Cheat(")).toHaveLength(2);
+		expect(skip).toContain(
+			"\t\telse\n\t\t{\n\t\t\tTimes_Cheat(CHEAT_SKIPPED, command);"
+		);
+		// The cash and the mission's XP share still hear of every jump.
+		expect(skip).toContain("CashCarry_OnJump();");
+		expect(skip).toContain("\n\t\t\tMissionShare_OnJump();");
+	});
+
+	test("leaves the marks of the next run as they are (#4897)", () => {
+		const times = read("titan-mvm/times.sp");
+		const reset = body(
+			times,
+			"public void Times_OnReset(Event event, const char[] name, bool dontBroadcast)"
+		);
+		expect(reset.indexOf("if (TimesCheats_NoSkip())")).toBeGreaterThan(-1);
+		expect(reset.indexOf("if (TimesCheats_NoSkip())")).toBeLessThan(
+			reset.indexOf("s_iTimesCarry =")
+		);
+		expect(times).toContain(
+			"\ts_iTimesWon = wave;\n\tTimesCheats_OnWon(wave);"
+		);
+	});
+
+	test("keeps the credits back of a class change (#4898)", () => {
+		const sweep = body(
+			read("titan-mvm/autoupgrade-lost.sp"),
+			"static bool AutoLost_Sweep(int client, bool weapons)"
+		);
+		expect(sweep).toContain("GetClientTeam(client) != Mvm_HumanTeam()");
+		expect(sweep).not.toContain("TFTeam_Red");
+	});
+
+	test("takes the fireworks and the festive hats along (#4899)", () => {
+		expect(read("titan-seasonal.sp")).toContain("\tTitan_MarkAotOptional();");
+		const victory = read("titan-seasonal/victory.sp");
+		expect(victory).not.toContain("TFTeam_");
+		expect(body(victory, "bool Victory_HasHuman()")).toContain(
+			"GetClientTeam(client) == Titan_HumanTeam()"
+		);
+		expect(
+			body(victory, "bool Victory_LaunchSpot(float pos[3], float &burstZ)")
+		).toContain("int team = Titan_HumanTeam();");
+		expect(read("titan-seasonal/halloween.sp")).toContain(
+			"Seasonal_IsMvM() && GetClientTeam(client) != Titan_HumanTeam()"
+		);
+	});
+
+	test("still shows what the players wear (#4899)", () => {
+		expect(
+			body(
+				read("titan-players/look.sp"),
+				"static bool Look_CanReport(int client)"
+			)
+		).toContain(
+			"!(Players_IsMvM() && GetClientTeam(client) != Titan_HumanTeam())"
+		);
 	});
 });

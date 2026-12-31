@@ -254,6 +254,21 @@
 	.worn-chip-icon {
 		padding: 0.4rem;
 	}
+	/*
+	 * Touch screens: finger-sized. The chips stand 6px apart, so an unseen area
+	 * around each (touch-area.css) would lie on its neighbours.
+	 */
+	@media (pointer: coarse) {
+		.worn-chip {
+			min-height: 44px;
+		}
+		.worn-chip-icon {
+			min-width: 44px;
+		}
+		.worn-chip-icon > svg {
+			margin-inline: auto;
+		}
+	}
 	/* Chips over the scene (the Wardrobe dialog). */
 	.worn-stage-bar .worn-chip {
 		color: white;

@@ -39,8 +39,10 @@ describe("SteamTradeUrlForm", () => {
 	test("a saved URL is accepted and its token stays covered", () => {
 		const out = html(SAVED);
 		expect(out).not.toContain("Invalid");
-		expect(out).toContain("••••••••");
-		expect(out).not.toContain("token: ab_C-1");
+		expect(out).toContain("token: ••••••••");
+		// Neither the line below nor the field itself shows it.
+		expect(out).toContain("token=••••••••");
+		expect(out).not.toContain("ab_C-1");
 	});
 
 	test("in game: Continue with Steam instead of the field (#1561)", () => {

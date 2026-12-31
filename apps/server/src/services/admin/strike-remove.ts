@@ -4,7 +4,8 @@
 // The strike stays in the history and stops counting. When the player falls
 // below the limit, the automatic bans that hung on their strikes are lifted
 // in the same transaction, and the permanent ban that waited for a
-// confirmation is dropped. A ban someone gave by hand (a timed ban with a
+// confirmation is dropped. An open appeal is answered when no other ban is
+// left. A ban someone gave by hand (a timed ban with a
 // warning, a ban for cheating) stays. Staff rights do not come back by
 // themselves: root gives them again on the staff page.
 import {
@@ -24,6 +25,12 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { adminXpBansLifted } from "../admin-xp/hooks-bans";
 import { notify } from "../core/notifications";
+import {
+	APPEAL_STRIKE_TEXT,
+	type AppealMail,
+	mailAppealDecision,
+	postAppealDecision,
+} from "../support/ban-appeal-decision";
 import { type LiftedBan, mirrorActiveBan, resyncBans } from "./ban-lift";
 import {
 	activeBanRows,
@@ -49,6 +56,8 @@ export interface TakenBack {
 	active: number;
 	lifted: LiftedBan[];
 	limit: number;
+	/** The answer to the appeal this settled, to mail after the commit. */
+	mail: AppealMail | null;
 	steamId: string;
 }
 
@@ -76,30 +85,37 @@ async function standingAutoBans(
 		.lean();
 }
 
-/** Lift the automatic bans and end a staff vote that was about them. */
+/**
+ * Lift the automatic bans, end a staff vote that was about them, and answer
+ * the player's open appeal when no other ban is left.
+ */
 async function liftAutoBans(
 	strike: StrikeRow,
-	by: LogActor,
-	mayLift: (issuers: (Id | null)[]) => void,
+	input: {
+		by: LogActor;
+		mayLift?: (issuers: (Id | null)[]) => void;
+		reason: string;
+	},
 	now: Date,
 	session: Session
-): Promise<LiftedBan[]> {
+): Promise<Pick<TakenBack, "lifted" | "mail">> {
+	const { by, mayLift, reason } = input;
 	const bans = await standingAutoBans(strike, now, session);
 	if (bans.length === 0) {
-		return [];
+		return { lifted: [], mail: null };
 	}
-	mayLift(bans.map((b) => b.bannedById ?? null));
+	mayLift?.(bans.map((b) => b.bannedById ?? null));
 	await BanModel.updateMany(
 		{ _id: { $in: bans.map((b) => b._id) }, revokedAt: { $exists: false } },
 		{ $set: { revokedAt: now, revokedById: by.id } },
 		{ session }
 	);
 	await mirrorActiveBan(strike.userId, strike.steamId, now, session);
+	const free = (await activeBanRows(strike.steamId, now, session)).length === 0;
 	const review = await findOpenReview(strike.userId, session);
 	if (review) {
 		const gone = new Set(bans.map((b) => String(b._id)));
-		const left = await activeBanRows(strike.steamId, now, session);
-		if (gone.has(String(review.banId)) || left.length === 0) {
+		if (gone.has(String(review.banId)) || free) {
 			await voidOpenReview(
 				strike.userId,
 				`${by.name} took back a strike, which lifted the ban.`,
@@ -108,11 +124,48 @@ async function liftAutoBans(
 			);
 		}
 	}
-	return bans.map((b) => ({
-		bannedById: b.bannedById ?? null,
-		createdAt: b.createdAt,
-		id: String(b._id),
-	}));
+	const mail = free
+		? await postAppealDecision(
+				{ userId: strike.userId },
+				{
+					byId: by.id,
+					message: APPEAL_STRIKE_TEXT,
+					note: reason,
+					outcome: "accepted",
+				},
+				now,
+				session
+			)
+		: null;
+	return {
+		lifted: bans.map((b) => ({
+			bannedById: b.bannedById ?? null,
+			createdAt: b.createdAt,
+			id: String(b._id),
+		})),
+		mail,
+	};
+}
+
+/**
+ * The strike the permanent ban waited on is gone, but the player is still at
+ * the limit: the newest one left waits, unless staff decided about it already.
+ */
+async function waitOnNewest(userId: Id, session: Session): Promise<void> {
+	const newest = await StrikeModel.findOne(
+		{ removedAt: null, userId },
+		{ confirm: 1 }
+	)
+		.sort({ createdAt: -1, _id: -1 })
+		.session(session)
+		.lean();
+	if (newest && !newest.confirm) {
+		await StrikeModel.updateOne(
+			{ _id: newest._id },
+			{ $set: { confirm: "waiting" } },
+			{ session }
+		);
+	}
 }
 
 /**
@@ -152,7 +205,7 @@ export async function takeBackStrike(
 	if (res.modifiedCount === 0) {
 		return null;
 	}
-	await StrikeModel.updateOne(
+	const waited = await StrikeModel.updateOne(
 		{ _id: strike._id, confirm: "waiting" },
 		{ $set: { confirm: null } },
 		{ session }
@@ -163,6 +216,7 @@ export async function takeBackStrike(
 		userId: strike.userId,
 	}).session(session);
 	let lifted: LiftedBan[] = [];
+	let mail: AppealMail | null = null;
 	if (active < limit) {
 		await StrikeModel.updateMany(
 			{ "pendingBan.auto": true, userId: strike.userId },
@@ -174,13 +228,9 @@ export async function takeBackStrike(
 			{ $set: { confirm: null } },
 			{ session }
 		);
-		lifted = await liftAutoBans(
-			strike,
-			by,
-			input.mayLift ?? (() => undefined),
-			now,
-			session
-		);
+		({ lifted, mail } = await liftAutoBans(strike, input, now, session));
+	} else if (waited.modifiedCount > 0) {
+		await waitOnNewest(strike.userId, session);
 	}
 	await logStaffAction(
 		by,
@@ -198,10 +248,13 @@ export async function takeBackStrike(
 		},
 		session
 	);
-	return { active, lifted, limit, steamId: strike.steamId };
+	return { active, lifted, limit, mail, steamId: strike.steamId };
 }
 
-/** After the commit: the game servers and the site lockout see the unban. */
+/**
+ * After the commit: the appeal-result mail, and the game servers and the site
+ * lockout see the unban.
+ */
 export async function afterTakenBack(
 	taken: TakenBack,
 	how: { byId: Id | null; review: boolean },
@@ -209,6 +262,9 @@ export async function afterTakenBack(
 ): Promise<void> {
 	if (taken.lifted.length === 0) {
 		return;
+	}
+	if (taken.mail) {
+		mailAppealDecision(taken.mail);
 	}
 	await adminXpBansLifted(taken.lifted, how, now);
 	await resyncBans(taken.steamId, now);

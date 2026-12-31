@@ -1,4 +1,4 @@
-// The quick filters over the campaigns (#1859): All, In Progress, Completed
+// The quick filters over the campaigns (#1859): All, In progress, Completed
 // and Expired, with exactly one on, kept for the next visit.
 import { expect, type Page, test } from "@playwright/test";
 
@@ -43,10 +43,10 @@ for (const size of SIZES) {
 			};
 			await page.goto(PATH);
 			await expect(chips(page)).toHaveText(
-				[/^All \(/, /^In Progress \(/, /^Completed \(/, /^Expired \(/],
+				[/^All \(/, /^In progress \(/, /^Completed \(/, /^Expired \(/],
 				OPEN
 			);
-			await expectOn(page, "In Progress");
+			await expectOn(page, "In progress");
 			await shoot("progress");
 
 			// A click before the page's own code runs does nothing.
@@ -70,7 +70,7 @@ for (const size of SIZES) {
 			await page.goto(PATH);
 			await expectOn(page, "All");
 			await page.getByRole("button", { name: "Clear all" }).click();
-			await expectOn(page, "In Progress");
+			await expectOn(page, "In progress");
 			await context.close();
 		});
 	}

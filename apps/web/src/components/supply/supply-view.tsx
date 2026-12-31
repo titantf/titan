@@ -1,6 +1,12 @@
 "use client";
 
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Tabs,
@@ -85,10 +91,14 @@ function Exclusives({ newIds, page, offers, onOrder, onExpire }: ShelfProps) {
 					serverNow={page.now}
 				/>
 			) : (
-				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					No exclusive drops right now. The next one shows up here a week before
-					it opens.
-				</p>
+				<Empty className="bg-card">
+					<EmptyHeader>
+						<EmptyTitle>No exclusive drops right now</EmptyTitle>
+						<EmptyDescription>
+							The next one shows up here a week before it opens.
+						</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
 			)}
 		</section>
 	);
@@ -135,10 +145,15 @@ function Orders() {
 			/>
 			<MyOrders
 				empty={
-					<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-						You have not ordered anything yet. Pick a crate on another tab and
-						it is tracked here until it arrives.
-					</p>
+					<Empty className="bg-card">
+						<EmptyHeader>
+							<EmptyTitle>You have not ordered anything yet</EmptyTitle>
+							<EmptyDescription>
+								Pick a crate on another tab and it is tracked here until it
+								arrives.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
 				}
 				preview
 			/>

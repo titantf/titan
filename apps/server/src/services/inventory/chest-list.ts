@@ -6,6 +6,7 @@ import type { ChestKind, ChestList } from "@hype/contracts/inventory";
 import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
+import { tradedCopies } from "./auto-slot-rules";
 import {
 	type ItemDefView,
 	isChestFunction,
@@ -14,6 +15,7 @@ import {
 } from "./catalog";
 import { inventoryCopies, withCopy } from "./item-copies";
 import { isSealed } from "./time-capsule";
+import { copyRank } from "./use-order";
 import { NOT_WRAPPED } from "./wrapped";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -116,8 +118,8 @@ export async function listChests(
  * Ids of the chests "Unbox N" opens next: the first `count` in list order
  * after the first `skip` (chests that failed earlier in the same run stay at
  * the front of the list, so the caller skips them). With `itemId`, only
- * chests of that kind count ("open N of this kind", #1077). Favourites come
- * last (#3007).
+ * chests of that kind count ("open N of this kind", #1077). Chests in a trade
+ * come after the others (#5275) and favourites last (#3007).
  */
 export async function nextChestIds(
 	userId: Id,
@@ -129,8 +131,10 @@ export async function nextChestIds(
 	const pool = itemId
 		? all.filter((chest) => chest.def.itemId === itemId)
 		: all;
+	const traded = await tradedCopies(userId, null);
+	const rank = (chest: OwnedChest) => copyRank(chest, traded.has(chest.id));
 	return pool
-		.toSorted((a, b) => Number(a.favourite) - Number(b.favourite))
+		.toSorted((a, b) => rank(a) - rank(b))
 		.slice(skip, skip + count)
 		.map((chest) => chest.id);
 }

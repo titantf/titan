@@ -57,7 +57,7 @@ function DeleteButton({ application }: { application: Detail }) {
 			confirmLabel="Delete application"
 			description="The application and its player support go. Its conversation closes but stays under Tickets for the applicant. Logged in the staff log."
 			destructive
-			onConfirm={(reason) => remove.mutate({ reason })}
+			onConfirm={(reason) => remove.mutateAsync({ reason })}
 			title="Delete this application?"
 			trigger={<Button busy={remove.isPending} variant="destructive" />}
 		>
@@ -218,6 +218,7 @@ export function ApplicationDetailView({
 					number={a.ticketNumber}
 					onAccepted={() => refetch()}
 					owner={a.applicant.name}
+					rejected={a.status === "rejected"}
 				/>
 			) : null}
 			<Answers sections={a.answers} />

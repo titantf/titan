@@ -83,6 +83,12 @@ test("a refusal without a wait of its own names one, a limiter's stays", async (
 	probe.get("/full", () => {
 		throw tooManyRequests();
 	});
+	probe.get("/hourly", () => {
+		throw tooManyRequests("Try again in an hour.", Date.now() + 3_600_000);
+	});
+	probe.get("/over", () => {
+		throw tooManyRequests("Try again.", Date.now() - 5000);
+	});
 	probe.get(
 		"/limited",
 		rateLimit({
@@ -98,6 +104,14 @@ test("a refusal without a wait of its own names one, a limiter's stays", async (
 	const full = await probe.request("/full");
 	expect(full.status).toBe(429);
 	expect(full.headers.get("retry-after")).toBe("10");
+
+	const hourly = await probe.request("/hourly");
+	expect(hourly.status).toBe(429);
+	const wait = Number(hourly.headers.get("retry-after"));
+	expect(wait).toBeGreaterThan(3500);
+	expect(wait).toBeLessThanOrEqual(3600);
+	const over = await probe.request("/over");
+	expect(over.headers.get("retry-after")).toBe("1");
 
 	expect((await probe.request("/limited")).status).toBe(200);
 	const limited = await probe.request("/limited");

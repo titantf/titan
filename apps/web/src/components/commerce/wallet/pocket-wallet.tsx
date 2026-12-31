@@ -45,6 +45,7 @@ import { useLook } from "@/hooks/use-look";
 import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 
 import { PocketSprings } from "./pocket-springs";
+import { CARD_H, STEP, topOf } from "./pocket-wallet-block";
 import "@/pocket-wallet.css";
 
 export const LEATHERS = ["onyx", "saddle", "oxblood", "sage"] as const;
@@ -64,11 +65,7 @@ export interface PocketCard {
 	summary: string;
 }
 
-// The stack in container units (cqw: hundredths of the wallet's width).
-/** Top of the first card; each next card sits one head strip lower. */
-const FIRST = 6;
-const STEP = 8;
-const CARD_H = 62;
+// In container units too, like the stack (pocket-wallet-block.tsx).
 /** How high a tucked card may follow the hand: just under the wallet's top. */
 const OPEN_TOP = 2;
 /** How much of an open card's face shows until the faces are measured. */
@@ -80,8 +77,6 @@ const PULL_SHARE = 0.4;
 const FLICK = 0.35;
 /** Push an open card this far down (px) and it goes back in. */
 const PUSH_BACK = 40;
-
-const topOf = (index: number) => FIRST + STEP * index;
 
 /**
  * Where each card rests, in px down from its place in the stack: with a card

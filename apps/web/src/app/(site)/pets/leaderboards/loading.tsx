@@ -10,7 +10,7 @@ export default function PetsLoading() {
 			<BoardLoading
 				description="The highest pet of each player, by the XP it earned. Top 25. Players with a private profile or inventory are not listed. Updated every hour."
 				id="pets"
-				title="Pets"
+				title="Pet leaderboards"
 			>
 				<PetBoardSwitch board="level" />
 				<PetBoardTable board="level" data={LOADING_PETS} />

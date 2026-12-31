@@ -4,6 +4,7 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <profiler>
 
 #include "harness.sp"
 #include "../../../../../server/plugins/umc/include/umc_workshop.inc"
@@ -24,6 +25,7 @@ public void OnPluginStart()
 	Tests_Begin("umc-workshop");
 	Tests_Run("UMC_GameMap", Test_GameMap);
 	Tests_Run("UMC_ListMap", Test_ListMap);
+	Tests_Run("the game's own name of a map that is not there", Test_GameName);
 	Tests_Run("the game takes a listed Workshop map", Test_Valid);
 	Tests_Run("a listed Workshop map becomes the next map", Test_NextMap);
 	Tests_End();
@@ -61,6 +63,29 @@ void Test_ListMap()
 	Listed(LISTED, LISTED);
 	Listed("koth_viaduct", "koth_viaduct");
 	Listed("workshop/night", "workshop/night");
+}
+
+// Why a row of the map vote shows the list's name and does not ask the game for it (#5833). The console gets the time.
+void Test_GameName()
+{
+	char name[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH];
+	GetMapDisplayName("koth_viaduc", name, sizeof(name));
+	PrintToServer("the game calls koth_viaduc \"%s\"", name);
+	AssertFalse("the game gives the name of another map", StrEqual(name, "koth_viaduc"));
+
+	Handle timer = CreateProfiler();
+	for (int there = 0; there < 2; there++)
+	{
+		StartProfiling(timer);
+		for (int i = 0; i < 22; i++)
+		{
+			FormatEx(map, sizeof(map), there ? "koth_viaduct" : "cp_no_such_map_%d", i);
+			GetMapDisplayName(map, name, sizeof(name));
+		}
+		StopProfiling(timer);
+		PrintToServer("22 names from the game, maps %s: %.1f ms", there ? "on the disk" : "not on the disk", GetProfilerTime(timer) * 1000.0);
+	}
+	CloseHandle(timer);
 }
 
 void Test_Valid()

@@ -22,6 +22,8 @@ MAIN = {
     "scripts/ma_pu/mvm_pu.txt": b"pu",
     "scripts/titan_upgrades/extended.txt": b"up",
     "scripts/soundscapes_x.txt": b"sound",
+    "potato-memes/scripts/items/stinky.txt": b"meme",
+    "potato-memes/README.md": b"not for a server",
     "README.md": b"not for a server",
 }
 
@@ -49,6 +51,7 @@ class FilesCheck(unittest.TestCase):
             "scripts/ma_pu/mvm_pu.txt": b"pu",
             "scripts/titan_upgrades/extended.txt": b"up",
             "scripts/soundscapes_x.txt": b"sound",
+            "custom/potato-memes/scripts/items/stinky.txt": b"meme",
             "addons/sourcemod/plugins/dyn.smx": b"dyn new",
             "addons/sourcemod/plugins/other.smx": b"titan's own, plugin-pull's work",
         }.items():

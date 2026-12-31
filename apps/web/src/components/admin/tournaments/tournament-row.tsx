@@ -92,7 +92,7 @@ function progressLine({
 }
 
 export interface RowActions {
-	onCancel: (reason: string) => void;
+	onCancel: (reason: string) => unknown;
 	onDelete: () => void;
 	onEdit: () => void;
 	onRepeat: () => void;

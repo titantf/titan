@@ -225,7 +225,7 @@ export interface Progress {
 }
 
 export interface SubtitleParts {
-	/** A sentence the server put after a dash ("Everyone ... rewarded."). */
+	/** The sentence after the count ("Everyone ... rewarded."). */
 	note: string;
 	/** A count like 312/1,000 found in the text. */
 	progress: Progress | null;
@@ -233,43 +233,44 @@ export interface SubtitleParts {
 	text: string;
 }
 
-const COUNT = /\(?\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s*\)?/;
-const DASH = /\s+[–—]\s+/;
+/**
+ * The kinds whose line has a count in it, written by the server. Every other
+ * line can hold words of a player ("Part 1/2" or a dash in a forum title), so
+ * nothing is taken out of those.
+ */
+const COUNTED: ReadonlySet<string> = new Set([
+	"community_challenge_completed",
+	"community_challenge_started",
+]);
+const COUNT = /\((\d[\d,]*)\/(\d[\d,]*)\)/;
 const COMMA = /,/g;
-const TRAILING = /[\s–—-]+$/;
+const LEADING = /^[\s.]+/;
 
 const toNumber = (text: string): number => Number(text.replace(COMMA, ""));
 
 /**
- * Splits a subtitle such as "Destroy 1,000 tanks (312/1,000)" or
- * "Destroy 1,000 tanks 1,000/1,000 [dash] Everyone ... rewarded." into its
- * name, its count and its note. Text with neither comes back as it is.
+ * Splits the line of a community goal, "Destroy 1,000 tanks (312/1,000)" or
+ * "Destroy 1,000 tanks (1,000/1,000). Everyone ... rewarded.", into its name,
+ * its count and its note. Any other line comes back as it is.
  */
-export function splitSubtitle(subtitle: string): SubtitleParts {
-	const [head = "", ...rest] = subtitle.split(DASH);
-	const note = rest.join(" ").trim();
-	const match = COUNT.exec(head);
-	if (!match) {
-		return { note, progress: null, text: head.trim() };
-	}
-	const done = toNumber(match[1] ?? "");
-	const total = toNumber(match[2] ?? "");
-	const text = (
-		head.slice(0, match.index) + head.slice(match.index + match[0].length)
-	)
-		.replace(TRAILING, "")
-		.trim();
-	if (!(Number.isFinite(done) && Number.isFinite(total)) || total <= 0) {
-		return { note, progress: null, text: head.trim() };
+export function splitSubtitle(kind: string, subtitle: string): SubtitleParts {
+	const match = COUNTED.has(kind) ? COUNT.exec(subtitle) : null;
+	const done = toNumber(match?.[1] ?? "");
+	const total = toNumber(match?.[2] ?? "");
+	if (!match || total <= 0) {
+		return { note: "", progress: null, text: subtitle.trim() };
 	}
 	return {
-		note,
+		note: subtitle
+			.slice(match.index + match[0].length)
+			.replace(LEADING, "")
+			.trim(),
 		progress: {
 			done,
 			percent: Math.max(0, Math.min(100, Math.floor((done / total) * 100))),
 			total,
 		},
-		text,
+		text: subtitle.slice(0, match.index).trim(),
 	};
 }
 

@@ -70,7 +70,7 @@ function PostText({
 						confirmLabel="Turn down"
 						description={`${post.author.name} reads this reason. They can change the post and send it again.`}
 						destructive
-						onConfirm={(reason) => decide.mutate({ post, reason })}
+						onConfirm={(reason) => decide.mutateAsync({ post, reason })}
 						title={`Turn down "${post.title}"?`}
 						trigger={
 							<Button

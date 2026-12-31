@@ -5,7 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { ListLink, listYear } from "./list-link";
@@ -37,7 +41,7 @@ export function CheaterListsPanel({ userId }: { userId: string }) {
 			/>
 			<QueryState
 				empty={null}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={false}
 				loading={query.isPending}
 				onRetry={query.refetch}

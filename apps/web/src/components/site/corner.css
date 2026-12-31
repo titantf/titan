@@ -63,6 +63,7 @@
 @media (width < 48rem) {
 	:root:has([data-table-bar]) {
 		--corner-lift: 0rem;
+		--page-end: 0rem;
 		--post-room: 0rem;
 		--storm-lift: 0rem;
 		--table-hides: hidden;
@@ -165,11 +166,17 @@ html[data-quiet]:has([data-panel-button]) {
 			var(--party-room, 0rem)
 		);
 	}
-	/* Scrolled to its end, a page stops above the buttons: its last button, often
-	   the one that saves a form, would else sit under the pill (#399). */
-	[data-page]:last-child {
-		margin-bottom: calc(var(--page-end, 0rem) + var(--party-room, 0rem));
-	}
+}
+/* Scrolled to its end, a page stops above the buttons: its last button, often
+ * the one that saves a form, would else sit under the pill (#399). On a wide
+ * window too, where the pill reaches over the column. `data-page-end` marks a
+ * page that ends in a box of its own (the feed). */
+main :is([data-page]:last-child, [data-page-end]) {
+	margin-bottom: calc(
+		var(--page-end, 0rem) +
+		var(--party-room, 0rem) +
+		var(--party-lift, 0rem)
+	);
 }
 @media (48rem <= width < 80rem) {
 	.corner-float {

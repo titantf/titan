@@ -6,6 +6,10 @@ import { SeasonHero, titleFit } from "./season-hero";
 
 /** The word's width in em, at the end of the `calc()`. */
 const EMS = /\/ ([\d.]+)\)$/;
+/** A light that moves as a picture of its own. */
+const LIGHT_PICTURE = /<svg[^>]*class="tf2-lit tf2-lit--team"/;
+/** A light that moves on a part of an SVG. */
+const LIGHT_IN_PICTURE = /<(?:ellipse|g|path)[^>]*class="tf2-(?:halo|lit)/;
 
 describe("titleFit: the Seasons title stays clear of the banner (#746)", () => {
 	test("the longest word sets the size: the header less the banner's room", () => {
@@ -46,6 +50,12 @@ describe("SeasonHero: nothing jumps while its HTML comes in (#1459)", () => {
 		for (const scenery of ["xmas-drift", "xmas-garland", "season-hero-crest"]) {
 			expect(html.indexOf(scenery)).toBeGreaterThan(lastWords);
 		}
+	});
+
+	test("the garland's lights fade as whole pictures, never inside one", () => {
+		// Inside, each step of a light draws every needle of the boughs again.
+		expect(html).toMatch(LIGHT_PICTURE);
+		expect(html).not.toMatch(LIGHT_IN_PICTURE);
 	});
 });
 

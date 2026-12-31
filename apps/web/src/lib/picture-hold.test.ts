@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { holdForm } from "@/lib/picture-hold";
+import { holdForm, sendWithPictures } from "@/lib/picture-hold";
 
 /** One target plays the form and the page around it. */
 function setUp() {
@@ -54,5 +54,33 @@ describe("a form with a picture on its way", () => {
 		form.addEventListener("submit", onSubmit);
 		expect(send()).toBe(false);
 		expect(seen).toEqual({ held: 0, sent: 1 });
+	});
+});
+
+describe("an editor without a form", () => {
+	test("sends nothing until each of its pictures is in", () => {
+		const { form: box, onHeld, onSubmit, seen } = setUp();
+		const first = holdForm(box, onHeld, box);
+		const second = holdForm(box, onHeld, box);
+		const send = () => sendWithPictures(box, onSubmit, onHeld);
+		send();
+		first();
+		// Said twice, it does not let go of the other picture.
+		first();
+		send();
+		expect(seen).toEqual({ held: 2, sent: 0 });
+		second();
+		send();
+		expect(seen).toEqual({ held: 2, sent: 1 });
+	});
+
+	test("does not wait for a picture of another box", () => {
+		const { form: box, onHeld, onSubmit, seen } = setUp();
+		const other = new EventTarget();
+		const release = holdForm(other, onHeld, other);
+		sendWithPictures(box, onSubmit, onHeld);
+		sendWithPictures(null, onSubmit, onHeld);
+		release();
+		expect(seen).toEqual({ held: 0, sent: 2 });
 	});
 });

@@ -13,6 +13,7 @@ import { useState } from "react";
 import { LiveTimeAgo } from "./countdown";
 import { countLabel } from "./format";
 import { QueryState } from "./query-state";
+import { isCut } from "./safe-attempts";
 import { CodeDigits } from "./safe-code-digits";
 import type { SafeAttempt } from "./types";
 import { UserChip } from "./user-chip";
@@ -32,12 +33,15 @@ export function PastCodes({
 	chance,
 	feed,
 	myAttempts,
+	total,
 }: {
 	/** Percent of all codes that were tried. */
 	chance: number;
 	feed: AttemptsFeed;
 	/** Codes this player tried on this safe, null when signed out. */
 	myAttempts: number | null;
+	/** All codes tried on this safe; the feed has only the latest of them. */
+	total: number;
 }) {
 	const [all, setAll] = useState(false);
 	const { items } = feed;
@@ -90,6 +94,11 @@ export function PastCodes({
 						>
 							Show {more} more
 						</Button>
+					) : null}
+					{more === 0 && isCut(items.length, total) ? (
+						<p className="text-center text-muted-foreground text-xs tabular-nums">
+							{`Showing the latest ${items.length} of ${total.toLocaleString("en-US")} codes.`}
+						</p>
 					) : null}
 				</QueryState>
 			</CardContent>

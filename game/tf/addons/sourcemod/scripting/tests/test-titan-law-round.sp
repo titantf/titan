@@ -36,6 +36,7 @@ public void OnPluginStart()
 	Tests_Run("Slender Fortress, top 3", Test_SlenderTop3);
 	Tests_Run("Freak Fortress, top 3", Test_RedTop3);
 	Tests_Run("an enemy nobody plays", Test_Unplayed);
+	Tests_Run("the other team", Test_OtherTeam);
 	Tests_End();
 }
 
@@ -162,6 +163,14 @@ void Test_Unplayed()
 	AssertFalse("the same while it is carried", Law_IsUnplayed("destroy_building_while", false, true));
 	AssertFalse("sapping it", Law_IsUnplayed("sap_building", false, true));
 	AssertTrue("a building while the server plays", Law_IsUnplayed("destroy_building", true, true));
+}
+
+void Test_OtherTeam()
+{
+	AssertEq("RED", Law_OtherTeam(RED), BLU);
+	AssertEq("BLU", Law_OtherTeam(BLU), RED);
+	AssertEq("spectator", Law_OtherTeam(SPECTATOR), SPECTATOR);
+	AssertEq("no team", Law_OtherTeam(0), 0);
 }
 
 void Test_RedTop3()

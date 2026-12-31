@@ -171,8 +171,18 @@ export function formatCountdown(
 	return minutes > 0 ? `${minutes}m` : `${seconds}s`;
 }
 
-/** Short local date + time: "Mon, Oct 21, 18:30". Midnight is 00:00, not 24:00. */
-export function formatDateTime(date: string | number | Date): string {
+/** For a date of another year than `now`: it says its year. */
+export const otherYear = (date: Date, now: number): { year?: "numeric" } =>
+	date.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" };
+
+/**
+ * Short local date + time: "Mon, Oct 21, 18:30", in another year "Tue, Dec 29,
+ * 2026, 18:30". Midnight is 00:00, not 24:00.
+ */
+export function formatDateTime(
+	date: string | number | Date,
+	now: number = Date.now()
+): string {
 	const d = new Date(date);
 	if (Number.isNaN(d.getTime())) {
 		return "";
@@ -184,6 +194,7 @@ export function formatDateTime(date: string | number | Date): string {
 		minute: "2-digit",
 		month: "short",
 		weekday: "short",
+		...otherYear(d, now),
 	});
 }
 

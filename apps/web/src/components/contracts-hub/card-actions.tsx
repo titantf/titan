@@ -77,12 +77,8 @@ export function DropAction({
 							<DialogTitle>Not enough credits to drop {title}</DialogTitle>
 							<DialogDescription>
 								Dropping costs{" "}
-								<CurrencyAmount
-									amount={contract.dropFeeCents ?? 0}
-									currency="credits"
-								/>{" "}
-								and you have{" "}
-								<CurrencyAmount amount={credits} currency="credits" />.{" "}
+								<CurrencyAmount amount={words.fee} currency="credits" /> and you
+								have <CurrencyAmount amount={credits} currency="credits" />.{" "}
 								{words.instead}
 							</DialogDescription>
 						</DialogHeader>
@@ -91,7 +87,7 @@ export function DropAction({
 								Close
 							</Button>
 							<GetCurrencyButton
-								amount={(contract.dropFeeCents ?? 0) - credits}
+								amount={words.fee - credits}
 								currency="credits"
 								keep={{ choices: {}, place }}
 							/>

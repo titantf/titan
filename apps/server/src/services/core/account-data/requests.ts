@@ -21,6 +21,7 @@ import { getActiveBan } from "../bans";
 import { notify } from "../notifications";
 import { getBlockers } from "./blockers";
 import { eraseAccount, ownedStepFailed, type Tally } from "./delete";
+import { settleOpenWrites } from "./erasing";
 import {
 	type NoticeRow,
 	saveNoticeContacts,
@@ -279,6 +280,9 @@ async function checkDue(
 	if (await isBanned(userId, steamId, now)) {
 		return { reason: "banned", steamId };
 	}
+	// The row says `running`: what starts from here on is refused, and what
+	// was still open is in the count.
+	await settleOpenWrites(userId);
 	const blockers = await getBlockers({ role: user.role, userId });
 	if (blockers.some((b) => b.code === "staff-role")) {
 		return { reason: "staff", steamId };

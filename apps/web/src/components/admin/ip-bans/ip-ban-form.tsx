@@ -160,6 +160,8 @@ export function IpBanForm({ isAdmin }: { isAdmin: boolean }) {
 					<Field>
 						<FieldLabel htmlFor={`${id}-days`}>Length</FieldLabel>
 						<SimpleSelect
+							// As tall as the player button beside it.
+							className={byPlayer ? "data-[size=default]:h-10" : undefined}
 							id={`${id}-days`}
 							onChange={setDays}
 							options={byPlayer ? [...LENGTHS, PERMANENT] : LENGTHS}

@@ -49,6 +49,8 @@ export class PayoutSender {
 	/** Offers this bot sent for a withdrawal. */
 	private readonly known = new Set<string>();
 	private readonly leftovers: LeftoverOffers;
+	/** The open withdrawals the backend named last, kept for owns(). */
+	private opened: OpenPayout[] = [];
 	/** By offer id. Recorded or refused first, before anything else happens. */
 	private readonly unrecorded = new Map<string, UnrecordedOffer>();
 	private running: Promise<void> | null = null;
@@ -119,6 +121,29 @@ export class PayoutSender {
 		return this.running;
 	}
 
+	/** The open withdrawals as the backend has them now. */
+	private async refresh() {
+		const answer = await this.backend.openPayouts();
+		this.opened = answer.payouts;
+		return answer;
+	}
+
+	/**
+	 * Asked before the bot is on Steam. Steam names our open offers right after
+	 * the start; without this one of ours would look like an intruder's when the
+	 * backend is away in that moment. Never throws.
+	 */
+	async load(): Promise<void> {
+		if (!this.options.enabled) {
+			return;
+		}
+		try {
+			await this.withRetry(() => this.refresh());
+		} catch (error) {
+			this.log.warn({ err: error }, "open withdrawals not loaded");
+		}
+	}
+
 	/**
 	 * Whether an offer sent from the bot's account belongs to a withdrawal. While
 	 * the switch is off none does: every sent offer is then an intruder's.
@@ -132,9 +157,13 @@ export class PayoutSender {
 			return true;
 		}
 		try {
-			const { payouts: open } = await this.withRetry(() =>
-				this.backend.openPayouts()
-			);
+			await this.withRetry(() => this.refresh());
+		} catch (error) {
+			// Its last answer still says which offers are ours.
+			this.log.warn({ err: error, offerId }, "open withdrawals not read");
+		}
+		const open = this.opened;
+		try {
 			if (open.some((p) => p.tradeOfferId === offerId)) {
 				this.known.add(offerId);
 				return true;
@@ -160,8 +189,7 @@ export class PayoutSender {
 	private async run(): Promise<void> {
 		await this.leftovers.run();
 		await this.recordWaiting();
-		const { payouts: open, reservedAssetIds } =
-			await this.backend.openPayouts();
+		const { payouts: open, reservedAssetIds } = await this.refresh();
 		for (const payout of open) {
 			if (this.isStopped()) {
 				return;
@@ -386,7 +414,8 @@ export class PayoutSender {
 			await this.record({
 				assetIds: givenAssets(payout, offer),
 				payout,
-				pending: false,
+				// Nobody was told yet that this one waits for the phone.
+				pending: offer.state === OfferState.CreatedNeedsConfirmation,
 				tradeOfferId: offer.id,
 			});
 			return;

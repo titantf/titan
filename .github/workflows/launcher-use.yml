@@ -29,7 +29,7 @@ on:
         type: boolean
         default: false
       parts:
-        description: Which of the network parts to run, with spaces between (also hidden mvm slender disk playing damaged uninstall many update pictures idle blocked)
+        description: Which of the network parts to run, with spaces between (also hidden mvm slender disk playing damaged uninstall many update pictures idle blocked account)
         default: home pack outage slow lists behind
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
           [[ "$OPEN_MINUTES" =~ ^[0-9]{1,3}$ ]] && (( 10#$OPEN_MINUTES <= 180 )) || { echo "::error::open_minutes must be 0 to 180"; exit 1; }
           [[ "$TRAY_MINUTES" =~ ^[0-9]{1,3}$ ]] && (( 10#$TRAY_MINUTES <= 180 && 10#$OPEN_MINUTES + 10#$TRAY_MINUTES <= 200 )) || { echo "::error::tray_minutes must be 0 to 180, and 200 at most with open_minutes"; exit 1; }
           echo "tags=$(jq -cn --arg t "$TAGS" '$t | split(" ")')" >> "$GITHUB_OUTPUT"
-          [[ "$PARTS" =~ ^(home|pack|outage|slow|lists|behind|hidden|mvm|slender|disk|playing|damaged|uninstall|many|update|pictures|idle|blocked)(\ (home|pack|outage|slow|lists|behind|hidden|mvm|slender|disk|playing|damaged|uninstall|many|update|pictures|idle|blocked))*$ ]] || { echo "::error::parts must be some of home pack outage slow lists behind hidden mvm slender disk playing damaged uninstall many update pictures idle blocked"; exit 1; }
+          [[ "$PARTS" =~ ^(home|pack|outage|slow|lists|behind|hidden|mvm|slender|disk|playing|damaged|uninstall|many|update|pictures|idle|blocked|account)(\ (home|pack|outage|slow|lists|behind|hidden|mvm|slender|disk|playing|damaged|uninstall|many|update|pictures|idle|blocked|account))*$ ]] || { echo "::error::parts must be some of home pack outage slow lists behind hidden mvm slender disk playing damaged uninstall many update pictures idle blocked account"; exit 1; }
           [[ "$NETWORK" == true ]] && parts=$(jq -cn --arg p "$PARTS" '$p | split(" ") | unique') || parts='["use"]'
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
 

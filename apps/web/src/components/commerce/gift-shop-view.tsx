@@ -1,6 +1,7 @@
 "use client";
 
 import { shownName } from "@hype/contracts/colour-codes";
+import type { FriendWishlists } from "@hype/contracts/wishlist";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -39,10 +40,11 @@ import { giftOf } from "@/components/items/share/shared-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { SignInLink } from "@/components/site/sign-in-link";
+import { FriendsWishlists } from "@/components/wishlist/friends-wishlists";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
 import {
@@ -56,6 +58,7 @@ import {
 	buyGift,
 	currencyOf,
 	giftPrice,
+	giftSignInPath,
 	type Kind,
 } from "./gift-purchase";
 import {
@@ -91,11 +94,14 @@ function usePresetRecipient(steamId: string | undefined) {
 
 /** gifts.php: Titan+ gifts (gems), gift cards (credits), EXP packs (gems). */
 export function GiftShopView({
+	friends,
 	initial,
 	item = null,
 	to,
 	occasion,
 }: {
+	/** Friends with a wishlist, for a signed-in player. */
+	friends?: FriendWishlists;
 	initial?: GiftShop;
 	/** The gift a shared link opens (`?item=`, #1429). */
 	item?: string | null;
@@ -123,7 +129,7 @@ export function GiftShopView({
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
-				description="Send Titan+ passes and gift cards to friends, or grab an EXP pack."
+				description="Send friends something they really want."
 				title="Gift Shop"
 			/>
 			{preset && occasion === "birthday" ? (
@@ -139,6 +145,7 @@ export function GiftShopView({
 			>
 				{(shop) => (
 					<div className="space-y-8">
+						<FriendsWishlists initial={friends} />
 						<Section
 							description="Paid in gems. The recipient activates it from their inventory."
 							items={shop.plus}
@@ -189,6 +196,9 @@ export function GiftShopView({
 				onClose={() => setSelected(null)}
 				preset={preset}
 				selected={opened}
+				signInPath={
+					opened ? giftSignInPath(opened.item, { occasion, to }) : "/gifts"
+				}
 			/>
 		</PageContainer>
 	);
@@ -290,11 +300,14 @@ function GiftDialog({
 	selected,
 	onClose,
 	preset,
+	signInPath,
 }: {
 	selected: { item: ShopItem; kind: Kind } | null;
 	onClose: () => void;
 	/** The player a birthday link is for, filled in to start with. */
 	preset?: Recipient | null;
+	/** Where signing in to buy comes back to. */
+	signInPath: string;
 }) {
 	const { data: me } = useMe();
 	const invalidate = useInvalidateCommerce();
@@ -468,7 +481,7 @@ function GiftDialog({
 						) : (
 							<Button
 								nativeButton={false}
-								render={<a href={steamSignInUrl("/gifts")} />}
+								render={<SignInLink callbackURL={signInPath} />}
 							>
 								Sign in to buy
 							</Button>

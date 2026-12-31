@@ -37,9 +37,12 @@ function useStaffAction<T>(run: (input: T) => Promise<unknown>, done: string) {
 	const client = useQueryClient();
 	return useMutation({
 		mutationFn: run,
+		// Also after an error: it may have been saved, or changed by someone else.
+		onSettled: () => {
+			client.invalidateQueries({ queryKey: SANTA_KEY });
+		},
 		onSuccess: () => {
 			toast.success(done);
-			client.invalidateQueries({ queryKey: SANTA_KEY });
 		},
 	});
 }
@@ -117,7 +120,7 @@ export function ScheduleEditor({
 					confirmLabel="Save schedule"
 					description={`${changed.length === 1 ? "1 time changes" : `${changed.length} times change`}. Players see the new dates at once; the jobs follow them. Stages must stay in order, at least 1 hour apart.`}
 					onConfirm={(reason) =>
-						save.mutate(reason, { onSuccess: () => setDraft({}) })
+						save.mutateAsync(reason, { onSuccess: () => setDraft({}) })
 					}
 					title="Change the schedule?"
 					trigger={
@@ -189,7 +192,7 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 						confirmLabel="Change minimum"
 						description={`The minimum per item goes from ${formatCredits(event.minItemValueCents, { unit: true })} to ${formatCredits(cents, { unit: true })}. Gifts already in stay as they are.`}
 						onConfirm={(reason) =>
-							save.mutate(reason, { onSuccess: () => setValue("") })
+							save.mutateAsync(reason, { onSuccess: () => setValue("") })
 						}
 						title="Change the minimum?"
 						trigger={<Button busy={save.isPending} variant="outline" />}
@@ -227,7 +230,7 @@ export function CancelEvent({ event }: { event: SantaEventView }) {
 					confirmLabel="Cancel the event"
 					description="This cannot be undone. Every gift returns to its giver's inventory and all players are notified. The reason is shown to players."
 					destructive
-					onConfirm={(reason) => cancel.mutate(reason)}
+					onConfirm={(reason) => cancel.mutateAsync(reason)}
 					title={`Cancel Secret Santa ${event.year}?`}
 					trigger={<Button busy={cancel.isPending} variant="destructive" />}
 				>

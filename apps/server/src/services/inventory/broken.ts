@@ -22,6 +22,18 @@ export function isBroken(row: { weapon?: object | null }): boolean {
 	return Boolean(weapon?.brokenAt);
 }
 
+/** Those of these inventory copies that are broken weapons, as strings. */
+export async function brokenAmong(ids: Id[]): Promise<Set<string>> {
+	if (ids.length === 0) {
+		return new Set();
+	}
+	const broken = await InventoryItemModel.distinct("_id", {
+		_id: { $in: ids },
+		"weapon.brokenAt": { $ne: null },
+	});
+	return new Set(broken.map(String));
+}
+
 /** "A broken weapon cannot be sold." */
 export const brokenMessage = (action: string): string =>
 	`A broken weapon cannot be ${action}.`;

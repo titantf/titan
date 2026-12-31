@@ -1,5 +1,6 @@
 import { mongoose, ProfileModel, UserModel } from "@hype/db";
 import { mirrorSteamBan } from "@hype/db/lib/bans";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { returnKeptBans } from "@hype/db/lib/kept-bans";
 
 import type { SteamSignInEvent } from "../plugins/steam";
@@ -52,11 +53,21 @@ export async function ensureProfile({
 	if (summary?.loccountrycode) {
 		setOnInsert.country = summary.loccountrycode;
 	}
-	await ProfileModel.updateOne(
-		{ steamId },
-		{ $set: set, $setOnInsert: setOnInsert },
-		{ upsert: true }
-	);
+	const save = () =>
+		ProfileModel.updateOne(
+			{ steamId },
+			{ $set: set, $setOnInsert: setOnInsert },
+			{ upsert: true }
+		);
+	try {
+		await save();
+	} catch (error) {
+		// Another sign-in or a first join made the profile at this moment.
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+		await save();
+	}
 }
 
 /**

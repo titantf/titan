@@ -22,7 +22,7 @@ export function MessageTicks({ message }: { message: PrivateMessage }) {
 	const { at, readAt } = message;
 	return readAt ? (
 		<IconTip
-			className="text-brand hover:text-brand"
+			className="text-brand-text hover:text-brand-text"
 			label="Read"
 			text={`Read ${formatDateTime(readAt)}`}
 		>

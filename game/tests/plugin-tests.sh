@@ -15,6 +15,7 @@ say() { echo; echo "=== $*"; }
 console() { tr -d '\r' <"$LOG" 2>/dev/null || true; }
 die() { echo "FAILED: $*"; console | tail -n 60; cp "$LOG" "$OUT/console.log" 2>/dev/null || true; exit 1; }
 . "$ROOT/game/tests/tf2-server.sh"
+. "$ROOT/game/tests/custom-weapons.sh"
 SM=$TF/addons/sourcemod
 mkdir -p "$OUT" /tmp/sm /tmp/tests
 
@@ -27,12 +28,15 @@ for n in $NAMES; do
 	(cd /tmp && /tmp/sm/addons/sourcemod/scripting/spcomp64 "$SCRIPTING/tests/test-$n.sp" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o"/tmp/tests/test-$n.smx") || die "test-$n.sp does not compile"
 done
 
+if [[ " $NAMES " == *" titan-custom-weapons "* ]]; then custom_weapons_fetch; fi
+
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
-cp "$ROOT"/game/tf/addons/sourcemod/gamedata/titan.*.txt $SM/gamedata/
+cp "$ROOT"/game/tf/addons/sourcemod/gamedata/{titan.*,tf2.titan}.txt $SM/gamedata/
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 mkdir -p $SM/logs $SM/plugins/disabled
 cp /tmp/tests/*.smx $SM/plugins/disabled/
+if [[ " $NAMES " == *" titan-custom-weapons "* ]]; then custom_weapons_install; fi
 chown -R tf2:tf2 $TF/addons
 
 say "the server"
@@ -78,7 +82,7 @@ for n in $NAMES; do
 	echo "$line" | tee -a "$OUT/results.txt"
 	echo "sm plugins unload disabled/test-$n" >&9
 done
-cp "$LOG" "$OUT/console.log"; chmod -R a+rX "$OUT"
+cp "$LOG" "$OUT/console.log"; cp $SM/logs/*.log "$OUT/" 2>/dev/null || true; chmod -R a+rX "$OUT"
 sed 's/^/- /' "$OUT/results.txt" >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo quit >&9
 say "the results"; cat "$OUT/results.txt"

@@ -5,6 +5,8 @@
 import { type IdbSlot, idbSlot } from "@/lib/idb-slot";
 
 export interface RenderedFile {
+	/** The user id of who made it; absent: made while signed out. */
+	account?: string;
 	blob: Blob;
 	made: number;
 	/** The file's name with its extension. */
@@ -19,8 +21,11 @@ export interface RenderStore {
 	forget: () => Promise<void>;
 	/** Keeps `file` in place of the last one. */
 	keep: (file: RenderedFile) => Promise<void>;
-	/** The file still kept at `now`; null with none. */
-	last: (now: number) => Promise<RenderedFile | null>;
+	/**
+	 * The file still kept at `now` for `viewer` (a user id, null while signed
+	 * out); null with none. Another player's stays kept for them.
+	 */
+	last: (now: number, viewer: string | null) => Promise<RenderedFile | null>;
 }
 
 /**
@@ -46,13 +51,13 @@ export function createRenderStore(slot: IdbSlot<RenderedFile>): RenderStore {
 				await write(null);
 			}
 		},
-		async last(now) {
+		async last(now, viewer) {
 			const file = await slot.read();
 			if (file && now - file.made > RENDER_KEPT_MS) {
 				await write(null);
 				return null;
 			}
-			return file;
+			return file?.account && file.account !== viewer ? null : file;
 		},
 	};
 }

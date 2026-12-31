@@ -55,7 +55,7 @@ export function SiteKindChips({
 				// hit: the chips' area grows into it, and the row does not scroll down.
 				wrap
 					? "flex-wrap"
-					: "max-sm:page-bleed overflow-x-auto max-sm:-mt-[12px] max-sm:mb-1 max-sm:py-[12px] max-sm:[--tap-y:-13px] sm:flex-wrap sm:overflow-visible sm:pb-1"
+					: "max-sm:page-bleed overflow-x-auto [scrollbar-width:none] max-sm:-mt-[12px] max-sm:mb-1 max-sm:py-[12px] max-sm:[--tap-y:-13px] sm:flex-wrap sm:overflow-visible sm:pb-1"
 			)}
 			ref={row}
 		>

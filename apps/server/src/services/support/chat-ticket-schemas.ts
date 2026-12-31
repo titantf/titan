@@ -3,8 +3,10 @@
 // and the staff messages it passes on to the player.
 import { z } from "zod";
 
+import { objectId } from "../../lib/http";
 import { line, optionalText, text } from "../../lib/text-schemas";
 import { MAX_TEXT } from "./constants";
+import { RELAY_BATCH } from "./relays";
 import { TICKET_FILES_MAX } from "./ticket-attachments";
 
 export const chatTicketBody = z.object({
@@ -60,3 +62,8 @@ export const relayListSchema = z.object({
 
 export const relayReportBody = z.object({ sent: z.boolean() });
 export const relayReportAnswer = z.object({ recorded: z.boolean() });
+
+export const relayReleaseBody = z.object({
+	ids: z.array(objectId).min(1).max(RELAY_BATCH),
+});
+export const relayReleaseAnswer = z.object({ released: z.number() });

@@ -22,7 +22,12 @@ import { preloadChunk } from "@/components/core/lazy-dialog";
 import { FOCUS } from "@/components/site/nav-row";
 import type { NavChild } from "@/config/nav";
 import { useT } from "@/i18n/provider";
-import { FLYOUT_CLOSE_MS, FLYOUT_OPEN_MS, rowStep } from "./nav-flyout-model";
+import {
+	FLYOUT_CLOSE_MS,
+	FLYOUT_OPEN_MS,
+	isMenuKey,
+	rowStep,
+} from "./nav-flyout-model";
 import type { FlyoutRoot } from "./nav-flyout-panel";
 
 /* The flyout loads when the pointer or the focus first reaches a row, not
@@ -232,7 +237,9 @@ export function NavFlyout({
 		) {
 			return;
 		}
-		const step = rowStep(event.key, { expanded, open });
+		const step = isMenuKey(event)
+			? rowStep(event.key, { expanded, open })
+			: null;
 		if (step === null) {
 			return;
 		}

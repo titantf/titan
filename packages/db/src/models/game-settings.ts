@@ -21,6 +21,7 @@ export const gameSettingsSchema = new Schema(
 		bunnyHop: { default: true, type: Boolean }, // (new) bunny hopping on servers that have it (!bhop)
 		// No default for the choices of #1494 and #416, so only a choice is stored.
 		buildingHats: { type: Boolean }, // (new) hats on the player's buildings, on unless turned off
+		campaignNotifications: { type: Boolean }, // (new) other players' finished campaign contracts, told unless turned off (#5080)
 		chatBubbles: { default: true, type: Boolean }, // (new) other players' chat bubbles shown
 		chatPrefix: { default: "", type: String }, // chatprefix (legacy code referenced a non-existent column; kept for the game plugin)
 		connectNotifications: { default: true, type: Boolean }, // connectnotifications
@@ -90,6 +91,8 @@ export const gameSettingsSchema = new Schema(
 		reanimators: { default: 1, type: Number }, // reanimators
 		reloadConsumable: { default: false, type: Boolean }, // reloadconsumable
 		respawnEffectUntilDeath: { default: false, type: Boolean }, // (new) respawn effect kept until death, not 7 s
+		roundEndMusic: { type: Boolean }, // (new) other players' music when a round ends, on unless turned off (#5068)
+		roundEndMusicTold: { type: Boolean }, // (new) was told in game how to turn it off; no row in the list
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		roundStartMusic: { type: Boolean }, // (new) a random player's music when a round starts, on unless turned off (#305)
 		saySounds: { type: Boolean }, // (new) say sounds heard, on unless turned off

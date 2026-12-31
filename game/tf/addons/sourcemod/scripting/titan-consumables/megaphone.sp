@@ -111,6 +111,7 @@ bool Megaphone_Apply(int client, const char[] eventId)
 	s_iMegaphoneClient = client;
 	s_flMegaphoneUntil = GetEngineTime() + MEGAPHONE_WAIT;
 	strcopy(s_sMegaphoneEvent, sizeof(s_sMegaphoneEvent), eventId);
+	Results_Keep(client, eventId, "Item_ChatMegaphone");
 	Titan_PrintPlain(client, "Chat Megaphone ready: your next chat message (within 60 seconds) shows in the middle of everyone's screen.");
 	LogMessage("Chat Megaphone: %L armed it", client);
 	return true;
@@ -174,6 +175,7 @@ public void Frame_MegaphoneEmpty(int userid)
 	if (client == 0 || !IsClientInGame(client))
 	{
 		s_iMegaphoneUser = 0;
+		Keep_Drop(s_sMegaphoneEvent);
 		LogMessage("Chat Megaphone: its user left before sending a message (spent)");
 		return;
 	}
@@ -200,6 +202,7 @@ static void Megaphone_Refund(int client, const char[] why, const char[] logWhy)
 static void Megaphone_Show(int client, const char[] line)
 {
 	s_iMegaphoneUser = 0;
+	Keep_Drop(s_sMegaphoneEvent);
 	s_iMegaphoneAt = GetTime();
 	SetHudTextParams(-1.0, 0.3, MEGAPHONE_HOLD, 255, 215, 0, 255, 0, 0.0, 0.2, 0.5);
 	for (int i = 1; i <= MaxClients; i++)

@@ -5,7 +5,7 @@ import type { PlayerRunsSummary } from "@hype/contracts/mission-runs";
 import { Tabs, TabsContent } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
@@ -16,6 +16,7 @@ import {
 	RefreshingCircle,
 } from "@/components/social/pull-to-refresh";
 import type { FeedPage } from "@/components/social/types";
+import { useReached } from "@/components/worn-look/use-reached";
 import { collectionPageOf, collectionTitle } from "@/config/collection-views";
 import {
 	PROFILE_PAGES,
@@ -29,17 +30,22 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { roleOf } from "@/lib/staff-role";
 import { ActivityFeedChunk } from "./feed-chunk";
 import { useOfferGuestbook } from "./guestbook-target";
+import { LateFeed, useRuns } from "./late-tabs";
 import { ProfileBlocked } from "./profile-blocked";
 import type { ProfileFirst } from "./profile-first";
 import { useTabRefresh } from "./use-tab-refresh";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
 // they are opened (a linked tab still renders on the server).
-/** A tab's place while its chunk downloads. */
+/**
+ * A tab's place while its chunk downloads. On a phone it is a whole screen
+ * high: the side column stands under it, and jumped into view and out again
+ * (a layout shift of 0.89, #5262).
+ */
 function TabLoading() {
 	return (
 		<LoadingPart label="Loading this tab" loading>
-			<div className="h-40 rounded-md" {...SKULLET_BLOCK} />
+			<div className="h-40 rounded-md max-lg:h-svh" {...SKULLET_BLOCK} />
 		</LoadingPart>
 	);
 }
@@ -56,6 +62,13 @@ const ProfileCollection = dynamic(
 );
 const ProfileContracts = dynamic(
 	() => import("./profile-contracts").then((m) => m.ProfileContracts),
+	{ loading: TabLoading }
+);
+const ProfileWishlist = dynamic(
+	() =>
+		import("@/components/wishlist/profile-wishlist").then(
+			(m) => m.ProfileWishlist
+		),
 	{ loading: TabLoading }
 );
 const ProfileAnalysisTab = dynamic(
@@ -100,20 +113,25 @@ const ProfileWall = dynamic(
  */
 export function ProfileTabs({
 	steamId,
+	avatar,
 	name,
 	initialBlocked,
 	achievements,
-	runs,
+	late,
+	runs: readRuns,
 	statistics,
 	first,
 	initialFeed,
 }: {
 	steamId: string;
+	avatar: string;
 	name: string;
 	/** The viewer blocked this player: a notice stands in for their posts. */
 	initialBlocked: boolean;
 	/** The Achievements tab: years of service and the coins. */
 	achievements: ReactNode;
+	/** The posts and the runs did not come with the page (./late-tabs). */
+	late: boolean;
 	/** Their finished MvM runs added up; `null` when it could not be read. */
 	runs: PlayerRunsSummary | null;
 	statistics: ReactNode;
@@ -138,6 +156,9 @@ export function ProfileTabs({
 	const own = me.data?.profile?.steamId === steamId;
 	useOfferGuestbook(name, steamId, !(own || blocked));
 	const refresh = useTabRefresh(steamId, tab);
+	const top = useRef<HTMLDivElement>(null);
+	const near = useReached(top);
+	const runs = useRuns(steamId, readRuns, late && near);
 	const hasRuns = runs !== null && runs.runs > 0;
 	const shown = PROFILE_PAGES.filter(({ id }) => {
 		if (id === "runs") {
@@ -172,17 +193,20 @@ export function ProfileTabs({
 			/>
 			<PullToRefresh atScreenTop onRefresh={refresh.reload} />
 			{/* No height, and none of the gap between the parts. */}
-			<div className="relative -mb-2">
+			<div className="relative -mb-2" ref={top}>
 				<RefreshingCircle refreshing={refresh.refreshing} />
 			</div>
 			<TabsContent value="activity">
-				{notice ?? (
-					<ActivityFeedChunk
-						author={steamId}
-						// Read while blocked, it is empty: after Unblock it loads.
-						initial={initialBlocked ? undefined : initialFeed}
-					/>
-				)}
+				{notice ??
+					(late ? (
+						<LateFeed near={near} steamId={steamId} />
+					) : (
+						<ActivityFeedChunk
+							author={steamId}
+							// Read while blocked, it is empty: after Unblock it loads.
+							initial={initialBlocked ? undefined : initialFeed}
+						/>
+					))}
 			</TabsContent>
 			<TabsContent value="inventory">
 				{tab === "inventory" ? (
@@ -196,6 +220,11 @@ export function ProfileTabs({
 			<TabsContent value="collection">
 				{tab === "collection" ? (
 					<ProfileCollection first={first?.collection} steamId={steamId} />
+				) : null}
+			</TabsContent>
+			<TabsContent value="wishlist">
+				{tab === "wishlist" ? (
+					<ProfileWishlist avatar={avatar} name={name} steamId={steamId} />
 				) : null}
 			</TabsContent>
 			<TabsContent value="contracts">

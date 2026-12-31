@@ -37,6 +37,11 @@ void Test_SpecAfk()
 	AssertFalse("not AFK", SpecAfk_Returns(true, false, false));
 	AssertFalse("!afk by hand", SpecAfk_Returns(true, true, true));
 	AssertFalse("still on a team", SpecAfk_Returns(false, true, false));
+	AssertTrue("dead and clicks to the next player", SpecAfk_Holds("spec_next"));
+	AssertTrue("picks in a menu", SpecAfk_Holds("menuselect"));
+	AssertTrue("a voice line", SpecAfk_Holds("voicemenu"));
+	AssertFalse("a plugin may put them on a team", SpecAfk_Holds("jointeam"));
+	AssertFalse("idlesystem hears chat by itself", SpecAfk_Holds("say"));
 }
 
 void Test_SpawnProtectMay()

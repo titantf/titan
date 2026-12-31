@@ -22,6 +22,9 @@ const DESKTOP: Record<TileSize, string> = {
 	W: "@4xl:col-span-2",
 };
 
+/** The small tiles a phone shows of the row before a swipe. */
+const IN_VIEW = 2;
+
 /** Today's deals with one countdown, on the server's clock. */
 export function DealsShelf({
 	deals,
@@ -81,6 +84,7 @@ export function DealsShelf({
 								item={item}
 								key={item.id}
 								onInspect={onInspect}
+								priority={index < IN_VIEW}
 								wide={tablet === "W" || desktop === "W"}
 							/>
 						);

@@ -11,6 +11,7 @@ import { petLevel } from "@hype/contracts/pets/perks";
 import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import {
+	BankItemModel,
 	InventoryItemModel,
 	mongoose,
 	ProfileModel,
@@ -28,6 +29,7 @@ import {
 	publicNow,
 	shownRows,
 } from "../../stats/richest-leaderboard";
+import { STADIUM_REF, TRIP_REF } from "../item-gateway-trip";
 import { findsBySpecies } from "./finds";
 import { type PetKind, petKinds } from "./pet-def";
 import { livePets } from "./worn";
@@ -84,18 +86,43 @@ function keepBest(
 	}
 }
 
+const BOARD_FIELDS = {
+	itemId: 1,
+	"pet.name": 1,
+	"pet.xp": 1,
+	serial: 1,
+	unusual: 1,
+	userId: 1,
+};
+
+/** The pets of all players: in their bags, on expeditions and in stadiums. */
+async function* boardRows(
+	itemIds: mongoose.Types.ObjectId[]
+): AsyncGenerator<PetRow> {
+	// By item: the inventories have millions of rows, and few are pets.
+	const filter = livePets({ itemId: { $in: itemIds } });
+	yield* InventoryItemModel.find(filter, BOARD_FIELDS)
+		.lean<PetRow[]>()
+		.cursor({ batchSize: 1000 }) as AsyncIterable<PetRow>;
+	// The bank holds a pet that is out, and it is still its owner's.
+	yield* BankItemModel.find(
+		{
+			...filter,
+			deleted: false,
+			locked: true,
+			"lockRef.refType": { $in: [STADIUM_REF, TRIP_REF] },
+		},
+		BOARD_FIELDS
+	)
+		.lean<PetRow[]>()
+		.cursor({ batchSize: 1000 }) as AsyncIterable<PetRow>;
+}
+
 /** The highest and the rarest pet of every player. */
 async function bestPets(kinds: Map<string, PetKind>, signal?: AbortSignal) {
 	const highest = new Map<string, BoardPet>();
 	const rarest = new Map<string, BoardPet>();
-	const rows = InventoryItemModel.find(
-		// By item: the inventories have millions of rows, and few are pets.
-		livePets({ itemId: { $in: [...kinds.keys()].map(toObjectId) } }),
-		{ itemId: 1, "pet.name": 1, "pet.xp": 1, serial: 1, unusual: 1, userId: 1 }
-	)
-		.lean<PetRow[]>()
-		.cursor({ batchSize: 1000 });
-	for await (const row of rows as AsyncIterable<PetRow>) {
+	for await (const row of boardRows([...kinds.keys()].map(toObjectId))) {
 		signal?.throwIfAborted();
 		const kind = kinds.get(String(row.itemId));
 		if (!kind) {

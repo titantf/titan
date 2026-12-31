@@ -2,7 +2,13 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 import { watchSpeed } from "@/lib/watch-speed";
 
-const NAMES = ["document", "navigator", "window"] as const;
+const NAMES = [
+	"document",
+	"navigator",
+	"OffscreenCanvas",
+	"window",
+	"Worker",
+] as const;
 const before = NAMES.map((name) =>
 	Object.getOwnPropertyDescriptor(globalThis, name)
 );
@@ -14,20 +20,27 @@ const put = (name: (typeof NAMES)[number], value: unknown) =>
 		writable: true,
 	});
 
-/** A loaded page on a device with `cores`; `quiet` is its quiet moment. */
-function loadedPage(cores: number) {
+const GEFORCE = "ANGLE (NVIDIA GeForce RTX 3060)";
+const SOFTWARE = "ANGLE (Google, SwiftShader driver)";
+
+/**
+ * A page on a device with `cores` that draws 3D with `renderer`; `calm` is its
+ * quiet moment. Its workers have no 3D, unless `inWorker` puts one there.
+ */
+function pageOn(cores: number, renderer = GEFORCE) {
 	const quiet: (() => void)[] = [];
 	const timers = new Set<number>();
 	const document = {
 		createElement: () => ({
 			getContext: () => ({
 				getExtension: () => null,
-				getParameter: () => "ANGLE (NVIDIA GeForce RTX 3060)",
+				getParameter: () => renderer,
 			}),
 		}),
 		readyState: "complete",
 	};
 	put("document", document);
+	put("OffscreenCanvas", undefined);
 	put("navigator", { deviceMemory: 8, hardwareConcurrency: cores });
 	put("window", {
 		addEventListener: () => undefined,
@@ -45,12 +58,34 @@ function loadedPage(cores: number) {
 			return 1;
 		},
 	});
-	const calm = () => {
+	const calm = async () => {
+		await answered();
 		for (const start of quiet.splice(0)) {
 			start();
 		}
+		await answered();
 	};
 	return { calm, timers };
+}
+
+/** Long enough for a worker's answer and what follows from it. */
+const answered = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/** Workers that say `renderer` draws 3D. */
+function inWorker(renderer: string) {
+	put("OffscreenCanvas", () => undefined);
+	put(
+		"Worker",
+		class {
+			onmessage?: (event: { data: string }) => void;
+			constructor() {
+				queueMicrotask(() => this.onmessage?.({ data: renderer }));
+			}
+			terminate() {
+				this.onmessage = undefined;
+			}
+		}
+	);
 }
 
 afterEach(() => {
@@ -64,38 +99,63 @@ afterEach(() => {
 	}
 });
 
+/** Counts how often the page was found slow. */
+function watch() {
+	const found = { slow: 0 };
+	const stop = watchSpeed(() => {
+		found.slow += 1;
+	});
+	return { found, stop };
+}
+
 describe("a weak device", () => {
-	test("is found once the page can be used, and nothing looks on", () => {
-		const page = loadedPage(2);
-		let slow = 0;
-		watchSpeed(() => {
-			slow += 1;
-		});
-		expect(slow).toBe(0);
-		page.calm();
-		expect(slow).toBe(1);
+	test("is found at once, and nothing looks on", () => {
+		const page = pageOn(2);
+		expect(watch().found.slow).toBe(1);
 		expect(page.timers.size).toBe(0);
 	});
 
-	test("is not looked for after the watching stopped", () => {
-		const page = loadedPage(2);
-		let slow = 0;
-		const stop = watchSpeed(() => {
-			slow += 1;
-		});
-		stop();
-		page.calm();
-		expect(slow).toBe(0);
+	test("without a graphics card is found while the page loads", async () => {
+		const page = pageOn(8);
+		inWorker(SOFTWARE);
+		const { found } = watch();
+		await answered();
+		expect(found.slow).toBe(1);
+		expect(page.timers.size).toBe(0);
 	});
 
-	test("a good device is only watched for slow pages", () => {
-		const page = loadedPage(8);
-		let slow = 0;
-		watchSpeed(() => {
-			slow += 1;
-		});
-		page.calm();
-		expect(slow).toBe(0);
+	test("whose workers cannot say is asked once the page is calm", async () => {
+		const page = pageOn(8, SOFTWARE);
+		const { found } = watch();
+		await answered();
+		expect(found.slow).toBe(0);
+		await page.calm();
+		expect(found.slow).toBe(1);
+		expect(page.timers.size).toBe(0);
+	});
+
+	test("is not looked for after the watching stopped", async () => {
+		const page = pageOn(8, SOFTWARE);
+		const { found, stop } = watch();
+		stop();
+		await page.calm();
+		expect(found.slow).toBe(0);
+	});
+
+	test("a worker's answer after the watching stopped counts for nothing", async () => {
+		pageOn(8);
+		inWorker(SOFTWARE);
+		const { found, stop } = watch();
+		stop();
+		await answered();
+		expect(found.slow).toBe(0);
+	});
+
+	test("a good device is only watched for slow pages", async () => {
+		const page = pageOn(8);
+		const { found } = watch();
+		await page.calm();
+		expect(found.slow).toBe(0);
 		expect(page.timers.size).toBe(1);
 	});
 });

@@ -27,11 +27,11 @@ export function PopularShelf({
 		<section aria-labelledby="shop-popular" className="@container space-y-3">
 			<SectionTitle id="shop-popular" title="Popular this week" />
 			{/* Phones and narrow shelves swipe columns of three. */}
-			<ol className="page-bleed relative @2xl:mx-0 @2xl:mt-0 -mt-1 grid snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] auto-cols-[300px] @2xl:grid-flow-row grid-flow-col @2xl:grid-cols-2 @4xl:grid-cols-3 @2xl:grid-rows-none grid-rows-3 @2xl:gap-3 gap-2.5 @2xl:overflow-visible overflow-x-auto @2xl:px-0 @2xl:pt-0 @2xl:pb-0 pt-1 pb-2">
+			<ol className="page-bleed relative @2xl:mx-0 @2xl:mt-0 -mt-1 grid snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] auto-cols-[minmax(300px,1fr)] @2xl:grid-flow-row grid-flow-col @2xl:grid-cols-2 @4xl:grid-cols-3 @2xl:grid-rows-none grid-rows-3 @2xl:gap-3 gap-2.5 @2xl:overflow-visible overflow-x-auto @2xl:px-0 @2xl:pt-0 @2xl:pb-0 pt-1 pb-2">
 				{items.map((item, index) => (
 					<li className="snap-start" key={item.id}>
 						<button
-							className="shop-tile flex w-full items-center gap-3 rounded-xl bg-card p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring max-[19rem]:flex-wrap"
+							className="shop-tile flex h-full w-full items-center gap-3 rounded-xl bg-card p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring max-[19rem]:flex-wrap"
 							onClick={() => onInspect(item.id)}
 							type="button"
 						>

@@ -21,7 +21,7 @@ import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
 
 type Flag = "archived" | "pinned" | "locked";
 
-/** The menu or the dialog is gone by now: say that it runs (#1533). */
+/** The menu is gone by now, the dialog may be: say that it runs (#1533). */
 const SAVING = "forum-staff-saving";
 const running = {
 	onMutate: () => {
@@ -217,8 +217,8 @@ export function useForumActions(onChanged?: (row: StaffThreadRow) => void) {
 	return {
 		busy:
 			patch.isPending || moderateThread.isPending || moderateReply.isPending,
-		moderateReply: moderateReply.mutate,
-		moderateThread: moderateThread.mutate,
+		moderateReply: moderateReply.mutateAsync,
+		moderateThread: moderateThread.mutateAsync,
 		saving: patch.isPending,
 		setCategories,
 		setFlag,

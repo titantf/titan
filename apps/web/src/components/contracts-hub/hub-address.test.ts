@@ -49,6 +49,20 @@ describe("the address of a Contracts tab", () => {
 		expect(at({ search: "?q=medic", view: searched })).toEqual({});
 	});
 
+	test("a link to the open tab with a filter shows that filter (#4896)", () => {
+		expect(
+			at({
+				pathname: "/contracts/elite",
+				search: "?tier=grand",
+				tab: "elite",
+			})
+		).toEqual({ view: viewOf({ tier: ["grand"] }) });
+		// The page stays mounted: the new view of the server starts the step again.
+		expect(read("./hub-address.ts")).toContain(
+			"}, [initialView, off, onView, tab]);"
+		);
+	});
+
 	test("an address that says nothing about the view changes nothing", () => {
 		expect(at({ search: "?ref=mail", view: searched })).toEqual({});
 	});

@@ -21,12 +21,13 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { ZonedDateTimeField } from "@/components/admin/news/utc-field";
 import { seasonalDates } from "@/components/events/seasonal-dates";
 import { SeasonalArt } from "@/components/events/seasonal-events";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 
 import {
 	daysAfter,
@@ -108,7 +109,8 @@ export function SeasonalEventForm({
 	busy: boolean;
 	event?: StaffSeasonalEvent;
 	onClose: () => void;
-	onSave: (input: SeasonalEventInput) => void;
+	/** `saved` drops the draft. */
+	onSave: (input: SeasonalEventInput, saved: () => void) => void;
 }) {
 	const id = useId();
 	const ids = {
@@ -122,7 +124,11 @@ export function SeasonalEventForm({
 		summary: `${id}-summary`,
 		title: `${id}-title`,
 	};
-	const [draft, setDraft] = useState(() => seasonalDraftOf(event));
+	const { clearDraft, draft, setDraft } = useRecordDraft(
+		"staff-seasonal-event",
+		event?.id,
+		() => seasonalDraftOf(event)
+	);
 	const form = useFormErrors();
 	const set = (field: keyof typeof ids, patch: Partial<typeof draft>) => {
 		setDraft((d) => ({ ...d, ...patch }));
@@ -131,7 +137,7 @@ export function SeasonalEventForm({
 	const send = () => {
 		const input = seasonalInputOf(draft, event);
 		if (input) {
-			onSave(input);
+			onSave(input, clearDraft);
 		}
 	};
 	const dates = seasonalDraftErrors(draft).endsAt
@@ -293,7 +299,14 @@ export function SeasonalEventForm({
 						<Label htmlFor={ids.published}>Players can see it</Label>
 					</div>
 					<DialogFooter>
-						<Button onClick={onClose} type="button" variant="outline">
+						<Button
+							onClick={() => {
+								clearDraft();
+								onClose();
+							}}
+							type="button"
+							variant="outline"
+						>
 							Cancel
 						</Button>
 						<Button busy={busy} type="submit">

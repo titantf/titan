@@ -21,6 +21,7 @@ import {
 	ListSort,
 	ListToolbar,
 } from "@/components/site/list-controls";
+import { ListFilters } from "@/components/site/list-filters";
 import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { MAP_ADMIN_PAGES, TICKET_QUEUE_PAGES } from "@/config/admin-tab-pages";
@@ -207,20 +208,25 @@ export async function AdminTicketsRoute({
 							/>
 						}
 					>
-						<ListFilter
-							allLabel="All groups"
-							label="Group"
-							options={groupOptions}
-							param="group"
-							value={group ?? ""}
-						/>
-						<ListFilter
-							allLabel="All categories"
-							label="Category"
-							options={categoryChoices(res.data.facets.categories, category)}
-							param="category"
-							value={category ?? ""}
-						/>
+						<ListFilters
+							params={["group", "category"]}
+							showLabel="Show tickets"
+						>
+							<ListFilter
+								allLabel="All groups"
+								label="Group"
+								options={groupOptions}
+								param="group"
+								value={group ?? ""}
+							/>
+							<ListFilter
+								allLabel="All categories"
+								label="Category"
+								options={categoryChoices(res.data.facets.categories, category)}
+								param="category"
+								value={category ?? ""}
+							/>
+						</ListFilters>
 						<ListSort
 							defaultValue={DEFAULT_SORT}
 							options={SORT_OPTIONS}

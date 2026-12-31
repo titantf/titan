@@ -61,15 +61,18 @@ export const userChoices = (
 const QUEUE_DEFAULTS = { q: "", sort: "queue", status: "all", type: "all" };
 const USER_DEFAULTS = { q: "", sort: "newest", status: "all", type: "all" };
 
-/** Order filters kept in the address bar (`?q&type&status&sort`). */
+/**
+ * Order filters kept in the address bar (`?q&type&status&sort`). `memory`: for
+ * useNothingHidden, as the type and status are remembered in this browser.
+ */
 export function useOrderFilters(perUser: boolean) {
-	const [filters, setFilters] = useUrlFilters(
+	const [filters, setFilters, memory] = useUrlFilters(
 		perUser ? USER_DEFAULTS : QUEUE_DEFAULTS
 	);
 	const sorts = perUser ? USER_SORTS : QUEUE_SORTS;
 	const sort = sorts.find((s) => s === filters.sort) ?? sorts[0] ?? "newest";
 	const filter: OrderFilter = { ...filters, sort };
-	return { filter, setFilters };
+	return { filter, memory, setFilters };
 }
 
 export function OrderFilterBar({

@@ -118,9 +118,15 @@ describe("consoleEntries", () => {
 	});
 
 	test("every field of the settings forms is in the search", () => {
-		const forms: [file: string, prefix: string, fields: RegExp][] = [
+		// `least`: the fields a form must have, so a pattern that stops matching fails.
+		const forms: [
+			file: string,
+			prefix: string,
+			fields: RegExp,
+			least?: number,
+		][] = [
 			["servers/admin/config-panel.tsx", "cfg-", /^\t(\w+): string;$/gm],
-			["servers/admin/version-panel.tsx", "", /id="(v-\w+)"/g],
+			["servers/admin/version-panel.tsx", "", /id="(v-\w+)"/g, 1],
 			["admin/commerce/ticket-settings-form.tsx", "tickets-", /key: "(\w+)"/g],
 			[
 				"admin/commerce/withdrawal-settings-form.tsx",
@@ -140,10 +146,10 @@ describe("consoleEntries", () => {
 			["commerce/admin-console/admin-console.tsx", "", /id="(commerce-\w+)"/g],
 		];
 		const anchors = new Set(hrefs("root").map((h) => h.split("#")[1]));
-		for (const [file, prefix, fields] of forms) {
+		for (const [file, prefix, fields, least = 2] of forms) {
 			const source = readFileSync(join(COMPONENTS, file), "utf8");
 			const ids = [...source.matchAll(fields)].map((m) => `${prefix}${m[1]}`);
-			expect(ids.length).toBeGreaterThan(1);
+			expect(ids.length).toBeGreaterThanOrEqual(least);
 			expect(ids.filter((id) => !anchors.has(id))).toEqual([]);
 		}
 	});

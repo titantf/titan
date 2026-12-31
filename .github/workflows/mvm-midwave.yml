@@ -37,10 +37,15 @@ concurrency:
   group: mvm-midwave
 
 jobs:
+  line:
+    uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
+    permissions: { actions: read, contents: read }
   waves:
+    needs: line
+    name: waves, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
     # Two game server tests at a time over all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
-    concurrency: { group: game-server-tests-4, queue: max }
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 60
     steps:

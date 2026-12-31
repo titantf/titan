@@ -115,11 +115,13 @@ interface RoleSetup {
 	due: unknown;
 	/** Managed and other roles each member has in the fake server. */
 	members: Record<string, string[]>;
+	/** Discord names; a member without one here answers without a user. */
+	names?: Record<string, string>;
 	/** Status of a Discord call, by "METHOD path"; 200 when it answers null. */
 	refuse?: (call: string) => number | null;
 }
 
-function roleSetup({ due, members, refuse }: RoleSetup) {
+function roleSetup({ due, members, names, refuse }: RoleSetup) {
 	const calls: string[] = [];
 	const reports: unknown[] = [];
 	const logs: string[] = [];
@@ -148,13 +150,18 @@ function roleSetup({ due, members, refuse }: RoleSetup) {
 			if (path === "roles") {
 				return Promise.resolve(Response.json(ROLE_NAMES));
 			}
-			const roles = members[path.split("/")[0] ?? ""];
+			const id = path.split("/")[0] ?? "";
+			const roles = members[id];
+			const username = names?.[id];
 			if (!roles) {
 				return Promise.resolve(Response.json({}, { status: 404 }));
 			}
 			return Promise.resolve(
 				init?.method === "GET"
-					? Response.json({ roles })
+					? Response.json({
+							roles,
+							...(username ? { user: { id, username } } : {}),
+						})
 					: new Response(null, { status: 204 })
 			);
 		},
@@ -217,6 +224,19 @@ describe("the role sync", () => {
 		await sync.pass();
 		expect(calls).toEqual([`GET ${user(1)}`]);
 		expect(logs).toEqual([]);
+	});
+
+	test("passes on the member's Discord name, and never logs it", async () => {
+		const { logs, reports, sync } = roleSetup({
+			due: dueOf([user(1), [role(2)]]),
+			members: { [user(1)]: [] },
+			names: { [user(1)]: "newname" },
+		});
+		await sync.pass();
+		expect(reports).toEqual([
+			{ discordId: user(1), held: 1, outcome: "ok", username: "newname" },
+		]);
+		expect(logs.join()).not.toContain("newname");
 	});
 
 	test("without the role names a change is still logged", async () => {

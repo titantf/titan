@@ -29,6 +29,8 @@ export interface StoredNotificationPrefs {
 	showPrivateText?: boolean | null;
 	stormReminders?: boolean | null;
 	voteResults?: boolean | null;
+	wishlistBack?: boolean | null;
+	wishlistSale?: boolean | null;
 }
 
 export interface ProfilePrefsSource {
@@ -88,15 +90,18 @@ const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"tournament.won",
 ]);
 /**
- * Asked for one by one (the event and Storm reminder switches, a server's own
+ * Asked for one by one (the event, Storm and wishlist switches, a server's own
  * bell, the Interested button), so no category switch applies. ./alerts.ts,
- * storms/notices and servers/interested create them only when wanted.
+ * storms/notices, servers/interested and wishlist/notices create them only
+ * when wanted.
  */
 const OWN_SWITCH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
 	"event.storm_soon",
 	"server.seeding",
 	"servers.interested",
+	"wishlist.back",
+	"wishlist.sale",
 ]);
 
 interface NotificationKind {
@@ -147,6 +152,8 @@ export function resolvePrefs(
 		showPrivateText: stored?.showPrivateText ?? false,
 		stormReminders: stored?.stormReminders ?? false,
 		voteResults: stored?.voteResults ?? true,
+		wishlistBack: stored?.wishlistBack ?? true,
+		wishlistSale: stored?.wishlistSale ?? true,
 	};
 }
 
@@ -160,6 +167,8 @@ const FLAGS = [
 	"showPrivateText",
 	"stormReminders",
 	"voteResults",
+	"wishlistBack",
+	"wishlistSale",
 ] as const;
 
 /** `$set` paths for a PATCH (partial nested update, unknown categories ignored). */

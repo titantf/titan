@@ -58,6 +58,25 @@ describe("a read nobody answers", () => {
 		expect(limits).toEqual([60_000]);
 	});
 
+	test("one whose answer stops halfway ends too", async () => {
+		setPlatform({
+			...site,
+			fetch: () =>
+				Promise.resolve(
+					new Response(
+						new ReadableStream<Uint8Array>({
+							start: (stream) =>
+								stream.enqueue(new TextEncoder().encode('{"servers":[')),
+						}),
+						{ headers: { "content-type": "application/json" } }
+					)
+				),
+		});
+		const error = await failureOf(api.get("/api/servers"));
+		expect(error).toBeInstanceOf(RequestTimeoutError);
+		expect(limits.at(-1)).toBe(15_000);
+	});
+
 	test("a read the caller stops is no timeout", async () => {
 		const stop = new AbortController();
 		const read = failureOf(

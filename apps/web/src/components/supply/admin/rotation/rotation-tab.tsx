@@ -45,7 +45,7 @@ export function RotationTab({
 				view={view}
 			/>
 			<SettingsForm
-				key={`${JSON.stringify(view.settings)}-${resets}`}
+				key={resets}
 				onReset={() => setResets((n) => n + 1)}
 				settings={view.settings}
 			/>

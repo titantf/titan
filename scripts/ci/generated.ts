@@ -102,6 +102,21 @@ async function run(cmd: string[], cwd: string, env = process.env) {
 }
 
 /**
+ * Deletes a copy in a process of its own. On a busy disk the 2,000 files take
+ * minutes, and the push (and everybody who waits for their turn) with them.
+ */
+function removeLater(dir: string) {
+	const code =
+		"require('node:fs').rmSync(process.argv.at(-1), { force: true, recursive: true })";
+	spawn([process.execPath, "-e", code, dir], {
+		cwd: ROOT,
+		detached: true,
+		stdio: ["ignore", "ignore", "ignore"],
+		windowsHide: true,
+	}).unref();
+}
+
+/**
  * The lists that are out of date in a commit, or null when the generator did
  * not get that far. With `into`, the right version of each is written there.
  */
@@ -151,7 +166,7 @@ export async function staleLists(
 		}
 		return stale;
 	} finally {
-		rmSync(copy, { force: true, recursive: true });
+		removeLater(copy);
 	}
 }
 

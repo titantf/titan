@@ -5,6 +5,18 @@ import { profileQuery, resolveProfileLink } from "./user-query";
 
 const STEAM_ID = "76561198088419275";
 
+test("a name behind a colour code is searched as the site shows it", () => {
+	const { $or } = profileQuery("Quill") as {
+		$or: { $or: { name: { $regex: string } }[] }[];
+	};
+	const [plain, coded] = $or;
+	const matches = (part: typeof plain, name: string) =>
+		part?.$or.some((b) => new RegExp(b.name.$regex, "i").test(name));
+	expect(matches(plain, "<#ef8141>Quill Man")).toBe(false);
+	expect(matches(coded, "<#ef8141>Quill Man")).toBe(true);
+	expect(matches(coded, "<#ef8141>Not Quill")).toBe(false);
+});
+
 describe("Steam profile links in the staff player search", () => {
 	test("a /profiles/ link searches its SteamID64", () => {
 		const filter = profileQuery(

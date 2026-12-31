@@ -51,7 +51,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/description-tag.webp",
 		command: "!tag, !tcolor, !pcolor, !chatrainbow",
 		description:
-			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its color and the color of your chat prefix. Set another one for RED and for BLU if you like. Switch on rainbow colours for your tag, name or messages.",
+			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its colour and the colour of your chat prefix. Set another one for RED and for BLU if you like. Switch on rainbow colours for your tag, name or messages.",
 		rarity: "epic",
 		title: "Custom tag",
 	},
@@ -74,7 +74,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/paint-team-spirit.webp",
 		command: "!hudcolor",
 		description:
-			"Change the color of your info hud shown to other players when they look at you.",
+			"Change the colour of your info HUD shown to other players when they look at you.",
 		rarity: "epic",
 		title: "Target HUD",
 	},
@@ -82,7 +82,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/spell-footprints.webp",
 		command: "!ctrail, !ctc",
 		description:
-			"Make your very own unique trail where you decide what color it should be.",
+			"Make your very own unique trail where you decide what colour it should be.",
 		rarity: "epic",
 		title: "Trails+",
 	},
@@ -191,7 +191,7 @@ export const WEBSITE_PERKS: Perk[] = [
 	{
 		art: "/art/tf2/paint-australium-gold.webp",
 		description:
-			"Customize the color of your name that appears across the website.",
+			"Customize the colour of your name that appears across the website.",
 		rarity: "epic",
 		title: "Name color",
 	},

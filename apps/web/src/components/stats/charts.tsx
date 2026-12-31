@@ -1,5 +1,9 @@
+"use client";
+
 import type { SeriesPoint } from "@hype/contracts/stats";
 import { cn } from "@hype/ui/lib/utils";
+import { useEffect, useRef, useState } from "react";
+
 import { fmt, fmt1 } from "./format";
 import { statNum } from "./stat-num";
 
@@ -38,65 +42,92 @@ export function chartLabel(
 	return from && to ? `${head}, ${from} to ${to}` : head;
 }
 
+interface ChartValues {
+	caption: string;
+	data: SeriesPoint[];
+	formatLabel?: (label: string) => string;
+	series: Series[];
+}
+
 /**
  * "Show data" disclosure: the values behind a chart as a table, so they do
- * not live only in hover titles (keyboard / touch / screen readers).
+ * not live only in hover titles (keyboard / touch / screen readers). The table
+ * is drawn when it is first opened: a daily chart has a row for every day
+ * since the servers opened, thousands of elements that few people look at.
  */
-export function ChartData({
-	data,
-	series,
-	formatLabel = (l: string) => l,
-	caption,
-}: {
-	data: SeriesPoint[];
-	series: Series[];
-	formatLabel?: (label: string) => string;
-	caption: string;
-}) {
+export function ChartData(values: ChartValues) {
+	const fold = useRef<HTMLDetailsElement>(null);
+	const [opened, setOpened] = useState(false);
+	// It can be opened before the page listens.
+	useEffect(() => {
+		if (fold.current?.open) {
+			setOpened(true);
+		}
+	}, []);
 	return (
-		<details className="motion-details text-xs">
+		<details
+			className="motion-details text-xs"
+			onToggle={(event) => {
+				if (event.currentTarget.open) {
+					setOpened(true);
+				}
+			}}
+			ref={fold}
+		>
 			<summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 				Show data
 			</summary>
-			<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-md border">
-				<table className="w-full text-left">
-					<caption className="sr-only">{caption}</caption>
-					<thead className="sticky top-0 bg-card">
-						<tr>
-							<th className="px-2 py-1 font-medium" scope="col">
-								Period
+			{opened ? <ChartTable {...values} /> : null}
+		</details>
+	);
+}
+
+/** The values of a chart, a row for each period. */
+export function ChartTable({
+	caption,
+	data,
+	formatLabel = (l: string) => l,
+	series,
+}: ChartValues) {
+	return (
+		<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-md border">
+			<table className="w-full text-left">
+				<caption className="sr-only">{caption}</caption>
+				<thead className="sticky top-0 bg-card">
+					<tr>
+						<th className="px-2 py-1 font-medium" scope="col">
+							Period
+						</th>
+						{series.map((s) => (
+							<th
+								className="px-2 py-1 text-right font-medium"
+								key={s.key}
+								scope="col"
+							>
+								{s.label}
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{data.map((d) => (
+						<tr className="border-t" key={d.key}>
+							<th className="px-2 py-1 font-normal" scope="row">
+								{formatLabel(d.label)}
 							</th>
 							{series.map((s) => (
-								<th
-									className="px-2 py-1 text-right font-medium"
+								<td
+									className="px-2 py-1 text-right font-mono tabular-nums"
 									key={s.key}
-									scope="col"
 								>
-									{s.label}
-								</th>
+									{valueText(s, d.values[s.key] ?? 0)}
+								</td>
 							))}
 						</tr>
-					</thead>
-					<tbody>
-						{data.map((d) => (
-							<tr className="border-t" key={d.key}>
-								<th className="px-2 py-1 font-normal" scope="row">
-									{formatLabel(d.label)}
-								</th>
-								{series.map((s) => (
-									<td
-										className="px-2 py-1 text-right font-mono tabular-nums"
-										key={s.key}
-									>
-										{valueText(s, d.values[s.key] ?? 0)}
-									</td>
-								))}
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
-		</details>
+					))}
+				</tbody>
+			</table>
+		</div>
 	);
 }
 

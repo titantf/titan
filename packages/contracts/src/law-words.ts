@@ -34,6 +34,7 @@ const helpDestroyLegend = (numeral: string, n: number) =>
 
 /** Sentences for the common modules. Any other module uses its description. */
 const PHRASES: Record<string, Phrase> = {
+	absorb_damage: (n, t) => `Take ${formatNumber(n)} damage from ${t.many}`,
 	assist: (n) => `Assist in ${amount(n, w("kill"))}`,
 	capture_block: (n) => `Block ${amount(n, w("capture"))}`,
 	capture_flag: (n) => `Capture the intelligence ${amount(n, w("time"))}`,
@@ -72,7 +73,9 @@ const PHRASES: Record<string, Phrase> = {
 	kill_sentry: (n, t) => `Kill ${amount(n, t)} with a sentry gun`,
 	outlive: (n, t) => `Outlive ${amount(n, t)}`,
 	play_round: (n) => `Play ${amount(n, w("round"))}`,
+	play_time: (n) => `Play for ${amount(n, w("minute"))}`,
 	push_payload: (n) => `Push the cart ${amount(n, w("unit"))}`,
+	win_round: (n) => `Win ${amount(n, w("round"))}`,
 	win_trivia: (n) =>
 		`Answer ${amount(n, w("quiz question"))} right in team contracts`,
 };

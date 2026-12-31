@@ -75,6 +75,9 @@ describe("Workshop contract docs quote the server's limits", () => {
 		expect(page).toContain("from **1 hour to 3 days**");
 		expect(CONTRACT_FEES.overdueGraceSeconds as number).toBe(2 * 86_400);
 		expect(page).toContain("still open 2 days after its deadline");
+		expect(page).toContain(
+			`paid to its player by itself **${L.autoClaimDays} days** after`
+		);
 		expect(page).toContain(`within **${L.reviewTimeoutHours} hours**`);
 		expect(page).toContain(
 			`Once **${L.trustedApprovedCount}** of your contracts went live and none was`

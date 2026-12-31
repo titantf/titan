@@ -199,7 +199,9 @@ export function CoinflipView({
 	useEffect(() => () => announceRef.current(), []);
 	const key = coinflipDetailKey(number);
 	const query = useQuery({
-		placeholderData: initial ?? undefined,
+		// Not `placeholderData`: that is gone again when the first read here fails.
+		initialData: initial ?? undefined,
+		initialDataUpdatedAt: 0,
 		queryFn: () => api.get<CoinflipDetail>(`/api/coinflip/coinflips/${number}`),
 		queryKey: key,
 		refetchInterval: livePoll<CoinflipDetail>((d) => (d?.ended ? false : 2000)),
@@ -254,6 +256,10 @@ export function CoinflipView({
 
 	if (!(cf.ended || live)) {
 		setLive(true);
+	}
+	// Joined after all when the answer got lost, or somebody else was first.
+	if (joining && cf.ended) {
+		setJoining(false);
 	}
 	const settled = cf.ended && landed;
 

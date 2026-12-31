@@ -16,6 +16,7 @@
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
+import { z } from "zod";
 
 import {
 	type AppEnv,
@@ -54,6 +55,17 @@ import {
 } from "./schemas";
 import { voteBetRoutes } from "./vote-bets";
 
+/** An edit also names the last edit its form was opened with, null for none. */
+const voteEditBody = voteBody.and(
+	z.object({
+		editedAt: z.iso
+			.datetime({ offset: true })
+			.transform((at) => new Date(at))
+			.nullable()
+			.optional(),
+	})
+);
+
 export const voteRoutes = new Hono<AppEnv>()
 	.route("/", voteBetRoutes)
 	.get(
@@ -84,8 +96,8 @@ export const voteRoutes = new Hono<AppEnv>()
 			summary: "Create a vote",
 		}),
 		requireUser,
-		successLimit({ key: "workshop.vote.create", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
+		successLimit({ key: "workshop.vote.create", max: 10, windowMs: 3_600_000 }),
 		validate("json", voteBody),
 		async (c) => {
 			const result = await createVote(
@@ -112,15 +124,13 @@ export const voteRoutes = new Hono<AppEnv>()
 		requireUser,
 		idempotent(),
 		validate("param", idParam),
-		validate("json", voteBody),
-		async (c) =>
-			c.json(
-				await updateVote(
-					actorOf(c),
-					c.req.valid("param").id,
-					c.req.valid("json")
-				)
-			)
+		validate("json", voteEditBody),
+		async (c) => {
+			const { editedAt, ...input } = c.req.valid("json");
+			return c.json(
+				await updateVote(actorOf(c), c.req.valid("param").id, input, editedAt)
+			);
+		}
 	)
 	.delete(
 		"/:id",

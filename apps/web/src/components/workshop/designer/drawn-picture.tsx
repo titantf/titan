@@ -8,6 +8,7 @@ import {
 	type RefObject,
 	useEffect,
 	useImperativeHandle,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -29,7 +30,9 @@ import {
 	drawThumbnail,
 	EDGE,
 	type ThumbnailSpec,
+	waveBars,
 } from "./thumbnail-draw";
+import { thumbnailKey } from "./thumbnail-key";
 
 export interface DrawnPictureHandle {
 	/**
@@ -126,18 +129,8 @@ export function DrawnPicture({
 		samples,
 		text: designText(state, kind),
 	};
-	// One key of what the picture shows: it is redrawn when this changes.
-	const drawKey = JSON.stringify([
-		spec.color,
-		kind.id,
-		spec.look,
-		spec.name,
-		spec.picture,
-		spec.quality,
-		spec.text,
-		samples?.length ?? 0,
-		redraw,
-	]);
+	const wave = useMemo(() => (samples ? waveBars(samples) : []), [samples]);
+	const drawKey = thumbnailKey(spec, wave);
 	const specRef = useRef(spec);
 	specRef.current = spec;
 

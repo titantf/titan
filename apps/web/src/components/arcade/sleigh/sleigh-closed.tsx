@@ -2,6 +2,7 @@
 import type { SleighSeason } from "@hype/contracts/sleigh-season";
 
 import { Countdown } from "@/components/casino/countdown";
+import { SleighLateRuns } from "./sleigh-late-runs";
 import "./sleigh.css";
 
 export function SleighClosed({ season }: { season: SleighSeason }) {
@@ -17,6 +18,7 @@ export function SleighClosed({ season }: { season: SleighSeason }) {
 				<Countdown endedLabel="a moment" to={season.opensAt} />, with an empty
 				leaderboard.
 			</p>
+			<SleighLateRuns />
 		</section>
 	);
 }

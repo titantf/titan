@@ -784,7 +784,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	pyro_backscratcher
+					ClassIcon	pyro_backscratcher_lite
 					Health	200
 					Name	"Backscratcher Pyro"
 					Class	Pyro

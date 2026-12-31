@@ -7,6 +7,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { isBlockedAuthPath } from "./lib/blocked-paths";
+import { moveSession } from "./lib/move-session";
 import { refuseMovedSession } from "./lib/moved-account";
 import { withoutOAuthTokens } from "./lib/oauth-tokens";
 import { refuseSecondLink } from "./lib/one-link";
@@ -284,6 +285,7 @@ export function createAuth(
 				apiKey: env.STEAM_API_KEY,
 				// The web sign-in page shows `?error=`; "/" shows nothing.
 				defaultErrorCallbackURL: "/login",
+				moveSession,
 				onSignIn: onSteamSignIn,
 			}),
 			admin({

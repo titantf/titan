@@ -34,6 +34,8 @@ export const FEATURED_ITEM_TYPES: readonly string[] = ["Badge"];
  * the player would wear.
  */
 export interface FeaturedItem extends ItemCopyView {
+	/** Inventory id of the shown copy: sent to its owner only (#5084). */
+	copyId?: string;
 	/** Colour and text of a text item, drawn on its picture. */
 	function?: string;
 	/** What is saved: the item's definition, or the copy of a bounty head. */

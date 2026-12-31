@@ -14,6 +14,7 @@ import { liveRowOf } from "../servers/live-state/read";
 import { referralRules } from "./referral-window";
 import { findReferrer, referralCodeOf } from "./referrals";
 import { toUserHit } from "./search";
+import { shownName } from "./user-cards";
 
 /** The listed server this player is on; null for none, or one with a password. */
 async function serverOf(steamId: string): Promise<ReferralInviteServer | null> {
@@ -54,7 +55,8 @@ export async function referralInvite(code: string): Promise<ReferralInvite> {
 	]);
 	return {
 		code: referralCodeOf(referrer),
-		player: toUserHit(referrer),
+		// The page and its share text take the name as plain text.
+		player: { ...toUserHit(referrer), name: shownName(referrer.name) },
 		rules,
 		server,
 	};

@@ -25,8 +25,10 @@ import {
 	PLAY_HREF,
 	primaryNav,
 } from "./nav";
+import { navKeywords } from "./nav-keywords";
 import { NAV_ENTRIES, NAV_RULES, submenuOf } from "./nav-places";
 import type { NavChild, NavItem } from "./nav-types";
+import { PET_PAGES } from "./pet-pages";
 import { sectionAt } from "./section-tabs";
 import { findNavLink } from "./site-links";
 
@@ -136,10 +138,7 @@ describe("site navigation", () => {
 			["/orders", "Bank"],
 			["/inventory/tickets", "Inventory"],
 			["/pets", "Petdex"],
-			["/pets/breeding", "Petdex"],
-			["/pets/expeditions", "Petdex"],
-			["/pets/stadiums", "Petdex"],
-			["/pets/leaderboards", "Petdex"],
+			...PET_PAGES.map(({ href }) => [href, "Petdex"] as const),
 			["/items", "Shop"],
 			["/supply/stock", "Shop"],
 			["/outpost", "Outpost"],
@@ -374,8 +373,8 @@ describe("site navigation", () => {
 			.find((item) => item.href === "/events");
 		for (const href of ["/advent", "/secret-santa"]) {
 			expect(shown).not.toContain(href);
-			const page = catalog?.children?.find((c) => c.href === href);
-			expect(page?.keywords).toContain("christmas");
+			expect(catalog?.children?.some((c) => c.href === href)).toBe(true);
+			expect(navKeywords(href)).toContain("christmas");
 		}
 	});
 

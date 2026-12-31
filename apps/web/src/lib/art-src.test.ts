@@ -157,15 +157,21 @@ describe("the site's own large pictures (#1459)", () => {
 		});
 	});
 
-	test("each card and each legend's still of public/ has its copies", () => {
+	test("each card, legend's still and challenge's picture of public/ has its copies", () => {
 		const root = join(import.meta.dir, "../../public");
 		const files = [
 			...readdirSync(join(root, "art/cards"), { recursive: true })
 				.map((file) => `art/cards/${String(file).replaceAll("\\", "/")}`)
 				.filter((file) => file.endsWith(".png")),
+			...readdirSync(join(root, "art/brand-cards"))
+				.filter((file) => file.endsWith(".png"))
+				.map((file) => `art/brand-cards/${file}`),
 			...readdirSync(join(root, "legends/seven"))
 				.filter((file) => file.endsWith(".webp"))
 				.map((file) => `legends/seven/${file}`),
+			...readdirSync(join(root, "art/challenges"), { recursive: true })
+				.map((file) => `art/challenges/${String(file).replaceAll("\\", "/")}`)
+				.filter((file) => file.endsWith(".webp")),
 		];
 		expect(files.length).toBeGreaterThan(7);
 		for (const file of files) {
@@ -198,6 +204,9 @@ describe("the site's own large pictures (#1459)", () => {
 
 	test("no other picture of public/ and no other host", () => {
 		for (const url of [
+			"/art/challenges/CREDITS.md",
+			"/art/challenges/../items/x.webp",
+			"/art/challenges//x.webp",
 			"/art/cards/series5/poot-man.png?v=2",
 			"/art/cards/series5/../x.png",
 			"/art/cards/x.png",

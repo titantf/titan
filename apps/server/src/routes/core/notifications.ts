@@ -25,7 +25,10 @@ import {
 	notificationActor,
 	notificationViewQuery,
 } from "../../services/core/notifications";
-import { markNotifications } from "../../services/core/notifications-read";
+import {
+	markNotifications,
+	withSameRow,
+} from "../../services/core/notifications-read";
 import { loadProfileCards } from "../../services/core/user-cards";
 import { launcherFeed, readOrGone } from "../../services/push/launcher-feed";
 import { quoteLikedPosts } from "../../services/social/like-quotes";
@@ -275,8 +278,9 @@ export const notificationsRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * POST /api/core/notifications/read { ids: string[], read?: boolean } | { all: true }
+	 * POST /api/core/notifications/read { ids: string[], read?: boolean, row?: boolean } | { all: true }
 	 * Only the caller's own rows. `read: false` marks the given ids unread again.
+	 * `row`: with them, the older likes that the bell shows in the same row.
 	 */
 	.post(
 		"/read",
@@ -288,6 +292,7 @@ export const notificationsRoutes = new Hono<AppEnv>()
 				z.object({
 					ids: z.array(objectId).min(1).max(200),
 					read: z.boolean().optional(),
+					row: z.boolean().optional(),
 				}),
 				z.object({ all: z.literal(true) }),
 			])
@@ -295,13 +300,16 @@ export const notificationsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const body = c.req.valid("json");
+			const userId = String(user.id);
+			const reader = { sessionId: c.get("session")?.id ?? null, userId };
+			if (!("ids" in body)) {
+				return c.json({ updated: await markNotifications(reader, "all") });
+			}
+			const read = body.read !== false;
 			const updated = await markNotifications(
-				{
-					sessionId: c.get("session")?.id ?? null,
-					userId: String(user.id),
-				},
-				"ids" in body ? body.ids : "all",
-				!("ids" in body && body.read === false)
+				reader,
+				read && body.row ? await withSameRow(userId, body.ids) : body.ids,
+				read
 			);
 			return c.json({ updated });
 		}

@@ -13,6 +13,7 @@ description) and without the Updater plugin. EquipWearable comes from gamedata/t
 gamedata it used had offset 431, today's TF2 has 440. Built by game/server/setup.sh with TITAN_GAMEMODES=1.
 Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over both lists: tf2x1000/balance.sp.
 In Freak Fortress Snipers climb walls with their melee weapon (titantf/titan#3475): tf2x10/climb.sp.
+A list can slow the charge of a Soldier's banner (titantf/titan#4710): tf2x10/banner.sp.
 */
 
 #pragma semicolon 1
@@ -106,6 +107,7 @@ ConVar cvarCritsDiamondback;
 ConVar cvarCritsManmelter;
 ConVar cvarZatoichiSheathThreshold;
 ConVar cvarFeignDeathDuration;
+ConVar cvarRandomizer; // null while no Randomizer is loaded: Randomizer_Runs()
 
 // The website's lists over the config files (titantf/titan#1706).
 #define BALANCE_DEFAULT  "x10"
@@ -115,6 +117,7 @@ ConVar cvarFeignDeathDuration;
 #include "tf2x1000/limits-pure.sp"
 #include "tf2x1000/clips.sp"
 #include "tf2x10/climb.sp"
+#include "tf2x10/banner.sp"
 
 /** The default list is under every other one; the Freak Fortress list plays on its maps. */
 bool Balance_Plays(int slot)
@@ -693,6 +696,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Climb_MapStart();
+	Banner_MapStart();
 	if (cvarEnabled.BoolValue)
 	{
 		if (aprilFools)
@@ -879,7 +883,7 @@ public Action Timer_DalokohX10(Handle timer, any userid)
 	int client = GetClientOfUserId(userid);
 	if (!IsValidClient(client) || !IsPlayerAlive(client) || !TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
-		dalokohsTimer[client] = 0.0;
+		// dalokohsTimer runs on: OnPreThink ends the extra health when its 30 seconds are over (#4790)
 		return Plugin_Stop;
 	}
 
@@ -1618,6 +1622,7 @@ public Action OnTakeDamage(int client, int &attacker, int &inflictor, float &dam
 	{
 		return Plugin_Continue;
 	}
+	Banner_BeforeHit(client, attacker);
 
 	char classname[64];
 	if (!IsValidEntity(weapon) || !GetEdictClassname(weapon, classname, sizeof(classname)))
@@ -1835,6 +1840,7 @@ public void OnTakeDamagePost(int client, int attacker, int inflictor, float dama
 	{
 		return;
 	}
+	Banner_AfterHit(client, attacker, damage);
 
 	if (IsValidClient(client) && IsPlayerAlive(client) && !ShouldDisableWeapons(client))
 	{
@@ -2164,6 +2170,21 @@ bool isCompatibleItem(char[] classname, int iItemDefinitionIndex)
 			iItemDefinitionIndex == 642));
 }
 
+/**
+ * True while the old Randomizer plugin gives the weapons. A search for a console variable that is not there goes through
+ * all of them, about 0.1 ms, and a round start asks for every player several times: one search per frame (titantf/titan#5209).
+ */
+bool Randomizer_Runs()
+{
+	static int searched = -1;
+	if (cvarRandomizer == null && searched != GetGameTickCount())
+	{
+		searched = GetGameTickCount();
+		cvarRandomizer = FindConVar("tf2items_rnd_enabled");
+	}
+	return cvarRandomizer != null && cvarRandomizer.BoolValue;
+}
+
 public Action OnPostInventoryApplication(Handle event, const char[] name, bool dontBroadcast)
 {
 	if (!cvarEnabled.BoolValue)
@@ -2172,15 +2193,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	}
 
 	int userid = GetEventInt(event, "userid");
-	float delay;
-	if (FindConVar("tf2items_rnd_enabled"))
-	{
-		delay = FindConVar("tf2items_rnd_enabled").BoolValue ? 0.3 : 0.1;
-	}
-	else
-	{
-		delay = 0.1;
-	}
+	float delay = Randomizer_Runs() ? 0.3 : 0.1;
 
 	// Vita-Saw organ collection * 10: only the charge kept over a death, not at a resupply locker
 	int client = GetClientOfUserId(userid);
@@ -2224,7 +2237,7 @@ public Action Timer_FixClips(Handle hTimer, any userid)
 			// TF2 filled the clip for the stats it has: this only empties one that is loaded while firing
 			Clips_Fit(weapon, Clips_Factor(weapon));
 
-			if (FindConVar("tf2items_rnd_enabled") && FindConVar("tf2items_rnd_enabled").BoolValue)
+			if (Randomizer_Runs())
 			{
 				Randomizer_CheckAmmo(client, weapon);
 			}

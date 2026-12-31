@@ -112,6 +112,13 @@ export function registerNameSource(source: NameSource): void {
 	});
 }
 
-/** "2026-12-24", as the news sections write a day. */
+const DAY = new Intl.DateTimeFormat("en-US", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+	year: "numeric",
+});
+
+/** "Dec 24, 2026": the day under a found event, post, patch or vote. */
 export const dayOf = (date: Date | null | undefined): string | undefined =>
-	date ? date.toISOString().slice(0, 10) : undefined;
+	date ? DAY.format(date) : undefined;

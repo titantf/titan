@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+	BundleChangedDetails,
 	BuyBundleRequest,
 	MyShopBundle,
 	ShopBundle,
@@ -9,7 +10,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
@@ -52,26 +53,48 @@ export function useMyBundle(slug: string, enabled = true) {
 	});
 }
 
+/** The bundle as it is sold now, from a purchase of other items (#5848). */
+const changedBundle = (error: unknown) =>
+	error instanceof ApiError && error.code === "BUNDLE_CHANGED"
+		? (error.details as BundleChangedDetails | undefined)
+		: undefined;
+
 /**
  * Buy what is missing of a bundle, in one step on the server. A retry after a
- * lost answer sends the same key, so it is never paid twice.
+ * lost answer sends the same key, so it is never paid twice. The
+ * server refuses it, and charges nothing, when the bundle no longer holds the
+ * items or has the price that the page shows.
  */
-export function useBuyBundle({ name, slug }: ShopBundle) {
+export function useBuyBundle({ items, name, slug }: ShopBundle) {
 	const queryClient = useQueryClient();
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
 	const scope = `bundle:${slug}`;
 	return useMutation({
-		mutationFn: (expectedPrice: number) =>
-			api.post<PurchaseResult>(
-				`${BUNDLES_API}/${slug}/buy`,
-				{ expectedPrice } satisfies BuyBundleRequest,
-				{ idempotencyKey: attempts.keyFor(scope, { expectedPrice }) }
-			),
+		mutationFn: (expectedPrice: number) => {
+			const body: BuyBundleRequest = {
+				expectedItems: items.map(({ id, quantity }) => ({
+					itemId: id,
+					quantity,
+				})),
+				expectedPrice,
+			};
+			return api.post<PurchaseResult>(`${BUNDLES_API}/${slug}/buy`, body, {
+				idempotencyKey: attempts.keyFor(scope, body),
+			});
+		},
 		onError: (error) => {
 			const settled = attempts.settle(scope, error);
 			const price = changedPrice(error);
-			if (price !== null) {
+			const changed = changedBundle(error);
+			if (changed) {
+				// Not read again: the browser may still keep the old answer.
+				queryClient.setQueryData<ShopBundle>(
+					[...BUNDLES_KEY, slug],
+					changed.bundle
+				);
+				queryClient.setQueryData<MyShopBundle>(mineKey(slug), changed.mine);
+			} else if (price !== null) {
 				const mine = queryClient.setQueryData<MyShopBundle>(
 					mineKey(slug),
 					(old) => old && { ...old, price }

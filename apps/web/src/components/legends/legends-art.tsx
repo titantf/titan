@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 
+import { bannerSrc } from "@/lib/art-src";
+
 import type { ChapterScene } from "./legends-data";
 
 /** A legend's cut-out from the wall (legends-seven-data.ts), with its size. */
@@ -10,10 +12,13 @@ interface Merc {
 	width: number;
 }
 
+/** Pixels across a cut-out on a sharp screen. */
+const CUTOUT_PX = 512;
+
 const merc = (slug: string, name: string, width: number): Merc => ({
 	height: 1000,
 	name,
-	src: `/legends/seven/${slug}.webp`,
+	src: bannerSrc(`/legends/seven/${slug}.webp`, CUTOUT_PX),
 	width,
 });
 

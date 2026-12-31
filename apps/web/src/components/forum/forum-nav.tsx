@@ -75,7 +75,7 @@ export function ForumNav({
 				href={"/forum/new" as Route}
 			>
 				<PlusIcon className="size-4" />
-				New Thread
+				New thread
 			</Link>
 			<div className="space-y-1">
 				<p className="pl-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">

@@ -29,7 +29,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Progress } from "@hype/ui/components/progress";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { GiftIcon, HammerIcon } from "lucide-react";
 import { useState } from "react";
@@ -43,7 +42,8 @@ import { CollectorPanel } from "@/components/progression/collector-panel";
 import { Highlight } from "@/components/site/highlight";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { useListUrl } from "@/components/site/list-url";
-import { QueryError } from "@/components/site/query-state";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
+import { CountStepper } from "@/components/steps/stepper";
 import { api } from "@/lib/api-client";
 import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { AutoCraftButton, useAutoCraft } from "./auto-craft";
@@ -137,10 +137,13 @@ export function TradingCards({ query }: { query: string }) {
 	if (cardsQuery.isPending) {
 		return <ItemGridSkeleton count={9} />;
 	}
-	if (cardsQuery.error) {
+	// Only with nothing to show: the refresh after a craft may fail, and the
+	// crate it opened is still to be seen.
+	const failed = firstLoadError(cardsQuery);
+	if (failed) {
 		return (
 			<QueryError
-				error={cardsQuery.error}
+				error={failed}
 				onRetry={() => cardsQuery.refetch()}
 				title="Couldn't load your trading cards"
 			/>
@@ -221,9 +224,10 @@ export function TradingCards({ query }: { query: string }) {
 						<CardSetReward cards={s.total} />
 						<CardSetBadge crafted={s.crafted ?? 0} series={s.id} />
 						<ResaleNote series={s} />
-						<Progress
-							aria-label="Cards collected"
-							value={s.total ? (s.owned / s.total) * 100 : 0}
+						<CountStepper
+							label="Cards collected"
+							max={s.total}
+							value={s.owned}
 						/>
 						{/* Columns share the row: 112 px cards left a strip free on a phone. */}
 						<ItemGrid className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">

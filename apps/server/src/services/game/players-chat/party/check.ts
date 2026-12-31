@@ -11,6 +11,7 @@ import type { GamePartyCheckResponse } from "@hype/game-contract";
 
 import { logEvent } from "../../../../lib/request-log";
 import { checkChallenge } from "../../../servers/challenge-now/service";
+import { noteOnServer } from "../../../servers/party/seen";
 import { checkQueue } from "../../../servers/queue/service";
 import type { PartyActor } from "./actor";
 
@@ -75,6 +76,7 @@ export async function checkPartiesHere(
 			.select("matchId partyId steamId userId")
 			.lean<QueueRow[]>(),
 		ChallengeNowModel.find(mine).select("steamId userId").lean<PartyActor[]>(),
+		noteOnServer(steamIds, now),
 	]);
 	const questions = [
 		...askFor(queued).map((row) => ({ ask: queueLine(row, now), row })),

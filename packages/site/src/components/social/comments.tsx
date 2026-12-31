@@ -32,7 +32,9 @@ import {
 	type CommentsData,
 	commentsPath,
 	commentsQuery,
+	isListDue,
 	loadOlder,
+	readDueList,
 	readListsAgain,
 } from "./comment-query";
 import { COMMENT_MAX_LENGTH, SOCIAL_COMMENTS } from "./comment-source";
@@ -72,6 +74,8 @@ interface PostedComment {
 
 /** A comment on its way: what to put back if the server refuses it. */
 interface SentComment {
+	/** The list was not there yet, or being read: it is read afterwards. */
+	listDue: boolean;
 	pendingId: string;
 	pictures: readonly AttachedPicture[];
 	reply: ReplyTarget | null;
@@ -225,6 +229,7 @@ export function Comments({
 			if (session) {
 				liveDrafts.fresh(session);
 			}
+			const listDue = isListDue(queryClient, query.queryKey);
 			await queryClient.cancelQueries({ queryKey: query.queryKey });
 			const target = reply?.comment ?? focus;
 			const pending = pendingComment({
@@ -244,7 +249,13 @@ export function Comments({
 					.querySelector(`[data-comment-id="${pending.id}"]`)
 					?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" })
 			);
-			return { pendingId: pending.id, pictures: gone, reply, session };
+			return {
+				listDue,
+				pendingId: pending.id,
+				pictures: gone,
+				reply,
+				session,
+			};
 		},
 		onSuccess: ({ comment, reward }, _body, sent) => {
 			attempt.reset();
@@ -265,11 +276,15 @@ export function Comments({
 				invalidateMe();
 			}
 		},
-		onSettled: (_data, _error, _body, sent) =>
-			readCountsAgain(queryClient, [
+		onSettled: (_data, _error, _body, sent) => {
+			if (sent?.listDue) {
+				readDueList(queryClient, query.queryKey);
+			}
+			return readCountsAgain(queryClient, [
 				postId,
 				(sent?.reply?.comment ?? focus)?.id,
-			]),
+			]);
+		},
 	});
 
 	const page = layout === "page";

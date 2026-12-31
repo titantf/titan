@@ -15,6 +15,7 @@ import {
 	CasinoCounterModel,
 	GameServerModel,
 	GiveawayModel,
+	type Lottery,
 	LotteryModel,
 	RconCommandModel,
 	SafeModel,
@@ -25,13 +26,18 @@ import {
 	cursorFilter,
 	cursorPage,
 } from "@hype/db/lib/pagination";
-import { nextUtcWeekday, WEEKDAY } from "@hype/db/lib/utc-week";
+import {
+	formatUtcDateTime,
+	nextUtcWeekday,
+	WEEKDAY,
+} from "@hype/db/lib/utc-week";
 import { ENV } from "../../env.server";
 import { absoluteSiteUrl } from "../../lib/site";
 import { loadProfileCards } from "../core/user-cards";
 import { postInBackground } from "../discord-feeds/post";
 import { itemImageUrl } from "../inventory/catalog";
 import { heldCopies, withCopy } from "../inventory/item-copies";
+import { count } from "../social/post-words";
 import type { ObjectId, Session } from "./types";
 
 type Id = ObjectId | string;
@@ -369,6 +375,12 @@ export async function recordDailyReport(
 	}
 	return `${input.type}:${day}`;
 }
+
+/** The text of the daily Lottery Report in Discord. */
+export const lotteryReportText = (
+	lottery: Pick<Lottery, "drawAt" | "number" | "pot" | "ticketCount">
+): string =>
+	`Lottery #${lottery.number.toLocaleString("en-US")} currently has $${dollars(lottery.pot)} with a total of ${count(lottery.ticketCount, "ticket")}. Earn lucky coins by playing on the servers and spend them on lottery tickets before it draws on ${formatUtcDateTime(lottery.drawAt)}.`;
 
 export interface DiscordEmbed {
 	color: number;

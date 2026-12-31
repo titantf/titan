@@ -30,7 +30,7 @@ import { growingEgg } from "./bred-pets";
 import { petStock } from "./stock";
 import { petTitleStock, wornPetTitles } from "./title-views";
 import { ownPetView, PET_ROW_FIELDS, type PetRow, petView } from "./views";
-import { activePet, livePets, pickedPet } from "./worn";
+import { activePet, livePets, shownPets } from "./worn";
 
 /** The worn pet, when its copy is still there and theirs. */
 const wornRow = async (
@@ -109,28 +109,43 @@ export async function myPets(userId: Id, page: number): Promise<PetsResponse> {
 const unixOf = (at: Date | null | undefined): number =>
 	at ? Math.ceil(new Date(at).getTime() / 1000) : 0;
 
-/** The !pet menu: the worn pet first, then the highest level, at most PETS_LIST_MAX. */
+/**
+ * The !pet menu: the worn pet first, then the own picks of the classes (#6069),
+ * then the highest level, at most PETS_LIST_MAX.
+ */
 export async function gamePets(
 	userId: Id,
 	preset: number
 ): Promise<PlayerPets> {
-	const [egg, wornId, { foods }, titles] = await Promise.all([
+	const [egg, shown, { foods }, titles] = await Promise.all([
 		growingEgg(userId),
-		pickedPet(userId, preset),
+		shownPets(userId, preset),
 		petStock(userId),
 		petTitleStock(userId, PET_TITLES_MAX),
 	]);
+	const wornId = shown.get(0) ?? null;
+	const shownIds = [...shown.values()];
 	const [worn, rest] = await Promise.all([
-		wornRow(userId, wornId),
 		InventoryItemModel.find(
-			livePets({ _id: { $ne: wornId }, userId }),
+			livePets({ _id: { $in: shownIds }, userId }),
+			PET_ROW_FIELDS
+		)
+			.sort({ "pet.xp": -1, _id: 1 })
+			.lean<PetRow[]>(),
+		InventoryItemModel.find(
+			livePets({ _id: { $nin: shownIds }, userId }),
 			PET_ROW_FIELDS
 		)
 			.sort({ "pet.xp": -1, _id: 1 })
 			.limit(PETS_LIST_MAX)
 			.lean<PetRow[]>(),
 	]);
-	const rows = worn ? [worn, ...rest] : rest;
+	const isShared = ({ _id }: PetRow) => String(_id) === String(wornId);
+	const rows = [
+		...worn.filter(isShared),
+		...worn.filter((row) => !isShared(row)),
+		...rest,
+	];
 	const now = new Date();
 	return {
 		eggReadyAt: unixOf(egg?.readyAt),

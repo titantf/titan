@@ -22,6 +22,7 @@ static bool s_bSqSniperKilled;       // a defender killed it
 static int s_iSqSniperPick;          // the robot the wait hands to the setup, 0 any
 static float s_flSqSniperWaitUntil;  // waiting for a robot Sniper until this game time, 0 not waiting
 static int s_iSqSniperWaitTeam;
+static bool s_bSqSniperWaitForced;   // staff forced that contract (#1639)
 static int s_iSqSniperWaitSerial;
 
 void SideQuestSniper_Init()
@@ -87,6 +88,7 @@ static void SideQuestSniper_Wait(int team)
 {
 	s_flSqSniperWaitUntil = GetGameTime() + SQ_SNIPER_WAIT;
 	s_iSqSniperWaitTeam = team;
+	s_bSqSniperWaitForced = g_bContractForced;
 	s_iSqSniperWaitSerial++;
 	CreateTimer(SQ_SNIPER_WAIT + 0.5, SideQuestSniper_WaitOver, s_iSqSniperWaitSerial, TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -132,9 +134,15 @@ public Action SideQuestSniper_RobotReady(Handle timer, int userid)
 	}
 	char why[96];
 	s_iSqSniperPick = client;
+	g_bContractForced = s_bSqSniperWaitForced; // #1639: after the wait it pays nothing too
 	if (!SideQuest_Begin(SQ_KIND_SNIPER, team, why, sizeof(why)))
 	{
+		g_bContractForced = false;
 		LogMessage("Team contract sniper skipped: %s", why);
+	}
+	else if (g_bContractForced)
+	{
+		Titan_MarkTestRun("a forced Team Contract");
 	}
 	s_iSqSniperPick = 0;
 	return Plugin_Stop;

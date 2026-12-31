@@ -6,14 +6,13 @@
 /** Queues the custom files a popfile names: models, materials, icons, sounds, particles, #base. */
 void MissionFiles_ReadPopfile(const char[] path)
 {
-	File file = OpenFile(path, "r", true);
-	if (file == null)
+	if (!PopLines_Open(path))
 	{
 		MissionFiles_Missing(path);
 		return;
 	}
 	char line[MISSION_FILES_LINE], key[64], value[PLATFORM_MAX_PATH], other[PLATFORM_MAX_PATH];
-	while (file.ReadLine(line, sizeof(line)))
+	while (PopLines_Next(line, sizeof(line)))
 	{
 		MissionFiles_Uncomment(line);
 		TrimString(line);
@@ -37,7 +36,7 @@ void MissionFiles_ReadPopfile(const char[] path)
 			MissionFiles_ScanLine(line);
 		}
 	}
-	delete file;
+	PopLines_Close();
 }
 
 /** Every ClassIcon of a line: some missions write a whole robot on one line (titantf/titan#2257). */

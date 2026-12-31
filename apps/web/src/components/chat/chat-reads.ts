@@ -1,26 +1,26 @@
 "use client";
 
-import type { ChatChannel } from "@hype/contracts/chat";
 import {
 	CHAT_READS_MAX,
 	type ChatReadMarks,
 } from "@hype/contracts/chat-limits";
 import type { ChatReadsBody } from "@hype/contracts/chat-reads";
-import { useCallback, useSyncExternalStore } from "react";
 
 import { api } from "@/lib/api-client";
 
 /**
- * Which channels have messages the viewer has not seen, kept per browser in
- * localStorage (`hype.chat.reads`): the time each channel was last read,
+ * How far the viewer has read each channel, kept in this browser's
+ * localStorage for each player apart: the time each channel was last read,
  * and `since`, the first visit, so history older than that never counts as
- * unread. Shared by the chat page and the mini chat through one store.
+ * unread. Shared by the chat page and the mini chat through one store. `key` is
+ * the viewer's own (`useAccountKey(CHAT_READS)`); while it is null, the account
+ * still loading, marks last as long as the page.
  *
  * The account keeps marks too (titantf/titan#2155). Its marks come with the
  * channel list and with an opened channel (`takeAccountReads`); the ones this
  * browser moves are sent now and then, never one request a message.
  */
-const KEY = "hype.chat.reads";
+export const CHAT_READS = "hype.chat.reads";
 /** Keep the store small: drop marks older than this. */
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 /** A mark that moved waits this long for others, then all go in one request. */
@@ -31,51 +31,52 @@ interface Reads {
 	since: string;
 }
 
-const listeners = new Set<() => void>();
-let cached: Reads | null = null;
+type Key = string | null;
 
-function load(): Reads {
-	if (cached) {
-		return cached;
+const cached = new Map<Key, Reads>();
+
+function load(key: Key): Reads {
+	const known = cached.get(key);
+	if (known) {
+		return known;
 	}
 	try {
-		const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Reads | null;
+		const text = key && localStorage.getItem(key);
+		const raw = JSON.parse(text || "null") as Reads | null;
 		if (raw && typeof raw.since === "string" && raw.reads) {
-			cached = raw;
+			cached.set(key, raw);
 			return raw;
 		}
 	} catch {
 		// Corrupt or blocked storage: start fresh below.
 	}
-	cached = { reads: {}, since: new Date().toISOString() };
-	save(cached);
-	return cached;
+	const fresh: Reads = { reads: {}, since: new Date().toISOString() };
+	save(key, fresh);
+	return fresh;
 }
 
-function save(next: Reads): void {
+function save(key: Key, next: Reads): void {
+	cached.set(key, next);
+	if (key === null) {
+		return;
+	}
 	try {
-		localStorage.setItem(KEY, JSON.stringify(next));
+		localStorage.setItem(key, JSON.stringify(next));
 	} catch {
 		// Private mode or full storage: unread state lives for this tab only.
 	}
 }
 
 /** The read mark of a channel (its last read time, or the first visit). */
-export const readMark = (state: Reads, channelId: string): string =>
+const readMark = (state: Reads, channelId: string): string =>
 	state.reads[channelId] ?? state.since;
 
 /**
  * The read mark of `channelId` in this browser: an opened channel puts its
  * "New messages" divider above the first message from someone else after it.
  */
-export const channelReadMark = (channelId: string): string =>
-	readMark(load(), channelId);
-
-/** True when `channel` has a message from someone else newer than its mark. */
-export function isUnread(state: Reads, channel: ChatChannel): boolean {
-	const { last } = channel;
-	return Boolean(last && !last.mine && last.at > readMark(state, channel.id));
-}
+export const channelReadMark = (key: Key, channelId: string): string =>
+	readMark(load(key), channelId);
 
 /** Marks moved in this tab that the account does not have yet. */
 const unsent = new Map<string, string>();
@@ -130,11 +131,11 @@ function sendLater(channelId: string, at: string): void {
 }
 
 /** Mark `channelId` read up to `at` (ISO), never moving a mark backwards. */
-export function markRead(channelId: string, at: string): void {
-	if (readMark(load(), channelId) >= at) {
+export function markRead(key: Key, channelId: string, at: string): void {
+	if (readMark(load(key), channelId) >= at) {
 		return;
 	}
-	move({ [channelId]: at });
+	move(key, { [channelId]: at });
 	sendLater(channelId, at);
 }
 
@@ -142,20 +143,23 @@ export function markRead(channelId: string, at: string): void {
  * The account's marks, from a channel list or an opened channel: a channel
  * read further on another device counts as read here too.
  */
-export function takeAccountReads(reads: ChatReadMarks["reads"]): void {
+export function takeAccountReads(
+	key: Key,
+	reads: ChatReadMarks["reads"]
+): void {
 	kept = Boolean(reads);
-	const state = load();
+	const state = load(key);
 	const further = Object.entries(reads ?? {}).filter(
 		([id, at]) => at > readMark(state, id)
 	);
 	if (further.length > 0) {
-		move(Object.fromEntries(further));
+		move(key, Object.fromEntries(further));
 	}
 }
 
-/** Store marks that moved on and tell every reader. */
-function move(marks: Record<string, string>): void {
-	const state = load();
+/** Store marks that moved on. */
+function move(key: Key, marks: Record<string, string>): void {
+	const state = load(key);
 	const cutoff = new Date(Date.now() - KEEP_MS).toISOString();
 	const reads: Record<string, string> = {};
 	for (const [id, mark] of Object.entries(state.reads)) {
@@ -163,32 +167,5 @@ function move(marks: Record<string, string>): void {
 			reads[id] = mark;
 		}
 	}
-	cached = { ...state, reads: { ...reads, ...marks } };
-	save(cached);
-	for (const listener of listeners) {
-		listener();
-	}
-}
-
-function subscribe(listener: () => void): () => void {
-	listeners.add(listener);
-	const onStorage = (event: StorageEvent) => {
-		if (event.key === KEY) {
-			cached = null;
-			listener();
-		}
-	};
-	window.addEventListener("storage", onStorage);
-	return () => {
-		listeners.delete(listener);
-		window.removeEventListener("storage", onStorage);
-	};
-}
-
-const SERVER_STATE: Reads = { reads: {}, since: "9999" };
-
-/** `unread(channel)` for the current read marks; re-renders when they change. */
-export function useChatReads(): (channel: ChatChannel) => boolean {
-	const state = useSyncExternalStore(subscribe, load, () => SERVER_STATE);
-	return useCallback((channel) => isUnread(state, channel), [state]);
+	save(key, { ...state, reads: { ...reads, ...marks } });
 }

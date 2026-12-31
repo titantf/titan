@@ -32,7 +32,10 @@ export function EditGroupDialog({
 }) {
 	const id = useId();
 	const ids = { name: `${id}-name`, picture: `${id}-picture` };
-	const [name, setName] = useState(chat.name);
+	// Another member can rename the group while this is open: the field follows,
+	// and only a name typed here is sent (#5315).
+	const [edited, setEdited] = useState<string | null>(null);
+	const name = edited ?? chat.name;
 	const art = useGroupPicture(chat.picture);
 	const form = useFormErrors();
 	const save = useEditGroup(chat);
@@ -47,7 +50,7 @@ export function EditGroupDialog({
 			return;
 		}
 		const typed = name.trim();
-		const renamed = typed !== chat.name;
+		const renamed = edited !== null && typed !== chat.name;
 		if (!renamed && art.pictureId === undefined) {
 			onClose();
 			return;
@@ -58,6 +61,7 @@ export function EditGroupDialog({
 				...(art.pictureId === undefined ? {} : { pictureId: art.pictureId }),
 			},
 			{
+				onError: art.failed,
 				onSuccess: () => {
 					toast.success("The group is saved.");
 					onClose();
@@ -88,7 +92,7 @@ export function EditGroupDialog({
 							id={ids.name}
 							maxLength={GROUP_CHAT_NAME_MAX}
 							onChange={(e) => {
-								setName(e.target.value);
+								setEdited(e.target.value);
 								form.clear(ids.name);
 							}}
 							value={name}

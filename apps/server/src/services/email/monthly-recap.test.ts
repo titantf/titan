@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import type { Oid } from "../commerce/test-helpers";
+import { failOnCall } from "../market/testing/failpoint";
 
 process.env.JOBS_ENABLED = "false";
 process.env.USESEND_URL = "https://send.example.test/";
@@ -206,6 +207,28 @@ describe("monthly recap emails", () => {
 		});
 		const { ranks } = (await mailData()) as { ranks: { board: string }[] };
 		expect(ranks.map((r) => r.board)).toEqual(["xp", "country"]);
+	});
+
+	test("a mail that fails does not keep back the others (#6140)", async () => {
+		const players = [await player(), await player()];
+		await Promise.all(
+			players.map(({ steamId }) => play(steamId, "2026-11-10", 5 * HOUR))
+		);
+		const armed = failOnCall(EmailOutboxModel, "create");
+		try {
+			await expect(sendMonthlyRecapEmails({ now: DEC_2 })).rejects.toThrow(
+				"1 monthly recaps could not be queued"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await mails()).toHaveLength(1);
+		expect(await sendMonthlyRecapEmails({ now: DEC_2 })).toMatchObject({
+			queued: 1,
+		});
+		expect((await mails()).map((mail) => String(mail.userId)).sort()).toEqual(
+			players.map(({ userId }) => userId).sort()
+		);
 	});
 
 	test("the level counts from the last rebirth before the month ended", async () => {

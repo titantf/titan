@@ -24,7 +24,7 @@ import { PLUS_LIFETIME, ProfileModel } from "@hype/db";
 import { profileQuery } from "../admin/user-query";
 import { isLifetime } from "./plus";
 import { sortBy } from "./sort";
-import { renewingUserIds, staffPerkUserIds } from "./staff-perk";
+import { chargingUserIds, staffPerkUserIds } from "./staff-perk";
 import { loadPlusFacts } from "./subscriber-facts";
 import type { ObjectId } from "./types";
 
@@ -109,9 +109,10 @@ async function toRows(
 	now: Date
 ): Promise<SubscriberDto[]> {
 	const userIds = profiles.map((p) => p.userId);
-	const [facts, renewing] = await Promise.all([
+	const [facts, charging] = await Promise.all([
 		loadPlusFacts(userIds),
-		renewingUserIds(userIds),
+		// The rule `endPlus` refuses by (./subscriber-end).
+		chargingUserIds(userIds),
 	]);
 	return profiles.map((p) => {
 		const id = String(p.userId);
@@ -126,7 +127,7 @@ async function toRows(
 			months: f?.months ?? 0,
 			name: p.name ?? "",
 			plusUntil: lifetime ? null : p.plusUntil,
-			renews: renewing.has(id),
+			renews: charging.has(id),
 			since: f?.since ? new Date(f.since) : null,
 			source: f?.last?.source ?? "unknown",
 			staffPerk: perk.has(id),

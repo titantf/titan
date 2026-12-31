@@ -76,6 +76,17 @@ describe("titan-items", () => {
 		expect(sold).not.toContain("Actions_Flash(");
 	});
 
+	test("a sale or delete changes the row of the item in the answer (#5005)", () => {
+		const file = "titan-items/actions_results.sp";
+		const gone = fn(file, "Actions_ItemGone");
+		expect(gone).toContain('Actions_ResultString(result, "inventoryId",');
+		expect(gone).toContain("InvCache_Edit(client, Edit_Consume, inventoryId);");
+		const success = fn(file, "Actions_OnSuccess");
+		const calls = success.split("Actions_ItemGone(client, result);");
+		expect(calls).toHaveLength(3); // delete and sell
+		expect(success).not.toContain("g_Selected[client]");
+	});
+
 	test("Sell is hidden or says why the shop does not take the item", () => {
 		expect(fn(PANEL, "Inspect_Panel")).toContain(
 			"if (Inspect_NoSale(g_Selected[client]))"

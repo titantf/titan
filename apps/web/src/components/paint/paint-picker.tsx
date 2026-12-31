@@ -26,7 +26,10 @@ import { useMutation } from "@tanstack/react-query";
 import { PaintbrushIcon } from "lucide-react";
 import { useState } from "react";
 import { useItemView } from "@/components/commerce/use-item-view";
-import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
+import {
+	useActionError,
+	useInvalidateWithout,
+} from "@/components/inventory/hooks";
 import { NameTagShelf } from "@/components/name-tags/name-tag-shelf";
 import { ToolTargetList } from "@/components/tool-items/tool-target-list";
 import {
@@ -170,6 +173,7 @@ export function PaintPicker({
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [customSpec, setCustomSpec] = useState(DEFAULT_CUSTOM_SPEC);
 	const itemsGone = useInvalidateWithout();
+	const refused = useActionError();
 	const shopItem = useItemView();
 	const change = (next: boolean) => {
 		if (!next) {
@@ -182,14 +186,19 @@ export function PaintPicker({
 	const owned = KINDS.find(({ kind: one }) => targets[one].data?.length !== 0);
 	const kind: Kind = chosenKind ?? owned?.kind ?? "tag";
 	const rows = targets[kind].data ?? [];
-	const target = rows.find((row) => row.id === chosenId) ?? rows[0] ?? null;
+	// The first one, until they pick: a pick that is gone is not swapped for another.
+	const target =
+		(chosenId ? rows.find((row) => row.id === chosenId) : rows[0]) ?? null;
 	const spec = custom ? (parsePaintSpec(customSpec) ?? "") : look.spec;
 	const name = custom ? paintName({ key: look.key, spec }) : look.name;
 
 	const paint = useMutation({
 		mutationFn: (row: InventoryRow) =>
 			applyPaint(row.id, can.id, custom ? spec : undefined),
-		onError: toastError,
+		onError: (error, row) => {
+			setChosenId(row.id);
+			return refused(error);
+		},
 		onSuccess: (_, row) => {
 			toast.success(`${shownWords(row.name)} is painted ${name}.`);
 			onOpenChange(false);

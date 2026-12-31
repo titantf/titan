@@ -53,8 +53,14 @@ import { howToGetOf, marketWay, tidyWays } from "./ways";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-/** How long one read of every definition is shared (as the HTTP cache). */
-export const CATALOG_SNAPSHOT_TTL_MS = 60_000;
+/**
+ * How long one read of every definition is shared. A reload takes about 135 MB
+ * for a moment (#5724), so not every minute: an item's own page reads its price,
+ * its market listings and an item made since then by itself.
+ */
+export const CATALOG_SNAPSHOT_TTL_MS = 5 * 60_000;
+/** How long the small reads of one item are shared (as the HTTP cache). */
+const ITEM_TTL_MS = 60_000;
 const SNAPSHOT_KEY = "items:catalog:snapshot";
 const LISTED_KEY = "items:catalog:listed:";
 const NEW_ITEM_KEY = "items:catalog:new:";
@@ -127,7 +133,7 @@ async function loadSnapshot(): Promise<Snapshot> {
 	};
 }
 
-// Every item popover reads it too: past its minute the last snapshot still
+// Every item popover reads it too: past its time the last snapshot still
 // answers while the next one loads (#1459).
 const snapshot = () =>
 	cached(SNAPSHOT_KEY, CATALOG_SNAPSHOT_TTL_MS, loadSnapshot, BRIEF_STALE_MS);
@@ -171,9 +177,7 @@ async function liveWays(
 	const { known, ways } = await snapshot();
 	const isNew = !known.has(id);
 	const found = isNew
-		? await cached(`${NEW_ITEM_KEY}${id}`, CATALOG_SNAPSHOT_TTL_MS, () =>
-				newItemWays(id)
-			)
+		? await cached(`${NEW_ITEM_KEY}${id}`, ITEM_TTL_MS, () => newItemWays(id))
 		: (ways.get(id) ?? []);
 	const kept = found.filter((way) => way.source !== "market");
 	const market = marketWay(id, listed);
@@ -216,6 +220,18 @@ export async function catalogNames(): Promise<
 export async function catalogBriefs(): Promise<CatalogBrief[]> {
 	const { all } = await snapshot();
 	return all.map(({ item }) => brief(item));
+}
+
+/** The catalog items among `ids`, the pets too (the wishlist, #4987). */
+export async function catalogItemsOf(
+	ids: ReadonlySet<string>
+): Promise<Map<string, CatalogItem>> {
+	const { all } = await snapshot();
+	return new Map(
+		all.flatMap(({ item }) =>
+			ids.has(item.id) ? [[item.id, item] as const] : []
+		)
+	);
 }
 
 const NO_MARKET = { listed: 0, lowest: null };
@@ -291,10 +307,8 @@ export async function catalogDetail(
 	const series = cardSeriesOf(doc.legacyId);
 	const family = doc.parentId ?? doc._id;
 	const [listed, circulation, sales] = await Promise.all([
-		cached(
-			`${LISTED_KEY}${String(doc._id)}`,
-			CATALOG_SNAPSHOT_TTL_MS,
-			async () => (await listedByItem([id])).get(String(id))
+		cached(`${LISTED_KEY}${String(doc._id)}`, ITEM_TTL_MS, async () =>
+			(await listedByItem([id])).get(String(id))
 		),
 		// The count the item's card shows too: a page that asks for both counts
 		// the copies once.

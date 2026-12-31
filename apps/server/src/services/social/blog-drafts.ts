@@ -16,6 +16,7 @@ import type {
 	BlogDraft,
 	BlogDraftInput,
 	BlogDraftList,
+	BlogDraftPatch,
 	BlogDraftRow,
 } from "@hype/contracts/blog-drafts-schemas";
 import { BlogDraftModel, BlogPostModel, mongoose } from "@hype/db";
@@ -73,6 +74,13 @@ const locked = (status: BlogDraftStatus) =>
 				CODES.inReview,
 				"This post is with staff. Take it back first."
 			);
+
+const changedElsewhere = () =>
+	new SocialError(
+		409,
+		CODES.changed,
+		"You changed this draft in another tab or window. Copy your text, then load the page again."
+	);
 
 const isLocked = (status: BlogDraftStatus) =>
 	status === "published" || status === "review";
@@ -179,22 +187,40 @@ export async function createDraft(
 
 /**
  * One change to an own draft that is still open. When it is not (any more),
- * the error says what holds it.
+ * the error says what holds it. With `from`, only over the version that was
+ * saved then.
  */
 async function changeOpenDraft(
 	authorId: string,
 	id: string,
-	set: Record<string, unknown>
+	set: Partial<DraftDoc>,
+	from?: string
 ): Promise<BlogDraft> {
 	const doc = await BlogDraftModel.findOneAndUpdate(
-		{ _id: id, authorId, status: OPEN },
+		{
+			_id: id,
+			authorId,
+			status: OPEN,
+			...(from ? { updatedAt: new Date(from) } : {}),
+		},
 		{ $set: { ...set, updatedAt: new Date() } },
 		{ returnDocument: "after" }
 	).lean<DraftDoc>();
-	if (!doc) {
-		throw locked((await ownDraft(authorId, id)).status);
+	if (doc) {
+		return toDraft(doc);
 	}
-	return toDraft(doc);
+	const now = await ownDraft(authorId, id);
+	if (isLocked(now.status)) {
+		throw locked(now.status);
+	}
+	// The same text sent again, after an answer that was lost.
+	const same = Object.entries(set).every(
+		([field, value]) => now[field as keyof DraftDoc] === value
+	);
+	if (!same) {
+		throw changedElsewhere();
+	}
+	return toDraft(now);
 }
 
 /** Its own draft (404), the role (403), then the status (409). */
@@ -210,11 +236,11 @@ async function assertCanWrite(authorId: string, id: string): Promise<void> {
 export async function updateDraft(
 	authorId: string,
 	id: string,
-	input: BlogDraftInput
+	{ updatedAt, ...input }: BlogDraftPatch
 ): Promise<BlogDraft> {
 	await assertCanWrite(authorId, id);
 	await patchIdFromNumber(input.patchNumber);
-	return changeOpenDraft(authorId, id, { ...input });
+	return changeOpenDraft(authorId, id, input, updatedAt);
 }
 
 /** Sends a draft to staff. From here on its writer can only take it back. */

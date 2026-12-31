@@ -167,12 +167,13 @@ export const shopRoutes = new Hono<AppEnv>()
 				)
 			)
 	)
-	/** POST /shop/bundles/:slug/buy { expectedPrice? }. */
+	/** POST /shop/bundles/:slug/buy { expectedPrice?, expectedItems? }. */
 	.post(
 		"/shop/bundles/:slug/buy",
 		purchased("Buy a bundle with credits, without the looks I own", [
 			...BUNDLE_GONE,
 			...PRICE_CHANGED,
+			{ code: "BUNDLE_CHANGED", status: 409 },
 			{ code: "BUNDLE_OWNED", status: 409 },
 		]),
 		requireUser,
@@ -180,15 +181,18 @@ export const shopRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", bundleParam),
 		validate("json", buyBundleRequestSchema),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const { expectedItems, expectedPrice } = c.req.valid("json");
+			return c.json(
 				await buyBundle(
 					currentUser(c).id,
 					c.req.valid("param").slug,
 					requestKey(c),
-					c.req.valid("json").expectedPrice
+					expectedPrice,
+					expectedItems
 				)
-			)
+			);
+		}
 	)
 	/** GET /shop/front: today's deals, new and popular items. */
 	.get(

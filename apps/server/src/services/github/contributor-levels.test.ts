@@ -1,6 +1,6 @@
 // Contributor levels (#676) against a fake GitHub search API: what counts
 // (merged pull requests, issues closed as completed, by the linked GitHub id,
-// in titantf), pagination, the dry run, a rerun that changes nothing, a login
+// in titantf), GitHub's totals for a big account, the dry run, a rerun that changes nothing, a login
 // GitHub cannot search, and a failed request that writes nothing.
 //   cd apps/server && bun test src/services/github/contributor-levels.test.ts
 import {
@@ -20,15 +20,16 @@ import {
 	SERVER_TEST_SCOPE,
 	testDatabaseName,
 } from "../../testing/db";
-import { searchUrl, syncContributorLevels } from "./contributor-levels";
+import {
+	searchUrl,
+	syncContributorLevels,
+	totalUrls,
+} from "./contributor-levels";
 import { GithubApiError, type GithubFetch } from "./contributors";
 
 const REPO = "https://api.github.com/repos/titantf/titan";
-const PAGE_2 = "https://api.github.com/search/issues?q=x&page=2";
 
 interface Item {
-	created?: string;
-	id?: number;
 	labels?: string[];
 	merged?: boolean;
 	pr?: boolean;
@@ -39,8 +40,6 @@ interface Item {
 }
 const reasonOf = (i: Item) => (i.reason === undefined ? "completed" : i.reason);
 const item = (i: Item) => ({
-	...(i.id === undefined ? {} : { id: i.id }),
-	...(i.created === undefined ? {} : { created_at: i.created }),
 	labels: (i.labels ?? []).map((name) => ({ name })),
 	repository_url: i.repo ?? REPO,
 	state_reason: i.pr ? null : reasonOf(i),
@@ -52,7 +51,6 @@ const item = (i: Item) => ({
 
 interface FakePage {
 	body?: unknown;
-	next?: string;
 	status?: number;
 }
 
@@ -64,19 +62,19 @@ function fakeGithub(pages: Record<string, FakePage>) {
 		if (!page) {
 			return Promise.resolve(new Response("Not Found", { status: 404 }));
 		}
-		const headers = new Headers({ "content-type": "application/json" });
-		if (page.next) {
-			headers.set("link", `<${page.next}>; rel="next"`);
-		}
 		return Promise.resolve(
-			new Response(JSON.stringify(page.body ?? {}), {
-				headers,
-				status: page.status ?? 200,
-			})
+			Response.json(page.body ?? {}, { status: page.status ?? 200 })
 		);
 	};
 	return { calls, fetch };
 }
+
+/** A finished search; `total` when GitHub matched more than it sent. */
+const results = (items: ReturnType<typeof item>[], total = items.length) => ({
+	incomplete_results: false,
+	items,
+	total_count: total,
+});
 
 const noWait = () => Promise.resolve();
 
@@ -134,31 +132,25 @@ afterAll(async () => {
 });
 
 describe("syncContributorLevels", () => {
-	test("counts merged pull requests and completed issues, across pages", async () => {
+	test("counts merged pull requests and completed issues", async () => {
 		const alice = await linkedPlayer(101, "alice");
 		const github = fakeGithub({
 			[searchUrl("alice")]: {
-				body: {
-					incomplete_results: false,
-					items: [
-						item({ merged: true, pr: true }),
-						item({ merged: true, pr: true }),
-						item({ merged: false, pr: true }), // closed unmerged
-						item({}),
-						item({ reason: null }), // closed before reasons existed
-						item({ reason: "not_planned" }),
-						item({ reason: "duplicate" }),
-						item({ labels: ["Duplicate"] }),
-						item({ labels: ["wontfix"], merged: true, pr: true }),
-						item({ userId: 999 }), // a login taken over by someone else
-						item({ userType: "Bot" }),
-						item({ repo: "https://api.github.com/repos/other/titan" }),
-					],
-				},
-				next: PAGE_2,
-			},
-			[PAGE_2]: {
-				body: { incomplete_results: false, items: [item({})] },
+				body: results([
+					item({ merged: true, pr: true }),
+					item({ merged: true, pr: true }),
+					item({ merged: false, pr: true }), // closed unmerged
+					item({}),
+					item({}),
+					item({ reason: null }), // closed before reasons existed
+					item({ reason: "not_planned" }),
+					item({ reason: "duplicate" }),
+					item({ labels: ["Duplicate"] }),
+					item({ labels: ["wontfix"], merged: true, pr: true }),
+					item({ userId: 999 }), // a login taken over by someone else
+					item({ userType: "Bot" }),
+					item({ repo: "https://api.github.com/repos/other/titan" }),
+				]),
 			},
 		});
 		const result = await syncContributorLevels({
@@ -170,7 +162,7 @@ describe("syncContributorLevels", () => {
 		expect(await countsOf(alice)).toEqual({ completedIssues: 3, mergedPrs: 2 });
 		// 2 × 3 + 3 = 9 points: Tinkerer.
 		expect(result.levels).toEqual({ "2": 1 });
-		expect(github.calls).toEqual([searchUrl("alice"), PAGE_2]);
+		expect(github.calls).toEqual([searchUrl("alice")]);
 		expect(new URL(github.calls[0] ?? "").searchParams.get("q")).toContain(
 			"org:titantf is:public is:closed author:alice"
 		);
@@ -187,13 +179,15 @@ describe("syncContributorLevels", () => {
 		const items: ReturnType<typeof item>[] = [];
 		const kim = await linkedPlayer(112, "kim");
 		const github = fakeGithub({
-			[searchUrl("kim")]: { body: { incomplete_results: false, items } },
+			[searchUrl("kim")]: {
+				get body() {
+					return results(items);
+				},
+			},
 		});
 		let expected = 0;
 		for (const [pull, counted] of cases) {
-			items.push(
-				item({ ...pull, id: items.length + 1, pr: true, userId: 112 })
-			);
+			items.push(item({ ...pull, pr: true, userId: 112 }));
 			expected += counted;
 			// biome-ignore lint/performance/noAwaitInLoops: each run counts one pull request more
 			await syncContributorLevels({
@@ -208,7 +202,7 @@ describe("syncContributorLevels", () => {
 		}
 		// The label is for pull requests: an issue closed as not planned stays out.
 		items.push(
-			item({ id: 99, labels: ["landed"], reason: "not_planned", userId: 112 })
+			item({ labels: ["landed"], reason: "not_planned", userId: 112 })
 		);
 		await syncContributorLevels({
 			fetch: github.fetch,
@@ -218,70 +212,57 @@ describe("syncContributorLevels", () => {
 		expect(await countsOf(kim)).toEqual({ completedIssues: 0, mergedPrs: 2 });
 	});
 
-	test("an account past GitHub's 1000 results is counted to the end", async () => {
+	test("an account with more than a page takes GitHub's totals, in four requests", async () => {
 		const ivan = await linkedPlayer(110, "ivan");
-		const meet = "2026-12-20T10:00:00Z";
-		const page = (n: number) =>
-			`https://api.github.com/search/issues?q=ivan&page=${n}`;
-		// Ten pages of 100, the last item opened in the second `meet`.
-		const pages: Record<string, FakePage> = {};
-		for (let n = 1; n <= 10; n += 1) {
-			pages[n === 1 ? searchUrl("ivan") : page(n)] = {
-				body: {
-					incomplete_results: false,
-					items: Array.from({ length: 100 }, (_, i) =>
-						item({
-							created: n === 10 && i === 99 ? meet : "2026-12-01T00:00:00Z",
-							id: n * 1000 + i,
-							userId: 110,
-						})
-					),
-					total_count: 1003,
-				},
-				next: n < 10 ? page(n + 1) : undefined,
-			};
-		}
-		// The second query starts in that second, so it repeats that item.
-		pages[searchUrl("ivan", meet)] = {
-			body: {
-				incomplete_results: false,
-				items: [
-					item({ created: meet, id: 10_099, userId: 110 }),
-					item({ created: meet, id: 20_001, userId: 110 }),
-					item({ created: meet, id: 20_002, userId: 110 }),
-					item({
-						created: "2026-12-21T00:00:00Z",
-						id: 20_003,
-						merged: true,
-						pr: true,
-						userId: 110,
-					}),
-				],
-				total_count: 4,
-			},
-		};
-		const github = fakeGithub(pages);
+		const totals = totalUrls("ivan");
+		const one = [item({ userId: 110 })];
+		const github = fakeGithub({
+			[searchUrl("ivan")]: { body: results(one, 25_000) },
+			[totals.completedIssues]: { body: results(one, 24_000) },
+			[totals.landedPrs]: { body: results([], 2) },
+			[totals.mergedPrs]: { body: results(one, 55) },
+		});
 		await syncContributorLevels({
 			fetch: github.fetch,
 			token: "t",
 			wait: noWait,
 		});
 		expect(await countsOf(ivan)).toEqual({
-			completedIssues: 1002,
-			mergedPrs: 1,
+			completedIssues: 24_000,
+			mergedPrs: 57,
 		});
-		expect(github.calls).toHaveLength(11);
-		expect(github.calls.at(-1)).toBe(searchUrl("ivan", meet));
+		expect(github.calls).toHaveLength(4);
+		// The same rules as for a small account.
+		const asked = (url: string) => new URL(url).searchParams.get("q") ?? "";
+		expect(asked(totals.completedIssues)).toContain(
+			"org:titantf is:public is:closed author:ivan is:issue reason:completed"
+		);
+		for (const url of Object.values(totals)) {
+			expect(asked(url)).toContain('-label:"duplicate"');
+			expect(asked(url)).toContain('-label:"won\'t fix"');
+		}
+	});
+
+	test("a big account that took over the login counts nothing", async () => {
+		const nina = await linkedPlayer(115, "nina");
+		const github = fakeGithub({
+			[searchUrl("nina")]: { body: results([item({ userId: 999 })], 5000) },
+		});
+		await syncContributorLevels({
+			fetch: github.fetch,
+			token: "t",
+			wait: noWait,
+		});
+		expect(await countsOf(nina)).toEqual({ completedIssues: 0, mergedPrs: 0 });
+		// Not the totals: those would be the other account's.
+		expect(github.calls).toEqual([searchUrl("nina")]);
 	});
 
 	test("a dry run writes nothing; a rerun writes the same numbers", async () => {
 		const bob = await linkedPlayer(102, "bob");
 		const github = fakeGithub({
 			[searchUrl("bob")]: {
-				body: {
-					incomplete_results: false,
-					items: [item({ merged: true, pr: true, userId: 102 })],
-				},
+				body: results([item({ merged: true, pr: true, userId: 102 })]),
 			},
 		});
 		const options = { fetch: github.fetch, token: "t", wait: noWait };
@@ -306,9 +287,7 @@ describe("syncContributorLevels", () => {
 		const carol = await linkedPlayer(104, "carol");
 		const github = fakeGithub({
 			[searchUrl("renamed-away")]: { body: { message: "x" }, status: 422 },
-			[searchUrl("carol")]: {
-				body: { incomplete_results: false, items: [item({ userId: 104 })] },
-			},
+			[searchUrl("carol")]: { body: results([item({ userId: 104 })]) },
 		});
 		const result = await syncContributorLevels({
 			fetch: github.fetch,
@@ -320,13 +299,42 @@ describe("syncContributorLevels", () => {
 		expect(await countsOf(carol)).toEqual({ completedIssues: 1, mergedPrs: 0 });
 	});
 
+	test("a renamed account is counted under its new login", async () => {
+		const olga = await linkedPlayer(113, "olga-old");
+		const paul = await linkedPlayer(114, "paul-old");
+		await AccountModel.updateMany(
+			{ providerId: "github" },
+			{ $set: { githubCompletedIssues: 1, githubMergedPrs: 0 } }
+		);
+		const work = (userId: number) => ({
+			body: results([item({ userId }), item({ userId })]),
+		});
+		const github = fakeGithub({
+			"https://api.github.com/user/113": { body: { login: "olga-new" } },
+			"https://api.github.com/user/114": { body: { login: "paul-new" } },
+			[searchUrl("olga-new")]: work(113),
+			[searchUrl("olga-old")]: { body: { message: "x" }, status: 422 },
+			[searchUrl("paul-new")]: work(114),
+			// Someone else has this login now.
+			[searchUrl("paul-old")]: work(999),
+		});
+		const result = await syncContributorLevels({
+			fetch: github.fetch,
+			token: "t",
+			wait: noWait,
+		});
+		expect(result).toMatchObject({ changed: 2, checked: 2, skipped: 0 });
+		expect(await countsOf(olga)).toEqual({ completedIssues: 2, mergedPrs: 0 });
+		expect(await countsOf(paul)).toEqual({ completedIssues: 2, mergedPrs: 0 });
+		const rows = await AccountModel.find().sort({ accountId: 1 }).lean();
+		expect(rows.map((row) => row.username)).toEqual(["olga-new", "paul-new"]);
+	});
+
 	test("a failed or incomplete search writes nothing", async () => {
 		const dave = await linkedPlayer(105, "dave");
 		await linkedPlayer(106, "erin");
 		const github = fakeGithub({
-			[searchUrl("dave")]: {
-				body: { incomplete_results: false, items: [item({ userId: 105 })] },
-			},
+			[searchUrl("dave")]: { body: results([item({ userId: 105 })]) },
 			[searchUrl("erin")]: {
 				body: { incomplete_results: true, items: [] },
 			},
@@ -345,11 +353,7 @@ describe("syncContributorLevels", () => {
 		const answers = [
 			() => new Response("Bad Gateway", { status: 502 }),
 			() => Response.json({ incomplete_results: true, items: [] }),
-			() =>
-				Response.json({
-					incomplete_results: false,
-					items: [item({ userId: 111 })],
-				}),
+			() => Response.json(results([item({ userId: 111 })])),
 		];
 		const waits: number[] = [];
 		const result = await syncContributorLevels({
@@ -382,9 +386,7 @@ describe("syncContributorLevels", () => {
 					})
 				);
 			}
-			return Promise.resolve(
-				Response.json({ incomplete_results: false, items: [] })
-			);
+			return Promise.resolve(Response.json(results([])));
 		};
 		const result = await syncContributorLevels({
 			fetch,
@@ -412,9 +414,7 @@ describe("syncContributorLevels", () => {
 					)
 				);
 			}
-			return Promise.resolve(
-				Response.json({ incomplete_results: false, items: [] })
-			);
+			return Promise.resolve(Response.json(results([])));
 		};
 		const result = await syncContributorLevels({
 			fetch,

@@ -112,7 +112,9 @@ export function endedLine(c: HubContract): string {
 		case "abandoned":
 			return "Dropped. It did not pay out.";
 		case "overdue":
-			return `Ended late. A late fee of ${formatCredits(c.lateFeeCents, { unit: true })} was charged.`;
+			return c.lateFeeCents > 0
+				? `Ended late. A late fee of ${formatCredits(c.lateFeeCents, { unit: true })} was charged.`
+				: "Ended late. Nothing was charged.";
 		case "expired":
 			return "The timer ran out. Nothing was charged.";
 		case "offered":
@@ -135,15 +137,16 @@ export const finishedUnpaid = (
 
 /**
  * What dropping costs, said before the player confirms. `late`: the time limit
- * is over, so the fee is a fixed one (`contractAbandonFeeCents`).
+ * is over, so the fee is a fixed one (`contractAbandonFeeCents`). It can pass
+ * while the page is open, when `dropFeeCents` is still the one from before.
  * `instead`: what a player who cannot pay it can do.
  */
 export function dropWords(
 	c: HubContract,
 	credits: number,
 	late: boolean
-): { canPay: boolean; description: string; instead: string } {
-	const fee = c.dropFeeCents ?? 0;
+): { canPay: boolean; description: string; fee: number; instead: string } {
+	const fee = (late ? c.dropFees?.overdueCents : null) ?? c.dropFeeCents ?? 0;
 	const trend = late
 		? "The time limit is over, so the fee is fixed now and no longer gets smaller."
 		: "The fee gets smaller as the timer runs down, but goes up once the time limit is over.";
@@ -157,12 +160,14 @@ export function dropWords(
 			canPay: true,
 			description:
 				"Dropping is free. Your progress on this contract is lost and it does not pay out.",
+			fee,
 			instead,
 		};
 	}
 	return {
 		canPay: credits >= fee,
 		description: `Dropping takes ${formatCredits(fee, { unit: true })} from your balance now. Your progress on this contract is lost and it does not pay out. ${trend}`,
+		fee,
 		instead,
 	};
 }

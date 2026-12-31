@@ -12,6 +12,7 @@ import {
 	useRef,
 } from "react";
 
+import { type Finger, steeringFinger, withoutFinger } from "./sleigh-finger";
 import { aimAtSpot } from "./sleigh-loop";
 import type { SleighPlay } from "./use-sleigh";
 
@@ -40,18 +41,6 @@ export const spotAt = (across: number, down: number) => ({
 	x: (across - 0.5) * MOUSE.wide,
 	y: SLEIGH.reach.high + 0.4 - down * MOUSE.high,
 });
-
-interface Finger {
-	at: number;
-	/** Where the finger came down. */
-	down: { x: number; y: number };
-	/** Where the sleigh was sent at the finger's last move. */
-	from: { x: number; y: number };
-	id: number;
-	moved: boolean;
-	x: number;
-	y: number;
-}
 
 const typing = (target: EventTarget | null) =>
 	target instanceof HTMLElement &&
@@ -140,7 +129,7 @@ export function useSleighControls(play: SleighPlay) {
 			aimAtSpot(own, spot.x, spot.y);
 			return;
 		}
-		const touch = finger.current;
+		const touch = steeringFinger(finger.current, own);
 		if (touch?.id !== event.pointerId) {
 			return;
 		}
@@ -168,8 +157,8 @@ export function useSleighControls(play: SleighPlay) {
 				event.preventDefault();
 			}
 		},
-		onPointerCancel: () => {
-			finger.current = null;
+		onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => {
+			finger.current = withoutFinger(finger.current, event.pointerId);
 		},
 		onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
 			const own = flight.current;
@@ -181,7 +170,7 @@ export function useSleighControls(play: SleighPlay) {
 				throwNow(event.button === 2 ? "coal" : "present");
 				return;
 			}
-			if (finger.current) {
+			if (steeringFinger(finger.current, own)) {
 				// A second finger on the picture drops too.
 				throwNow("present");
 				return;
@@ -190,6 +179,7 @@ export function useSleighControls(play: SleighPlay) {
 			finger.current = {
 				at: event.timeStamp,
 				down: { x: event.clientX, y: event.clientY },
+				flight: own,
 				from: { ...own.aim },
 				id: event.pointerId,
 				moved: false,
@@ -203,7 +193,7 @@ export function useSleighControls(play: SleighPlay) {
 			if (touch?.id !== event.pointerId) {
 				return;
 			}
-			finger.current = null;
+			finger.current = withoutFinger(touch, event.pointerId);
 			if (!touch.moved && event.timeStamp - touch.at < TAP.ms) {
 				throwNow("present");
 			}

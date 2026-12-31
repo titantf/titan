@@ -21,6 +21,7 @@ import {
 	ServerPlaytimeModel,
 } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { localDate } from "../core/birthday";
 import { joinDateOrNull } from "../core/join-date";
 import { giveTitanHat } from "../flair/titan-birthday";
@@ -178,15 +179,20 @@ export async function sendTitanBirthdayEmails(
 	}
 	const numbers = await titanBirthdayStats();
 	const mail = { enqueue, hatName, now, numbers, year };
+	const failures = new Failures();
 	for (const { player, userId } of due) {
 		if (options.signal?.aborted) {
 			break;
 		}
 		stats.due += 1;
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the job light and lets the abort signal stop it between players
-		const queued = await sendOne(player, userId, mail);
+		const queued = await failures.run(
+			{ action: "email.titan_birthday_failed", userId },
+			() => sendOne(player, userId, mail)
+		);
 		stats[queued ? "queued" : "skipped"] += 1;
 	}
+	failures.throwIfAny("Titan birthday emails could not be queued");
 	return stats;
 }
 

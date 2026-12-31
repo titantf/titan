@@ -34,7 +34,7 @@ export function NewVoteLink() {
 	return (
 		<Link className={cn(buttonVariants())} href="/forum/votes/new">
 			<PlusIcon />
-			New Vote
+			New vote
 		</Link>
 	);
 }

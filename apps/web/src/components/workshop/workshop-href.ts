@@ -12,8 +12,8 @@ export function workshopFiltersOf(url: URL): URLSearchParams {
 }
 
 /**
- * The address of the submissions list with these filters. "By Me" alone is a
- * page of its own; beside another scope (By Others, My favourites) it stays a
+ * The address of the submissions list with these filters. "By me" alone is a
+ * page of its own; beside another scope (By others, My favourites) it stays a
  * filter of /workshop.
  */
 export function workshopHref(filters: URLSearchParams): Route {

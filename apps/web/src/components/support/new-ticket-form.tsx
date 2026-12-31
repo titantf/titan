@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 
@@ -86,14 +87,21 @@ export function NewTicketForm({
 	const canBePublic = canBePublicTopic(category);
 	const isPublic = readers === "public" && canBePublic;
 	const form = useFormErrors();
+	// Sent again after a lost answer, also after a refresh, it opens the first
+	// ticket: staff never get it twice.
+	const attempt = useKeptAttempt(`titan:ticket-sent:${userId}`);
 	const submit = useSubmit(
-		() =>
-			api.post<{ number: number }>("/api/support/tickets", {
+		() => {
+			const body = {
 				category,
 				message,
 				...(isPublic ? { public: true } : {}),
 				subject,
-			}),
+			};
+			return attempt.send(body, (init) =>
+				api.post<{ number: number }>("/api/support/tickets", body, init)
+			);
+		},
 		{
 			onSuccess: (r) => {
 				clearDraft();

@@ -34,7 +34,7 @@ export const arcadeBoardRoutes = new Hono<AppEnv>()
 		"/arcade/:game",
 		describe({
 			description:
-				"Everybody ranks, of all time: Titan Farm by crops collected, The Climb by best floor, Fort Fortune by stars, coinflips by finished flips won, and the Super Jackpot, the lottery and Break the Safe by rounds won. Only results the server worked out itself count. The arcade records of the top players by XP together: /api/stats/leaderboards/casino.",
+				"Everybody ranks, of all time: Titan Farm by crops collected, The Climb by best floor, Fort Fortune by stars, coinflips by finished flips won, and the Super Jackpot, the lottery and Break the Safe by rounds won. Only results the server worked out itself count. The players with the most arcade wins of all chance games together: /api/stats/leaderboards/casino.",
 			errors: SCOPE_ERRORS,
 			response: arcadeBoardResponse,
 			summary: "Best players of one arcade game (top 100)",

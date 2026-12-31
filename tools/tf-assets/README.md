@@ -338,13 +338,14 @@ titles in game: `scripts/game/measure-unusuals.ts`.
 
 `mvm_names.py` writes the lists behind the Mission Maker's pickers to
 `apps/web/src/lib/mvm/names`: wave bar icons, sounds, particles, models, map
-objects and their orders, and each MvM map's spawn points and tank paths. It
-reads names only, from the installed game and the missions in this repo. Rerun
+objects and their orders, and each MvM map's tank paths. The spawn points go to
+`packages/contracts/src/mvm/map-spawns.json`: the server checks missions with
+them too. It reads names only, from the installed game and the missions in this repo. Rerun
 it after a TF2 update or when missions are added, then format the files:
 
 ```sh
 python -I tools/tf-assets/mvm_names.py --repo .
-bunx biome check --write apps/web/src/lib/mvm/names
+bunx biome check --write apps/web/src/lib/mvm/names packages/contracts/src/mvm/map-spawns.json
 ```
 
 ## Rebuilding the asset folder

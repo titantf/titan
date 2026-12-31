@@ -25,7 +25,8 @@ import { describe } from "../lib/route-meta";
 import { toObjectId } from "../services/farm/plot";
 import { cached } from "../services/stats/cache";
 import { weaponDexCards } from "../services/weapondex/cards";
-import { foundCards, myWeapons } from "../services/weapondex/mine";
+import { foundCards } from "../services/weapondex/found";
+import { myWeapons } from "../services/weapondex/mine";
 import { readWeaponPage, weaponDexCard } from "../services/weapondex/page";
 import {
 	carriedCards,

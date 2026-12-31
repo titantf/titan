@@ -59,6 +59,7 @@ const saved = (map: string): DailyContractForEdit => ({
 		weapons: [],
 	},
 	timeLimitHours: null,
+	version: null,
 });
 
 describe("dailyBody", () => {

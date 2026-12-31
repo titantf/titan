@@ -165,7 +165,7 @@ export function HostBackups({
 		},
 	});
 	let body = <SkeletonRows className="h-12 rounded-lg" count={3} />;
-	if (backups.error) {
+	if (backups.error && !backups.data) {
 		body = (
 			<LoadError
 				error={backups.error}

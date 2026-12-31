@@ -3,9 +3,10 @@
 // every live contract on 23 December 2026. ./contract-fit.ts puts them right
 // once. A change says nothing when the row is no longer as it was then: staff
 // changed it since, and their version stays.
-import type { LawFilter } from "@hype/game-contract";
+import { type LawFilter, parseLegacyLawParameters } from "@hype/game-contract";
 
 import { PAUSED_GAMEMODE } from "../game/challenges-contracts/game-fit";
+import { BOSS_MAPS } from "../game/challenges-contracts/job-pool/seed-kit";
 
 export type FitCollection =
 	| "challenges"
@@ -26,6 +27,8 @@ export interface ContractFit {
 	change: Change;
 	collection: FitCollection;
 	id: string;
+	/** Finds the rows when they have no fixed id; `id` is only a name then. */
+	where?: Record<string, unknown>;
 }
 
 /** No server runs the first; nothing sends the second's goal, alpha zombies. */
@@ -142,6 +145,22 @@ const onDuelMaps = rule(({ gamemodes, ...filter }) =>
 
 /** "On any server": no team, and alive or not. */
 const anywhere = rule((filter) => (filter.self ? { v: 1 } : null));
+
+/** TF2's damage types of fire: flames and afterburn, a flare, a burning arrow. */
+const [BURNING, ...OTHER_FIRE] = [3, 8, 17];
+/** A human (BLU) against the zombies (RED), with any kind of fire. */
+const firesAtZombies = rule((filter) =>
+	filter.gamemodes?.any?.includes("*zombie mod") &&
+	!(filter.target || filter.self?.teams?.length) &&
+	filter.damageTypes?.any?.join() === String(BURNING)
+		? {
+				...filter,
+				damageTypes: { ...filter.damageTypes, any: [BURNING, ...OTHER_FIRE] },
+				self: { ...filter.self, teams: ["blue"] },
+				target: { sameTeam: false, self: false, teams: ["red"] },
+			}
+		: null
+);
 
 const items = counts(PICKUP_ITEM, COLLECT_ITEM);
 const off = set("enabled", true, false);
@@ -269,4 +288,36 @@ export const CONTRACT_FITS_RETIRED_MODES: readonly ContractFit[] = [
 			inMode("*uberupgrades", "*mvm*")
 		),
 	}),
+];
+
+/** "Damage Zombies with Fire" named neither side, so a zombie could do it (#5206). */
+export const CONTRACT_FITS_ZOMBIE_MOD: readonly ContractFit[] = [
+	...fits("challenges", { "6b17f60bc0fdef37b6a6e869": firesAtZombies }),
+];
+
+/** The rule the "on boss maps" jobs were written with until #5949. */
+const OLD_BOSS_MAPS = "*vsh_*";
+
+/**
+ * "On boss maps" also counted on Deathrun's `vsh_dr_` maps, and not on `ff2_`
+ * maps (#5949). The job pool writes new rows each day, so these are found by
+ * their rule: the jobs on the board and the copies players hold.
+ */
+export const CONTRACT_FITS_BOSS_MAPS: readonly ContractFit[] = [
+	{
+		change: ({ data, filter }) => ({
+			data: { ...(data as Record<string, unknown>), map: BOSS_MAPS },
+			filter: {
+				...(filter ?? { v: 1 }),
+				maps: parseLegacyLawParameters("", BOSS_MAPS, "").filter.maps,
+			},
+		}),
+		collection: "contract_tasks",
+		id: "boss-maps",
+		where: {
+			"data.map": OLD_BOSS_MAPS,
+			description: { $regex: "on boss maps$" },
+			"filter.maps.any.pattern": "vsh_",
+		},
+	},
 ];

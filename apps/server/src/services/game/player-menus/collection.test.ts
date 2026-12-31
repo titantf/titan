@@ -67,11 +67,15 @@ async function ownerOf(steamId = A) {
 
 const scoreOf = async () => (await ownerOf()).score;
 
-async function newItem(name: string, type = "Emote"): Promise<string> {
+async function newItem(
+	name: string,
+	type = "Emote",
+	quality = "Rare"
+): Promise<string> {
 	const item = await StoreItemModel.create({
 		name,
 		price: 100,
-		quality: "Rare",
+		quality,
 		type,
 	});
 	invalidateStoreCatalog();
@@ -269,6 +273,18 @@ describe("one item", () => {
 		const { message } = await done(await pick(back.id));
 		expect(message).toBe("Slotted into your book: Rare Wave");
 		expect(await scoreOf()).toBe(score);
+	});
+
+	test("a rarity that gives no XP says so, not that it paid before (#5935)", async () => {
+		const itemId = await newItem("Relic", "Emote", "Exotic");
+		const { userId } = await ownerOf();
+		await grantItems({ steamId: A, userId }, itemId, 1);
+		const row = await actionOn(`i:${itemId}`);
+		expect(row.confirm).toContain("Items of this rarity give no XP.");
+		expect(row.confirm).not.toContain("before");
+		const { message } = await done(await pick(row.id));
+		expect(message).toBe("Slotted into your book: Exotic Relic");
+		expect((await actionOn(`i:${itemId}`)).confirm).not.toContain("XP");
 	});
 
 	test("an old entry without a copy says why there is nothing to take", async () => {

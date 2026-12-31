@@ -121,6 +121,8 @@ export const applicationUpdateSchema = z
 		pitch: z.string().trim().max(PITCH_MAX),
 		position: z.enum(STAFF_POSITIONS),
 		status: z.enum(APPLICATION_STATUSES),
+		/** Refused with a 409 when somebody already accepted or rejected it. */
+		undecided: z.boolean(),
 	})
 	.partial();
 export type ApplicationUpdateInput = z.infer<typeof applicationUpdateSchema>;

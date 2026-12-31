@@ -57,9 +57,7 @@ export function playRewardText(
 		parts.push(`+${formatNumber(play.battlepassXp)} battle pass XP`);
 	}
 	if (play.dailyGems > 0) {
-		parts.push(
-			`+${countLabel(play.dailyGems, "gem")} for today's Play the Arcade task`
-		);
+		parts.push(`+${countLabel(play.dailyGems, "gem")} for today's arcade task`);
 	}
 	if (parts.length > 0) {
 		return `${parts.join(", ")}.`;
@@ -100,19 +98,31 @@ export function showPlayReward(play: ArcadePlayReward | null | undefined) {
 	emit();
 }
 
-function subscribe(listener: () => void) {
+/**
+ * Tells `listener` about every change of the pill. When the last page with the
+ * pill goes, the reward on it goes too: its timer stops with that page, so the
+ * next one would show the same reward again.
+ */
+export function watchPlayReward(listener: () => void) {
 	listeners.add(listener);
 	return () => {
 		listeners.delete(listener);
+		if (listeners.size === 0) {
+			current = null;
+		}
 	};
 }
 
-const read = () => current;
+export const shownPlayReward = () => current;
 const readServer = () => null;
 
 /** The pill itself, mounted once by the arcade layout. */
 export function PlayRewardPop() {
-	const pop = useSyncExternalStore(subscribe, read, readServer);
+	const pop = useSyncExternalStore(
+		watchPlayReward,
+		shownPlayReward,
+		readServer
+	);
 	useEffect(() => {
 		if (!pop) {
 			return;

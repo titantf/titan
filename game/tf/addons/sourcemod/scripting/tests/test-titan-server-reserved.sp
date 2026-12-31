@@ -36,13 +36,16 @@ void Test_Wait()
 	AssertTrue("no answer yet, full", Reserved_EarlyAnswer(false, false, false, false) == ReservedEarly_Wait);
 	AssertTrue("no answer yet, room", Reserved_EarlyAnswer(false, false, false, true) == ReservedEarly_Wait);
 	AssertTrue("a saved copy says member", Reserved_EarlyAnswer(false, false, true, false) == ReservedEarly_Wait);
+	// The first answer, from before the website knows their session: the role comes with the next one.
+	AssertTrue("an answer without a role, full", Reserved_EarlyAnswer(true, false, false, false) == ReservedEarly_Wait);
+	AssertTrue("an answer without a role, room", Reserved_EarlyAnswer(true, false, false, true) == ReservedEarly_Wait);
+	AssertTrue("an answer without a role, a saved copy says member", Reserved_EarlyAnswer(true, false, true, false) == ReservedEarly_Wait);
 }
 
 void Test_Stop()
 {
 	AssertTrue("room", Reserved_EarlyAnswer(true, true, false, true) == ReservedEarly_Stop);
 	AssertTrue("Titan+ or staff", Reserved_EarlyAnswer(true, true, true, false) == ReservedEarly_Stop);
-	AssertTrue("the answer has no role: they may be a member", Reserved_EarlyAnswer(true, false, false, false) == ReservedEarly_Stop);
 }
 
 void Test_Member()

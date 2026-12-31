@@ -374,7 +374,7 @@
 	}
 	"Cart page title"
 	{
-		"en"		"Shopping Cart"
+		"en"		"Cart"
 	}
 	"Cart no account"
 	{

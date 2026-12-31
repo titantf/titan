@@ -17,6 +17,7 @@ import { PlayerChip } from "./bits";
 import { HistoryRow } from "./history-row";
 import { StakeAmount } from "./stake-amount";
 import type { CursorPage, JackpotRound } from "./types";
+import { useLinkedRound } from "./use-linked-round";
 
 /** Ended Super Jackpot rounds (legacy load_superjackpot_history.php), cursor-paginated. */
 export function JackpotHistory({
@@ -29,6 +30,10 @@ export function JackpotHistory({
 		path: "/api/coinflip/jackpot/history",
 		queryKey: ["coinflip", "jackpot", "history"],
 	});
+	const { isOpen, setOpen } = useLinkedRound(
+		list.items.map((r) => r.round),
+		list.query
+	);
 	return (
 		<CursorList
 			emptyDescription="Finished rounds will show up here."
@@ -39,7 +44,12 @@ export function JackpotHistory({
 			{(rounds) => (
 				<div className="@container divide-y rounded-lg bg-tint">
 					{rounds.map((r) => (
-						<Collapsible id={`round-${r.round}`} key={r.round}>
+						<Collapsible
+							id={`round-${r.round}`}
+							key={r.round}
+							onOpenChange={(open) => setOpen(r.round, open)}
+							open={isOpen(r.round)}
+						>
 							<HistoryRow
 								amount={
 									<StakeAmount

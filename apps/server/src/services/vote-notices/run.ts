@@ -19,6 +19,7 @@ import {
 	type VoteNoticeRow,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
+import { Failures } from "../../lib/failures";
 import { blockersAmong } from "../social/block-checks";
 import { findForumPoll } from "./forum-polls";
 import { seedVoteNotices } from "./seed";
@@ -263,13 +264,17 @@ async function advance(
 	}
 }
 
-/** Announce new votes and polls, and tell the results of closed ones. */
+/**
+ * Announce new votes and polls, and tell the results of closed ones. One that
+ * fails waits for the next run and does not keep back newer ones (#6139).
+ */
 export async function runVoteNotices(
 	options: { now?: Date; signal?: AbortSignal } = {}
 ): Promise<VoteNoticeStats> {
 	const { now = new Date(), signal } = options;
 	const run: Run = { now, signal, stats: { told: 0, watched: 0 } };
 	await seedVoteNotices(now);
+	const failures = new Failures();
 	let after: ObjectId | null = null;
 	while (!signal?.aborted) {
 		// biome-ignore lint/performance/noAwaitInLoops: each page starts after the last one's rows
@@ -279,13 +284,19 @@ export async function runVoteNotices(
 			.sort({ _id: 1 })
 			.limit(ROWS)
 			.lean<VoteNoticeRow[]>();
-		const subjects = await Promise.all(rows.map((row) => find(row, run)));
-		for (const [index, row] of rows.entries()) {
+		for (const row of rows) {
 			if (signal?.aborted) {
 				break;
 			}
 			// biome-ignore lint/performance/noAwaitInLoops: one audience at a time
-			await advance(row, subjects[index] ?? null, run);
+			await failures.run(
+				{
+					action: "vote_notices.failed",
+					kind: row.kind,
+					subject: String(row.subjectId),
+				},
+				async () => advance(row, await find(row, run), run)
+			);
 		}
 		run.stats.watched += rows.length;
 		after = rows.at(-1)?._id ?? null;
@@ -293,5 +304,6 @@ export async function runVoteNotices(
 			break;
 		}
 	}
+	failures.throwIfAny("votes or polls could not be told");
 	return run.stats;
 }

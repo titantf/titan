@@ -37,10 +37,30 @@ export const birthdayVoucherOff = ({
 }: Pick<BirthdayVoucherRule, "kind" | "value">): string =>
 	kind === "percent" ? `${value}% off` : `$${(value / 100).toFixed(2)} off`;
 
-const inWords = (rule: BirthdayVoucherRule) =>
-	rule.enabled
-		? `${birthdayVoucherOff(rule)} for ${rule.validDays} days`
-		: "off";
+/** What differs, for the staff log: "$1.00 off -> 20% off". */
+function changeText(
+	before: BirthdayVoucherRule,
+	next: BirthdayVoucherRule
+): string {
+	const off = birthdayVoucherOff(before) !== birthdayVoucherOff(next);
+	const days = before.validDays !== next.validDays;
+	const inWords = (rule: BirthdayVoucherRule) =>
+		[
+			off ? birthdayVoucherOff(rule) : "",
+			days ? `for ${rule.validDays} days` : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+	const switched = `switched ${next.enabled ? "on" : "off"}`;
+	return (
+		[
+			before.enabled === next.enabled ? "" : switched,
+			off || days ? `${inWords(before)} -> ${inWords(next)}` : "",
+		]
+			.filter(Boolean)
+			.join(", ") || "no change"
+	);
+}
 
 /** GET /api/commerce/admin/vouchers/birthday */
 export async function getBirthdayVoucher(): Promise<BirthdayVoucherSettings> {
@@ -50,22 +70,24 @@ export async function getBirthdayVoucher(): Promise<BirthdayVoucherSettings> {
 
 /**
  * PUT /api/commerce/admin/vouchers/birthday (root, logged with the reason).
- * Vouchers already given stay as they are.
+ * What is not sent stays as it is stored now (#5052), and so do vouchers
+ * already given.
  */
 export async function saveBirthdayVoucher(
-	{ reason, ...rule }: BirthdayVoucherInput,
+	{ reason, ...changes }: BirthdayVoucherInput,
 	actor: StaffActor
 ): Promise<BirthdayVoucherSettings> {
 	await withTransaction(async (session) => {
 		const before = ruleOf(await readRow(session));
+		const next = { ...before, ...changes };
 		await BirthdayVoucherSettingsModel.updateOne(
 			{ key: BIRTHDAY_VOUCHER_SETTINGS_KEY },
-			{ $set: { ...rule, updatedBy: actor.id } },
+			{ $set: { ...next, updatedBy: actor.id } },
 			{ session, upsert: true }
 		);
 		await logStaffAction(
 			actor,
-			`changed the birthday gift from titan.tf (${inWords(before)} -> ${inWords(rule)}): ${reason}`,
+			`changed the birthday gift from titan.tf (${changeText(before, next)}): ${reason}`,
 			{ session }
 		);
 	});

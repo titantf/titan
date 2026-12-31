@@ -6,6 +6,7 @@ import { HALF_LIFE_MS, type Interaction, scoreContacts } from "./contacts";
 import {
 	isOnline,
 	matchTier,
+	nameStarts,
 	ONLINE_BOOST,
 	ONLINE_ONLY,
 	type RankProfile,
@@ -183,5 +184,13 @@ describe("ordering", () => {
 		expect(matchTier(friend, "pyro")).toBe(1);
 		// Accents and case do not matter.
 		expect(matchTier(profile("e", { name: "Pýro" }), "PYRO")).toBe(0);
+	});
+
+	test("a name is compared as the site shows it, without colour codes", () => {
+		const coloured = profile("c", { name: "<#ef8141>Pyro #1" });
+		expect(matchTier(coloured, "pyro #1")).toBe(0);
+		expect(nameStarts(coloured, "pyr")).toBe(true);
+		expect(nameStarts(coloured, "ef8")).toBe(false);
+		expect(nameStarts(profile("e", { name: "" }), "#ef8141")).toBe(false);
 	});
 });

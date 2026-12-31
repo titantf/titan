@@ -21,6 +21,8 @@ export const PLAYER_CONTRACT_LIMITS = {
 	/** Author gates: level, account age (oldest known join date). */
 	authorMinAccountDays: 14,
 	authorMinLevel: 10,
+	/** A finished run nobody turned in is paid by itself this long after it was finished. */
+	autoClaimDays: 30,
 	/** Completer gates. */
 	completerMinAccountDays: 7,
 	completerMinLevel: 5,

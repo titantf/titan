@@ -14,7 +14,7 @@ import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
 import { listComments, listCommentsPage } from "./comment-list";
-import { addComment } from "./comments";
+import { addComment, deleteComment } from "./comments";
 import { approveReply, dropReply } from "./pending-replies";
 import { createPost, serializePosts, setPostOptions } from "./posts";
 
@@ -136,6 +136,13 @@ describe("review and approve replies", () => {
 		const { comment, reward } = await addComment(writer, postId, "wait for me");
 		expect(comment.awaitingApproval).toBe(true);
 		expect(reward).toBeNull();
+		// The author's notification opens the post at the reply that waits.
+		const asked = await NotificationModel.findOne({
+			title: "Reply to approve",
+		}).lean();
+		expect(asked?.payload).toMatchObject({
+			href: `/activity/${postId}#comment-${comment.id}`,
+		});
 		expect(await ReplyModel.countDocuments({ postId })).toBe(0);
 		expect((await PostModel.findById(postId).lean())?.commentCount).toBe(0);
 
@@ -224,6 +231,9 @@ describe("review and approve replies", () => {
 		expect(told.map((n) => [String(n.recipientId), n.title])).toEqual([
 			[writer.id, "Reply approved"],
 		]);
+		// It quotes the reply and links to it: it goes when the reply does.
+		await deleteComment(writer, approved.id);
+		expect(await NotificationModel.countDocuments()).toBe(0);
 	});
 
 	test("the author's own replies skip the queue; declined and withdrawn ones are gone", async () => {
@@ -236,8 +246,13 @@ describe("review and approve replies", () => {
 		expect(own.comment.awaitingApproval).toBeUndefined();
 		const first = await addComment(writer, postId, "first");
 		const second = await addComment(writer, postId, "second");
+		const asked = () =>
+			NotificationModel.countDocuments({ title: "Reply to approve" });
+		expect(await asked()).toBe(2);
 		await dropReply(author, first.comment.id);
+		expect(await asked()).toBe(1);
 		await dropReply(writer, second.comment.id);
+		expect(await asked()).toBe(0);
 		expect(await PendingReplyModel.countDocuments()).toBe(0);
 		expect((await listComments(postId, null)).map((c) => c.message)).toEqual([
 			"mine",

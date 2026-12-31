@@ -61,7 +61,10 @@ function InstalledActions({
 	const [removing, setRemoving] = useState(false);
 	const toggle = useCommand("set_custom_entry_enabled", CHANGED);
 	const use = useCommand("use_hud", CHANGED);
-	const remove = useCommand("delete_custom_entry", CHANGED);
+	// Not in `mutate`: this bar is gone once the list says so.
+	const remove = useCommand("delete_custom_entry", CHANGED, {
+		success: () => `Removed ${name}.`,
+	});
 	const show = useCommand("open_custom_folder");
 	const at = { enabled: entry.enabled, name: entry.name };
 	const turn = () => {
@@ -119,10 +122,7 @@ function InstalledActions({
 						},
 					],
 					danger: true,
-					run: () =>
-						remove.mutate(at, {
-							onSuccess: () => toast.success(`Removed ${name}.`),
-						}),
+					run: () => remove.mutate(at),
 					title: `Remove ${name}`,
 				}}
 			/>

@@ -1,6 +1,6 @@
 // Fixtures for the contracts hub route tests (routes/progression/hub.test.ts):
 // a player profile, a stocked contract with its task, rewards and offers, a
-// run of it, and a held quest.
+// run of it, a held quest, and the player job behind a contract.
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -11,6 +11,7 @@ import {
 	GameQuestDefModel,
 	LawModuleModel,
 	mongoose,
+	PlayerContractModel,
 	PlayerQuestModel,
 	ProfileModel,
 	QuestModel,
@@ -149,3 +150,26 @@ export async function questOf(owner: { steamId: string; userId: Oid }) {
 	});
 	return { playerQuestId: String(held._id), questId: quest._id };
 }
+
+/** The live player job of `author` behind `contractId`: $5 for one player. */
+export const jobBy = (
+	author: { steamId: string; userId: Oid },
+	contractId = new mongoose.Types.ObjectId(),
+	over: Record<string, unknown> = {}
+) =>
+	PlayerContractModel.create({
+		authorId: author.userId,
+		authorSteamId: author.steamId,
+		contractId,
+		durationDays: 7,
+		endsAt: new Date(Date.now() + DAY),
+		escrowCents: 500,
+		feeCents: 0,
+		name: "Odd Job",
+		poolCents: 500,
+		rewardCents: 500,
+		runLimitHours: 24,
+		slots: 1,
+		status: "live",
+		...over,
+	});

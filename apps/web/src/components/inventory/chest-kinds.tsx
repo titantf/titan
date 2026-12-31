@@ -3,7 +3,7 @@
 // "Open N of this chest" (#1077): one row per kind the player holds, with
 // its count from the server (every kind, not only the drawn page), and the
 // same amount field in a chest's inspect window.
-import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { plainText } from "@hype/contracts/colour-codes";
 import type { ChestKind } from "@hype/contracts/inventory";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -22,19 +22,9 @@ import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
+import { chestLabel } from "./chest-label";
 import { kindAmount } from "./open-chests";
 import { useChestList } from "./use-chest-list";
-
-/**
- * The chests of each rarity are all called "Chest", so their rarity goes
- * before the name.
- */
-export const chestLabel = (
-	chest: Pick<ChestKind, "function" | "name" | "quality">
-): string => {
-	const name = shownName(chest);
-	return plainText(name) === "Chest" ? `${chest.quality} ${name}` : name;
-};
 
 /** What the button says of a kind that is opened, or hatched (#1997). */
 export interface KindWords {

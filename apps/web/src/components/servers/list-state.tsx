@@ -5,10 +5,15 @@ import { Empty, EmptyHeader, EmptyTitle } from "@hype/ui/components/empty";
 import type { ReactNode } from "react";
 import { MoreSkeleton } from "@/components/site/load-more";
 
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 /** The parts of a TanStack Query result that `ListState` renders. */
 export interface ListQuery {
+	data?: unknown;
 	error: unknown;
 	isPending: boolean;
 	refetch: () => unknown;
@@ -51,7 +56,7 @@ export function ListState({
 					</EmptyHeader>
 				</Empty>
 			}
-			error={query.error}
+			error={firstLoadError(query)}
 			errorTitle={errorTitle}
 			isEmpty={isEmpty}
 			loading={query.isPending}

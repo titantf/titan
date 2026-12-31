@@ -237,8 +237,9 @@ export function WardrobeChoices({
 				}
 				status={status}
 			/>
-			{/* On a phone the drawer scrolls, not a box inside it. */}
-			<div className="flex flex-wrap gap-2 pt-1 md:max-h-[46vh] md:overflow-y-auto">
+			{/* On a phone the drawer scrolls, not a box inside it; the side room is
+			for the ring of the chosen tile. */}
+			<div className="-mx-1 flex flex-wrap gap-x-1.5 gap-y-2 px-1 pt-1 sm:gap-x-2 md:max-h-[46vh] md:overflow-y-auto">
 				{alone ? emptySlot : null}
 				{sections.map((section) => (
 					<Fragment key={section.id ?? "all"}>

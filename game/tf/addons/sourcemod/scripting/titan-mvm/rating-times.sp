@@ -62,7 +62,7 @@ void RatingTimes_Init()
 
 void RatingTimes_OnMapStart()
 {
-	WaveTeam_OnMapStart();
+	WaveTeam_Forget();
 	s_sAsked[0] = '\0';
 	s_sSeen[0] = '\0';
 	s_bWaiting = false;

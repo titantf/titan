@@ -11,6 +11,7 @@ import {
 	ServerPlaytimeModel,
 	UserModel,
 } from "@hype/db";
+import { toSteam2 } from "@hype/db/lib/steamid";
 
 import { registerChatServerDirectory } from "../chat/servers";
 import { calculateLevel } from "../core/level";
@@ -89,6 +90,25 @@ describe("player directory", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: one page size at a time
 			expect((await Promise.all(pages)).flat()).toEqual(order);
 		}
+	});
+
+	test("finds accents, colour codes, a username and a SteamID", async () => {
+		const accent = await makeUser("Dïrq Plaza", seen(1));
+		const coloured = await makeUser("<#ef8141>Dirq Red", seen(2));
+		const plain = await makeUser("dirq", seen(3));
+		const handle = await makeUser("Someone", {
+			...seen(4),
+			username: "dirqhandle",
+		});
+		const ids = async (q: string, page = 1, limit = 10) =>
+			(await searchProfiles(q, page, limit)).items.map((p) => p.id);
+		const everyone = [accent.id, coloured.id, plain.id, handle.id];
+		expect(await ids("dirq")).toEqual(everyone);
+		expect((await searchProfiles("dirq", 1, 10)).total).toBe(4);
+		// The next page goes on where the first one ends.
+		expect(await ids("dirq", 2, 3)).toEqual([handle.id]);
+		expect(await ids(handle.steamId)).toEqual([handle.id]);
+		expect(await ids(toSteam2(handle.steamId))).toEqual([handle.id]);
 	});
 
 	test("undercover staff carry no staff badge in it", async () => {

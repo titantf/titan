@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { siteArea, siteTitle } from "./site-view";
+import { siteArea, siteTitle, whenAnswered } from "./site-view";
 
 const page = { height: 500, width: 600, x: 240, y: 60 };
 
@@ -48,5 +48,54 @@ describe("siteTitle", () => {
 	test("the feed is not a second Home", () => {
 		expect(siteTitle("Home · Titan", true)).toBe("Feed");
 		expect(siteTitle("bonk's Post · Titan", true)).toBe("bonk's Post");
+	});
+});
+
+describe("whenAnswered", () => {
+	const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+	test("a page without an answer opens once titan.tf answers", async () => {
+		const answers = [
+			() => Promise.resolve(false),
+			() => Promise.reject(new Error("no window")),
+			() => Promise.resolve(true),
+		];
+		let asked = 0;
+		let opened = 0;
+		await new Promise<void>((done) => {
+			whenAnswered(
+				() => {
+					asked += 1;
+					return answers[asked - 1]?.() ?? Promise.resolve(true);
+				},
+				() => {
+					opened += 1;
+					done();
+				},
+				1
+			);
+		});
+		await wait(20);
+		expect([asked, opened]).toEqual([3, 1]);
+	});
+
+	test("a page the player left is not opened", async () => {
+		let answer: (yes: boolean) => void = () => undefined;
+		let opened = 0;
+		const stop = whenAnswered(
+			() =>
+				new Promise((done) => {
+					answer = done;
+				}),
+			() => {
+				opened += 1;
+			},
+			1
+		);
+		await wait(20);
+		stop();
+		answer(true);
+		await wait(20);
+		expect(opened).toBe(0);
 	});
 });

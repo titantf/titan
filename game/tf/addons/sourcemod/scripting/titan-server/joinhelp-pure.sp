@@ -118,6 +118,20 @@ void JoinHelp_AddressKey(const char[] ip, char[] key, int maxlen)
 	FormatEx(key, maxlen, "%08x", hash);
 }
 
+/** The same for an account number. False and an empty key when it is not known (0). */
+bool JoinHelp_AccountKey(int account, char[] key, int maxlen)
+{
+	key[0] = '\0';
+	if (account == 0)
+	{
+		return false;
+	}
+	char text[24];
+	FormatEx(text, sizeof(text), "account:%u", account);
+	JoinHelp_AddressKey(text, key, maxlen);
+	return true;
+}
+
 /** What that player reads instead of the same failure. Fits JOINHELP_MESSAGE for a map name of up to 28 letters (our longest: 27). */
 void JoinHelp_Message(JoinDrop why, const char[] map, char[] buffer, int maxlen)
 {

@@ -1,8 +1,9 @@
 "use client";
 
-import { isPoolMap, POOL_MAP_HINT } from "@hype/contracts/staff-map-pools";
 import {
 	CONFIG_MAPS_MAX,
+	isMapMatch,
+	MAP_MATCH_HINT,
 	packForMap,
 } from "@hype/contracts/staff-server-configs";
 import { Button } from "@hype/ui/components/button";
@@ -42,8 +43,8 @@ function AddMapForm({
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		const name = map.trim();
-		if (!isPoolMap(name)) {
-			setProblem(`${POOL_MAP_HINT}.`);
+		if (name === "*" || !isMapMatch(name)) {
+			setProblem(`${MAP_MATCH_HINT}.`);
 		} else if (!packForMap([draft], name)) {
 			setProblem(
 				`${name} is not one of this game mode's maps. Add it, or its start with a star, under Maps of this game mode.`
@@ -172,7 +173,7 @@ export function PackMapsPanel({
 	return (
 		<Panel aria-label="Single maps" className="space-y-3">
 			<PanelTitle
-				hint="A map here wins over the game mode and the server's exceptions, for that map only."
+				hint="A map here wins over the game mode and the server's exceptions, for that map only. vsh_moon_* is for every map that starts so; the entry that fits a map best counts."
 				title="Single maps"
 			/>
 			{draft.maps.length > 0 ? (

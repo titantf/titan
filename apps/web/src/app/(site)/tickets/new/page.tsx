@@ -8,10 +8,16 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { NewTicketForm } from "@/components/support/new-ticket-form";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { sectionImage } from "@/lib/og/sections";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "New Ticket" };
+export const metadata: Metadata = privateMetadata({
+	description: "Ask the Titan staff for help. They answer you on the ticket.",
+	image: sectionImage("support"),
+	path: "/tickets/new",
+	title: "New ticket",
+});
 
 export default async function NewTicketPage() {
 	const [me, meta] = await Promise.all([
@@ -23,7 +29,7 @@ export default async function NewTicketPage() {
 			<SupportTabs />
 			<PageHeader
 				description="Describe the issue in detail. Include evidence where appropriate."
-				title="New Ticket"
+				title="New ticket"
 			/>
 			<Alert className="mb-4">
 				<InfoIcon />

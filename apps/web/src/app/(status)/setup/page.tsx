@@ -26,18 +26,12 @@ export default async function SetupPage() {
 				</SkulletShell>
 			}
 			description={
-				<div className="space-y-3">
-					<p>
-						We have completely redesigned the website from the ground up, with
-						new and awesome features waiting for you to experience them.
-					</p>
-					<p>
-						Set up your new profile right here. You can change it any time, and
-						the look of the site too, in your settings.
-					</p>
-				</div>
+				<p>
+					Set up your profile right here. You can change it any time, and the
+					look of the site too, in your settings.
+				</p>
 			}
-			title="Welcome to the new site"
+			title="Welcome to Titan"
 		>
 			<SetupActions />
 		</StatusScreen>

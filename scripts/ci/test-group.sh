@@ -6,10 +6,11 @@
 #        escaping), each named on its own, then the other packages' tests; beside
 #        and after them the server tests of APART below, so that this job takes
 #        about as long as the others (#991);
-#   1-4  the other server tests: shards 3g-2, 3g-1 and 3g of 12, side by side,
+#   1-   the other server tests: shards 3g-2, 3g-1 and 3g of SHARDS, side by side,
 #        the slow files spread over them by their seconds (SLOW in test-shared.ts)
 #        (each test process has a database of its own, packages/db/src/testing.ts).
-#        SHARDS (default 12) must stay 3 x the server groups in ci.yml. Each shard
+#        SHARDS must stay 3 x the server groups: 15 for the five of ci.yml (#991),
+#        12 (the default) for the four of a trial (try.yml, trial-lines.ts). Each shard
 #        loads the app once for all its files, and runs every file that failed again
 #        on its own: only that second run can fail the job (apps/server
 #        src/scripts/test-shared.ts, #966). ALONE=1 runs every file on its own.
@@ -23,7 +24,7 @@
 # part in which only docs and API list tests failed counts as passed: they are
 # a ::warning::, and CI OK (never Ship OK) goes red on them (paperwork.ts, #966).
 set -uo pipefail
-group="${1:?usage: test-group.sh <0-4>}"
+group="${1:?usage: test-group.sh <0 to SHARDS/3>}"
 shards="${SHARDS:-12}"
 tmp="${RUNNER_TEMP:-/tmp}"
 # Every route as every kind of user: 2 minutes in one file.

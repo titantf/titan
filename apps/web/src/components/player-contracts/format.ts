@@ -27,6 +27,32 @@ export const STATUS_LABEL: Record<PlayerContractStatus, string> = {
 	taken_down: "Taken down",
 };
 
+/**
+ * When a contract leaves the board: only while it is on it. One that was
+ * cancelled, taken down or paid out early keeps its planned end in `endsAt`.
+ */
+export const boardEnd = (job: {
+	endsAt: string | null;
+	status: PlayerContractStatus;
+}): string | null => (job.status === "live" ? job.endsAt : null);
+
+/** What the author is told about runs that are not over; null without any. */
+export function openRunsText(job: {
+	activeRuns: number;
+	status: PlayerContractStatus;
+}): string | null {
+	const { activeRuns: runs } = job;
+	if (runs === 0) {
+		return null;
+	}
+	if (job.status === "live") {
+		return `${runs} player${runs === 1 ? " is" : "s are"} working on it now, so it cannot be cancelled.`;
+	}
+	return runs === 1
+		? "1 player still has an open run. What is left goes back to the author once it is turned in or closed."
+		: `${runs} players still have an open run. What is left goes back to the author once these are turned in or closed.`;
+}
+
 /** "2 hours", "1 day", "3 days". */
 export function runLimitLabel(hours: number): string {
 	if (hours % 24 === 0) {

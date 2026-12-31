@@ -11,7 +11,7 @@ export const PLAYER_BOSS_FIRST_ID = 4980;
 
 /** The rules every one of them has. */
 const RULES =
-	"Both teams can fight you, and you fight both teams' players and buildings: you are on nobody's side, cannot capture anything, and hurt nobody in a spawn room. Everyone sees your health as a boss bar. It grows with the number of players, one hit takes at most 150 of it (a backstab more), and nothing heals you. Kills and damage as the boss earn nothing. One player boss per server at a time, then a 5 minute wait. Normal servers only; refused and not spent in boss modes, minigames, MvM and Dodgeball, while dead, on a capture point, or where there is no room.";
+	"Both teams can fight you, and you fight both teams' players and buildings: you are on nobody's side, cannot capture anything, and hurt nobody in a spawn room. Everyone sees your health as a boss bar. It grows with the number of players, one hit takes at most 150 of it (a backstab more), and nothing heals you. Kills and damage as the boss earn nothing. One player boss per server at a time, then a 5 minute wait. Normal servers only; refused and not spent in boss modes, Class Wars, minigames, MvM and Dodgeball, while dead, on a capture point, or where there is no room.";
 
 const playerBoss = (
 	offset: number,

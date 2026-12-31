@@ -36,7 +36,7 @@ export async function generateMetadata({
 	return pageMetadata({
 		description: `The top players of all time${where}, by every XP they ever earned.`,
 		path: BASE,
-		title: `Career Leaderboards${where}`,
+		title: `Career leaderboards${where}`,
 	});
 }
 
@@ -54,7 +54,7 @@ export default async function CareerLeaderboardPage({ searchParams }: Props) {
 			/>
 			<PageHeader
 				description={`Top ${ROWS} players by score (XP)${where}. Level, KDR and battle pass progress.`}
-				title="Career Leaderboards"
+				title="Career leaderboards"
 			/>
 			<RememberedList choices="region country" name="board-overall">
 				<BoardScopeBar basePath={BASE} scope={data.scope} />

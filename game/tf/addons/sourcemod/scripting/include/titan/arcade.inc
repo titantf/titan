@@ -30,6 +30,12 @@
 #include <titan/menu>
 
 /**
+ * Under the title of every menu of a game of chance or a chest (#5104), after an
+ * empty line. The website's words: WINNINGS_NOTE in packages/contracts/src/gem-withdrawals.ts.
+ */
+#define TITAN_WINNINGS_NOTE "Winnings can't be withdrawn\nas TF2 items or money."
+
+/**
  * After the "titan.tf | " tag: 54 visible characters. titan.tf/arcade is the page with
  * the confirm step (sign in with Steam, answer once); the answer reaches this
  * server through the `arcade` rev within seconds, no reconnect needed.

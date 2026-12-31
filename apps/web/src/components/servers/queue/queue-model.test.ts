@@ -61,7 +61,7 @@ describe("the bar's lines", () => {
 		expect(waitingLine({ needed: 3, waitingFor: "players" })).toBe(
 			"3 more players to start"
 		);
-		expect(waitingLine({ needed: 0, waitingFor: "seat" })).toContain("full");
+		expect(waitingLine({ needed: 0, waitingFor: "seat" })).toContain("No room");
 		expect(waitingLine({ needed: 0, waitingFor: "server" })).toContain(
 			"come back"
 		);

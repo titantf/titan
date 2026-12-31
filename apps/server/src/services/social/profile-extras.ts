@@ -144,19 +144,28 @@ export async function listUserThreads(
 	};
 }
 
+export interface WindowThreads {
+	/**
+	 * Set when the window has more threads than the limit: when the first one
+	 * that is not in `threads` was made. The feed page has to end here.
+	 */
+	cut: Date | null;
+	threads: ThreadCard[];
+}
+
 /**
  * load_posts.php interleave: forum threads created inside the time window of a
  * feed page (first page: newer than the oldest post; later pages: also no newer
- * than the last post of the page before). Threads by players the viewer blocked
- * are left out.
+ * than the end of the page before; last page, without `oldest`: every older
+ * one). Threads by players the viewer blocked are left out.
  */
 export async function threadsInWindow(
-	oldest: Date,
+	oldest: Date | undefined,
 	newest: Date | null,
 	viewer: Viewer | null,
 	limit = 30
-): Promise<ThreadCard[]> {
-	const createdAt: Record<string, Date> = { $gt: oldest };
+): Promise<WindowThreads> {
+	const createdAt: Record<string, Date> = { $gt: oldest ?? new Date(0) };
 	if (newest) {
 		createdAt.$lte = newest;
 	}
@@ -166,10 +175,20 @@ export async function threadsInWindow(
 		...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
 	})
 		.sort("-createdAt -_id")
-		.limit(limit)
+		.limit(limit + 1)
 		.select(THREAD_FIELDS)
 		.lean<ThreadLean[]>();
-	return toThreadCards(docs, FEED_THREAD_EXCERPT);
+	const cut = docs[limit]?.createdAt ?? null;
+	const newer = cut ? docs.filter((doc) => doc.createdAt > cut) : docs;
+	// All of one moment (an import): a page can't end between them.
+	const stuck = newer.length === 0;
+	return {
+		cut: stuck ? null : cut,
+		threads: await toThreadCards(
+			stuck ? docs.slice(0, limit) : newer,
+			FEED_THREAD_EXCERPT
+		),
+	};
 }
 
 export interface ForumActivityCounts {

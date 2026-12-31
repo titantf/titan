@@ -93,7 +93,10 @@ function useEngineLater(needed: boolean) {
 	}, [needed]);
 }
 
-/** Content, or its unseen layout, until the engine's chunk has loaded. */
+/**
+ * Content, or its unseen layout, until the engine's chunk has loaded. Links in
+ * a [data-unseen-layout] load no page ahead (patches/next@*.patch).
+ */
 function Waiting({
 	busy,
 	children,
@@ -111,7 +114,7 @@ function Waiting({
 	return (
 		<div aria-busy className={className}>
 			<span className="sr-only">{label}</span>
-			<div aria-hidden className="invisible" inert>
+			<div aria-hidden className="invisible" data-unseen-layout="" inert>
 				{children}
 			</div>
 		</div>

@@ -1,6 +1,7 @@
 // What the proof scripts of the released Titan Launcher share: its open
 // window, its commands, and pictures at twice the size. Runs next to them on
 // a throwaway machine (.github/workflows/launcher-shots.yml).
+import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
@@ -21,11 +22,46 @@ export const expect = (holds, what) => {
 	console.log(`::notice::${what}`);
 };
 
-export const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
-export const main = browser
-	.contexts()
-	.flatMap((context) => context.pages())
-	.find((page) => new URL(page.url()).hostname === "tauri.localhost");
+const connect = () => chromium.connectOverCDP("http://127.0.0.1:9222");
+const windowOf = (launcher) =>
+	launcher
+		.contexts()
+		.flatMap((context) => context.pages())
+		.find((page) => new URL(page.url()).hostname === "tauri.localhost");
+
+export let browser = await connect();
+export let main = windowOf(browser);
+
+/**
+ * The launcher gives its window back when TF2 starts behind another program:
+ * waits for that and opens the launcher again, as its shortcut does. A window
+ * that is in front stays, and is used as it is.
+ */
+export async function reopenedIfGone(app, within) {
+	const end = Date.now() + within;
+	while (!main.isClosed()) {
+		if (Date.now() > end) {
+			return false;
+		}
+		await sleep(500);
+	}
+	await browser.close().catch(() => undefined);
+	spawn(app, { detached: true, stdio: "ignore" }).unref();
+	const last = Date.now() + WAIT_MS;
+	while (Date.now() < last) {
+		await sleep(1000);
+		const next = await connect().catch(() => undefined);
+		const page = next && windowOf(next);
+		if (page) {
+			browser = next;
+			main = page;
+			await sleep(SETTLE_MS);
+			return true;
+		}
+		await next?.close().catch(() => undefined);
+	}
+	throw new Error("the launcher's window did not come back");
+}
 
 export const invoke = (command, args) =>
 	main.evaluate(

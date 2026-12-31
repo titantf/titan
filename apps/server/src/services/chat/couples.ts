@@ -13,6 +13,7 @@ import {
 	underSearchCap,
 } from "../core/list-search";
 import { peopleByWord } from "../core/list-search-people";
+import { cached, clearCache } from "../stats/cache";
 import { type ChatAuthor, loadAuthors } from "./authors";
 import type { ObjectId } from "./db";
 
@@ -93,32 +94,70 @@ export const COUPLE_ORDERS: Record<CoupleSort, Record<string, 1 | -1>> = {
  * Couples by score, highest first (legacy ORDER BY W.score DESC, 100 per
  * page), or newest or longest married first. `q` keeps couples with every
  * word in a partner's name or SteamID. Whatever the order or search, a
- * couple's rank stays its place on the whole board.
+ * couple's rank stays its place on the whole board. A page past the end is
+ * the last page, never an empty board.
  */
 export async function listCouples(
-	{ limit, page, skip }: PageParams,
+	{ limit, page }: PageParams,
 	q = "",
 	sort: CoupleSort = "rank"
 ): Promise<CouplesResponse<Date>> {
 	const words = searchWords(q);
 	return await underSearchCap(words, async () => {
 		const filter = await couplesSearchFilter(words);
-		const [rows, total] = await Promise.all([
-			MarriageModel.find(filter)
-				.sort(COUPLE_ORDERS[sort])
-				.skip(skip)
-				.limit(limit)
-				.maxTimeMS(LIST_SEARCH_MAX_TIME_MS)
-				.lean<MarriageRow[]>(),
-			MarriageModel.countDocuments(filter).maxTimeMS(LIST_SEARCH_MAX_TIME_MS),
-		]);
+		const total = await MarriageModel.countDocuments(filter).maxTimeMS(
+			LIST_SEARCH_MAX_TIME_MS
+		);
+		const at = Math.min(page, Math.max(1, Math.ceil(total / limit)));
+		const skip = (at - 1) * limit;
+		const rows = await MarriageModel.find(filter)
+			.sort(COUPLE_ORDERS[sort])
+			.skip(skip)
+			.limit(limit)
+			.maxTimeMS(LIST_SEARCH_MAX_TIME_MS)
+			.lean<MarriageRow[]>();
 		// The plain board numbers its rows; any other view asks each couple's place.
 		const onBoard = words.length === 0 && sort === "rank";
 		const ranks = onBoard ? [] : await Promise.all(rows.map(rankOnBoard));
 		const items = await toDtos(rows, (_, i) => ranks[i] ?? skip + i + 1);
-		return pageResult(items, total, { limit, page });
+		return pageResult(items, total, { limit, page: at });
 	});
 }
+
+/**
+ * How long a new couple can miss on its partners' profile pages: only on
+ * another API process than the one the wedding came in on.
+ */
+const PARTNERS_TTL_MS = 30_000;
+const PARTNERS_CACHE = "chat:couple-partners";
+
+/** The SteamID of everybody who is married, from the two partner indexes. */
+const marriedPlayers = (): Promise<Set<string>> =>
+	cached(
+		PARTNERS_CACHE,
+		PARTNERS_TTL_MS,
+		async () =>
+			new Set(
+				(
+					await Promise.all([
+						MarriageModel.distinct("sourceSteamId"),
+						MarriageModel.distinct("targetSteamId"),
+					])
+				).flat()
+			)
+	);
+
+/** After a wedding: both profiles show the couple at once. */
+export const forgetMarriedPlayers = (): void => clearCache(PARTNERS_CACHE);
+
+/**
+ * `coupleOf` for a profile page. Every opened profile asks, and nearly nobody
+ * is married, so a player who is not costs no read of the database.
+ */
+export const profileCouple = async (
+	steamId: string
+): Promise<CoupleDto | null> =>
+	(await marriedPlayers()).has(steamId) ? await coupleOf(steamId) : null;
 
 /** The marriage a player is part of, or null. */
 export async function coupleOf(steamId: string): Promise<CoupleDto | null> {

@@ -455,12 +455,13 @@ public int ConTracker_ActiveHandler(Menu menu, MenuAction action, int client, in
 static void ConTracker_ToggleTrack(int client, const char[] runId)
 {
 	int n = Places_Find(client, runId);
-	if (n == -1 || !g_bApi)
+	if (n == -1)
 	{
+		ConTracker_Active(client, runId); // says that it is gone
 		return;
 	}
 	bool tracked = !TitanTracking_Is(client, "contract", runId);
-	if (!TitanTracking_Set(client, "contract", runId, tracked))
+	if (!g_bApi || !TitanTracking_Set(client, "contract", runId, tracked))
 	{
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}

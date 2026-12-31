@@ -2,7 +2,6 @@
 import { wardrobeArt } from "@hype/contracts/wardrobe-art";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { BirthdayBox } from "@/components/birthday/birthday-package";
 import { OpenSection } from "@/components/core/open-section";
 import {
@@ -290,45 +289,21 @@ export default function Titan2Page() {
 				</div>
 			</Part>
 
-			<TitleCard n={4}>Strike system and sheriffs</TitleCard>
+			<TitleCard n={4}>Strike system</TitleCard>
 
 			{/* ---------- 6. Law ---------- */}
-			<Part
-				id="law"
-				kicker="Fair rules, written down, with volunteers to back them."
-				number={6}
-			>
-				<div className="t2-split">
-					<div className="t2-copy">
-						<div aria-label="Three strikes" className="t2-strikes" role="img">
-							<span data-on="">1</span>
-							<span data-on="">2</span>
-							<span>3</span>
-						</div>
-						<p>
-							An offence can bring a <b>strike</b>. The third active strike is a
-							permanent ban. Staff can take a strike back, and a ban can be
-							appealed.
-						</p>
+			<Part id="law" kicker="Fair rules, written down." number={6}>
+				<div className="t2-copy">
+					<div aria-label="Three strikes" className="t2-strikes" role="img">
+						<span data-on="">1</span>
+						<span data-on="">2</span>
+						<span>3</span>
 					</div>
-					<div className="t2-copy">
-						<ul aria-label="Sheriff ranks" className="t2-sheriffs">
-							{["Sheriff I", "Sheriff II", "Sheriff III", "Sheriff IV"].map(
-								(rank, i) => (
-									<li key={rank} style={{ "--i": i } as CSSProperties}>
-										<span aria-hidden="true" className="t2-star">
-											{i + 1}
-										</span>
-										{rank}
-									</li>
-								)
-							)}
-						</ul>
-						<p>
-							<b>Sheriffs</b> come later: players who step in when an admin
-							isn't around, and rise through four ranks by reporting well.
-						</p>
-					</div>
+					<p>
+						An offence can bring a <b>strike</b>. The third active strike is a
+						permanent ban. Staff can take a strike back, and a ban can be
+						appealed.
+					</p>
 				</div>
 			</Part>
 

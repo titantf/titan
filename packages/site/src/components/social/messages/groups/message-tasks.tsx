@@ -132,7 +132,7 @@ export function useMessageTasks(chat: ChatPlace) {
 					aria-label={`${label}. Show who read it`}
 					className={cn(
 						"relative rounded-sm outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring",
-						readByAll ? "text-brand" : "hover:text-foreground"
+						readByAll ? "text-brand-text" : "hover:text-foreground"
 					)}
 					onClick={() => pick(id, "reads")}
 					title={`${label}. Show who read it`}

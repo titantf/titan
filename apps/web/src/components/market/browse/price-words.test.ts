@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { plainEnglish } from "@/i18n/translate";
 
 import {
+	amountError,
 	capWords,
 	comparePrice,
 	creditPrice,
@@ -16,6 +17,26 @@ import {
 	undercut,
 	wantedProgress,
 } from "./price-words";
+
+describe("amountError", () => {
+	test("an amount with at most two decimals is a price", () => {
+		for (const price of ["4", "4.2", "4.25", "0.01"]) {
+			expect(amountError(price)).toBeNull();
+		}
+	});
+
+	test("nothing, zero and less than zero are not above $0", () => {
+		for (const price of ["", "0", "0.00", "-3"]) {
+			expect(amountError(price)).toBe("Enter a price above $0.");
+		}
+	});
+
+	test("a third decimal is named as the fault, not the size", () => {
+		for (const price of ["9.999", "0.001"]) {
+			expect(amountError(price)).toBe("Use at most two decimals, like 4.25.");
+		}
+	});
+});
 
 describe("comparePrice", () => {
 	test("the lowest listing, and one that shares its price, read Lowest", () => {

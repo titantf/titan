@@ -124,11 +124,11 @@ export function KindTab({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-6 items-center gap-1.5 rounded-b-md bg-(--kind) px-2 font-display font-extrabold text-(--kind-ink) text-[13px] uppercase leading-none tracking-wide max-[19rem]:h-auto max-[19rem]:py-1",
+				"inline-flex min-h-6 items-center gap-1.5 rounded-b-md bg-(--kind) px-2 py-1 font-display font-extrabold text-(--kind-ink) text-[13px] uppercase leading-none tracking-wide",
 				className
 			)}
 		>
-			<Icon aria-hidden="true" className="size-3.5" />
+			<Icon aria-hidden="true" className="size-3.5 shrink-0" />
 			{kindLabel(contract)}
 			{contract.hard ? <span>· Hard</span> : null}
 			{contract.rarity ? (

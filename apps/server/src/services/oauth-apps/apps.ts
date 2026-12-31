@@ -255,3 +255,25 @@ export async function deleteApp(
 	});
 	log.info({ action: "oauth_app.deleted", clientId, userId });
 }
+
+/**
+ * Delete every app of an account that is being erased, with what other
+ * players share with them, as `deleteApp` does for one. Answers how many.
+ */
+export function eraseAppsOf(userId: mongoose.Types.ObjectId): Promise<number> {
+	return withTransaction(async (session) => {
+		const apps = await OauthClientModel.find({ userId }, { clientId: 1 })
+			.session(session)
+			.lean<{ clientId: string }[]>();
+		if (apps.length === 0) {
+			return 0;
+		}
+		const ofApps = { clientId: { $in: apps.map((app) => app.clientId) } };
+		await OauthConsentModel.deleteMany(ofApps, { session });
+		await OauthAccessTokenModel.deleteMany(ofApps, { session });
+		const { deletedCount } = await OauthClientModel.deleteMany(ofApps, {
+			session,
+		});
+		return deletedCount;
+	});
+}

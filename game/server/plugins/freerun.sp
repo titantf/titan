@@ -33,7 +33,7 @@ public void OnPluginStart()
 	HookEvent("arena_win_panel", Event_RoundOver, EventHookMode_PostNoCopy);
 
 	RegConsoleCmd("sm_fr", Command_Freerun, "Death on Deathrun: a round without traps.");
-	RegConsoleCmd("sm_free", Command_Freerun, "Death on Deathrun: a round without traps.");
+	// Not sm_free: that opens the free items and gems menu everywhere (titan-players/help.sp).
 	RegConsoleCmd("sm_freer", Command_Freerun, "Death on Deathrun: a round without traps.");
 	RegConsoleCmd("sm_freerun", Command_Freerun, "Death on Deathrun: a round without traps.");
 }

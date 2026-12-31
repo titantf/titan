@@ -108,18 +108,21 @@ export function FilterPill({
 	className,
 	on,
 	onChange,
+	size = "sm",
 }: {
 	children: ReactNode;
 	className?: string;
 	on: boolean;
 	onChange: (on: boolean) => void;
+	/** "default" is as high as the menus of a filter bar. */
+	size?: "default" | "sm";
 }) {
 	return (
 		<FilterChip
 			className={className}
 			onClick={() => onChange(!on)}
 			pressed={on}
-			size="sm"
+			size={size}
 		>
 			{children}
 		</FilterChip>

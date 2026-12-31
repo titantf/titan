@@ -1,0 +1,57 @@
+# The first Steam Workshop map a server downloads after its start freezes the game (titantf/titan#5205): does titan-mapfetch
+# take that freeze while nobody is on? The runner is the server: no players, gone when the job ends.
+# It downloads the whole game (about 14 GB), so it runs only when the plugin's Workshop part changes, or by hand.
+# Steps: game/tests/workshop-first.sh.
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: First Workshop map after a start
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - game/tests/workshop-first*
+      - game/server/plugins/titan-mapfetch/workshop.sp
+      - .github/workflows/workshop-first.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workshop-first${{ inputs.patch && github.run_id || '' }}
+
+jobs:
+  line:
+    uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
+    permissions: { actions: read, contents: read }
+  server:
+    needs: line
+    name: Workshop maps on a server, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Download the maps
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/workshop-first.sh "$RUNNER_TEMP/workshop-first"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: workshop-first
+          path: ${{ runner.temp }}/workshop-first
+          retention-days: 14

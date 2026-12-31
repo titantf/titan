@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
+import { serverDate } from "@/lib/server-date";
 import { readBest, writeBest } from "./climb-storage";
 import { OverPanel, ReadyPanel } from "./panels";
 import { CLIMB_TEAM_COLOR } from "./team-colors";
@@ -51,7 +52,7 @@ function stageLabel(stage: Stage): string {
 export function ClimbGame() {
 	/** The day of the climb on now: past midnight it stays on its own tower. */
 	const [climbDay, setClimbDay] = useState<number | null>(null);
-	const day = climbDay ?? dailyNumber();
+	const day = climbDay ?? dailyNumber(serverDate());
 	const clockRef = useRef<HTMLDivElement | null>(null);
 	const signedIn = Boolean(useMe().data);
 	const { look, pick } = useClimbLook(signedIn);
@@ -129,7 +130,7 @@ export function ClimbGame() {
 			if (starting) {
 				return;
 			}
-			const today = dailyNumber();
+			const today = dailyNumber(serverDate());
 			const go = (seed: number) => {
 				climbing.current = { cls: look.cls, seed };
 				setClimbDay(today);
@@ -183,7 +184,7 @@ export function ClimbGame() {
 	};
 
 	return (
-		<div className="relative isolate aspect-[2/3] w-full select-none overflow-hidden rounded-3xl bg-[#1b2440] sm:aspect-[16/10] lg:aspect-[16/9]">
+		<div className="relative isolate aspect-[2/3] w-full select-none overflow-hidden rounded-3xl bg-[#1b2440] sm:aspect-[5/4] lg:aspect-[16/10] xl:aspect-[16/9]">
 			<canvas
 				aria-label="The Climb game, in 3D in real TF2 maps. Use the left and right arrow keys, or tap the left or right half."
 				className={cn(
@@ -279,8 +280,8 @@ export function ClimbGame() {
 			)}
 
 			{loading !== null && phase !== "playing" && (
-				// A phone's panel reaches the bottom edge and shows the line itself.
-				<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden justify-center p-4 sm:flex">
+				// Below `xl` the panel fills the game's height and shows the line itself.
+				<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden justify-center p-4 xl:flex">
 					<p className="rounded-full bg-black/55 px-3.5 py-1.5 font-semibold text-sm text-white tabular-nums">
 						{loading}
 					</p>

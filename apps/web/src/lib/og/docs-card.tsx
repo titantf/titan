@@ -7,6 +7,7 @@ import { docsPlace } from "@/lib/docs/menu";
 import { docsSource } from "@/lib/docs/source";
 
 import { body, type Drawable, Heading, oneLine } from "./card-parts";
+import { docsSection } from "./docs-section";
 import { BlueSlab, Frame, PanelMark } from "./frame";
 import { threadTitleStep } from "./layout";
 import { clampText } from "./text";
@@ -18,7 +19,7 @@ const TEXT_WIDTH = 720;
 export interface DocsCardModel {
 	alt: string;
 	description: string;
-	/** The menu section above the page ("Casino"), when it is not the page itself. */
+	/** The folder the page is in ("Casino"), when it is not the page itself. */
 	section: string | null;
 	title: string;
 }
@@ -28,15 +29,19 @@ export function loadDocs(
 	slug: string[] | undefined
 ): Promise<DocsCardModel | null> {
 	const page = slug?.length ? docsSource.getPage(slug) : undefined;
-	if (!page) {
+	if (!(slug && page)) {
 		return Promise.resolve(null);
 	}
-	const { section } = docsPlace(page.url);
 	const { title } = page.data;
 	return Promise.resolve({
 		alt: `${title}: titan.tf docs`,
 		description: page.data.description ?? "",
-		section: section && section.url !== page.url ? section.title : null,
+		section: docsSection({
+			folder: docsSource.getPage(slug.slice(0, -1))?.data.title,
+			menu: docsPlace(page.url).section?.title,
+			slug,
+			title,
+		}),
 		title,
 	});
 }
@@ -50,7 +55,7 @@ export function DocsCard({
 }) {
 	const heading = text(model.title);
 	const section = model.section ? text(model.section) : "";
-	const description = text(clampText(model.description, 180));
+	const description = text(clampText(model.description, 165));
 	return (
 		<Frame
 			kind="Docs"
@@ -89,7 +94,7 @@ export function DocsCard({
 							display: "block",
 							fontSize: 28,
 							fontWeight: 500,
-							lineClamp: 3,
+							lineClamp: 4,
 							lineHeight: 1.35,
 							marginTop: 24,
 							overflow: "hidden",

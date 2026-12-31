@@ -477,8 +477,8 @@ export async function withdrawalRequirements(
 ): Promise<WithdrawalRequirementsResponse> {
 	const steam = await readSteamBans(userId);
 	const [requirements = []] = await checkWithdrawals(
-		// The cheapest item costs less than 1 refined: any gems will do here.
-		[{ gems: 1, refined: 1, userId }],
+		// The least an item is worth: any gems will do here.
+		[{ gems: 1, refined: 1 / SCRAP_PER_REFINED, userId }],
 		steam,
 		new Date()
 	);

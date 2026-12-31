@@ -60,7 +60,7 @@ void Weather_Init()
 	static const char aliases[][] = { "sm_snow", "sm_hidesnow", "sm_togglesnow", "sm_fog", "sm_hidefog", "sm_togglefog" };
 	for (int i = 0; i < sizeof(aliases); i++)
 	{
-		RegConsoleCmd(aliases[i], Command_SnowFog, "Toggle snow and fog");
+		RegConsoleCmd(aliases[i], Command_SnowFog, "Hide or show snow, rain, leaves and fog");
 	}
 	SnowWatch_Init();
 	Snowfall_Init();

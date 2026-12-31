@@ -1,20 +1,32 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import type { ReactNode } from "react";
 
+import { failureText } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
-import { ApiError } from "@/lib/api-client";
 
 import type { Block } from "./types";
 
-/** "Couldn't load" inside a panel: a filled block with the reason and Retry. */
+/**
+ * "Couldn't load" of one block: `QueryError` in the viewer's language. It
+ * stands on the card it is in; outside a card, `className` gives it one.
+ */
 export function BlockError({
+	className,
 	title,
 	error,
 	onRetry,
 }: {
+	className?: string;
 	/** What failed, a whole sentence: "Couldn't load the price history". */
 	title: string;
 	error: unknown;
@@ -22,20 +34,17 @@ export function BlockError({
 }) {
 	const t = useT();
 	return (
-		<div
-			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-muted px-4 py-6 text-center"
-			role="alert"
-		>
-			<p className="font-medium text-sm">{title}</p>
-			<p className="text-muted-foreground text-xs">
-				{error instanceof ApiError || error instanceof Error
-					? error.message
-					: t("Please try again.")}
-			</p>
-			<Button onClick={onRetry} size="sm" variant="outline">
-				{t("Retry")}
-			</Button>
-		</div>
+		<Empty className={className} role="alert">
+			<EmptyHeader>
+				<EmptyTitle>{title}</EmptyTitle>
+				<EmptyDescription>{t(failureText(error))}</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent>
+				<Button onClick={onRetry} size="sm" variant="outline">
+					{t("Retry")}
+				</Button>
+			</EmptyContent>
+		</Empty>
 	);
 }
 

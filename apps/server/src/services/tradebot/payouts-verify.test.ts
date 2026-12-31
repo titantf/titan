@@ -217,6 +217,23 @@ describe("a withdrawal that Steam reverses", () => {
 	});
 });
 
+test("an open withdrawal stays in the staff list behind many newer ones", async () => {
+	const w = await sent();
+	await releasePayout({ orderId: w.orderId, reason: "OFFER_INVALID" }, NOW);
+	await delivered();
+	const newest = await delivered();
+	const { items } = await adminListPayouts(
+		tradebotConfigFromEnv({}),
+		later(1),
+		undefined,
+		1
+	);
+	expect(items.map((i) => [i.id, i.state])).toEqual([
+		[newest.orderId, "done"],
+		[w.orderId, "review"],
+	]);
+});
+
 describe("a withdrawal that stays complete", () => {
 	test("is left alone, and due again after a day, for 30 days", async () => {
 		const w = await delivered();
@@ -237,6 +254,22 @@ describe("a withdrawal that stays complete", () => {
 		expect(await dueAt(later(2.1))).toEqual([w.orderId]);
 		expect(await dueAt(later(30.1))).toEqual([]);
 	});
+});
+
+test("trades without an answer do not hold back the others", async () => {
+	const ids = [
+		(await delivered()).orderId,
+		(await delivered()).orderId,
+		(await delivered()).orderId,
+	];
+	const seen: string[] = [];
+	for (const hour of [0, 1, 2]) {
+		// biome-ignore lint/performance/noAwaitInLoops: one look after the other
+		const rows = await listDeliveredPayouts(later(1 + hour / 24), 1);
+		seen.push(...rows.map((row) => row.orderId));
+	}
+	expect(seen).toEqual(ids);
+	expect(await dueAt(later(1.5))).toEqual(ids);
 });
 
 describe("a withdrawal the bot did not deliver", () => {

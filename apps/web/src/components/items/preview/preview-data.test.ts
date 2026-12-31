@@ -105,11 +105,13 @@ describe("title and name colour", () => {
 		).toBe("#cf6a32");
 		expect(previewTitle(item)).toBe("Rocket Launcher");
 		expect(previewKindLine(item)).toBe("Primary weapon");
-		const kindIn = (slot: string) =>
+		const kindIn = (slot: string | null) =>
 			previewKindLine({ ...item, tf2: { ...item.tf2, slot } });
 		expect(kindIn("Cosmetic 2")).toBe("Cosmetic item");
 		expect(kindIn("Taunt")).toBe("Taunt");
 		expect(kindIn("Watch")).toBe("Watch");
+		// A trade does not know it (#5071).
+		expect(kindIn(null)).toBeNull();
 	});
 
 	test("every name reads on the card, which is dark in both themes", () => {

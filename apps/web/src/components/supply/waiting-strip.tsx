@@ -2,7 +2,7 @@
 
 import type { SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
-import { PackageCheckIcon, TruckIcon } from "lucide-react";
+import { TruckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -13,7 +13,10 @@ import { TimeLeft } from "./time-left";
 
 export const ORDERS = "/supply/orders" as Route;
 
-/** The strip under the title: what is on its way to the player. */
+/**
+ * The strip under the title: what is on its way to the player. With nothing on
+ * its way there is no strip: the My orders tab says so.
+ */
 export function WaitingStrip({
 	page,
 	signedIn,
@@ -42,18 +45,7 @@ export function WaitingStrip({
 	}
 	const { waiting } = page;
 	if (!waiting || waiting.count === 0) {
-		return (
-			<div className="flex items-center gap-3 rounded-xl bg-card px-4 py-3">
-				<PackageCheckIcon
-					aria-hidden
-					className="size-5 shrink-0 text-muted-foreground"
-				/>
-				<p className="text-sm">
-					Nothing is on its way to you. Orders you place show up here until they
-					arrive.
-				</p>
-			</div>
-		);
+		return null;
 	}
 	return (
 		<Link

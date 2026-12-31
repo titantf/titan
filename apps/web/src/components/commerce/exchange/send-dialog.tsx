@@ -19,12 +19,13 @@ import { useState } from "react";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import type { PickerItem } from "@/components/items/picker/model";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { useInvalidateCommerce } from "../hooks";
 import type { Recipient } from "../types";
@@ -34,6 +35,12 @@ import type { GiftSetting } from "./types";
 
 const SECRET_ONLY = /^[0-9a-zA-Z]{6,64}$/;
 const DIGITS = /^\d+$/;
+/** Refusals about a picked item: the list that is loaded is out of date. */
+const ITEM_REFUSALS = new Set([
+	"ITEM_ON_HOLD",
+	"ITEM_UNAVAILABLE",
+	"NOT_TRADABLE",
+]);
 
 /** The secret of a pasted Titan trade link (or the bare secret itself). */
 export function tradeSecretOf(input: string): string {
@@ -72,7 +79,7 @@ function gemsErrorOf(
 	if (gems.trim() && !DIGITS.test(gems.trim())) {
 		return "Enter a whole number of gems.";
 	}
-	return gemCount > have ? `You have ${formatNumber(have)} gems.` : null;
+	return gemCount > have ? `You have ${countLabel(have, "gem")}.` : null;
 }
 
 /** What is wrong with the recipient, if anything (`checked`: their gift setting is known). */
@@ -120,7 +127,7 @@ export function SendDialog({
 	const [link, setLink] = useState("");
 	const [credits, setCredits] = useState("");
 	const [gems, setGems] = useState("");
-	const [items, setItems] = useState<string[]>([]);
+	const [items, setItems] = useState<PickerItem[]>([]);
 	const [note, setNote] = useState("");
 
 	const setting = useQuery({
@@ -151,7 +158,7 @@ export function SendDialog({
 				message: note,
 				myCredits: (cents ?? 0) / 100,
 				myGems: gemCount,
-				myItems: items,
+				myItems: items.map(({ id }) => id),
 				partner: recipient?.id ?? "",
 				secret: needsLink ? tradeSecretOf(link) : "",
 			};
@@ -170,6 +177,12 @@ export function SendDialog({
 					`That trade link does not match ${recipient?.name ?? "this player"}. Ask them for a fresh one.`
 				);
 				return;
+			}
+			if (error instanceof ApiError && ITEM_REFUSALS.has(error.code)) {
+				// Load the items again: SendItems then names the ones that cannot go.
+				queryClient.invalidateQueries({
+					queryKey: [...MARKET_KEY, "inventory"],
+				});
 			}
 			toastError(error);
 		},

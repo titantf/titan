@@ -15,6 +15,10 @@ import { statusPageHtml } from "./status-html";
 
 const OLD_BRAND = /\bhype\b/i;
 const STATUS_LAYOUT = new URL("../app/(status)/layout.tsx", import.meta.url);
+const STATUS_HEADER = new URL(
+	"../components/core/status-header.tsx",
+	import.meta.url
+);
 
 const apiDownHtml = statusPageHtml({
 	description: "Back soon.",
@@ -54,15 +58,17 @@ describe("status pages say Titan", () => {
 });
 
 describe("the status layout says Titan", () => {
-	const source = readFileSync(STATUS_LAYOUT, "utf8");
+	const layout = readFileSync(STATUS_LAYOUT, "utf8");
+	const source = readFileSync(STATUS_HEADER, "utf8");
 
 	test("it renders the Titan lockup linking home", () => {
+		expect(layout).toContain("<StatusHeader />");
 		expect(source).toContain('import { Logo } from "@/components/site/logo";');
 		expect(source).toContain('aria-label="Titan home"');
 		expect(source).toContain("<Logo ");
 	});
 
 	test("no trace of the old brand", () => {
-		expect(source).not.toMatch(OLD_BRAND);
+		expect(layout + source).not.toMatch(OLD_BRAND);
 	});
 });

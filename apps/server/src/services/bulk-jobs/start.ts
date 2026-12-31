@@ -12,6 +12,8 @@ import {
 	type ContractsJobRequest,
 	type EggsJobRequest,
 	type EggsJobStart,
+	type FeedPetsJobRequest,
+	type SellPetsJobRequest,
 	type TakeOutJobRequest,
 } from "@hype/contracts/bulk-jobs";
 import type { CollectionJobRequest } from "@hype/contracts/collection-auto-slot";
@@ -100,6 +102,17 @@ async function startJob(
 		"BULK_JOB_BUSY",
 		"This is already being started. Try again in a moment."
 	);
+}
+
+/** A job over what the player chose; the worker checks each of them. */
+async function startChosen(
+	press: Press,
+	pick: BulkPick & { ids: ObjectId[] }
+): Promise<BulkJobStart> {
+	const { job, started } = await startJob(press, () =>
+		Promise.resolve({ pick, total: pick.ids.length })
+	);
+	return { job: toBulkJob(job), started };
 }
 
 /** Chests or eggs: the chosen ones, or the next `count` that `next` finds. */
@@ -217,54 +230,67 @@ export async function startCardsJob(
  * `POST /api/inventory/collection/auto-slot/jobs`: the confirmed copies, one
  * per item. The worker checks each of them (./collection.ts).
  */
-export async function startCollectionJob(
+export function startCollectionJob(
 	owner: Owner,
 	{ copies, key, rules }: CollectionJobRequest
 ): Promise<BulkJobStart> {
-	const press: Press = {
-		key,
-		kind: "collection",
-		userId: objectId(owner.userId),
-	};
 	// The book takes one of each item.
 	const chosen = [
 		...new Map(copies.map(({ id, itemId }) => [itemId, id])).entries(),
 	];
-	const { job, started } = await startJob(press, () =>
-		Promise.resolve({
-			pick: {
-				ids: chosen.map(([, id]) => objectId(id)),
-				itemIds: chosen.map(([itemId]) => objectId(itemId)),
-				rules,
-			},
-			total: chosen.length,
-		})
+	return startChosen(
+		{ key, kind: "collection", userId: objectId(owner.userId) },
+		{
+			ids: chosen.map(([, id]) => objectId(id)),
+			itemIds: chosen.map(([itemId]) => objectId(itemId)),
+			rules,
+		}
 	);
-	return { job: toBulkJob(job), started };
 }
 
 /** `POST /api/inventory/collection/take-out/jobs`. */
-export async function startTakeOutJob(
+export const startTakeOutJob = (
 	owner: Owner,
 	{ ids, key }: TakeOutJobRequest
-): Promise<BulkJobStart> {
-	const press: Press = { key, kind: "takeout", userId: objectId(owner.userId) };
-	const entries = uniqueIds(ids);
-	const { job, started } = await startJob(press, () =>
-		Promise.resolve({ pick: { ids: entries }, total: entries.length })
+): Promise<BulkJobStart> =>
+	startChosen(
+		{ key, kind: "takeout", userId: objectId(owner.userId) },
+		{ ids: uniqueIds(ids) }
 	);
-	return { job: toBulkJob(job), started };
+
+/** `POST /api/pets/mine/feed-jobs`. */
+export const startFeedPetsJob = (
+	owner: Owner,
+	{ ids, key }: FeedPetsJobRequest
+): Promise<BulkJobStart> =>
+	startChosen(
+		{ key, kind: "feed", userId: objectId(owner.userId) },
+		{ ids: uniqueIds(ids) }
+	);
+
+/** `POST /api/pets/mine/sell-jobs`: one price per pet, the last one sent. */
+export function startSellPetsJob(
+	owner: Owner,
+	{ items, key }: SellPetsJobRequest
+): Promise<BulkJobStart> {
+	const chosen = [
+		...new Map(items.map(({ id, priceCents }) => [id, priceCents])),
+	];
+	return startChosen(
+		{ key, kind: "sell", userId: objectId(owner.userId) },
+		{
+			ids: chosen.map(([id]) => objectId(id)),
+			prices: chosen.map(([, priceCents]) => priceCents),
+		}
+	);
 }
 
 /** `POST /api/progression/hub/contracts/claim-jobs`. */
-export async function startContractsJob(
+export const startContractsJob = (
 	userId: string,
 	{ ids, key }: ContractsJobRequest
-): Promise<BulkJobStart> {
-	const press: Press = { key, kind: "contracts", userId: objectId(userId) };
-	const runs = uniqueIds(ids);
-	const { job, started } = await startJob(press, () =>
-		Promise.resolve({ pick: { ids: runs }, total: runs.length })
+): Promise<BulkJobStart> =>
+	startChosen(
+		{ key, kind: "contracts", userId: objectId(userId) },
+		{ ids: uniqueIds(ids) }
 	);
-	return { job: toBulkJob(job), started };
-}

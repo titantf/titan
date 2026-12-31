@@ -268,15 +268,18 @@ export async function latestThreads(limit = 5): Promise<ThreadListItem[]> {
 	return toListItems(docs);
 }
 
-/** Legacy load_pinned_threads.php: pinned, ordered by views. */
+/** Legacy load_pinned_threads.php: pinned (in one category), ordered by views. */
 export async function pinnedThreads(
-	viewer: Viewer | null = null
+	viewer: Viewer | null = null,
+	categoryParam?: string
 ): Promise<ThreadListItem[]> {
+	const category = categoryParam ? await findCategory(categoryParam) : null;
 	const docs = await ForumThreadModel.find({
 		...NOT_ARCHIVED,
 		...(await notBlockedBy(viewer)),
 		deleted: FORUM_DELETED.none,
 		pinned: true,
+		...(category ? { tagIds: category._id } : {}),
 	})
 		.sort(sortOf("viewCount"))
 		.limit(50)

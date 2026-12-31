@@ -15,7 +15,12 @@ import {
 	itemArt,
 	tilePictures,
 } from "./detail-item";
-import { GRID_MAX, itemGrid, DETAIL_PANEL as WIDTH } from "./detail-layout";
+import {
+	GRID_MAX,
+	itemGrid,
+	LEAD_TILES,
+	DETAIL_PANEL as WIDTH,
+} from "./detail-layout";
 import { Mark, PanelMark, Tag } from "./frame";
 import { GuildFlagArt } from "./guild-flag";
 import { picture, pictures } from "./images";
@@ -37,6 +42,8 @@ export interface DetailSide {
 export type DetailArt =
 	| { kind: "none" }
 	| { kind: "cover"; src: string | null }
+	/** A picture of a page: shown whole, a cut would take its words. */
+	| { kind: "shot"; src: string | null }
 	| { caption?: string; kind: "avatar"; src: string | null }
 	| {
 			color?: string | null;
@@ -45,7 +52,13 @@ export type DetailArt =
 			src: string | null;
 	  }
 	| { flag: GuildFlag; kind: "flag" }
-	| { caption?: string; items: DetailItem[]; kind: "items" }
+	| {
+			caption?: string;
+			items: DetailItem[];
+			kind: "items";
+			/** The first item large, the next three beside it. */
+			lead?: boolean;
+	  }
 	| { kind: "versus"; sides: readonly [DetailSide, DetailSide] };
 
 interface Panel {
@@ -58,6 +71,7 @@ const GAP = 16;
 /** Left edge of what sits on the panel, clear of its slant. */
 const LEFT = 84;
 const INNER = WIDTH - LEFT - 26;
+const SHOT_HEIGHT = 470;
 const SIDE_TOPS = [70, 340] as const;
 const SIDE_AVATAR = 124;
 const SIDE_ITEMS = 4;
@@ -79,6 +93,37 @@ async function coverPanel(src: string | null): Promise<Panel> {
 	return cover
 		? { panel: <Backdrop src={cover} width={WIDTH} /> }
 		: markPanel();
+}
+
+async function shotPanel(src: string | null): Promise<Panel> {
+	const shot = await picture(src, {
+		fit: "contain",
+		format: "png",
+		height: SHOT_HEIGHT,
+		maxUpscale: 3,
+		round: 14,
+		width: INNER,
+	});
+	if (!shot) {
+		return markPanel();
+	}
+	return {
+		content: (
+			// biome-ignore lint/performance/noImgElement: satori draws <img>, not next/image.
+			<img
+				alt=""
+				height={SHOT_HEIGHT}
+				src={shot}
+				style={{
+					left: LEFT,
+					position: "absolute",
+					top: (HEIGHT - SHOT_HEIGHT) / 2,
+				}}
+				width={INNER}
+			/>
+		),
+		panel: <Backdrop src={null} width={WIDTH} />,
+	};
 }
 
 async function avatarPanel(
@@ -193,6 +238,61 @@ async function itemsPanel(
 					))}
 				</div>
 				{caption ? <Caption text={caption} /> : null}
+			</div>
+		),
+		panel: <DarkSlab />,
+	};
+}
+
+/** The first item large and the next ones in a column beside it. */
+async function leadPanel(items: readonly DetailItem[]): Promise<Panel> {
+	const { beside, gap, large, small } = LEAD_TILES;
+	const [first, rest] = await Promise.all([
+		tilePictures(items.slice(0, 1), large),
+		tilePictures(items.slice(1, beside + 1), small),
+	]);
+	return {
+		content: (
+			<div
+				style={{
+					alignItems: "center",
+					display: "flex",
+					gap,
+					height: HEIGHT,
+					justifyContent: "center",
+					left: LEFT,
+					position: "absolute",
+					top: 0,
+					width: INNER,
+				}}
+			>
+				{first.map(({ color, effect, key, src }) => (
+					<ItemTile
+						color={color}
+						effect={effect}
+						key={key}
+						size={large}
+						src={src}
+					/>
+				))}
+				<div
+					style={{
+						display: "flex",
+						flexDirection: "column",
+						gap,
+						height: large,
+					}}
+				>
+					{rest.map(({ color, effect, key, src }) => (
+						<ItemTile
+							color={color}
+							effect={effect}
+							key={key}
+							size={small}
+							src={src}
+						/>
+					))}
+				</div>
 			</div>
 		),
 		panel: <DarkSlab />,
@@ -349,6 +449,8 @@ export function panelOf(art: DetailArt, text: Drawable): Promise<Panel> {
 	switch (art.kind) {
 		case "cover":
 			return coverPanel(art.src);
+		case "shot":
+			return shotPanel(art.src);
 		case "avatar":
 			return avatarPanel(art.src, text(art.caption ?? ""));
 		case "flag":
@@ -359,7 +461,9 @@ export function panelOf(art: DetailArt, text: Drawable): Promise<Panel> {
 		case "item":
 			return itemPanel(art);
 		case "items":
-			return itemsPanel(art.items, text(art.caption ?? ""));
+			return art.lead && art.items.length > 1
+				? leadPanel(art.items)
+				: itemsPanel(art.items, text(art.caption ?? ""));
 		case "versus":
 			return versusPanel(art.sides, text);
 		default:

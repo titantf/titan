@@ -34,7 +34,7 @@ import type { ObjectIdType } from "./mongo";
 import { getReport, loadReport, type ReportDoc } from "./player-reports";
 import { dropStoredFiles } from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
-import { type Actor, closeTicket, openTicket } from "./tickets";
+import { type Actor, openTicket, storeTicketClose } from "./tickets";
 
 /** The parsed create body (the route's zod schema fills the defaults). */
 export type ReportCreate = Required<ReportCreateInput>;
@@ -123,19 +123,19 @@ export async function updateReport(
 	actor: Actor,
 	input: ReportUpdateInput
 ): Promise<ReportDetail> {
-	const { closing, reopened } = await withTransaction(async (session) => {
+	const { afterClose, reopened } = await withTransaction(async (session) => {
 		const t = await loadReport(number, session);
 		const { said, set } = fieldChanges(t, input);
 		const status = input.status ? STATUS_OF[input.status] : t.status;
 		const change = status !== t.status;
-		// closeTicket below closes it (and tells the player).
+		// storeTicketClose below closes it (and tells the player).
 		const closes = change && status === TICKET_STATUS.closed;
 		const reopens = change && t.status === TICKET_STATUS.closed;
 		if (change) {
 			said.push(`status ${statusLabel(status)}`);
 		}
 		if (said.length === 0) {
-			return { closing: false, reopened: false };
+			return { afterClose: null, reopened: false };
 		}
 		await PlayerReportModel.updateOne(
 			{ _id: t._id },
@@ -148,24 +148,34 @@ export async function updateReport(
 			},
 			{ session }
 		);
+		if (set.subject) {
+			// The player's "My reports" shows the subject.
+			await SupportReportModel.updateOne(
+				{ ticketId: t._id },
+				{ $set: { type: set.subject } },
+				{ session }
+			);
+		}
 		await logStaffAction(
 			staffOf(actor),
 			`edited report #${number}: ${said.join(", ")}`,
 			{ session }
 		);
-		return {
-			closing: closes,
-			reopened: reopens,
-		};
+		// Closing notifies the player and relays it, like a reply that closes.
+		const after = closes
+			? await storeTicketClose(number, actor, {
+					asStaff: true,
+					seen: input.seen,
+					session,
+				})
+			: null;
+		return { afterClose: after, reopened: reopens };
 	});
 	if (reopened) {
 		// A reopened report was not handled after all (#1164).
 		await adminXpReportsReopened([number], "reopened by staff");
 	}
-	if (closing) {
-		// Closing notifies the player and relays it, like a reply that closes.
-		await closeTicket(number, actor, { asStaff: true });
-	}
+	await afterClose?.();
 	return await getReport(number, actor);
 }
 

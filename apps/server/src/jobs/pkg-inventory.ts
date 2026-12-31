@@ -83,13 +83,7 @@ import {
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
 import { adoptedPetsJob } from "./adopted-pets";
 import { dropRanksJob } from "./drop-ranks";
-import {
-	playtimeLooksJob,
-	revolverSlotJob,
-	starredNameTagsJob,
-	switchItemRulesJob,
-	switchItemsOnJob,
-} from "./inventory-once";
+import { inventoryOnceJobs } from "./inventory-once";
 import { petBreedingJob } from "./pet-breeding";
 import { petExpeditionsJob } from "./pet-expeditions";
 import { petStadiumsJob } from "./pet-stadiums";
@@ -484,15 +478,11 @@ export const inventoryJobs: Job[] = [
 	dropRanksJob,
 	countItemOwnersJob,
 	fixItemSearchNamesJob,
-	switchItemRulesJob,
-	switchItemsOnJob,
-	playtimeLooksJob,
+	...inventoryOnceJobs,
 	starterBlueprintsJob,
 	adoptedPetsJob,
 	petBreedingJob,
 	petExpeditionsJob,
 	petStadiumsJob,
-	revolverSlotJob,
-	starredNameTagsJob,
 	themeSetsJob,
 ];

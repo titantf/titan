@@ -11,8 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import { CloudOffIcon, MailIcon, PlugZapIcon } from "lucide-react";
 import { useState } from "react";
 
+import { LoadError } from "@/components/admin/kit/load-error";
 import { Panel, PanelTitle, StaffPage } from "@/components/admin/kit/surface";
-import { LoadError } from "@/components/admin/people/list-states";
 import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
 

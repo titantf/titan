@@ -6,6 +6,8 @@ import * as Lightbox from "@ramka/react/lightbox";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { useHydrated } from "@/hooks/use-hydrated";
+
 import { useFocusReturn } from "./focus-return";
 import { VIEWER_BUTTON, viewerCount } from "./media-viewer";
 import { useOutsideClose } from "./outside-close";
@@ -26,11 +28,13 @@ export interface StageItem {
  * may take drags (it is marked `data-ramka-no-pull`, so turning a 3D model
  * does not pull the viewer closed); arrows, the arrow keys, Esc, a click
  * beside the stage and the focus back on close work as in the picture viewer.
- * Controlled: `open` and `value` (the open slide's id).
+ * Controlled: `open` and `value` (the open slide's id). A page whose address
+ * already names the slide opens it once it runs in the browser: the server has
+ * no place to draw it, and React then drew the whole page again.
  */
 export function StageViewer<T extends StageItem>({
 	items,
-	open,
+	open: wanted,
 	onOpenChange,
 	value,
 	onValueChange,
@@ -47,6 +51,7 @@ export function StageViewer<T extends StageItem>({
 	label?: string;
 	size?: number;
 }) {
+	const open = useHydrated() && wanted;
 	const [handle] = useState(() => Lightbox.createHandle());
 	const giveFocusBack = useFocusReturn(open);
 	const outsideClose = useOutsideClose(handle);

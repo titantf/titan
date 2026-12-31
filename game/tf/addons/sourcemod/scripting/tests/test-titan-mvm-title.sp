@@ -1,4 +1,5 @@
-// Tests of the search for a mission by the title it gives itself (titan-mvm/mission-title-pure.sp, #1981).
+// Tests of the search for a mission by the title it gives itself (titan-mvm/mission-title-pure.sp, #1981)
+// and of the lines of a mission file (titan-mvm/popfile-lines.sp).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -26,6 +27,7 @@ public void OnPluginStart()
 	Tests_Run("Title_InLine", Test_InLine);
 	Tests_Run("Title_OfMap", Test_OfMap);
 	Tests_Run("Title_Find", Test_Find);
+	Tests_Run("PopLines_Next", Test_Lines);
 	Tests_End();
 }
 
@@ -89,4 +91,37 @@ void Test_Find()
 	AssertStrEq("the mission of this map", path, expected);
 	AssertFalse("a title no mission has", other);
 	AssertStrEq("no file then", none, "");
+}
+
+/** The same lines as File.ReadLine: an empty one, one longer than the text, one longer than a block, no end at the last. */
+void Test_Lines()
+{
+	char path[PLATFORM_MAX_PATH], line[64], expected[64];
+	BuildPath(Path_SM, path, sizeof(path), "data/titan-mvm-lines-test.pop");
+	File file = OpenFile(path, "w");
+	file.WriteString("WaveSchedule\r\n\n{\n", false);
+	for (int i = 0; i < POPLINES_BLOCK; i++)
+	{
+		file.WriteInt8('a' + i % 26);
+	}
+	file.WriteString("\n\tWave // the first\n}", false);
+	delete file;
+
+	file = OpenFile(path, "r", true);
+	bool open = PopLines_Open(path), same = true, more = file != null;
+	int lines;
+	while (more && same)
+	{
+		more = file.ReadLine(expected, sizeof(expected));
+		same = PopLines_Next(line, sizeof(line)) == more && (!more || StrEqual(line, expected));
+		lines += more ? 1 : 0;
+	}
+	delete file;
+	PopLines_Close();
+	DeleteFile(path);
+	AssertTrue("open", open);
+	AssertTrue("the same lines", same);
+	AssertTrue("all of them", lines > POPLINES_BLOCK / sizeof(line));
+	AssertFalse("nothing after it is closed", PopLines_Next(line, sizeof(line)));
+	AssertFalse("no such file", PopLines_Open(path));
 }

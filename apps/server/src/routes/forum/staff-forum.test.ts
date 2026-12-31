@@ -301,6 +301,20 @@ describe("replies: remove and restore keep the thread's count right", () => {
 		const restoredLog = new RegExp(`restored forum comment ${replyId}`);
 		expect(await logged(mod, restoredLog)).toBe(1);
 	});
+
+	test("a removed reply takes the replies under it off the count, and brings them back", async () => {
+		const threadId = await makeThread(alice);
+		const top = await makeReply(bob, threadId);
+		const answer = { content: "I agree", replyTo: top };
+		const path = `/api/forum/threads/${threadId}/comments`;
+		expect((await call("POST", path, alice, answer)).ok).toBe(true);
+		const count = async () => (await threadOf(threadId))?.commentCount;
+		expect(await count()).toBe(2);
+		expect((await act(mod, "replies", top, "remove")).status).toBe(200);
+		expect(await count()).toBe(0);
+		expect((await act(mod, "replies", top, "restore")).status).toBe(200);
+		expect(await count()).toBe(2);
+	});
 });
 
 describe("roles: nobody acts on equal or higher, or on their own content", () => {

@@ -110,12 +110,15 @@ export function GuildContractsLive({
 	actionOf,
 	members,
 	nowMs,
+	own,
 	tag,
 	week,
 }: {
 	actionOf?: (contractId: string) => ReactNode;
 	members: number;
 	nowMs: number;
+	/** False for root in a guild they are not in. */
+	own?: boolean;
 	tag: string;
 	week: GuildContractWeek;
 }) {
@@ -139,6 +142,7 @@ export function GuildContractsLive({
 				nowMs={nowMs}
 				onPick={() => setPickOpen(true)}
 				onPin={(contractId, pinned) => pin.mutate({ contractId, pinned })}
+				own={own}
 				week={week}
 			/>
 			{week.canManage ? (

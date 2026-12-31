@@ -107,6 +107,17 @@ describe("map requests: list", () => {
 		expect((await list("?status=all")).total).toBe(5);
 	});
 
+	test("an old request is read without its slashes before quotes (#5299)", async () => {
+		const row = await request("mvm_hoovydam");
+		await MapRequestModel.updateOne(
+			{ _id: row._id },
+			{ $set: { mapName: "Click\\'s Tour", reason: "It didn\\'t crash" } }
+		);
+		const [read] = (await list()).items;
+		expect(read?.mapName).toBe("Click's Tour");
+		expect(read?.reason).toBe("It didn't crash");
+	});
+
 	test("status filter and pages", async () => {
 		await request("mvm_hoovydam");
 		await request("mvm_mannhattan");

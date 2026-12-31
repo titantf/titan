@@ -35,6 +35,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { adminXpReportsReopened } from "../admin-xp/hooks-site";
 import { REAL_TICKET } from "./cases";
@@ -55,7 +56,7 @@ import {
 	searchFilter,
 	statusFilter,
 } from "./ticket-query";
-import { ticketClosedNotification } from "./ticket-replies";
+import { tellsAuthor, ticketClosedNotification } from "./ticket-replies";
 
 /** Who runs the action (resolved by the route from the session). */
 export interface BulkActor {
@@ -215,7 +216,7 @@ async function closeStep(
 		return { skip: "already closed" };
 	}
 	await setOn(t, { $set: { status: TICKET_STATUS.closed } }, session);
-	if (String(t.userId) !== actor.userId) {
+	if (tellsAuthor(t, actor.userId)) {
 		await notifyUser(t.userId, ticketClosedNotification(t.number), session);
 		await queueTicketRelay(t, { kind: "closed" }, session);
 	}
@@ -316,6 +317,28 @@ async function deleteStep(
 	};
 }
 
+/**
+ * Whether the player answered after the staff list showed this ticket. An
+ * answer that is stored at this very moment writes the same ticket, so one of
+ * the two transactions runs again and sees the other.
+ */
+async function answeredSince(
+	input: TicketBulkInput,
+	t: TicketDoc,
+	session: ClientSession
+): Promise<boolean> {
+	const shown = input.shown?.[t.number];
+	if (!shown || (input.action !== "close" && input.action !== "delete")) {
+		return false;
+	}
+	const answer = await SupportReplyModel.exists({
+		createdAt: { $gt: new Date(shown) },
+		staff: { $ne: true },
+		ticketId: t._id,
+	}).session(session);
+	return answer !== null;
+}
+
 /** Check and change one ticket inside its transaction. */
 function stepFor(
 	actor: BulkActor,
@@ -351,6 +374,61 @@ function stepFor(
 	}
 }
 
+/** Check, change and log one ticket, in its own transaction. */
+function changeTicket(
+	number: number,
+	staff: StaffActor,
+	input: TicketBulkInput,
+	change: (t: TicketDoc, session: ClientSession) => Promise<Step>
+): Promise<Step> {
+	return withTransaction(async (session): Promise<Step> => {
+		const t = await SupportTicketModel.findOne({
+			// An old ban appeal or bug report is its copy in its own section
+			// now (#1629).
+			...REAL_TICKET,
+			number,
+		})
+			.session(session)
+			.lean<TicketDoc>();
+		if (!t) {
+			return { skip: "not found" };
+		}
+		if (await answeredSince(input, t, session)) {
+			return { skip: "has a new answer from the player, read it first" };
+		}
+		const out = await change(t, session);
+		if ("done" in out) {
+			await logStaffAction(staff, `${out.done} (bulk)`, { session });
+		}
+		return out;
+	});
+}
+
+/**
+ * An error on one ticket stops the action there. The tickets changed before it
+ * stay changed, so the answer still lists them, with the ticket that failed
+ * and the ones not tried as skipped. With nothing changed yet it is an
+ * ordinary error.
+ */
+function stopAt(
+	result: TicketBulkResult,
+	[failed, ...rest]: number[],
+	error: unknown
+): void {
+	if (failed === undefined || result.changed.length === 0) {
+		throw error;
+	}
+	logEvent(
+		"warn",
+		{ action: "support.ticket_bulk_stopped", number: failed },
+		error
+	);
+	result.skipped.push(
+		{ number: failed, why: "hit an error, check it and try again" },
+		...rest.map((number) => ({ number, why: "not tried after an error" }))
+	);
+}
+
 /** Run one bulk action; per ticket: checked, changed, logged. */
 export async function bulkTickets(
 	actor: BulkActor,
@@ -373,26 +451,17 @@ export async function bulkTickets(
 	};
 	const result: TicketBulkResult = { changed: [], skipped: [] };
 	const files: StoredAttachment[] = [];
-	for (const number of numbers) {
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction per ticket, in order
-		const step = await withTransaction(async (session) => {
-			const t = await SupportTicketModel.findOne({
-				// An old ban appeal or bug report is its copy in its own section
-				// now (#1629).
-				...REAL_TICKET,
-				number,
-			})
-				.session(session)
-				.lean<TicketDoc>();
-			if (!t) {
-				return { skip: "not found" } satisfies Step;
-			}
-			const out = await stepFor(actor, input, assignee, tag, t, session);
-			if ("done" in out) {
-				await logStaffAction(staff, `${out.done} (bulk)`, { session });
-			}
-			return out;
-		});
+	for (const [at, number] of numbers.entries()) {
+		let step: Step;
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction per ticket, in order
+			step = await changeTicket(number, staff, input, (t, session) =>
+				stepFor(actor, input, assignee, tag, t, session)
+			);
+		} catch (error) {
+			stopAt(result, numbers.slice(at), error);
+			break;
+		}
 		if ("skip" in step) {
 			result.skipped.push({ number, why: step.skip });
 			continue;

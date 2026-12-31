@@ -1,5 +1,5 @@
 // What the text of an item says about MvM, Slender Fortress and the other modes
-// that refuse it (boss modes, Prop Hunt, Deathrun): the shared
+// that refuse it (REFUSING_MODES): the shared
 // explanation of its type (@hype/contracts/item-schema) with one more line when
 // the game refuses the item there, or shows and plays nothing. The description
 // of an item often names some modes already, so a line only adds what is
@@ -7,7 +7,10 @@
 // the plugins of the worn types); item-mode-lines.test.ts reads them there.
 // Only here on the server, so no page loads this list.
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
-import type { ConsumableFunction } from "@hype/game-contract";
+import {
+	CONSUMABLE_FUNCTIONS,
+	type ConsumableFunction,
+} from "@hype/game-contract";
 
 export type ConsumableModeRule =
 	| "ghost"
@@ -34,7 +37,7 @@ export const CONSUMABLE_MODE_RULES: Readonly<
 		"Item_PandorasCamp",
 	],
 	mvm: ["Item_AbyssBreak"],
-	/** Not in MvM and not in the modes of REFUSING_MODES. */
+	/** Not in MvM and not in the special modes. */
 	neither: [
 		"Item_BeHorsemann",
 		"Item_BeLegend1",
@@ -105,7 +108,7 @@ export const CONSUMABLE_MODE_RULES: Readonly<
 	/** MvM too, in Slender Fortress only for who waits: the round undoes a size. */
 	size: ["Item_InflatableHands", "Item_InflatableHead", "Item_InflatableTorso"],
 	warp: ["Item_SpaceWarp"],
-	/** MvM too, but not the modes of REFUSING_MODES. */
+	/** MvM too, but not the special modes. */
 	wave: [
 		"Item_AirDive",
 		"Item_Armageddon",
@@ -177,25 +180,78 @@ const NAMES_WAVE = /\bwaves?\b/iu;
 
 const EVERY_ROUND = "Only usable while a round runs, in MvM during a wave.";
 
-/** The modes Gamemode_IsNormalMode leaves out, and how a description names them. */
-const REFUSING_MODES: readonly (readonly [string, RegExp])[] = [
-	["boss modes", /boss modes/iu],
-	["Prop Hunt", /Prop Hunt/u],
-	["Deathrun", /Deathrun/u],
-	["Slender Fortress", /Slender/u],
+/** They need a normal mode; the Reanimator only needs a round that runs. */
+const needsNormalMode = (rule: ConsumableModeRule | undefined, fn: string) =>
+	(rule === "neither" || rule === "wave") && fn !== "Item_Reanimate";
+
+/** The two RTD items for one player: not in boss modes or Dodgeball. */
+const RTD_FOR_ONE = /^Item_(?:Lucky|Pocket)RTD$/u;
+
+/** They need a normal mode, and Dodgeball is one for them. */
+const IN_DODGEBALL =
+	/^Item_(?:Nuke|Armageddon|(?:Merasmus|Monoculus|SkeletonHorde)Egg|ThanosSnap|EmoteEnlarger|RoyaleEmote(?:Mythic)?)$/u;
+
+/** playerboss.sp */
+const PLAYER_BOSS = /^Item_Be(?:Horsemann|Legend\d|Merasmus|SaxtonHale)$/u;
+
+/** bowling_pure.sp: they would knock down the pins. */
+const HURTS_PINS =
+	/^Item_(?:Nuke|Armageddon|ThanosSnap|NecroSmashAll|BlackHole|ChainLightning|MeteorShower|SpellCaller|CallOfSentry|MiniMonoculus|GraveSurprise|BotSpawner|(?:Monoculus|Merasmus|Horsemann|SaxtonHale|SkeletonHorde|ZombieHorde)Egg|LegendEgg\d)$/u;
+
+/** respawn_pure.sp: who respawns changes side. */
+const RESPAWNS = /^Item_(?:Reanimate|SpaceWarp|ChangeClass|RiseFromTheDead)$/u;
+
+/** A mode, how a description names it, and the items it refuses. */
+const REFUSING_MODES: readonly (readonly [
+	string,
+	RegExp,
+	(rule: ConsumableModeRule | undefined, fn: string) => boolean,
+])[] = [
+	[
+		"boss modes",
+		/boss modes/iu,
+		(rule, fn) => needsNormalMode(rule, fn) || RTD_FOR_ONE.test(fn),
+	],
+	[
+		"Dodgeball",
+		/Dodgeball/u,
+		(rule, fn) =>
+			(needsNormalMode(rule, fn) && !IN_DODGEBALL.test(fn)) ||
+			RTD_FOR_ONE.test(fn),
+	],
+	// Its rounds never count as running (Gamemode_HasNoRounds).
+	["Prop Hunt", /Prop Hunt/u, (rule) => rule !== undefined],
+	[
+		"Deathrun",
+		/Deathrun/u,
+		(rule, fn) => needsNormalMode(rule, fn) || RTD_FOR_ONE.test(fn),
+	],
+	[
+		"Slender Fortress",
+		/Slender/u,
+		(rule) => rule === "neither" || rule === "wave",
+	],
+	["Class Wars", /Class Wars/u, (_, fn) => PLAYER_BOSS.test(fn)],
+	["WarioWare", /WarioWare/u, (_, fn) => fn === "Item_ChangeClass"],
+	[
+		"Bowling",
+		/Bowling/u,
+		(_, fn) => HURTS_PINS.test(fn) || PLAYER_BOSS.test(fn),
+	],
+	[
+		"Super Zombie Fortress",
+		/Super Zombie Fortress/u,
+		(_, fn) => RESPAWNS.test(fn),
+	],
+	["Jailbreak", /Jailbreak/u, () => true],
 ];
 
-/**
- * Their gate does not ask for a normal mode: the RTD items work where RTD runs,
- * and the Reanimator wherever a round runs.
- */
-const OWN_GATE: ReadonlySet<string> = new Set<ConsumableFunction>([
-	"Item_ChaosRTD",
-	"Item_GrandFinale",
-	"Item_NecroSmashAll",
-	"Item_Reanimate",
-	"Item_SameRTD",
-]);
+/** Every other consumable of the game but the MvM ones: no round needed. */
+const ANY_TIME: ReadonlySet<string> = new Set(
+	CONSUMABLE_FUNCTIONS.filter(
+		(fn) => !(RULE_OF.has(fn) || fn.startsWith("Item_MvM"))
+	)
+);
 
 /** "Not usable in A, B or C.", nothing for no modes. */
 function notUsableIn(modes: readonly string[]): string {
@@ -206,15 +262,14 @@ function notUsableIn(modes: readonly string[]): string {
 }
 
 function consumableLine(
-	rule: ConsumableModeRule,
+	rule: ConsumableModeRule | undefined,
 	fn: string,
 	description: string
 ): string {
 	const refusing = REFUSING_MODES.filter(
-		([mode, named]) =>
-			!named.test(description) &&
-			(mode === "Slender Fortress" || !OWN_GATE.has(fn))
+		([, named, refuses]) => refuses(rule, fn) && !named.test(description)
 	).map(([mode]) => mode);
+	const refused = notUsableIn(refusing);
 	switch (rule) {
 		case "neither":
 			return notUsableIn(
@@ -223,7 +278,7 @@ function consumableLine(
 		case "wave":
 			return [
 				NAMES_WAVE.test(description) ? "" : "In MvM only usable during a wave.",
-				notUsableIn(refusing),
+				refused,
 			]
 				.filter(Boolean)
 				.join(" ");
@@ -232,13 +287,15 @@ function consumableLine(
 		case "own":
 			return "Only usable while a round runs.";
 		case "ghost":
-			return `${EVERY_ROUND} Not usable as a ghost in Slender Fortress.`;
+			return `${EVERY_ROUND} Not usable as a ghost in Slender Fortress. ${refused}`;
 		case "size":
-			return `${EVERY_ROUND} In Slender Fortress only while you wait for the next round, not as a ghost.`;
+			return `${EVERY_ROUND} In Slender Fortress only while you wait for the next round, not as a ghost. ${refused}`;
 		case "warp":
-			return `${EVERY_ROUND} In Slender Fortress not as a ghost or proxy, or once you escaped.`;
+			return `${EVERY_ROUND} Not as a Slender Fortress ghost or proxy, or after you escape. ${refused}`;
+		case "round":
+			return `${EVERY_ROUND} ${refused}`;
 		default:
-			return EVERY_ROUND;
+			return refused;
 	}
 }
 
@@ -256,15 +313,17 @@ export function itemExplanation(item: {
 	if (text === null) {
 		return null;
 	}
-	const rule = RULE_OF.get(item.function ?? "");
+	const fn = item.function ?? "";
+	const rule = RULE_OF.get(fn);
 	if (rule === "none") {
 		return UNUSABLE_EXPLANATION;
 	}
 	const worn = Object.hasOwn(TYPE_MODE_LINES, type)
 		? TYPE_MODE_LINES[type]
 		: "";
-	const line = rule
-		? consumableLine(rule, item.function ?? "", item.description ?? "")
-		: worn;
-	return line ? `${text} ${line}` : text;
+	const line =
+		rule || ANY_TIME.has(fn)
+			? consumableLine(rule, fn, item.description ?? "")
+			: worn;
+	return line ? `${text} ${line}`.trimEnd() : text;
 }

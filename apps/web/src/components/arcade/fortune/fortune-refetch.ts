@@ -21,3 +21,12 @@ export const askFortuneAgainIn = (
 	seconds: number | null,
 	query: FarmQueryState
 ): number | null => (seconds === null ? null : askFarmAgainIn(seconds, query));
+
+/**
+ * Seconds to take off the countdowns on show. While a spin plays, the page
+ * shows the game from before it, so its clocks stand still where they were.
+ */
+export const clockSeconds = (
+	held: { elapsed: number } | null,
+	elapsed: number
+): number => (held ? held.elapsed : elapsed);

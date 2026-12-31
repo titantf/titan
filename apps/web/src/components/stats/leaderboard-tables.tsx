@@ -83,9 +83,12 @@ interface BoardProps<Row> {
 	where?: string;
 }
 
+/** Nothing to show in a cell, in a word and quieter than a value. */
+const NONE = <span className="text-muted-foreground">None</span>;
+
 /** A score cell: "9,999", then "12.3K" with the exact value on hover and for screen readers. */
 const numCell = (v: number | null): ReactNode =>
-	v === null || v === undefined ? "—" : <Num value={Math.round(v)} />;
+	v === null || v === undefined ? NONE : <Num value={Math.round(v)} />;
 
 export const num = <T,>(
 	id: string,
@@ -107,7 +110,7 @@ const searchPlayer = (r: { player: { name: string } }) => r.player.name;
 /** A player's country: links to that country's board when the site knows the code. */
 function CountryCell({ country }: { country: OverallRow["country"] }) {
 	if (!country.name) {
-		return <span className="text-muted-foreground">None</span>;
+		return NONE;
 	}
 	const label = (
 		<>
@@ -252,7 +255,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 					: "No players yet."
 			}
 			name="overall"
-			pageSize={100}
+			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}
@@ -378,6 +381,12 @@ export function CasinoTable({ rows, where = "" }: BoardProps<CasinoRow>) {
 		rank(),
 		player(me),
 		num(
+			"total",
+			"Wins",
+			(r) => r.wins,
+			(v) => <b>{numCell(v)}</b>
+		),
+		num(
 			"wins",
 			"Coinflip wins",
 			(r) => r.coinflipWins,
@@ -397,10 +406,10 @@ export function CasinoTable({ rows, where = "" }: BoardProps<CasinoRow>) {
 		<DataTable
 			caption={`Arcade leaderboard${where}`}
 			columns={columns}
-			defaultSort={{ desc: true, id: "wins" }}
-			empty={`No players${where} yet.`}
+			defaultSort={{ desc: true, id: "total" }}
+			empty={`No arcade wins${where} yet.`}
 			name="arcade"
-			pageSize={100}
+			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}
@@ -410,7 +419,7 @@ export function CasinoTable({ rows, where = "" }: BoardProps<CasinoRow>) {
 
 /* -------------------------------- dodgeball ------------------------------- */
 
-const mph = (v: number | null) => (v === null ? "—" : `${fmt(v)} MPH`);
+const mph = (v: number | null) => (v === null ? NONE : `${fmt(v)} MPH`);
 
 /** 0 is what a player has who never played: no result. */
 const played = (v: number): number | null => (v === 0 ? null : v);
@@ -437,7 +446,7 @@ export function DodgeballTable({ rows, where = "" }: BoardProps<DodgeballRow>) {
 			defaultSort={{ desc: false, id: "rank" }}
 			empty={`No dodgeball players${where} yet.`}
 			name="dodgeball"
-			pageSize={100}
+			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}

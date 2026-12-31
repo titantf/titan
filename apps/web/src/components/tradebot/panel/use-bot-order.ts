@@ -9,6 +9,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { KEY_ORDER_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { serverAhead } from "@/lib/server-clock";
 import { toast } from "@/lib/toast";
 
 import type { KeyOrder } from "../types";
@@ -40,7 +41,7 @@ export function useBotOrder() {
 		// Live hint `key-order`; polls only while the live stream is down, and
 		// stops once the order is closed.
 		refetchInterval: livePoll<Current>((data) =>
-			orderPollInterval(data?.order ?? null, Date.now())
+			orderPollInterval(data?.order ?? null, Date.now() + serverAhead())
 		),
 		refetchIntervalInBackground: false,
 	});

@@ -15,11 +15,12 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { Num } from "@/components/core/num";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatNumber } from "@/lib/format";
@@ -38,8 +39,16 @@ export function RestockDialog({
 	const ids = useId();
 	const amountId = `${ids}-amount`;
 	const reasonId = `${ids}-reason`;
-	const [amount, setAmount] = useState("");
-	const [reason, setReason] = useState("");
+	const { clearDraft, draft, setDraft } = useRecordDraft(
+		"supply-restock",
+		offer.id,
+		() => ({ amount: "", reason: "" })
+	);
+	const { amount, reason } = draft;
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const form = useFormErrors();
 	const attempt = useAttemptKey();
 	const restock = useMutation({
@@ -61,7 +70,7 @@ export function RestockDialog({
 				`${saved.title}: ${formatNumber(saved.stock?.remaining ?? 0)} of ${formatNumber(saved.stock?.total ?? 0)} left`
 			);
 			onDone();
-			onClose();
+			drop();
 		},
 	});
 	return (
@@ -103,7 +112,7 @@ export function RestockDialog({
 							max={SUPPLY_MAX_STOCK}
 							min={1}
 							onChange={(e) => {
-								setAmount(e.target.value);
+								setDraft((d) => ({ ...d, amount: e.target.value }));
 								form.clear(amountId);
 							}}
 							required
@@ -120,7 +129,7 @@ export function RestockDialog({
 							id={reasonId}
 							maxLength={500}
 							onChange={(e) => {
-								setReason(e.target.value);
+								setDraft((d) => ({ ...d, reason: e.target.value }));
 								form.clear(reasonId);
 							}}
 							rows={3}
@@ -130,7 +139,7 @@ export function RestockDialog({
 						{form.error(reasonId)}
 					</div>
 					<DialogFooter>
-						<Button onClick={onClose} type="button" variant="outline">
+						<Button onClick={drop} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button busy={restock.isPending} type="submit">

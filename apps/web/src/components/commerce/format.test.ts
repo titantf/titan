@@ -98,12 +98,22 @@ describe("subscriptionText", () => {
 	};
 
 	test("says when it renews, when it ends, or that a payment failed", () => {
-		expect(subscriptionText(sub)).toStartWith("Titan+ renews on Jan 23, 2027.");
-		expect(subscriptionText({ ...sub, cancelAtPeriodEnd: true })).toBe(
+		expect(subscriptionText(sub, "UTC")).toStartWith(
+			"Titan+ renews on Jan 23, 2027."
+		);
+		expect(subscriptionText({ ...sub, cancelAtPeriodEnd: true }, "UTC")).toBe(
 			"Cancelled: your card is not charged again. Your paid month runs until Jan 23, 2027."
 		);
-		expect(subscriptionText({ ...sub, status: "past_due" })).toContain(
+		expect(subscriptionText({ ...sub, status: "past_due" }, "UTC")).toContain(
 			"did not go through"
+		);
+	});
+
+	test("the day is the one in the zone the page shows (#5955)", () => {
+		const newYear = { ...sub, currentPeriodEnd: "2026-12-31T22:00:00.000Z" };
+		expect(subscriptionText(newYear, "UTC")).toContain("on Dec 31, 2026.");
+		expect(subscriptionText(newYear, "Asia/Singapore")).toContain(
+			"on Jan 1, 2027."
 		);
 	});
 });
@@ -145,6 +155,32 @@ describe("describeOrder", () => {
 		expect(describeOrder(withdrawal([])).get).toEqual({
 			label: "1 Refined Metal",
 			sign: "+",
+		});
+	});
+
+	test("gems name what was given for them: metal, keys or nothing", () => {
+		const give = (order: Partial<ExchangeOrder>) =>
+			describeOrder({
+				...withdrawal([]),
+				amount: 4500,
+				status: "delivered",
+				type: "Buy Gems",
+				...order,
+			}).give;
+		expect(give({ given: "5 Refined Metal", metalRefined: 5 })).toEqual({
+			label: "5 Refined Metal",
+			sign: "-",
+		});
+		expect(give({ amount: 38_025, given: "1 key", metalRefined: 0 })).toEqual({
+			label: "1 key",
+			sign: "-",
+		});
+		// Added by staff, or a giveaway.
+		expect(give({ given: "", metalRefined: 0 })).toBeNull();
+		// The old site stored the gems only.
+		expect(give({ invoice: 12 })).toEqual({
+			label: "4.50 Refined Metal",
+			sign: "-",
 		});
 	});
 });

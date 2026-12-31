@@ -142,7 +142,7 @@ export function LiveTradeLobby({
 					aria-labelledby="live-trade-online"
 					className="overflow-hidden rounded-2xl bg-card"
 				>
-					<div className="flex min-h-12 items-baseline gap-2 border-b px-4 py-3">
+					<div className="flex min-h-12 flex-wrap items-baseline gap-x-2 border-b px-4 py-3">
 						<h2 className="font-semibold text-sm" id="live-trade-online">
 							Online now
 						</h2>

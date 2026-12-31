@@ -221,6 +221,15 @@ export function countLabel(n: number, one: string, other = `${one}s`): string {
 	return `${compactNumber(n)} ${plural.select(n) === "one" ? one : other}`;
 }
 
+/** `countLabel` with the exact count: (12_400, "gem") → "12,400 gems". */
+export function countLabelFull(
+	n: number,
+	one: string,
+	other = `${one}s`
+): string {
+	return `${fullNumber(n)} ${plural.select(n) === "one" ? one : other}`;
+}
+
 /** Countdown clock "m:ss" of a duration in ms, never below "0:00" (75_400 is "1:15"). */
 export function formatClock(ms: number): string {
 	const total = Math.max(0, Math.floor(ms / 1000));

@@ -38,11 +38,13 @@ import {
 import { ensureSubscribed } from "./notify-level";
 import { withoutQuotes } from "./quoted";
 import {
+	dropNotices,
 	forumDeleteAction,
 	forumDeletedFields,
 	removalXp,
 	tellRemoved,
 } from "./removal";
+import { countReplies, settleReplyCount } from "./reply-count";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, idFilter, isMod, type Viewer } from "./shared";
 
@@ -69,11 +71,11 @@ export const COMMENTS_MAX_REPLIES = 1000;
 /**
  * One page of top-level comments (cursor; oldest first unless `sort` says
  * newest or most liked, #1237) with all their replies in one flat list each
- * (date ASC; `inReplyTo` nests them, #224). `total` counts every top-level
- * comment of the thread, `latestId` is its newest reply (first page). Reads are bounded by the page: the
+ * (date ASC; `inReplyTo` nests them, #224). `total` counts every reply that
+ * shows in the thread, at any depth, `latestId` is its newest reply (first page). Reads are bounded by the page: the
  * old list loaded, hydrated and rendered up to 2,000 comments per request and
  * silently dropped the rest. `focus` (a "Continue thread" link) returns only
- * the top-level comment that comment sits under.
+ * the top-level comment that comment sits under, and `topLevel`.
  */
 export async function listComments(
 	param: string,
@@ -96,14 +98,15 @@ export async function listComments(
 		threadId: thread._id,
 	};
 	if (page.focus) {
-		const [root, total, blocked] = await Promise.all([
+		const [root, topLevel, total, blocked] = await Promise.all([
 			focusRoot(thread._id, page.focus),
 			ForumCommentModel.countDocuments(topFilter),
+			countReplies(thread._id),
 			blockedIdsOf(viewer?.id),
 		]);
 		const shown = shownFilter(blocked);
 		const items = await withReplies(root.filter(shown), shown, viewer, thread);
-		return { items, nextCursor: null, total };
+		return { items, nextCursor: null, topLevel, total };
 	}
 	const { cursorValue, direction, field, hint } =
 		COMMENT_ORDER[page.sort ?? "oldest"];
@@ -120,7 +123,7 @@ export async function listComments(
 			.sort({ [field]: direction, _id: direction })
 			.limit(limit + 1)
 			.lean<CommentDoc[]>(),
-		ForumCommentModel.countDocuments(topFilter),
+		countReplies(thread._id),
 		blockedIdsOf(viewer?.id),
 	]);
 	const pageRows = cursorPage(docs, limit, (d) => ({
@@ -291,6 +294,7 @@ export async function createComment(
 			}
 		}
 		await ForumCommentModel.create([doc], { session });
+		const commentCount = await countReplies(thread._id, session);
 		const bumped = await ForumThreadModel.updateOne(
 			{
 				...NOT_ARCHIVED,
@@ -299,8 +303,8 @@ export async function createComment(
 				locked: false,
 			},
 			{
-				$inc: { commentCount: parent ? 0 : 1, score: FORUM_SCORE.comment },
-				$set: { lastActivityAt: now },
+				$inc: { score: FORUM_SCORE.comment },
+				$set: { commentCount, lastActivityAt: now },
 			},
 			{ session }
 		);
@@ -418,6 +422,7 @@ export async function deleteComment(
 		if (res.modifiedCount !== 1) {
 			throw commentNotFound();
 		}
+		await dropNotices(comment.threadId, session, comment._id);
 		if (deleted === FORUM_DELETED.admin) {
 			await logStaffAction(
 				staff ?? { id: viewer.id, name: viewer.id, steamId: viewer.steamId },
@@ -449,13 +454,7 @@ export async function deleteComment(
 				session
 			);
 		}
-		if (!comment.parentId) {
-			await ForumThreadModel.updateOne(
-				{ _id: comment.threadId, commentCount: { $gt: 0 } },
-				{ $inc: { commentCount: -1 } },
-				{ session }
-			);
-		}
+		await settleReplyCount(comment.threadId, session);
 		await settleLastActivity(comment.threadId, session);
 		await dropAnswer(comment, session);
 	});

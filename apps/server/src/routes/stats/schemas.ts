@@ -150,6 +150,7 @@ const casinoRow = z.object({
 	player: playerRefSchema,
 	rank: z.number(),
 	safesOpened: z.number().nullable(),
+	wins: z.number(),
 });
 
 const dodgeballRow = z.object({

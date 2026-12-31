@@ -8,6 +8,8 @@
 // time out, manage messages, manage the server or is an administrator, read
 // from the server's roles (kept 10 minutes). When the roles cannot be read,
 // nothing is done. A ban that fails is tried again at their next message there.
+// Discord's own notices (a join, a boost) carry the member as their author and
+// are left alone.
 // Log lines never hold a user id or the message.
 import type { DiscordSend } from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
@@ -17,6 +19,8 @@ export const HONEYPOT_REASON = "Honeypot: wrote in the honeypot channel";
 /** One day of their messages is removed with the ban. */
 export const DELETE_SECONDS = 86_400;
 const ROLES_MS = 10 * 60_000;
+/** Message types somebody wrote: a message, and a reply. */
+const WRITTEN: ReadonlySet<unknown> = new Set([undefined, 0, 19]);
 /** Members banned lately: their next messages are only deleted. */
 const MAX_HANDLED = 1000;
 /** After this a member who wrote again was unbanned, and is banned again. */
@@ -215,7 +219,7 @@ export function createHoneypot(deps: HoneypotDeps) {
 				type !== "MESSAGE_CREATE" ||
 				field(data, "guild_id") !== deps.guildId ||
 				field(data, "channel_id") !== deps.channelId ||
-				!(userId && messageId) ||
+				!(userId && messageId && WRITTEN.has(field(data, "type"))) ||
 				field(author, "bot") === true ||
 				field(data, "webhook_id")
 			) {

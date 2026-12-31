@@ -20,6 +20,7 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	BanAppealModel,
+	BirthdayGiftModel,
 	BlockModel,
 	ChatMessageModel,
 	ExchangeOrderModel,
@@ -30,8 +31,10 @@ const {
 	ItemHistoryModel,
 	mongoose,
 	PlayerContractModel,
+	SponsoredServerModel,
 	StrikeModel,
 	SupportTicketModel,
+	UserModel,
 } = await import("@hype/db");
 const { auth } = await import("../../../services");
 const { createProfileUser } = await import("../../../testing/session-users");
@@ -114,6 +117,42 @@ describe("an export", () => {
 		expect(file.collections.support_tickets?.rows[0]).not.toHaveProperty(
 			"priority"
 		);
+	});
+
+	test("has a gift, a sponsored server and the account without staff's notes", async () => {
+		const [user, other] = [await makeUser(), await makeUser()];
+		await BirthdayGiftModel.collection.insertOne({
+			birthdayYear: 2026,
+			items: [],
+			note: "happy birthday",
+			receiverId: oid(other.id),
+			receiverSteamId: other.steamId,
+			returnedNote: STAFF_ONLY,
+			returnedReason: "staff",
+			senderId: oid(user.id),
+			senderSteamId: user.steamId,
+			state: "returned",
+		});
+		await SponsoredServerModel.collection.insertOne({
+			active: true,
+			gameServerId: new mongoose.Types.ObjectId(),
+			note: STAFF_ONLY,
+			source: "adopted",
+			steamId: user.steamId,
+			userId: oid(user.id),
+		});
+		await UserModel.collection.updateOne(
+			{ _id: oid(user.id) },
+			{ $set: { seasonExcluded: true, seasonExcludedReason: STAFF_ONLY } }
+		);
+		const file = await exportOf(user);
+		expect(file.failed).toEqual([]);
+		for (const name of ["birthday_gifts", "sponsored_servers", "user"]) {
+			expect(file.collections[name]?.count).toBe(1);
+		}
+		const text = JSON.stringify(file);
+		expect(text).toContain("happy birthday");
+		expect(text).not.toContain(STAFF_ONLY);
 	});
 
 	test("has rows with only one of the player's two ids, and gifts they gave", async () => {

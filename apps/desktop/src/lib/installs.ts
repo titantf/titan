@@ -64,6 +64,16 @@ export const TYPE_LABEL: Record<ContentType, string> = {
 	titan_pack: "Titan pack",
 };
 
+/** Type chips in a team colour (index.css `.ln-team`), the rest are plain. */
+export const TYPE_TEAM: Partial<
+	Record<ContentType, "blu" | "grn" | "red" | "ylw">
+> = {
+	hitsound: "ylw",
+	hud: "blu",
+	map: "grn",
+	skin: "red",
+};
+
 /** Installed, updated and uninstalled on the Downloads page. */
 export const fromDownloads = ({ origin }: CustomEntry) =>
 	origin.kind === "download" || origin.kind === "titan_pack";
@@ -123,4 +133,24 @@ export function filterEntries(
 				name.toLowerCase().includes(text)
 			)
 	);
+}
+
+const EMPTY: Record<InstallFilter, string> = {
+	all: "Nothing here yet. Mods, maps, HUDs and packs you install show up here.",
+	conflicts: "No files are in conflict.",
+	disabled: "Nothing is turned off.",
+	enabled: "Everything is turned off.",
+};
+
+/** Said in place of the rows when none is left; `total` is without a filter. */
+export function emptyText(
+	total: number,
+	filter: InstallFilter,
+	query: string
+): string {
+	const text = query.trim();
+	if (total > 0 && text) {
+		return `Nothing here is called "${text}".`;
+	}
+	return EMPTY[total > 0 ? filter : "all"];
 }

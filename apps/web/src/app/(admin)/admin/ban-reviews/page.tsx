@@ -21,9 +21,10 @@ export default async function BanReviewsPage() {
 			description="Staff vote on long bans, appeals and unbans. The whole team sees every vote and reason."
 			title="Ban votes"
 		>
-			<BanReviewList root={root} />
-			<BanReviewSettingsForm canEdit={root} />
-			<StrikeSettingsForm canEdit={root} />
+			<BanReviewList root={root}>
+				<BanReviewSettingsForm canEdit={root} />
+				<StrikeSettingsForm canEdit={root} />
+			</BanReviewList>
 		</StaffPage>
 	);
 }

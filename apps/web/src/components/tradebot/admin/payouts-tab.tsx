@@ -13,6 +13,7 @@ import { TRADE_BOT_PAGES } from "@/config/admin-tab-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
+import { livePoll } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { itemsLabel } from "../panel/view";
@@ -48,6 +49,8 @@ export function PayoutsTab() {
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<BotPayoutList>("/api/tradebot/admin/payouts"),
 		queryKey: [...ADMIN_KEY, "payouts"],
+		// The bot takes an approved one within a minute.
+		refetchInterval: livePoll(20_000),
 	});
 	const act = async (
 		id: string,
@@ -93,6 +96,10 @@ export function PayoutsTab() {
 	if (!data) {
 		return <QueryError error={error} onRetry={() => refetch()} />;
 	}
+	const start =
+		Date.parse(data.notBefore) > Date.now()
+			? ` and cannot start before ${formatDateTime(data.notBefore)}`
+			: "";
 	const busy = approve.isPending || takeBack.isPending;
 	return (
 		<div className="space-y-3">
@@ -106,9 +113,8 @@ export function PayoutsTab() {
 					<PauseCircleIcon />
 					<AlertTitle>The bot does not send anything yet</AlertTitle>
 					<AlertDescription>
-						Sending is switched off and cannot start before{" "}
-						{formatDateTime(data.notBefore)}. Deliver withdrawals by hand from
-						the orders page, as before.
+						Sending is switched off{start}. Deliver withdrawals by hand from the
+						orders page, as before.
 					</AlertDescription>
 				</Alert>
 			)}
@@ -146,7 +152,7 @@ export function PayoutsTab() {
 						busy={busy}
 						enabled={data.enabled}
 						key={row.id}
-						onApprove={(lookup) => approve.mutate({ id: row.id, lookup })}
+						onApprove={(lookup) => approve.mutateAsync({ id: row.id, lookup })}
 						onTakeBack={() => takeBack.mutate(row.id)}
 						row={row}
 					/>

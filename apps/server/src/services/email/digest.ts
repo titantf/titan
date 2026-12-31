@@ -8,6 +8,7 @@
 // A run that misses 08:00 (a deploy, an outage) catches up until noon local.
 // One mail per player and local day (idempotency key
 // `daily-digest:<userId>:<yyyy-mm-dd>`).
+import { stripNameTags } from "@hype/contracts/colour-codes";
 import { EMAIL_TOPICS, type EmailTopic } from "@hype/contracts/email-prefs";
 import {
 	EmailAddressModel,
@@ -16,6 +17,7 @@ import {
 	ProfileModel,
 } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { localDate } from "../core/birthday";
 import { switchCategoryOf } from "../push/prefs";
 import { bannedUserIds } from "./banned";
@@ -68,6 +70,22 @@ interface DigestRow {
 	type: string;
 }
 
+const plainLine = (text: string | undefined): string =>
+	stripNameTags(text).replace(WHITESPACE, " ").trim();
+
+/**
+ * One notification as a line of the digest. Who or what can stand in either
+ * part ("New Reply" / "Ann replied ...", "You have a present from Ann" / "It is
+ * in your inventory."), so the line has both.
+ */
+function itemText({ message, title }: DigestRow): string {
+	const parts = new Set([plainLine(title), plainLine(message)]);
+	const line = [...parts].filter(Boolean).join(": ");
+	return line.length > ITEM_TEXT_MAX
+		? `${line.slice(0, ITEM_TEXT_MAX - 1).trimEnd()}…`
+		: line;
+}
+
 /** The digest for one player since `since`, or null when nothing is unread. */
 export async function digestData(
 	userId: string,
@@ -91,12 +109,7 @@ export async function digestData(
 		// Not the stored category: a like in the forum obeys the Activity switch.
 		const mine = rows.filter((r) => switchCategoryOf(r) === category);
 		const items = mine
-			// The message says who and what; the title is the kind ("New Reply").
-			.map((r) =>
-				(r.message?.trim() || r.title?.trim() || "")
-					.replace(WHITESPACE, " ")
-					.slice(0, ITEM_TEXT_MAX)
-			)
+			.map(itemText)
 			.filter(Boolean)
 			.slice(0, DIGEST_ITEMS_PER_SECTION);
 		if (items.length > 0) {
@@ -143,6 +156,7 @@ export async function sendDailyDigests(
 		subscribers.map((s) => String(s.userId)),
 		now
 	);
+	const failures = new Failures();
 	for (const row of subscribers) {
 		if (options.signal?.aborted) {
 			break;
@@ -158,9 +172,13 @@ export async function sendDailyDigests(
 		}
 		stats.due += 1;
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the job light and lets the abort signal stop it between players
-		const sent = await sendOne(row, userId, timezone, now, enqueue);
+		const sent = await failures.run(
+			{ action: "email.digest_failed", userId },
+			() => sendOne(row, userId, timezone, now, enqueue)
+		);
 		stats[sent ? "queued" : "skipped"] += 1;
 	}
+	failures.throwIfAny("daily digests could not be queued");
 	return stats;
 }
 

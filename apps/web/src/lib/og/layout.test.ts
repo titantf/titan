@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	fillShare,
 	gradientLine,
+	insideBox,
 	isLight,
 	itemNameStep,
 	qualityFill,
@@ -34,8 +35,14 @@ describe("text size steps (mockup notes)", () => {
 	});
 
 	test("section title: smaller when one word is too wide for the card", () => {
-		expect(sectionTitleStep("Community feed").size).toBe(76);
-		expect(sectionTitleStep("Leaderboards")).toEqual({ lines: 3, size: 64 });
+		expect(sectionTitleStep("Community feed", 500).size).toBe(76);
+		expect(sectionTitleStep("Creator sponsorship", 540).size).toBe(76);
+		expect(sectionTitleStep("Leaderboards", 540)).toEqual({
+			lines: 3,
+			size: 64,
+		});
+		// Nine letters, but wide ones (#5404).
+		expect(sectionTitleStep("Weapondex", 500).size).toBe(64);
 	});
 
 	test("server name: 108 up to 6, 76 up to 12, 54 on two lines", () => {
@@ -114,5 +121,21 @@ describe("tooSmall (server covers)", () => {
 
 	test("boxes without a limit take any size", () => {
 		expect(tooSmall(16, 16, { height: 300, width: 300 })).toBe(false);
+	});
+});
+
+test("insideBox: the whole picture, in the middle of its box", () => {
+	const box = { height: 470, width: 450 };
+	expect(insideBox(1440, 900, box)).toEqual({
+		height: 281,
+		left: 0,
+		top: 94,
+		width: 450,
+	});
+	expect(insideBox(250, 750, box)).toEqual({
+		height: 470,
+		left: 146,
+		top: 0,
+		width: 157,
 	});
 });

@@ -72,11 +72,11 @@ import {
 	expireStaleOrders,
 	getCurrentOrder,
 } from "../services/tradebot/orders";
+import { listPaymentsToVerify } from "../services/tradebot/payments-verify";
 import {
 	adminFailOrder,
 	adminFlagRefund,
 	adminFulfil,
-	listPaymentsToVerify,
 	recordTradeVerification,
 } from "../services/tradebot/refunds";
 import { siteConfig } from "../services/tradebot/site-config";

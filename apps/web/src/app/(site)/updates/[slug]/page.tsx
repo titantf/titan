@@ -32,8 +32,9 @@ interface Props {
 	params: Promise<{ slug: string }>;
 }
 
+/** `rss` is the API's feed (GET /api/updates/rss), not an update. */
 const validSlug = (slug: string) =>
-	slug.length <= UPDATE_SLUG_MAX && UPDATE_SLUG_RE.test(slug);
+	slug !== "rss" && slug.length <= UPDATE_SLUG_MAX && UPDATE_SLUG_RE.test(slug);
 
 const entryPath = (slug: string) => `/api/updates/${slug}`;
 

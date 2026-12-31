@@ -3,7 +3,7 @@
 
     python3 game/server/staff_alert_test.py
 """
-import importlib.util, os, sys, tempfile, unittest, urllib.error
+import importlib.util, json, os, sys, tempfile, unittest, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -81,6 +81,14 @@ class StaffAlert(unittest.TestCase):
         self.assertEqual(len(body["message"]), 500)
         self.assertEqual(len(body["log"]), 12)
         self.assertTrue(all(len(line) == 300 for line in body["log"]))
+
+    def test_log_lines_are_cleaned_like_the_message(self):
+        self.down = {API}
+        long = "x" * 292 + " 192.0.2.10:27005"
+        self.assertEqual(sa.send("stacOff", "off 192.0.2.10", ["from 192.0.2.10:27005", long]), "webhook")
+        for _, body, _ in self.calls:
+            self.assertNotIn("192.0", json.dumps(body))
+        self.assertIn("from [address]:27005", self.calls[2][1]["content"])
 
     def test_detections_go_to_the_api_only(self):
         report = {"at": 1, "kinds": [{"count": 1, "kind": "bhop", "lagging": 0}], "name": "x", "steamId": "7"}

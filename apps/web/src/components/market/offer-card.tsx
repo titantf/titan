@@ -24,7 +24,7 @@ import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
-import { acceptSummary } from "./offer-summary";
+import { acceptSummary, goneFrom } from "./offer-summary";
 import { SideWords } from "./side-words";
 import { TradeTaxNote } from "./trade-tax-note";
 import type { OfferSide, TradeOffer, TradeStatus } from "./types";
@@ -77,7 +77,7 @@ function SideColumn({
 				<UserChip className="min-w-0 text-sm" user={side.user} />
 				<span className="shrink-0 text-muted-foreground text-xs">{label}</span>
 			</div>
-			<div className="flex min-h-12 flex-wrap gap-1.5">
+			<div className="flex min-h-12 flex-wrap gap-1.5 max-sm:empty:hidden">
 				{side.credits > 0 ? (
 					<span className="inline-flex h-10 items-center rounded-md border px-2 text-xs">
 						<CurrencyAmount
@@ -102,7 +102,12 @@ function SideColumn({
 						name={plainText(entry.item?.name ?? "item")}
 						serial={entry.serial}
 					>
-						<ItemTile item={entry.item} size={40} tooltip={!entry.serial} />
+						<ItemTile
+							className={entry.gone ? "opacity-40" : undefined}
+							item={entry.item}
+							size={40}
+							tooltip={!entry.serial}
+						/>
 					</HistoryTileLink>
 				))}
 			</div>
@@ -173,6 +178,27 @@ function ShortNote({ offer }: { offer: TradeOffer }) {
 	) : null;
 }
 
+/** An item of an open offer was sold, used or traded in the meantime. */
+function GoneNote({ offer }: { offer: TradeOffer }) {
+	const t = useT();
+	const gone = goneFrom(offer);
+	if (!gone) {
+		return null;
+	}
+	return (
+		<p className="text-destructive">
+			{gone === "mine"
+				? t(
+						"You no longer have an item in this offer, so it can't be accepted now."
+					)
+				: t(
+						"{name} no longer has an item in this offer, so it can't be accepted now.",
+						{ name: gone.name }
+					)}
+		</p>
+	);
+}
+
 /** Accept, or the way to what is missing for it. */
 function AcceptButton({
 	busy,
@@ -186,6 +212,9 @@ function AcceptButton({
 	const t = useT();
 	const short = useShortOf(offer);
 	const { oneSided } = acceptSummary(offer);
+	if (goneFrom(offer)) {
+		return null;
+	}
 	if (short) {
 		return <GetCurrencyButton {...short} size="xs" />;
 	}
@@ -231,8 +260,10 @@ export function OfferCard({
 		(kind: "accept" | "decline" | "cancel", attempt) =>
 			api.post(
 				`/api/market/trades/${offer.id}/${kind}`,
-				// The tax on this card: another one now is refused, not taken.
-				kind === "accept" ? { taxPercent: offer.taxPercent ?? 0 } : undefined,
+				// The items and the tax on this card: others now are refused, not taken.
+				kind === "accept"
+					? { looks: offer.looks, taxPercent: offer.taxPercent ?? 0 }
+					: undefined,
 				attempt
 			),
 		{
@@ -339,6 +370,7 @@ export function OfferCard({
 				/>
 			</div>
 			<footer className="space-y-2 border-t px-3 py-2 text-sm">
+				<GoneNote offer={offer} />
 				<ShortNote offer={offer} />
 				{offer.message ? (
 					<p className="whitespace-pre-line break-words">

@@ -25,6 +25,7 @@ import {
 	setupHistoryDb,
 } from "../history-test-helpers";
 import { petBook } from "./book";
+import { sendPets } from "./expeditions";
 import { ensureAdoptedPetDef, petKinds, readPetKey } from "./pet-def";
 import { givePet, TEST_GENES } from "./testing";
 
@@ -99,6 +100,18 @@ describe("the pet book", () => {
 		await buyListing(actor(bob), listing.id);
 		await expectSeal(ann, 0);
 		await expectSeal(bob, 1);
+	});
+
+	test("a pet on an expedition is still the player's (#5941)", async () => {
+		const ann = await makePlayer("ann");
+		await givePet(ann);
+		const { id } = await givePet(ann, {}, BURNING_FLAMES);
+		await sendPets(
+			ann,
+			{ hours: 1, petIds: [id], place: "ctf_2fort" },
+			new Date("2026-12-28T12:00:00Z")
+		);
+		await expectSeal(ann, 2);
 	});
 
 	test("tells nothing of a present until it is open", async () => {

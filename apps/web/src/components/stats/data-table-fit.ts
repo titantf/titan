@@ -133,3 +133,12 @@ export function fitColumns(
 		`w-full min-w-0 max-w-0 overflow-x-clip ${stepFor(used - NAME.least + NAME.usual)?.name ?? ""}`.trim();
 	return { cells, menu };
 }
+
+/**
+ * The columns worth drawing: not the ones that no screen has room for. Those
+ * are in the sort menu, and come into the table once it is sorted by them.
+ */
+export const drawnColumns = <C extends FitColumn>(
+	columns: readonly C[],
+	fit: ReturnType<typeof fitColumns>
+): C[] => columns.filter(({ id }) => fit?.cells[id] !== "hidden");

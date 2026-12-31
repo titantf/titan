@@ -6,7 +6,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { docsUrl } from "@/components/core/docs-link";
 import type { LauncherRelease } from "@/lib/launcher/platforms";
 
-import { LAUNCHER_COPY } from "./launcher-copy";
+import { LAUNCHER_ANCHOR, LAUNCHER_COPY } from "./launcher-copy";
 import {
 	LauncherFiles,
 	MainDownload,
@@ -18,9 +18,6 @@ import { LauncherStage } from "./launcher-stage";
 /** The launcher's two help pages in apps/fumadocs. */
 export const LAUNCHER_DOCS_PATH = "help/launcher";
 export const LAUNCHER_RELEASES_PATH = "help/launcher-releases";
-
-/** The banner's anchor on /downloads, for links from other pages. */
-export const LAUNCHER_ANCHOR = "titan-launcher";
 
 const QUIET_LINK =
 	"rounded-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";

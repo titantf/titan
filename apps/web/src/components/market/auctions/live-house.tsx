@@ -33,7 +33,7 @@ export function LiveAuctionHouse({
 }: {
 	/** The page's own read, for the first paint. */
 	initial: AuctionList;
-	/** The `auctions` flag: players may put items up themselves. */
+	/** Players may put items up themselves (mayPutUp). */
 	playerAuctions: boolean;
 	scope: AuctionScope;
 	signedIn: boolean;

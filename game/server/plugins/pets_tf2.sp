@@ -229,6 +229,7 @@ public void OnPluginStart()
 	Copy_Init();
 	Cash_Init();
 	Title_Init();
+	Glow_Init();
 	Alone_Init();
 	Stray_Init();
 	Stadium_Init();
@@ -255,6 +256,7 @@ public void OnMapStart()
 	// Entity references do not survive a map change: forget them, never kill by an old index (#123).
 	for (int i = 1; i <= MaxClients; i++)
 		ForgetPet(i);
+	Glow_MapStart();
 	Room_MapStart();
 	Loan_ClearAll();
 	Npc_MapReset();
@@ -475,6 +477,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/lowperf.sp"
 #include "pets_tf2/hats.sp"
 #include "pets_tf2/title.sp"
+#include "pets_tf2/glow.sp"
 #include "pets_tf2/parts.sp"
 #include "pets_tf2/stages.sp"
 #include "pets_tf2/near.sp"

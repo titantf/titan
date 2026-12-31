@@ -43,7 +43,7 @@ const envSchema = z.object({
 	/** Loopback by default; the Docker image sets 0.0.0.0 (container network is the boundary). */
 	HOST: z.string().min(1).default("127.0.0.1"),
 	PORT: z.coerce.number().int().min(0).max(65_535).default(8080),
-	SITE_NAME: z.string().min(1).max(40).default("Hype"),
+	SITE_NAME: z.string().min(1).max(40).default("Titan"),
 	/** Public website origin used in buttons and embed links. */
 	SITE_URL: origin("SITE_URL"),
 });

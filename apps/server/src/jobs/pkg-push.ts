@@ -2,7 +2,9 @@
 import { runEventReminders, runSeedingAlerts } from "../services/push/alerts";
 import { dispatchPendingPushes } from "../services/push/dispatch";
 import { checkReceipts } from "../services/push/sender";
+import { runPostBells } from "../services/social/post-bells/run";
 import { runVoteNotices } from "../services/vote-notices/run";
+import { runWishNotices } from "../services/wishlist/notices";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -16,7 +18,7 @@ export const pushDispatch = defineJob({
 	partFailed:
 		"Some messages to phones were not sent, because the push service did not take them. They are not tried again. Players still see them on the website.",
 	async run(ctx) {
-		const stats = await dispatchPendingPushes();
+		const stats = await dispatchPendingPushes({ signal: ctx.signal });
 		if (stats.claimed > 0 || stats.expired > 0) {
 			ctx.log("dispatched", { ...stats });
 		}
@@ -76,6 +78,26 @@ export const pushSeedingAlerts = defineJob({
 });
 
 /**
+ * New posts of players whose bell a follower turned on (#5094), told by
+ * services/social/post-bells/run.ts. Runs when such a post is made (job stream
+ * trigger); the schedule is the backstop. What a run does not finish in time
+ * goes on in the next one (`untilLimit`).
+ */
+export const postBells = defineJob({
+	name: "post-bells",
+	async run(ctx) {
+		const stats = await runPostBells({ signal: ctx.signal });
+		if (stats.told > 0) {
+			ctx.log("post bells", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 10 * 60_000,
+	untilLimit: true,
+});
+
+/**
  * New votes and forum polls, and the results of closed ones, for the bell
  * (services/vote-notices/run.ts). What a run does not finish in time goes on
  * in the next one (`untilLimit`).
@@ -94,10 +116,30 @@ export const voteNotices = defineJob({
 	untilLimit: true,
 });
 
+/**
+ * Wishlist items that went on sale or are in the shop again, for the bell and
+ * the player's devices (services/wishlist/notices.ts). Daily deals start at
+ * 00:00 UTC, so most of them are told by 00:05.
+ */
+export const wishNotices = defineJob({
+	name: "wishlist-notices",
+	async run(ctx) {
+		const stats = await runWishNotices();
+		if (stats.told > 0) {
+			ctx.log("wishlist notices", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 5 * 60_000,
+});
+
 export const pushJobs: Job[] = [
 	pushDispatch,
 	pushReceipts,
 	pushEventReminders,
 	pushSeedingAlerts,
+	postBells,
 	voteNotices,
+	wishNotices,
 ];

@@ -11,6 +11,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { RelativeTime } from "@/components/site/relative-time";
 import { LastMessage } from "@/components/social/messages/chat-row";
 
 import { ChannelAvatar } from "./channel-avatar";
@@ -83,36 +84,54 @@ function NameLine({
 	);
 }
 
-/** The newest message, as the rows of Messages show it. */
+/** The newest message, as the rows of Messages show it, then the players. */
 function LastLine({
-	channel: { last },
+	channel,
 	emotes,
 }: {
 	channel: ChatChannel;
 	emotes: Record<string, string>;
 }) {
+	const { last } = channel;
 	return (
-		<span className="mt-0.5 block truncate text-muted-foreground text-sm">
-			{last ? (
-				<LastMessage
-					emotes={emotes}
-					from={last.mine ? "You" : last.author}
-					text={last.message}
-				/>
-			) : (
-				"No messages yet"
-			)}
+		<span className="mt-0.5 flex items-center gap-2">
+			<span className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
+				{last ? (
+					<LastMessage
+						emotes={emotes}
+						from={last.mine ? "You" : last.author}
+						text={last.message}
+					/>
+				) : (
+					"No messages yet"
+				)}
+			</span>
+			<span className="sr-only">, </span>
+			<SlotsCount channel={channel} className="text-xs" />
 		</span>
 	);
+}
+
+/** When the newest message was sent, as the rows of Messages show it. */
+function LastTime({ channel: { last } }: { channel: ChatChannel }) {
+	return last ? (
+		<RelativeTime
+			className="shrink-0 text-muted-foreground text-xs"
+			date={last.at}
+			past
+			withTitle
+		/>
+	) : null;
 }
 
 /**
  * One channel, laid out like a conversation in Messages (ChatRow): the picture
  * of the server's map with its flag, the name in bold with the region beside
- * it, players of slots where the time stands, the newest message underneath.
- * The map's name shows while the picture is hovered or the row has the
- * keyboard's focus. `compact` is the dropdown option (one line, a tick when
- * picked). Unavailable servers are a dimmed, inert row.
+ * it and the newest message's time at the end, the message underneath with
+ * players of slots at its end. The map's name shows while the picture is
+ * hovered or the row has the keyboard's focus. `compact` is the dropdown option
+ * (one line with the players, a tick when picked). Unavailable servers are a
+ * inert row in grey with a dimmed picture.
  */
 export function ChannelRow({
 	channel,
@@ -136,10 +155,11 @@ export function ChannelRow({
 		return (
 			<li
 				aria-disabled="true"
-				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 opacity-60"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5"
 				title="This server is offline"
 			>
-				<ChannelAvatar channel={channel} size={size} />
+				{/* Only the picture is faded: faded grey words are too pale to read. */}
+				<ChannelAvatar channel={channel} className="opacity-60" size={size} />
 				<span className="min-w-0 flex-1">
 					<span className="flex">
 						<NameLine
@@ -191,10 +211,11 @@ export function ChannelRow({
 							className={compact ? "text-sm" : "text-[15px]"}
 						/>
 						{map ? <span className="sr-only">, map {map}, </span> : null}
-						<SlotsCount
-							channel={channel}
-							className={compact ? "text-xs" : "text-sm"}
-						/>
+						{compact ? (
+							<SlotsCount channel={channel} className="text-xs" />
+						) : (
+							<LastTime channel={channel} />
+						)}
 					</span>
 					{compact ? null : <LastLine channel={channel} emotes={emotes} />}
 				</span>

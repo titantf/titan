@@ -13,13 +13,19 @@
 // user id or any message text.
 import type { DiscordSend } from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
-import { changedPart, fieldPieces, TEXT_MAX } from "./log-text";
+import {
+	descriptionParts,
+	editFields,
+	NO_TEXT,
+	TEXT_MAX,
+	textFields,
+} from "./log-text";
+import { clip } from "./text";
 
 /** Messages kept for the message log; the oldest go first. */
 export const MAX_CACHED = 5000;
 /** Characters kept of all of them together: whole texts, in bounded memory. */
 export const MAX_CACHED_TEXT = MAX_CACHED * TEXT_MAX;
-const DESCRIPTION_MAX = 4000;
 const MARKDOWN = /[\\*_~`|>#[\]()<@:-]/g;
 const WHITESPACE = /\s+/g;
 const DISCORD_EPOCH = 1_420_070_400_000n;
@@ -46,10 +52,6 @@ export interface Embed {
 	timestamp?: string;
 	title?: string;
 }
-
-/** Text cut to `max` characters, with an ellipsis when it was longer. */
-export const clip = (text: string, max: number): string =>
-	text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 /** A name shown as plain text: no markdown, no mentions. */
 export const plain = (text: string, max = 100): string =>
@@ -141,13 +143,10 @@ export interface GuildLogsDeps {
 	post: Post;
 }
 
-const noText = "*No text*";
 /** An edit older than this is no edit: Discord only refreshed the message. */
 const EDIT_FRESH_MS = 60_000;
 /** Waits between the tries to post while Discord does not answer. */
 const POST_WAITS_MS = [1000, 3000] as const;
-const notInMemory = "*Not in memory: sent before the bot started or long ago*";
-const textOf = (text: string) => (text.trim() ? clip(text, TEXT_MAX) : noText);
 const footer = (userId: string) => ({ text: `User ${userId}` });
 
 export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
@@ -260,21 +259,12 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 		if (!before && Date.now() - edited > EDIT_FRESH_MS) {
 			return;
 		}
-		const changed = changedPart(before?.content ?? "", content);
-		const [after = noText, ...rest] = fieldPieces(changed.after);
 		deps.post("message log", channel, {
 			embeds: [
 				{
 					color: Color.edit,
 					description: `<@${m.authorId}> ${userName(m.author)} in <#${m.channelId}> · [Jump to message](${jumpLink(config.guildId, m.channelId, m.id)})`,
-					fields: [
-						{
-							name: "Before",
-							value: before ? textOf(changed.before) : notInMemory,
-						},
-						{ name: "After", value: after },
-						...rest.map((value) => ({ name: "After, continued", value })),
-					],
+					fields: editFields(before?.content ?? null, content),
 					footer: footer(m.authorId),
 					timestamp: new Date().toISOString(),
 					title: "Message edited",
@@ -296,7 +286,7 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 				{
 					color: Color.delete,
 					description: `<@${before.authorId}> ${before.authorName} in <#${channelId}>`,
-					fields: [{ name: "Text", value: textOf(before.content) }],
+					fields: textFields("Text", before.content),
 					footer: footer(before.authorId),
 					timestamp: new Date().toISOString(),
 					title: "Message deleted",
@@ -318,26 +308,26 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			if (id && before) {
 				forget(id);
 				lines.push(
-					`<@${before.authorId}>: ${clip(before.content.replace(WHITESPACE, " "), TEXT_MAX) || noText}`
+					`<@${before.authorId}>: ${before.content.replace(WHITESPACE, " ") || NO_TEXT}`
 				);
 			}
 		}
 		if (!lines.length) {
 			return;
 		}
-		deps.post("message log", channel, {
-			embeds: [
-				{
-					color: Color.delete,
-					description: clip(
-						`${ids.length} messages deleted in <#${channelId}>; ${lines.length} were in memory:\n${lines.join("\n")}`,
-						DESCRIPTION_MAX
-					),
-					timestamp: new Date().toISOString(),
-					title: "Messages deleted",
-				},
-			],
-		});
+		const text = `${ids.length} messages deleted in <#${channelId}>; ${lines.length} were in memory:\n${lines.join("\n")}`;
+		for (const part of descriptionParts(text)) {
+			deps.post("message log", channel, {
+				embeds: [
+					{
+						...part,
+						color: Color.delete,
+						timestamp: new Date().toISOString(),
+						title: "Messages deleted",
+					},
+				],
+			});
+		}
 	}
 
 	function onAudit(data: unknown): void {

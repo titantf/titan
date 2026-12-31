@@ -7,11 +7,13 @@ import { tradeTaxOf } from "@hype/contracts/trade-tax-limits";
 import { TradeItemModel } from "@hype/db";
 import { applyDeltas, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { TEST_VIA } from "../core/test-accounts";
 import { handOver, pruneLoadout } from "../inventory";
 import { originOfTradeGift, TRADE_GIFT_VIA } from "../inventory/item-origin";
 
 import type { ObjectId, Session } from "./common";
 import { hasLesserItem } from "./trade-agreed";
+import { looksDifferent } from "./trade-seen";
 import { offerAmounts, offerTaxPercent } from "./trade-tax";
 import type { OfferLean } from "./trade-views";
 
@@ -23,6 +25,11 @@ export class TradeInvalid extends Error {}
 
 /** An item lost something since the offer was sent (./trade-agreed.ts). */
 export class TradeItemChanged extends TradeInvalid {}
+
+/** An item looks different from what the player who accepts saw (./trade-seen.ts). */
+export class TradeLooksDifferent extends Error {
+	readonly offerStays = true;
+}
 
 /** The player who accepts is short: they can pay later, so the offer stays (#2217). */
 export class PartnerShort extends InsufficientFunds {}
@@ -43,7 +50,34 @@ async function pay(
 	}
 }
 
-export async function executeOffer(offer: OfferLean, session: Session) {
+/** How the item history says it moved: as a present, in a test or just traded. */
+function movedVia(offer: OfferLean, given: boolean): string | undefined {
+	if (given) {
+		return TRADE_GIFT_VIA;
+	}
+	return offer.test ? TEST_VIA : undefined;
+}
+
+/** The items are still what was offered, and what the partner saw. */
+async function assertSameItems(
+	offer: OfferLean,
+	items: Parameters<typeof hasLesserItem>[0],
+	session: Session,
+	seenLooks?: Record<string, string>
+): Promise<void> {
+	if (await hasLesserItem(items, offer.partnerId, session)) {
+		throw new TradeItemChanged();
+	}
+	if (await looksDifferent(items, offer.senderId, seenLooks, session)) {
+		throw new TradeLooksDifferent();
+	}
+}
+
+export async function executeOffer(
+	offer: OfferLean,
+	session: Session,
+	seenLooks?: Record<string, string>
+) {
 	if (
 		tradesCreditsForGems({
 			myCredits: offer.money,
@@ -57,9 +91,7 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 	const tradeItems = await TradeItemModel.find({ tradeId: offer._id }, null, {
 		session,
 	}).lean();
-	if (await hasLesserItem(tradeItems, offer.partnerId, session)) {
-		throw new TradeItemChanged();
-	}
+	await assertSameItems(offer, tradeItems, session, seenLooks);
 	const ref = { id: offer._id, type: "TradeOffer" };
 	// Only the partner accepts.
 	const actorId = offer.partnerId;
@@ -78,9 +110,13 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 			ti.inventoryItemId,
 			ti.ownerId,
 			{ steamId: newSteamId, userId: newOwner },
-			given
-				? { actorId, event: "traded", origin: given, ref, via: TRADE_GIFT_VIA }
-				: { actorId, event: "traded", ref },
+			{
+				actorId,
+				event: "traded",
+				...(given ? { origin: given } : {}),
+				ref,
+				via: movedVia(offer, given !== null),
+			},
 			session
 		);
 		if (serial === null) {

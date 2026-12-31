@@ -15,12 +15,11 @@ import { CurrencyIcon } from "@/components/core/currency-icon";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { qualityColor } from "@/components/tf2/outpost/qualities";
 import { KindMark } from "@/components/tf2/outpost/trade-kind";
+import { wholeAmount } from "@/lib/amount";
 import { formatNumberFull } from "@/lib/format";
 
 import { TradeUrlNeeded } from "../exchange/trade-url-needed";
 import type { PickLine, WithdrawBlock } from "./model";
-
-const NOT_A_DIGIT = /\D/g;
 
 /** Gems to the last one: what a player is about to pay is never shortened. */
 export function ExactGems({
@@ -68,7 +67,7 @@ function CountField({
 			inputMode="numeric"
 			onBlur={() => setDraft(null)}
 			onChange={(event) => {
-				const text = event.target.value.replace(NOT_A_DIGIT, "").slice(0, 2);
+				const text = wholeAmount(event.target.value, 2);
 				setDraft(text);
 				if (Number(text) > 0) {
 					onCount(item, Number(text));

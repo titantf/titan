@@ -24,7 +24,7 @@ use crate::content::auto_update::names_beside;
 use crate::content::disk::free_if_full;
 use crate::content::manifest::{InstallMode, LocalFile};
 use crate::content::mods::catalog::Group;
-use crate::content::mods::{clashing_with, edits, group_of, join};
+use crate::content::mods::{bytes_here, clashing_with, edits, group_of, join};
 use crate::content::speed::Meter;
 use crate::content::{
     available_space, emit, job_key, now_secs, remove_dir_if_exists, swap_into_place, InstallReport, PackPaths, Phase,
@@ -331,15 +331,17 @@ async fn install_file<R: Runtime>(
     emit(app, ProgressEvent::new(&key, Phase::Planning));
     let (staging, id) = (paths.staging.clone(), file.id);
     tokio::task::spawn_blocking(move || keep_archive(&staging, id)).await??;
+    let archive = paths.staging.join(format!("{id}.archive"));
+    // After a question the download is there already (#5418).
     let needed = file
         .size
         .saturating_mul(SPACE_RATIO)
-        .saturating_add(DISK_MARGIN);
+        .saturating_add(DISK_MARGIN)
+        .saturating_sub(bytes_here(&archive, file.size).await);
     let available = available_space(&paths.staging)?;
     if available < needed {
         return Err(AppError::DiskSpace { needed, available });
     }
-    let archive = paths.staging.join(format!("{id}.archive"));
     let downloads = !download::is_file(&archive, file).await;
     if downloads {
         fetch(app, state, &key, file, &archive, cancel).await?;

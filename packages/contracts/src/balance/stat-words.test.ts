@@ -137,7 +137,7 @@ test("old and new count the same way once one of them is many times", () => {
 test("a value that goes the other way says so, and is good or bad for it", () => {
 	const line = (name: string, value: string) => statLine({ name, value });
 	expect(line("dmg taken increased", "0.9")).toEqual({
-		text: "-10% damage vulnerability on wearer",
+		text: "−10% damage vulnerability on wearer",
 		tone: "good",
 	});
 	expect(line("dmg taken increased", "1.25").tone).toBe("bad");

@@ -1,5 +1,6 @@
 /// <reference types="bun" />
-// An answer given on an event's page is in the lists the viewer goes Back to.
+// An answer given on an event's page is in the lists the viewer goes Back to,
+// and one given in a list is on the event's page.
 import { afterEach, expect, test } from "bun:test";
 import type { EventItem, RsvpResponse } from "@hype/contracts/events";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { EVENTS_LIVE_KEY, EVENTS_RANGE_KEY } from "@/lib/live/query-keys";
 
-import { useEventAnswer } from "./use-event-answer";
+import { eventAnswerKey, useEventAnswer } from "./use-event-answer";
 
 const ID = "65f000000000000000000001";
 const RANGE_KEY = [...EVENTS_RANGE_KEY, "month"];
@@ -24,6 +25,7 @@ test("the cached lists change at once, and all of them are read again", async ()
 	client.setQueryData(EVENTS_LIVE_KEY, { live: [event], soon: [] });
 	client.setQueryData(RANGE_KEY, { items: [event] });
 	client.setQueryData(TABLE_KEY, { pageParams: [1], pages: [] });
+	client.setQueryData(eventAnswerKey(ID), { seen: ["old"], state: null });
 	globalThis.fetch = (() =>
 		Promise.resolve(
 			Response.json({ counts: { maybe: 0, no: 0, yes: 1 }, response: "yes" })
@@ -43,6 +45,10 @@ test("the cached lists change at once, and all of them are read again", async ()
 	await got[0]?.mutateAsync("yes");
 
 	expect(saved).toEqual(["yes"]);
+	expect(client.getQueryData<unknown>(eventAnswerKey(ID))).toEqual({
+		seen: ["old"],
+		state: "yes",
+	});
 	expect(client.getQueryData<{ items: EventItem[] }>(RANGE_KEY)?.items).toEqual(
 		[{ ...event, myRsvp: "yes" }]
 	);

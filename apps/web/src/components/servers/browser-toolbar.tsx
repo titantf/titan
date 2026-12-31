@@ -133,7 +133,7 @@ export function BrowserToolbar({
 					className="min-w-52 flex-1 md:max-w-sm"
 					label="Search servers"
 					onChange={(query) => onChange({ query })}
-					placeholder="Search a gamemode, map or place"
+					placeholder="Gamemode, map or place"
 					value={filters.query}
 				/>
 				<div className="flex items-center gap-2 md:ml-auto">

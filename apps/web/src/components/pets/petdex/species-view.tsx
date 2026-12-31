@@ -130,7 +130,8 @@ function NumbersPanel({ numbers }: { numbers: PetDexSpeciesResponse | null }) {
 						))}
 					</dl>
 					<p className="mt-3 text-muted-foreground text-xs">
-						In inventories and on the Market. Counted every hour.
+						In inventories, on the Market, on expeditions and in stadiums.
+						Counted every hour.
 					</p>
 				</>
 			) : (
@@ -287,7 +288,7 @@ export function SpeciesView({
 					size={size}
 					skins={skins}
 				/>
-				<div className="min-w-0 space-y-4">
+				<div className="@container min-w-0 space-y-4">
 					<div className="space-y-2">
 						<div className="flex flex-wrap items-center gap-2">
 							<Badge className="font-mono" variant="outline">
@@ -295,7 +296,7 @@ export function SpeciesView({
 							</Badge>
 							{petIsNew(id) ? <Badge>New</Badge> : null}
 						</div>
-						<h1 className="wrap-anywhere text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]">
+						<h1 className="wrap-anywhere text-balance font-display font-extrabold text-[clamp(1.75rem,9.5cqi,2.5rem)] uppercase leading-[0.95]">
 							{name}
 						</h1>
 					</div>
@@ -317,7 +318,7 @@ export function SpeciesView({
 				</div>
 			</div>
 			<OwnCopies name={name} />
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+			<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
 				<section aria-labelledby="species-ways" className={PANEL}>
 					<h2 className={PANEL_TITLE} id="species-ways">
 						How to get it

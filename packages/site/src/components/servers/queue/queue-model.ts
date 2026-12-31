@@ -46,7 +46,7 @@ export function waitingLine(
 		return "Waiting for a server to come back";
 	}
 	if (state.waitingFor === "seat") {
-		return "Every server is full. You get the next free place";
+		return "No room yet. You get the next free place";
 	}
 	return state.needed === 1
 		? "1 more player to start"

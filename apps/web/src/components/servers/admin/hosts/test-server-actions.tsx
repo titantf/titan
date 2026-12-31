@@ -7,13 +7,7 @@ import {
 	type TestServer,
 } from "@hype/contracts/staff-test-servers";
 import { Button } from "@hype/ui/components/button";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation } from "@tanstack/react-query";
 import {
 	MoonIcon,
@@ -93,29 +87,16 @@ function AutoStop({
 		{ label: "Never stops by itself", value: NEVER },
 	];
 	return (
-		<Select
+		<OptionSelect
+			aria-label={`Auto-stop of ${name}`}
+			className="w-auto max-w-full data-[size=default]:h-7"
 			disabled={busy}
-			items={items}
 			onValueChange={(value) =>
 				onChange(value === NEVER ? null : Number(value))
 			}
+			options={items}
 			value={minutes === null ? NEVER : String(minutes)}
-		>
-			<SelectTrigger
-				aria-label={`Auto-stop of ${name}`}
-				className="max-w-full"
-				size="sm"
-			>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent>
-				{items.map((item) => (
-					<SelectItem key={item.value} value={item.value}>
-						{item.label}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+		/>
 	);
 }
 

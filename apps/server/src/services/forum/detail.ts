@@ -16,6 +16,7 @@ import { notifyLevelOf } from "./notify-level";
 import { getPollView } from "./polls";
 import { threadReactions } from "./reaction-groups";
 import { unreadOf } from "./read-state";
+import { goneComments } from "./reply-count";
 import {
 	findThread,
 	isAdmin,
@@ -34,16 +35,23 @@ export const COMMENTERS_TTL_MS = 5 * 60_000;
  * Per-author comment counts of a thread (top 50 + distinct commenters). The
  * aggregation reads every comment of the thread, so it is cached per thread
  * and keyed by `commentCount` / `lastActivityAt`, which every comment create
- * or delete bumps. Players the viewer blocked are left out, as in the replies.
+ * or delete bumps. Replies under a deleted comment do not show, so they do not
+ * count here either. Players the viewer blocked are left out, as in the replies.
  */
 async function commenterStats(thread: ThreadDoc, viewer: Viewer | null) {
 	const threadId = thread._id;
 	const everyone = cached(
 		`forum:commenters:${String(threadId)}:${thread.commentCount ?? 0}:${new Date(thread.lastActivityAt ?? 0).getTime()}`,
 		COMMENTERS_TTL_MS,
-		() =>
+		async () =>
 			ForumCommentModel.aggregate<{ _id: ObjectId; n: number }>([
-				{ $match: { deleted: FORUM_DELETED.none, threadId } },
+				{
+					$match: {
+						deleted: FORUM_DELETED.none,
+						parentId: { $nin: await goneComments(threadId) },
+						threadId,
+					},
+				},
 				{ $group: { _id: "$authorId", n: { $sum: 1 } } },
 				{ $sort: { n: -1, _id: 1 } },
 			])

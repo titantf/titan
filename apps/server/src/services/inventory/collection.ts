@@ -7,7 +7,7 @@ import { isPetType } from "@hype/contracts/pets";
 import { CollectionSlotModel, mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
+import { grantProfileXp } from "../core/grant-xp";
 import { recordXpDay } from "../core/xp-day";
 import { staysWithOwner } from "../medals/locked";
 import { addSeasonXp } from "../progression/seasons/xp";
@@ -23,6 +23,7 @@ import { InventoryError, itemNotFound } from "./errors";
 import { holdForBook, returnFromBook } from "./item-gateway-book";
 import { type Id, loadOwned, type Owner, type StoreItemDoc } from "./items";
 import { pruneLoadout } from "./loadout";
+import { oid } from "./owned-counts";
 import { isManagedTitle } from "./staff-items/title-guard";
 import { assertNotWrapped } from "./wrapped";
 
@@ -165,17 +166,17 @@ export function slotIntoCollection(
 				: (COLLECTION_REWARDS[item.quality ?? ""] ?? 0);
 			let xp = reward;
 			if (reward > 0) {
-				const career = await raiseCareerXp({
-					line: {
+				const added = await grantProfileXp(
+					oid(owner.userId),
+					reward,
+					{
 						meta: { itemId: String(item._id), serial: copy.serial },
 						reason: "inventory.collection",
 						ref: { id: String(inventoryId), type: "InventoryItem" },
 					},
-					milliXp: reward * MILLI_XP,
-					session,
-					userId: owner.userId,
-				});
-				xp = career?.xp ?? reward;
+					session
+				);
+				xp = added ?? reward;
 				await recordXpDay(owner.steamId, xp, "other", session);
 				await addSeasonXp({
 					now: new Date(),

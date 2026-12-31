@@ -17,7 +17,12 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { countLabel, formatCredits } from "@/lib/format";
 import { fullName, Notice, SwapRow } from "./notice-parts";
-import { changedSinceReady, clearedNotice, formatClock } from "./table-view";
+import {
+	changedSinceReady,
+	clearedByServer,
+	clearedNotice,
+	formatClock,
+} from "./table-view";
 import { findSwaps, type Swap, type ValueGap, valueGap } from "./trade-safety";
 import { type LiveTradeSession, otherSeat } from "./types";
 
@@ -114,7 +119,11 @@ export function UrgentNotices({
 	const swaps = swapsToCheck(trade, session);
 	const cleared = clearedNotice(trade, you);
 	const grace = graceLeft(trade, them, now);
-	let clearedText = "An item left its owner's inventory and was taken off.";
+	let clearedText = cleared
+		? clearedByServer(trade, cleared.id, you, partner, (id) =>
+				fullName(session.items[id])
+			)
+		: "";
 	if (cleared?.seat === you) {
 		clearedText = "You changed your side.";
 	} else if (cleared?.seat === them) {

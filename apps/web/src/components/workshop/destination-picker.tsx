@@ -12,6 +12,7 @@ import {
 	type WorkshopDestination,
 	type WorkshopDestinations,
 	type WorkshopPlacement,
+	type WorkshopPlacementChange,
 	type WorkshopPlacementView,
 } from "@hype/contracts/workshop-destinations";
 import { Button } from "@hype/ui/components/button";
@@ -20,8 +21,9 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { QueryError } from "@/components/site/query-state";
 import { SIDE_TITLE } from "@/components/site/section-title";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "./client";
 import { Choice, Field } from "./submission-fields";
@@ -94,6 +96,16 @@ const draftOf = (p: WorkshopPlacement): PlacementDraft => ({
 	currency: p.currency,
 	destination: p.destination,
 	price: typedPrice(p),
+});
+
+/** What Save sends: the draft, and the pick its form was opened with (#6151). */
+const placementChange = (
+	draft: PlacementDraft,
+	{ currency, destination, price }: WorkshopPlacement,
+	destinations: readonly WorkshopDestination[]
+): WorkshopPlacementChange => ({
+	...placementOfDraft(draft, destinations),
+	seen: { currency, destination, price },
 });
 
 export function DestinationFields({
@@ -175,7 +187,7 @@ export function DestinationFields({
 	);
 }
 
-/** The Item Designer's picker, loading the live list. */
+/** The picker while a form loads the live list, or when that failed. */
 export function DestinationPicker({
 	onChange,
 	value,
@@ -183,9 +195,18 @@ export function DestinationPicker({
 	onChange: (value: PlacementDraft) => void;
 	value: PlacementDraft;
 }) {
-	const { data } = useQuery(destinationsQuery);
+	const { data, error, refetch } = useQuery(destinationsQuery);
 	if (!data) {
-		return <Skeleton className="h-16 w-full" />;
+		return error ? (
+			<QueryError
+				className="bg-tint"
+				error={error}
+				onRetry={refetch}
+				title="Couldn't load where it can go"
+			/>
+		) : (
+			<Skeleton className="h-16 w-full" />
+		);
 	}
 	return (
 		<DestinationFields
@@ -236,10 +257,19 @@ export function PlacementPanel({
 	const placement = useQuery(saved);
 	const destinations = useQuery(destinationsQuery);
 	const [draft, setDraft] = useState<PlacementDraft | null>(null);
+	// The pick the form was opened with: `view` may be read again meanwhile.
+	const [opened, setOpened] = useState<WorkshopPlacement | null>(null);
 	const save = useMutation({
-		mutationFn: (body: WorkshopPlacement) =>
+		mutationFn: (body: WorkshopPlacementChange) =>
 			api.put<WorkshopPlacementView>(path, body),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			toast.error(errorMessage(error));
+			if (error instanceof ApiError && error.status === 409) {
+				// Changed or decided by somebody else: show what it is now.
+				setDraft(null);
+				client.invalidateQueries({ queryKey: saved.queryKey });
+			}
+		},
 		onSuccess: (data) => {
 			client.setQueryData(saved.queryKey, data);
 			setDraft(null);
@@ -275,7 +305,10 @@ export function PlacementPanel({
 				</div>
 				{view.canEdit && !draft ? (
 					<Button
-						onClick={() => setDraft(draftOf(view))}
+						onClick={() => {
+							setOpened(view);
+							setDraft(draftOf(view));
+						}}
 						size="sm"
 						type="button"
 						variant="outline"
@@ -284,13 +317,20 @@ export function PlacementPanel({
 					</Button>
 				) : null}
 			</div>
+			{draft && !destinations.data ? (
+				<DestinationPicker onChange={setDraft} value={draft} />
+			) : null}
 			{draft && destinations.data ? (
 				<form
 					className="grid gap-3 rounded-2xl bg-card p-4"
 					onSubmit={(event) => {
 						event.preventDefault();
 						save.mutate(
-							placementOfDraft(draft, destinations.data.destinations)
+							placementChange(
+								draft,
+								opened ?? view,
+								destinations.data.destinations
+							)
 						);
 					}}
 				>

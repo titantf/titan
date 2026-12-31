@@ -1,7 +1,10 @@
 // titan-mvm: the commands a player's game sends with values: the upgrade station (MVM_*, MvM_*) and the action key for
 // spells. Each module that needs one gets it here, before TF2 runs it or after.
 
-/** Buying upgrades is being there: idlesystem sees no keys in that menu (#1154). */
+/**
+ * Buying upgrades is being there: idlesystem sees no keys in that menu (#1154). What auto-upgrade buys comes here as
+ * the player's command too, and says nothing about them (#4810). A pick in our own menu counts in upgrade-menu.sp.
+ */
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
 	char section[32];
@@ -9,7 +12,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 	{
 		return Plugin_Continue;
 	}
-	if (strncmp(section, "MVM_", 4, false) == 0)
+	if (!g_bUpOwn && strncmp(section, "MVM_", 4, false) == 0)
 	{
 		WaveAfk_Touch(client);
 	}

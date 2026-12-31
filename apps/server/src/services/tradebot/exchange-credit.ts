@@ -5,10 +5,17 @@ import { adminRoleQuery } from "@hype/auth";
 import { ExchangeOrderModel, LedgerEntryModel, UserModel } from "@hype/db";
 import { credit, debit, getBalances } from "@hype/db/lib/wallet";
 
+import { BOT_TRADE_NOTE } from "../commerce/exchange";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { notify } from "../commerce/users";
 import { TradebotError } from "./errors";
-import { itemsRequired, itemsText, orderTerms, payoutText } from "./products";
+import {
+	itemsRequired,
+	itemsText,
+	orderTerms,
+	payoutText,
+	walletText,
+} from "./products";
 import type { OrderLean, PaymentLean } from "./records";
 
 /** Credit the order's fixed payout and write the player's exchange history row. */
@@ -30,7 +37,7 @@ export async function creditExchangeOrder(
 				date: now,
 				handledAt: now,
 				metalRefined: terms.refinedRequired,
-				note: `Trade bot: ${given}`,
+				note: `${BOT_TRADE_NOTE}${given}`,
 				status: "delivered",
 				steamId: order.steamId,
 				type: product === "credits" ? "Buy Credits" : "Buy Gems",
@@ -87,7 +94,7 @@ async function tellStaffOwed(
 		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
 		await notify(
 			{
-				message: `Steam reversed bot trade ${payment.tradeOfferId}, but the player had already spent ${owed} ${currency}. Their balance stays at 0; review it in Admin, Steam trade bot, Problem trades.`,
+				message: `Steam reversed bot trade ${payment.tradeOfferId}, but the player had already spent ${walletText(currency, owed)}. Their balance stays at 0; review it in Admin, Steam trade bot, Problem trades.`,
 				payload: {
 					href: "/admin/trade-bot/problem-trades?view=reversed",
 					keyPaymentId: String(payment._id),

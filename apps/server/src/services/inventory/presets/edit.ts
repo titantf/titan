@@ -16,9 +16,11 @@ import {
 	presetOfLayer,
 } from "@hype/contracts/loadout-presets";
 import {
-	WEAPON_SLOT_BASE,
-	WEAPON_SLOT_ID_MAX,
-} from "@hype/contracts/weapon-loadout";
+	isMiniHatSlot,
+	MINI_HAT_SLOT_IDS,
+} from "@hype/contracts/mini-hat-type";
+import { otherNameTagSlot } from "@hype/contracts/name-tags";
+import { weaponOfSlotId } from "@hype/contracts/weapon-loadout";
 import {
 	GameLoadoutRollModel,
 	LoadoutSlotModel,
@@ -26,13 +28,17 @@ import {
 	ProfileModel,
 	Tf2ActiveLoadoutModel,
 } from "@hype/db";
+import { loadoutSlotKeyOf } from "@hype/game-contract";
 
+import { rerollDoubledTag } from "../../game/items/web-picks";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { InventoryError } from "../errors";
 import type { Owner } from "../items";
 import { saveActivePreset } from "../loadout";
+import { rollSlotId } from "../loadout-random";
 import { serverPresetsOf } from "../loadout-servers";
 import { canRandomizeSlot, LOADOUT_SLOT_BY_ID } from "../loadout-slots";
+import { inWeaponSlots } from "../weapon-slots";
 import {
 	allowedPresetName,
 	changePresets,
@@ -137,23 +143,16 @@ async function copyLayer(
 	session: ClientSession
 ): Promise<void> {
 	const { steamId, userId } = owner;
-	// The MvM weapons are kept with the whole preset: their slots name a class.
-	const whole = classOfLayer(from) === 0 && classOfLayer(to) === 0;
-	const rows = await LoadoutSlotModel.find(
-		{
-			preset: from,
-			userId,
-			...(whole
-				? {}
-				: {
-						slot: {
-							$not: { $gte: WEAPON_SLOT_BASE, $lte: WEAPON_SLOT_ID_MAX },
-						},
-					}),
-		},
+	const all = await LoadoutSlotModel.find(
+		{ preset: from, userId },
 		{ _id: 0, inventoryId: 1, itemId: 1, slot: 1 },
 		{ session }
 	).lean();
+	// The MvM weapons are kept with the whole preset: their slots name a class.
+	const whole = classOfLayer(from) === 0 && classOfLayer(to) === 0;
+	const rows = (await inWeaponSlots(all, session)).filter(
+		({ slot }) => whole || weaponOfSlotId(slot) === null
+	);
 	await LoadoutSlotModel.insertMany(
 		rows.map((row) => ({ ...row, preset: to, steamId, userId })),
 		{ session }
@@ -268,7 +267,13 @@ export const copyPreset = (
 		return undo;
 	});
 
-/** The picks of a class become everyone's; the other slots stay as they are. */
+/**
+ * The picks of a class become everyone's; the other slots stay as they are. One
+ * name tag is never in both name tag slots and one mini hat copy never in two
+ * hat slots, so what the class brings leaves the slot everyone had it in
+ * (#5847). A shuffle shown in a changed slot ends, as it does for a pick (#5846),
+ * and a "Random Item" that shows the tag of the other side rolls again.
+ */
 async function copyOver(
 	owner: Owner,
 	from: number,
@@ -276,13 +281,28 @@ async function copyOver(
 	session: ClientSession
 ): Promise<void> {
 	const { userId } = owner;
-	const slots = await LoadoutSlotModel.distinct(
-		"slot",
+	const picks = await LoadoutSlotModel.find(
 		{ preset: from, userId },
+		{ _id: 0, inventoryId: 1, itemId: 1, slot: 1 },
 		{ session }
+	).lean();
+	const hats = picks.flatMap(({ inventoryId, slot }) =>
+		inventoryId && isMiniHatSlot(slot) ? [inventoryId] : []
 	);
+	const tags = picks.flatMap(({ itemId, slot }) => {
+		const other = otherNameTagSlot(slot);
+		return itemId && other !== null ? [{ itemId, slot: other }] : [];
+	});
 	await LoadoutSlotModel.deleteMany(
-		{ preset: to, slot: { $in: slots }, userId },
+		{
+			$or: [
+				{ slot: { $in: picks.map(({ slot }) => slot) } },
+				{ inventoryId: { $in: hats }, slot: { $in: [...MINI_HAT_SLOT_IDS] } },
+				...tags,
+			],
+			preset: to,
+			userId,
+		},
 		{ session }
 	);
 	const rolls = await GameLoadoutRollModel.distinct(
@@ -292,12 +312,20 @@ async function copyOver(
 	);
 	await GameLoadoutRollModel.deleteMany(
 		{
-			slot: { $in: rolls.map((s) => s.replace(`${from}:`, `${to}:`)) },
+			slot: {
+				$in: [
+					...rolls.map((s) => s.replace(`${from}:`, `${to}:`)),
+					...picks.map(({ slot }) =>
+						rollSlotId(to, loadoutSlotKeyOf(slot) ?? "")
+					),
+				],
+			},
 			userId,
 		},
 		{ session }
 	);
 	await copyLayer(owner, from, to, session);
+	await rerollDoubledTag(owner, to, session);
 }
 
 /** Empties a preset with all its classes, or one class of it. */

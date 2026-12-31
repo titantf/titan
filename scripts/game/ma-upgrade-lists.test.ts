@@ -49,6 +49,15 @@ describe("Machine Attacks upgrade lists and their buyers", () => {
 		expect(spend.indexOf("AutoRest_Spend(client, class")).toBeGreaterThan(held);
 	});
 
+	test("a third disposable sentry is not asked or saved for (#5133)", () => {
+		const spend = source("autoupgrade-spend.sp");
+		const step = spend.slice(spend.indexOf("int AutoUpgrade_BuyStep("));
+		const full = step.indexOf("Disposable_Full(client, entry.attr)");
+		expect(full).toBeGreaterThan(-1);
+		expect(step.indexOf("cash < cost")).toBeGreaterThan(full);
+		expect(step.indexOf("AutoUpgrade_BuyOne(")).toBeGreaterThan(full);
+	});
+
 	test("an unknown list sells only the plan", () => {
 		expect(source("autoupgrade-spend.sp")).toContain(
 			"waiting == -1 && g_iAutoListFor != AUTO_LIST_UNKNOWN"

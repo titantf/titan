@@ -55,6 +55,7 @@ export function LegalEntityLine() {
 /**
  * A plain table from `sm` up; on a phone each row is a card with the column
  * names as labels, so no column hides off the side of the screen.
+ * The document's bullets and list indents (BODY) are not for these cards.
  */
 export function LegalTable({
 	head,
@@ -65,10 +66,10 @@ export function LegalTable({
 }) {
 	return (
 		<div className="not-prose my-4">
-			<ul className="space-y-2 sm:hidden">
+			<ul className="list-none! space-y-2 ps-0! sm:hidden">
 				{rows.map((row, i) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: static rows that never reorder
-					<li className="rounded-xl bg-muted/60 p-3 text-sm" key={i}>
+					<li className="rounded-xl bg-muted/60 p-3! text-sm" key={i}>
 						<dl className="space-y-1.5">
 							{row.map((cell, j) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: static cells

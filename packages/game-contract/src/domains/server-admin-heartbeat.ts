@@ -3,7 +3,7 @@
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
-import { optionalText, SteamId64 } from "../common";
+import { optionalText, ScoreboardScore, SteamId64 } from "../common";
 
 const count = z.number().int().min(0).max(1000).default(0);
 
@@ -14,7 +14,7 @@ export const HeartbeatPlayer = z
 		class: z.number().int().min(0).max(9).default(0),
 		/** Display name (plugins from Dec 2026; older ones omit it). */
 		name: optionalText(64),
-		score: z.number().int().min(-100_000).max(1_000_000).default(0),
+		score: ScoreboardScore,
 		sessionTime: z.number().int().min(0).max(31_536_000).default(0),
 		steamId: SteamId64,
 		team: z.number().int().min(0).max(3).default(0),

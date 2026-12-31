@@ -281,36 +281,66 @@ function isFontStyle(value: SettingValue): value is FontStyle {
 	return typeof value === "object";
 }
 
-function withoutFontIn<T extends PanelStyle>(style: T, id: string): T {
-	return style.font?.font === id ? { ...style, font: undefined } : style;
+/** Uses the font `to` for `id`, or none. */
+function fontMovedIn<T extends PanelStyle>(
+	style: T,
+	id: string,
+	to?: string
+): T {
+	if (style.font?.font !== id) {
+		return style;
+	}
+	return { ...style, font: to ? { ...style.font, font: to } : undefined };
 }
 
-function withoutFontInElement(style: ElementStyle, id: string): ElementStyle {
+function fontMovedInElement(
+	style: ElementStyle,
+	id: string,
+	to?: string
+): ElementStyle {
 	const parts = Object.fromEntries(
 		Object.entries(style.parts ?? {}).map(([key, part]) => [
 			key,
-			pruned(withoutFontIn(part, id)) ?? {},
+			pruned(fontMovedIn(part, id, to)) ?? {},
 		])
 	);
 	const settings = Object.fromEntries(
-		Object.entries(style.settings ?? {}).filter(
-			([, value]) => !(isFontStyle(value) && value.font === id)
-		)
+		Object.entries(style.settings ?? {}).flatMap(([key, value]) => {
+			if (!(isFontStyle(value) && value.font === id)) {
+				return [[key, value]];
+			}
+			return to ? [[key, { ...value, font: to }]] : [];
+		})
 	);
-	return { ...withoutFontIn(style, id), parts, settings };
+	return { ...fontMovedIn(style, id, to), parts, settings };
 }
 
-/** Drops a font and every use of it, so the layout stays valid. */
-export function removeFont(layout: HudLayout, id: string): HudLayout {
+/** Puts `source` in a font's place wherever it is used, or nothing. */
+function moveFont(
+	layout: HudLayout,
+	id: string,
+	source?: FontSource
+): HudLayout {
+	const to = source?.id;
 	let next: HudLayout = {
 		...layout,
-		fonts: layout.fonts.filter((font) => font.id !== id),
+		fonts: layout.fonts.flatMap((font) => {
+			if (font.id !== id) {
+				return [font];
+			}
+			return source ? [source] : [];
+		}),
 		theme: {
 			...layout.theme,
 			fonts:
 				pruned(
 					Object.fromEntries(
-						Object.entries(layout.theme.fonts).filter(([, font]) => font !== id)
+						Object.entries(layout.theme.fonts).flatMap(([role, font]) => {
+							if (font !== id) {
+								return [[role, font]];
+							}
+							return to ? [[role, to]] : [];
+						})
 					)
 				) ?? {},
 		},
@@ -321,12 +351,23 @@ export function removeFont(layout: HudLayout, id: string): HudLayout {
 				next,
 				screen as ScreenId,
 				element,
-				withoutFontInElement(style, id)
+				fontMovedInElement(style, id, to)
 			);
 		}
 	}
 	return next;
 }
+
+/** Drops a font and every use of it, so the layout stays valid. */
+export const removeFont = (layout: HudLayout, id: string): HudLayout =>
+	moveFont(layout, id);
+
+/** Everything that used the font `id` uses `source`. */
+export const replaceFont = (
+	layout: HudLayout,
+	id: string,
+	source: FontSource
+): HudLayout => moveFont(layout, id, source);
 
 export function setToggle(
 	layout: HudLayout,

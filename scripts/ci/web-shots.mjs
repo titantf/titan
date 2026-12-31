@@ -26,15 +26,14 @@
 //   cpu:<times>          a slower processor (4: a mid-range phone, 1: its own speed)
 //   css:<rules>          styles on top, to try a change that is not live yet
 //   net:<KB per second>  a slow line from now on; 0 is no internet at all
-//   back                 the browser's Back, then log the address
-//   away                 move the mouse off the page, so no hover card shows
+//   back                 the browser's Back, then log the address; away: the mouse off the page, no hover card
 //   measure:<selector>   log its box in px and as a share of the screen
 //   store:<key>=<value>  a value the page remembers in localStorage; reload next
 //   theme:<id>           a site theme on, launched or not (mann-co)
 //   smooth:<selector>    scroll its list, log the frames a second, how busy it was
 //   restyle:<selector>   grow the feed, log what one element added there costs
 //   frames:<ms>          log the frames a second; profile:<ms> what the scripts do
-//   wide                 log what sticks out past the screen's right edge
+//   wide                 log what sticks out past the right edge; go:/shop and look:<name> (web-shots-tour.mjs)
 //   double:<selector>    a double click
 //   refetch              ask the API again, so test data replaces the server's
 //
@@ -73,6 +72,7 @@ import { restyle } from "./web-shots-restyle.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { smooth } from "./web-shots-smooth.mjs";
 import { cpu, net, profile, tap } from "./web-shots-speed.mjs";
+import { eachSize, tour } from "./web-shots-tour.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
 import { hover, windowShot } from "./web-shots-window.mjs";
@@ -292,7 +292,7 @@ async function measure(page, name, target) {
 }
 
 const STEPS = {
-	...hands,
+	...{ ...hands, ...tour(out) },
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	back: async (page, name) => {
 		await page.goBack({ timeout: 30_000, waitUntil: "domcontentloaded" });
@@ -485,9 +485,7 @@ async function shoot(chrome, theme, size) {
 
 const browser = await chromium.launch(browserFor(options));
 for (const theme of ["light", "dark"]) {
-	for (const size of SIZES) {
-		await shoot(browser, theme, size);
-	}
+	await eachSize(SIZES, steps, (size) => shoot(browser, theme, size));
 }
 await browser.close();
 console.log(

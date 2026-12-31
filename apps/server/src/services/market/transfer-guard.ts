@@ -10,6 +10,7 @@
 //   - a new account gives no credits away in its first days
 //     (../welcome-boost/hold.ts).
 import { type DomainError, isDomainError } from "@hype/contracts/errors";
+import { ambientSession } from "@hype/db/lib/tx";
 import type { Effect } from "effect";
 
 import { tryFromPromise } from "../../lib/effect/promise";
@@ -75,9 +76,13 @@ export async function transferBlocked(
 	now: Date,
 	session?: Session | null
 ): Promise<boolean[]> {
-	// One after the other: a transaction takes one read at a time.
-	const banned = await bannedAmong(parties, now, session);
-	const tradeBanned = await tradeBannedAmong(parties, now, session);
+	const site = () => bannedAmong(parties, now, session);
+	const trade = () => tradeBannedAmong(parties, now, session);
+	// A transaction takes one read at a time; without one both go at once (#3182).
+	const [banned, tradeBanned] =
+		(session ?? ambientSession())
+			? [await site(), await trade()]
+			: await Promise.all([site(), trade()]);
 	return parties.map((_, i) => Boolean(banned[i] || tradeBanned[i]));
 }
 

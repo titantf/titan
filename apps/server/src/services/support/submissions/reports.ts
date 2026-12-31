@@ -37,7 +37,12 @@ import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportNotFound } from "../errors";
 import { queueTicketIssue } from "../github-issues";
-import { isValidObjectId } from "../mongo";
+import {
+	type ClientSession,
+	isValidObjectId,
+	LOCK_TX,
+	lockSends,
+} from "../mongo";
 import {
 	type Actor,
 	type OpenTicketInput,
@@ -53,9 +58,17 @@ import { reportedPlayer } from "./reported-player";
 import { withTicketStatus } from "./shared";
 import { mayReportTrade, tradeRecord } from "./trade-record";
 
-/** Opens the case with its index row, the line under "My reports". Both or neither. */
-const openReport = (kind: "bug" | "player", input: OpenTicketInput) =>
+/**
+ * Opens the case with its index row, the line under "My reports". Both or
+ * neither. `check` runs first in the transaction and may refuse the report.
+ */
+const openReport = (
+	kind: "bug" | "player",
+	input: OpenTicketInput,
+	check?: (session: ClientSession) => Promise<void>
+) =>
 	withTransaction(async (session) => {
+		await check?.(session);
 		const ticket = await openTicket({ ...input, session });
 		await SupportReportModel.create(
 			[
@@ -70,7 +83,7 @@ const openReport = (kind: "bug" | "player", input: OpenTicketInput) =>
 			{ session }
 		);
 		return ticket;
-	});
+	}, LOCK_TX);
 
 /* ------------------------------ player / bug ------------------------------ */
 
@@ -422,6 +435,26 @@ async function recordOf(
 		: "";
 }
 
+/** One open report per player and thing reported. */
+async function assertNotReported(
+	userId: string,
+	ref: { id: string; type: TicketRefType },
+	session?: ClientSession
+) {
+	const existing = await PlayerReportModel.exists({
+		"ref.id": ref.id,
+		"ref.type": ref.type,
+		status: { $ne: TICKET_STATUS.closed },
+		userId,
+	}).session(session ?? null);
+	if (existing) {
+		throw supportConflict(
+			"ALREADY_REPORTED",
+			"You have already reported this. Staff will review it soon."
+		);
+	}
+}
+
 /** report_post / report_comment / report_forum_comment / report_thread (merged). */
 export async function submitContentReport(
 	actor: Actor,
@@ -432,28 +465,28 @@ export async function submitContentReport(
 	if (checked && !doc) {
 		throw supportNotFound(`${target.label} not found.`);
 	}
-	const refType: TicketRefType = input.type;
-	const existing = await PlayerReportModel.exists({
-		"ref.id": input.targetId,
-		"ref.type": refType,
-		status: { $ne: TICKET_STATUS.closed },
-		userId: actor.userId,
-	});
-	if (existing) {
-		throw supportConflict(
-			"ALREADY_REPORTED",
-			"You have already reported this. Staff will review it soon."
-		);
-	}
+	const ref = { id: input.targetId, type: input.type };
+	await assertNotReported(actor.userId, ref);
 	const record = doc ? await recordOf(actor, input.type, doc) : "";
 	const message = `[${target.linkText}](${target.link(input.targetId, doc)})\n \n${record}${input.reason}`;
-	const ticket = await openReport("player", {
-		actor,
-		category: target.category,
-		message,
-		ref: { id: input.targetId, type: refType },
-		subject: target.subject(input.targetId),
-	});
+	const ticket = await openReport(
+		"player",
+		{
+			actor,
+			category: target.category,
+			message,
+			ref,
+			subject: target.subject(input.targetId),
+		},
+		// Sent from two tabs at once, both passed the check above.
+		async (session) => {
+			await lockSends(
+				`content-report:${actor.userId}:${ref.type}:${ref.id}`,
+				session
+			);
+			await assertNotReported(actor.userId, ref, session);
+		}
+	);
 	alertStaff({
 		color: DISCORD_COLORS.created,
 		description: input.reason,

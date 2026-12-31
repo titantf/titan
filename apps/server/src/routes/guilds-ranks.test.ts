@@ -142,6 +142,25 @@ describe("ranks, kick, leave, transfer", () => {
 		expect(String(doc?.ownerId)).toBe(officer.id);
 		expect((await call("POST", `/${guild.tag}/leave`, owner)).status).toBe(200);
 	});
+
+	test("the owner cannot hand the guild to a banned member", async () => {
+		const { guild, officer, owner } = await crew();
+		await BanModel.create({
+			bannedById: owner.id,
+			createdAt: new Date(),
+			lengthSeconds: 0,
+			permanent: true,
+			reason: "cheating",
+			steamId: officer.steamId,
+			userId: officer.id,
+		});
+		const res = await call("POST", `/${guild.tag}/transfer`, owner, {
+			body: { userId: officer.id },
+		});
+		expect(await errorCode(res)).toBe("MEMBER_BANNED");
+		expect(await rankOf(owner)).toBe("owner");
+		expect(await rankOf(officer)).toBe("officer");
+	});
 });
 
 describe("settings and disband", () => {
@@ -271,6 +290,23 @@ describe("guild page and leaderboard", () => {
 			position: null,
 			tag: richGuild.tag,
 		});
+	});
+
+	test("the search finds a guild by the start of any word in its name", async () => {
+		const { tag } = await createGuild(await makeUser(), {
+			name: "Qorvex Night Zumbra",
+		});
+		const found = async (q: string) => {
+			const res = await call("GET", `/?q=${encodeURIComponent(q)}`, null);
+			const page = (await res.json()) as { items: { tag: string }[] };
+			return page.items.map((guild) => guild.tag);
+		};
+		expect(await found("qorv")).toEqual([tag]);
+		expect(await found("NIGHT Zum")).toEqual([tag]);
+		expect(await found("zumbra")).toEqual([tag]);
+		// Not from the middle of a word, and no pattern characters.
+		expect(await found("umbra")).toEqual([]);
+		expect(await found("qor.ex")).toEqual([]);
 	});
 
 	test("the overall leaderboard shows the tag next to members' names", async () => {

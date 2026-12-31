@@ -100,7 +100,7 @@ export function ItemActions({
 				<ReasonDialog
 					confirmLabel="Restore item"
 					description="Puts the item back: in the shop if it has a price, and in the drops it belongs to."
-					onConfirm={(reason) => toggle.mutate(reason)}
+					onConfirm={(reason) => toggle.mutateAsync(reason)}
 					title={`Restore ${name}?`}
 					trigger={
 						<Button
@@ -126,7 +126,7 @@ export function ItemActions({
 							: ""
 					}`}
 					destructive
-					onConfirm={(reason) => toggle.mutate(reason)}
+					onConfirm={(reason) => toggle.mutateAsync(reason)}
 					title={`Retire ${name}?`}
 					trigger={
 						<Button

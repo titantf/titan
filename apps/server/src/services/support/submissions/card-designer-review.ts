@@ -19,7 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { ensureGrant, ensureTitleDefinition } from "../../titles/grants";
 import { caseIdOfNumber } from "../cases";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
-import { type Actor, replyToTicket } from "../tickets";
+import { type Actor, storeTicketReply } from "../tickets";
 
 type ClientSession = mongoose.ClientSession;
 
@@ -38,6 +38,7 @@ interface ApplicationRow {
 	acceptedAt?: Date | null;
 	acceptedBy?: mongoose.Types.ObjectId | null;
 	position?: string | null;
+	status?: string | null;
 	ticketId: mongoose.Types.ObjectId;
 	userId: mongoose.Types.ObjectId;
 }
@@ -86,22 +87,30 @@ const alreadyAccepted = () =>
 	);
 
 /**
- * "Accept as card designer": mark the application accepted and give the
- * applicant the Card Designer title in one transaction, then post the brief
- * as the staff reply in its conversation (which tells the applicant).
+ * "Accept as card designer": mark the application accepted, give the applicant
+ * the Card Designer title and post the brief as the staff reply in its
+ * conversation (which tells the applicant), all in one transaction. The brief
+ * is sent only here, so an accept without it could never be made good. An
+ * application somebody rejected stays rejected until its status is set back.
  */
 export async function acceptCardDesigner(
 	number: number,
 	actor: Actor
 ): Promise<CardDesignerReview> {
 	await ensureTitleDefinition(CARD_DESIGNER_TITLE);
-	const owner = await withTransaction(async (session) => {
+	const after = await withTransaction(async (session) => {
 		const row = await applicationOfTicket(number, session);
 		if (row.acceptedAt) {
 			throw alreadyAccepted();
 		}
 		if (String(row.userId) === actor.userId) {
 			throw supportForbidden("You cannot accept your own application.");
+		}
+		if (row.status === "rejected") {
+			throw supportConflict(
+				"ALREADY_DECIDED",
+				"Somebody already rejected this application. Set its status back to Reviewing first to accept it."
+			);
 		}
 		const now = new Date();
 		const done = await StaffApplicationModel.updateOne(
@@ -126,16 +135,17 @@ export async function acceptCardDesigner(
 			source: CARD_DESIGNER_GRANT_SOURCE,
 			userId: row.userId,
 		});
-		return row.userId;
+		const user = await UserModel.findById(row.userId, { name: 1 })
+			.session(session)
+			.lean<{ name?: string }>();
+		const brief = await storeTicketReply(
+			number,
+			actor,
+			cardDesignerBriefMarkdown(user?.name ?? ""),
+			{ asStaff: true, session }
+		);
+		return brief.after;
 	});
-	const user = await UserModel.findById(owner, { name: 1 }).lean<{
-		name?: string;
-	}>();
-	await replyToTicket(
-		number,
-		actor,
-		cardDesignerBriefMarkdown(user?.name ?? ""),
-		{ asStaff: true }
-	);
+	await after();
 	return await getCardDesignerReview(number);
 }

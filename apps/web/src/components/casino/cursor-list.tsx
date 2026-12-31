@@ -18,8 +18,15 @@ import { api } from "@/lib/api-client";
 const ROW_KEYS = ["a", "b", "c", "d", "e"];
 
 /**
+ * What a list without a sample passes on. Never its own rows: QueryView reads
+ * a value that is the sample as the loading skeleton, without "Load more".
+ */
+const NO_SAMPLE: never[] = [];
+
+/**
  * Infinite list over a cursor-paginated endpoint (`{ items, nextCursor }`).
- * `initial` (server-rendered first page) is shown while the client query runs.
+ * `initial` (server-rendered first page) is shown while the client query runs,
+ * and stays when that fails.
  * `params` (search, sort, filters) go with every page; put them in
  * `queryKey` too. `first` is the first page as sent (a search's `total`).
  */
@@ -38,10 +45,12 @@ export function useCursorList<T>({
 }) {
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: SearchedPage<T>) => last.nextCursor ?? undefined,
-		initialPageParam: undefined as string | undefined,
-		placeholderData: initial
+		initialData: initial
 			? { pageParams: [undefined], pages: [initial] }
 			: undefined,
+		// Read again at once: the first page may be from an earlier visit.
+		initialDataUpdatedAt: 0,
+		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.get<SearchedPage<T>>(path, { ...params, cursor: pageParam, limit }),
 		queryKey,
@@ -97,7 +106,7 @@ export function CursorList<T>({
 	}
 	return (
 		<QueryView
-			data={items}
+			data={query.data ? items : undefined}
 			empty={
 				emptyState ?? (
 					<Empty className="rounded-lg bg-tint py-10">
@@ -108,13 +117,13 @@ export function CursorList<T>({
 					</Empty>
 				)
 			}
-			error={items.length === 0 ? query.error : null}
+			error={query.error}
 			errorTitle={errorTitle}
 			isEmpty={(value) => value.length === 0}
 			label={label}
 			loading={loading}
 			onRetry={() => query.refetch()}
-			sample={sample ?? items}
+			sample={sample ?? NO_SAMPLE}
 		>
 			{(value, isSample) => (
 				<div className="space-y-3">

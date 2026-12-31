@@ -28,6 +28,8 @@ import {
 	VoteBetModel,
 } from "@hype/db";
 
+import { CHARGING_SUBSCRIPTION } from "../../commerce/staff-perk";
+
 export interface BlockerSubject {
 	role: string | null | undefined;
 	userId: string;
@@ -76,12 +78,8 @@ export async function getBlockers(
 			status: "pending",
 		}),
 		MarketBuyOrderModel.countDocuments({ status: "open", userId }),
-		PlusSubscriptionModel.countDocuments({
-			cancelAtPeriodEnd: { $ne: true },
-			revokedAt: null,
-			status: "active",
-			userId,
-		}),
+		// Also one whose last payment was refused: the card is tried again.
+		PlusSubscriptionModel.countDocuments({ ...CHARGING_SUBSCRIPTION, userId }),
 		GuildModel.countDocuments({ ownerId: userId }),
 		FactionModel.countDocuments({ ownerId: userId }),
 		CoinflipModel.countDocuments({ ended: false, hostId: userId }),

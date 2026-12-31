@@ -20,6 +20,7 @@ import {
 
 const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/g;
 const QUERY = /[?#].*$/;
+const SPACE = /\+|%20|\s/;
 /** An open-ended last part (`/bank/:path*`), which may stand for nothing. */
 const REST = /\/:\w+\*$/;
 
@@ -48,6 +49,12 @@ const SHADOWS: Record<string, string> = {
 	"/events/secret-santa":
 		"Secret Santa is its own page; events/[id] would 404 on it",
 	"/docs/community/factions": "the page was removed; docs/[...slug] 404s on it",
+	"/docs/developer/commands/minigames":
+		"the page was removed; docs/[...slug] 404s on it",
+	"/docs/developer/commands/team-missions":
+		"the page was removed; docs/[...slug] 404s on it",
+	"/docs/developer/config/team-missions":
+		"the page was removed; docs/[...slug] 404s on it",
 	"/patches/new": "no patch note has this number (#1962)",
 	"/admin/servers/news":
 		"written with the updates (#1962); admin/servers/[server] would 404 on it",
@@ -246,6 +253,35 @@ describe("legacy redirects", () => {
 				sources.indexOf("/gems/:path*")
 			);
 		}
+	});
+
+	test("an old trade or exchange page leads to the same page of today", () => {
+		const first = (path: string) =>
+			LEGACY_REDIRECTS.find(([source]) =>
+				sourcePattern(source).test(path)
+			)?.[1];
+		for (const [old, now] of [
+			["/trade/faq", "/trading/faq"],
+			["/trade/history", "/trading/history"],
+			["/trade/sent", "/trading/sent"],
+			["/trade/url", "/trading/url"],
+			["/exchange/history", "/bank/history"],
+			["/exchange/withdraw", "/bank/withdraw"],
+		] as const) {
+			expect(first(old), old).toBe(now);
+			expect(served(now), now).toBe(true);
+			expect(redirected(now), now).toBe(false);
+		}
+		// What has no page of its own any more opens the section.
+		expect(first("/trade/share")).toBe("/trading");
+		expect(first("/exchange/keys")).toBe("/bank");
+	});
+
+	test("no destination has a space in its query", () => {
+		// Next decodes a destination's query and sends the space as it is, which
+		// is no valid address. Such a rule belongs in lib/addresses.
+		const spaced = LEGACY_REDIRECTS.filter(([, to]) => SPACE.test(to));
+		expect(spaced).toEqual([]);
 	});
 
 	test("the old vote addresses lead to the Forum's tab in one hop", () => {

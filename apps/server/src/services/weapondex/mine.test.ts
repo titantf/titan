@@ -23,7 +23,8 @@ import {
 } from "../inventory/history-test-helpers";
 import { setRandomWeaponsForTests } from "../inventory/random-weapons/settings";
 import { acceptOffer } from "../market/trades";
-import { foundCards, myWeapons } from "./mine";
+import { foundCards } from "./found";
+import { myWeapons } from "./mine";
 import { cardWeapon } from "./weapons";
 
 setupHistoryDb();

@@ -20,7 +20,7 @@ import {
 	setupTestDb,
 	type TestUser,
 } from "../casino/test-helpers";
-import { player, seedVote, staffer } from "./vote-bet.fixtures";
+import { addBallots, player, seedVote, staffer } from "./vote-bet.fixtures";
 import { castVote, updateVote } from "./votes";
 
 setupTestDb("vote-ballot");
@@ -110,21 +110,23 @@ test("tickets are not used up on a vote that closes at that moment", async () =>
 	expect(stack?.quantity).toBe(3);
 });
 
-test("an edit and a ballot together: the ballot counts for an answer of the vote", async () => {
+test("an edit and a ballot together: only the first of them counts", async () => {
 	for (let round = 0; round < 5; round += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: one round after the other
 		const [vote, ann] = await Promise.all([seedVote({}, false), makeUser()]);
-		await Promise.all([
-			updateVote(staffer(), vote.id, {
-				allowMultiple: false,
-				allowVotingTickets: false,
-				banner: "",
-				description: "",
-				endsAt: vote.endsAt,
-				options: ["D", "E"],
-				tags: [],
-				title: "Which mode?",
-			}),
+		const [edited] = await Promise.all([
+			codeOf(
+				updateVote(staffer(), vote.id, {
+					allowMultiple: false,
+					allowVotingTickets: false,
+					banner: "",
+					description: "",
+					endsAt: vote.endsAt,
+					options: ["D", "E"],
+					tags: [],
+					title: "Which mode?",
+				})
+			),
 			codeOf(
 				castVote(player(ann), vote.id, { optionIds: [vote.a], ticket: false })
 			),
@@ -134,7 +136,34 @@ test("an edit and a ballot together: the ballot counts for an answer of the vote
 		expect(
 			ballots.every((ballot) => answers.includes(String(ballot.optionId)))
 		).toBe(true);
+		// A ballot that was first keeps the options as they are (#5930).
+		expect(edited).toBe(ballots.length > 0 ? "OPTIONS_LOCKED" : "OK");
 	}
+});
+
+test("new options after the first ballot are refused, not dropped (#5930)", async () => {
+	const vote = await seedVote({}, false);
+	const edit = (title: string, options: string[]) =>
+		codeOf(
+			updateVote(staffer(), vote.id, {
+				allowMultiple: false,
+				allowVotingTickets: false,
+				banner: "",
+				description: "",
+				endsAt: vote.endsAt,
+				options,
+				tags: [],
+				title,
+			})
+		);
+	await addBallots(vote.id, vote.a, 1);
+	expect(await edit("Which mode?", ["A", "B", "D"])).toBe("OPTIONS_LOCKED");
+	expect(await edit("Which mode?", ["A", "B"])).toBe("OPTIONS_LOCKED");
+	expect((await VoteModel.findById(vote.id).lean())?.title).toBe("Which map?");
+	expect(await edit("Which mode?", ["A", " B ", "C"])).toBe("OK");
+	expect(await edit("Which one?", [])).toBe("OK");
+	expect((await VoteModel.findById(vote.id).lean())?.title).toBe("Which one?");
+	expect(await answersOf(vote.id)).toEqual([vote.a, vote.b, vote.c]);
 });
 
 test("many players vote at the same moment and every ballot counts", async () => {

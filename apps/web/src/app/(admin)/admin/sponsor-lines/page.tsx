@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { SponsorLinesManager } from "@/components/admin/sponsor-lines/manager";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Sponsor lines" };
 
@@ -14,12 +14,11 @@ export const metadata: Metadata = { title: "Sponsor lines" };
 export default async function AdminSponsorLinesPage() {
 	await requireAdminRole("mod", "/admin/sponsor-lines");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="A labelled ad line in chat. Titan+ members and players under 18 never see it."
-				title="Sponsor lines"
-			/>
+		<StaffPage
+			description="A labelled ad line in chat. Titan+ members and players under 18 never see it."
+			title="Sponsor lines"
+		>
 			<SponsorLinesManager />
-		</PageContainer>
+		</StaffPage>
 	);
 }

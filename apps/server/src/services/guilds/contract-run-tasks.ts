@@ -18,10 +18,10 @@ import {
 } from "../progression/hub/hub-tasks";
 import {
 	COUNTED_STATUSES,
-	openAtPick,
 	type PickContent,
 	type WeekLean,
 } from "./contract-bars";
+import { openAtPick } from "./contract-run-rules";
 import { type ObjectId, oid } from "./guards";
 
 interface MyRun {

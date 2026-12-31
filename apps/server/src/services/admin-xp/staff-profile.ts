@@ -26,6 +26,7 @@ import {
 	type ServerLogStatus,
 	UserModel,
 } from "@hype/db";
+import { unescapeLegacyQuotes } from "@hype/db/lib/legacy-text";
 
 import { chartZone, dayIn, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { utcDayStart } from "./rules";
@@ -340,8 +341,9 @@ async function lastActionAt(userId: ObjectId): Promise<string | null> {
 
 const FOLLOWUP_STATE: Record<string, StaffFollowupState> = {
 	accepted: "reviewed",
-	not_accepted: "reviewed",
-	rejected: "reviewed",
+	// Not accepted: the staff member has to write it again.
+	not_accepted: "asked",
+	rejected: "asked",
 	required: "asked",
 	submitted: "written",
 };
@@ -378,9 +380,9 @@ async function followupsOf(userId: ObjectId): Promise<StaffFollowups> {
 		counts: total,
 		rows: rows.map((r) => ({
 			createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : "",
-			explanation: r.explanation ?? "",
+			explanation: unescapeLegacyQuotes(r.explanation ?? ""),
 			id: String(r._id),
-			message: r.message ?? "",
+			message: unescapeLegacyQuotes(r.message ?? ""),
 			state: FOLLOWUP_STATE[r.status ?? ""] ?? "asked",
 			status: r.status ?? "",
 			where: r.hostname || "Website",

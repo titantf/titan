@@ -50,7 +50,7 @@ export const SAMPLE_DAILIES: DailiesState = {
 		task(
 			"visit",
 			"site",
-			"Visit Website",
+			"Visit the website",
 			"Claim 10 gems for visiting the website",
 			10,
 			true
@@ -58,7 +58,7 @@ export const SAMPLE_DAILIES: DailiesState = {
 		task(
 			"steamGroup",
 			"site",
-			"Steam Group",
+			"Steam group",
 			"Members of our Steam group get 5 gems a day, 10 with Titan+",
 			5,
 			true
@@ -66,43 +66,43 @@ export const SAMPLE_DAILIES: DailiesState = {
 		task(
 			"comment",
 			"site",
-			"Leave a Comment",
+			"Leave a comment",
 			"Comment on a post to collect 3 gems",
 			3
 		),
-		task("like", "site", "Like a Post", "Like a post to collect 1 gem", 1),
+		task("like", "site", "Like a post", "Like a post to collect 1 gem", 1),
 		task(
 			"post",
 			"site",
-			"Make a Post",
+			"Make a post",
 			"Make a post to collect your streak reward",
 			null
 		),
 		task(
 			"arcade",
 			"site",
-			"Play the Arcade",
+			"Play the arcade",
 			"Play an arcade game to collect 5 gems",
 			5
 		),
 		task(
 			"forumThread",
 			"forum",
-			"Create a Forum Thread",
+			"Create a forum thread",
 			"Create a forum thread to collect 20 gems",
 			20
 		),
 		task(
 			"forumComment",
 			"forum",
-			"Leave a Forum Comment",
+			"Leave a forum comment",
 			"Comment on a forum thread to collect 3 gems",
 			3
 		),
 		task(
 			"forumReact",
 			"forum",
-			"React to a Forum Thread",
+			"React to a forum thread",
 			"React to a forum thread to collect 2 gems",
 			2
 		),

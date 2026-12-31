@@ -138,6 +138,11 @@ public Action Command_FixStats(int client, int args)
 		ReplyToCommand(client, "%sYour weapon stats are being restored.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
+	if (GetClientTeam(client) <= view_as<int>(TFTeam_Spectator) || TF2_GetPlayerClass(client) == TFClass_Unknown)
+	{
+		ReplyToCommand(client, "%sJoin a team and pick a class first.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
 	s_iFixPending[client] = GetClientUserId(client);
 	g_FixClass[client] = TF2_GetPlayerClass(client);
 	int next = view_as<int>(g_FixClass[client]) + 1;

@@ -47,17 +47,20 @@ const SESSION_WINDOWS = ["24h", "1w", "1M", "1y", "all"] as const;
 const sessionColumns: Column<ServerSessionRow>[] = [
 	{
 		cell: (r) => (
-			<span className="flex items-center gap-2">
+			<span className="flex min-w-0 items-center gap-2">
 				{r.live ? <Badge variant="outline">live</Badge> : null}
-				<span className="flex flex-col">
-					<span className="font-medium">{r.name}</span>
-					<span className="font-mono text-[11px] text-muted-foreground">
+				<span className="flex min-w-0 flex-col">
+					<span className="whitespace-normal break-words font-medium">
+						{r.name}
+					</span>
+					<span className="truncate text-[11px] text-muted-foreground">
 						{r.country ? `${r.country} · ` : ""}
 						{r.ip}
 					</span>
 				</span>
 			</span>
 		),
+		fit: "name",
 		header: "Server",
 		id: "server",
 		sort: (r) => r.name,

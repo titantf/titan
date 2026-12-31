@@ -24,8 +24,8 @@ const ONE_VALUE = new Set(
 		.split(/\s+/)
 );
 
-/** Keys whose order says nothing. */
-const ANY_ORDER = new Set(["attributes", "mission"]);
+/** Keys whose order says nothing, or is put right (squads that wait, below). */
+const ANY_ORDER = new Set(["attributes", "mission", "wavespawn"]);
 
 const OFF = new Set(["", "0", "false", "no"]);
 const ON_OFF = new Set([
@@ -188,6 +188,35 @@ describe("what the game reads when a key stands twice", () => {
 	const squadBack = (body: string) =>
 		read(exportPop(missionOf(`Wave { WaveSpawn { ${body} } }`)))?.waves[0]
 			?.spawns[0];
+
+	test("a squad stands after the ones it waits for", () => {
+		const namesIn = (squads: string[]) => {
+			const body = squads.map((lines) => `WaveSpawn { ${lines} }`).join(" ");
+			const out = exportPop(missionOf(`Wave { ${body} }`));
+			expect(exportPop(read(out) ?? missionOf(""))).toBe(out);
+			return read(out)?.waves[0]?.spawns.map(({ name }) => name);
+		};
+		expect(
+			namesIn([
+				"Name boss WaitForAllDead Guards",
+				"Name scouts",
+				"Name guards WaitForAllDead scouts",
+				"Name late",
+				"Name guards",
+			])
+		).toEqual(["scouts", "guards", "late", "guards", "boss"]);
+		// Nothing to put right, or nothing that can be.
+		for (const squads of [
+			["Name b WaitForAllSpawned a", "Name a", "Name c WaitForAllDead a"],
+			["Name a WaitForAllDead b", "Name b WaitForAllDead a", "Name c"],
+		]) {
+			expect(namesIn(squads)?.toSorted()).toEqual(["a", "b", "c"]);
+		}
+		expect(namesIn(["Name b", "Name a WaitForAllDead gone"])).toEqual([
+			"b",
+			"a",
+		]);
+	});
 
 	test("the last robot is the one that comes", () => {
 		const two = "TFBot { Class Scout } TFBot { Class Pyro }";

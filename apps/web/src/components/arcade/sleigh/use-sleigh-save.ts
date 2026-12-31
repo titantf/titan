@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, newIdempotencyKey } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { sendWithLeft } from "../send-with-left";
 import { SLEIGH_BOARD_KEY, startRun } from "./sleigh-api";
 import { isSending, sendSleigh, statusOf } from "./sleigh-send";
 import { keepUnsent, readUnsent, type UnsentSleigh } from "./sleigh-unsent";
@@ -121,6 +122,33 @@ export function useSleighSave(signedIn: boolean, onClosed: () => void) {
 		[onClosed, signedIn]
 	);
 
+	/** Sends what an earlier visit or a lost connection left behind. */
+	const resend = useCallback(() => {
+		const sendAgain = async (left: UnsentSleigh) => {
+			if (onPanel.current === left.runId) {
+				setStatus({ kind: "saving" });
+			}
+			const sent = await sendSleigh(left);
+			if (onPanel.current === left.runId) {
+				setStatus(statusOf(sent, unsavedReason));
+			} else if (sent.kind === "saved") {
+				toast.success(
+					`Your earlier run of ${formatNumberFull(sent.result.score)} points is saved.`
+				);
+			} else if (sent.kind === "refused") {
+				toast.error(
+					`Your earlier run was not saved. ${unsavedReason(sent.error)}`
+				);
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refreshBoard();
+			}
+		};
+		for (const left of readUnsent().filter((f) => !isSending(f.runId))) {
+			sendAgain(left).catch(() => undefined);
+		}
+	}, [refreshBoard]);
+
 	/** Sends a finished run on the route of `seed` for the replay. */
 	const close = useCallback(
 		async (seed: number, moves: SleighMoves) => {
@@ -156,49 +184,23 @@ export function useSleighSave(signedIn: boolean, onClosed: () => void) {
 				onPanel.current = run.id;
 			}
 			keepUnsent(flown);
-			const sent = await sendSleigh(flown);
+			const sent = await sendWithLeft(() => sendSleigh(flown), resend);
 			land(statusOf(sent, unsavedReason));
 			if (sent.kind === "saved" || sent.kind === "stored") {
 				refreshBoard();
 			}
 		},
-		[refreshBoard, signedIn]
+		[refreshBoard, resend, signedIn]
 	);
 
-	/** Sends what an earlier visit or a lost connection left behind. */
 	useEffect(() => {
 		if (!signedIn) {
 			return;
 		}
-		const sendAgain = async (left: UnsentSleigh) => {
-			if (onPanel.current === left.runId) {
-				setStatus({ kind: "saving" });
-			}
-			const sent = await sendSleigh(left);
-			if (onPanel.current === left.runId) {
-				setStatus(statusOf(sent, unsavedReason));
-			} else if (sent.kind === "saved") {
-				toast.success(
-					`Your earlier run of ${formatNumberFull(sent.result.score)} points is saved.`
-				);
-			} else if (sent.kind === "refused") {
-				toast.error(
-					`Your earlier run was not saved. ${unsavedReason(sent.error)}`
-				);
-			}
-			if (sent.kind === "saved" || sent.kind === "stored") {
-				refreshBoard();
-			}
-		};
-		const resend = () => {
-			for (const left of readUnsent().filter((f) => !isSending(f.runId))) {
-				sendAgain(left).catch(() => undefined);
-			}
-		};
 		resend();
 		window.addEventListener("online", resend);
 		return () => window.removeEventListener("online", resend);
-	}, [refreshBoard, signedIn]);
+	}, [resend, signedIn]);
 
 	return { close, open, status };
 }

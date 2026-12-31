@@ -107,6 +107,11 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 	{
 		return Taunt_Refuse(client, command, "Taunts are off on this server.");
 	}
+	if (args == 0 && (StrEqual(command, "sm_taunt", false) || StrEqual(command, "sm_taunts", false)))
+	{
+		// This only opens the slots: the wait is for the taunt picked there.
+		return Plugin_Continue;
+	}
 	if (delay > 0)
 	{
 		if (g_iLastTauntTime[client][slot] < now)

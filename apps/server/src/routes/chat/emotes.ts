@@ -98,8 +98,8 @@ export const emoteRoutes = new Hono<AppEnv>()
 			tags,
 		}),
 		requireUser,
-		successLimit({ key: "chat.emote.create", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
+		successLimit({ key: "chat.emote.create", max: 10, windowMs: 3_600_000 }),
 		validate("json", createEmoteBodySchema),
 		async (c) => {
 			assertNotBanned(c);

@@ -89,7 +89,8 @@ function DraftControl({
 				event.preventDefault();
 				const next = shown.trim();
 				setDraft(next);
-				onChange(next, () => setDraft(null));
+				// What was typed while the save ran stays.
+				onChange(next, () => setDraft((now) => (now === next ? null : now)));
 			}}
 		>
 			{setting.type === "colour" ? (
@@ -111,7 +112,6 @@ function DraftControl({
 			)}
 			<Button
 				disabled={disabled || !valid || shown.trim() === value}
-				size="sm"
 				type="submit"
 			>
 				{t("Save")}

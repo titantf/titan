@@ -1,7 +1,10 @@
 // The pace unusual effects run at: at most 30 frames a second, and never a
 // step longer than a tenth of a second, so a tab that wakes up does not
 // jump. Flat effects share one requestAnimationFrame loop here; the 3D halo
-// (unusual-sprite.ts) keeps the same pace on the stage's own loop.
+// (unusual-sprite.ts) keeps the same pace on the stage's own loop. They stand
+// still on a page the player leaves (leaving.ts).
+
+import { isLeaving } from "./leaving";
 
 /** Seconds between two effect frames. */
 export const EFFECT_FRAME_SECONDS = 1 / 30;
@@ -17,7 +20,7 @@ const FRAME_MS = EFFECT_FRAME_SECONDS * 1000;
 function loop(now: number): void {
 	frame = requestAnimationFrame(loop);
 	const elapsed = now - last;
-	if (elapsed < FRAME_MS - 2) {
+	if (elapsed < FRAME_MS - 2 || isLeaving()) {
 		return;
 	}
 	last = now;

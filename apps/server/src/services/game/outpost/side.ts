@@ -61,17 +61,21 @@ interface Tf2Line {
 	quantity: number;
 }
 
-/** The same item listed several times is one line. */
+/**
+ * The same item listed several times is one line. Copies of one name can have
+ * another price (one is uncraftable): those are a line of their own.
+ */
 function grouped(lines: readonly Tf2Line[]): Tf2Line[] {
-	const byName = new Map<string, Tf2Line>();
+	const byItem = new Map<string, Tf2Line>();
 	for (const line of lines) {
-		const known = byName.get(line.name);
-		byName.set(
-			line.name,
+		const key = `${line.price?.scrap ?? ""}:${line.name}`;
+		const known = byItem.get(key);
+		byItem.set(
+			key,
 			known ? { ...known, quantity: known.quantity + line.quantity } : line
 		);
 	}
-	return [...byName.values()];
+	return [...byItem.values()];
 }
 
 /** Keys and metal are prices themselves: only market items show one. */

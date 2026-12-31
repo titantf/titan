@@ -22,6 +22,7 @@ import {
 	attributeInfo,
 } from "@hype/contracts/mvm/catalog/attributes";
 import { searchIndex } from "@hype/contracts/mvm/catalog/search";
+import { exactNumber } from "@hype/contracts/number-format";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react";
@@ -35,7 +36,9 @@ import { attributeStart } from "@/lib/mvm/attribute-names";
 const keyOf = (name: string) => name.trim().toLowerCase();
 
 function rangeText({ max, min, only }: BalanceLimit): string {
-	return only ? `One of ${only.join(", ")}` : `From ${min} to ${max}`;
+	return only
+		? `One of ${only.join(", ")}`
+		: `From ${exactNumber(min)} to ${exactNumber(max)}`;
 }
 
 /** The value a new attribute starts with, inside its range. */
@@ -104,7 +107,9 @@ function AttributeField({
 					id={`${id}-note`}
 				>
 					{problem ?? (limit ? rangeText(limit) : "Can only stay as it is")}
-					{old ? ` · now ${old.value}` : " · new"}
+					{old
+						? ` · now ${limit?.only ? old.value : exactNumber(old.value)}`
+						: " · new"}
 				</p>
 			</div>
 			<div className="flex shrink-0 max-sm:flex-col">

@@ -1,7 +1,8 @@
 // How many of each item a player has now and has ever had (#1666).
 //
 // Worked out from the items and the item history when it is asked for;
-// nothing is stored. A total is the number of different copies that can be
+// nothing is stored, and only what a long history adds up to is kept in memory
+// (long-histories.ts). A total is the number of different copies that can be
 // proven to have been theirs:
 //
 //   1. every copy in the inventory (most have not moved since the history
@@ -24,6 +25,11 @@ import {
 	type mongoose,
 } from "@hype/db";
 
+import {
+	type HistoryCount,
+	type HistoryPart,
+	keepLongHistories,
+} from "./long-histories";
 import { oid, ownedCounts } from "./owned-counts";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -37,24 +43,13 @@ interface CountInput {
 	viewerId: Id | null;
 }
 
-interface HistoryCount {
-	_id: ObjectId;
-	broken: number;
-	/** Serials that were theirs and are not in the inventory. */
-	gone: number;
-	/** They held a copy that somebody else may have wrapped before. */
-	received: boolean;
-	/** An entry says a copy of theirs went into the book. */
-	slotted: boolean;
-}
-
 /** What the history says of the player's serials, added up per item. */
-function historyCounts(userId: ObjectId, itemId?: ObjectId) {
+export function historyCounts(userId: ObjectId, part: HistoryPart = {}) {
 	const is = (field: string, value: unknown) => ({
 		$eq: [`$${field}`, value],
 	});
 	const stages = [
-		{ $match: { ...(itemId ? { itemId } : {}), userIds: userId } },
+		{ $match: { ...part, userIds: userId } },
 		{
 			$group: {
 				_id: "$serial",
@@ -74,12 +69,13 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 						],
 					},
 				},
-				itemId: { $first: "$itemId" },
 				last: {
 					$top: {
 						output: {
 							event: "$event",
 							holderId: "$holderId",
+							// An enchanted copy has a new item: it counts as that one.
+							itemId: "$itemId",
 							location: "$location",
 						},
 						sortBy: { seq: -1 },
@@ -132,7 +128,7 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 		},
 		{
 			$group: {
-				_id: "$itemId",
+				_id: "$last.itemId",
 				broken: { $sum: { $cond: ["$broken", 1, 0] } },
 				// The row of a copy that is here counts already.
 				gone: {
@@ -144,13 +140,16 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 						],
 					},
 				},
-				received: { $max: "$received" },
-				slotted: { $max: "$slotted" },
+				received: { $sum: { $cond: ["$received", 1, 0] } },
+				slotted: { $sum: { $cond: ["$slotted", 1, 0] } },
 			},
 		},
 	] as mongoose.PipelineStage[];
-	return ItemHistoryModel.aggregate<HistoryCount>(stages);
+	return ItemHistoryModel.aggregate<HistoryCount>(stages).exec();
 }
+
+/** The same for every item of the player: the whole history. */
+const wholeHistoryCounts = keepLongHistories(historyCounts);
 
 /** Copies held by a game or listed since before they had a serial, per item. */
 async function heldBeforeHistory(
@@ -311,7 +310,7 @@ export async function ownershipCounts(
 		hiddenPresents(userId, viewerId, itemId),
 		ownedCounts(CollectionSlotModel, userId, only),
 		heldBeforeHistory(userId, itemId),
-		historyCounts(userId, itemId),
+		itemId ? historyCounts(userId, { itemId }) : wholeHistoryCounts(userId),
 	]);
 	const presents = await neverOpened(
 		userId,

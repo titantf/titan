@@ -3,11 +3,9 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 
-/** True when the shop sells the item now (a price and a shop source). */
+/** True when a shop sells the item now, for a price. */
 export const inShop = (item: CatalogRow): boolean =>
-	!item.retired &&
-	item.price > 0 &&
-	(item.sources.includes("shop") || item.sources.includes("giftShop"));
+	Boolean(item.soldIn) && item.price > 0;
 
 /**
  * The item's price on a tile: the shop price (struck through under a sale),

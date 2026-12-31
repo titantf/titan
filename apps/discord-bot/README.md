@@ -156,7 +156,7 @@ Every variable can be given as `<NAME>_FILE=/run/secrets/<name>` instead. See `.
 | `BACKEND_URL` | yes | API origin. Must be https. http is accepted only for `localhost` and `127.0.0.1` |
 | `BOT_API_TOKEN` | yes | Bearer token for `/api/discord/bot/*`, at least 32 chars (**the only secret**) |
 | `SITE_URL` | yes | Public website origin used in buttons and embed links (same https rule) |
-| `SITE_NAME` | no | Name in replies (default `Hype`) |
+| `SITE_NAME` | no | Name in replies (default `Titan`) |
 | `EMBED_COLOR` | no | Embed colour (default `#4bdeff`) |
 | `BACKEND_TIMEOUT_MS` | no | 200 to 2800, default 2500 |
 | `IMAGE_CARDS` | no | `on` (default): commands that show something answer with a PNG card. `off`: embeds only |

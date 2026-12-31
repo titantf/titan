@@ -3,7 +3,6 @@
 import { ITEMS_GONE_LABEL } from "@hype/contracts/trade-close";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -15,8 +14,9 @@ import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { countLabel } from "@/lib/format";
 
 import { PostSideTotal } from "./post-price";
-import { HasContents, PostSide, WantsContents } from "./post-sides";
+import { HasContents, WantsContents } from "./post-sides";
 import { allStopped, hasTotal, wantsTotal } from "./post-total";
+import { PostSide, Seam, TRADE_BAR, TRADE_HALVES } from "./trade-halves";
 import {
 	postHref,
 	postOfferHref,
@@ -51,24 +51,6 @@ export function PostState({ post }: { post: TradePost }) {
 	);
 }
 
-/**
- * The seam of the card: HAS, an arrow, WANTS. The arrow points right on wide
- * screens and down when the halves stack on a phone.
- */
-function Seam() {
-	return (
-		<div
-			aria-hidden="true"
-			className="z-10 -my-3 flex shrink-0 items-center justify-center md:-mx-3 md:my-0"
-		>
-			<span className="flex size-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
-				<ArrowRightIcon className="hidden size-5 md:block" />
-				<ArrowDownIcon className="size-5 md:hidden" />
-			</span>
-		</div>
-	);
-}
-
 /** The two halves of a post, on their own (the form's preview uses it too). */
 export function PostHalves({
 	post,
@@ -88,7 +70,7 @@ export function PostHalves({
 		post.has.credits === 0 &&
 		post.has.gems === 0;
 	return (
-		<div className="flex flex-col items-stretch md:flex-row">
+		<div className={TRADE_HALVES}>
 			<PostSide
 				empty={hasNothing ? emptyHas : undefined}
 				label="Has"
@@ -111,9 +93,9 @@ export function PostHalves({
 }
 
 /**
- * One trade post as a wide row: what the poster HAS on the left, what they
- * WANT on the right, the notes under it, then who posted it and when it was
- * last bumped. `preview` renders the same card without links (new post form).
+ * One trade post as a wide row: who posted it and when it was last bumped on a
+ * bar, then what the poster HAS on the left and what they WANT on the right,
+ * and the notes under it. `preview` renders the same card without links (new post form).
  */
 export function PostCard({
 	post,
@@ -133,19 +115,9 @@ export function PostCard({
 	return (
 		<article
 			aria-label={`Trade post by ${post.user.name}`}
-			className="space-y-3 rounded-xl bg-card p-3 sm:p-4"
+			className="rounded-xl bg-card"
 		>
-			<PostHalves
-				emptyHas={preview ? "Nothing picked yet." : undefined}
-				emptyWants={preview ? "Nothing wanted yet." : undefined}
-				post={post}
-			/>
-			{post.notes ? (
-				<p className="line-clamp-3 whitespace-pre-line break-words text-sm">
-					{post.notes}
-				</p>
-			) : null}
-			<footer className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground text-xs">
+			<header className={cn(TRADE_BAR, "text-muted-foreground text-xs")}>
 				<KindBadge kind="titan" />
 				<UserChip className="text-foreground" user={post.user} />
 				{preview ? null : <TradeScore steamId={post.user.steamId} />}
@@ -182,10 +154,10 @@ export function PostCard({
 								) : null}
 								<Link
 									aria-label={`View the trade post by ${post.user.name}`}
-									className={buttonVariants({
-										size: "sm",
-										variant: "secondary",
-									})}
+									className={cn(
+										buttonVariants({ size: "sm", variant: "outline" }),
+										"text-foreground"
+									)}
 									href={postHref(post)}
 									prefetch={false}
 								>
@@ -195,7 +167,19 @@ export function PostCard({
 						)}
 					</span>
 				)}
-			</footer>
+			</header>
+			<div className="space-y-3 p-3 sm:p-4">
+				<PostHalves
+					emptyHas={preview ? "Nothing picked yet." : undefined}
+					emptyWants={preview ? "Nothing wanted yet." : undefined}
+					post={post}
+				/>
+				{post.notes ? (
+					<p className="line-clamp-3 whitespace-pre-line break-words text-sm">
+						{post.notes}
+					</p>
+				) : null}
+			</div>
 		</article>
 	);
 }

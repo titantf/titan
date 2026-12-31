@@ -145,6 +145,17 @@ describe("hire", () => {
 		expect(fn(actions, "Actions_OnJob")).toContain("Actions_Reopen(client);");
 	});
 
+	test("the answer names what was sent, not what the menus show since (#5006)", () => {
+		expect(fn(actions, "Actions_Emit")).toContain(
+			"s_Sent[client] = g_Choice[client];"
+		);
+		expect(fn(actions, "Actions_OnOffer")).toContain("s_Sent[client].price");
+		expect(fn(actions, "Actions_OnAsk")).toContain("s_Sent[client].name");
+		for (const name of ["Actions_OnOffer", "Actions_OnAsk"]) {
+			expect(fn(actions, name)).not.toContain("g_Choice[");
+		}
+	});
+
 	test("an offer with one fixed time goes straight to the confirm", () => {
 		expect(fn(menu, "Menu_ShowOffer")).toMatch(
 			/minMinutes == g_Choice\[client\]\.maxMinutes\)\s*\{[^}]*Menu_ShowConfirm\(client\);/u

@@ -11,7 +11,11 @@ import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
 import { PlayerSearch } from "@/components/admin/pickers/player-search";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { useSetWriter, useWriters } from "./queries";
 
@@ -108,7 +112,7 @@ export function WriterPeople({ canChange }: { canChange: boolean }) {
 						title="No writers yet"
 					/>
 				}
-				error={error}
+				error={firstLoadError({ data, error })}
 				isEmpty={writers.length === 0}
 				loading={isPending}
 				onRetry={refetch}

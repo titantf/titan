@@ -34,11 +34,10 @@ export function settle(group, width) {
 }
 
 /**
- * A pickup as plain meshes standing on y = 0 and centred, `width` wide along
- * its longer floor side, so it can be copied (the model itself is skinned).
- * `flat` lays it on its back first.
+ * A model as plain meshes, where its bones hold it, so it can be copied and
+ * cut (the model itself is skinned). `flat` lays it on its back.
  */
-export function baked(scene, width, flat = false) {
+export function frozen(scene, flat = false) {
 	const group = new Group();
 	scene.updateMatrixWorld(true);
 	const v = new Vector3();
@@ -63,8 +62,15 @@ export function baked(scene, width, flat = false) {
 		geo.computeVertexNormals();
 		group.add(new Mesh(geo, o.material));
 	});
-	return settle(group, width);
+	return group;
 }
+
+/**
+ * A pickup as plain meshes standing on y = 0 and centred, `width` wide along
+ * its longer floor side.
+ */
+export const baked = (scene, width, flat = false) =>
+	settle(frozen(scene, flat), width);
 
 /** A copy of `piece` at [x, y, z], turned by [x, y, z] radians. */
 export function put(piece, at, turn) {

@@ -52,4 +52,11 @@ describe("what a poll is sent with", () => {
 		expect(pollProblem(poll("", "red", "blue"))).toContain("question");
 		expect(pollProblem(poll("Which?", "red", "blue"))).toBeNull();
 	});
+
+	test("two options with the same words are told, not sent (#5195)", () => {
+		expect(pollProblem(poll("Which?", "red", "blue", " red"))).toContain(
+			"the same"
+		);
+		expect(pollProblem(poll("Which?", "red", "Red"))).toBeNull();
+	});
 });

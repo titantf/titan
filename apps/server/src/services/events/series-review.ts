@@ -3,7 +3,7 @@
 // by the first one alone (#4319). A single event is a series of one date.
 import { EventModel } from "@hype/db";
 
-import type { EventLean } from "./access";
+import { type Actor, canEdit, type EventLean } from "./access";
 import type { ObjectIdT, Session } from "./types";
 
 type Filter = Record<string, unknown>;
@@ -20,7 +20,7 @@ export const datesOf = (rootId: ObjectIdT) => ({
  */
 export async function dateInReview(
 	event: EventLean,
-	session: Session
+	session: Session | null = null
 ): Promise<EventLean> {
 	if (event.pending && !event.deleted) {
 		return event;
@@ -34,6 +34,17 @@ export async function dateInReview(
 		.lean<EventLean>();
 	return date ?? event;
 }
+
+/**
+ * Whether `actor` may edit the series of `root`. A co-host may while one of its
+ * dates stands, also when the first one is cancelled (#6097).
+ */
+export const canEditSeries = async (
+	actor: Actor,
+	root: EventLean,
+	session: Session | null = null
+): Promise<boolean> =>
+	canEdit(actor, root) || canEdit(actor, await dateInReview(root, session));
 
 /**
  * The dates that went in the last removal of a series. Dates removed before

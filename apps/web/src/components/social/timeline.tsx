@@ -160,7 +160,10 @@ export async function Timeline({
 				<div className="flex md:px-2" data-quiet-narrow="">
 					{/* The page comes in from the top: without this width the feed took
 				    the panel's room until the panel was in, and then moved (#1459). */}
-					<div className="relative min-w-0 flex-1 xl:max-w-[calc(100%-380px)]">
+					<div
+						className="relative min-w-0 flex-1 xl:max-w-[calc(100%-380px)]"
+						data-page-end=""
+					>
 						{variant === "home" ? (
 							// The string starts after the title, so no bulb hangs on "Home",
 							// and hangs from the top of the window, above the page gap.
@@ -184,11 +187,11 @@ export async function Timeline({
 							>
 								<span>
 									<span className="block font-bold text-[15px]">
-										{t("Welcome to the new site")}
+										{t("Welcome to Titan")}
 									</span>
 									<span className="block text-muted-foreground text-sm">
 										{t(
-											"Take a quick tour of what changed and set up your profile."
+											"Set up your profile: your avatar, your username and your status."
 										)}
 									</span>
 								</span>

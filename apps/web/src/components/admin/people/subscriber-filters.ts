@@ -30,6 +30,7 @@ export const SOURCE_LABEL: Record<SubscriberSource, string> = {
 	granted: "Granted by staff",
 	keys: "Paid with keys",
 	paid: "Paid",
+	pass: "Titan+ pass",
 	trial: "Free trial",
 	unknown: "Unknown",
 };

@@ -24,9 +24,9 @@ import { useMercView } from "./use-merc-view";
 /*
  * The 3D stage (merc-stage-view.tsx and the stage code it drives) is a chunk
  * of its own: it only ever draws in the browser, after the page is up. Until
- * it is in, the stage shows what it shows while the merc loads: the backdrop
- * under Skullet's shimmer. The canvas covers the stage (absolute), so
- * nothing moves when it arrives.
+ * the merc is in, his class picture stands there, as on the signed-in Loadout;
+ * a merc who changes has Skullet's shimmer over him. The canvas covers the
+ * stage (absolute), so nothing moves when it arrives.
  */
 /** Skullet's shimmer in the backdrop's own light, so the poster keeps its
  * colour while the merc loads. */
@@ -67,10 +67,15 @@ export function MercPoster({
 	taunt?: PosterTaunt;
 }) {
 	const [state, setState] = useState<MercStageState>("loading");
+	/** He has stood here in 3D: a wait after that is one for his new items. */
+	const [met, setMet] = useState(false);
 	const { hold, offer, show } = useStill3d();
 	const view = useMercView();
 	const onStage = (next: MercStageState) => {
 		setState(next);
+		if (next === "ready") {
+			setMet(true);
+		}
 		// Without his taunt he goes back to standing in his pose.
 		if (next === "failed" && taunt?.playing) {
 			taunt.onPlaying(false);
@@ -118,27 +123,29 @@ export function MercPoster({
 							spec={spec}
 						/>
 					)}
-					{offer ? (
-						<>
-							<MercStill
-								className="absolute inset-0"
-								cls={spec.cls}
-								effect={spec.unusual}
-								label={title}
-								team={spec.team}
-							/>
-							<ShowIn3dButton onClick={show} />
-						</>
+					{/* In the page's HTML, before anybody knows if this device draws
+					    in 3D: on a phone the scripts took seconds to ask for it. */}
+					{offer || (state === "loading" && !met) ? (
+						<MercStill
+							className="absolute inset-0"
+							cls={spec.cls}
+							effect={spec.unusual}
+							label={offer ? title : ""}
+							team={spec.team}
+						/>
 					) : null}
+					{offer ? <ShowIn3dButton onClick={show} /> : null}
 					{state === "loading" && !offer ? (
 						<>
-							<LoadingBox
-								className="pointer-events-none absolute inset-0"
-								height="100%"
-								radius={0}
-								style={SHIMMER}
-								width="100%"
-							/>
+							{met ? (
+								<LoadingBox
+									className="pointer-events-none absolute inset-0"
+									height="100%"
+									radius={0}
+									style={SHIMMER}
+									width="100%"
+								/>
+							) : null}
 							<span className="sr-only" role="status">
 								Getting dressed
 							</span>

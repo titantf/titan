@@ -166,8 +166,11 @@ export function takeBackPayout(
 	});
 }
 
-/** Steam can reverse a delivery weeks later: such a withdrawal is listed however old it is. */
-async function olderReversed(
+/**
+ * What staff may still have to act on is listed however old it is: an open
+ * withdrawal, and a delivery that Steam reversed weeks later.
+ */
+async function olderForStaff(
 	latest: PayoutOrderLean[],
 	limit: number
 ): Promise<PayoutOrderLean[]> {
@@ -176,9 +179,11 @@ async function olderReversed(
 		return [];
 	}
 	return await ExchangeOrderModel.find({
+		$or: [
+			{ status: "pending" },
+			{ "payout.state": "reversed", "payout.tradeOfferId": { $gt: "" } },
+		],
 		_id: { $lt: last._id },
-		"payout.state": "reversed",
-		"payout.tradeOfferId": { $gt: "" },
 		type: WITHDRAWAL.type,
 	})
 		.sort({ _id: -1 })
@@ -200,7 +205,7 @@ export async function adminListPayouts(
 		.sort({ _id: -1 })
 		.limit(limit)
 		.lean<PayoutOrderLean[]>();
-	const rows = [...latest, ...(await olderReversed(latest, limit))];
+	const rows = [...latest, ...(await olderForStaff(latest, limit))];
 	const [enabled, playerOf, missingOf, tradesOf] = await Promise.all([
 		sendingAllowed(config, now),
 		payoutPlayers(rows, now),

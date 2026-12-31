@@ -30,12 +30,17 @@ export interface AskedOffer {
 
 /**
  * Cents of the asked buy order, for the copy it was asked about only: another
- * copy picked afterwards has its own buyers, or none.
+ * copy picked afterwards has its own buyers, or none. `top` is the highest buy
+ * order now: once that is lower, the asked one is gone and cannot be sold into.
  */
 export const offerFor = (
 	asked: AskedOffer | null,
-	copyId: string | undefined
-): number | null => (asked && asked.copyId === copyId ? asked.cents : null);
+	copyId: string | undefined,
+	top: number | null
+): number | null =>
+	asked && asked.copyId === copyId && top !== null && top >= asked.cents
+		? asked.cents
+		: null;
 
 /**
  * What the sell dialog needs beyond a plain credit listing: the "Sell for"
@@ -83,7 +88,7 @@ export function useSellExtras(
 	return {
 		mode,
 		/** Cents of the waiting buy order the seller is being asked about. */
-		offer: offerFor(asked, copyId),
+		offer: offerFor(asked, copyId, quote.data?.sellNow ?? null),
 		reset,
 		sellNow,
 		setMode: (next: SellMode) => {

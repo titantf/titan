@@ -9,8 +9,10 @@ import {
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
+import { useRef } from "react";
 
 import { TRADE_BOT_PAGES, type TradeBotTab } from "@/config/admin-tab-pages";
+import { useLitTabInView } from "@/hooks/use-lit-tab-in-view";
 import { usePageTab } from "@/hooks/use-page-tab";
 
 import { DonationsTab } from "./donations-tab";
@@ -30,9 +32,11 @@ const TABS = Object.keys(TRADE_BOT_PAGES) as TradeBotTab[];
 /** /admin/trade-bot and its tabs: orders, received items, problem trades (#1253), gifts, withdrawals and their rules (#1695). */
 export function AdminTradeBot() {
 	const [tab, select] = usePageTab(TRADE_BOT_PAGES, "orders", "Admin");
+	const bar = useRef<HTMLDivElement>(null);
+	useLitTabInView(bar, tab);
 	return (
 		<Tabs onValueChange={(next) => select(next as TradeBotTab)} value={tab}>
-			<TabsScroller>
+			<TabsScroller ref={bar}>
 				<TabsList>
 					{TABS.map((key) => (
 						<TabsTrigger key={key} value={key}>

@@ -92,10 +92,10 @@ function TemplateCard({
 								const pill = serverPill(server, template);
 								return (
 									<li
-										className="flex min-w-0 items-center gap-2 text-sm"
+										className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm"
 										key={server.id}
 									>
-										<span className="min-w-0 truncate">{server.name}</span>
+										<span className="wrap-anywhere min-w-0">{server.name}</span>
 										<StatusPill dot tone={pill.tone}>
 											{pill.label}
 										</StatusPill>

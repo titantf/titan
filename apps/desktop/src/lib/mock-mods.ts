@@ -280,6 +280,7 @@ export function createModsMock({
 	};
 
 	const huds = createHudsMock({
+		conflicts,
 		custom,
 		enable,
 		fail,

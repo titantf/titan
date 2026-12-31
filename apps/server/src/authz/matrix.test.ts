@@ -211,6 +211,12 @@ beforeAll(async () => {
 	);
 	const server = await createGameServer((id) => rotateServerToken(id));
 	personas = await createPersonas(env, server.token);
+	// A wishlist is for friends unless its player says otherwise (#4987). The
+	// player every probe asks about shows theirs, so only the route's gate counts.
+	await ProfileModel.updateOne(
+		{ steamId: fill(":steamId") },
+		{ $set: { "settings.wishlist": "everyone" } }
+	);
 
 	// Not /api/openapi.json, which leaves out routes behind a flag that is
 	// off by default: their gates count too.

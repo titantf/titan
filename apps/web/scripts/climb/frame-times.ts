@@ -6,7 +6,7 @@
  *     --width 1440 --height 900 --floors 120 --out climb-1440.json \
  *     [--throttle 4] [--shot 108:before-108.png] [--stand 3] \
  *     [--profile climb.cpuprofile] [--assets D:/tf-assets | --asset-origin URL]
- *     [--swiftshader]
+ *     [--swiftshader] [--ready]
  *
  * --throttle slows the CPU the way Chrome's DevTools does (a throttled
  * desktop profile, not a real phone). --shot takes a picture once the
@@ -17,13 +17,19 @@
  * for a dev server started without ASSETS_DIR; --asset-origin answers them
  * from another site that serves them (fetched once each). The page runs
  * with the machine's GPU, or with SwiftShader (software WebGL, for a
- * machine with no GPU: compare runs with each other, not with a GPU).
+ * machine with no GPU: compare runs with each other, not with a GPU). There
+ * a map takes longer to get ready than 50 floors take to climb: --ready
+ * stops the game's clock before each switch until the next map stands
+ * ready, as it does for a player.
  *
  * The result has, for each map switch the run climbs past, the longest
  * frame round it (from a few floors before the switch to the floors after
  * it, where the map after it is stood up hidden), the time the long frames
- * there blocked the page, and those frames with the scripts that ran. A
- * profile's busy stretches say the floor they were on.
+ * there blocked the page, and those frames with the scripts that ran. `sent`
+ * is the most one frame there sent to the GPU: kilobytes of vertices, meshes
+ * drawn for the first time, and textures. Unlike the times, these are the
+ * same on every machine. A profile's busy stretches say the floor they were
+ * on.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -37,6 +43,8 @@ import {
 } from "@hype/contracts/climb-engine";
 import { chromium } from "@playwright/test";
 
+import { busyStretches, type CpuProfile } from "./busy-stretches";
+
 const { values } = parseArgs({
 	options: {
 		"asset-origin": { type: "string" },
@@ -46,6 +54,7 @@ const { values } = parseArgs({
 		height: { default: "900", type: "string" },
 		out: { type: "string" },
 		profile: { type: "string" },
+		ready: { default: false, type: "boolean" },
 		shot: { multiple: true, type: "string" },
 		stand: { default: "2", type: "string" },
 		swiftshader: { default: false, type: "boolean" },
@@ -59,12 +68,14 @@ const { values } = parseArgs({
  * after it, the next map is loaded and sent to the GPU behind this one. */
 const SWITCH_BEFORE = 3;
 const SWITCH_AFTER = 45;
-/** Busy stretches of the CPU profile shown, longest first. */
-const STRETCHES = 6;
-/** Functions shown for each stretch. */
-const TOP_FUNCTIONS = 14;
+/** With --ready: a map counts as ready once this many textures of it were
+ * made and then nothing for this long, and is not waited for longer than this. */
+const READY_AFTER = 5;
+const READY_QUIET_MS = 5000;
+const READY_LIMIT_MS = 120_000;
 
-const FLOOR_SHOWN = /FLOOR\s+(\d+)/;
+const FLOOR_SHOWN = /FLOOR\s+(\d+)/i;
+const MAP_LOADING = /Loading TF2|Loading the map|Setting up the map/i;
 const TRAILING_SLASHES = /\/+$/;
 
 /** A long animation frame the browser saw (PerformanceLongAnimationFrameTiming),
@@ -83,101 +94,6 @@ interface LongFrame {
 		source: string;
 	}[];
 	start: number;
-}
-
-interface ProfileNode {
-	callFrame: {
-		functionName: string;
-		lineNumber: number;
-		url: string;
-	};
-	children?: number[];
-	id: number;
-}
-
-interface CpuProfile {
-	nodes: ProfileNode[];
-	samples: number[];
-	timeDeltas: number[];
-}
-
-const IDLE_NODES = new Set(["(idle)", "(garbage collector)", "(root)"]);
-
-/** The CPU profile's longest stretches of samples with the main thread
- * busy, and the functions most of each went in (own time, and time with
- * them on the stack). */
-function busyStretches(profile: CpuProfile) {
-	const byId = new Map(profile.nodes.map((node) => [node.id, node]));
-	const parent = new Map<number, number>();
-	for (const node of profile.nodes) {
-		for (const child of node.children ?? []) {
-			parent.set(child, node.id);
-		}
-	}
-	const nameOf = (node: ProfileNode) => {
-		const { functionName, lineNumber, url } = node.callFrame;
-		const file = url.split("/").at(-1) ?? "";
-		return `${functionName || "(anonymous)"} ${file}:${lineNumber + 1}`;
-	};
-	const stretches: { at: number; ms: number; samples: [number, number][] }[] =
-		[];
-	let current: (typeof stretches)[number] | null = null;
-	let clock = 0;
-	profile.samples.forEach((id, i) => {
-		const delta = (profile.timeDeltas[i] ?? 0) / 1000;
-		clock += delta;
-		const node = byId.get(id);
-		const idle = !node || IDLE_NODES.has(node.callFrame.functionName);
-		// "(program)" between busy samples is the browser's own work in the
-		// same task; a stretch only ends on idle.
-		if (idle) {
-			current = null;
-			return;
-		}
-		if (!current) {
-			current = { at: clock, ms: 0, samples: [] };
-			stretches.push(current);
-		}
-		current.ms += delta;
-		current.samples.push([id, delta]);
-	});
-	return stretches
-		.sort((a, b) => b.ms - a.ms)
-		.slice(0, STRETCHES)
-		.map((stretch) => {
-			const own = new Map<string, number>();
-			const total = new Map<string, number>();
-			for (const [id, ms] of stretch.samples) {
-				const node = byId.get(id) as ProfileNode;
-				const name = nameOf(node);
-				own.set(name, (own.get(name) ?? 0) + ms);
-				const seen = new Set<string>();
-				for (
-					let at: number | undefined = id;
-					at !== undefined;
-					at = parent.get(at)
-				) {
-					const up = byId.get(at) as ProfileNode;
-					const upName = nameOf(up);
-					const idle = IDLE_NODES.has(up.callFrame.functionName);
-					if (!(seen.has(upName) || idle)) {
-						seen.add(upName);
-						total.set(upName, (total.get(upName) ?? 0) + ms);
-					}
-				}
-			}
-			const top = (map: Map<string, number>) =>
-				[...map]
-					.sort((a, b) => b[1] - a[1])
-					.slice(0, TOP_FUNCTIONS)
-					.map(([name, ms]) => `${Math.round(ms)}ms ${name}`);
-			return {
-				atMs: Math.round(stretch.at),
-				ms: Math.round(stretch.ms),
-				own: top(own),
-				total: top(total),
-			};
-		});
 }
 
 const floors = Number(values.floors);
@@ -260,6 +176,54 @@ if (values.assets) {
 	});
 }
 const cdp = await page.context().newCDPSession(page);
+await page.addInitScript(() => {
+	const sent = { bytes: 0, meshes: 0, textures: 0 };
+	/** Textures made since the page opened, and when the last texture or
+	 * first draw was. */
+	const made = { at: 0, textures: 0 };
+	/** Time the game does not see, and since when its clock stands. */
+	const clock = { behind: 0, stopped: 0 };
+	const nextFrame = window.requestAnimationFrame.bind(window);
+	Object.assign(window, {
+		__clock: clock,
+		__made: made,
+		__nextFrame: nextFrame,
+		__sent: sent,
+	});
+	window.requestAnimationFrame = (draw) =>
+		nextFrame((t) => draw((clock.stopped || t) - clock.behind));
+	const gl = WebGL2RenderingContext.prototype;
+	const { bufferData, createVertexArray, texStorage2D, texSubImage2D } = gl;
+	gl.texStorage2D = function (
+		this: WebGL2RenderingContext,
+		...args: unknown[]
+	) {
+		made.textures += 1;
+		made.at = performance.now();
+		return Reflect.apply(texStorage2D, this, args);
+	};
+	gl.bufferData = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+		const [, data] = args;
+		sent.bytes +=
+			typeof data === "number"
+				? data
+				: ((data as ArrayBufferView | null)?.byteLength ?? 0);
+		return Reflect.apply(bufferData, this, args);
+	};
+	// three makes one vertex array for each mesh it first draws.
+	gl.createVertexArray = function (this: WebGL2RenderingContext) {
+		sent.meshes += 1;
+		made.at = performance.now();
+		return Reflect.apply(createVertexArray, this, []);
+	};
+	gl.texSubImage2D = function (
+		this: WebGL2RenderingContext,
+		...args: unknown[]
+	) {
+		sent.textures += 1;
+		return Reflect.apply(texSubImage2D, this, args);
+	};
+});
 await page.goto(values.url, { waitUntil: "domcontentloaded" });
 const gpu = await page.evaluate(() => {
 	const gl = document.createElement("canvas").getContext("webgl2");
@@ -270,12 +234,18 @@ const gpu = await page.evaluate(() => {
 });
 await page.getByRole("button", { name: "Climb today's tower" }).waitFor();
 await page.waitForFunction(
-	() => !document.body.innerText.includes("Loading"),
-	null,
-	{
-		timeout: 120_000,
-	}
+	(loading) => !new RegExp(loading, "i").test(document.body.innerText),
+	MAP_LOADING.source,
+	{ timeout: 240_000 }
 );
+interface PageClock {
+	__clock: { behind: number; stopped: number };
+	__made: { at: number; textures: number };
+}
+const madeSoFar = () =>
+	page.evaluate(() => (window as unknown as PageClock).__made.textures);
+/** What had reached the GPU when the map on show came up. */
+let madeBefore = await madeSoFar();
 await page.waitForTimeout(1500);
 if (Number(values.throttle) > 1) {
 	await cdp.send("Emulation.setCPUThrottlingRate", {
@@ -285,9 +255,11 @@ if (Number(values.throttle) > 1) {
 
 await page.evaluate(() => {
 	const w = window as unknown as {
-		__frames: [number, number, number][];
+		__frames: [number, number, number, number, number, number][];
 		__floor: number;
 		__long: LongFrame[];
+		__nextFrame: typeof requestAnimationFrame;
+		__sent: { bytes: number; meshes: number; textures: number };
 	};
 	w.__frames = [];
 	w.__floor = 0;
@@ -337,11 +309,17 @@ await page.evaluate(() => {
 			Math.round(t),
 			Math.round((t - last) * 10) / 10,
 			w.__floor,
+			Math.round(w.__sent.bytes / 1024),
+			w.__sent.meshes,
+			w.__sent.textures,
 		]);
+		w.__sent.bytes = 0;
+		w.__sent.meshes = 0;
+		w.__sent.textures = 0;
 		last = t;
-		requestAnimationFrame(tick);
+		w.__nextFrame(tick);
 	};
-	requestAnimationFrame(tick);
+	w.__nextFrame(tick);
 });
 /** The page's clock when the profile starts, to put its stretches on floors. */
 let profileAt = 0;
@@ -354,9 +332,38 @@ if (values.profile) {
 await page.getByRole("button", { name: "Climb today's tower" }).click();
 await page.waitForTimeout(500);
 
+/** Stops the game's clock until the next map stands ready; frames are still
+ * drawn, and counted. */
+async function untilReady() {
+	await page.evaluate(() => {
+		(window as unknown as PageClock).__clock.stopped = performance.now();
+	});
+	await page
+		.waitForFunction(
+			([before, after, quiet]) => {
+				const { at, textures } = (window as unknown as PageClock).__made;
+				return textures >= before + after && performance.now() - at > quiet;
+			},
+			[madeBefore, READY_AFTER, READY_QUIET_MS] as const,
+			{ polling: 250, timeout: READY_LIMIT_MS }
+		)
+		.catch(() => console.error("the next map did not get ready in time"));
+	await page.evaluate(() => {
+		const { __clock: clock } = window as unknown as PageClock;
+		clock.behind += performance.now() - clock.stopped;
+		clock.stopped = 0;
+	});
+	madeBefore = await madeSoFar();
+}
+
+const switchFloors = new Set(ZONES.map((zone) => zone.from));
 const gap = Number(values.gap);
 const canvas = page.locator("canvas").first();
 for (let i = 0; i < sides.length; i += 1) {
+	if (values.ready && i > 0 && switchFloors.has(i + 1)) {
+		// biome-ignore lint/performance/noAwaitInLoops: floors are climbed one at a time, in order, like a player
+		await untilReady();
+	}
 	// biome-ignore lint/performance/noAwaitInLoops: floors are climbed one key press at a time, in order, like a player
 	await page.keyboard.press(sides[i] < 0 ? "ArrowLeft" : "ArrowRight");
 	await page.evaluate((f) => {
@@ -370,6 +377,12 @@ for (let i = 0; i < sides.length; i += 1) {
 		await page.waitForTimeout(gap);
 	}
 }
+/** Null when the run had ended by its last floor. */
+const floorShown = await page.evaluate(
+	(pattern) =>
+		document.body.innerText.match(new RegExp(pattern, "i"))?.[1] ?? null,
+	FLOOR_SHOWN.source
+);
 await page.waitForTimeout(2500);
 
 let stretches: ReturnType<typeof busyStretches> = [];
@@ -383,16 +396,19 @@ const floorAt = (at: number) =>
 	frames.findLast((frame) => frame[0] <= at)?.[2] ?? 0;
 const medianOf = (list: number[]) =>
 	[...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
-type Frame = [at: number, ms: number, floor: number];
+type Frame = [
+	at: number,
+	ms: number,
+	floor: number,
+	kilobytes: number,
+	meshes: number,
+	textures: number,
+];
 const frames = await page.evaluate(
 	() => (window as unknown as { __frames: Frame[] }).__frames
 );
 const longFrames = await page.evaluate(
 	() => (window as unknown as { __long: LongFrame[] }).__long
-);
-const floorShown = await page.evaluate(
-	(pattern) => document.body.innerText.match(new RegExp(pattern))?.[1] ?? null,
-	FLOOR_SHOWN.source
 );
 await browser.close();
 
@@ -407,6 +423,7 @@ const switches = climbed.map((zone) => {
 	const high = zone.from + SWITCH_AFTER;
 	const near = frames.filter((f) => f[2] >= low && f[2] <= high);
 	const long = longFrames.filter((f) => f.floor >= low && f.floor <= high);
+	const most = (at: 3 | 4 | 5) => near.reduce((m, f) => Math.max(m, f[at]), 0);
 	return {
 		blocking: long.reduce((sum, f) => sum + f.blocking, 0),
 		floors: `${low}-${high}`,
@@ -414,6 +431,7 @@ const switches = climbed.map((zone) => {
 		longFrames: long,
 		map: zone.map,
 		over50: near.filter((f) => f[1] > 50).length,
+		sent: { kilobytes: most(3), meshes: most(4), textures: most(5) },
 		slowest: [...near].sort((a, b) => b[1] - a[1]).slice(0, 5),
 		switchFloor: zone.from,
 		typical: medianOf(near.map((f) => f[1])),

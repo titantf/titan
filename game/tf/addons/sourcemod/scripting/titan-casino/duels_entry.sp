@@ -56,13 +56,13 @@ void Duels_ShowGameMenu(int client, DuelGame game)
 	Menu menu = new Menu(Duels_GameMenuHandler);
 	if (game == Duel_Coinflip)
 	{
-		Titan_MenuTitle(menu, "Coinflip\n \n");
+		Titan_MenuTitle(menu, "Coinflip\n \n" ... TITAN_WINNINGS_NOTE);
 		menu.AddItem("cf:practice", "Flip for Fun");
 		menu.AddItem("cf:compete", "Start a Duel");
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "Betrayal Rock, Paper, Scissors!\n \n");
+		Titan_MenuTitle(menu, "Betrayal Rock, Paper, Scissors!\n \n" ... TITAN_WINNINGS_NOTE);
 		menu.AddItem("rps:practice", "Practice with AI");
 		menu.AddItem("rps:compete", "Start a Wits Battle");
 	}

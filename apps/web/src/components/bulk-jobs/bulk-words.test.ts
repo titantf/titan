@@ -66,6 +66,17 @@ describe("the words of a bulk job (#1721)", () => {
 		);
 	});
 
+	test("pets eat and go on sale (#4585)", () => {
+		const feed = { kind: "feed", total: 12 } as const;
+		expect(bulkTitle(job({ ...feed, done: 3 }))).toBe("Feeding pets, 3 of 12");
+		expect(bulkTitle(job({ ...feed, done: 11, status: "done" }))).toBe(
+			"Fed 11 of 12 pets"
+		);
+		expect(
+			bulkTitle(job({ done: 2, kind: "sell", status: "done", total: 2 }))
+		).toBe("Put up for sale 2 pets");
+	});
+
 	test("the title counts while it runs and sums up after", () => {
 		expect(bulkTitle(job({ done: 2400 }))).toBe(
 			"Opening chests, 2,400 of 7,000"

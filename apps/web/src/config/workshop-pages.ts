@@ -17,7 +17,7 @@ export const VOTES_PAGES = {
 		description: "Votes you created.",
 		path: "/forum/votes/mine",
 		tab: "Your votes",
-		title: "My Votes",
+		title: "My votes",
 	},
 } as const;
 

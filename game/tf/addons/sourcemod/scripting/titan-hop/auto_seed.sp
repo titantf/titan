@@ -333,16 +333,23 @@ public int Menu_AutoSeedHandler(Menu menu, MenuAction action, int client, int ke
 	return 0;
 }
 
-/** Without a team a player helps nobody and earns no XP. */
+/**
+ * Without a team and a class a player helps nobody and earns no XP. titan-server gives everybody a team as they join
+ * (join.sp), but nobody picks the class of an AFK player. Who chose to spectate, or has a class, is left alone.
+ */
 static void AutoSeed_JoinTeam(int client)
 {
-	if (GetClientTeam(client) != 0)
+	int team = GetClientTeam(client); // 0 = none, 1 = spectator
+	if (team == 1 || (team != 0 && GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass") != 0))
 	{
 		return;
 	}
-	FakeClientCommandEx(client, "jointeam auto");
+	if (team == 0)
+	{
+		FakeClientCommandEx(client, "jointeam auto");
+	}
 	FakeClientCommandEx(client, "joinclass random");
-	LogMessage("titan-hop: Auto seed: AFK player arrived and joined a team (#1691)");
+	LogMessage("titan-hop: Auto seed: AFK player arrived and joined a team with a class (#1691)");
 }
 
 static void AutoSeed_ShowBoost(int client, int percent, int xpLeft, int active, int endsAt)

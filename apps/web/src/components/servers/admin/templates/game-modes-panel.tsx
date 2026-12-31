@@ -2,7 +2,7 @@
 
 import type { ServerTemplateList } from "@hype/contracts/staff-server-templates";
 import { Button } from "@hype/ui/components/button";
-import { ChevronRightIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, FileInputIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -12,6 +12,7 @@ import { countLabel } from "@/lib/format";
 
 import { CreatePackDialog } from "../configs/create-pack-dialog";
 import { modeHref } from "../server-links";
+import { ImportMultiModDialog } from "./import-multi-mod-dialog";
 
 /** The game modes: each has its maps, plugins and settings, for any template. */
 export function GameModesPanel({
@@ -22,19 +23,30 @@ export function GameModesPanel({
 	data: ServerTemplateList;
 }) {
 	const [creating, setCreating] = useState(false);
+	const [importing, setImporting] = useState(false);
 	return (
 		<Panel aria-label="Game modes">
 			<PanelTitle
 				actions={
 					canEdit ? (
-						<Button
-							className="pointer-coarse:h-11 max-sm:h-11"
-							onClick={() => setCreating(true)}
-							variant="outline"
-						>
-							<PlusIcon data-icon="inline-start" />
-							New game mode
-						</Button>
+						<div className="flex flex-wrap gap-2">
+							<Button
+								className="pointer-coarse:h-11 max-sm:h-11"
+								onClick={() => setImporting(true)}
+								variant="outline"
+							>
+								<FileInputIcon data-icon="inline-start" />
+								Import Multi-Mod
+							</Button>
+							<Button
+								className="pointer-coarse:h-11 max-sm:h-11"
+								onClick={() => setCreating(true)}
+								variant="outline"
+							>
+								<PlusIcon data-icon="inline-start" />
+								New game mode
+							</Button>
+						</div>
 					) : null
 				}
 				hint="Plugins and settings for the maps of one game mode. A template picks the ones its servers play."
@@ -82,7 +94,10 @@ export function GameModesPanel({
 				</p>
 			)}
 			{canEdit ? (
-				<CreatePackDialog onOpenChange={setCreating} open={creating} />
+				<>
+					<CreatePackDialog onOpenChange={setCreating} open={creating} />
+					<ImportMultiModDialog onOpenChange={setImporting} open={importing} />
+				</>
 			) : null}
 		</Panel>
 	);

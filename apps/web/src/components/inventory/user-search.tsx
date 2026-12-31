@@ -51,7 +51,7 @@ export function UserSearch({
 			<Input
 				aria-label={t("Search user")}
 				onChange={(e) => setQuery(e.target.value)}
-				placeholder={placeholder ?? t("User ID, Steam ID or profile URL name")}
+				placeholder={placeholder ?? t("User ID, Steam ID or URL name")}
 				value={query}
 			/>
 			<Button busy={pending} type="submit">

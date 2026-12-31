@@ -74,6 +74,7 @@ export default function SiteError({
 	if (status === 401) {
 		return (
 			<StatusScreen
+				art="veterans"
 				code={401}
 				description="You must be signed in to view this page."
 				errorBoundary="site"
@@ -90,6 +91,7 @@ export default function SiteError({
 	}
 	return (
 		<StatusScreen
+			art="scout"
 			code={status ?? 500}
 			description={
 				error.digest || ref

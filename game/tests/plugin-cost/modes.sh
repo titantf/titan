@@ -13,7 +13,7 @@
 # Only this differs from the live server:
 # - Plugins that are only on the server's own disk are missing. Each switch has fewer to load, and the names of those not
 #   found are in the log. Of x1000: bumpercar, fc, friendlysimple, instantrespawn, spawnprotectionv3, tf2_halloween_potions.
-#   Of FF2: goomba, goomba_tf, tauntcrits, tf2_teamname, afkff2bossslayer, vshbots_logic. Of Slender: sf2bots, sf-botslay.
+#   Of FF2: goomba, goomba_tf, tauntcrits, tf2_teamname, vshbots_logic. Of Slender: sf2bots, sf-botslay.
 # - Only bots play, and none is there in the minute of a switch: what players who come back cost is not in it.
 # - The website is a stand-in without templates, so no server template loads or unloads a plugin after a switch.
 # What a mode costs while it runs is the question of its own case; here it only shows that the mode is on. Settings that

@@ -50,9 +50,10 @@ does not take offers from you, or with a player whose inventory is private.
 <Step>
 
 Add items from **your** inventory and items you want from **theirs** (or use **Auto add**
-to add the first N items), plus credits and gems from either side, and an optional
-message. You can only ask for credits or gems the other player has. Credits never buy
-gems: an offer cannot put credits on one side and gems on the other.
+to add the first N items; it leaves your favourites out), plus credits and gems from
+either side, and an optional message. You can only ask for credits or gems the other
+player has. Credits never buy gems: an offer cannot put credits on one side and gems on
+the other.
 
 </Step>
 <Step>
@@ -101,7 +102,7 @@ stateDiagram-v2
     Pending --> Declined: the partner declines
     Pending --> Cancelled: the sender cancels
     Pending --> Expired: 2 weeks pass
-    Pending --> Ended: an item or a balance is gone
+    Pending --> Ended: an item or the sender's balance is gone
 ```
 
 | Status | Meaning |
@@ -111,7 +112,7 @@ stateDiagram-v2
 | Declined | The partner declined. The sender is notified. |
 | Cancelled | The sender cancelled the offer |
 | Expired | Offers expire **14 days** after creation. Both sides are notified. |
-| Ended | The offer became invalid when the partner tried to accept it: an item no longer exists or lost something since the offer was sent, or a side no longer has enough credits or gems. It also ends when a higher [trade tax](#trade-tax) would give the sender less. The sender is notified. |
+| Ended | The offer became invalid when the partner tried to accept it: an item no longer exists or lost something since the offer was sent, or the sender no longer has enough credits or gems. It also ends when a higher [trade tax](#trade-tax) would give the sender less. The sender is notified. When only the player who accepts is short, the offer stays open. |
 
 Traded items arrive unfavourited and are taken out of the previous owner's loadout. Only
 items in your inventory can be traded. An item that a

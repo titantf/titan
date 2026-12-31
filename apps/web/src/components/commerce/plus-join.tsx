@@ -45,14 +45,19 @@ const takesKeys = (
 		: Boolean(tradeUrl && config?.mode !== "paused");
 
 /** In place of the offer: a second subscription would be paid next to it. */
-function SubscribedCard() {
+function SubscribedCard({ paymentFailed }: { paymentFailed: boolean }) {
 	return (
 		<Card size="sm">
 			<CardHeader>
-				<CardTitle>You subscribe with card</CardTitle>
+				<CardTitle>
+					{paymentFailed
+						? "Your last card payment did not go through"
+						: "You subscribe with card"}
+				</CardTitle>
 				<CardDescription>
-					Titan+ renews every month until you cancel. See your next payment, or
-					cancel, in Billing.
+					{paymentFailed
+						? "Your subscription is still open. Update your card in Billing to keep Titan+, or cancel it there before you start a new one."
+						: "Titan+ renews every month until you cancel. See your next payment, or cancel, in Billing."}
 				</CardDescription>
 			</CardHeader>
 			<CardFooter>
@@ -62,7 +67,7 @@ function SubscribedCard() {
 					variant="plus"
 				>
 					<CreditCardIcon />
-					Open Billing
+					Open billing
 				</Button>
 			</CardFooter>
 		</Card>
@@ -71,11 +76,14 @@ function SubscribedCard() {
 
 export function SubscribeCard({
 	available,
+	paymentFailed,
 	plan,
 	renewing,
 	tradeUrl,
 }: {
 	available: boolean;
+	/** Subscribed by card, but the last renewal was refused. */
+	paymentFailed: boolean;
 	/** Missing when Polar did not tell the price: the payment page shows it. */
 	plan?: CardPlan | null;
 	/** Pays by card already. */
@@ -88,8 +96,8 @@ export function SubscribeCard({
 	const minor = useIsMinor();
 	const keys = takesKeys(useBotConfig().data, tradeUrl);
 	const checkout = useCheckout();
-	if (renewing) {
-		return <SubscribedCard />;
+	if (renewing || paymentFailed) {
+		return <SubscribedCard paymentFailed={paymentFailed} />;
 	}
 	return (
 		<Card size="sm">

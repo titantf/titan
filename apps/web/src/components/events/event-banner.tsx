@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { EarlyPicture } from "@/components/site/early-picture";
 import { bannerSrc } from "@/lib/art-src";
+import { cssUrl } from "@/lib/css-url";
 
 import { coverGradient } from "./utils";
 
@@ -35,9 +36,7 @@ export function EventBanner({
 }) {
 	const banner = event.banner ? bannerSrc(event.banner, px * 2) : "";
 	const gradient = coverGradient(event.id);
-	const backgroundImage = banner
-		? `url("${encodeURI(banner).replaceAll('"', "%22")}"), ${gradient}`
-		: gradient;
+	const backgroundImage = banner ? `${cssUrl(banner)}, ${gradient}` : gradient;
 	return (
 		<div
 			className={cn(

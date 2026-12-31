@@ -52,7 +52,7 @@ export function BuyButton({
 	if (!viewer) {
 		return (
 			<Link className={buttonVariants({ className, size })} href="/login">
-				Login to {label ?? "Buy"} {price}
+				{t("Sign in to buy")} {price}
 			</Link>
 		);
 	}

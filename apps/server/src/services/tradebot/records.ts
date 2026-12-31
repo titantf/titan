@@ -150,6 +150,9 @@ const isStuck = (o: OrderLean, now: number): boolean =>
 	Boolean(o.acceptedAt) &&
 	now - (o.acceptedAt as Date).getTime() > STUCK_AFTER_MS;
 
+/** Which staff member closed an order stays in the database. */
+const CLOSED_BY = / \(staff \w+\)$/;
+
 export function serializeOrder(
 	o: OrderLean,
 	config: TradebotConfig,
@@ -165,7 +168,7 @@ export function serializeOrder(
 		code: o.code,
 		createdAt: createdIsoOf(o),
 		expiresAt: o.expiresAt.toISOString(),
-		failureReason: o.failureReason ?? null,
+		failureReason: o.failureReason?.replace(CLOSED_BY, "") ?? null,
 		fulfilledAt: isoOrNull(o.fulfilledAt),
 		give: terms.give,
 		id: String(o._id),
@@ -214,6 +217,7 @@ export interface PaymentLean {
 	refined?: number;
 	refund?: {
 		automatic?: boolean;
+		endedMs?: number;
 		flaggedAt?: Date;
 		flaggedById?: ObjectId;
 		note?: string;
@@ -230,6 +234,24 @@ export interface PaymentLean {
 	userId: ObjectId;
 	verifiedAt?: Date;
 }
+
+/** What a refund really took back. */
+export interface Revoked {
+	/** Titan+ time that was gone already: staff had ended it. */
+	endedMs: number;
+	/** Gems or credits already spent, so not taken (staff were told). */
+	owedAmount: number;
+	revokedAmount: number;
+	revokedMs: number;
+}
+
+/** What an earlier refund of the payment took back; zeros without one. */
+export const takenBefore = ({ refund }: PaymentLean): Revoked => ({
+	endedMs: refund?.endedMs ?? 0,
+	owedAmount: refund?.owedAmount ?? 0,
+	revokedAmount: refund?.revokedAmount ?? 0,
+	revokedMs: refund?.revokedMs ?? 0,
+});
 
 export const serializePayment = (p: PaymentLean) => ({
 	assetIds: p.assetIds,

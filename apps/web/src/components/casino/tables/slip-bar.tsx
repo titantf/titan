@@ -6,23 +6,13 @@ import { EraserIcon, Undo2Icon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Says how tall the bar is, so the round buttons stand above it (corner.css). */
-function measured(bar: HTMLDivElement) {
-	const { style } = document.documentElement;
-	const watch = new ResizeObserver(() =>
-		style.setProperty("--bottom-bar", `${bar.offsetHeight}px`)
-	);
-	watch.observe(bar);
-	return () => {
-		watch.disconnect();
-		style.removeProperty("--bottom-bar");
-	};
-}
+import { measureBottomBar } from "@/components/site/bottom-bar";
 
 /**
  * The bar with what the player can do now, kept in reach under the table.
- * `atEnd` is for a table in the right column: the bar reaches the corner of a
- * wide window, and what floats there stands above it (corner.css). On a phone
+ * `atEnd` is for a table in the right column or as wide as the page: the bar
+ * reaches the corner of a wide window, and what floats there stands above it
+ * (corner.css). On a phone
  * the announcement and the plus button hide: they would lie on the cards.
  * `still` is for a bar with nothing to do yet: it stays in its place and covers
  * nothing of the table.
@@ -49,7 +39,7 @@ export function TableBar({
 			)}
 			data-bottom-bar={still ? undefined : corner}
 			data-table-bar=""
-			ref={still ? undefined : measured}
+			ref={still ? undefined : measureBottomBar}
 		>
 			<div className="space-y-2 rounded-2xl bg-popover p-2.5 shadow-lg">
 				{children}

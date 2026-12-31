@@ -64,7 +64,7 @@ function Pattern({
 				<div className="space-y-1">
 					<ColorRow
 						id="theme-pattern-color"
-						label="Color of the pattern"
+						label="Colour of the pattern"
 						onColor={(color) => onPattern({ ...pattern, color })}
 						value={pattern.color}
 					/>

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PictureUploadButton } from "@/components/core/picture-upload-button";
 import { usePictureUpload } from "@/hooks/use-picture-upload";
+import { outcomeUncertain } from "@/lib/api-client";
 import { mediaUploadStatusQuery, removeUpload } from "@/lib/media-upload";
 
 import { GroupAvatar } from "./group-avatar";
@@ -36,8 +37,10 @@ export function useGroupPicture(standing: string | null) {
 			shown.current = false;
 		};
 	}, []);
+	/** Sent, and the answer got lost: the group may show it by now (#5315). */
+	const inUse = useRef<string | null>(null);
 	const discard = () => {
-		if (picked) {
+		if (picked && picked.id !== inUse.current) {
 			drop(picked.id);
 		}
 	};
@@ -56,6 +59,12 @@ export function useGroupPicture(standing: string | null) {
 		},
 		discard,
 		error: upload.error,
+		/** After a failed save: a picture that may be saved is never deleted. */
+		failed: (error: unknown) => {
+			if (picked && outcomeUncertain(error)) {
+				inUse.current = picked.id;
+			}
+		},
 		pending: upload.pending,
 		/** For the server: undefined changes nothing, null takes it off. */
 		pictureId: picked === undefined ? undefined : (picked?.id ?? null),

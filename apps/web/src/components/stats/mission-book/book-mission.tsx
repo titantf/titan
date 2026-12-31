@@ -24,6 +24,7 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import { JoinLink } from "@/components/servers/join-link";
 import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
+import { CountStepper } from "@/components/steps/stepper";
 import { useInGame } from "@/hooks/use-in-game";
 import { countLabel } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
@@ -39,24 +40,21 @@ import {
 	nextLine,
 } from "./book-text";
 
-const STEPS = Array.from({ length: BOOK_MOST_STARS }, (_, i) => i + 1);
-
-/** "3 of 5" as stars. */
-function StarRow({ stars }: { stars: number }) {
+/** The stars out of 5, one segment each: the chests below open with them. */
+function StarSteps({ stars }: { stars: number }) {
 	return (
-		<p className="flex items-center gap-0.5">
-			{STEPS.map((step) => (
-				<StarIcon
-					aria-hidden
-					className={cn(
-						"size-4",
-						step <= stars
-							? "fill-current text-brand-text"
-							: "text-muted-foreground/50"
-					)}
-					key={step}
-				/>
-			))}
+		<p className="flex items-center gap-3">
+			<CountStepper className="flex-1" max={BOOK_MOST_STARS} value={stars} />
+			<span
+				aria-hidden
+				className="flex shrink-0 items-center gap-1 font-semibold text-xs tabular-nums"
+			>
+				{stars}
+				<span className="font-normal text-muted-foreground">
+					of {BOOK_MOST_STARS}
+				</span>
+				<StarIcon className="size-3.5 fill-current text-brand-text" />
+			</span>
 			<span className="sr-only">
 				{stars} of {countLabel(BOOK_MOST_STARS, "star")}
 			</span>
@@ -117,7 +115,7 @@ function PlayedNow({ server }: { server: ServerView }) {
 		<div className="relative z-10 flex items-center justify-between gap-2 text-foreground text-xs">
 			<p className="flex min-w-0 items-center gap-1.5">
 				<span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
-				<span className={cn(inGame || "truncate")}>
+				<span className="wrap-anywhere min-w-0">
 					{inGame
 						? `Type !servers in chat to go to ${name}.`
 						: `Played now on ${name}`}
@@ -140,15 +138,25 @@ function PlayedNow({ server }: { server: ServerView }) {
 	);
 }
 
-/** The state of a mission: its stars once finished, else in words. */
-function Standing({ mine }: { mine: MissionListMine | undefined }) {
-	if (mine?.finished) {
-		return <StarRow stars={mine.stars} />;
-	}
+/** The state of a mission: in words until it is finished, and its stars. */
+function Standing({
+	mine,
+	paysChests,
+}: {
+	mine: MissionListMine | undefined;
+	paysChests: boolean;
+}) {
 	return (
-		<p className="font-semibold text-xs">
-			{mine ? "Played, not finished yet" : "Not played yet"}
-		</p>
+		<>
+			{mine?.finished ? null : (
+				<p className="font-semibold text-xs">
+					{mine ? "Played, not finished yet" : "Not played yet"}
+				</p>
+			)}
+			{mine?.finished || paysChests ? (
+				<StarSteps stars={mine?.stars ?? 0} />
+			) : null}
+		</>
 	);
 }
 
@@ -213,7 +221,7 @@ function MissionProgress({
 	const chests = !extra || (mine?.paid.length ?? 0) > 0;
 	return (
 		<>
-			<Standing mine={mine} />
+			<Standing mine={mine} paysChests={chests} />
 			{mine?.finished ? <Times mine={mine} /> : null}
 			{extra ? <p className="text-xs">{EXTRA_TEXT[extra]}</p> : null}
 			{notes.map((note) => (
@@ -224,7 +232,7 @@ function MissionProgress({
 			{chests ? (
 				<ul
 					aria-label={`Star chests of ${name}`}
-					className="mt-auto grid grid-cols-4 gap-1 pt-1"
+					className="mt-auto flex justify-around gap-1 pt-1"
 				>
 					{BOOK_STARS.map((star) => (
 						<StarChest

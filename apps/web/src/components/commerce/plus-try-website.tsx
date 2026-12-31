@@ -139,7 +139,6 @@ function ProfileStage({
 					perk === "Custom banner" ? bannerPicture(look.banner) : null
 				}
 				className={perk === "Custom banner" ? "h-40 sm:h-56" : "h-24 sm:h-28"}
-				steamId={steamId}
 			/>
 			<div className="px-4 pb-4 sm:px-6">
 				<div className="relative -mt-10 w-fit rounded-full bg-muted p-1">

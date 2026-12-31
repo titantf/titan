@@ -166,6 +166,18 @@ export function repeatedTournamentDraft(
 	);
 }
 
+/**
+ * A draft from the storage of the tab, with new keys: those it was stored with
+ * may be taken since the page loaded again.
+ */
+export const keptTournamentDraft = (
+	kept: TournamentDraft
+): TournamentDraft => ({
+	...kept,
+	rewards: kept.rewards.map((tier) => ({ ...tier, key: newKey() })),
+	rounds: kept.rounds.map((round) => ({ ...round, key: newKey() })),
+});
+
 /** The two moments of a round, or null while one is missing. */
 function timesOf(
 	{ endsAt, startsAt, stored }: RoundDraft,

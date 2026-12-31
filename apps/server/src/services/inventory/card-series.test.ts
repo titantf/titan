@@ -38,7 +38,8 @@ import { grantItems } from "./testing";
 const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;
 const S3_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
-const S4_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z-]+\.png$/;
+const S4_ART_URL =
+	/^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z-]+\.png\?v=2$/;
 const S4_DESCRIPTION = /^AstralFaif's Titan SFM (scene|render) /;
 const S5_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series5\/[a-z0-9_-]+\.png$/;
@@ -304,7 +305,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		expect(s4?.total).toBe(63);
 		expect(
 			s4?.cards.find((c) => c.name.endsWith("Series 4: Titan HQ"))?.fullImage
-		).toBe("https://titan.tf/art/cards/series4/titan-hq_full.jpg");
+		).toBe("https://titan.tf/art/cards/series4/titan-hq_full.jpg?v=2");
 		expect(s4?.cards.every((c) => c.base === null)).toBe(true);
 		const book = await collectionBook(owner.userId, "book", true);
 		expect(

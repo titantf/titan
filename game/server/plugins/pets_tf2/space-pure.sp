@@ -10,6 +10,7 @@
 #define SPACE_ROUND     1.0     // the most a pet goes round its owner in one go, radians
 #define SPACE_ROOM_FOR  0.3     // seconds between two looks at the walls beside the owner
 #define SPACE_ROOM_BACK 1.0     // a big pet stays right behind its owner this long after the last wall
+#define SPACE_ROOM_AT   40.0    // an owner who stands and is this far from where they stood was moved (a teleporter)
 #define SPACE_ASIDE     16.0    // a walking pet that steps aside goes this much further than it must
 #define WALK_REST       80.0    // a walking pet stops this far from its owner, a big one further away
 #define WALK_START      140.0   // and walks again when they are this far, times its mood
@@ -89,6 +90,24 @@ stock void Space_Spot(const float owner[3], const float ownerVel[3], const float
 	float back = behind > 0.0 ? behind : MOVE_BEHIND * grow;
 	spot[0] = owner[0] + ahead[1] * beside - ahead[0] * back + ownerVel[0] * MOVE_AHEAD;
 	spot[1] = owner[1] - ahead[0] * beside - ahead[1] * back + ownerVel[1] * MOVE_AHEAD;
+}
+
+/**
+ * When a big pet looks at the walls beside its owner: at `next` while they walk, and once when they come to a stand or
+ * are moved to another place (`stood` is false). Then it keeps that place: another one a moment later is a second start (#5447).
+ */
+stock bool Space_Look(float ownerSpeed, float now, float next, bool stood)
+{
+	return ownerSpeed > WALK_LEAVES ? now >= next : !stood;
+}
+
+/**
+ * A big pet behind its owner in a narrow place goes back beside them: a while after the last wall (`from`), and only while
+ * they walk. For one who stands it would come to rest behind them and start again to get beside them (#2023, #5447).
+ */
+stock bool Space_Beside(float ownerSpeed, float now, float from)
+{
+	return ownerSpeed > WALK_LEAVES && now >= from;
 }
 
 /** A critically damped spring to `spot`: a straight line with a soft start and stop, never past it. */
@@ -214,6 +233,15 @@ stock bool Space_Aside(const float pos[3], const float owner[3], const float own
 	return true;
 }
 
+/**
+ * A pet whose last step aside had to end, as there was no more room, is as good as out of its owner's way: it stays
+ * there while they stand still (they `moved` this far since). A second step would be a way back (#5491).
+ */
+stock bool Space_Stays(float from, float least, float moved)
+{
+	return moved < SPACE_GAP && from > least - SPACE_GAP;
+}
+
 /** Turns the place `to` round `pos`, radians. */
 stock void Space_Turn(const float pos[3], float to[3], float turn)
 {
@@ -271,10 +299,25 @@ stock void Walk_Steer(float vel[3], float wayX, float wayY, float slower)
 	vel[1] = along * wayY + besideY * keep;
 }
 
-/** It is there and stands, or stands until its owner is `start` away. `rest` is where it stops. */
-stock bool Walk_Stands(bool stood, float away, float rest, float start, float leaves, float speed)
+/**
+ * How fast a walking pet may go through the air, so that it lands with room to stop after `left` units: it is `high`
+ * over the floor there and falls at `down`. On the floor it gets `slows` units a second slower in a second.
+ */
+stock float Walk_Fall(float left, float high, float down, float gravity, float slows)
+{
+	if (left <= 0.0)
+		return 0.0;
+	float time = high > 0.0 ? (SquareRoot(down * down + 2.0 * gravity * high) - down) / gravity : 0.0;
+	return slows * (SquareRoot(time * time + 2.0 * left / slows) - time);
+}
+
+/**
+ * It is there and stands, or stands until its owner is `start` away. `rest` is where it stops. `came`: it was there and
+ * ran a bit too far, with nothing in between: it stops where it is and does not go back for that.
+ */
+stock bool Walk_Stands(bool stood, float away, float rest, float start, float leaves, float speed, bool came)
 {
 	if (stood)
 		return away <= start;
-	return away <= rest + WALK_THERE && leaves < WALK_LEAVES && speed < WALK_SLOW;
+	return away <= (came ? start : rest + WALK_THERE) && leaves < WALK_LEAVES && speed < WALK_SLOW;
 }

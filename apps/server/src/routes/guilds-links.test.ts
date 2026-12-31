@@ -208,6 +208,50 @@ describe("invite links: permissions", () => {
 	});
 });
 
+describe("invite links: two officers at once", () => {
+	test("the last free link goes to one of them", async () => {
+		const { guild, officer, owner } = await crew();
+		const row = await GuildModel.findOne({ tag: guild.tag }, "_id");
+		await GuildInviteLinkModel.insertMany(
+			Array.from({ length: GUILD_MAX_OPEN_LINKS - 1 }, (_, i) => ({
+				byId: owner.id,
+				code: `atonce${guild.tag}${String(i).padStart(2, "0")}`,
+				expiresAt: new Date(Date.now() + 60_000),
+				guildId: row?._id,
+			}))
+		);
+		const post = (user: TestUser) =>
+			call("POST", `/${guild.tag}/links`, user, {
+				body: { days: 7, maxUses: null },
+			});
+		const original = GuildInviteLinkModel.countDocuments as unknown as (
+			...args: unknown[]
+		) => unknown;
+		let other = 0;
+		// The owner's whole request, after the officer's transaction has begun.
+		const afterOther = async (...args: unknown[]) => {
+			if (other === 0) {
+				other = -1;
+				other = (await post(owner)).status;
+			}
+			return await original.apply(GuildInviteLinkModel, args);
+		};
+		const spy = spyOn(GuildInviteLinkModel, "countDocuments");
+		spy.mockImplementation(afterOther as never);
+		try {
+			const res = await post(officer);
+			expect(other).toBe(201);
+			expect(res.status).toBe(409);
+			expect(await errorCode(res)).toBe("GUILD_LINK_LIMIT");
+		} finally {
+			spy.mockRestore();
+		}
+		expect(
+			await GuildInviteLinkModel.countDocuments({ guildId: row?._id })
+		).toBe(GUILD_MAX_OPEN_LINKS);
+	});
+});
+
 describe("invite links: joining", () => {
 	test("anyone sees the guild; a player joins an invite-only guild through it", async () => {
 		const owner = await makeUser();

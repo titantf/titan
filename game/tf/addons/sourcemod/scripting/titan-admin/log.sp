@@ -31,11 +31,16 @@ static int Log_ActionOf(int client, int target, const char[] message)
 
 public Action OnLogAction(Handle source, Identity ident, int client, int target, const char[] message)
 {
-	if (!Admin_IsHuman(client) || !Admin_CanEmit() || message[0] == '\0')
+	if (!Admin_IsHuman(client) || message[0] == '\0')
 	{
 		return Plugin_Continue;
 	}
+	// Before the check of the website: how long a mute lasts is told and kept on every server.
 	Comms_OnStaffAction(client, target);
+	if (!Admin_CanEmit())
+	{
+		return Plugin_Continue;
+	}
 	char name[MAX_NAME_LENGTH], targetSteamId[32], text[1024];
 	strcopy(text, sizeof(text), message);
 	IpBans_Redact(text, sizeof(text));

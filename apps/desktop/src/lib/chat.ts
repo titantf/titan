@@ -112,6 +112,15 @@ export function unseen(items: ChatMessage[], seen: Set<string>): ChatMessage[] {
 	return fresh;
 }
 
+/** The lines without those of players the viewer blocks. */
+export const withoutPlayers = (
+	items: ChatMessage[],
+	hidden: ReadonlySet<string>
+): ChatMessage[] =>
+	hidden.size === 0
+		? items
+		: items.filter((item) => !hidden.has(item.author.steamId));
+
 /** Map changes not seen yet, in order; marks them seen (by id). */
 export function unseenMaps(
 	maps: readonly ChatMapChange[] | undefined,

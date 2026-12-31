@@ -1,7 +1,7 @@
 // titan-server: props and pickups of a map whose model nobody ever shipped show a big ERROR sign (titantf/titan#3709,
 // titantf/titan#3887, titantf/titan#4696), and a sky that does not exist draws as nothing (titantf/titan#4200). A teleporter to a point that
 // the map does not have moves nobody (titantf/titan#4344).
-// They are changed before the map's entities exist. The lists are in mapprops-pure.sp.
+// They are changed before the map's entities exist. The lists are in mapprops-pure.sp and mapfiles-pure.sp.
 
 void MapProps_OnMapInit(const char[] map)
 {
@@ -23,6 +23,13 @@ void MapProps_OnMapInit(const char[] map)
 		{
 			entry.Get(key, _, _, model, sizeof(model));
 			found = MapProps_Model(map, model, sizeof(model), scale, sizeof(scale));
+		}
+		int texture = found ? -1 : entry.FindKey("texture");
+		if (texture != -1)
+		{
+			entry.Get(texture, _, _, model, sizeof(model));
+			found = MapProps_Decal(map, model);
+			model[0] = '\0';
 		}
 		bool gone = found && model[0] == '\0';
 		if (found && !gone && key != -1)
@@ -79,7 +86,7 @@ void MapProps_OnMapInit(const char[] map)
 		delete point;
 		changed++;
 	}
-	LogMessage("Map props: %d on %s had a model, sky or point that does not exist", changed, map);
+	LogMessage("Map props: %d on %s had a model, picture, sky or point that does not exist", changed, map);
 }
 
 void MapProps_OnMapStart()

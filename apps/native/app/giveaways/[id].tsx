@@ -160,7 +160,7 @@ export default function GiveawayScreen() {
 			</View>
 			{!active && g.returnedToHost ? (
 				<Text className="px-4 pt-4 text-muted text-sm">
-					Nobody entered. The items went back to the host's inventory.
+					There was no winner. The items went back to the host's inventory.
 				</Text>
 			) : null}
 

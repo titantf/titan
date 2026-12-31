@@ -5,16 +5,14 @@ use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{now_secs, RestoreReport, MARKER};
+use super::{holds_tf2, now_secs, RestoreReport, MARKER};
 use crate::error::{AppError, AppResult};
+use crate::steam::strip_verbatim;
 use crate::tf2::{Tf2Install, CUSTOM_DIR, DISABLED_DIR};
 
 /// Limits for restoring untrusted zips (zip bombs, absurd archives).
 pub(super) const MAX_ENTRIES: usize = 200_000;
 const MAX_MARKER_BYTES: u64 = 64 * 1024;
-/// Entries above this size may expand at most `MAX_RATIO`× their compressed size.
-const RATIO_MIN_SIZE: u64 = 1024 * 1024;
-const MAX_RATIO: u64 = 200;
 /// Free space kept in reserve on top of the extracted size.
 const RESTORE_MARGIN: u64 = 64 * 1024 * 1024;
 /// Newest `pre-restore/<ts>` folders kept; older ones are deleted.
@@ -111,6 +109,8 @@ fn is_pack_state(parts: &[String]) -> bool {
 
 struct Validated {
     total_size: u64,
+    /// The part of it that goes in `custom_disabled`.
+    disabled_size: u64,
     /// What the backup holds under a name that starts with `titan-` (lowercase).
     titan: std::collections::HashSet<String>,
 }
@@ -131,6 +131,7 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
         return Err(AppError::invalid("That zip isn't a Titan Launcher backup."));
     }
     let mut total_size = 0u64;
+    let mut disabled_size = 0u64;
     let mut found_files = false;
     let mut titan = std::collections::HashSet::new();
     for i in 0..archive.len() {
@@ -152,20 +153,17 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
         }
         found_files = true;
         let size = file.size();
-        if size > RATIO_MIN_SIZE && size / file.compressed_size().max(1) > MAX_RATIO {
-            return Err(AppError::invalid(format!(
-                "That backup isn't safe to open: {} has an odd compression ratio.",
-                entry_name(&file)
-            )));
-        }
         total_size = total_size
             .checked_add(size)
             .ok_or_else(|| AppError::invalid("That backup is damaged."))?;
+        if parts[0] == DISABLED_DIR {
+            disabled_size += size;
+        }
     }
     if !found_files {
         return Err(AppError::invalid("That backup has no custom files in it."));
     }
-    Ok(Validated { total_size, titan })
+    Ok(Validated { total_size, disabled_size, titan })
 }
 
 /// Performs `moves` in order; on failure undoes the completed ones (newest
@@ -208,36 +206,133 @@ pub(super) fn prune_old_dirs(root: &Path, keep: usize) {
     }
 }
 
+/// Whether a move from one folder to the other has to copy.
+pub(super) type Crosses = fn(&Path, &Path) -> bool;
+
+/// `custom` or `custom_disabled`.
+struct Place {
+    top: &'static str,
+    /// The folder with the files: where the link leads when it is one.
+    dir: PathBuf,
+    linked: bool,
+    /// Which of the folders with a `titan_staging` it uses.
+    home: usize,
+}
+
+/// The folder behind `tf/<top>` when that is a link.
+fn link_target(tf2: &Tf2Install, top: &str) -> AppResult<Option<PathBuf>> {
+    let dir = tf2.tf_dir.join(top);
+    if !std::fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_symlink()) {
+        return Ok(None);
+    }
+    let target = std::fs::canonicalize(&dir).map_err(|e| crate::fsutil::wrap("cannot open the link", &dir, e))?;
+    // Only what is in the folder is replaced, so it can't be the game's own.
+    if holds_tf2(&dir, &[std::fs::canonicalize(&tf2.tf_dir)?]) {
+        return Err(AppError::invalid(format!("tf/{top} links to TF2's own folder, so nothing was restored.")));
+    }
+    Ok(Some(strip_verbatim(target)))
+}
+
+/// Finds the two folders, and the folders whose `titan_staging` is on their
+/// drives: `tf`, or the one beside a folder that is a link to another drive.
+/// Links in a custom folder can only be moved by a rename, never to another drive.
+fn find_places(tf2: &Tf2Install, crosses: Crosses) -> AppResult<(Vec<Place>, Vec<Tf2Install>)> {
+    let mut places = Vec::new();
+    let mut homes: Vec<Tf2Install> = Vec::new();
+    for top in [CUSTOM_DIR, DISABLED_DIR] {
+        let target = link_target(tf2, top)?;
+        let mut at = tf2.clone();
+        if let Some(dir) = target.as_ref().filter(|dir| crosses(&tf2.staging_dir(), dir)) {
+            let beside = dir.parent().ok_or_else(|| {
+                AppError::invalid(format!("tf/{top} links to a whole drive. Link it to a folder on that drive instead."))
+            })?;
+            at.tf_dir = beside.to_path_buf();
+        }
+        let home = homes.iter().position(|h| h.tf_dir == at.tf_dir).unwrap_or(homes.len());
+        if home == homes.len() {
+            homes.push(at);
+        }
+        places.push(Place {
+            top,
+            linked: target.is_some(),
+            dir: target.unwrap_or_else(|| tf2.tf_dir.join(top)),
+            home,
+        });
+    }
+    Ok((places, homes))
+}
+
+/// The names in a folder; none when it isn't there.
+fn names_in(dir: &Path) -> AppResult<Vec<std::ffi::OsString>> {
+    match std::fs::read_dir(dir) {
+        Ok(read) => Ok(read.map(|entry| entry.map(|e| e.file_name())).collect::<Result<_, _>>()?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(crate::fsutil::wrap("cannot open", dir, e)),
+    }
+}
+
+/// Paths for a message.
+fn listed<'a>(paths: impl Iterator<Item = &'a PathBuf>) -> String {
+    paths.map(|path| path.display().to_string()).collect::<Vec<_>>().join(" and ")
+}
+
 /// Restores a backup:
 /// 1. validates every entry (marker required, only `custom/` and
-///    `custom_disabled/`, plain names, size/ratio limits) and the free space;
+///    `custom_disabled/`, plain names, size limits) and the free space;
 /// 2. extracts into `tf/titan_staging/restore/<ts>`, never writing more than
 ///    each entry declares (zip bombs abort; the folder is removed on error);
 /// 3. carries everything named `titan-…` that the backup doesn't contain over
 ///    into the restored tree (installed packs, and the player's own files that
 ///    older launchers left out of a backup without a word), then swaps folders in with rollback on failure.
 ///
+/// A `custom` or `custom_disabled` that is a link stays one: what is in the
+/// folder behind it is swapped, entry by entry.
+///
 /// The replaced folders are kept in `tf/titan_staging/pre-restore/<ts>` (the
-/// newest few are retained).
+/// newest few are retained). For a link to another drive, `titan_staging` is
+/// beside the folder it leads to.
 pub(super) fn restore_blocking(
     tf2: &Tf2Install,
     zip_path: &Path,
     progress: impl Fn(u64, u64),
 ) -> AppResult<RestoreReport> {
+    restore_with(tf2, zip_path, crate::fsutil::crosses_drives, progress)
+}
+
+pub(super) fn restore_with(
+    tf2: &Tf2Install,
+    zip_path: &Path,
+    crosses: Crosses,
+    progress: impl Fn(u64, u64),
+) -> AppResult<RestoreReport> {
     let mut archive = zip::ZipArchive::new(BufReader::new(File::open(zip_path)?))?;
     let validated = validate_archive(&mut archive)?;
     std::fs::create_dir_all(tf2.staging_dir())?;
-    let available = fs4::available_space(tf2.staging_dir())?;
-    let needed = validated.total_size.saturating_add(RESTORE_MARGIN);
-    if needed > available {
-        return Err(AppError::DiskSpace { needed, available });
+    let (places, homes) = find_places(tf2, crosses)?;
+    let mut needed = vec![RESTORE_MARGIN; homes.len()];
+    for place in &places {
+        let size = match place.top {
+            DISABLED_DIR => validated.disabled_size,
+            _ => validated.total_size - validated.disabled_size,
+        };
+        needed[place.home] = needed[place.home].saturating_add(size);
+    }
+    for (home, needed) in homes.iter().zip(needed) {
+        std::fs::create_dir_all(home.staging_dir())?;
+        let available = fs4::available_space(home.staging_dir())?;
+        if needed > available {
+            return Err(AppError::DiskSpace { needed, available });
+        }
     }
 
     let ts = now_secs();
-    let mut staging = DirGuard {
-        path: unique_dir(&tf2.restore_staging_dir(), ts)?,
-        armed: true,
-    };
+    let mut staging = Vec::new();
+    for home in &homes {
+        staging.push(DirGuard {
+            path: unique_dir(&home.restore_staging_dir(), ts)?,
+            armed: true,
+        });
+    }
     let total = archive.len() as u64;
     let mut files = 0u64;
     let mut written = 0u64;
@@ -250,7 +345,8 @@ pub(super) fn restore_blocking(
         if is_pack_state(&parts) {
             continue;
         }
-        let out = parts.iter().fold(staging.path.clone(), |acc, p| acc.join(p));
+        let place = &places[usize::from(parts[0] == DISABLED_DIR)];
+        let out = parts.iter().fold(staging[place.home].path.clone(), |acc, p| acc.join(p));
         if file.is_dir() {
             std::fs::create_dir_all(&out)?;
             continue;
@@ -282,55 +378,70 @@ pub(super) fn restore_blocking(
         }
     }
 
-    let previous = unique_dir(&tf2.pre_restore_dir(), ts)?;
+    let mut previous = Vec::new();
+    for home in &homes {
+        previous.push(unique_dir(&home.pre_restore_dir(), ts)?);
+    }
     let mut moves: Vec<(PathBuf, PathBuf)> = Vec::new();
     // Keep installed Titan packs (backups skip them by default) and what older
-    // backups left out by its name: move them into the restored tree.
-    for top in [CUSTOM_DIR, DISABLED_DIR] {
-        let Ok(read) = std::fs::read_dir(tf2.tf_dir.join(top)) else { continue };
-        for entry in read.filter_map(Result::ok) {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let carry = titan_name(&name).is_some_and(|n| !validated.titan.contains(&n));
-            if carry {
-                std::fs::create_dir_all(staging.path.join(top))?;
-                moves.push((entry.path(), staging.path.join(top).join(&name)));
+    // backups left out by its name: move them into the restored tree. Behind a
+    // link they stay where they are.
+    let carry = |name: &std::ffi::OsStr| {
+        titan_name(&name.to_string_lossy()).is_some_and(|n| !validated.titan.contains(&n))
+    };
+    for place in places.iter().filter(|p| !p.linked) {
+        let restored = staging[place.home].path.join(place.top);
+        for name in names_in(&place.dir)?.into_iter().filter(|name| carry(name)) {
+            std::fs::create_dir_all(&restored)?;
+            moves.push((place.dir.join(&name), restored.join(&name)));
+        }
+    }
+    for place in &places {
+        let old = previous[place.home].join(place.top);
+        let restored = staging[place.home].path.join(place.top);
+        if place.linked {
+            std::fs::create_dir(&old)?;
+            for name in names_in(&place.dir)?.into_iter().filter(|name| !carry(name)) {
+                moves.push((place.dir.join(&name), old.join(&name)));
             }
+            for name in names_in(&restored)? {
+                moves.push((restored.join(&name), place.dir.join(&name)));
+            }
+            continue;
         }
-    }
-    let mut moved_previous = false;
-    for top in [CUSTOM_DIR, DISABLED_DIR] {
-        let current = tf2.tf_dir.join(top);
-        if current.exists() {
-            moves.push((current.clone(), previous.join(top)));
-            moved_previous = true;
+        if place.dir.exists() {
+            moves.push((place.dir.clone(), old));
         }
-        let restored = staging.path.join(top);
         if restored.exists() {
-            moves.push((restored, current));
+            moves.push((restored, place.dir.clone()));
         }
     }
+    // Only empty ones can be removed.
+    let drop_empty = |previous: &mut Vec<PathBuf>| {
+        for place in places.iter().filter(|p| p.linked) {
+            let _ = std::fs::remove_dir(previous[place.home].join(place.top));
+        }
+        previous.retain(|dir| std::fs::remove_dir(dir).is_err());
+    };
     if let Err((e, rolled_back)) = apply_moves(&moves) {
         log::error!("restore failed: {e}");
-        let _ = std::fs::remove_dir(&previous);
         if rolled_back {
+            drop_empty(&mut previous);
             return Err(AppError::invalid(format!("Nothing was changed. {}", e.friendly())));
         }
-        staging.armed = false;
+        staging.iter_mut().for_each(|dir| dir.armed = false);
         return Err(AppError::invalid(format!(
             "The restore stopped halfway. Your old files are in {} and the backup's are in {}.",
-            previous.display(),
-            staging.path.display()
+            listed(previous.iter()),
+            listed(staging.iter().map(|dir| &dir.path))
         )));
     }
     std::fs::create_dir_all(&tf2.custom_dir)?;
     drop(staging);
-    if !moved_previous {
-        let _ = std::fs::remove_dir(&previous);
+    drop_empty(&mut previous);
+    for home in &homes {
+        prune_old_dirs(&home.pre_restore_dir(), KEEP_PRE_RESTORE);
     }
-    prune_old_dirs(&tf2.pre_restore_dir(), KEEP_PRE_RESTORE);
     progress(total, total);
-    Ok(RestoreReport {
-        files,
-        previous: moved_previous.then_some(previous),
-    })
+    Ok(RestoreReport { files, previous })
 }

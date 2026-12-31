@@ -13,6 +13,7 @@ import {
 	drawNewYearOnce,
 	dropClosedSmissmasRewardsOnce,
 	linkSmissmasCampaignOnce,
+	openSmissmasCampaignOnce,
 	seedSeasonalEventsOnce,
 } from "../services/events/seasonal-seed";
 import { raidMatches } from "../services/game/economy/boosts";
@@ -109,6 +110,7 @@ const seedSeasonalEvents = defineJob({
 			await addPetWeekEventOnce(),
 			await dateSmissmasSnowOnce(),
 			await dropClosedSmissmasRewardsOnce(),
+			await openSmissmasCampaignOnce(),
 		];
 		const changed = steps.reduce((sum, step) => sum + (step?.changed ?? 0), 0);
 		return { changed: (result?.changed ?? 0) + changed };

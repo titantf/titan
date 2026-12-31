@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { PartyChatLine } from "@hype/contracts/party-chat";
 
-import { chatRows, happeningText, unreadLabel } from "./party-chat-model";
+import {
+	chatRows,
+	happeningText,
+	isChatRead,
+	unreadLabel,
+} from "./party-chat-model";
 
 const line = (
 	id: string,
@@ -66,6 +71,18 @@ test("what happened reads right after a name and after You", () => {
 	expect(text("lead", false)).toBe("leads the party now");
 	expect(text("remove", false)).toBe("was removed");
 	expect(text("leave", false)).toBe("left");
+});
+
+test("the player's own line leaves no message above it unread", () => {
+	const pick = line("5", "Ana", { kind: "pick", mine: true });
+	expect(isChatRead({ last: "5", unread: 2 }, pick)).toBe(false);
+	expect(isChatRead({ last: "5", unread: 0 }, pick)).toBe(true);
+	// Just written: the party's next answer names it.
+	expect(isChatRead({ last: "4", unread: 0 }, pick)).toBe(true);
+	const theirs = line("6", "Bo");
+	expect(isChatRead({ last: "5", unread: 0 }, theirs)).toBe(false);
+	expect(isChatRead({ last: "6", unread: 0 }, theirs)).toBe(true);
+	expect(isChatRead({ last: null, unread: 0 }, undefined)).toBe(true);
 });
 
 test("the unread number stays short", () => {

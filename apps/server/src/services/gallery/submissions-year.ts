@@ -16,7 +16,8 @@ export const yearOfRow = (row: Pick<Dated, "takenAt" | "year">): number =>
 /**
  * The date the wall sorts a post of `year` by: when it was taken (Steam's
  * file name) or sent in, if that was in this year. Else only the year is
- * known: its last moment, with `year` set so that the site shows no day.
+ * known: its last moment, with `year` set so that the site shows no day. A
+ * year can be picked hours before it starts in UTC: then it is its first.
  */
 export function wallDate(
 	row: Pick<Dated, "createdAt" | "takenAt">,
@@ -28,8 +29,10 @@ export function wallDate(
 			return { takenAt: date };
 		}
 	}
+	const start = Date.UTC(year, 0, 1);
 	const end = Date.UTC(year + 1, 0, 1) - 1000;
-	return { takenAt: new Date(Math.min(end, now.getTime())), year };
+	const time = Math.max(start, Math.min(end, now.getTime()));
+	return { takenAt: new Date(time), year };
 }
 
 /**

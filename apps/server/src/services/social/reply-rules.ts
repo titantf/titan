@@ -217,10 +217,12 @@ async function meetsRule(
 /**
  * The posts of a page this viewer may reply to and quote: every post open to
  * anyone, the viewer's own, and the limited ones whose rule they meet.
+ * `closedPages`: those of `onClosedPages`, when the caller read them already.
  */
 export async function replyAllowed(
 	posts: readonly ReplyScope[],
-	viewerId: string | null
+	viewerId: string | null,
+	closedPages?: ReadonlySet<string>
 ): Promise<Set<string>> {
 	if (!viewerId) {
 		return new Set<string>();
@@ -232,7 +234,7 @@ export async function replyAllowed(
 		),
 		// Nobody replies across a block, either way (#216).
 		blockedEitherWay(viewerId, posts.flatMap(hostsOf)),
-		onClosedPages(posts),
+		closedPages ?? onClosedPages(posts),
 	]);
 	const open = posts.filter((post) => isOpenTo(post, viewerId));
 	const allowed = new Set([...open, ...met].map((post) => String(post._id)));
@@ -291,14 +293,16 @@ export async function replyRulesOf(
 	viewerId: string | null,
 	canWrite: boolean
 ): Promise<ReplyRules> {
+	const closedPages = await onClosedPages([post]);
 	const allowed =
-		canWrite && (await replyAllowed([post], viewerId)).has(String(post._id));
+		canWrite &&
+		(await replyAllowed([post], viewerId, closedPages)).has(String(post._id));
 	const own = Boolean(viewerId) && String(post.authorId) === viewerId;
 	const replyAudience = replyAudienceOf(post);
 	return {
 		approveReplies: Boolean(post.approveReplies),
 		canReply: allowed,
-		closed: repliesClosed(post) || (await onClosedPages([post])).size > 0,
+		closed: repliesClosed(post) || closedPages.size > 0,
 		replyAudience,
 		replyGuild:
 			replyAudience === "guild" ? await guildNameOf(post.authorId) : null,

@@ -23,6 +23,7 @@ import type {
 	CoreNotification,
 	NotificationSummary,
 } from "@/components/core/types";
+import { useLitTabInView } from "@/hooks/use-lit-tab-in-view";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView } from "@/lib/instant-save";
@@ -189,6 +190,8 @@ export function NotificationCenter({
 	const endRef = useLoadMoreOnView(list);
 
 	const visibleTabs = categoryTabs(byCategory, allCounts, view.category);
+	const chipsRef = useRef<HTMLElement>(null);
+	useLitTabInView(chipsRef, view.category ?? "all");
 
 	return (
 		<div className="grid gap-5 md:grid-cols-[232px_minmax(0,1fr)] md:gap-8">
@@ -221,10 +224,13 @@ export function NotificationCenter({
 			<section className="min-w-0 space-y-4">
 				{/* Phone: category chips you can swipe. `relative` keeps the chips'
 				    screen-reader labels (absolute) inside the scroller; without it
-				    they stuck out and made the whole page scroll sideways. */}
+				    they stuck out and made the whole page scroll sideways. The
+				    room above and below a chip (36px) is the rest of its 44px tap area
+				    and shows its focus ring. */}
 				<nav
 					aria-label="Categories"
-					className="page-bleed relative -mt-1 flex gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] md:hidden"
+					className="page-bleed relative -mt-1.5 flex gap-1.5 overflow-x-auto py-1.5 [scrollbar-width:none] md:hidden"
+					ref={chipsRef}
 				>
 					{visibleTabs.map((t) => (
 						<Chip

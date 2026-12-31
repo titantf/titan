@@ -17,6 +17,7 @@ import { asShown } from "../../lib/staff-buttons";
 import {
 	type Actor,
 	canEdit,
+	canView,
 	type EventLean,
 	isHost,
 	isStaff,
@@ -41,6 +42,7 @@ import {
 	isStartingSoon,
 	overlaps,
 } from "./schedule";
+import { dateInReview, rootsWithDates } from "./series-review";
 import type { ObjectIdT } from "./types";
 
 /** Max events returned by one range query. */
@@ -238,10 +240,14 @@ export async function eventsInRange(
 
 /**
  * Root events the viewer hosts, including pending and deleted ones, and those
- * they co-host.
+ * they co-host. A co-hosted series whose first date is cancelled is listed by a
+ * date that stands: they may not open the cancelled one (#6097).
  */
 export async function myEvents(viewer: Actor, page: PageParams) {
-	const filter = mineFilter(viewer.userId);
+	const standing = await rootsWithDates({ coHostIds: viewer.userId });
+	const filter = {
+		$or: [mineFilter(viewer.userId), { _id: { $in: standing } }],
+	};
 	const [events, total] = await Promise.all([
 		EventModel.find(filter)
 			.sort({ _id: -1 })
@@ -250,7 +256,10 @@ export async function myEvents(viewer: Actor, page: PageParams) {
 			.lean<EventLean[]>(),
 		EventModel.countDocuments(filter),
 	]);
-	return pageResult(await toDtos(events, viewer), total, page);
+	const shown = await Promise.all(
+		events.map((e) => (canView(viewer, e) ? e : dateInReview(e)))
+	);
+	return pageResult(await toDtos(shown, viewer), total, page);
 }
 
 /** Events the viewer RSVP'd to (most recent response first). */
@@ -416,6 +425,7 @@ export async function eventForEdit(root: EventLean, editor: Actor) {
 		startAt: root.startAt.toISOString(),
 		system: !root.hostId,
 		tags: root.tags,
+		timeZone: root.timeZone || undefined,
 		title: root.title,
 	};
 }

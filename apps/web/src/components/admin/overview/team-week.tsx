@@ -38,7 +38,7 @@ export function TeamWeek({ members }: { members: OverviewTeamMember[] }) {
 						<li className="flex items-center gap-3" key={m.userId}>
 							<Person
 								avatar={m.avatar}
-								className="flex-1"
+								className="max-w-none flex-1"
 								fullName
 								id={m.userId}
 								name={m.name}

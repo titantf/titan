@@ -170,7 +170,7 @@ describe("the rules of the consumables", () => {
 			"ghost || proxy || escaped || inRound ? SlenderStop_Size : SlenderStop_None"
 		);
 		expect(text("Item_InflatableHead")).toBe(
-			`${base} Only usable while a round runs, in MvM during a wave. In Slender Fortress only while you wait for the next round, not as a ghost.`
+			`${base} Only usable while a round runs, in MvM during a wave. In Slender Fortress only while you wait for the next round, not as a ghost. Not usable in Prop Hunt or Jailbreak.`
 		);
 	});
 });
@@ -178,7 +178,7 @@ describe("the rules of the consumables", () => {
 describe("the text of a consumable", () => {
 	test("names the modes its description leaves out", () => {
 		expect(text("Item_ThanosSnap", "The Snap.")).toBe(
-			`${base} Not usable in MvM, boss modes, Prop Hunt, Deathrun or Slender Fortress.`
+			`${base} Not usable in MvM, boss modes, Prop Hunt, Deathrun, Slender Fortress, Bowling or Jailbreak.`
 		);
 		expect(
 			text(
@@ -186,13 +186,13 @@ describe("the text of a consumable", () => {
 				"Not usable in MvM, Attack on Teufort or Dodgeball."
 			)
 		).toBe(
-			`${base} Not usable in boss modes, Prop Hunt, Deathrun or Slender Fortress.`
+			`${base} Not usable in boss modes, Prop Hunt, Deathrun, Slender Fortress or Jailbreak.`
 		);
 		expect(text("Item_Nuke", "This was made to cause destruction.")).toBe(
-			`${base} In MvM only usable during a wave. Not usable in boss modes, Prop Hunt, Deathrun or Slender Fortress.`
+			`${base} In MvM only usable during a wave. Not usable in boss modes, Prop Hunt, Deathrun, Slender Fortress, Bowling or Jailbreak.`
 		);
 		expect(text("Item_GrandFinale", "Refused between MvM waves.")).toBe(
-			`${base} Not usable in Slender Fortress.`
+			`${base} Not usable in boss modes, Dodgeball, Prop Hunt, Deathrun, Slender Fortress or Jailbreak.`
 		);
 		expect(text("Item_AbyssBreak")).toBe(
 			`${base} Only usable in MvM, during a wave.`
@@ -203,15 +203,17 @@ describe("the text of a consumable", () => {
 		expect(
 			text(
 				"Item_MoonBoots",
-				"Refused in MvM, boss modes, Prop Hunt, Deathrun and Slender."
+				"Refused in MvM, boss modes, Dodgeball, Prop Hunt, Deathrun, Slender and Jailbreak."
 			)
 		).toBe(base);
 		expect(
 			text("Item_MoonBoots", "Refused in MvM, boss modes and Slender.")
-		).toBe(`${base} Not usable in Prop Hunt or Deathrun.`);
-		expect(text("Item_FireworksShow")).toBe(base);
+		).toBe(
+			`${base} Not usable in Dodgeball, Prop Hunt, Deathrun or Jailbreak.`
+		);
+		expect(text("Item_FireworksShow")).toBe(`${base} Not usable in Jailbreak.`);
+		expect(text("Item_GoldenKey")).toBe(`${base} Not usable in Jailbreak.`);
 		expect(text("Item_MvMCashPack")).toBe(base);
-		expect(text("Item_GoldenKey")).toBe(base);
 	});
 
 	test("does not say how to use an item no live server can use", () => {
@@ -231,6 +233,47 @@ describe("the text of a consumable", () => {
 			'!Gamemode_TypeContains("Prop Hunt")',
 		]) {
 			expect(normal).toContain(part);
+		}
+	});
+
+	test("the items a single mode refuses are the ones of the plugin", () => {
+		const naming = (mode: string): string[] =>
+			CONSUMABLE_FUNCTIONS.filter((fn) => text(fn).includes(mode)).sort();
+		const listed = (file: string, signature: string) =>
+			new Set(named(body(file, signature)));
+		const pins = listed("bowling_pure", "static bool Bowling_Hurts(");
+		// The seven of a kind are asked by the start of their name there.
+		expect(naming("Bowling")).toEqual(
+			CONSUMABLE_FUNCTIONS.filter(
+				(fn) =>
+					pins.has(fn) ||
+					fn.startsWith("Item_LegendEgg") ||
+					fn.startsWith("Item_BeLegend")
+			).sort()
+		);
+		expect(naming("Super Zombie Fortress")).toEqual(
+			[...listed("respawn_pure", "bool Respawn_Is(")].sort()
+		);
+		expect(naming("Class Wars")).toHaveLength(10);
+		expect(body("playerboss", "bool PlayerBoss_CheckUsable(")).toContain(
+			"Gamemode_ChangesClassMidLife()"
+		);
+		expect(naming("WarioWare")).toEqual(["Item_ChangeClass"]);
+		expect(body("modeclass_pure", "bool ModeClass_Picks(")).toContain(
+			'"warioware"'
+		);
+		for (const fn of ["Item_LuckyRTD", "Item_PocketRTD"]) {
+			expect(text(fn)).toContain(
+				"Not usable in boss modes, Dodgeball, Prop Hunt, Deathrun or Jailbreak."
+			);
+		}
+		// Dodgeball is a normal mode for these.
+		const normal = body("slots_rules", "bool Slots_ModeAllows(");
+		expect(normal).toContain(
+			"return Gamemode_IsNormalMode() || Gamemode_IsMvM();"
+		);
+		for (const fn of ["Item_Nuke", "Item_MerasmusEgg", "Item_ThanosSnap"]) {
+			expect(text(fn)).not.toContain("Dodgeball");
 		}
 	});
 

@@ -21,10 +21,12 @@ import {
 import { ListChecksIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { taskSegments } from "@/components/contracts-hub/contract-stepper";
 import { describeRule } from "@/components/contracts-hub/law-words";
-import { Count, FillBar } from "@/components/contracts-hub/task-bar";
+import { Count } from "@/components/contracts-hub/task-bar";
 import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
+import { CountStepper, DoneStepper } from "@/components/steps/stepper";
 
 import { amount } from "../words";
 
@@ -44,10 +46,22 @@ const RUN_WORDS: Record<NonNullable<GuildContractRun["status"]>, string> = {
 const caption = (run: GuildContractRun): string =>
 	run.status ? RUN_WORDS[run.status] : "Not started yet";
 
-/** One task: what to do, how far the viewer is, and the points it gives. */
-function TaskLine({ points, task }: { points: number; task: HubTask }) {
+/**
+ * One task: what to do, how far the viewer is, and the points it gives. One of
+ * `several` has a thin bar, and none once it is done.
+ */
+function TaskLine({
+	points,
+	several,
+	task,
+}: {
+	points: number;
+	several: boolean;
+	task: HubTask;
+}) {
 	const words = describeRule(task.rule, task.goal);
 	const sentence = task.label ?? words.sentence;
+	const bar = task.goal > 0 && !(several && task.progress >= task.goal);
 	return (
 		<li className="space-y-1.5">
 			<div className="flex items-start justify-between gap-3">
@@ -59,8 +73,13 @@ function TaskLine({ points, task }: { points: number; task: HubTask }) {
 				</p>
 				{task.goal > 0 ? <Count max={task.goal} value={task.progress} /> : null}
 			</div>
-			{task.goal > 0 ? (
-				<FillBar label={sentence} max={task.goal} value={task.progress} />
+			{bar ? (
+				<CountStepper
+					label={sentence}
+					max={task.goal}
+					thin={several}
+					value={task.progress}
+				/>
 			) : null}
 			<div className="flex justify-between gap-3 text-muted-foreground text-xs">
 				<span className="min-w-0">{words.notes.join(" · ")}</span>
@@ -83,7 +102,7 @@ function ScoreTasks({
 	return (
 		<div className="space-y-2">
 			<div className="flex items-center gap-3">
-				<FillBar
+				<CountStepper
 					className="flex-1"
 					label="Contract score"
 					max={run.scoreGoal}
@@ -131,6 +150,7 @@ export function ContractTaskList({
 	}
 	const shown = run.tasks.slice(0, limit);
 	const points = taskPoints(run.tasks.length);
+	const several = run.tasks.length > 1;
 	return (
 		<div className="space-y-2.5" style={BAR_COLOUR}>
 			<div className="flex items-baseline justify-between gap-3 text-xs">
@@ -142,11 +162,21 @@ export function ContractTaskList({
 			{run.scoreGoal > 0 ? (
 				<ScoreTasks run={run} tasks={shown} />
 			) : (
-				<ul className="space-y-3">
-					{shown.map((task) => (
-						<TaskLine key={task.id} points={points} task={task} />
-					))}
-				</ul>
+				<>
+					{several && run.status ? (
+						<DoneStepper segments={taskSegments(run.tasks)} />
+					) : null}
+					<ul className="space-y-3">
+						{shown.map((task) => (
+							<TaskLine
+								key={task.id}
+								points={points}
+								several={several}
+								task={task}
+							/>
+						))}
+					</ul>
+				</>
 			)}
 		</div>
 	);
@@ -191,7 +221,7 @@ export function ContractDetails({
 					</DialogTitle>
 					<DialogDescription className="whitespace-pre-line">
 						{contract.description ||
-							"Finish the tasks to add points to your guild's bar."}
+							`Finish the tasks to add points to ${contract.run ? "your" : "the"} guild's bar.`}
 					</DialogDescription>
 				</DialogHeader>
 				<ContractTaskList contract={contract} />

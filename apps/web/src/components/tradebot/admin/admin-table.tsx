@@ -9,10 +9,10 @@ import {
 import type { ReactNode } from "react";
 
 import {
-	StackCell,
 	StackTable,
 	type StackWidth,
 } from "@/components/admin/kit/stack-table";
+import { EmptyState } from "@/components/admin/kit/surface";
 
 /** A column heading; `numeric` right-aligns it, "" is the actions column. */
 export interface AdminColumn {
@@ -22,8 +22,8 @@ export interface AdminColumn {
 
 /**
  * The table of the admin tabs: headings from `columns`, one row of StackCells
- * per item (or the `empty` line across every column), then `end` (the list end
- * of an endless list). Under the `stack` width a row is a block.
+ * per item, then `end` (the list end of an endless list). Under the `stack`
+ * width a row is a block. Without rows, the `empty` line takes its place.
  */
 export function AdminTable({
 	columns,
@@ -38,6 +38,14 @@ export function AdminTable({
 	rows: ReactNode[];
 	stack?: StackWidth;
 }) {
+	if (rows.length === 0) {
+		return (
+			<>
+				<EmptyState title={empty} />
+				{end}
+			</>
+		);
+	}
 	return (
 		<>
 			<StackTable stack={stack}>
@@ -53,21 +61,7 @@ export function AdminTable({
 						))}
 					</TableRow>
 				</TableHeader>
-				<TableBody>
-					{rows.length ? (
-						rows
-					) : (
-						<TableRow>
-							<StackCell
-								className="py-8 text-center text-muted-foreground"
-								colSpan={columns.length}
-								lead
-							>
-								{empty}
-							</StackCell>
-						</TableRow>
-					)}
-				</TableBody>
+				<TableBody>{rows}</TableBody>
 			</StackTable>
 			{end}
 		</>

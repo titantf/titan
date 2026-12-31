@@ -25,6 +25,10 @@ export const isFar = (
  * The width of what shows on the name's line, or null when that is the whole
  * box. A tag that wrapped out of sight sits on another line, so it is left
  * out; a tag hidden on phones has no size.
+ *
+ * With a title or a birthday badge (`PlayerName` with `line`) the name has such
+ * a box inside, let go in the same pass and so still as wide as the row: its
+ * own shown width counts, and what stands after it counts when it fits there.
  */
 export function shownWidth(
 	box: HTMLElement,
@@ -35,10 +39,21 @@ export function shownWidth(
 		return null;
 	}
 	const line = name.getBoundingClientRect();
-	let { right } = line;
+	const inner = name.querySelector<HTMLElement>("[data-shown-width]");
+	const own = inner && shownWidth(inner);
+	const held = inner !== null && own !== null;
+	let right = held ? inner.getBoundingClientRect().left + own : line.right;
 	for (const tag of box.querySelectorAll<HTMLElement>("[data-name-tag]")) {
+		if (held && inner.contains(tag)) {
+			continue;
+		}
 		const r = tag.getBoundingClientRect();
-		if (r.width > 0 && Math.abs(r.top - line.top) < 1) {
+		if (held) {
+			if (right + r.width > whole.right) {
+				break;
+			}
+			right += r.width;
+		} else if (r.width > 0 && Math.abs(r.top - line.top) < 1) {
 			right = Math.max(right, r.right);
 		}
 	}
@@ -230,7 +245,11 @@ export function ShownWidth({
 		};
 	}, []);
 	return (
-		<span className={cn("transition-none", className)} ref={ref}>
+		<span
+			className={cn("transition-none", className)}
+			data-shown-width=""
+			ref={ref}
+		>
 			{children}
 		</span>
 	);

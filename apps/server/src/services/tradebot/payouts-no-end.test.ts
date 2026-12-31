@@ -164,7 +164,11 @@ describe("an accepted trade without an end", () => {
 		expect(await listOpenPayouts()).toEqual([]);
 		await expect(
 			processOrders("refund", { orderId: w.id }, staff)
-		).rejects.toMatchObject({ code: "STEAM_CHECK_REQUIRED" });
+		).rejects.toMatchObject({
+			code: "STEAM_CHECK_REQUIRED",
+			details: { orders: [{ accepted: true, id: w.id }] },
+			message: expect.stringContaining("how that trade ended"),
+		});
 		await processOrders(
 			"refund",
 			{ checkedOnSteam: true, orderId: w.id },

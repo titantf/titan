@@ -24,9 +24,10 @@ static const char g_sSeasonNames[][] =
 {
 	"Lunar New Year", "Valentines", "April Fools", "Remembering Rick May", "Founder's Birthday", "Halloween", "Christmas"
 };
+// Lunar New Year has other days each year: lunar_pure.sp.
 static const char g_sSeasonDates[][] =
 {
-	"21 Jan - end of Feb", "10 - 24 Feb", "1 - 8 Apr", "8 Apr - 31 May", "1 - 31 Aug", "1 Oct - 7 Nov", "25 Nov - 5 Jan"
+	"", "10 - 24 Feb", "1 - 8 Apr", "8 Apr - 31 May", "1 - 31 Aug", "1 Oct - 7 Nov", "25 Nov - 5 Jan"
 };
 
 stock void Season_Name(Season season, char[] out, int maxlen)
@@ -36,6 +37,13 @@ stock void Season_Name(Season season, char[] out, int maxlen)
 
 stock void Season_Dates(Season season, char[] out, int maxlen)
 {
+	if (season == Season_Lunar)
+	{
+		int month, day;
+		Time_MonthDay(month, day);
+		Lunar_Dates(Time_Year(), month, day, out, maxlen);
+		return;
+	}
 	strcopy(out, maxlen, g_sSeasonDates[view_as<int>(season)]);
 }
 
@@ -48,13 +56,20 @@ stock void Time_MonthDay(int &month, int &day)
 	day = StringToInt(buffer);
 }
 
+stock int Time_Year()
+{
+	char buffer[8];
+	FormatTime(buffer, sizeof(buffer), "%Y", GetTime());
+	return StringToInt(buffer);
+}
+
 stock bool Season_IsActive(Season season)
 {
 	int month, day;
 	Time_MonthDay(month, day);
 	switch (season)
 	{
-		case Season_Lunar: return (month == 1 && day >= 21) || month == 2;
+		case Season_Lunar: return Lunar_IsActive(Time_Year(), month, day);
 		case Season_Valentines: return month == 2 && day >= 10 && day <= 24;
 		case Season_AprilFools: return month == 4 && day <= 8;
 		case Season_RickMay: return (month == 4 && day >= 8) || month == 5;
@@ -72,7 +87,7 @@ stock bool Season_IsUpcoming(Season season)
 	Time_MonthDay(month, day);
 	switch (season)
 	{
-		case Season_Lunar: return month == 1 && day < 21;
+		case Season_Lunar: return Lunar_IsUpcoming(Time_Year(), month, day);
 		case Season_Valentines: return month == 2 && day < 10;
 		case Season_AprilFools: return month == 3 && day >= 15;
 		case Season_RickMay: return month == 4 && day >= 15;

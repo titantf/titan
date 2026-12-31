@@ -44,12 +44,13 @@ export function CancelJobButton({
 			toast.error(
 				error instanceof ApiError ? error.message : "Could not cancel"
 			),
+		// Also after a refusal: the contract is not what this page shows.
+		onSettled: () => router.refresh(),
 		onSuccess: (res) => {
 			toast.success(
 				`Cancelled. ${heldText(res.refundedCents, res.returnedItems)} came back to you.`,
 				{ icon: creditsToastIcon }
 			);
-			router.refresh();
 		},
 	});
 	return (

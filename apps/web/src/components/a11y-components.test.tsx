@@ -21,6 +21,7 @@ import { ContributorBadge } from "@/components/social/contributor-badge";
 import {
 	AreaChart,
 	BarChart,
+	ChartTable,
 	MUTED_SERIES_CLASS,
 } from "@/components/stats/charts";
 import { ariaSort, DataTable, statusText } from "@/components/stats/data-table";
@@ -132,10 +133,17 @@ describe("stats", () => {
 		);
 		expect(bar).toContain('aria-label="Daily: Players and Bots, Mon to Tue"');
 		expect(bar).toContain("Show data");
-		expect(bar).toContain("<table");
-		expect(bar).toContain(">12<");
+		// The table comes when it is opened: closed, it was thousands of elements.
+		expect(bar).not.toContain("<table");
 		expect(bar).not.toContain("muted-foreground/30");
 		expect(MUTED_SERIES_CLASS).toBe("bg-muted-foreground");
+
+		const table = renderToStaticMarkup(
+			<ChartTable caption="Daily" data={data} series={series} />
+		);
+		expect(table).toContain('<caption class="sr-only">Daily</caption>');
+		expect(table).toContain(">Tue<");
+		expect(table).toContain(">12<");
 
 		const area = renderToStaticMarkup(
 			<AreaChart data={data} series={series} title="Last 24 hours" />

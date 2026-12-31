@@ -1,5 +1,6 @@
 /*
- * The lock and pin an admin sends with a thread. Plain function (unit-tested).
+ * What a saved thread sends besides its text: the lock and pin of an admin,
+ * and its categories. Plain functions (unit-tested).
  */
 interface ThreadFlags {
 	locked: boolean;
@@ -19,4 +20,15 @@ export function flagsToSend(
 		...(locked === opened?.locked ? {} : { locked }),
 		...(pinned === opened?.pinned ? {} : { pinned }),
 	};
+}
+
+/**
+ * The categories, unless an edit left them as they were when it `opened`:
+ * staff may have moved the thread since, and that stays (#6141).
+ */
+export function tagsToSend(
+	tagIds: string[],
+	opened?: { tagIds: string[] }
+): { tagIds?: string[] } {
+	return opened && opened.tagIds.join() === tagIds.join() ? {} : { tagIds };
 }

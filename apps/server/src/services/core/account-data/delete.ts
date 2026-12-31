@@ -21,16 +21,21 @@ import {
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseWeddings } from "../../chat/weddings";
 import { checkRolesOfDiscord } from "../../discord-bot/role-nudge";
+import { eraseRsvps } from "../../events/rsvp";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
+import { endRaidForDeletion } from "../../fortune/account-deletion";
 import { eraseWaitingFiles } from "../../gallery/videos-upload";
 import { refundBountiesOn } from "../../game/casino/bounty-refund";
 import { leaveGuildForDeletion } from "../../guilds/account-deletion";
 import { playerLeavesStadiums } from "../../inventory/pets/stadium-exits";
 import { eraseLiveTrades } from "../../market/live-trade-close";
+import { eraseAppsOf } from "../../oauth-apps/apps";
 import { eraseDrafts } from "../../social/draft-pictures";
 import { leaveAllGroups } from "../../social/groups/leave";
+import { dropDiscordRelays } from "../../support/relay-drop";
 import { eraseAvatarPictures } from "../avatar-choice";
+import { reopenReferralsOf } from "../referral-reopen";
 import { NAME_TRACES } from "./name-traces";
 import {
 	accountPlans,
@@ -246,6 +251,28 @@ async function endBounties(subject: Subject, tally: Tally): Promise<void> {
 	}
 }
 
+/** The players they invited who still wait for the reward can name another (#5713). */
+async function reopenReferrals(
+	subject: Subject,
+	now: Date,
+	tally: Tally
+): Promise<void> {
+	try {
+		bump(tally.anonymised, "referrals", await reopenReferralsOf(subject, now));
+	} catch {
+		tally.failed.push("referrals");
+	}
+}
+
+/** Before the plans: their open Fort Fortune raid holds coins of another player (#6158). */
+async function endRaid(userId: mongoose.Types.ObjectId, tally: Tally) {
+	try {
+		await endRaidForDeletion(userId);
+	} catch {
+		tally.failed.push("fortune_boards");
+	}
+}
+
 /** Sign the player out everywhere: site sessions and app/device sessions. */
 async function signOutEverywhere(userId: mongoose.Types.ObjectId) {
 	await Promise.all([
@@ -273,10 +300,14 @@ async function linkedDiscords(
 
 /**
  * The bot takes the community roles back on its next round, as after an unlink
- * (#4178). Never rejects: the check every 6 hours catches a missed one.
+ * (#4178), and what waits to be sent there is dropped. Never rejects: the
+ * check every 6 hours catches a missed role.
  */
-async function takeRolesBack(discordIds: readonly string[]): Promise<void> {
-	await Promise.allSettled(discordIds.map(checkRolesOfDiscord));
+async function leaveDiscord(discordIds: readonly string[]): Promise<void> {
+	await Promise.allSettled([
+		dropDiscordRelays(discordIds),
+		...discordIds.map(checkRolesOfDiscord),
+	]);
 }
 
 /**
@@ -299,6 +330,15 @@ async function leaveTogether(userId: mongoose.Types.ObjectId, tally: Tally) {
 		await playerLeavesStadiums(userId);
 	} catch {
 		tally.failed.push("pet_stadiums");
+	}
+}
+
+/** Before the plans: what others share with their apps names only the app. */
+async function eraseApps(userId: mongoose.Types.ObjectId, tally: Tally) {
+	try {
+		bump(tally.deleted, "oauthClient", await eraseAppsOf(userId));
+	} catch {
+		tally.failed.push("oauthClient");
 	}
 }
 
@@ -367,9 +407,28 @@ export async function eraseAccount(
 	} catch {
 		tally.failed.push("live_trades");
 	}
-	// A member row whose guild still counts it stays for the retry.
-	const kept = tally.failed.includes("guild_members") ? "guild_members" : null;
-	for (const plan of active.filter((p) => p.collection !== kept)) {
+	await reopenReferrals(subject, now, tally);
+	try {
+		// Before the plans: every event counts its answers (#6099).
+		const rsvps = await eraseRsvps(subject.userId);
+		bump(tally.deleted, "event_registrations", rsvps);
+	} catch {
+		tally.failed.push("event_registrations");
+	}
+	await eraseApps(subject.userId, tally);
+	await endRaid(subject.userId, tally);
+	// Rows that stay for the retry: a member whose guild still counts them,
+	// referrals whose new player was not told, answers an event still counts,
+	// apps other players still share with, and a raid with coins of another
+	// player.
+	const kept = [
+		"event_registrations",
+		"fortune_boards",
+		"guild_members",
+		"oauthClient",
+		"referrals",
+	].filter((name) => tally.failed.includes(name));
+	for (const plan of active.filter((p) => !kept.includes(p.collection))) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one collection at a time keeps the load low
 			await clearOwned(plan, subject, tally, now);
@@ -419,7 +478,7 @@ export async function eraseAccount(
 	bump(tally.deleted, "profiles", profiles.deletedCount);
 	bump(tally.deleted, "user", users.deletedCount);
 	await signOutEverywhere(subject.userId);
-	await takeRolesBack(discordIds);
+	await leaveDiscord(discordIds);
 	return tally;
 }
 

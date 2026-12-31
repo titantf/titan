@@ -31,46 +31,34 @@ export const ARCADE_CHILDREN: NavChild[] = [
 	{
 		href: "/arcade/sleigh",
 		icon: GiftIcon,
-		keywords: ["christmas game", "santa", "presents", "sleigh", "daily game"],
 		title: "Smissmas Sleigh Run",
 	},
 	{
 		href: "/arcade/farm",
 		icon: SproutIcon,
-		keywords: ["farm", "crops", "seeds", "drips", "arcade"],
 		title: "Titan Farm",
 	},
 	{
 		href: "/arcade/climb",
 		icon: MountainIcon,
-		keywords: ["tower", "daily game"],
 		title: "The Climb",
 	},
 	{
 		flag: "mine",
 		href: "/arcade/mine",
 		icon: PickaxeIcon,
-		keywords: ["mine", "ore", "gold", "clicker", "idle game"],
 		title: "Australium Mine",
 	},
 	{
 		flag: "fishing",
 		href: "/arcade/fishing",
 		icon: FishIcon,
-		keywords: ["fishing", "fish", "pond", "catch"],
 		title: "The Old Pond",
 	},
 	{
 		adultOnly: true,
 		href: "/arcade/daily",
 		icon: CalendarCheckIcon,
-		keywords: [
-			"daily coin",
-			"free game",
-			"supply drop",
-			"payload push",
-			"locker match",
-		],
 		title: "Daily Games",
 	},
 	{
@@ -84,7 +72,6 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		flag: "rhythm",
 		href: "/arcade/rhythm",
 		icon: MusicIcon,
-		keywords: ["rhythm game", "music", "beat", "notes"],
 		title: "Hold the Beat",
 	},
 	{
@@ -110,7 +97,6 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		flag: "bingo",
 		href: "/arcade/bingo",
 		icon: Grid3x3Icon,
-		keywords: ["75 balls", "bingo card", "draw"],
 		title: "Bingo",
 	},
 	{
@@ -124,7 +110,6 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		flag: "roulette",
 		href: "/arcade/roulette",
 		icon: LoaderPinwheelIcon,
-		keywords: ["roulette wheel", "table games"],
 		title: "Roulette",
 	},
 	{
@@ -132,7 +117,6 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		flag: "blackjack",
 		href: "/arcade/blackjack",
 		icon: SpadeIcon,
-		keywords: ["21", "cards", "table games"],
 		title: "Blackjack",
 	},
 	{
@@ -140,7 +124,6 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		flag: "poker",
 		href: "/arcade/poker",
 		icon: ClubIcon,
-		keywords: ["texas holdem", "cards", "table games"],
 		title: "Poker",
 	},
 	{
@@ -148,7 +131,6 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		flag: "crash",
 		href: "/arcade/crash",
 		icon: RocketIcon,
-		keywords: ["rocket", "multiplier", "table games"],
 		title: "Crash",
 	},
 ];

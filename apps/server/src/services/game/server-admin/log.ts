@@ -135,7 +135,7 @@ function logMessage(
 	return `"${who.name} <${who.steamId}><>" ${SKIPS[skip].log}${reason}`;
 }
 
-/** Tell staff an alert opened. Best effort, outside the transaction's fate: never throws. */
+/** Tell staff an alert opened, once it is saved. Best effort: never throws. */
 function announceSkip(kind: SkipKind, serverName: string, text: string): void {
 	logger.warn({
 		action: "game.alert.opened",
@@ -179,7 +179,7 @@ export function registerAdminLog(): void {
 			!!skip &&
 			(await flagCheckSkipped(skip, ctx.server, text, ctx.occurredAt, session));
 		if (skip && opened) {
-			announceSkip(skip, ctx.server.name, text);
+			ctx.afterCommit(() => announceSkip(skip, ctx.server.name, text));
 		}
 		gameCommXp(ctx, p);
 		// A gag or mute here also keeps the player's lines off the other servers (#813).

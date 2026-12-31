@@ -37,7 +37,8 @@ export const useDraftWords = (
  * account, and what was written there before is back in it, also after a
  * reload or on another device. `session` is null for a signed-out visitor and
  * while the page comes from the server. `key` is for the editor: it changes
- * with every other draft.
+ * with every other draft, but not when the first one, still empty, takes over
+ * the box that came with the page. A quick player is writing in that (#5263).
  */
 export function useBoxDraft(
 	box: string,
@@ -72,7 +73,7 @@ export function useBoxDraft(
 			liveDrafts.fresh(session);
 		}
 	}, [session]);
-	return { key: `${userId ?? ""}:${shown?.turn ?? ""}`, session };
+	return { key: String(shown?.turn ?? 0), session };
 }
 
 /** The page's reply bar opens by itself when its box got text back (#240). */

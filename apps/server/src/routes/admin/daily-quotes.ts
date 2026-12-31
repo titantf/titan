@@ -7,6 +7,7 @@
 //   PUT    /daily-quotes/:id  mod  edit one, switch it on or off
 //   DELETE /daily-quotes/:id  mod  remove one for good
 import {
+	dailyQuoteChangeSchema,
 	dailyQuoteInputSchema,
 	staffDailyQuoteSchema,
 	staffDailyQuotesSchema,
@@ -68,6 +69,8 @@ export const dailyQuotesAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/daily-quotes/:id",
 		describe({
+			description:
+				"Only what is sent changes. With `version` a quote that somebody changed since is left alone.",
 			errors: [notFoundError, conflictError],
 			response: staffDailyQuoteSchema,
 			summary: "Change a quote of the day, or switch it on or off",
@@ -76,7 +79,7 @@ export const dailyQuotesAdminRoutes = new Hono<AppEnv>()
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
-		validate("json", dailyQuoteInputSchema),
+		validate("json", dailyQuoteChangeSchema),
 		async (c) =>
 			c.json(
 				await updateDailyQuote(

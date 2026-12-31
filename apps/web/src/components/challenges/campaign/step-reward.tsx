@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, TrophyIcon } from "lucide-react";
 
 import { PlusCrest } from "@/components/commerce/plus-crest";
+import { qualityTextColor } from "@/lib/name-color";
 
 import type { RewardView } from "../types";
 import { LaterRewardTile } from "./later-pictures";
@@ -139,6 +140,8 @@ export function TrophyMark({
 }) {
 	const colour = quality ? qualityColor(quality) : "var(--brand)";
 	const tint = `color-mix(in srgb, ${colour} 20%, transparent)`;
+	// The raw colour is for the fill: gold on a pale gold tint cannot be seen.
+	const ink = quality ? qualityTextColor(quality) : "var(--brand-text)";
 	return (
 		<span
 			aria-hidden="true"
@@ -146,7 +149,7 @@ export function TrophyMark({
 				"flex size-7 shrink-0 items-center justify-center rounded-full",
 				earned && "bg-success text-background"
 			)}
-			style={earned ? undefined : { backgroundColor: tint, color: colour }}
+			style={earned ? undefined : { backgroundColor: tint, color: ink }}
 		>
 			<TrophyIcon className="size-4" />
 		</span>

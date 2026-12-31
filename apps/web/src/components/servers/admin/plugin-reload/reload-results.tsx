@@ -1,8 +1,7 @@
 "use client";
 
-import type { ServerReloadSent } from "@hype/contracts/staff-server-reload";
 import { Button } from "@hype/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
@@ -14,7 +13,9 @@ import { ServerPlaceName } from "../server-place-name";
 import {
 	allAnswered,
 	heldServers,
+	mergeSent,
 	type ReloadLine,
+	type ReloadSend,
 	reloadIds,
 	serverResult,
 } from "./reload-model";
@@ -40,32 +41,37 @@ function AnswerLine({ line }: { line: ReloadLine }) {
 
 /**
  * What each server answered to a reload; fills in while they answer. A server
- * with an MvM run got nothing: `onReloadHeld` sends it there after a yes.
+ * with an MvM run got nothing: `onReloadHeld` sends it there after a yes, and
+ * its answers join the others. Each send is asked about from its own time on.
  */
 export function ReloadResults({
 	busy,
 	onReloadHeld,
-	sent,
-	sentAt,
+	sends,
 }: {
 	busy: boolean;
 	onReloadHeld: (serverIds: string[]) => void;
-	sent: ServerReloadSent;
-	sentAt: number;
+	sends: readonly ReloadSend[];
 }) {
-	const ids = reloadIds(sent);
-	const { data, error, refetch } = useQuery(reloadStatusQuery(ids, sentAt));
-	const items = data?.items ?? [];
-	const open = ids.length > 0 && !allAnswered(data?.items);
-	const held = heldServers(sent);
+	const answers = useQueries({
+		queries: sends
+			.map(({ sent, sentAt }) => ({ ids: reloadIds(sent), sentAt }))
+			.filter(({ ids }) => ids.length > 0)
+			.map(({ ids, sentAt }) => reloadStatusQuery(ids, sentAt)),
+	});
+	const items = answers.flatMap(({ data }) => data?.items ?? []);
+	const open = answers.filter(({ data }) => !allAnswered(data?.items));
+	const failed = answers.find(({ error }) => error);
+	const merged = mergeSent(sends);
+	const held = heldServers(merged);
 	return (
 		<div className="space-y-3">
 			<div aria-live="polite" role="status">
 				<ul className="space-y-4">
-					{sent.servers.map((server) => {
+					{merged.servers.map((server) => {
 						const { lines, pill } = serverResult(
 							server.commandIds,
-							sent.commands,
+							merged.commands,
 							items,
 							server.held
 						);
@@ -110,13 +116,21 @@ export function ReloadResults({
 					</ConfirmButton>
 				</div>
 			) : null}
-			{error ? (
+			{failed ? (
 				<p className="text-destructive text-sm" role="alert">
-					{errorMessage(error, "Could not read the answers")}
+					{errorMessage(failed.error, "Could not read the answers")}
 				</p>
 			) : null}
-			{open ? (
-				<Button onClick={() => refetch()} size="sm" variant="outline">
+			{open.length > 0 ? (
+				<Button
+					onClick={() => {
+						for (const { refetch } of open) {
+							refetch();
+						}
+					}}
+					size="sm"
+					variant="outline"
+				>
 					<RotateCwIcon data-icon="inline-start" />
 					Check again
 				</Button>

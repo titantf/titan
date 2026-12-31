@@ -5,6 +5,7 @@
 import type { mongoose } from "@hype/db";
 import { credit, debit, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { isBeingErased } from "../core/account-data/erasing";
 import {
 	awardHeldItems,
 	type HeldAwardFound,
@@ -89,7 +90,11 @@ const entry = (
 	session,
 });
 
-/** Take the coins a player puts in; throws when the balance is short. */
+/**
+ * Take the coins a player puts in; throws when the balance is short, and while
+ * the account is being deleted: nobody could be paid from the game. The debit
+ * writes the profile, which that check needs (../core/account-data/erasing.ts).
+ */
 export async function stakeCoins(
 	game: GameRef,
 	userId: Id,
@@ -109,6 +114,13 @@ export async function stakeCoins(
 			);
 		}
 		throw error;
+	}
+	if (await isBeingErased(userId, session)) {
+		throw new CoinflipError(
+			"DELETION_STARTED",
+			"Your account is being deleted.",
+			409
+		);
 	}
 }
 

@@ -24,6 +24,8 @@ export interface SectionCard {
 const SCENES = "/landing/scenes";
 /** Pictures put together from the site's own item art, 1120 x 1260. */
 const PANELS = "/og/panels";
+/** Photos of the pages themselves (scripts/ci/section-shots.mjs). */
+const STAGES = "/og/sections";
 
 /** Keys are paths without the leading slash. */
 export const PAGE_CARDS = {
@@ -76,6 +78,13 @@ export const PAGE_CARDS = {
 		picture: `${SCENES}/bleachers.webp`,
 		title: "Chat",
 	},
+	chemistry: {
+		alt: "Chemistry on titan.tf",
+		kind: "Items",
+		line: "Feed a Chemistry Set the copies it asks for and get that item back in a rarer quality.",
+		picture: `${SCENES}/engineer.webp`,
+		title: "Chemistry",
+	},
 	collection: {
 		alt: "The Titan collection book",
 		kind: "Collection",
@@ -89,6 +98,13 @@ export const PAGE_CARDS = {
 		line: "Send in your own art, vote for the best picture and see the winners.",
 		picture: `${SCENES}/winter-trio.webp`,
 		title: "Art contests",
+	},
+	dailies: {
+		alt: "Daily tasks on Titan",
+		kind: "Daily tasks",
+		line: "New tasks every day on the Titan servers and the website. Complete them to earn gems.",
+		picture: `${SCENES}/noticeboard.webp`,
+		title: "Daily tasks",
 	},
 	deathrun: {
 		alt: "Deathrun records on Titan",
@@ -105,12 +121,40 @@ export const PAGE_CARDS = {
 		title: "Gift Shop",
 		whole: true,
 	},
+	gradient: {
+		alt: "A named colour gradient on titan.tf",
+		kind: "Easter egg",
+		line: "A random named colour gradient on every visit. Copy its CSS or share the one you like.",
+		picture: "/art/themes/dusk.webp",
+		title: "Gradient",
+	},
+	helpers: {
+		alt: "Helpers on Titan",
+		kind: "Community",
+		line: "Say who helped you when you were new, and see your own helper level.",
+		picture: `${SCENES}/veterans.webp`,
+		title: "Helpers",
+	},
 	hire: {
 		alt: "Hire a player on Titan's Idle server",
 		kind: "Hire",
 		line: "Hire a player as a target on the Idle server, paid by the minute.",
 		picture: `${SCENES}/line-up.webp`,
 		title: "Player hire",
+	},
+	login: {
+		alt: "Sign in to titan.tf",
+		kind: "Titan",
+		line: "Sign in with your Steam account: your inventory, your level and your friends.",
+		picture: `${SCENES}/line-up.webp`,
+		title: "Sign in",
+	},
+	mileage: {
+		alt: "Mileage on Titan",
+		kind: "Mileage",
+		line: "Points for the days you play and for your anniversaries, and the looks you claim with them.",
+		picture: "/landing/cafeteria.webp",
+		title: "Mileage",
 	},
 	missions: {
 		alt: "MvM missions on Titan",
@@ -134,6 +178,20 @@ export const PAGE_CARDS = {
 		title: "Titan+",
 		whole: true,
 	},
+	promotions: {
+		alt: "Promo codes on titan.tf",
+		kind: "Promo code",
+		line: "Type in a promo code and get its reward on Titan.",
+		picture: `${SCENES}/excitement.webp`,
+		title: "Promotions",
+	},
+	referrals: {
+		alt: "Invite a friend to Titan",
+		kind: "Referrals",
+		line: "Invite a friend to Titan. You both get gems once they have played.",
+		picture: `${SCENES}/winter-trio.webp`,
+		title: "Referrals",
+	},
 	search: {
 		alt: "Search titan.tf",
 		kind: "Search",
@@ -155,6 +213,14 @@ export const PAGE_CARDS = {
 		picture: `${SCENES}/veterans.webp`,
 		title: "Terms of Service",
 	},
+	theme: {
+		alt: "The theme maker on titan.tf",
+		kind: "Themes",
+		line: "Your scene, your colors, your fonts and a moving effect, for your profile and the whole website.",
+		picture: `${STAGES}/theme.webp`,
+		stage: true,
+		title: "Design your theme",
+	},
 	"titan-2": {
 		alt: "TITAN 2.0 on titan.tf",
 		kind: "Update",
@@ -169,11 +235,26 @@ export const PAGE_CARDS = {
 		picture: `${SCENES}/bleachers.webp`,
 		title: "Battle of Titan.TF",
 	},
+	weapons: {
+		alt: "The Weapondex: every weapon on titan.tf",
+		kind: "Weapondex",
+		line: "Every weapon on Titan: who carries it, where it comes from and the tiers it can have.",
+		picture: `${STAGES}/weapons.webp`,
+		stage: true,
+		title: "Weapondex",
+	},
 	"win-run": {
 		alt: "Win runs on Titan servers",
 		kind: "Win run",
 		line: "Every round and MvM mission you win raises the reward, until you have lost too often.",
 		picture: `${SCENES}/scout.webp`,
 		title: "Win run",
+	},
+	wishlist: {
+		alt: "Wishlists on titan.tf",
+		kind: "Wishlist",
+		line: "Your wishlist: the items you wish for, the most wanted first.",
+		picture: "/landing/photos/risk-supply-chest-full.webp",
+		title: "Wishlist",
 	},
 } as const satisfies Record<string, SectionCard>;

@@ -10,6 +10,7 @@ import {
 } from "@/components/core/notification-categories";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { NewBadge } from "@/components/site/new-badge";
+import { QueryError } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import {
 	type NotificationFlag,
@@ -50,18 +51,26 @@ function Heading({ children, id }: { children: ReactNode; id?: string }) {
  * Settings → General → Notifications (#1532): where notifications show up
  * (this browser, the launcher, the phone app) and which kinds. The bell keeps
  * every notification whatever is chosen here, except event reminders, Storm
- * reminders (#1973) and votes: off means none at all (push-event-reminders
- * and vote-notices jobs).
+ * reminders (#1973), votes and wishlist news (#4987): off means none at all
+ * (push-event-reminders, vote-notices and wishlist-notices jobs).
  * The phone app has the same category switches.
  */
 export function NotificationsCard() {
 	const t = useT();
-	const { data } = useNotificationPrefs();
+	const { data, error, refetch } = useNotificationPrefs();
 	const save = useSaveNotificationPrefs(
 		t("Notification setting was not changed")
 	);
 	if (!data) {
-		return null;
+		return error ? (
+			<SettingsCard id="notifications" title={t("Notifications")}>
+				<QueryError
+					error={error}
+					onRetry={() => refetch()}
+					title={t("Couldn't load your settings")}
+				/>
+			</SettingsCard>
+		) : null;
 	}
 	const flag = (key: NotificationFlag, label: string) => (
 		<Switch
@@ -73,7 +82,7 @@ export function NotificationsCard() {
 	return (
 		<SettingsCard
 			description={t(
-				"Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders and votes you turn off."
+				"Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders, votes and wishlist news you turn off."
 			)}
 			id="notifications"
 			title={t("Notifications")}
@@ -167,6 +176,26 @@ export function NotificationsCard() {
 				label={t("Vote results")}
 			>
 				{flag("voteResults", t("Vote results"))}
+			</SettingRow>
+			<SettingRow
+				description={t(
+					"A notification when an item on your wishlist goes on sale."
+				)}
+				id="setting-wishlist-sale"
+				inline
+				label={t("Wishlist sales")}
+			>
+				{flag("wishlistSale", t("Wishlist sales"))}
+			</SettingRow>
+			<SettingRow
+				description={t(
+					"A notification when the shop sells an item on your wishlist again."
+				)}
+				id="setting-wishlist-back"
+				inline
+				label={t("Back in the shop")}
+			>
+				{flag("wishlistBack", t("Back in the shop"))}
 			</SettingRow>
 			<SettingRow
 				description={t(

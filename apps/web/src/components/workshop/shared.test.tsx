@@ -20,9 +20,11 @@ describe("StatusBadge", () => {
 		}
 	});
 
-	test("inline it keeps the plain outline look", () => {
+	test("inline it is a tint of its colour, without a line around it", () => {
 		const html = renderToStaticMarkup(<StatusBadge result="accepted" />);
 		expect(html).not.toContain("bg-background/90");
+		expect(html).toContain("bg-success/10");
+		expect(html).not.toContain("border-success");
 		expect(html).toContain("Accepted");
 	});
 
@@ -41,7 +43,7 @@ describe("vote status", () => {
 
 	test("a reviewed vote keeps its result", () => {
 		expect(voteStatusLabel("accepted", true)).toBe("Accepted");
-		expect(voteStatusLabel("closed_mod", false)).toBe("Closed by Mod");
+		expect(voteStatusLabel("closed_mod", false)).toBe("Closed by mod");
 	});
 
 	test("the badge shows the same label", () => {

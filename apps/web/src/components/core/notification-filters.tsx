@@ -13,6 +13,7 @@ import type { NotificationSummary } from "@/components/core/types";
 import { FilterChip } from "@/components/site/filter-chip";
 import { FiltersButton } from "@/components/site/filters-button";
 import { SearchField } from "@/components/site/search-field";
+import { TAP_TALL } from "@/lib/tap-area";
 import {
 	categoryOf,
 	formatCount,
@@ -266,7 +267,7 @@ export function RailItem({
 		<button
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm outline-none transition-colors",
+				"flex pointer-coarse:min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm outline-none transition-colors",
 				"focus-visible:ring-2 focus-visible:ring-ring",
 				active
 					? "bg-muted font-semibold text-foreground"
@@ -289,7 +290,7 @@ export function RailItem({
 				</span>
 			) : null}
 			{count === 0 && total > 0 ? (
-				<span className="text-muted-foreground/70 text-xs tabular-nums">
+				<span className="text-muted-foreground text-xs tabular-nums">
 					{total > 999 ? "999+" : String(total)}
 				</span>
 			) : null}
@@ -314,7 +315,8 @@ export function Chip({
 		<button
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-sm outline-none transition-colors",
+				TAP_TALL,
+				"flex h-[36px] shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-sm outline-none transition-colors",
 				"focus-visible:ring-2 focus-visible:ring-ring",
 				active
 					? "bg-foreground font-semibold text-background"

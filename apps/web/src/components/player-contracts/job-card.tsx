@@ -15,7 +15,7 @@ import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerBadges } from "@/components/player/row-badges";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { dollars, runLimitLabel, STATUS_LABEL } from "./format";
+import { boardEnd, dollars, runLimitLabel, STATUS_LABEL } from "./format";
 import { RewardChips } from "./reward-chips";
 import { TaskText } from "./task-text";
 
@@ -43,6 +43,19 @@ function Fact({ children, icon }: { children: ReactNode; icon: ReactNode }) {
 	);
 }
 
+/** The end of a live contract; one that is over has its status badge alone. */
+function endText(job: JobCardData): ReactNode {
+	const end = boardEnd(job);
+	if (end) {
+		return (
+			<>
+				ends <RelativeTime date={end} />
+			</>
+		);
+	}
+	return job.status === "pending" ? "not live yet" : null;
+}
+
 export function JobCard({
 	className,
 	endsLabel,
@@ -54,6 +67,7 @@ export function JobCard({
 	job: JobCardData;
 }) {
 	const bonusCents = playerContractBonusCents(job.tasks);
+	const ends = endsLabel ?? endText(job);
 	const body = (
 		<div
 			className={cn(
@@ -124,16 +138,9 @@ export function JobCard({
 				<Fact icon={<TimerIcon className="size-3.5" />}>
 					{runLimitLabel(job.runLimitHours)} per run
 				</Fact>
-				<Fact icon={<ClockIcon className="size-3.5" />}>
-					{endsLabel ??
-						(job.endsAt ? (
-							<>
-								ends <RelativeTime date={job.endsAt} />
-							</>
-						) : (
-							"not live yet"
-						))}
-				</Fact>
+				{ends ? (
+					<Fact icon={<ClockIcon className="size-3.5" />}>{ends}</Fact>
+				) : null}
 				{job.status === "live" ? null : (
 					<Badge variant="secondary">{STATUS_LABEL[job.status]}</Badge>
 				)}

@@ -17,13 +17,15 @@ const OPEN = "Tap to see it in the app.";
 
 /**
  * Types whose title and message are built only from staff/system data (event
- * titles, server hostnames, map and mission names) — sent as written.
+ * titles, server hostnames, map, mission and item names) — sent as written.
  */
 export const VERBATIM_PUSH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
 	"event.storm_soon",
 	"server.seeding",
 	"servers.interested",
+	"wishlist.back",
+	"wishlist.sale",
 ]);
 
 /** Exact types first, then the longest matching `prefix.` entry. */
@@ -92,6 +94,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"social.group_message": { body: OPEN, title: "New group message" },
 	"social.mention": { body: OPEN, title: "You were mentioned" },
 	"social.message": { body: OPEN, title: "New private message" },
+	"social.post": { body: OPEN, title: "New post by a player you follow" },
 	"support.": { body: OPEN, title: "Support update" },
 	"support.invoice.": { body: OPEN, title: "Invoice update" },
 	"support.ticket.closed": { body: OPEN, title: "Your ticket was closed" },

@@ -53,6 +53,8 @@
 	.item-frame:hover,
 	.item-frame:focus-visible {
 		--item-fade: 48%;
+		/* Grey words fade out on the stronger colour, so they take the page's ink. */
+		--muted-foreground: var(--foreground);
 	}
 	.item-frame img {
 		transition: transform 200ms;

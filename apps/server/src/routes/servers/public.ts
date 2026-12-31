@@ -18,7 +18,6 @@ import {
 	MapRequestModel,
 	NewMapModel,
 	ServerCommandModel,
-	ServerStatModel,
 } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -68,6 +67,7 @@ import {
 	getServerViews,
 	getTopServers,
 } from "../../services/servers/live";
+import { mapPeaks } from "../../services/servers/map-peaks";
 import { alertMapRequest } from "../../services/servers/map-request-alert";
 import {
 	createMapRequest,
@@ -290,26 +290,7 @@ export const publicRoutes = new Hono<AppEnv>()
 				NewMapModel.findOne({ map }).sort({ addedAt: -1 }).lean(),
 				getServersConfig(),
 				getServerViews(Date.now(), false),
-				ServerStatModel.aggregate<{
-					_id: string;
-					peak: number;
-					samples: number;
-				}>([
-					{
-						$match: {
-							date: { $gte: new Date(Date.now() - 30 * 86_400_000) },
-							map,
-						},
-					},
-					{
-						$group: {
-							_id: { $dateToString: { date: "$date", format: "%Y-%m-%d" } },
-							peak: { $max: { $subtract: ["$players", "$bots"] } },
-							samples: { $sum: 1 },
-						},
-					},
-					{ $sort: { _id: 1 } },
-				]),
+				mapPeaks(map),
 			]);
 			const live = views.filter((v) => v.state?.map === map);
 			if (!entry && live.length === 0 && history.length === 0) {
@@ -318,10 +299,7 @@ export const publicRoutes = new Hono<AppEnv>()
 			return c.json({
 				addedAt: entry?.addedAt ?? null,
 				downloadUrl: mapDownloadUrl(config.fastDlBaseUrl, map),
-				history: history.map((h) => ({
-					day: h._id,
-					peak: Math.max(0, h.peak),
-				})),
+				history,
 				map,
 				servers: live,
 				thumbnailUrl: entry?.thumbnailUrl ?? "",
@@ -333,8 +311,8 @@ export const publicRoutes = new Hono<AppEnv>()
 		"/maps/requests",
 		describe({ status: 201 }),
 		requireUser,
-		successLimit({ key: "servers.maprequest", max: 3, windowMs: 3_600_000 }),
 		idempotent(),
+		successLimit({ key: "servers.maprequest", max: 3, windowMs: 3_600_000 }),
 		validate(
 			"json",
 			z.object({

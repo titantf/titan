@@ -2,8 +2,10 @@
 // mesh, for each player from where they stand: how far it is, the next door, stairs or ladder on it
 // (with a marker of its own), and a trail with arrows on the ground. It is worked out again every few
 // seconds, one player at a time, while the help is on the screen. Like titan-autoplay/nav.sp, a
-// hidden logic_script asks the nav mesh, and the answer comes back in an event nobody else sees.
+// hidden logic_script (guide-way.sp) asks the nav mesh, and the answer comes back in an event nobody else sees.
 // Without a walking way (a lift, a teleporter, no nav mesh) an arrow points straight at the goal.
+
+#include "guide-way.sp"
 
 #define GUIDE_ANNOTATION_WAY 88434 // the second marker, at the next door or stairs
 #define GUIDE_WAY_POINTS 33      // the player and the next 32 points
@@ -19,60 +21,6 @@
 #define GUIDE_TRAIL_BEAMS 26     // a client takes 32 temporary effects at once
 #define GUIDE_TRAIL_ARROW 220.0  // units between two arrow heads
 #define GUIDE_TRAIL_HEIGHT 14.0
-
-static const char GUIDE_WAY_SCRIPT[] =
-	"function TG_Send(s) { SendGlobalGameEvent(tgEvent, { text = s }) }\n"
-... "function TG_Area(p) {\n"
-... "	local a = NavMesh.GetNavArea(p + Vector(0, 0, 16), 160.0)\n"
-... "	return a != null ? a : NavMesh.GetNearestNavArea(p, 700.0, false, false)\n"
-... "}\n"
-... "function TG_Mid(v, lo, hi) {\n"
-... "	if (hi - lo < 50) return (lo + hi) / 2\n"
-... "	return v < lo + 25 ? lo + 25 : (v > hi - 25 ? hi - 25 : v)\n"
-... "}\n"
-... "function TG_Portal(a, b, p) {\n"
-... "	local ac = a.GetCenter(), bc = b.GetCenter()\n"
-... "	local ax = a.GetSizeX() / 2, ay = a.GetSizeY() / 2, bx = b.GetSizeX() / 2, by = b.GetSizeY() / 2\n"
-... "	local x0 = ac.x - ax > bc.x - bx ? ac.x - ax : bc.x - bx, x1 = ac.x + ax < bc.x + bx ? ac.x + ax : bc.x + bx\n"
-... "	local y0 = ac.y - ay > bc.y - by ? ac.y - ay : bc.y - by, y1 = ac.y + ay < bc.y + by ? ac.y + ay : bc.y + by\n"
-... "	local r = Vector(TG_Mid(p.x, x0, x1), TG_Mid(p.y, y0, y1), 0)\n"
-... "	r.z = b.GetZ(r)\n"
-... "	return r\n"
-... "}\n"
-... "function TG_Path(sx, sy, sz, gx, gy, gz, team, most) {\n"
-... "	local s = Vector(sx, sy, sz), g = Vector(gx, gy, gz)\n"
-... "	local a = TG_Area(s), b = TG_Area(g), shut = 0\n"
-... "	if (a == null || b == null) { TG_Send(\"tgw -1 0 0\"); return }\n"
-... "	local out = \"\", n = 0, far = 0.0, prev = a, pos = s\n"
-... "	if (a != b) {\n"
-... "		local t = {}\n"
-... "		if (!NavMesh.GetNavAreasFromBuildPath(a, b, g, 0.0, team, false, t) || !(\"area0\" in t)) {\n"
-... "			t = {}\n"
-... "			shut = 1\n"
-... "			if (!NavMesh.GetNavAreasFromBuildPath(a, b, g, 0.0, team, true, t) || !(\"area0\" in t)) {\n"
-... "				TG_Send(\"tgw 0 0 0\")\n"
-... "				return\n"
-... "			}\n"
-... "		}\n"
-... "		for (local i = t.len() - 1; i >= 0; i--) {\n"
-... "			local c = t[\"area\" + i], p = TG_Portal(prev, c, pos)\n"
-... "			far += (p - pos).Length()\n"
-... "			if (n < most) {\n"
-... "				out += format(\" %d %d %d %d\", p.x.tointeger(), p.y.tointeger(), p.z.tointeger(), c.GetParentHow())\n"
-... "				n++\n"
-... "			}\n"
-... "			prev = c\n"
-... "			pos = p\n"
-... "		}\n"
-... "	}\n"
-... "	g.z = b.GetZ(g)\n"
-... "	far += (g - pos).Length()\n"
-... "	if (n < most) {\n"
-... "		out += format(\" %d %d %d 0\", g.x.tointeger(), g.y.tointeger(), g.z.tointeger())\n"
-... "		n++\n"
-... "	}\n"
-... "	TG_Send(\"tgw \" + n + \" \" + far.tointeger() + \" \" + shut + out)\n"
-... "}\n";
 
 static int s_iWayScript = INVALID_ENT_REFERENCE;
 static char s_sWayEvent[32];     // the event answers come back in

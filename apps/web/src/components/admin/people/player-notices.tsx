@@ -3,7 +3,7 @@
 import type { AdminUserDetail } from "@hype/contracts/admin";
 import type { ReactNode } from "react";
 
-import { ViewerDate } from "@/components/core/viewer-date";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 
 import { scopeText } from "./server-scope";
 import { useServerChoices } from "./use-server-choices";
@@ -40,7 +40,8 @@ export function BanNotice({ data }: { data: AdminUserDetail }) {
 				title={
 					user.banExpires ? (
 						<>
-							Banned until <ViewerDate at={user.banExpires} format="time" />
+							Banned until{" "}
+							<StaffTime date={user.banExpires} line relative={false} />
 						</>
 					) : (
 						"Banned for good"
@@ -60,7 +61,7 @@ export function BanNotice({ data }: { data: AdminUserDetail }) {
 				serverBan.expiresAt ? (
 					<>
 						Banned on {where} until{" "}
-						<ViewerDate at={serverBan.expiresAt} format="time" />
+						<StaffTime date={serverBan.expiresAt} line relative={false} />
 					</>
 				) : (
 					`Banned on ${where} for good`

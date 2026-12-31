@@ -104,10 +104,18 @@ describe("retire and restore", () => {
 		});
 		const [line] = await staffLogFor(id);
 		expect(line).toContain('retired item "Rare Retire Me"');
-		expect(line).toContain("[2 copies held by 1 players]");
+		expect(line).toContain("[2 copies held by 1 player]");
 		// Price, function and flags are untouched.
 		const stored = await db.StoreItemModel.findById(id).lean();
 		expect(stored?.price).toBe(500);
+	});
+
+	test("the log names one copy in the singular", async () => {
+		const id = await seedItem({ name: "Only One", quality: "Rare" });
+		await giveCopies(cast.member, id, 1);
+		expect((await retire(id)).status).toBe(200);
+		const [line] = await staffLogFor(id);
+		expect(line).toContain("[1 copy held by 1 player]");
 	});
 
 	test("restore puts it back; restoring a live item is refused", async () => {

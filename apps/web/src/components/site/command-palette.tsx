@@ -20,6 +20,7 @@ import { SEARCH_MAX } from "@/components/core/site-search";
 import { useSiteSearch } from "@/components/core/use-site-search";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 import { isNavVisible, type NavEntry, navGroups } from "@/config/nav";
+import { navKeywords } from "@/config/nav-keywords";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openNavHref } from "@/lib/open-nav-href";
@@ -30,6 +31,7 @@ import { viewerOf } from "@/lib/staff-role";
 
 import { CommandRecentPlayers } from "./command-recent-players";
 import { CommandResults, resultValue } from "./command-results";
+import { SearchAgainItem, SearchNote } from "./command-search-note";
 import { SearchDialog } from "./search-dialog";
 
 // Staff only: the console's results never load for a player.
@@ -99,7 +101,8 @@ export function CommandPalette({
 		go(href as Route);
 	};
 	const trimmed = query.trim();
-	const { failed, groups, nothing, searching } = useSiteSearch(query);
+	const { failed, groups, missed, nothing, retry, retrying, searching } =
+		useSiteSearch(query);
 	const [bestGroup] = groups;
 	const [best] = bestGroup?.items ?? [];
 	const all = `search ${trimmed}`;
@@ -148,6 +151,7 @@ export function CommandPalette({
 			<SearchStatus
 				failed={failed}
 				groups={groups}
+				missed={missed}
 				more={staffRole ? consoleFound : 0}
 				searching={searching}
 				typed={trimmed !== ""}
@@ -171,13 +175,7 @@ export function CommandPalette({
 						role={staffRole}
 					/>
 				) : null}
-				{searching || failed ? (
-					<p className="px-3 py-2 text-muted-foreground text-sm">
-						{failed
-							? "The search is not answering right now. Try again in a moment."
-							: "Searching…"}
-					</p>
-				) : null}
+				<SearchNote failed={failed} missed={missed} searching={searching} />
 				{trimmed ? (
 					<CommandGroup forceMount>
 						<CommandItem
@@ -190,6 +188,13 @@ export function CommandPalette({
 							<SearchIcon />
 							See all results for “{trimmed}”
 						</CommandItem>
+						{failed || missed.length > 0 ? (
+							<SearchAgainItem
+								disabled={retrying}
+								onSelect={retry}
+								value={`again ${trimmed}`}
+							/>
+						) : null}
 					</CommandGroup>
 				) : null}
 				{viewer && !trimmed ? <CommandRecentPlayers onPick={go} /> : null}
@@ -205,7 +210,7 @@ export function CommandPalette({
 							{items.flatMap((item) => [
 								<CommandItem
 									key={item.href}
-									keywords={item.keywords}
+									keywords={navKeywords(item.href)}
 									onSelect={() => openEntry(item)}
 									value={`${group.title} ${item.title}`}
 								>
@@ -220,7 +225,7 @@ export function CommandPalette({
 									.map((child) => (
 										<CommandItem
 											key={child.href}
-											keywords={child.keywords}
+											keywords={navKeywords(child.href)}
 											onSelect={() => go(child.href)}
 											value={`${item.title} ${child.title}`}
 										>

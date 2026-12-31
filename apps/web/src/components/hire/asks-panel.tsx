@@ -9,7 +9,7 @@ import {
 } from "@/components/commerce/swap/get-currency-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { countLabel, formatClock } from "@/lib/format";
 
 import { DealSummary } from "./deal-summary";
@@ -152,7 +152,7 @@ export function AsksPanel({
 	mine: HireMine;
 	steamId: string;
 }) {
-	const now = useNow();
+	const now = useServerNow();
 	return (
 		<section
 			aria-label="Questions"

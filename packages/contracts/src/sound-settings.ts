@@ -77,6 +77,9 @@ export const SOUND_SETTINGS = [
 	flag("roundStartMusic", "Round Start Music", true, {
 		description: "Hear the music of a random player when a round starts.",
 	}),
+	flag("roundEndMusic", "Round End Music", true, {
+		description: "Hear the music of other players when a round ends.",
+	}),
 	flag("seasonalMusic", "Seasonal Spawn Music", true, {
 		description:
 			"TF2's own holiday music in your spawn room. Only during seasonal events.",

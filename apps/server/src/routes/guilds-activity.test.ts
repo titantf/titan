@@ -165,7 +165,12 @@ describe("the guild log", () => {
 			}))
 		);
 		const ops = await profiledReads(() => log(guild.tag, null, "?limit=2"));
-		const asked = ops.filter((op) => op.command?.distinct === "guild_events");
+		// The other such read asks who has a drop line.
+		const asked = ops.filter(
+			(op) =>
+				op.command?.distinct === "guild_events" &&
+				op.command.query?.kind !== "drop"
+		);
 		expect(asked).toHaveLength(1);
 		expect(asked[0]?.planSummary).toContain("guildId: 1, kind: 1, userId: 1");
 		expect(asked[0]?.docsExamined ?? 0).toBeLessThanOrEqual(3);
@@ -223,6 +228,28 @@ describe("rare drops of members", () => {
 			{ "settings.privateInventory": true }
 		);
 		expect(kinds(await log(guild.tag, null))).not.toContain("drop");
+	});
+
+	test("hidden finds on top do not leave a page short or empty", async () => {
+		const { guild, member, officer } = await crew();
+		await drop(officer, "Titanium");
+		await drop(member, "Legendary");
+		await drop(member, "Mythic");
+		await ProfileModel.updateOne(
+			{ userId: member.id },
+			{ "settings.privateInventory": true }
+		);
+
+		const first = await log(guild.tag, null, "?limit=2");
+		expect(kinds(first)).toEqual(["drop", "promoted"]);
+		expect(first.items[0]?.player?.userId).toBe(officer.id);
+		const rest = await log(
+			guild.tag,
+			null,
+			`?limit=10&cursor=${first.nextCursor}`
+		);
+		expect(kinds(rest)).toEqual(["joined", "joined", "founded"]);
+		expect(rest.nextCursor).toBeNull();
 	});
 });
 

@@ -11,50 +11,69 @@ import { creditsToastIcon } from "@/components/core/credits-toast";
 import { Num } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useInvalidateMe } from "@/hooks/use-me";
-import { api, newIdempotencyKey } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { stillOffered } from "./ballot-picks";
 import { errorMessage } from "./client";
 import type { CastVoteResult, VoteDetail } from "./types";
 
 const OPTION_ROW_CLASS =
 	"flex items-center gap-3 rounded-lg bg-tint p-3 font-normal";
 
+interface VotingFormProps {
+	detail: VoteDetail;
+	/** Loads the vote again: it was counted, or may have been. */
+	onVoted: () => void;
+}
+
 /**
  * The ballot: pick one option (radio) or several (checkboxes), optionally
  * spend a voting ticket. After a normal vote it turns into the ticket form,
  * or disappears when the player has no tickets.
+ *
+ * The ticket form starts empty: a choice left from a vote whose answer was
+ * lost must not cost a ticket on the next press.
  */
-export function VotingForm({
-	detail,
-	onVoted,
-}: {
-	detail: VoteDetail;
-	onVoted: () => void;
-}) {
+export function VotingForm(props: VotingFormProps) {
+	return (
+		<Ballot key={props.detail.me?.responded ? "tickets" : "vote"} {...props} />
+	);
+}
+
+function Ballot({ detail, onVoted }: VotingFormProps) {
 	const { vote, me } = detail;
 	const responded = me?.responded ?? false;
 	const ticketBalance = me?.ticketBalance ?? 0;
 	// Legacy UI: tickets are offered once the user has voted normally.
 	const canUseTickets =
 		vote.allowVotingTickets && responded && ticketBalance > 0;
-	const [selected, setSelected] = useState<string[]>([]);
+	const [ticked, setTicked] = useState<string[]>([]);
+	const selected = stillOffered(ticked, detail.options);
 	const [useTicket, setUseTicket] = useState(false);
 	const invalidateMe = useInvalidateMe();
-	// Kept until a ballot succeeds, so retrying after a network error replays
-	// the first attempt instead of failing with ALREADY_VOTED.
-	const [attemptKey, setAttemptKey] = useState(newIdempotencyKey);
+	// The same choice sent again after a network error replays the first attempt
+	// instead of failing with ALREADY_VOTED. Another choice is a new attempt.
+	const attempt = useAttemptKey();
 	const cast = useMutation({
-		mutationFn: () =>
-			api.post<CastVoteResult>(
+		mutationFn: () => {
+			const ballot = { optionIds: selected, ticket: responded || useTicket };
+			return api.post<CastVoteResult>(
 				`/api/workshop/votes/${vote.id}/ballots`,
-				{ optionIds: selected, ticket: responded || useTicket },
-				{ idempotencyKey: attemptKey }
-			),
-		onError: (error) => toast.error(errorMessage(error)),
+				ballot,
+				{ idempotencyKey: attempt.keyFor(ballot) }
+			);
+		},
+		onError: (error) => {
+			attempt.settle(error);
+			toast.error(errorMessage(error));
+			// It may be counted all the same, from here or from another tab.
+			onVoted();
+		},
 		onSuccess: (res) => {
-			setAttemptKey(newIdempotencyKey());
-			setSelected([]);
+			attempt.reset();
+			setTicked([]);
 			toast.success(
 				res.payout > 0
 					? `Thanks for voting! You earned ${formatCredits(res.payout, { unit: true })}.`
@@ -92,7 +111,7 @@ export function VotingForm({
 							<Checkbox
 								checked={selected.includes(o.id)}
 								onCheckedChange={(checked) =>
-									setSelected((s) =>
+									setTicked((s) =>
 										checked ? [...s, o.id] : s.filter((x) => x !== o.id)
 									)
 								}
@@ -103,7 +122,7 @@ export function VotingForm({
 				</div>
 			) : (
 				<RadioGroup
-					onValueChange={(value) => setSelected([String(value)])}
+					onValueChange={(value) => setTicked([String(value)])}
 					value={selected[0] ?? ""}
 				>
 					{detail.options.map((o) => (

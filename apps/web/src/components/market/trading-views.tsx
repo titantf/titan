@@ -217,7 +217,7 @@ export function TradeUrlCard() {
 	const regenerate = useMarketAction(
 		(_: null, attempt) =>
 			api.post("/api/market/trades/url/regenerate", undefined, attempt),
-		{ success: () => t("Your trade url was regenerated.") }
+		{ success: () => t("Your trade URL was regenerated.") }
 	);
 	const url = data
 		? `${origin}/trading/new?partner=${data.partner}&secret=${data.secret}`
@@ -290,10 +290,10 @@ export function TradeFaq() {
 				</AccordionContent>
 			</AccordionItem>
 			<AccordionItem value="share">
-				<AccordionTrigger>{t("Can I share my trade url?")}</AccordionTrigger>
+				<AccordionTrigger>{t("Can I share my trade URL?")}</AccordionTrigger>
 				<AccordionContent>
 					{t(
-						"Yes, you can share your trade url with anyone you want to trade with. Players with your trade url have the ability to send you trade offers."
+						"Yes, you can share your trade URL with anyone you want to trade with. Players with your trade URL have the ability to send you trade offers."
 					)}
 				</AccordionContent>
 			</AccordionItem>
@@ -303,7 +303,7 @@ export function TradeFaq() {
 				</AccordionTrigger>
 				<AccordionContent>
 					Some players show Send trade offer in the menu of their profile. For
-					others you need their trade url. Ask them for it (they can find it on
+					others you need their trade URL. Ask them for it (they can find it on
 					their{" "}
 					<Link className="underline" href={TRADING_PAGES.url.path}>
 						Trade URL

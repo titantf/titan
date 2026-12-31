@@ -1,8 +1,8 @@
 // titan-server: legacy connect flow of core.sp that is not player data.
 // - Team auto-assign + class panel (core.sp:1348-1391, Client_ShowClassSelection):
 //   MvM / boss modes (VSH, Deathrun, FF2, SF2) put the first human on BLU and
-//   everyone else on RED; in The Hidden everyone joins RED (join-pure.sp); other
-//   modes balance RED/BLU (random on a tie). The class menu of the new
+//   everyone else on RED; in The Hidden everyone joins RED (join-pure.sp); other modes: the
+//   team of their party (join-party.sp), else balance RED/BLU (random on a tie). The class menu of the new
 //   team opens one second later. `titan_join_autoteam 0` turns it off.
 // - Empty-server reload (core.sp:1580-1584 → titan/update.sp Timer_RestartMap):
 //   30 s after the last human left (not on a map change), an empty server
@@ -261,6 +261,10 @@ void Join_OnClientPutInServer(int client)
 	else if (Join_IsBossOrMvM())
 	{
 		team = blue == 0 ? TFTeam_Blue : TFTeam_Red;
+	}
+	else if ((team = Join_FindPartyTeam(client, red, blue)) != TFTeam_Unassigned)
+	{
+		// With their party: the teams stay within mp_teams_unbalance_limit.
 	}
 	else if (red != blue)
 	{

@@ -57,7 +57,7 @@ const SHORTCUTS: {
 	},
 	{
 		art: "/art/site/server.svg",
-		description: "Fund your own server in any gamemode, anywhere.",
+		description: "Fund your own server in any game mode, anywhere.",
 		href: "/servers/sponsored",
 		title: "Sponsored servers",
 	},

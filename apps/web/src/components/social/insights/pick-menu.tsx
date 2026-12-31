@@ -5,24 +5,24 @@
 // the screen at most) on a phone.
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuTrigger,
-} from "@hype/ui/components/dropdown-menu";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, useState } from "react";
+import { preloadChunk } from "@/components/core/lazy-dialog";
+import { LazyMenu } from "@/components/core/lazy-menu";
 import { ROW_BUTTON, ROW_TEXT } from "@/components/social/action-row";
 import { TAP_AREA } from "@/lib/tap-area";
 
 const ROW =
 	"flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
+
+/* The computer's menu loads on the button's first press. */
+const loadPopup = () => import("./pick-menu-popup");
+const PickMenuPopup = lazy(() =>
+	loadPopup().then((m) => ({ default: m.PickMenuPopup }))
+);
+const preloadPopup = preloadChunk(loadPopup);
 
 export function PickMenu<T extends string>({
 	title,
@@ -107,26 +107,24 @@ export function PickMenu<T extends string>({
 		);
 	}
 
+	const trigger = <Button {...buttonProps}>{face}</Button>;
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger render={<Button {...buttonProps} />}>
-				{face}
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align={align} className="w-48 rounded-xl p-1.5">
-				<DropdownMenuGroup>
-					<DropdownMenuLabel className="px-2.5">{title}</DropdownMenuLabel>
-					<DropdownMenuRadioGroup
-						onValueChange={(next) => onChange(next as T)}
-						value={value}
-					>
-						{options.map((option) => (
-							<DropdownMenuRadioItem closeOnClick key={option} value={option}>
-								{labels[option]}
-							</DropdownMenuRadioItem>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<LazyMenu
+			popup={
+				<PickMenuPopup
+					align={align}
+					onChange={(next) => onChange(next as T)}
+					options={options.map((option) => ({
+						label: labels[option],
+						value: option,
+					}))}
+					title={title}
+					trigger={trigger}
+					value={value}
+				/>
+			}
+			preload={preloadPopup}
+			trigger={trigger}
+		/>
 	);
 }

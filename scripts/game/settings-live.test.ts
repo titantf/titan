@@ -52,7 +52,7 @@ describe("a website change on a connected player (#668)", () => {
 
 	test("the new value is stored before the plugins hear of it", () => {
 		const apply = body(CACHE, "void Players_ApplySnapshot(");
-		const stored = apply.indexOf("Players_CacheSection(client, section");
+		const stored = apply.indexOf("Players_SaveFlat(client, flat");
 		expect(stored).toBeGreaterThan(0);
 		expect(stored).toBeLessThan(
 			apply.indexOf("Players_FireSectionsUpdated(client, updated)")

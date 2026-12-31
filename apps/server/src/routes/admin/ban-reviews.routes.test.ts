@@ -348,6 +348,40 @@ describe("unbans", () => {
 		expect((await detail(pending.reviewId)).outcome).toBe("void");
 	});
 
+	test("root's unban also lifts a ban issued after the case opened", async () => {
+		const player = await makeUser("user");
+		const id = (await ban(staff.mod, player, 30)) as string;
+		await ban(staff.mod, player, 2);
+		const res = await call("POST", `/api/admin/users/${player.id}/unban`, {
+			body: { reason: "both bans were a mistake" },
+			user: staff.root,
+		});
+		expect(res.status).toBe(200);
+		expect(await getActiveBan(player.steamId)).toBeNull();
+		expect((await detail(id)).outcome).toBe("lifted");
+	});
+
+	test("a decision says when a newer ban is still active", async () => {
+		const player = await makeUser("user");
+		const id = (await ban(staff.mod, player, 30)) as string;
+		await ban(staff.mod, player, 2);
+		const res = await call("POST", `/api/admin/ban-reviews/${id}/decide`, {
+			body: {
+				falseBan: false,
+				outcome: "lifted",
+				reason: "the evidence was faked",
+			},
+			user: staff.root,
+		});
+		expect(res.status).toBe(200);
+		expect(await getActiveBan(player.steamId)).not.toBeNull();
+		const note = await NotificationModel.findOne({
+			recipientId: player.id,
+			type: "ban-review.lifted",
+		}).lean();
+		expect(note?.message).toContain("still active");
+	});
+
 	test("root decides without the vote, and every staff member is told", async () => {
 		const player = await makeUser("user");
 		const id = (await ban(staff.mod, player, 30)) as string;

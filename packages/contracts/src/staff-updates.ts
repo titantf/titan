@@ -63,6 +63,8 @@ export interface StaffUpdateRow {
 	summary: string;
 	title: string;
 	type: UpdateType;
+	/** When staff last changed it; null: never. An edit sends it back. */
+	version: string | null;
 }
 
 export interface StaffUpdateList extends PageResult<StaffUpdateRow> {
@@ -89,4 +91,6 @@ export interface StaffUpdateInput {
 	title: string;
 	/** Left out: the label stays as it is (old posts keep what they were). */
 	type?: StaffUpdateType;
+	/** An edit: `version` of the row it started from. An older one is refused. */
+	version?: string | null;
 }

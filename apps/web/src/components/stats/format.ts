@@ -4,6 +4,7 @@ import { compactNumber } from "@hype/contracts/number-format";
 
 import { formatNumberFull } from "@/lib/format";
 import { safeDateFormat } from "@/lib/utc";
+import { zonedFormat } from "@/lib/zone";
 
 const dec2 = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
@@ -28,14 +29,14 @@ export const formatHours = (seconds: number): string =>
 	dec1.format(Math.max(0, seconds) / 3600);
 
 /**
- * Time a couple played together: "12 h", or "45 min" under an hour, "-" for
- * none. Here and not in the board: the profile reads it too, and must not load
- * the board's search and sort controls (#1835).
+ * Time a couple played together: "12 h", or "45 min" under an hour, "None"
+ * under a minute. Here and not in the board: the profile reads it too, and must
+ * not load the board's search and sort controls (#1835).
  */
 export function togetherLabel(seconds: number | undefined): string {
 	const s = Math.max(0, Math.floor(seconds ?? 0));
 	if (s < 60) {
-		return "-";
+		return "None";
 	}
 	return s < 3600
 		? `${Math.floor(s / 60)} min`
@@ -72,12 +73,18 @@ export function formatSession(seconds: number): string {
 		: `${dec1.format(seconds / 60)}m`;
 }
 
-const dateTime = safeDateFormat(
-	new Intl.DateTimeFormat("en-GB", {
-		dateStyle: "medium",
-		timeStyle: "short",
-	})
+const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
+const dateTime = safeDateFormat(zonedFormat("en-GB", DATE_TIME));
+const dateTimeUtc = safeDateFormat(
+	new Intl.DateTimeFormat("en-GB", { ...DATE_TIME, timeZone: "UTC" })
 );
 
-export const formatDateTime = (iso: string | number | Date): string =>
-	dateTime.format(new Date(iso));
+/**
+ * "29 Dec 2026, 08:20" on the viewer's clock. Text the server renders too
+ * passes `useShownZone()`, or the two print different hours (#5424).
+ */
+export const formatDateTime = (
+	iso: string | number | Date,
+	shownZone?: string
+): string =>
+	(shownZone === "UTC" ? dateTimeUtc : dateTime).format(new Date(iso));

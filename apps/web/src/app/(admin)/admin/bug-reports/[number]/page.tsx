@@ -5,9 +5,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BugReportDetailView } from "@/components/admin/bug-reports/bug-report-detail";
+import { BUG_REPORTS_KEY } from "@/components/admin/bug-reports/bug-report-text";
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { BackLink } from "@/components/site/back-link";
+import { answersSeen } from "@/components/support/format";
 import { ReportReviewPanel } from "@/components/support/report-review";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
@@ -28,6 +30,7 @@ function Conversation({ thread }: { thread: TicketThread }) {
 					github={ticket.github}
 					number={ticket.number}
 					open={ticket.status !== 0}
+					staleKey={BUG_REPORTS_KEY}
 				/>
 			) : null}
 			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
@@ -35,6 +38,8 @@ function Conversation({ thread }: { thread: TicketThread }) {
 				mode="staff"
 				name="bug report"
 				number={ticket.number}
+				seen={answersSeen(thread)}
+				staleKey={BUG_REPORTS_KEY}
 				status={ticket.status}
 			/>
 		</>
@@ -66,6 +71,7 @@ export default async function BugReportPage({
 				<BugReportDetailView
 					canDelete={hasRole(me.user.role, "admin")}
 					initial={res.data}
+					seen={thread.ok ? answersSeen(thread.data) : undefined}
 				/>
 			) : (
 				<StaffDenied status={res.status} />

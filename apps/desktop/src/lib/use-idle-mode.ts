@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 
-import type { usePlay } from "./game-run";
+import { idleWaits, type usePlay } from "./game-run";
 import {
 	autoLines,
 	idleBlocker,
@@ -110,7 +110,7 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 		busy,
 		canStart: !busy && (open || !play.running) && pick !== null,
 		/** Stop closes TF2, or ends the wait for one Steam doesn't open. */
-		canStop: on && (play.canStop || play.idle === "late"),
+		canStop: idleWaits(play.idle) || (on && play.canStop),
 		choose,
 		joinable,
 		loading: servers.isPending,

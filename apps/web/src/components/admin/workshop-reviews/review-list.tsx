@@ -26,7 +26,11 @@ import {
 	useNothingHidden,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
@@ -131,7 +135,7 @@ export function WorkshopReviewList() {
 				empty={
 					<EmptyState hint={empty.hint} icon={VoteIcon} title={empty.title} />
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={
 					query.isPending || (query.isPlaceholderData && items.length === 0)

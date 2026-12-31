@@ -32,6 +32,38 @@ function render(voucher?: CartVoucher) {
 	);
 }
 
+// A failed list looked the same as owning no voucher (#6064).
+describe("the list of my vouchers", () => {
+	const FAILED = "load your vouchers.";
+
+	const draw = (client: QueryClient) =>
+		renderToStaticMarkup(
+			<QueryClientProvider client={client}>
+				<CartVoucherBox />
+			</QueryClientProvider>
+		);
+
+	test("says when it could not be loaded, and offers another try", async () => {
+		// Without it the first render starts over and hides the error.
+		const client = new QueryClient({
+			defaultOptions: { queries: { retry: false, retryOnMount: false } },
+		});
+		await client.prefetchQuery({
+			queryFn: () => Promise.reject(new Error("offline")),
+			queryKey: VOUCHERS_KEY,
+		});
+		const html = draw(client);
+		expect(html).toContain(FAILED);
+		expect(html).toContain("Try again");
+	});
+
+	test("says nothing for a player without vouchers", () => {
+		const client = new QueryClient();
+		client.setQueryData<MyVouchers>(VOUCHERS_KEY, { items: [] });
+		expect(draw(client)).not.toContain(FAILED);
+	});
+});
+
 describe("a voucher ends at a minute, so the cart says the time", () => {
 	const until = formatDateTime(EXPIRES);
 

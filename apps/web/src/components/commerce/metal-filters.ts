@@ -42,6 +42,15 @@ export function choiceOf<T extends string>(
 	return (found ?? (choices[0] as { value: T })).value;
 }
 
+/**
+ * One order needs no search or filter. But one that is on stays in reach: it
+ * can hide the last order that waits.
+ */
+export const showsMetalTools = (
+	count: number,
+	filter: { q: string; want: MetalWant }
+): boolean => count > 1 || filter.q !== "" || filter.want !== "all";
+
 /** The orders that pass the search and payout filter, in the chosen order. */
 export function filterMetalOrders<T extends MetalRow>(
 	rows: readonly T[],

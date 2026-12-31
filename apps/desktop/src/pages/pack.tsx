@@ -223,14 +223,16 @@ function ModPanels({ mod }: { mod: ModInfo }) {
 			</DownloadPanel>
 			<DownloadPanel title="Made by">
 				<p>{mod.by}.</p>
-				{mod.links.map(([label, url]) => (
-					<DlButton
-						icon={<ExternalLinkIcon />}
-						key={url}
-						label={label}
-						onClick={() => open.mutate({ url })}
-					/>
-				))}
+				<div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+					{mod.links.map(([label, url]) => (
+						<DlButton
+							icon={<ExternalLinkIcon />}
+							key={url}
+							label={label}
+							onClick={() => open.mutate({ url })}
+						/>
+					))}
+				</div>
 			</DownloadPanel>
 		</>
 	);

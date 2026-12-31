@@ -152,11 +152,12 @@ export const POST_TYPOGRAPHY = cn(
  * in the text and takes it out when a phone keyboard starts a word, which
  * swaps the nodes under that word and makes the keyboard type it twice
  * (#911). This one is only a style on the first line (`data-prompt`), so the
- * text under the keyboard never changes.
+ * text under the keyboard never changes. It takes the padding of that line,
+ * so in an empty code block it starts where the text will.
  */
 const PROMPT_CLASS = cn(
 	"data-prompt:[&>:first-child]:relative",
-	"data-prompt:[&>:first-child]:before:pointer-events-none data-prompt:[&>:first-child]:before:absolute data-prompt:[&>:first-child]:before:inset-x-0 data-prompt:[&>:first-child]:before:top-0 data-prompt:[&>:first-child]:before:select-none",
+	"data-prompt:[&>:first-child]:before:pointer-events-none data-prompt:[&>:first-child]:before:absolute data-prompt:[&>:first-child]:before:inset-x-0 data-prompt:[&>:first-child]:before:p-[inherit] data-prompt:[&>:first-child]:before:top-0 data-prompt:[&>:first-child]:before:select-none",
 	"data-prompt:[&>:first-child]:before:text-muted-foreground data-prompt:[&>:first-child]:before:content-(--rich-prompt)"
 );
 

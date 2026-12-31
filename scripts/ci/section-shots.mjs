@@ -134,7 +134,9 @@ const SECTIONS = {
 		// The waves, not the row of files and "Sign in to save" above them.
 		top: 'main button[aria-label="Undo"]',
 	},
+	theme: { path: "/theme" },
 	"weapon-votes": { path: "/workshop/balance" },
+	weapons: { path: "/weapons" },
 	workshop: { path: "/workshop" },
 };
 

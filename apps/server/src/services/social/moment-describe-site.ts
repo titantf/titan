@@ -6,7 +6,7 @@ import { placeText } from "@hype/contracts/season-rewards";
 
 import type { FoundItem } from "./item-refs";
 import { findNames, manyFinds, rowsOf, someOf, who } from "./moment-words";
-import { count, fmt, TRADE_BOARDS } from "./post-words";
+import { count, fmt, sentence, TRADE_BOARDS } from "./post-words";
 import type {
 	Describe,
 	DescribeContext,
@@ -150,7 +150,7 @@ export const things =
 		return {
 			href: id && href ? href(encodeURIComponent(id), first ?? {}) : list,
 			icon,
-			subtitle: names.length > 0 ? `${someOf(names, total)}.` : "",
+			subtitle: names.length > 0 ? sentence(someOf(names, total)) : "",
 			title: `${who(ctx)} ${times > 1 ? many(fmt(times)) : single}`,
 		};
 	};

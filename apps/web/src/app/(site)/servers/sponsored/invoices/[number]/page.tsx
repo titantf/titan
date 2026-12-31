@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RootAccessBar } from "@/components/site/root-access-bar";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { InvoiceDocument } from "@/components/support/invoice-document";
 import { PayWith } from "@/components/support/pay-options";
@@ -80,6 +81,9 @@ export default async function InvoicePage({
 			>
 				{view.canEdit ? "All invoices" : "Server invoices"}
 			</BackLink>
+			{view.access === "root" ? (
+				<RootAccessBar owner={view.owner} readOnly />
+			) : null}
 			<PageHeader
 				actions={
 					<>
@@ -102,7 +106,7 @@ export default async function InvoicePage({
 				description={<StatusBadge label={display.label} tone={display.tone} />}
 				title={`Invoice #${n}`}
 			/>
-			{created && view.display === "unpaid" ? (
+			{created && view.pay ? (
 				<Alert className="mb-4">
 					<CheckCircleIcon />
 					<AlertTitle>Your order has been placed.</AlertTitle>

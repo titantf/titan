@@ -21,6 +21,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-mvm-disposable");
 	Tests_Run("levels sold", Test_Levels);
+	Tests_Run("auto-upgrade stops", Test_Auto);
 	Tests_Run("the one that goes", Test_Oldest);
 	Tests_End();
 }
@@ -39,6 +40,28 @@ void Test_Levels()
 	AssertEq("bought before the limit was there", Disposable_Levels(8.0, 2.0, 1), 0);
 	AssertEq("a list without a number", Disposable_Levels(0.0, 0.0, 5), 2);
 	AssertEq("nothing asked", Disposable_Levels(0.0, 1.0, 0), 0);
+}
+
+/** Auto-upgrade buys one level at a time and looks before each (Disposable_Full), whatever a level gives (#5133). */
+void Test_Auto()
+{
+	AssertEq("one for each level", AutoLevels(0.0, 1.0), 2);
+	AssertEq("one of them bought by hand", AutoLevels(1.0, 1.0), 1);
+	AssertEq("two for each level", AutoLevels(0.0, 2.0), 1);
+	AssertEq("four for each level", AutoLevels(0.0, 4.0), 1);
+	AssertEq("both bought by hand", AutoLevels(2.0, 1.0), 0);
+	AssertEq("more than allowed", AutoLevels(8.0, 2.0), 0);
+}
+
+int AutoLevels(float total, float each)
+{
+	int levels = 0;
+	while (levels < 10 && Disposable_Levels(total, 1.0, 1) > 0)
+	{
+		levels++;
+		total += each;
+	}
+	return levels;
 }
 
 void Test_Oldest()

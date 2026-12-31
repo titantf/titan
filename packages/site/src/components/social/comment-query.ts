@@ -3,7 +3,11 @@
 // counts, so they share a request.
 import type { CommentPageType } from "@hype/contracts/comment-pages";
 import type { ReplyRules } from "@hype/contracts/social";
-import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
+import type {
+	QueryClient,
+	QueryFunctionContext,
+	QueryKey,
+} from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { pageCommentsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -41,6 +45,24 @@ export function readListsAgain(queryClient: QueryClient, postId: string) {
 	for (const queryKey of [COMMENTS_KEY, commentsKey(postId)]) {
 		queryClient.invalidateQueries({ queryKey, refetchType: "none" });
 	}
+}
+
+/** The list is not there yet, or is being read: a new comment stops that. */
+export function isListDue(queryClient: QueryClient, queryKey: QueryKey) {
+	const state = queryClient.getQueryState(queryKey);
+	return state?.data === undefined || state.fetchStatus !== "idle";
+}
+
+/**
+ * Reads the list that a new comment stopped, or that was never there. With
+ * nothing in it (the comment was refused) it loads as if just opened, so a
+ * list that cannot be read says so and not "No comments".
+ */
+export function readDueList(queryClient: QueryClient, queryKey: QueryKey) {
+	const list = queryClient.getQueryData<CommentsData>(queryKey);
+	return list?.items.length
+		? queryClient.invalidateQueries({ exact: true, queryKey })
+		: queryClient.resetQueries({ exact: true, queryKey });
 }
 
 export interface CommentsData {

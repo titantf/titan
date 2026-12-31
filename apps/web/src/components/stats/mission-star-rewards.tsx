@@ -6,6 +6,8 @@ import { CheckIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 
+import { DoneStepper } from "@/components/steps/stepper";
+import { partSegments } from "@/components/steps/stepper-model";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { Stars } from "./mission-team";
@@ -57,7 +59,7 @@ export function MissionStarRewards({
 	mission: MissionTimeMission;
 }) {
 	const paid = useMyStarChests(mission.id);
-	return (
+	const list = (
 		<ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{chests.map(({ chest, stars }) => (
 				<li
@@ -86,5 +88,21 @@ export function MissionStarRewards({
 				</li>
 			))}
 		</ul>
+	);
+	return paid === null ? (
+		list
+	) : (
+		<div className="space-y-3">
+			<DoneStepper
+				segments={partSegments(
+					chests.map(({ stars }) => ({
+						count: null,
+						done: paid.includes(stars),
+						id: String(stars),
+					}))
+				)}
+			/>
+			{list}
+		</div>
 	);
 }

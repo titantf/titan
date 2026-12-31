@@ -1,11 +1,10 @@
 "use client";
 
 import { typeFilterName } from "@hype/contracts/item-type-filter";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
-import { FilterChip } from "@/components/site/filter-chip";
+import { FilterChip, filterChipClass } from "@/components/site/filter-chip";
 
 import {
 	type ChipGroup,
@@ -66,14 +65,14 @@ export function CategoryChips({
 		</FilterChip>
 	);
 	const toggle = folds ? (
-		<Button
+		<button
 			aria-expanded={open}
+			className={filterChipClass(false, "sm")}
 			onClick={() => setOpen((on) => !on)}
-			size="xs"
-			variant="ghost"
+			type="button"
 		>
 			{open ? "Show less" : `Show all ${categories.length}`}
-		</Button>
+		</button>
 	) : null;
 	if (groups) {
 		// One layout for the folded and the full list: "Show all" stays the same

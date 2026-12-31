@@ -144,7 +144,7 @@ export function SiteShopDialog({
 						<DialogHeader className="text-left">
 							<p className="text-muted-foreground text-xs">{item.kindLabel}</p>
 							<DialogTitle className="text-xl">{item.name}</DialogTitle>
-							<DialogDescription>{item.blurb}</DialogDescription>
+							<DialogDescription>{item.perk.description}</DialogDescription>
 						</DialogHeader>
 						{me?.plus ? (
 							<OwnPerk perk={item.perk} />

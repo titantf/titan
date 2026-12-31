@@ -15,9 +15,9 @@ import { useState } from "react";
 import { useEquipDialog } from "@/components/inventory/equip-button";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { WishButton } from "@/components/wishlist/wish-button";
 
 import { SAMPLE_SHOP_ITEMS } from "../commerce-sample";
-import { FavouriteButton } from "../favourites";
 import { ItemCard } from "../item-card";
 import { ITEM_TILES } from "../item-tiles";
 import { ShopDialogs } from "../shop-dialogs";
@@ -90,7 +90,7 @@ export function SeasonalView({ initial }: { initial?: ShopSeasonal }) {
 						{shown.items.map((item, index) => (
 							<ItemCard
 								corner={
-									<FavouriteButton
+									<WishButton
 										className="bg-background/70 backdrop-blur-sm"
 										itemId={item.id}
 									/>

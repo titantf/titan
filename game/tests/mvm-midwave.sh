@@ -391,8 +391,12 @@ check "the last one standing leaves: the wave is lost" 'every defender is down u
 for n in 1 2 3; do becomes 60 "mate $n is back for the next try" $n "$UP"; done
 fight
 check "after the lost wave it does not count any more: TF2 took it back" 'MvM scale progress wave 1: .*; 0 credits spent per defender'
-sleep 15; win
+sleep 15; kill_mate 2; win
 ok "the next try can be won"
+becomes 10 "who was down when the wave was won is down again" 2 "$DOWN" # #4956
+stays 8 "and stays down" 2 "$DOWN"
+send "mw_revive 2"
+becomes 5 "until a revive" 2 "$UP"
 sleep 5; mod norespawns off
 fight; kill_mate 1
 becomes 45 "after No Respawns the respawns work again" 1 "$UP"

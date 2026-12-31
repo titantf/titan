@@ -3,6 +3,13 @@ import { docsUrl, siteUrl } from "./shared";
 /** `/`, `/docs` and every page under it, except the API reference (`/docs/api`). */
 const GUIDE = /^\/(?:docs(?!\/api(?:[/?#]|$))(?:[/?#].*)?)?$/;
 
+/** A page below `/docs/api`. */
+const REFERENCE_PAGE = /^\/docs\/api\/[^?#]/;
+
+/** Whether a link goes to a page of the API reference, not to its front page. */
+export const isReferencePage = (href: string): boolean =>
+	REFERENCE_PAGE.test(href);
+
 /**
  * Where a link to a page of the docs goes. The guides are pages of titan.tf,
  * and docs.titan.tf answers their paths with a redirect to it. The browser may

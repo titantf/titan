@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { ClockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
@@ -28,7 +29,7 @@ const descriptionOf = (blog: BlogDetail) =>
 	firstText(
 		blog.description,
 		htmlText(blog.html),
-		blog.author ? `A blog post by ${blog.author.name}.` : null
+		blog.author ? `A blog post by ${plainPlayerName(blog.author.name)}.` : null
 	) || `${blog.title}, a titan.tf blog post.`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

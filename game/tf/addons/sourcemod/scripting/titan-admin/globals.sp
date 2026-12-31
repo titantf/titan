@@ -13,6 +13,12 @@ bool Admin_IsHuman(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
+/** Staff of the website in game: admins have `b`, moderators only `o` (docs/game/STAFF-SYNC.md). */
+bool Admin_IsStaff(int client)
+{
+	return Admin_IsHuman(client) && (GetUserFlagBits(client) & (ADMFLAG_GENERIC | ADMFLAG_CUSTOM1 | ADMFLAG_ROOT)) != 0;
+}
+
 /**
  * `admin.*` events need the `admin` capability (official servers only, §9.2).
  * The bootstrap `server` section tells which this server has.

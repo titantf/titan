@@ -68,6 +68,7 @@ is_person "$SCRIPTING/titan-chat/stocks.sp"
 swap "$SCRIPTING/titan-chat/bots.sp" 'HookEvent("player_spawn", Event_BotSpawn, EventHookMode_Post);' ''
 swap "$CONS/globals.sp" 'IsClientInGame(client) && !IsFakeClient(client);' 'IsClientInGame(client) && Test_IsPerson(client);'
 swap "$CONS/globals.sp" 'strcopy(g_sConsLastLog, sizeof(g_sConsLastLog), what);' 'strcopy(g_sConsLastLog, sizeof(g_sConsLastLog), what); Test_OnLog(client, fn, what);'
+swap "$CONS/globals.sp" 'if (g_bLaw && Cons_IsHuman(client))' 'if (Cons_IsHuman(client)) { Cons_Log(client, code, "progress"); } if (g_bLaw && Cons_IsHuman(client))'
 is_person "$CONS/globals.sp"
 # A bot has no SteamID: the cash pack of a wave is remembered by the name.
 swap "$CONS/cashpack.sp" 'GetClientAuthId(client, AuthId_SteamID64, out, maxlen)' '(GetClientName(client, out, maxlen) && Test_IsPerson(client))'

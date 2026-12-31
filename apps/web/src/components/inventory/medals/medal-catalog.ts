@@ -269,6 +269,26 @@ function legacyGroup(sources: MedalSources): MedalGroup {
 	);
 }
 
+/**
+ * A medal is never taken back: one the player was given stays earned, also
+ * when its battle pass is over or a collector level went down (#5792).
+ */
+function withGranted(g: MedalGroup, granted: ReadonlySet<string>): MedalGroup {
+	if (!g.medals.some((m) => !m.earned && granted.has(m.id))) {
+		return g;
+	}
+	return group(
+		g.family,
+		g.title,
+		g.note,
+		g.medals.map((m) =>
+			!m.earned && granted.has(m.id)
+				? { ...m, detail: "Earned earlier, and kept for good", earned: true }
+				: m
+		)
+	);
+}
+
 /** Every medal group, in the collection's order. */
 export function medalCollection(sources: MedalSources): MedalGroup[] {
 	const byNumber = new Map<number, SeasonLook>(
@@ -278,6 +298,7 @@ export function medalCollection(sources: MedalSources): MedalGroup[] {
 	const preview = sources.seasonList[0] ?? NO_SEASON;
 	const { levels } = sources;
 	const careerBest = Math.max(levels?.careerLifetime ?? 0, levels?.career ?? 0);
+	const granted = new Set(sources.progress?.granted ?? []);
 	return [
 		...careerGroups(careerBest),
 		seasonCardGroup(sources, byNumber),
@@ -289,5 +310,5 @@ export function medalCollection(sources: MedalSources): MedalGroup[] {
 		seasonRankGroup(sources, preview),
 		legacyGroup(sources),
 		...familyGroups(sources),
-	];
+	].map((g) => withGranted(g, granted));
 }

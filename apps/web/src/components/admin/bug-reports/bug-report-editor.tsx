@@ -38,7 +38,10 @@ import {
 	type PickedPlayer,
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
+import { isNewAnswer } from "@/components/support/close-ticket";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
+import { changedFields } from "@/lib/changed-fields";
 import { toast } from "@/lib/toast";
 
 import { bugReportHref } from "./bug-report-text";
@@ -213,8 +216,8 @@ function Fields({
 
 /** The form dialog of both editors, bug reports and player reports. */
 export function EditorDialog({
-	open,
-	onOpenChange,
+	onCancel,
+	onClose,
 	title,
 	description,
 	busy,
@@ -222,8 +225,10 @@ export function EditorDialog({
 	onSubmit,
 	children,
 }: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+	/** The button that drops what was typed. */
+	onCancel: () => void;
+	/** Closed any other way, which keeps it. */
+	onClose: () => void;
 	title: string;
 	description: string;
 	busy: boolean;
@@ -232,7 +237,7 @@ export function EditorDialog({
 	children: ReactNode;
 }) {
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
+		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
 			<DialogContent className="sm:max-w-2xl">
 				<form className="grid gap-4" noValidate onSubmit={onSubmit}>
 					<DialogHeader>
@@ -241,11 +246,7 @@ export function EditorDialog({
 					</DialogHeader>
 					{children}
 					<DialogFooter>
-						<Button
-							onClick={() => onOpenChange(false)}
-							type="button"
-							variant="outline"
-						>
+						<Button onClick={onCancel} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button busy={busy} type="submit">
@@ -259,7 +260,7 @@ export function EditorDialog({
 }
 
 /** Ids of the checked fields, and the shared checks of both forms. */
-function useDraftForm(initial: Draft) {
+function useDraftForm(startOf: () => Draft, record?: number) {
 	const id = useId();
 	const ids = {
 		issue: `${id}-issue`,
@@ -267,24 +268,28 @@ function useDraftForm(initial: Draft) {
 		reporter: `${id}-reporter`,
 		subject: `${id}-subject`,
 	};
-	const [draft, setDraft] = useState(initial);
+	const { clearDraft, draft, setDraft, start } = useRecordDraft(
+		"staff-bug-report",
+		record,
+		startOf
+	);
 	const form = useFormErrors();
 	const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 	const issueError = () =>
 		draft.issue.trim() && parseBugIssue(draft.issue) === null
 			? ISSUE_HINT
 			: null;
-	return { draft, form, ids, issueError, set, setDraft };
+	return { clearDraft, draft, form, ids, issueError, set, start };
 }
 
-/** "Log a bug": staff file one for a player, then open it. */
-export function AddBugReportButton() {
+function AddBugReport({ onClose }: { onClose: () => void }) {
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const { draft, form, ids, issueError, set, setDraft } = useDraftForm(EMPTY);
+	const { clearDraft, draft, form, ids, issueError, set } = useDraftForm(
+		() => EMPTY
+	);
 	const create = useCreateBugReport((created) => {
-		setOpen(false);
-		setDraft(EMPTY);
+		clearDraft();
+		onClose();
 		toast.success(`Bug report #${created.number} logged.`);
 		router.push(bugReportHref(created.number));
 	});
@@ -303,100 +308,160 @@ export function AddBugReportButton() {
 		});
 	};
 	return (
+		<EditorDialog
+			busy={create.isPending}
+			description="For a bug a player told staff about. It is filed as if they had sent it, so replies reach them, and goes to the staff log."
+			onCancel={() => {
+				clearDraft();
+				onClose();
+			}}
+			onClose={onClose}
+			onSubmit={form.onSubmit(send, () => ({
+				[ids.issue]: issueError(),
+				[ids.reporter]: draft.reporter
+					? null
+					: "Pick the player who reported it.",
+			}))}
+			submitLabel={create.isPending ? "Logging…" : "Log bug"}
+			title="Log a bug"
+		>
+			<div className="space-y-1.5" id={ids.reporter} tabIndex={-1}>
+				<PlayerField
+					balances={false}
+					label="Reported by"
+					onChange={(reporter) => {
+						set({ reporter });
+						form.clear(ids.reporter);
+					}}
+					value={draft.reporter}
+				/>
+				{form.error(ids.reporter)}
+			</div>
+			<Fields draft={draft} form={form} ids={ids} set={set} />
+		</EditorDialog>
+	);
+}
+
+/** "Log a bug": staff file one for a player, then open it. */
+export function AddBugReportButton() {
+	const [open, setOpen] = useState(false);
+	return (
 		<>
 			<Button onClick={() => setOpen(true)}>
 				<BugIcon /> Log a bug
 			</Button>
-			<EditorDialog
-				busy={create.isPending}
-				description="For a bug a player told staff about. It is filed as if they had sent it, so replies reach them, and goes to the staff log."
-				onOpenChange={setOpen}
-				onSubmit={form.onSubmit(send, () => ({
-					[ids.issue]: issueError(),
-					[ids.reporter]: draft.reporter
-						? null
-						: "Pick the player who reported it.",
-				}))}
-				open={open}
-				submitLabel={create.isPending ? "Logging…" : "Log bug"}
-				title="Log a bug"
-			>
-				<div className="space-y-1.5" id={ids.reporter} tabIndex={-1}>
-					<PlayerField
-						balances={false}
-						label="Reported by"
-						onChange={(reporter) => {
-							set({ reporter });
-							form.clear(ids.reporter);
-						}}
-						value={draft.reporter}
-					/>
-					{form.error(ids.reporter)}
-				</div>
-				<Fields draft={draft} form={form} ids={ids} set={set} />
-			</EditorDialog>
+			{open ? <AddBugReport onClose={() => setOpen(false)} /> : null}
 		</>
 	);
 }
 
-/** "Edit": every field but the reporter, and the status. */
-export function EditBugReportButton({ report }: { report: BugReportDetail }) {
+/** What an edit can change. */
+const bodyOf = (d: Draft) => ({
+	area: d.area || null,
+	category: d.category,
+	issue: d.issue,
+	message: d.message,
+	severity: d.severity || null,
+	status: d.status,
+	subject: d.subject,
+});
+
+function EditBugReport({
+	onClose,
+	report,
+	seen,
+}: {
+	onClose: () => void;
+	report: BugReportDetail;
+	seen: number | undefined;
+}) {
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const start = draftOf(report);
-	const { draft, form, ids, issueError, set, setDraft } = useDraftForm(start);
+	const { clearDraft, draft, form, ids, issueError, set, start } = useDraftForm(
+		() => draftOf(report),
+		report.number
+	);
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const update = useUpdateBugReport(report.number, () => {
-		setOpen(false);
+		drop();
 		toast.success("Bug report saved.");
 		// The conversation under it shows the new status.
 		router.refresh();
 	});
-	const was = statusOf(report.status);
-	const send = () =>
-		update.mutate({
-			area: draft.area || null,
-			category: draft.category,
-			issue: draft.issue,
-			message: draft.message,
-			severity: draft.severity || null,
-			subject: draft.subject,
-			// "Open" would also turn a player's reply into Open: only a change.
-			...(draft.status === was ? {} : { status: draft.status }),
-		});
+	const send = () => {
+		// Only what this form changed: others may save while it is open, and
+		// "Open" would also turn a player's reply into Open.
+		const changed = changedFields(bodyOf(draft), bodyOf(start));
+		if (Object.keys(changed).length === 0) {
+			drop();
+			return;
+		}
+		update.mutate(
+			changed.status === "closed" ? { ...changed, seen } : changed,
+			{
+				onError: (error) => {
+					if (isNewAnswer(error)) {
+						// Out of the way of the new answer; the draft stays.
+						onClose();
+						router.refresh();
+					}
+				},
+			}
+		);
+	};
+	return (
+		<EditorDialog
+			busy={update.isPending}
+			description="Changes go to the staff log. Closing tells the player."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={form.onSubmit(send, () => ({ [ids.issue]: issueError() }))}
+			submitLabel={update.isPending ? "Saving…" : "Save"}
+			title={`Edit bug report #${report.number}`}
+		>
+			<Fields draft={draft} form={form} ids={ids} set={set}>
+				<Field>
+					<p className="font-medium text-sm">Status</p>
+					<FilterChips
+						label="Status"
+						onChange={(status) => set({ status })}
+						options={STATUS_CHOICES}
+						value={draft.status}
+					/>
+				</Field>
+			</Fields>
+		</EditorDialog>
+	);
+}
+
+/** "Edit": every field but the reporter, and the status. */
+export function EditBugReportButton({
+	report,
+	seen,
+}: {
+	report: BugReportDetail;
+	/** The player's answers on the page (`answersSeen`). */
+	seen?: number | undefined;
+}) {
+	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<Button
 				className="pointer-coarse:h-11 max-sm:h-11"
-				onClick={() => {
-					setDraft(start);
-					form.clear(ids.issue);
-					setOpen(true);
-				}}
+				onClick={() => setOpen(true)}
 				variant="secondary"
 			>
 				Edit
 			</Button>
-			<EditorDialog
-				busy={update.isPending}
-				description="Changes go to the staff log. Closing tells the player."
-				onOpenChange={setOpen}
-				onSubmit={form.onSubmit(send, () => ({ [ids.issue]: issueError() }))}
-				open={open}
-				submitLabel={update.isPending ? "Saving…" : "Save"}
-				title={`Edit bug report #${report.number}`}
-			>
-				<Fields draft={draft} form={form} ids={ids} set={set}>
-					<Field>
-						<p className="font-medium text-sm">Status</p>
-						<FilterChips
-							label="Status"
-							onChange={(status) => set({ status })}
-							options={STATUS_CHOICES}
-							value={draft.status}
-						/>
-					</Field>
-				</Fields>
-			</EditorDialog>
+			{open ? (
+				<EditBugReport
+					onClose={() => setOpen(false)}
+					report={report}
+					seen={seen}
+				/>
+			) : null}
 		</>
 	);
 }

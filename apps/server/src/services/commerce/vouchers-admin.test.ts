@@ -56,6 +56,26 @@ describe("making a voucher", () => {
 		expect(second.state).toBe("live");
 	});
 
+	test("an item whose voucher ran out can be a voucher again", async () => {
+		const itemId = await makeItem();
+		const slip = input({ code: undefined, itemId, name: "Ran out" });
+		const first = await createVoucher(slip, staff);
+		await VoucherModel.updateOne(
+			{ _id: first.id },
+			{ expiresAt: new Date(Date.now() - 60_000) }
+		);
+		// Two at once: still one voucher at a time.
+		const { failed, ok } = await race(2, () => createVoucher(slip, staff));
+		expect(ok).toHaveLength(1);
+		expect(failed).toHaveLength(1);
+		expect(ok[0]?.state).toBe("live");
+		// Nobody ended the old one: the list still says that it ran out.
+		const { items } = await list({ q: "Ran out", show: "over" });
+		expect(items.map(({ id, state }) => ({ id, state }))).toEqual([
+			{ id: first.id, state: "expired" },
+		]);
+	});
+
 	test("it counts only for items the shop sells", async () => {
 		const [sold, free, retired] = await Promise.all([
 			makeItem(),

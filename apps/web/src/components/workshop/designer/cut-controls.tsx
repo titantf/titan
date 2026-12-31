@@ -198,7 +198,7 @@ export function CutOutput({
 					bit WAV, <Num value={Math.ceil(facts.bytes / 1024)} /> KB
 				</p>
 				<p className="text-muted-foreground text-xs">
-					Staff convert accepted sounds to MP3 for the game.
+					Once accepted, the site makes the MP3 for the game from it.
 				</p>
 			</div>
 			<Button busy={busy} onClick={onDownload} type="button" variant="outline">

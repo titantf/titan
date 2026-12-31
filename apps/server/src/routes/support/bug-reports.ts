@@ -75,7 +75,7 @@ export const bugReportRoutes = new Hono<AppEnv>()
 	.patch(
 		"/bug-reports/:number",
 		describe({
-			errors: [notFound, badIssue],
+			errors: [notFound, badIssue, { code: "NEW_ANSWER", status: 409 }],
 			response: bugReportDetailSchema,
 			summary:
 				"Edit a bug report: subject, description, category, severity, area, linked issue, status (staff log)",

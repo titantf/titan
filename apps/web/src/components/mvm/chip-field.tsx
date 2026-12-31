@@ -110,7 +110,7 @@ export function SearchedName({
 	);
 }
 
-const PICKED = "bg-brand/20 ring-2 ring-brand hover:bg-brand/30";
+const PICKED = "bg-brand/20 ring-2 ring-brand-text hover:bg-brand/30";
 
 export function ChipField({
 	addLabel,

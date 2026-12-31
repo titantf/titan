@@ -103,7 +103,14 @@ const server = (id: string, players: number, live = true): ServerView => ({
 	live,
 	region: "eu",
 	serverId: id,
-	state: { hostname: id, map: "pl_x", mapName: "x", players, slots: 24 },
+	state: {
+		hostname: id,
+		locked: false,
+		map: "pl_x",
+		mapName: "x",
+		players,
+		slots: 24,
+	},
 });
 
 describe("popup data", () => {

@@ -206,7 +206,7 @@ export const wardrobeLooks =
 const LOOKS = '\\"hidden\\":false,\\"looks\\":';
 
 /** The set for a visitor: the players of a page wear these kinds in turn. */
-export const wornLooks =
+const wornLooks =
 	(...kinds) =>
 	() => {
 		const seen = [];
@@ -234,3 +234,13 @@ export const wornLooks =
 			writes: [],
 		};
 	};
+
+/** The sets of this file, by name. */
+export const wardrobeSets = (viewer) => ({
+	"wardrobe-looks": wardrobeLooks(viewer),
+	"wardrobe-old": wardrobeLooks(viewer, { old: true }),
+	"worn-each": wornLooks("unusual", "taunt", "stance"),
+	"worn-effect": wornLooks("unusual"),
+	"worn-stance": wornLooks("stance"),
+	"worn-taunt": wornLooks("taunt"),
+});

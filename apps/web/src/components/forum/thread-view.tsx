@@ -375,6 +375,7 @@ export function ThreadView({
 
 			{detail.poll ? (
 				<PollCard
+					onFailed={actions.refresh}
 					onVoted={(poll) => actions.setDetail((d) => ({ ...d, poll }))}
 					poll={detail.poll}
 					signedIn={viewer.signedIn}

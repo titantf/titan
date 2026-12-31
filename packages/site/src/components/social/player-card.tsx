@@ -37,6 +37,7 @@ function CardArt({
 				className="h-full md:h-full"
 				effectOver
 				flair={flair}
+				small
 				steamId={steamId}
 			/>
 			{design ? (

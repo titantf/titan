@@ -14,6 +14,7 @@ import {
 	DAILY_SCOPES,
 } from "./daily-contract-rules";
 import { isoDateTimeSchema } from "./dates";
+import { editVersionSchema } from "./edit-version";
 import { playerContractTaskInputSchema } from "./player-contracts";
 
 const amount = (max: number) => z.number().int().min(0).max(max);
@@ -73,6 +74,8 @@ export const dailyContractInputSchema = z
 			.max(D.timeLimitHoursMax)
 			.nullable()
 			.default(null),
+		/** Of the contract being edited; a new one and a copy have none. */
+		version: editVersionSchema,
 	})
 	.refine(
 		({ endsAt, startsAt }) => !(startsAt && endsAt) || endsAt > startsAt,
@@ -109,6 +112,8 @@ export const dailyContractForEditSchema = z.object({
 	/** Null: its objective cannot be shown with the pickers of the editor. */
 	task: dailyTaskSchema.nullable(),
 	timeLimitHours: z.number().int().nullable(),
+	/** A save sends it back; refused when somebody changed it since (#6061). */
+	version: z.string().nullable(),
 });
 export type DailyContractForEdit = z.infer<typeof dailyContractForEditSchema>;
 

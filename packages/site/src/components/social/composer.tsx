@@ -5,7 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { useStoredValue } from "@/hooks/use-stored-value";
@@ -102,9 +102,22 @@ function useWords(session: DraftSession | undefined, initialText: string) {
 		text: initialText,
 	});
 	const kept = useDraftWords(session);
+	// What a quick player wrote before the draft was there goes into it (#5263).
+	const [early, setEarly] = useState(!session);
+	useLayoutEffect(() => {
+		if (!(session && early)) {
+			return;
+		}
+		setEarly(false);
+		if (session.state().empty) {
+			session.edit(own);
+		} else if (own.text) {
+			session.edit({ text: `${session.words().text}\n\n${own.text}` });
+		}
+	}, [session, early, own]);
 	const edit = (part: Partial<DraftWords>) =>
 		session ? session.edit(part) : setOwn((words) => ({ ...words, ...part }));
-	return { edit, words: session ? kept : own };
+	return { edit, words: session && !early ? kept : own };
 }
 
 /** The draft remembers whose link's card the writer closed. */
@@ -289,7 +302,7 @@ export function Composer({
 	});
 
 	const busy = create.isPending;
-	const dirty = Boolean(text) || pictures.has;
+	const dirty = Boolean(text) || pictures.has || poll.open;
 	useEffect(() => {
 		onWriting?.({ busy, dirty });
 	}, [busy, dirty, onWriting]);

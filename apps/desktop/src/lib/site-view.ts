@@ -1,8 +1,7 @@
 // Where a titan.tf page sits in the window, and what it is called. The page
 // is a native view above everything the launcher draws (src-tauri/src/
 // site_view.rs), so it has to make room: it ends above a toast or the update
-// prompt and goes away while a menu or dialog is over it. Pure rules, unit
-// tested.
+// prompt and goes away while a menu or dialog is over it. Unit tested.
 import type { SiteArea } from "./types";
 
 /** Air between the page and something it ends above. */
@@ -35,6 +34,39 @@ export function siteArea(
 	);
 	const height = bottom - area.y;
 	return height < MIN_HEIGHT || area.width < 1 ? null : { ...area, height };
+}
+
+/** How often a page that got no answer looks whether titan.tf is back. */
+const LOOK_AGAIN_MS = 5000;
+
+/**
+ * Asks until titan.tf answers, then runs `then` once. The launcher's own
+ * offline state isn't enough: one answer that failed or came too late doesn't
+ * change it, so nothing would say that titan.tf is "back". Returns a stop.
+ */
+export function whenAnswered(
+	ask: () => Promise<boolean>,
+	then: () => void,
+	every = LOOK_AGAIN_MS
+): () => void {
+	let stopped = false;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const look = async () => {
+		const answered = await ask().catch(() => false);
+		if (stopped) {
+			return;
+		}
+		if (answered) {
+			then();
+		} else {
+			timer = setTimeout(look, every);
+		}
+	};
+	timer = setTimeout(look, every);
+	return () => {
+		stopped = true;
+		clearTimeout(timer);
+	};
 }
 
 const SITE_SUFFIX = / · (?:Titan|titan\.tf)$/u;

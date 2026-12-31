@@ -95,10 +95,27 @@ const LIST_MAX = 10;
 const stamp = (at: Date, style: "F" | "R" | "t") =>
 	`<t:${Math.floor(at.getTime() / 1000)}:${style}>`;
 
-/** Shown in every reader's own time zone. */
+const DAY_SHORT = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+	weekday: "short",
+});
+const DAY_FULL = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "long",
+	timeZone: "UTC",
+	weekday: "long",
+	year: "numeric",
+});
+/** A whole day has one date for every reader: no Discord time, which would move it. */
+const wholeDay = (event: EventLean, format: Intl.DateTimeFormat): string =>
+	`${format.format(wholeDayNoon(event.startAt))}, all day`;
+
+/** A time is shown in every reader's own time zone. */
 const when = (event: EventLean): string =>
 	isAllDay(event)
-		? `${stamp(event.startAt, "t")}, all day`
+		? wholeDay(event, DAY_SHORT)
 		: `${stamp(event.startAt, "t")} (${stamp(event.startAt, "R")})`;
 
 const eventPath = (event: { _id: ObjectIdT }) => `/events/${event._id}`;
@@ -114,7 +131,7 @@ function eventsCard(label: string, events: EventLean[]): Card {
 			author: label,
 			description: [
 				isAllDay(only)
-					? `${stamp(only.startAt, "F")}, all day`
+					? wholeDay(only, DAY_FULL)
 					: `${stamp(only.startAt, "F")} (${stamp(only.startAt, "R")})`,
 				discordText(previewText(only.description), 600),
 			]

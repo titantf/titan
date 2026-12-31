@@ -226,7 +226,8 @@ describe("staff grants", () => {
 		expect(again.order?.id).toBe(a.order?.id as string);
 		expect(again.balance).toBe(100);
 		expect((await profileOf(userId))?.credits).toBe(100);
-		expect(await ledgerOf(userId, "exchange.buy-credits")).toHaveLength(1);
+		expect(await ledgerOf(userId, "exchange.staff-credits")).toHaveLength(1);
+		expect(await ledgerOf(userId, "exchange.buy-credits")).toHaveLength(0);
 		await expect(
 			adminAddCredits(target, 200, admin, requestId)
 		).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });

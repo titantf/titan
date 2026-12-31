@@ -83,7 +83,7 @@ function MapField({
 							className={cn(
 								"grid min-w-0 overflow-hidden rounded-xl text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
 								on
-									? "bg-brand/20 ring-2 ring-brand"
+									? "bg-brand/20 ring-2 ring-brand-text"
 									: "bg-tint hover:bg-tint-strong"
 							)}
 							key={stock}
@@ -100,7 +100,7 @@ function MapField({
 			</div>
 			<div className="flex flex-wrap items-center gap-2">
 				{other ? (
-					<span className="rounded-lg bg-brand/20 px-2.5 py-1.5 font-medium text-sm ring-2 ring-brand">
+					<span className="rounded-lg bg-brand/20 px-2.5 py-1.5 font-medium text-sm ring-2 ring-brand-text">
 						{map}
 					</span>
 				) : null}

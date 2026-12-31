@@ -14,7 +14,7 @@ import {
 	ItemGridSkeleton,
 	ItemTile,
 } from "@/components/items/item-tile";
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -89,7 +89,7 @@ export function SlotDialog({
 							{t("You do not have any items of this type to slot in.")}
 						</p>
 					}
-					error={copies.error}
+					error={firstLoadError(copies)}
 					errorTitle={t("Couldn't load your copies")}
 					isEmpty={!copies.data?.items.length}
 					loading={copies.isPending}

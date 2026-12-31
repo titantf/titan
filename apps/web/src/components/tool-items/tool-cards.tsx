@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 
 import { HoldButton } from "@/components/core/micro/hold-button";
 import {
-	toastError,
+	useActionError,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
 import { toast } from "@/lib/toast";
@@ -74,7 +74,7 @@ export function ToolMarkLine({
 	const invalidate = useInvalidateInventory();
 	const remove = useMutation({
 		mutationFn: undo,
-		onError: toastError,
+		onError: useActionError(),
 		onSuccess: () => {
 			toast.success(done);
 			onDone();

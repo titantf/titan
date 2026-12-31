@@ -18,7 +18,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+import { draftKey } from "@/lib/form-draft";
 import { GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
@@ -37,11 +40,23 @@ export function NewGiveawayDialog({
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const invalidateStakeItems = useInvalidateStakeItems();
+	const me = useMe();
 	const [title, setTitle] = useState("");
 	const [message, setMessage] = useState("");
 	const [entries, setEntries] = useState("0");
 	const [length, setLength] = useState("3600");
 	const [items, setItems] = useState<CasinoItem[]>([]);
+	// Not the items: they can be sold or traded by the time the player is back.
+	const clearDraft = useKeptDraft(
+		draftKey("giveaway-draft", me.data?.user.id),
+		{ entries, length, message, title },
+		(kept) => {
+			setTitle(kept.title);
+			setMessage(kept.message);
+			setEntries(kept.entries);
+			setLength(kept.length);
+		}
+	);
 	const options = useQuery({
 		enabled: open,
 		queryFn: () => api.get<GiveawayOptions>("/api/casino/giveaways/options"),
@@ -62,7 +77,10 @@ export function NewGiveawayDialog({
 			toast.success(`Giveaway #${res.number} created`);
 			setTitle("");
 			setMessage("");
+			setEntries("0");
+			setLength("3600");
 			setItems([]);
+			clearDraft();
 			onOpenChange(false);
 			queryClient.invalidateQueries({ queryKey: GIVEAWAYS_KEY });
 			invalidateStakeItems();

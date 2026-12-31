@@ -21,6 +21,7 @@ const KEYS = new Set([
 	"boss",
 	"count",
 	"done",
+	"level",
 	"mark",
 	"more",
 	"once",

@@ -62,6 +62,7 @@ function CancelQuest({
 				Cancel
 			</Button>
 			<ConfirmDialog
+				cancelLabel="Keep quest"
 				confirmLabel="Cancel quest"
 				description={
 					quest.held > 0
@@ -131,7 +132,7 @@ export function SponsorQuest({
 				<h2 className="font-semibold text-lg" id="sponsor-new">
 					New sponsored quest
 				</h2>
-				<SponsorQuestForm onSent={refresh} options={options.data} />
+				<SponsorQuestForm options={options.data} refresh={refresh} />
 			</section>
 			<section aria-labelledby="sponsor-mine" className="space-y-3">
 				<h2 className="font-semibold text-lg" id="sponsor-mine">

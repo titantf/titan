@@ -343,6 +343,7 @@ jobs:
           SHOT_OUT: ${{ github.workspace }}\shots
           TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
         run: |
+          $env:LAUNCHER = (Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1).FullName
           Set-Location "$env:RUNNER_TEMP\shots-run"
           node launcher-hud-builder.mjs
       - name: TF2 tools, sounds, settings and the key price

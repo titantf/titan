@@ -3,7 +3,9 @@
 // Legacy staff set these in MySQL; without an editor a side or class contract
 // could not be made. Runs already started keep the category they were
 // accepted with (`ContractRun.category`); the time limit of a running
-// contract follows the meta, as in game.
+// contract follows the meta, as in game. A ranked contract without its own time
+// limit has the one of its rank: the form shows that, and a save that leaves it
+// alone does not make it the contract's own.
 import type { ContractMeta } from "@hype/contracts/contracts-hub-staff";
 import { DomainError } from "@hype/contracts/errors";
 import { ContractModel, GameContractMetaModel, mongoose } from "@hype/db";
@@ -14,7 +16,10 @@ import {
 	entryFeeOf,
 	entryFeeText,
 } from "../game/challenges-contracts/contract-entry-fee";
-import { categoryOf } from "../game/challenges-contracts/contract-info";
+import {
+	categoryOf,
+	contractInfos,
+} from "../game/challenges-contracts/contract-info";
 
 async function contractLabel(contractId: string): Promise<string> {
 	const contract = await ContractModel.findById(contractId, { name: 1 }).lean<{
@@ -28,9 +33,11 @@ async function contractLabel(contractId: string): Promise<string> {
 
 export async function contractMeta(contractId: string): Promise<ContractMeta> {
 	await contractLabel(contractId);
-	const meta = await GameContractMetaModel.findOne({
-		contractId: new mongoose.Types.ObjectId(contractId),
-	}).lean();
+	const id = new mongoose.Types.ObjectId(contractId);
+	const [meta, infos] = await Promise.all([
+		GameContractMetaModel.findOne({ contractId: id }).lean(),
+		contractInfos([id]),
+	]);
 	const category = categoryOf(meta?.category);
 	return {
 		author: meta?.author ?? "",
@@ -43,15 +50,30 @@ export async function contractMeta(contractId: string): Promise<ContractMeta> {
 			category === "class"
 				? ((meta?.tier ?? null) as ContractMeta["tier"])
 				: null,
+		// The one in force: its own, else its rank's, else the default.
 		timeLimitSeconds:
-			meta && meta.timeLimitSeconds > 0
-				? meta.timeLimitSeconds
-				: DEFAULT_CONTRACT_TIME_LIMIT_SECONDS,
+			infos.get(String(id))?.timeLimit ?? DEFAULT_CONTRACT_TIME_LIMIT_SECONDS,
 	};
 }
 
 const describeMeta = (m: ContractMeta) =>
 	`${m.category}${m.tier ? ` ${m.tier}` : ""}, level ${m.level}, min level ${m.minLevel}, ${m.timeLimitSeconds} s, score goal ${m.scoreGoal}, giver "${m.author}", entry fee ${m.entryFee ? entryFeeText(m.entryFee) : "none"}`;
+
+/** Does this save leave a ranked contract on the time limit of its rank? */
+async function followsRank(
+	contractId: string,
+	before: ContractMeta,
+	next: ContractMeta
+): Promise<boolean> {
+	if (next.tier === null || next.timeLimitSeconds !== before.timeLimitSeconds) {
+		return false;
+	}
+	const own = await GameContractMetaModel.exists({
+		contractId: new mongoose.Types.ObjectId(contractId),
+		timeLimitSeconds: { $gt: 0 },
+	});
+	return own === null;
+}
 
 export async function updateContractMeta(
 	contractId: string,
@@ -61,9 +83,10 @@ export async function updateContractMeta(
 ): Promise<ContractMeta> {
 	const label = await contractLabel(contractId);
 	const before = await contractMeta(contractId);
+	const ranked = await followsRank(contractId, before, next);
 	await GameContractMetaModel.updateOne(
 		{ contractId: new mongoose.Types.ObjectId(contractId) },
-		{ $set: { ...next } },
+		{ $set: { ...next, ...(ranked ? { timeLimitSeconds: 0 } : {}) } },
 		{ upsert: true }
 	);
 	const after = await contractMeta(contractId);

@@ -21,7 +21,7 @@ import {
 	EnabledSwitch,
 	useAdminMutation,
 } from "./admin-shared";
-import { formatDateRange } from "./format";
+import { formatDateRange, passDates } from "./format";
 import { SeasonEndAdmin } from "./season-end-admin";
 import { SeasonPlansAdmin } from "./season-plans-admin";
 import { SeasonRewardsAdmin } from "./season-rewards-admin";
@@ -46,18 +46,15 @@ function NewCampaignForm() {
 	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
-		// datetime-local is the viewer's zone: send ISO with a zone.
-		const iso = (name: string) => {
-			const date = new Date(String(form.get(name) ?? ""));
-			return Number.isNaN(date.getTime()) ? "" : date.toISOString();
-		};
 		create.mutate({
+			...passDates(
+				String(form.get("startsAt") ?? ""),
+				String(form.get("endsAt") ?? "")
+			),
 			banner,
 			enabled: true,
-			endsAt: iso("endsAt"),
 			name: String(form.get("name") ?? ""),
 			slug: String(form.get("slug") ?? ""),
-			startsAt: iso("startsAt"),
 		});
 	};
 	return (
@@ -71,12 +68,21 @@ function NewCampaignForm() {
 				<Input id="bp-slug" name="slug" pattern="[a-z0-9\-_]+" required />
 			</div>
 			<div className="space-y-1">
-				<Label htmlFor="bp-start">Start</Label>
+				<Label htmlFor="bp-start">First day (UTC)</Label>
 				<Input id="bp-start" name="startsAt" required type="date" />
 			</div>
 			<div className="space-y-1">
-				<Label htmlFor="bp-end">End</Label>
-				<Input id="bp-end" name="endsAt" required type="date" />
+				<Label htmlFor="bp-end">Last day (UTC)</Label>
+				<Input
+					aria-describedby="bp-end-hint"
+					id="bp-end"
+					name="endsAt"
+					required
+					type="date"
+				/>
+				<p className="text-muted-foreground text-xs" id="bp-end-hint">
+					The whole last day counts. The pass ends at midnight UTC.
+				</p>
 			</div>
 			<div className="space-y-1 sm:col-span-2">
 				<Label htmlFor="bp-banner">Banner</Label>
@@ -140,6 +146,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 									</div>
 									<EnabledSwitch
 										enabled={c.enabled}
+										label={`${c.name} enabled`}
 										onSwitch={(enabled) =>
 											toggleCampaign.mutateAsync({ enabled, id: c.id })
 										}

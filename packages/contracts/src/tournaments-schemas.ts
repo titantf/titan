@@ -175,6 +175,11 @@ export const tournamentInputSchema = z
 		name: line(L.nameMax),
 		rewards: z.array(tierInputSchema).max(L.rewardTiersMax),
 		rounds: z.array(roundInputSchema).min(L.roundsMin).max(L.roundsMax),
+		/**
+		 * The `version` the editor was opened with. The change is refused when
+		 * somebody changed the tournament since; left out, it goes through.
+		 */
+		version: z.string().max(64).optional(),
 	})
 	.superRefine(({ rewards, rounds }, ctx) => {
 		const dates = scheduleProblem(rounds);
@@ -208,6 +213,8 @@ export const staffTournamentSchema = z.object({
 	/** Placed players who got no reward: banned, deleted or left out. */
 	skipped: z.number(),
 	status: z.enum(TOURNAMENT_STATUSES),
+	/** Of what staff can change; send it back with a change. */
+	version: z.string(),
 	winner: contestAuthorSchema.nullable(),
 });
 export type StaffTournament = z.infer<typeof staffTournamentSchema>;

@@ -60,9 +60,11 @@ static GlobalForward s_hFwdStop;
 static Profiler s_hCost;
 
 #include "titan-autoplay/modes.sp"
+#include "titan-autoplay/nav_script.sp"
 #include "titan-autoplay/nav.sp"
 #include "titan-autoplay/sense.sp"
 #include "titan-autoplay/goal.sp"
+#include "titan-autoplay/hang.sp"
 #include "titan-autoplay/class.sp"
 #include "titan-autoplay/slender_map.sp"
 #include "titan-autoplay/slender.sp"
@@ -199,7 +201,7 @@ public void Titan_OnClientBack(int client)
 public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && g_bPlaying[client])
+	if (client > 0 && (g_bPlaying[client] || Trial_Drives(client)))
 	{
 		Drive_Reset(client);
 	}
@@ -217,6 +219,16 @@ static bool Autoplay_IsWanted(int client)
 static bool Autoplay_IsOn()
 {
 	return g_cvEnabled.BoolValue && Modes_IsOn() && Modes_CanPlay();
+}
+
+/**
+ * Out of the Slender Fortress round by themselves: a bot could only stand still for them, and while a
+ * bot plays nothing counts, so they would lose the win they already have (#1417). They wait as a
+ * ghost, as without autoplay (#3469). Who got out while the bot played keeps the bot: that win is its own.
+ */
+static bool Autoplay_IsFinished(int client)
+{
+	return TitanSlender_IsRunning() && TitanSlender_Finished(TitanSlender_Round(), SF2_DidClientEscape(client));
 }
 
 /** Once a second: who starts, and who may not play on. */
@@ -244,7 +256,8 @@ public Action Timer_Watch(Handle timer)
 			{
 				s_flAwayAt[i] = GetGameTime();
 			}
-			else if (GetGameTime() - s_flAwayAt[i] >= AUTOPLAY_WAIT && IsPlayerAlive(i))
+			else if (GetGameTime() - s_flAwayAt[i] >= AUTOPLAY_WAIT && IsPlayerAlive(i)
+				&& !Autoplay_IsFinished(i))
 			{
 				Autoplay_Start(i);
 			}

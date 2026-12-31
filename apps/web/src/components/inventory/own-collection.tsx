@@ -25,7 +25,7 @@ const TEXT: Record<
 	checklist: {
 		about: "Your collection checklist: every item you own right now.",
 		signIn: "Sign in to see your own checklist.",
-		title: "Collection Checklist",
+		title: "Collection checklist",
 	},
 };
 

@@ -3,18 +3,14 @@
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@hype/ui/components/dropdown-menu";
 import { cn } from "@hype/ui/lib/utils";
-import { EllipsisIcon, LibraryIcon, Link2Icon } from "lucide-react";
+import { EllipsisIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, useState } from "react";
+import { preloadChunk } from "@/components/core/lazy-dialog";
+import { LazyMenu } from "@/components/core/lazy-menu";
 import { useMe } from "@/hooks/use-me";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
@@ -31,6 +27,13 @@ const AddToCollectionDialog = dynamic(
 	{ ssr: false }
 );
 
+/* The card's menu loads on the first press of its button. */
+const loadMenu = () => import("./submission-card-menu");
+const SubmissionCardMenu = lazy(() =>
+	loadMenu().then((m) => ({ default: m.SubmissionCardMenu }))
+);
+const preloadMenu = preloadChunk(loadMenu);
+
 /** "Add to collection" and "Copy link" behind the card's "More" button. */
 function CardMenu({ item }: { item: WorkshopListItem }) {
 	const { data: me } = useMe();
@@ -44,41 +47,34 @@ function CardMenu({ item }: { item: WorkshopListItem }) {
 			toast.error("Your browser did not allow copying. Copy the address bar.");
 		}
 	};
+	const add = () => {
+		if (me) {
+			setAdding(true);
+		} else {
+			toastSignedOut();
+		}
+	};
+	const trigger = (
+		<Button
+			aria-label={`More actions for ${item.title}`}
+			size="icon-sm"
+			variant="ghost"
+		>
+			<EllipsisIcon />
+		</Button>
+	);
 	return (
 		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button
-							aria-label={`More actions for ${item.title}`}
-							size="icon-sm"
-							variant="ghost"
-						/>
-					}
-				>
-					<EllipsisIcon />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem
-						onClick={() => {
-							if (me) {
-								setAdding(true);
-							} else {
-								toastSignedOut();
-							}
-						}}
-					>
-						<LibraryIcon />
-						Add to collection
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={copy}>
-						<Link2Icon />
-						Copy link
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+			<LazyMenu
+				popup={
+					<SubmissionCardMenu onAdd={add} onCopy={copy} trigger={trigger} />
+				}
+				preload={preloadMenu}
+				trigger={trigger}
+			/>
 			{adding ? (
 				<AddToCollectionDialog
+					closed={item.result === "closed" || item.result === "closed_mod"}
 					onOpenChange={setAdding}
 					open
 					submissionId={item.id}

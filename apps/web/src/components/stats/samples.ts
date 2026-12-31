@@ -87,7 +87,7 @@ const GENERAL_KEYS = [
 	"xp",
 ];
 
-/** The overview tab's numbers (the only tab open on arrival). */
+/** The overview tab's numbers; the other tabs load as an empty panel. */
 export const SAMPLE_STATISTICS: StatisticsData = {
 	chat: {},
 	games: {},

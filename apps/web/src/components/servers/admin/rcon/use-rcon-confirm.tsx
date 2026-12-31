@@ -16,8 +16,12 @@ import { type ReactNode, useState } from "react";
 /**
  * Runs a console line, and asks first when it hits everyone on the server: a
  * map change, a stopped server, a whole team kicked (titantf/titan#1477).
+ * `server` names the server in the question, where the page lets you pick one.
  */
-export function useRconConfirm(run: (line: string) => void): {
+export function useRconConfirm(
+	run: (line: string) => void,
+	server?: string
+): {
 	ask: (line: string) => void;
 	dialog: ReactNode;
 } {
@@ -40,6 +44,11 @@ export function useRconConfirm(run: (line: string) => void): {
 						<AlertDialogTitle>Run this command?</AlertDialogTitle>
 						<AlertDialogDescription>{rconWarning(line)}</AlertDialogDescription>
 					</AlertDialogHeader>
+					{server ? (
+						<p className="wrap-anywhere text-sm">
+							Server: <span className="font-medium">{server}</span>
+						</p>
+					) : null}
 					<code className="max-h-32 overflow-y-auto break-all rounded-lg bg-muted px-3 py-2 font-mono text-sm">
 						{redactRcon(line)}
 					</code>

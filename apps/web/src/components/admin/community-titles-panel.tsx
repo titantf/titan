@@ -78,7 +78,7 @@ function TitleRow({
 							: "The title goes to their inventory, where they can wear it. It is only a label: it gives no staff role and no permission."
 					}
 					destructive={Boolean(since)}
-					onConfirm={(reason) => change.mutate(reason)}
+					onConfirm={(reason) => change.mutateAsync(reason)}
 					title={
 						since
 							? `Take the title ${name} from ${userName}?`

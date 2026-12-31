@@ -3,6 +3,7 @@
 // name exists once, whatever its case.
 
 import {
+	type CommandDraft,
 	pastedLines,
 	splitCommandLine,
 } from "@hype/contracts/staff-maps-commands";
@@ -45,6 +46,49 @@ const COMMAND_EXISTS = {
 	description: "Another command has this name (case is ignored)",
 	status: 409,
 };
+
+const COMMAND_CHANGED = {
+	code: "COMMAND_CHANGED",
+	description: "Somebody else changed the command since it was opened",
+	status: 409,
+};
+
+/**
+ * An edit. `loaded` is the command as the form read it from the list, which
+ * has no dates: the save is refused when a field is no longer the same. Left
+ * out: nothing is checked.
+ */
+const commandEditSchema = commandSchema.extend({
+	loaded: z
+		.object({
+			alias: z.string(),
+			category: z.string(),
+			command: z.string(),
+			description: z.string(),
+		})
+		.optional(),
+});
+
+/** Is the command still as the form read it? Without `loaded`: not checked. */
+const asLoaded = (now: CommandDraft, loaded: CommandDraft | undefined) =>
+	!loaded ||
+	(now.alias === loaded.alias &&
+		now.category === loaded.category &&
+		now.command === loaded.command &&
+		now.description === loaded.description);
+
+const commandChanged = () =>
+	new HttpError(
+		409,
+		COMMAND_CHANGED.code,
+		"Somebody changed this command while you had it open. Your text was not saved. Copy it, then open the command again."
+	);
+
+/** Why an edit wrote nothing: the command changed in between, or it is gone. */
+const notEdited = async (id: string) =>
+	(await ServerCommandModel.exists({ _id: id }))
+		? commandChanged()
+		: notFound("Command not found");
 
 /** 409 when another command already has this name. */
 async function assertCommandFree(command: string, exceptId?: string) {
@@ -150,31 +194,38 @@ export const commandRoutes = new Hono<AppEnv>()
 	.patch(
 		"/commands/:id",
 		describe({
-			errors: [COMMAND_EXISTS],
+			errors: [COMMAND_EXISTS, COMMAND_CHANGED],
 			response: commandResponse,
 			summary: "Edit a chat command",
 		}),
 		requireAccess("chatCommands"),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", commandSchema),
+		validate("json", commandEditSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const body = c.req.valid("json");
+			const { loaded, ...body } = c.req.valid("json");
 			const before = await ServerCommandModel.findById(id).lean();
 			if (!before) {
 				throw notFound("Command not found");
 			}
+			const was = toStaffCommandDto(before);
+			if (!asLoaded(was, loaded)) {
+				throw commandChanged();
+			}
 			await assertCommandFree(body.command, id);
-			const doc = await ServerCommandModel.findByIdAndUpdate(
-				id,
+			// Nor changed since the read above; null: a row without the field.
+			const unchanged: Record<string, unknown> = loaded
+				? { updatedAt: before.updatedAt ?? null }
+				: {};
+			const doc = await ServerCommandModel.findOneAndUpdate(
+				{ ...unchanged, _id: id },
 				{ $set: body },
 				{ returnDocument: "after", runValidators: true }
 			).lean();
 			if (!doc) {
-				throw notFound("Command not found");
+				throw await notEdited(id);
 			}
-			const was = toStaffCommandDto(before);
 			const now = toStaffCommandDto(doc);
 			const changes = logChanges(COMMAND_LOG_LABELS, was, now);
 			if (changes) {

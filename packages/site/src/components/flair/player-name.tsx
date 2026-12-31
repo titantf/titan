@@ -89,6 +89,15 @@ export function PlayerName({
 const RIGHT_TO_LEFT =
 	/[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
 
+/** Only spaces and characters that draw nothing, such as the Hangul filler. */
+const DRAWS_NOTHING = /^[\p{C}\p{Z}\p{M}\u115F\u1160\u2800\u3164\uFFA0]+$/u;
+
+/** The name without colour codes. A name nobody can see gets a stand-in. */
+const readable = (name: string, steamId?: string | null): string =>
+	DRAWS_NOTHING.test(name)
+		? steamId || "No name"
+		: plainPlayerName(name) || name;
+
 /**
  * A right-to-left name in a line of its own direction: without it, the number
  * or the time after the name is drawn in front of it.
@@ -102,6 +111,12 @@ const inOwnDirection = (name: ReactNode): ReactNode =>
 
 /** What stands after the name in a one-line row: it never shrinks. */
 const LINE_PART = "h-[1lh] shrink-0 whitespace-nowrap";
+
+/**
+ * A box of its own, so the tags get the room inside the nameplate's edges.
+ * Inline, they took the whole row and the row cut the nameplate's emblem off.
+ */
+const PLATE_WITH_TAGS = "inline-block max-w-full align-bottom";
 
 interface PlayerNameProps {
 	children: ReactNode;
@@ -128,8 +143,7 @@ function FlairName({
 	/** `ShownWidth` measures this name, with its tags and its plate. */
 	measured?: boolean;
 }) {
-	const children =
-		typeof given === "string" ? plainPlayerName(given) || given : given;
+	const children = typeof given === "string" ? readable(given, steamId) : given;
 	const style = wornId(flair, "nameStyle");
 	const text = inOwnDirection(children);
 	const drawn = rainbow ? <span className="name-rainbow">{text}</span> : text;
@@ -161,7 +175,11 @@ function FlairName({
 	}
 	return (
 		<span
-			className={cn(plate && plateHost(plate), className)}
+			className={cn(
+				plate && plateHost(plate),
+				plate && (tags?.front || tags?.back) && PLATE_WITH_TAGS,
+				className
+			)}
 			data-flair-context={context}
 			data-flair-owner={ownerAttr(steamId)}
 			data-name-text={nameText}

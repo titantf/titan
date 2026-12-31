@@ -22,7 +22,11 @@ import { errorMessage } from "../client";
 import { type DesignState, designInput, itemNameOf } from "./designer-state";
 import type { DrawnPictureHandle } from "./drawn-picture";
 import type { SoundHandle } from "./sound-editor";
-import { createLastUpload, sendSubmission } from "./submit-attempt";
+import {
+	attemptPayload,
+	createLastUpload,
+	sendSubmission,
+} from "./submit-attempt";
 
 /** A 1.3 MB sound on a slow connection needs longer than a normal request. */
 const UPLOAD_TIMEOUT_MS = 120_000;
@@ -102,22 +106,23 @@ export function useDesignSubmit({
 	const router = useRouter();
 	const keys = useAttemptKeys();
 	const [stage, setStage] = useState<SubmitStage>("idle");
-	const [lastSound] = useState(() => createLastUpload<string>());
+	const [lastSound] = useState(() => createLastUpload<WorkshopUploadResult>());
 	const busy = useRef(false);
 
-	async function cutSound(): Promise<{ cut: RenderedCut; uploadId: string }> {
+	async function cutSound(): Promise<{
+		cut: RenderedCut;
+		upload: WorkshopUploadResult;
+	}> {
 		setStage("cut");
 		const cut = await sound.current?.render();
 		if (!cut) {
 			throw new Error("Choose a sound file first.");
 		}
 		setStage("upload");
-		const uploadId = await lastSound.send(
-			kind.id,
-			cut.wav,
-			async () => (await uploadSound(kind, cut.wav)).id
+		const upload = await lastSound.send(kind.id, cut.wav, () =>
+			uploadSound(kind, cut.wav)
 		);
-		return { cut, uploadId };
+		return { cut, upload };
 	}
 
 	const submit = useMutation({
@@ -134,10 +139,13 @@ export function useDesignSubmit({
 				picture = await drawn.current.upload(made?.cut.samples);
 			}
 			setStage("submit");
-			const design = designInput(state, made?.uploadId ?? null);
+			const design = designInput(state, made?.upload.id ?? null);
 			const itemName = itemNameOf(state, kind);
 			// Another design is another attempt.
-			const attempt = attemptFor(sent, [design, itemName]);
+			const attempt = attemptFor(
+				sent,
+				attemptPayload(state, itemName, made?.upload ?? null)
+			);
 			onSending(attempt);
 			return sendSubmission(
 				keys,

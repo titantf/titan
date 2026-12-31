@@ -48,6 +48,40 @@ test("what changed on titan.tf shows here, unless kept on this PC", async ({
 	await expect(keep).toBeVisible();
 });
 
+test("a theme that was not saved goes back, and the same pick works again", async ({
+	page,
+}) => {
+	await open(page, "settings", [
+		"signed-in",
+		"settings-on-site",
+		"no-auto-update",
+		"theme-save-fails",
+	]);
+	const html = page.locator("html");
+	const dark = page.getByRole("button", { exact: true, name: "Dark" });
+	await expect(html).toHaveClass(/light/u);
+	await dark.click();
+	await expect(
+		page.getByText("The settings couldn't be saved. Try again.")
+	).toBeVisible();
+	// Still the theme that is saved.
+	await expect(html).toHaveClass(/light/u);
+	await expect(dark).toHaveAttribute("aria-pressed", "false");
+
+	await dark.click();
+	await expect(html).toHaveClass(/dark/u);
+	// Saved this time: the next sync with titan.tf keeps it.
+	await page.evaluate(() =>
+		window.dispatchEvent(
+			new CustomEvent("mock:account", { detail: { launchOptions: "-high" } })
+		)
+	);
+	await expect(
+		page.getByRole("textbox", { name: "Launch options" })
+	).toHaveValue("-high");
+	await expect(html).toHaveClass(/dark/u);
+});
+
 test("signed out, settings stay on this PC without a word about accounts", async ({
 	page,
 }) => {

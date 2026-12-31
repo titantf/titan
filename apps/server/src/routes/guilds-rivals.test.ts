@@ -347,7 +347,7 @@ describe("the members' read", () => {
 		});
 		await run(p.member, id, start + 2 * HOUR);
 
-		const read = await guildRivalTrophies(p.guild.tag, p.member.id, now);
+		const read = await guildRivalTrophies(p.guild.tag, p.member, now);
 		expect(read.matched).toBe(true);
 		expect(read.rival).toMatchObject({
 			matchedOn: { ourAverage: 300, theirAverage: 280 },

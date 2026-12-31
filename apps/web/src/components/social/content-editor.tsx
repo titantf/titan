@@ -11,10 +11,13 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { errorToast } from "@/components/social/feedback";
+import { useRef } from "react";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { api } from "@/lib/api-client";
+import { goBack } from "@/lib/go-back";
+import { sendWithPictures } from "@/lib/picture-hold";
 import { toast } from "@/lib/toast";
+import { blogErrorToast } from "./blog-save-error";
 import {
 	BlogEditorLayout,
 	BlogTextFields,
@@ -73,18 +76,26 @@ export function BlogEditor({
 	initial?: BlogEditorValues;
 }) {
 	const router = useRouter();
-	const [values, setValues] = useState<BlogEditorValues>(
-		initial ?? { ...EMPTY_BLOG_TEXT, pinned: false, visible: false }
+	const box = useRef<HTMLDivElement>(null);
+	const {
+		clearDraft,
+		draft: values,
+		setDraft,
+	} = useRecordDraft<BlogEditorValues>(
+		"staff-blog",
+		id,
+		() => initial ?? { ...EMPTY_BLOG_TEXT, pinned: false, visible: false }
 	);
 	const set = (patch: Partial<BlogEditorValues>) =>
-		setValues((v) => ({ ...v, ...patch }));
+		setDraft((v) => ({ ...v, ...patch }));
 	const save = useMutation({
 		mutationFn: () =>
 			id
 				? api.patch<{ id: string }>(`/api/social/blog/${id}`, values)
 				: api.post<{ id: string }>("/api/social/blog", values),
-		onError: (error) => errorToast(error),
+		onError: blogErrorToast,
 		onSuccess: ({ id: savedId }) => {
+			clearDraft();
 			toast.success(id ? "Blog post updated" : "Blog post created");
 			router.push(blogHref(savedId));
 			router.refresh();
@@ -94,7 +105,7 @@ export function BlogEditor({
 		<BlogEditorLayout
 			content={values.content}
 			form={
-				<FieldGroup>
+				<FieldGroup data-picture-box ref={box}>
 					<BlogTextFields onChange={set} values={values} />
 					<Toggles onChange={set} values={values} />
 					<FieldDescription>
@@ -102,13 +113,21 @@ export function BlogEditor({
 						in the feed.
 					</FieldDescription>
 					<div className="flex justify-end gap-2">
-						<Button onClick={() => router.back()} type="button" variant="ghost">
+						<Button
+							onClick={() => {
+								clearDraft();
+								goBack(router, id ? `/blog/${id}` : "/blog");
+							}}
+							type="button"
+							variant="ghost"
+						>
 							Cancel
 						</Button>
+						{/* Also once it is saved, until the post shows. */}
 						<Button
-							busy={save.isPending}
+							busy={save.isPending || save.isSuccess}
 							disabled={!(values.title.trim() && values.content.trim())}
-							onClick={() => save.mutate()}
+							onClick={() => sendWithPictures(box.current, () => save.mutate())}
 						>
 							{id ? "Update" : "Post"}
 						</Button>

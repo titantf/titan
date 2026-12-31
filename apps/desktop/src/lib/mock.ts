@@ -70,7 +70,8 @@ export function mockListen<E extends keyof Events>(
  * - `age-unanswered`, `age-under16`, `worn-look`: see mock-me.ts;
  *   `age-fails`: the first answer isn't saved;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
- * - `pack-damaged`: Verify finds a file missing;
+ * - `pack-damaged`: Verify finds a file missing; `missed-damage`: it did, while
+ *   the window was gone; `pack-fails`: every pack install fails;
  * - `account-offline`: a session exists but the API is unreachable;
  * - `no-packs`, `no-servers`: the API answers with an empty pack / server list;
  * - `notifications-error`: the notifications fail to load (bad response);
@@ -86,7 +87,7 @@ export function mockListen<E extends keyof Events>(
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
  * - `portable`: the portable launcher (#961): its data folder and the
  *   launcher-links switch in Settings.
- * More are in the file they belong to: mock-ban, mock-connection, mock-custom,
+ * More are in the file they belong to: mock-ban, mock-blocks, mock-connection, mock-custom,
  * mock-favorites, mock-game, mock-gamebanana, mock-legacy, mock-mods,
  * mock-notices, mock-packs, mock-settings, mock-shell, mock-site,
  * mock-sounds, mock-updates.
@@ -189,6 +190,12 @@ async function simulateInstall(
 	await sleep(300);
 	emit("content://progress", { ...base, phase: "planning" });
 	await sleep(300);
+	if (scenarios.has("pack-fails")) {
+		const message = "The download stopped. Try again.";
+		pack.busy = false;
+		emit("content://progress", { ...base, message, phase: "failed" });
+		throw mockError("NETWORK", message);
+	}
 	// Like Rust: a plain install of the current version finds nothing to
 	// fetch; repair re-hashes and fresh downloads everything again.
 	const plain = mode === undefined || mode === "install";
@@ -309,8 +316,9 @@ const servers = createFavoritesMock(scenarios, mockError, settings, emit);
 const queue = createQueueMock({
 	autoUpdate: () => settings.autoUpdateContent,
 	emit,
-	install: async (key) => await impl.install_content_pack({ key }),
+	install: async (key, mode) => await impl.install_content_pack({ key, mode }),
 	packs,
+	scenarios,
 });
 
 const impl: Impl = {

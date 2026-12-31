@@ -294,6 +294,20 @@ describe("POST /bookmarks/import", () => {
 		).toEqual({ added: 0, skipped: 0 });
 	});
 
+	test("keeps the browser's order, newest first, whatever the posts' age", async () => {
+		const owner = await makeUser();
+		const reader = await makeUser();
+		const oldest = await postListing(owner);
+		const middle = await postListing(owner);
+		const newest = await postListing(owner);
+		const ids = [middle.id, newest.id, oldest.id];
+
+		await ok(await importIds(reader, { ids }));
+		expect(await idsOf(reader)).toEqual(ids);
+		const page = await listOf(reader);
+		expect(page.items.map((item) => item.postId)).toEqual(ids);
+	});
+
 	test("409 BOOKMARK_LIMIT when the import would pass the cap, nothing kept", async () => {
 		const owner = await makeUser();
 		const reader = await makeUser();

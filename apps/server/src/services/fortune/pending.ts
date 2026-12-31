@@ -158,19 +158,17 @@ export async function closeRaid(
 }
 
 /**
- * True for an attack that can hit nobody any more: since the spin, the
- * target's map came to stand empty (they finished it and moved on, or lost
- * their last stage) and there is nobody to switch to. Waiting would only keep
- * the attacker from spinning.
+ * True for an action that can hit nobody any more. Either kind: the target's
+ * account was deleted since the spin, so there is nothing to show (#6158). An
+ * attack: the target's map came to stand empty (they finished it and moved on,
+ * or lost their last stage) and there is nobody to switch to. Waiting would
+ * only keep the attacker from spinning.
  */
 async function nothingToHit(
 	ctx: FortuneCtx,
 	board: Board,
 	pending: StoredPending
 ): Promise<boolean> {
-	if (pending.kind !== "attack") {
-		return false;
-	}
 	const target = await FortuneBoardModel.findOne(
 		{ userId: pending.targetId },
 		{},
@@ -179,7 +177,7 @@ async function nothingToHit(
 	if (!target) {
 		return true;
 	}
-	if (hasAttackable(coreOf(target))) {
+	if (pending.kind !== "attack" || hasAttackable(coreOf(target))) {
 		return false;
 	}
 	const { eligible } = await switchable(ctx, board, pending.targetId);
@@ -187,8 +185,8 @@ async function nothingToHit(
 }
 
 /**
- * Plays a pending action whose time ran out, or an attack with nothing left
- * to hit, the safe way: an attack lands nowhere and pays the smaller
+ * Plays a pending action whose time ran out, or one with nothing left to hit,
+ * the safe way: an attack lands nowhere and pays the smaller
  * (blocked) amount; a raid closes with the crates opened so far. Returns the
  * board after, or the same board when nothing was due.
  */

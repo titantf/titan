@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { routeDemoCdn } from "../fixtures";
-import { type Api, openSession, runId } from "./helpers";
+import { type Api, me, openSession, runId } from "./helpers";
 
 const SLOW = { timeout: 30_000 };
 const PHONE = { height: 844, width: 390 };
@@ -20,17 +20,14 @@ const say = async (api: Api, message: string) => {
 	expect(sent.status).toBe(201);
 };
 
-/** A browser that knew the site yesterday and has opened no channel since. */
-const knewItYesterday = (page: Page) =>
-	page.addInitScript(() => {
-		if (!localStorage.getItem("hype.chat.reads")) {
+/** A browser where the player was yesterday and has opened no channel since. */
+const knewItYesterday = (page: Page, playerId: string) =>
+	page.addInitScript((key) => {
+		if (!localStorage.getItem(key)) {
 			const since = new Date(Date.now() - 86_400_000).toISOString();
-			localStorage.setItem(
-				"hype.chat.reads",
-				JSON.stringify({ reads: {}, since })
-			);
+			localStorage.setItem(key, JSON.stringify({ reads: {}, since }));
 		}
-	});
+	}, `hype.chat.reads:${playerId}`);
 
 async function openGlobal(page: Page, newest: string) {
 	await page.goto("/chat?channel=global");
@@ -44,7 +41,8 @@ test("a channel read on the PC has no New messages line on the phone", async ({
 }) => {
 	test.setTimeout(150_000);
 	const other = await openSession(browser, "user2");
-	const { context, page } = await openSession(browser, "user");
+	const { api, context, page } = await openSession(browser, "user");
+	const { user } = await me(api);
 	const id = runId();
 	await say(other.api, `first ${id}`);
 
@@ -54,7 +52,7 @@ test("a channel read on the PC has no New messages line on the phone", async ({
 			saves.push(response.status());
 		}
 	});
-	await knewItYesterday(page);
+	await knewItYesterday(page, user.id);
 	await openGlobal(page, `first ${id}`);
 	// Not read anywhere yet: the line is there.
 	const line = "[data-unread-divider]";
@@ -91,7 +89,7 @@ test("a channel read on the PC has no New messages line on the phone", async ({
 	});
 	const small = await phone.newPage();
 	await routeDemoCdn(small);
-	await knewItYesterday(small);
+	await knewItYesterday(small, user.id);
 	await expect(async () => {
 		await openGlobal(small, `fourth ${id}`);
 		await expect(small.locator(line)).toHaveCount(0);

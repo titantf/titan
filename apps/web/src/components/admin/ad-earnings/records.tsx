@@ -2,7 +2,7 @@
 
 import type { AdBooking, AdFigure } from "@hype/contracts/ad-earnings";
 import { Button } from "@hype/ui/components/button";
-import { PlusIcon } from "lucide-react";
+import { MegaphoneIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/format";
 import { formatUtcDate, formatViewerDateTime } from "@/lib/utc";
 
 import { StatusPill } from "../kit/status-pill";
+import { EmptyState } from "../kit/surface";
 import { Section } from "../shared";
 import { SPONSOR_STATES } from "../sponsor-lines/states";
 import { SOURCE_LABELS } from "./totals";
@@ -175,9 +176,7 @@ export function FigureSection({
 			{props.figures.length > 0 ? (
 				<Figures {...props} />
 			) : (
-				<p className="text-muted-foreground text-sm">
-					No figure for this choice.
-				</p>
+				<EmptyState icon={MegaphoneIcon} title="No figures for this choice" />
 			)}
 		</Section>
 	);

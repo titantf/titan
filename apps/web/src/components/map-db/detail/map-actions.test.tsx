@@ -45,4 +45,11 @@ describe("the row under a map's picture", () => {
 		expect(html([])).toContain(NONE);
 		expect(html(null)).not.toContain(NONE);
 	});
+
+	test("does not say that nobody plays when nobody can tell", () => {
+		expect(html([])).toContain("No one playing now");
+		const row = html(null);
+		expect(row).toContain("We cannot tell which servers run this map");
+		expect(row).not.toContain("No one playing now");
+	});
 });

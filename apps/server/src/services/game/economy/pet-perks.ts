@@ -30,18 +30,26 @@ export const PET_ACTIVE_MS = 60_000;
 /** Tenths of a percent in the whole. */
 const WHOLE = 1000;
 
-type WornCtx = Pick<EventCtx, "server" | "session">;
+type WornCtx = Pick<EventCtx, "profile" | "server" | "session">;
 
 /** The pets `userId` wears on this server, by class (0 is every class). */
 async function petsHere(
 	ctx: WornCtx,
 	userId: ObjectId
 ): Promise<Map<number, ObjectId>> {
-	const profile = await ProfileModel.findOne(
-		{ userId },
-		{ "gameSettings.loadoutPreset": 1, serverPresets: 1 },
-		{ session: ctx.session }
-	).lean();
+	// The event's own player was read just before its transaction, as for the
+	// items they wear (./item-play.ts); a reward for another player reads theirs.
+	const own =
+		ctx.profile && String(ctx.profile.userId) === String(userId)
+			? ctx.profile
+			: null;
+	const profile =
+		own ??
+		(await ProfileModel.findOne(
+			{ userId },
+			{ "gameSettings.loadoutPreset": 1, serverPresets: 1 },
+			{ session: ctx.session }
+		).lean());
 	// A preset tied to this server (#169) is the one they wear here.
 	const preset =
 		linkedPreset(profile, ctx.server) ??

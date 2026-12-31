@@ -61,8 +61,23 @@ export type MyShopBundle = z.infer<typeof myShopBundleSchema>;
 export const buyBundleRequestSchema = z.object({
 	/** The price the buyer saw, checked like `expectedPrice` of a buy-now. */
 	expectedPrice: z.number().int().nonnegative().optional(),
+	/**
+	 * All the items the buyer saw in the bundle, also those they own. Any other
+	 * contents by now refuse the purchase: 409 BUNDLE_CHANGED (#5848).
+	 */
+	expectedItems: z
+		.array(z.object({ itemId: z.string(), quantity: z.number().int() }))
+		.max(BUNDLE_LIMITS.items)
+		.optional(),
 });
 export type BuyBundleRequest = z.infer<typeof buyBundleRequestSchema>;
+
+/** `details` of 409 BUNDLE_CHANGED: the bundle as it is sold now. */
+export interface BundleChangedDetails {
+	bundle: ShopBundle;
+	/** The bundle for this player, as `GET …/mine` answers it. */
+	mine: MyShopBundle;
+}
 
 /** A bundle as an item's page links to it. */
 export const bundleLinkSchema = z.object({
@@ -74,7 +89,7 @@ export type BundleLink = z.infer<typeof bundleLinkSchema>;
 
 /* --------------------------------- staff ---------------------------------- */
 
-/** POST /api/commerce/admin/bundles and PUT /:id (root). */
+/** POST /api/commerce/admin/bundles (root). */
 export const bundleInputSchema = z
 	.object({
 		/** Off: not in the shop, and nobody can buy it. */
@@ -94,6 +109,29 @@ export const bundleInputSchema = z
 	})
 	.strict();
 export type BundleInput = z.infer<typeof bundleInputSchema>;
+
+/** PUT /api/commerce/admin/bundles/:id (root): only what changes. */
+export const bundleEditSchema = bundleInputSchema.partial().extend({
+	/**
+	 * What the changed fields had when the form opened. Any other stored value
+	 * refuses the save: 409 CHANGED_MEANWHILE (#5850). Not checked like new
+	 * values: a bundle can be left with no item at all.
+	 */
+	seen: z
+		.object({
+			active: z.boolean(),
+			description: z.string(),
+			items: z.array(
+				z.object({ itemId: z.string(), quantity: z.number().int() })
+			),
+			name: z.string(),
+			price: z.number().int(),
+		})
+		.partial()
+		.strict()
+		.optional(),
+});
+export type BundleEdit = z.infer<typeof bundleEditSchema>;
 
 /** An item as the staff editor lists it. */
 const bundleItemRowSchema = z.object({

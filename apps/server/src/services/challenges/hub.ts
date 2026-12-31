@@ -69,6 +69,7 @@ export type {
 
 interface RowDoc {
 	challengeId: Id;
+	completedAt?: Date | null;
 	/** Unlocked with gems (fixed-rewards.ts). */
 	fixedRewards?: boolean | null;
 	/** Points per objective of a challenge with several (#248). */
@@ -297,27 +298,45 @@ interface HubContent {
 	after: Map<string, string[]>;
 	/** Public description by module code. */
 	descriptions: Map<string, string>;
+	/** Set id → when the player last completed a challenge of it. */
+	finishedAt: Map<string, Date>;
 	/** By challenge id. */
 	laws: Map<string, StepLaw>;
 }
 
+/** When each pack of the player was finished: its last completed challenge. */
+function finishedAtOf(rows: readonly RowDoc[]): Map<string, Date> {
+	const finished = new Map<string, Date>();
+	for (const { completedAt, setId, status } of rows) {
+		const key = String(setId);
+		const last = finished.get(key);
+		const later = completedAt && !(last && last >= completedAt);
+		if (status === "completed" && later) {
+			finished.set(key, completedAt);
+		}
+	}
+	return finished;
+}
+
 /**
- * The hub and the content it was made from, so the contracts hub
- * (progression/hub/hub-challenges.ts) reads nothing twice (#1459).
+ * The packs by group and the content they were made from, so the contracts hub
+ * (progression/hub/hub-challenges.ts) reads nothing twice (#1459) and nothing
+ * it does not show (#3182).
  */
-export async function readHub(
+export async function readPacks(
 	userId: Id | string,
 	now: Date
-): Promise<{ content: HubContent; hub: Hub }> {
+): Promise<{ categories: Hub["categories"]; content: HubContent }> {
 	// What the packs hold is read for the packs of last time, at once (#3182).
 	const reads = startPackReads();
 	// What the player has needs only their id: it does not wait for the packs.
-	const [packs, rows, activeCount, art, rewardLimit] = await Promise.all([
+	const [packs, rows, art] = await Promise.all([
 		timedPart("packsStored", storedPacks(now, reads)),
 		UserChallengeModel.find(
 			{ userId },
 			{
 				challengeId: 1,
+				completedAt: 1,
 				fixedRewards: 1,
 				objectiveProgress: 1,
 				pinned: 1,
@@ -328,10 +347,8 @@ export async function readHub(
 				status: 1,
 			}
 		).lean<RowDoc[]>(),
-		countActiveChallenges(userId, now),
 		// A pack without its picture still shows, with its group's.
 		packArt().catch(() => new Map<string, string>()),
-		rewardAllowance(userId, now),
 	]);
 	const { allSteps, categories, enabled, events, hosts, requirements } = packs;
 	const setIds = enabled.map((s) => s._id);
@@ -386,10 +403,7 @@ export async function readHub(
 		(s) => s.categoryId
 	);
 
-	const hub: Hub = {
-		activeCount,
-		activeLimit: MAX_ACTIVE_CHALLENGES,
-		activeWarning: ACTIVE_CHALLENGES_WARNING,
+	return {
 		categories: categories.map((c) => ({
 			banner: c.banner ?? "",
 			description: unescapeNewlines(contractWords(c.description ?? "")),
@@ -397,16 +411,12 @@ export async function readHub(
 			name: contractWords(c.name),
 			sets: setsByCategory.get(String(c._id)) ?? [],
 		})),
-		now: now.toISOString(),
-		...(rewardLimit && { rewardLimit }),
-	};
-	return {
 		content: {
 			after: packsBefore(requirements, required.names),
 			descriptions: law.descriptions,
+			finishedAt: finishedAtOf(rows),
 			laws,
 		},
-		hub,
 	};
 }
 
@@ -414,5 +424,17 @@ export async function buildHub(
 	userId: Id | string,
 	now = new Date()
 ): Promise<Hub> {
-	return (await readHub(userId, now)).hub;
+	const [{ categories }, activeCount, rewardLimit] = await Promise.all([
+		readPacks(userId, now),
+		countActiveChallenges(userId, now),
+		rewardAllowance(userId, now),
+	]);
+	return {
+		activeCount,
+		activeLimit: MAX_ACTIVE_CHALLENGES,
+		activeWarning: ACTIVE_CHALLENGES_WARNING,
+		categories,
+		now: now.toISOString(),
+		...(rewardLimit && { rewardLimit }),
+	};
 }

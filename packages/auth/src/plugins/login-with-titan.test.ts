@@ -25,6 +25,33 @@ describe("refusedParameter", () => {
 			expect(refusedParameter(input)).toBeString();
 		}
 	});
+
+	test("the name and avatar need the profile scope", () => {
+		for (const name of ["name", "picture", "given_name", "family_name"]) {
+			const claims = { userinfo: { [name]: null } };
+			for (const asked of [claims, JSON.stringify(claims)]) {
+				expect(
+					refusedParameter({ claims: asked, scope: "openid" })
+				).toBeString();
+				expect(
+					refusedParameter({ claims: asked, scope: "openid profile" })
+				).toBeNull();
+				// The provider fills in the app's own scopes.
+				expect(refusedParameter({ claims: asked })).toBeNull();
+			}
+		}
+	});
+
+	test("other claims pass, unreadable ones too", () => {
+		for (const claims of [
+			JSON.stringify({ userinfo: { steam_id: null, sub: null } }),
+			JSON.stringify({ userinfo: null }),
+			"null",
+			"{not json",
+		]) {
+			expect(refusedParameter({ claims, scope: "openid" })).toBeNull();
+		}
+	});
 });
 
 describe("the provider's own routes", () => {

@@ -5,7 +5,7 @@ import { REVIEW_RESULTS, VoteModel } from "@hype/db";
 import type { OpenVotesResponse } from "@hype/game-contract";
 
 import { cached } from "../../stats/cache";
-import { isResolved } from "../../workshop/vote-rules";
+import { isResolved, voteText } from "../../workshop/vote-rules";
 import { DAY_MS, stripGameMarkup } from "./util";
 
 /** The chat line takes them in turn, so a few are enough. */
@@ -38,13 +38,13 @@ export const openVotes = (): Promise<OpenVotesResponse> =>
 		})
 			.sort({ official: -1, createdAt: -1, _id: -1 })
 			.limit(VOTES_MAX)
-			.select("official title")
+			.select("legacyId official title")
 			.lean();
 		return {
 			items: rows.map((vote) => ({
 				featured: Boolean(vote.official),
 				id: String(vote._id),
-				title: stripGameMarkup(vote.title, 128),
+				title: stripGameMarkup(voteText(vote, vote.title), 128),
 			})),
 		};
 	});

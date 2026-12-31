@@ -228,6 +228,16 @@ static void Steps_Dead()
 	S("239 kick 9");
 	S("244 cmd tf_bot_add 1 sniper blue noquota \"Person 9\"");
 
+	// It counts for contracts for who used it (only the dead can), not for who comes back (#5180).
+	S("251 kill 2");
+	S("251 kill 3");
+	S("251.5 pick 2 Item_Reanimate 3 Titanium use - 0 0");
+	S("254 probe 3 alive 1");
+	S("254 probe 2 alive 0");
+	S("254.5 fresh 2");
+	S("255 counted 2 reanimate 2"); // with the one on themselves
+	S("255 counted 3 reanimate 0");
+
 	// The website is slow, and Person 4 leaves before it answers.
 	S("258 rule slow Item_Shield 6");
 	S("258.5 use 4 Item_Shield back - 0 24");

@@ -265,6 +265,21 @@ describe("staff", () => {
 		expect(await CreatorCodeModel.countDocuments({ userId: creator })).toBe(1);
 	});
 
+	test("an edit of one number keeps the other (#5052)", async () => {
+		const { id, staff } = await creatorCode({ percent: 5 });
+		await editCreatorCode(id, { percent: 10, reason: "New deal" }, staff);
+		const edit = { monthMaxCents: 9000, reason: "Smaller limit" };
+		expect(await editCreatorCode(id, edit, staff)).toMatchObject({
+			monthMaxCents: 9000,
+			percent: 10,
+		});
+		const log = await ServerLogModel.findOne({ actorId: staff.id })
+			.sort({ _id: -1 })
+			.lean();
+		expect(log?.message).toContain("$1000.00 → $90.00 a month");
+		expect(log?.message).not.toContain("%");
+	});
+
 	test("an edit is logged and earlier sales keep their percent", async () => {
 		const { code, creator, id, staff } = await creatorCode({ percent: 5 });
 		const buyer = await supporter(code);

@@ -100,7 +100,7 @@ function ToggleButton({ row }: { row: AdminCreatorCode }) {
 					: `New sales do not count for ${row.code} and nothing is paid until it is enabled again.`
 			}
 			destructive={!off}
-			onConfirm={(reason) => toggle.mutate(reason)}
+			onConfirm={(reason) => toggle.mutateAsync(reason)}
 			title={off ? `Enable ${row.code}?` : `Disable ${row.code}?`}
 			trigger={<Button busy={toggle.isPending} size="sm" variant="outline" />}
 		>

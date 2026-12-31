@@ -60,7 +60,7 @@ function readSelection(area: HTMLElement): Picked | null {
 	const base = area.getBoundingClientRect();
 	const middle = at.left + at.width / 2 - base.left;
 	return {
-		html: within?.closest(".fm-spoiler") ? "(spoiler)" : copy.innerHTML,
+		html: within?.closest(".spoiler") ? "(spoiler)" : copy.innerHTML,
 		id,
 		left: Math.min(Math.max(middle, SIDE), base.width - SIDE),
 		top: Math.max(at.top - ABOVE, HEADER) - base.top,

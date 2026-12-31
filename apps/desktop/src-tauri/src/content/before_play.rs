@@ -10,7 +10,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 
 use super::listing::list_titan_packs_in;
 use super::manifest::{PackStatus, PackTarget};
@@ -84,10 +84,12 @@ async fn outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> {
     }
 }
 
-/// The packs that still wait or install.
-fn left(app: &AppHandle, packs: Vec<Updating>) -> Vec<Updating> {
+/// The packs that still wait or install, also by their own Update button,
+/// which doesn't use the queue.
+fn left<R: Runtime>(app: &AppHandle<R>, packs: Vec<Updating>) -> Vec<Updating> {
     let queue = app.state::<Queue>();
-    packs.into_iter().filter(|pack| queue.has(&pack.key)).collect()
+    let running = app.state::<AppState>().running_jobs();
+    packs.into_iter().filter(|pack| queue.has(&pack.key) || running.contains(&job_key(&pack.key))).collect()
 }
 
 /// Looks for outdated packs and puts them at the front of the install queue.
@@ -106,8 +108,7 @@ pub async fn queue_outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> 
     if packs.is_empty() {
         return packs;
     }
-    let items =
-        packs.iter().map(|pack| Item { key: pack.key.clone(), auto: Some(pack.name.clone()), repair: false });
+    let items = packs.iter().map(|pack| Item { auto: Some(pack.name.clone()), ..Item::new(pack.key.clone()) });
     push_first(app, items.collect());
     left(app, packs)
 }
@@ -136,7 +137,8 @@ pub async fn wait(app: &AppHandle, click: u32, mut packs: Vec<Updating>, newest:
     }
 }
 
-/// Stops the updates of `packs`; they come back once TF2 has closed.
+/// Stops the updates of `packs`; they come back once TF2 has closed. One the
+/// player started goes on.
 async fn stop(app: &AppHandle, state: &AppState, packs: Vec<Updating>) {
     let keys: Vec<String> = packs.into_iter().map(|pack| pack.key).collect();
     let Some(key) = skip_updates(app, &keys) else { return };
@@ -159,6 +161,23 @@ pub async fn skip(app: &AppHandle, state: &AppState) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Settings;
+
+    #[test]
+    fn tf2_waits_for_an_update_the_player_started() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let app = tauri::test::mock_app();
+        app.manage(AppState::new(Settings::default(), dir.path().join("settings.json")).expect("state"));
+        app.manage(Queue::default());
+        let pack = |key: &str| Updating { key: key.into(), name: key.into() };
+        let packs = || vec![pack("core"), pack("maps")];
+        let state = app.state::<AppState>();
+        let job = state.begin_job(&job_key("core")).expect("job");
+        assert_eq!(left(app.handle(), packs()), [pack("core")]);
+        assert_eq!(skip_updates(app.handle(), &["core".to_owned()]), None, "Play now lets it go on");
+        drop(job);
+        assert!(left(app.handle(), packs()).is_empty());
+    }
 
     #[test]
     fn only_the_newest_click_shows_what_it_waits_for() {

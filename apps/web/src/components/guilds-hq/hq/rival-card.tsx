@@ -74,6 +74,16 @@ function MatchRow({
 	);
 }
 
+/** Why no rival shows; `own`: the viewer is in this guild. */
+function noRivalLine(picked: boolean, own: boolean): string {
+	if (picked) {
+		return "No rival this week: no other guild has members yet. Every guild gets a rival each Monday.";
+	}
+	return own
+		? "Your rival is being picked from the guilds closest to yours in strength. It shows here soon, by Monday 06:00 UTC at the latest."
+		: "The rival is being picked from the guilds closest to this one in strength. It shows here soon, by Monday 06:00 UTC at the latest.";
+}
+
 /**
  * The rival of the week: two banners, one head-to-head bar, the cup the
  * winner takes (a trophy for the shelf, nothing more), and the two numbers
@@ -83,6 +93,7 @@ export function RivalCard({
 	className,
 	flag,
 	nowMs,
+	own,
 	picked = false,
 	rival,
 	weekEndsAt,
@@ -90,6 +101,8 @@ export function RivalCard({
 	className?: string;
 	flag: GuildFlag;
 	nowMs: number;
+	/** The viewer is in this guild; else no line speaks to them as a member. */
+	own: boolean;
 	/** This week's rivals were picked, so a missing rival is final. */
 	picked?: boolean;
 	rival: Rival | null;
@@ -103,9 +116,7 @@ export function RivalCard({
 						?
 					</span>
 					<p className="text-muted-foreground text-sm">
-						{picked
-							? "No rival this week: no other guild has members yet. Every guild gets a rival each Monday."
-							: "Your rival is being picked from the guilds closest to yours in strength. It shows here soon, by Monday 06:00 UTC at the latest."}
+						{noRivalLine(picked, own)}
 					</p>
 				</div>
 			</Panel>
@@ -114,6 +125,8 @@ export function RivalCard({
 	const share = headToHead(rival.ourScore, rival.theirScore);
 	const ahead = rival.ourScore >= rival.theirScore;
 	const left = new Date(weekEndsAt).getTime() - nowMs;
+	const leader = own ? undefined : flag.tag;
+	const shelf = own ? "your" : "the winner's";
 	return (
 		<Panel
 			aside={`${formatLeft(left)} left`}
@@ -122,7 +135,7 @@ export function RivalCard({
 			title="Rival of the week"
 		>
 			<div className="flex items-start gap-2">
-				<Side flag={flag} score={rival.ourScore} you />
+				<Side flag={flag} score={rival.ourScore} you={own} />
 				<span className="mt-7 font-display font-extrabold text-muted-foreground text-xl">
 					VS
 				</span>
@@ -148,8 +161,13 @@ export function RivalCard({
 					ahead ? "text-success" : "text-destructive"
 				)}
 			>
-				{leadLine(rival.ourScore, rival.theirScore)}
+				{leadLine(rival.ourScore, rival.theirScore, leader)}
 			</p>
+			{rival.memberCount === 0 ? (
+				<p className="mt-1 text-center text-sm">
+					{`[${rival.guild.tag}] was disbanded, so its score stays at ${formatNumber(rival.theirScore)}. Any higher score still wins.`}
+				</p>
+			) : null}
 			<p className="mt-1 text-center text-muted-foreground text-xs">
 				A score is the points of a guild's best {COUNTED_MEMBERS} members.
 			</p>
@@ -162,7 +180,7 @@ export function RivalCard({
 				<p className="text-sm">
 					<span className="font-semibold">The winner takes the Rival Cup</span>
 					<span className="block text-muted-foreground text-xs">
-						It goes on your trophy shelf. A draw wins nothing.
+						It goes on {shelf} trophy shelf. A draw wins nothing.
 					</span>
 				</p>
 			</div>

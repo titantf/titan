@@ -10,6 +10,8 @@
 #define DROPGROUP_PILES 32
 /** Games that crash while they load a map: some load faster than others, so "together" is wider there. */
 #define DROPLOADING_WINDOW 30.0
+/** A game that joins and is silent for this many seconds loses its seat on a full server (#5270). The engine waits 300. */
+#define DROPLOADING_GIVE_UP 180.0
 
 enum DropGroupStep
 {
@@ -84,6 +86,15 @@ bool DropLoading_Step(const float[] gone, int count, float newest, float &noted)
 	}
 	noted = newest;
 	return true;
+}
+
+/**
+ * Does a game that loads the map give its seat back now? `silent` is its last packet, 0 = answers. `entered`: they
+ * played here before this map, so they keep the seat. `full`: nobody without Titan+ can join.
+ */
+bool DropLoading_IsGivenUp(float silent, float now, bool entered, bool full)
+{
+	return full && !entered && silent != 0.0 && now - silent >= DROPLOADING_GIVE_UP;
 }
 
 /** Puts a stickybomb in the pile it lies in, or starts a new one. Returns how many piles there are now. */

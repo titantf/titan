@@ -15,6 +15,8 @@ import { SettingChoice } from "./setting-choice";
 import { isForeignTradeUrl, TRADE_URL_RE } from "./trade-url";
 import { useSaveSettings } from "./use-settings";
 
+const COVER = "••••••••";
+
 /**
  * The Steam trade URL, on Settings > Privacy and in the Bank's notice (#1525).
  * `saved` is the URL the account has, or "" without one. In game the URL
@@ -37,7 +39,9 @@ export function SteamTradeUrlForm({
 	const fieldId = id ?? ownId;
 	const queryClient = useQueryClient();
 	const inGame = useInGame();
-	const [tradeUrl, setTradeUrl] = useState(saved);
+	// Null until the player types: the field then follows what is saved.
+	const [draft, setDraft] = useState<string | null>(null);
+	const tradeUrl = draft ?? saved;
 	const [reveal, setReveal] = useState(false);
 	const [asking, setAsking] = useState(false);
 	const save = useSaveSettings("privacy");
@@ -46,6 +50,8 @@ export function SteamTradeUrlForm({
 	const foreign = isForeignTradeUrl(typed, steamId);
 	const valid = !foreign && (typed === "" || TRADE_URL_RE.test(typed));
 	const token = saved.split("token=")[1] ?? "";
+	// The token stays covered in the field too, until the URL is changed.
+	const covered = !reveal && token !== "" && tradeUrl === saved;
 	// The Bank opens its withdrawals at once.
 	const refreshBank = () =>
 		queryClient.invalidateQueries({ queryKey: ["commerce", "exchange"] });
@@ -87,6 +93,7 @@ export function SteamTradeUrlForm({
 						{
 							// The question first: the Bank's notice goes with its refresh.
 							onSuccess: () => {
+								setDraft((now) => (now === tradeUrl ? null : now));
 								if (asks && saved === "" && typed !== "") {
 									setAsking(true);
 								} else {
@@ -115,13 +122,16 @@ export function SteamTradeUrlForm({
 				<Input
 					aria-invalid={!valid}
 					id={fieldId}
-					onChange={(e) => setTradeUrl(e.target.value)}
+					onChange={(e) => {
+						const { value } = e.target;
+						setDraft(covered ? value.replace(COVER, token) : value);
+					}}
 					placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…&token=…"
-					value={tradeUrl}
+					value={covered ? saved.replace(token, COVER) : tradeUrl}
 				/>
 				<Button
 					busy={save.isPending}
-					disabled={!valid || tradeUrl === saved}
+					disabled={!valid || typed === saved}
 					type="submit"
 				>
 					{t("Save")}
@@ -137,7 +147,7 @@ export function SteamTradeUrlForm({
 								onClick={() => setReveal(!reveal)}
 								type="button"
 							>
-								{t("token: {token}", { token: reveal ? token : "••••••••" })}
+								{t("token: {token}", { token: reveal ? token : COVER })}
 							</button>
 						) : null}
 					</>

@@ -22,7 +22,7 @@ export function botToken(
 	return token && TOKEN_RE.test(token) ? token : null;
 }
 
-function botHeaders(token: string): Record<string, string> {
+export function botHeaders(token: string): Record<string, string> {
 	return {
 		authorization: `Bot ${token}`,
 		"content-type": "application/json",

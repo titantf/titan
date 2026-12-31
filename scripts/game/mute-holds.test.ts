@@ -111,9 +111,35 @@ describe("in-game bans", () => {
 		);
 	});
 
+	test("a ban that is still queued keeps the account held", () => {
+		const result = fn(bans, "public void Bans_OnBanResult(");
+		const queued = result.indexOf("IpBans_Settle(steamId, status);");
+		expect(queued).toBeGreaterThan(result.indexOf("TitanEvent_Retry"));
+		expect(queued).toBeLessThan(result.indexOf("IpBans_Forget(steamId);"));
+		expect(fn(read("titan-admin/ipbans.sp"), "void IpBans_Settle(")).toContain(
+			"ban.lost = true;"
+		);
+	});
+
+	test("staff hear what the website did with sm_unban", () => {
+		expect(fn(bans, "static void Bans_EmitUnban(")).toContain(
+			"Bans_OnUnbanResult, GetClientUserId(actor));"
+		);
+		const answer = fn(
+			read("titan-admin/ipbans.sp"),
+			"public void Bans_OnUnbanResult("
+		);
+		for (const code of ["WEB_UNBAN_REQUIRED", "NOT_BANNED"]) {
+			expect(answer).toContain(`StrEqual(code, "${code}")`);
+			expect(
+				repoFile("apps/server/src/services/game/server-admin/bans.ts")
+			).toContain(`"${code}"`);
+		}
+	});
+
 	test("sm_addban leaves no local ban behind a website ban", () => {
 		expect(fn(bans, "public Action OnBanIdentity(")).toContain(
-			'"titan", identity, false, true);'
+			'"titan", identity, false, true)'
 		);
 		expect(fn(bans, "public void Bans_OnBanResult(")).toContain(
 			"RemoveBan(fallback, BANFLAG_AUTHID, BAN_FALLBACK_COMMAND, actor);"

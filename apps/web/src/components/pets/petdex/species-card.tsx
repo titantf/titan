@@ -121,6 +121,14 @@ export function SpeciesCard({
 	);
 }
 
+/**
+ * A card away from the screen is styled and laid out once it comes near: all
+ * of them at once are 2,400 elements, half a second of work for a slow phone
+ * before the page shows (#1459). The margin keeps the focus ring whole.
+ */
+export const LATE_CARD =
+	"[contain-intrinsic-block-size:auto_15rem] [content-visibility:auto] [overflow-clip-margin:0.75rem]";
+
 /** The grid of species cards; each card is an <li className="flex">. */
 export const SPECIES_GRID =
 	"grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-6";

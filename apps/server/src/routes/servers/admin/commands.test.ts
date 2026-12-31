@@ -132,6 +132,43 @@ describe("chat commands", () => {
 		expect(own.status).toBe(200);
 	});
 
+	test("edit: an older text is refused and changes nothing", async () => {
+		// An old command: no alias, no description.
+		const { insertedId } = await ServerCommandModel.collection.insertOne({
+			category: "Voting",
+			command: "!rtv",
+		});
+		const path = `/admin/commands/${insertedId}`;
+		const loaded = {
+			alias: "",
+			category: "Voting",
+			command: "!rtv",
+			description: "",
+		};
+		const theirs = { ...loaded, description: "Theirs" };
+		const saved = await send(admin, "PATCH", path, { ...theirs, loaded });
+		expect(saved.status).toBe(200);
+		expect((await saved.json()) as StaffCommand).toEqual({
+			...theirs,
+			id: String(insertedId),
+		});
+
+		const mine = { ...loaded, alias: "!mine" };
+		const late = await send(admin, "PATCH", path, { ...mine, loaded });
+		expect(late.status).toBe(409);
+		expect(await errorCode(late)).toBe("COMMAND_CHANGED");
+		expect(await ServerCommandModel.findById(insertedId).lean()).toMatchObject(
+			theirs
+		);
+		expect(await logMessages()).toHaveLength(1);
+
+		const again = await send(admin, "PATCH", path, { ...mine, loaded: theirs });
+		expect(again.status).toBe(200);
+		await ServerCommandModel.deleteOne({ _id: insertedId });
+		const gone = await send(admin, "PATCH", path, { ...mine, loaded: mine });
+		expect(gone.status).toBe(404);
+	});
+
 	test("delete logs the command; a mod cannot write", async () => {
 		const doc = await ServerCommandModel.create({
 			category: "Voting",

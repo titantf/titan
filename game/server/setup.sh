@@ -273,7 +273,7 @@ own=(titan-mapfetch titan-chattag); own+=(brofist sm_dev_cmds); [[ ${TITAN_LOCK:
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885). customvotes to votemute: tag and names in chat (#1729).
 for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance customvotes extendmap pose preventnsfwsprays tradechat votemute engipads TF2_DrivableVehicles workshopbrowserstrip; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done   # engipads, TF2_DrivableVehicles: fixed for players who left (#593)
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
-[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater sandbox-limits qswf)   # qswf: floating dropped weapons, unload_gamemodes.cfg loads it (#3969); TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970); Sandbox's prop limits (#3500)
+[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater sandbox-limits qswf tpa)   # tpa: !tpa (#6106); qswf: floating dropped weapons, unload_gamemodes.cfg loads it (#3969); TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970); Sandbox's prop limits (#3500)
 # Amplifier (#818): x1000 maps (map-cfg/load_base.cfg), FF2, trade_ and gm_ on the hub; every MvM map.
 [[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && own+=(Amplifier)
 for p in "${own[@]}"; do
@@ -309,9 +309,9 @@ for f in "$BUILD"/plugins/*.smx; do
 	# TITAN_GAMEMODES=1: x1000 is one game mode among the others, as on the old Hub. map-cfg/load_base.cfg
 	# (exec'd by the x1000/ map configs) loads plugins/disabled/tf2x1000 and unload_gamemodes.cfg unloads
 	# it on every other map. In plugins/ it would load on every map, game modes included.
-	# tf2x10 too: freakfortress/vsh_.cfg loads it. sandbox-noupdater, sandbox-limits: sandbox/gm_.cfg.
+	# tf2x10 too: freakfortress/vsh_.cfg loads it. sandbox-noupdater, sandbox-limits: sandbox/gm_.cfg. tpa: trade_, surf_, jump_, gm_.
 	# Amplifier: map configs load it on both kinds of server (#818).
-	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-(noupdater|limits)|qswf)\.smx$ || $(basename "$f") == Amplifier.smx ]]; then
+	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-(noupdater|limits)|qswf|tpa)\.smx$ || $(basename "$f") == Amplifier.smx ]]; then
 		as_tf2 rm -f "$SM/plugins/$(basename "$f")"; tf2_install "$f" "$SM/plugins/disabled/"; continue
 	fi
 	tf2_install "$f" "$SM/plugins/"; want+="$(basename "$f") "
@@ -386,13 +386,10 @@ if [[ -n $TITAN_HUB_PLUGINS ]]; then
 	tf2_install "$G/custom/hub/umc_mapcycle.txt" "$TF/"
 fi
 # Machine Attacks (game/custom/mvm/README.md): popfiles, upgrade stations (Ep7, Ep8), soundscapes. The game reads tf/custom first: a ma_pu folder there is set aside (.old).
-as_tf2 mkdir -p "$TF"/{custom,scripts/{population,ma_pu,titan_upgrades}}; as_tf2 find "$TF/custom" -depth -maxdepth 3 -type d -path '*/scripts/ma_pu' -exec mv -T --backup=numbered {} {}.old \;
+as_tf2 mkdir -p "$TF/custom"; as_tf2 find "$TF/custom" -depth -maxdepth 3 -type d -path '*/scripts/ma_pu' -exec mv -T --backup=numbered {} {}.old \;
 [[ -z $(find "$TF/custom" -maxdepth 3 -ipath '*/scripts/ma_pu' -print -quit) ]] || say "WARNING: tf/custom still has a scripts/ma_pu folder: the game reads it instead of this version's upgrade files"
-. "$G/server/setup-mission-renames.sh"   # #1151: old mission names on the server take the mvm_<map>_<difficulty>_<mission> name first
-tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
-tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"; as_tf2 mkdir -p "$TF/scripts/vscripts"; tf2_install "$G"/custom/mvm/mission-vscripts/*.nut "$TF/scripts/vscripts/"; tf2_install "$G/custom/mvm/missions-pulled.txt" "$SM/configs/"; . "$G/server/setup-potato-memes.sh"   # #708: missions titan-mvm never picks or offers; #962
-tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"; tf2_install "$G"/custom/mvm/scripts/titan_upgrades/*.txt "$TF/scripts/titan_upgrades/"   # #1640
-tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"; . "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
+. "$G/server/setup-missions.sh"   # popfiles, their scripts and lists, upgrade stations, soundscapes (#5310)
+. "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
 [[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-amplifier.sh"   # #1345: the Amplifier model where Amplifier runs
 . "$G/server/setup-golden.sh"; . "$G/server/setup-taunts.sh"; . "$G/server/setup-fox-tail.sh"   # #1346: the Golden skin's statue class models; #1696: the custom taunts; #368: the Fox Tail (titan-cosmetics)
 

@@ -387,6 +387,13 @@ describe("paying the items", () => {
 		sim.emit("contracts.turnIn", B, { runId }, { immediate: true });
 		await sim.flush({ concurrent: 3 });
 		expect(await owned(bId, itemId)).toBe(2);
+		// One of three was paid: the end does not say that all were.
+		await runPlayerContractLifecycle(new Date(Date.now() + 9 * DAY));
+		const note = await NotificationModel.findOne({
+			recipientId: authorId,
+			type: "player_contract.settled",
+		}).lean();
+		expect(note?.message).toContain("Not every slot was used.");
 	});
 });
 

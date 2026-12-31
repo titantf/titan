@@ -162,6 +162,8 @@ export function useUpdateApplication(id: string, onDone: () => void) {
 			}),
 		(saved: ApplicationDetail) => {
 			client.setQueryData(detailKey(id), saved);
+			// The card designer panel says accepted or not: it follows the status.
+			client.invalidateQueries({ queryKey: ["support", "card-designer"] });
 			onDone();
 		}
 	);

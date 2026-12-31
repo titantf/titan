@@ -23,7 +23,7 @@ import { ReasonDialog } from "@/components/core/reason-dialog";
 import { errorMessage } from "@/components/core/use-settings";
 import { MapPicture } from "@/components/servers/map-picture";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -67,7 +67,7 @@ function StaffRemove({
 			confirmLabel="Remove boost"
 			description={`This takes the boost of ${name} off ${server}. The player sees the reason, and it is kept in the staff log.`}
 			destructive
-			onConfirm={(reason) => remove.mutate(reason)}
+			onConfirm={(reason) => remove.mutateAsync(reason)}
 			title="Remove this boost?"
 			trigger={
 				<Button
@@ -123,11 +123,14 @@ function ServerItem({
 								{left ? `${BOOST_XP}, ${left} left` : "Boosted"}
 							</span>
 						</Badge>
-						<span>{regionName(server.region)}</span>
-						<span className="tabular-nums">
-							{server.players === null
-								? down
-								: `${server.players} of ${server.slots} playing`}
+						{/* One part: beside the boost, or both on the line under it. */}
+						<span className="flex min-w-0 flex-wrap gap-x-2">
+							<span>{regionName(server.region)}</span>
+							<span className="tabular-nums">
+								{server.players === null
+									? down
+									: `${server.players} of ${server.slots} playing`}
+							</span>
 						</span>
 					</div>
 				</div>
@@ -167,7 +170,7 @@ export function BoostsView({
 	picked: string | null;
 	staff: boolean;
 }) {
-	const now = useNow(30_000);
+	const now = useServerNow(30_000);
 	const { data } = useQuery({
 		initialData: initial,
 		queryFn: () => api.get<ServerBoostList>("/api/servers/boosts"),

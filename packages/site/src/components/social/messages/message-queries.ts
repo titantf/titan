@@ -80,6 +80,7 @@ export const emotesOf = (
 
 /** One attempt at sending a message. */
 export interface SendInput {
+	/** The box's key of this attempt (`sendLine`). */
 	key: string;
 	/** The players picked from the @ list (SteamID64s). */
 	mentions: string[];

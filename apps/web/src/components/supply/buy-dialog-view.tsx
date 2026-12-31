@@ -1,6 +1,7 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { hasActivePlus } from "@hype/contracts/plus-support";
 import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -12,7 +13,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { OwnedCount } from "@/components/commerce/owned-count";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
@@ -39,6 +40,7 @@ import {
 } from "./format";
 import { type BuyInput, useBuyOffer } from "./hooks";
 import { useMomentLabels } from "./moment-label";
+import { oneRequestEach } from "./one-request-each";
 
 /** What happens to the money and the goods, in plain words. */
 function Terms({
@@ -176,13 +178,24 @@ function WhoFor({
 }
 
 /**
+ * Refusals after which the same offer may be paid again at once: a changed
+ * price, and a first press the server is still busy with. That press keeps its
+ * request number, so the next one gets its order and pays nothing twice.
+ */
+const PAY_AGAIN: ReadonlySet<string> = new Set([
+	"IN_PROGRESS",
+	"PRICE_CHANGED",
+]);
+
+/**
  * Why this offer cannot be ordered now: the server's reason when it refused
  * the last try (409: sold out, limit reached, ended, a changed price), else
- * what the latest page says (sold out, ended, the limit). `stopped`: the pay
- * button stays off; only a changed price may be paid again at once.
+ * what the latest page says (sold out, ended, Titan+, the limit). `stopped`: the
+ * pay button stays off (all but `PAY_AGAIN`).
  */
-function refusalOf(
+export function refusalOf(
 	offer: SupplyOffer,
+	hasPlus: boolean,
 	error: unknown,
 	triedOfferId: string | undefined
 ): { reason: string | null; stopped: boolean } {
@@ -192,11 +205,11 @@ function refusalOf(
 		triedOfferId === offer.id
 			? error
 			: null;
-	const block = orderBlock(offer);
+	const block = orderBlock(offer, hasPlus);
 	return {
 		reason: refused?.message ?? block,
 		stopped:
-			block !== null || (refused !== null && refused.code !== "PRICE_CHANGED"),
+			block !== null || (refused !== null && !PAY_AGAIN.has(refused.code)),
 	};
 }
 
@@ -211,31 +224,25 @@ function balanceOf(
 	return currency === "gems" ? me.balances.gems : me.balances.credits;
 }
 
-/** Order a supply offer, at most one request at a time. */
-function useSingleBuy(onDone: () => void) {
+/**
+ * Order a supply offer, at most one request at a time for each offer. The
+ * window stays mounted: a player can close it while an order is sent and open
+ * another offer, which must not wait for the first one's answer.
+ */
+function useSingleBuy(onDone: (offerId: string) => void) {
 	const buy = useBuyOffer(onDone);
-	// A second click before the first request settles sends nothing (the
-	// button turns disabled a render later; the server refuses a repeat too).
-	const sending = useRef<boolean>(false);
+	const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
+	// The guard is freed on the request's own promise, not a per-call
+	// `onSettled`: closing the window resets the mutation, which drops per-call
+	// callbacks (#1108). Errors are toasted by useBuyOffer.
+	const [send] = useState(() => oneRequestEach(setSending));
 	const pay = (input: BuyInput) => {
-		if (sending.current) {
-			return;
-		}
-		sending.current = true;
-		// Free the guard on the request's own promise, not a per-call
-		// `onSettled`: a successful order closes the dialog, and that resets
-		// the mutation, which drops per-call callbacks. The guard then stayed
-		// set, so a second order did nothing until the page reloaded (#1108).
-		// Errors are toasted by useBuyOffer.
-		buy
-			.mutateAsync(input)
-			.catch(() => undefined)
-			.finally(() => {
-				sending.current = false;
-			});
+		send(input.offer.id, () => buy.mutateAsync(input));
 	};
-	return { buy, pay };
+	return { buy, pay, sending };
 }
+
+const LAST_MARK = /\?+$/;
 
 /** What the player picks here, kept while they get credits or gems. */
 interface OrderChoices {
@@ -318,7 +325,17 @@ export function BuyDialogView({
 			setRecipient(kept.recipient ?? null);
 		}
 	);
-	const { buy, pay } = useSingleBuy(() => close());
+	// The offer on screen: a late answer for another one closes nothing.
+	const shown = useRef<string | null>(null);
+	const offerId = offer?.id ?? null;
+	useEffect(() => {
+		shown.current = offerId;
+	}, [offerId]);
+	const { buy, pay, sending } = useSingleBuy((orderedId) => {
+		if (shown.current === orderedId) {
+			close();
+		}
+	});
 	function close() {
 		setGift(false);
 		setOffFeed(false);
@@ -336,7 +353,12 @@ export function BuyDialogView({
 	const charge = (
 		<CurrencyAmount amount={offer.price} currency={offer.currency} />
 	);
-	const refusal = refusalOf(offer, buy.error, buy.variables?.offer.id);
+	const refusal = refusalOf(
+		offer,
+		hasActivePlus(me?.profile?.plusUntil),
+		buy.error,
+		buy.variables?.offer.id
+	);
 	let notice: ReactNode = refusal.reason;
 	if (notice === null && missing > 0) {
 		notice = (
@@ -356,9 +378,13 @@ export function BuyDialogView({
 			}}
 			open
 		>
-			<DialogContent>
+			{/* Wide enough for the three buttons beside a price in the hundreds. */}
+			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle className={NAME_WRAP}>Order {offer.title}?</DialogTitle>
+					<DialogTitle className={NAME_WRAP}>
+						{/* A few names end in their own question mark. */}
+						Order {offer.title.replace(LAST_MARK, "")}?
+					</DialogTitle>
 					<DialogDescription>
 						{offer.pitch || "A supply order from Titan."}
 					</DialogDescription>
@@ -385,7 +411,7 @@ export function BuyDialogView({
 						{notice}
 					</p>
 				) : null}
-				<DialogFooter>
+				<DialogFooter className="sm:flex-wrap">
 					{first ? (
 						<ShareToFeedButton
 							name={first.name}
@@ -399,7 +425,7 @@ export function BuyDialogView({
 					</Button>
 					{me ? (
 						<OrderButton
-							busy={buy.isPending}
+							busy={sending.has(offer.id)}
 							choices={{ gift, offFeed, recipient }}
 							missing={missing}
 							offer={offer}

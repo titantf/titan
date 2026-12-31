@@ -16,18 +16,21 @@ import {
 } from "@hype/db";
 import { Effect } from "effect";
 
-import { fromPromise } from "../../lib/effect/promise";
+import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { inventoryCopies } from "../inventory/item-copies";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import {
 	type Actor,
 	asCopy,
 	type Id,
+	isMarketError,
 	loadItemViewsEffect,
 	marketFail,
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertKept } from "./kept";
 
 /** Shelves the account has, and the listings and auctions that use them. */
 const usageOf = (userId: Id, session?: Session) =>
@@ -57,20 +60,15 @@ const usageOf = (userId: Id, session?: Session) =>
 
 /**
  * In the transaction of a new listing or auction, before the item moves:
- * refuses it when no shelf is free. The profile write first makes two of one player at
- * the same moment conflict, so the second one retries and counts the first.
+ * refuses it when no shelf is free or the account is being deleted. The profile
+ * write of `assertKept` first makes two of one player at the same moment
+ * conflict, so the second one retries and counts the first.
  */
 export const assertShelfFreeEffect = Effect.fnUntraced(function* (
 	actor: Actor,
 	session: Session
 ) {
-	yield* fromPromise(() =>
-		ProfileModel.updateOne(
-			{ userId: toObjectId(actor.userId) },
-			{ $inc: { listingWrites: 1 } },
-			{ session }
-		)
-	);
+	yield* tryFromPromise(() => assertKept(actor, session), isMarketError);
 	const usage = yield* usageOf(actor.userId, session);
 	if (usage.used < usage.total) {
 		return usage;
@@ -93,7 +91,8 @@ export const assertShelfFree = (actor: Actor, session: Session) =>
 
 /**
  * The caller's stall for the market pages: shelves, the Shelf Expanders they
- * own (smallest first), and the expander's market page (the Epic one).
+ * can use (smallest first; a wrapped present has to be opened before it can be
+ * used up), and the expander's market page (the Epic one).
  */
 export const marketShelvesEffect = Effect.fn("market.shelves")(function* (
 	userId: Id
@@ -114,6 +113,7 @@ export const marketShelvesEffect = Effect.fn("market.shelves")(function* (
 			: yield* fromPromise(() =>
 					InventoryItemModel.find(
 						{
+							...NOT_WRAPPED,
 							itemId: { $in: defs.map((d) => d._id) },
 							userId: toObjectId(userId),
 						},

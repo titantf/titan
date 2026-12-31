@@ -134,6 +134,22 @@ describe("PUT /listings/:id/auto-bump", () => {
 		expect(off.autoBump).toBeUndefined();
 	});
 
+	test("stopped while an item is missing on Steam, on once it is back (#5183)", async () => {
+		const owner = await makeMember();
+		const listing = await postListing(owner);
+		await ok(await autoBump(owner, listing, true));
+		const missing = (itemsMissingAt: Date | null) =>
+			db.Tf2ListingModel.updateOne(
+				{ _id: listing.id },
+				{ $set: { itemsMissingAt } }
+			);
+		await missing(new Date());
+		expect((await read(listing, owner)).autoBump).toBe("stopped");
+		expect((await read(listing, null)).autoBump).toBeUndefined();
+		await missing(null);
+		expect((await read(listing, owner)).autoBump).toBe("on");
+	});
+
 	test("409 on a closed listing", async () => {
 		const owner = await makeMember();
 		const listing = await postListing(owner);

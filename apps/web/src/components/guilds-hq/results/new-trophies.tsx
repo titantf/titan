@@ -8,19 +8,23 @@ import type { GuildFlag, Trophy } from "../types";
 /** What the week put on the shelf, standing on a plank under the place. */
 export function NewTrophies({
 	flag,
+	own,
 	trophies,
 }: {
 	flag: GuildFlag;
+	/** The viewer is in this guild: it is their shelf. */
+	own: boolean;
 	trophies: Trophy[];
 }) {
 	const [open, setOpen] = useState<string | null>(null);
 	if (trophies.length === 0) {
 		return null;
 	}
+	const shelf = own ? "your shelf" : "the shelf";
 	return (
 		<>
 			<ul
-				aria-label="New on your shelf"
+				aria-label={`New on ${shelf}`}
 				className="mx-auto mt-6 flex max-w-md justify-center border-foreground/20 border-b-[5px]"
 			>
 				{trophies.map((trophy) => (
@@ -35,7 +39,7 @@ export function NewTrophies({
 				))}
 			</ul>
 			<p className="mt-2 text-muted-foreground text-xs">
-				{trophies.length} new on your shelf
+				{trophies.length} new on {shelf}
 			</p>
 			<TrophyViewer
 				flag={flag}

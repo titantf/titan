@@ -4,7 +4,7 @@
 
 import { findScreen, HUD_PRESETS, type HudPreset } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
-import { Button } from "@hype/ui/components/button";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMemo } from "react";
 
 import { screenPanels } from "@/lib/tf2/hud/frames";
@@ -12,6 +12,7 @@ import { ratioValue } from "@/lib/tf2/hud/look";
 import { START_STATE } from "@/lib/tf2/hud/moment";
 
 import { HudBoard } from "./board";
+import { DefaultsFailed } from "./defaults-failed";
 import { defaultsError, useHudDefaults } from "./use-defaults";
 
 const GAME = findScreen("game");
@@ -100,16 +101,16 @@ export function HudStarts({
 		);
 	}
 	return error ? (
-		<div className="space-y-3 rounded-2xl bg-muted/50 p-4" role="alert">
-			<p className="text-sm">{defaultsError(error)}</p>
-			<Button
-				disabled={isFetching}
-				onClick={() => refetch()}
-				size="sm"
-				variant="outline"
-			>
-				Try again
-			</Button>
+		<DefaultsFailed
+			busy={isFetching}
+			onRetry={() => refetch()}
+			text={defaultsError(error)}
+		/>
+	) : (
+		<div aria-busy="true" className={className}>
+			{HUD_PRESETS.map((preset) => (
+				<Skeleton className="aspect-[5/4] rounded-xl" key={preset.id} />
+			))}
 		</div>
-	) : null;
+	);
 }

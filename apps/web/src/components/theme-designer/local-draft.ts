@@ -1,5 +1,6 @@
 // The one design a visitor without Titan+ works on: it stays on the device
-// (#1783) and moves to their account when they have Titan+.
+// (#1783) and moves to their account when they have Titan+. Each account has
+// its own; one made signed out goes to the first account that opens the page.
 import { isKnownPiece } from "@hype/contracts/flair-catalog";
 import { cleanLook } from "@hype/contracts/theme-look";
 
@@ -31,9 +32,12 @@ export function parseLocalDraft(text: string | null): LocalDraft | null {
 	}
 }
 
-export function readLocalDraft(): LocalDraft | null {
+/** `owner`: the account's id, null when signed out. */
+const keyOf = (owner: string | null) => (owner ? `${KEY}:${owner}` : KEY);
+
+function read(owner: string | null): LocalDraft | null {
 	try {
-		return parseLocalDraft(window.localStorage.getItem(KEY));
+		return parseLocalDraft(window.localStorage.getItem(keyOf(owner)));
 	} catch {
 		// A private window may have no storage.
 		return null;
@@ -41,15 +45,31 @@ export function readLocalDraft(): LocalDraft | null {
 }
 
 /** Keeps the design on the device; false when there is no room for it. */
-export function writeLocalDraft(draft: LocalDraft | null): boolean {
+export function writeLocalDraft(
+	owner: string | null,
+	draft: LocalDraft | null
+): boolean {
 	try {
 		if (draft) {
-			window.localStorage.setItem(KEY, JSON.stringify(draft));
+			window.localStorage.setItem(keyOf(owner), JSON.stringify(draft));
 		} else {
-			window.localStorage.removeItem(KEY);
+			window.localStorage.removeItem(keyOf(owner));
 		}
 		return true;
 	} catch {
 		return false;
 	}
+}
+
+/** The design kept for `owner`, or the signed-out one, theirs from now on. */
+export function readLocalDraft(owner: string | null): LocalDraft | null {
+	const own = read(owner);
+	if (own || owner === null) {
+		return own;
+	}
+	const signedOut = read(null);
+	if (signedOut && writeLocalDraft(owner, signedOut)) {
+		writeLocalDraft(null, null);
+	}
+	return signedOut;
 }

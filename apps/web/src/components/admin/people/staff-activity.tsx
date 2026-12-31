@@ -14,11 +14,12 @@ import {
 	FilterChips,
 	SortSelect,
 } from "@/components/admin/kit/controls";
+import { LoadError } from "@/components/admin/kit/load-error";
 import { EmptyState, StaffPage } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { useStaffActivity } from "@/components/admin-xp/queries";
 
-import { LoadError, RowsSkeleton } from "./list-states";
+import { RowsSkeleton } from "./list-states";
 import {
 	ACTIVITY_SORT_OPTIONS,
 	activitySortOf,

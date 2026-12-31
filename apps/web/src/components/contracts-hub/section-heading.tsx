@@ -2,6 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	CircleCheckIcon,
 	CirclePlusIcon,
+	CircleSlashIcon,
 	LockIcon,
 	type LucideIcon,
 	PlayIcon,
@@ -21,6 +22,10 @@ export const SECTION_LOOK: Record<
 	active: { Icon: PlayIcon, mark: "bg-primary text-primary-foreground" },
 	available: { Icon: CirclePlusIcon, mark: "bg-foreground text-background" },
 	completed: { Icon: CircleCheckIcon, mark: "bg-success text-background" },
+	ended: {
+		Icon: CircleSlashIcon,
+		mark: "bg-tint-strong text-muted-foreground",
+	},
 	locked: { Icon: LockIcon, mark: "bg-tint-strong text-muted-foreground" },
 };
 

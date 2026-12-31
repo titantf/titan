@@ -54,6 +54,7 @@ const expeditionSchema = z.object({
 });
 
 export const expeditionsResponseSchema = z.object({
+	eggFoundAt: z.string().nullable(),
 	now: z.string(),
 	recent: z.array(expeditionSchema),
 	trips: z.array(expeditionSchema),

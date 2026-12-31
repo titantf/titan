@@ -42,7 +42,8 @@
 // counts (what Strange weapons count; kills and parts: when a Strange Part counts;
 // counters: what an item counts by itself, counters_pure its rules, events when it does), menu
 // (!tf2loadout, also in !loadout; menu_random the random slots), random (the event; random_players for one
-// player, random_pure its rules, random_data its weapons). The taunt is played
+// player, random_pure its rules, random_data its weapons), custom (custom weapons, #886; custom_pure reads one
+// file, custom_menu picks one). The taunt is played
 // by titan-cosmetics (taunt_loadout.sp), which asks here.
 #pragma semicolon 1
 #pragma newdecls required
@@ -80,6 +81,9 @@
 #include <titan/x1000>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <clientprefs>
+#define REQUIRE_EXTENSIONS
 
 // tf_econ_data (vendored; no include in the repo): declared here, optional.
 native bool TF2Econ_GetItemName(int defindex, char[] buffer, int maxlen);
@@ -89,6 +93,8 @@ native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
 native int TF2Econ_GetItemEquipRegionMask(int defindex);
 native int TF2Econ_GetItemEquipRegionGroupBits(int defindex);
+native ArrayList TF2Econ_GetItemList(Function filter = INVALID_FUNCTION, any data = 0);
+native int TF2Econ_TranslateAttributeNameToDefinitionIndex(const char[] name);
 
 // Freak Fortress, only on its own maps.
 native int FF2_GetBossIndex(int client);
@@ -99,6 +105,7 @@ native int FF2_GetBossIndex(int client);
 #include "titan-tf2loadout/random_data.sp"
 #include "titan-tf2loadout/random_pure.sp"
 #include "titan-tf2loadout/slots_pure.sp"
+#include "titan-tf2loadout/custom_pure.sp"
 
 ConVar g_cvEnabled;
 bool g_bApi;
@@ -126,6 +133,8 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/random_players.sp"
 #include "titan-tf2loadout/menu.sp"
 #include "titan-tf2loadout/menu_random.sp"
+#include "titan-tf2loadout/custom.sp"
+#include "titan-tf2loadout/custom_menu.sp"
 
 public Plugin myinfo =
 {
@@ -145,12 +154,15 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionMask");
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionGroupBits");
+	MarkNativeAsOptional("TF2Econ_GetItemList");
+	MarkNativeAsOptional("TF2Econ_TranslateAttributeNameToDefinitionIndex");
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	CreateNative("TitanTf2Loadout_HasKillstreak", Native_HasKillstreak);
 	CreateNative("TitanTf2Loadout_GetTauntSlot", Native_GetTauntSlot);
 	CreateNative("TitanTf2Loadout_WeaponSlots", Native_WeaponSlots);
 	CreateNative("TitanTf2Loadout_IsRandom", Native_IsRandom);
 	CreateNative("TitanTf2Loadout_StrangeKill", Native_StrangeKill);
+	CreateNative("TitanTf2Loadout_GiveCustom", Native_GiveCustom);
 	Random_MarkOptional();
 	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary("titan-tf2loadout");
@@ -161,6 +173,7 @@ public void OnPluginStart()
 {
 	g_cvEnabled = CreateConVar("titan_tf2loadout_enabled", "1",
 		"TF2 loadouts made on titan.tf (#1726): 0 off, 1 on but no weapons in modes with their own and in matches, 2 on everywhere", _, true, 0.0, true, 2.0);
+	Custom_CreateConVar();
 	AutoExecConfig(true, "titan-tf2loadout");
 	g_hOnGiven = new GlobalForward("TitanTf2Loadout_OnGiven", ET_Ignore, Param_Cell);
 
@@ -181,6 +194,7 @@ public void OnPluginStart()
 	Wrench_Start();
 	Menu_Start();
 	Random_Start();
+	Custom_Start();
 }
 
 public void OnPluginEnd()
@@ -226,6 +240,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnConfigsExecuted()
 {
 	Fetch_LoadAll();
+	Custom_Load();
 }
 
 /** Leaving, or the map ends: what they counted goes out while the site still has them on the server. */
@@ -243,6 +258,7 @@ public void OnMapEnd()
 	Fetch_Reset();
 	Give_Reset();
 	Random_Reset();
+	Custom_Reset();
 }
 
 public void OnClientPutInServer(int client)
@@ -269,6 +285,7 @@ public void OnClientDisconnect(int client)
 	Fetch_Forget(client);
 	Give_Forget(client);
 	Random_Forget(client);
+	Custom_Forget(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)

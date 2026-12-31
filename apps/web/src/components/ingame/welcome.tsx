@@ -19,6 +19,10 @@ import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import type { WelcomeData, WelcomeTile } from "./welcome-data";
 
+/** One part of the line over the greeting, with the slash before it. */
+const AFTER_SLASH =
+	"relative pl-8 before:absolute before:left-0 before:w-8 before:text-center before:opacity-50 before:content-['/']";
+
 /**
  * The page a player sees in the game's big MOTD panel after picking a team
  * (`/welcome`, @hype/contracts/ingame): who they are here, what is live right
@@ -94,16 +98,20 @@ function Greeting({ data }: { data: WelcomeData }) {
 			<div aria-hidden="true" className="tl-stripe h-2 shrink-0" />
 			<TitanMark className="pointer-events-none absolute top-4 -right-24 -z-10 h-[34rem] text-white/45" />
 			<div className="px-[6cqw] pt-6">
-				<p
-					className={cn(KICKER, "flex flex-wrap items-center gap-x-3 gap-y-1")}
-				>
-					<TitanMark className="h-9" />
-					<span>Titan</span>
-					<span className="opacity-50">/</span>
-					<span>Team Fortress 2</span>
-					<span className="opacity-50">/</span>
-					<span>Since 2015</span>
-				</p>
+				{/* Each slash stands before its words and left of the row's edge when
+				    they start a new line, so none hangs at a line's end. */}
+				<div className="overflow-hidden">
+					<p
+						className={cn(KICKER, "-ml-8 flex flex-wrap items-center gap-y-1")}
+					>
+						<span className="flex items-center gap-3 pl-8">
+							<TitanMark className="h-9" />
+							Titan
+						</span>
+						<span className={AFTER_SLASH}>Team Fortress 2</span>
+						<span className={AFTER_SLASH}>Since 2015</span>
+					</p>
+				</div>
 				<h1
 					className={cn(
 						DISPLAY,

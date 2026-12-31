@@ -48,6 +48,7 @@ void Players_InitState(int client)
 
 void Players_Free(int client)
 {
+	Players_FileForget(client);
 	delete g_Flat[client];
 	delete g_Revs[client];
 	delete g_Sections[client];

@@ -1,8 +1,9 @@
 // XP outside the reward kernel (Titan Farm harvests, Fort Fortune maps, Daily
-// Games, legends tiers): career XP inside the caller's transaction, written to
-// the XP ledger with what caused it. A level it reaches pays its credits and
-// its chest like any other. A game event also reports it to the game API
-// (server budget and hot snapshot values).
+// Games, legends tiers, season rewards, the collection book, finished
+// artworks): career XP inside the caller's transaction, written to the XP
+// ledger with what caused it. A level it reaches pays its credits and its
+// chest like any other. A game event also reports it to the game API (server
+// budget and hot snapshot values).
 import { mongoose } from "@hype/db";
 
 import type { EventCtx } from "../game/core/registry";
@@ -30,7 +31,7 @@ export interface XpGameHooks {
 async function payLevels(
 	userId: mongoose.Types.ObjectId,
 	{ from, level }: CareerXp,
-	{ ref }: XpLedgerLine,
+	{ reason, ref }: XpLedgerLine,
 	session: mongoose.ClientSession,
 	event?: EventCtx
 ): Promise<void> {
@@ -44,7 +45,9 @@ async function payLevels(
 							type: ref.type,
 						}
 					: { id: userId, type: "User" },
-				type: "site.levelUp",
+				// What gave the XP: levels from the arcade and the farm get no bonus
+				// credits (../game/core/play-credits.ts).
+				type: `site.${reason}`,
 				userId,
 			},
 			session

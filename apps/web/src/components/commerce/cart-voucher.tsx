@@ -69,7 +69,7 @@ const ownedText = ({ count, gift }: MyVouchers["items"][number]): string =>
 function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
 	const form = useFormErrors();
 	const [code, setCode] = useState("");
-	const { data } = useQuery({
+	const { data, error, isFetching, refetch } = useQuery({
 		queryFn: () => api.get<MyVouchers>("/api/commerce/vouchers"),
 		queryKey: VOUCHERS_KEY,
 	});
@@ -112,6 +112,23 @@ function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
 				</div>
 				{form.error(CODE_ID)}
 			</form>
+			{!data && error ? (
+				<div
+					className="flex flex-wrap items-center justify-between gap-3 text-sm"
+					role="alert"
+				>
+					<p>Couldn't load your vouchers.</p>
+					<Button
+						busy={isFetching}
+						className="h-11"
+						onClick={() => refetch()}
+						type="button"
+						variant="outline"
+					>
+						Try again
+					</Button>
+				</div>
+			) : null}
 			{data && data.items.length > 0 ? (
 				<div className="space-y-1.5">
 					<p className="font-medium text-xs">Your vouchers</p>

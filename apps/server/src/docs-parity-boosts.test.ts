@@ -146,11 +146,15 @@ describe("levels docs quote the boosts the server applies", () => {
 		expect([...UNBOOSTED_REASONS].sort()).toEqual([
 			"autoSeed",
 			"breakthrough",
+			"challenge",
 			"loot:faucet",
 			"loot:xpVial",
 		]);
 		expect(page).toContain(
 			"Apart from a rebirth and a Double XP code, XP vials and supply faucets from the supply drops are never boosted"
+		);
+		expect(page).toContain(
+			"pay the XP they show: only a rebirth and a Double XP code make it more."
 		);
 	});
 

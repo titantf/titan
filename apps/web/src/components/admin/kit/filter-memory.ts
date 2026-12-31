@@ -51,6 +51,30 @@ const pageName = (pathname: string) =>
 		.map((part) => (ID.test(part) ? "id" : part))
 		.join("-");
 
+/**
+ * The address with some filters changed. A value equal to the default is left
+ * out, and an old page number goes unless the change is to another page.
+ */
+export function filterHref(
+	url: URL,
+	patch: Readonly<Record<string, string | undefined>>,
+	defaults: Readonly<Record<string, string>>
+): string {
+	const next = new URLSearchParams(url.search);
+	if (!("page" in patch)) {
+		next.delete("page");
+	}
+	for (const [key, value] of Object.entries(patch)) {
+		if (value === undefined || value === "" || value === defaults[key]) {
+			next.delete(key);
+		} else {
+			next.set(key, value);
+		}
+	}
+	const qs = next.toString();
+	return `${url.pathname}${qs ? `?${qs}` : ""}`;
+}
+
 export function memoryOf(
 	pathname: string,
 	defaults: Readonly<Record<string, string>>

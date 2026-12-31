@@ -133,7 +133,10 @@ export const publicText = (text: string, name?: string | null): string =>
 
 const PLACE = /\(([^()@]+?)(?: Wave (\d+))? @ ([^)]*)\)\s*$/;
 const DETAILS = /\*\*Details\*\*\s*([\s\S]*)$/;
-const NOT_WORD = /[^a-z0-9]+/;
+/** Between two words of any language; a mark is part of its letter. */
+const NOT_WORD = /[^\p{L}\p{M}\p{N}]+/u;
+/** "a" or "2" says nothing alone, one Chinese character is a word. */
+const ONE_SIGN = /^[a-z0-9]?$/;
 /** Extension of a stored file name. */
 const FILE_TYPE = /\.([a-z0-9]{1,5})$/i;
 const TEST_WORD = /\btest(s|ed|ing)?\b/i;
@@ -268,12 +271,14 @@ export function duplicateComment(t: IssueTicket, ctx: IssueContext): string {
 
 /* ------------------------------ dedupe ----------------------------------- */
 
+const comparable = (text: string): string =>
+	scrubPersonalData(reportText(text)).toLowerCase().trim();
+
 const words = (text: string): Set<string> =>
 	new Set(
-		scrubPersonalData(reportText(text))
-			.toLowerCase()
+		comparable(text)
 			.split(NOT_WORD)
-			.filter((w) => w.length > 1)
+			.filter((w) => !ONE_SIGN.test(w))
 	);
 
 /** Share of words two reports have in common (Jaccard) at which they count as the same. */
@@ -284,7 +289,8 @@ export function sameText(a: string, b: string): boolean {
 	const x = words(a);
 	const y = words(b);
 	if (x.size === 0 || y.size === 0) {
-		return x.size === y.size;
+		// No words to count: only the very same text is the same bug.
+		return comparable(a) === comparable(b);
 	}
 	let shared = 0;
 	for (const w of x) {

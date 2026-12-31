@@ -1,16 +1,23 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { DROPS_PAGE_SIZE, type DropRow } from "@hype/contracts/item-history";
+import {
+	DROPS_PAGE_SIZE,
+	type DropRow,
+	type DropsPage,
+} from "@hype/contracts/item-history";
 
 import { partsToText } from "../history/event-text";
 import {
+	addArrived,
 	dropParts,
 	dropStory,
 	dropsApiQuery,
 	dropsHref,
 	HOW_CHIPS,
+	MAX_ARRIVED,
 	mergeById,
+	NONE_ARRIVED,
 	newerThan,
 	parseDropFilters,
 } from "./drop-text";
@@ -197,5 +204,65 @@ describe("merging new rows", () => {
 			"b",
 			"a",
 		]);
+	});
+});
+
+describe("rows that arrive while the page is open", () => {
+	const idOf = (n: number) => String(n).padStart(6, "0");
+	/** The newest page of a feed whose newest row is `newest`. */
+	const pageAt = (newest: number, size = DROPS_PAGE_SIZE): DropsPage => ({
+		items: Array.from({ length: size }, (_, n) =>
+			row({ id: idOf(newest - n) })
+		),
+		nextCursor: idOf(newest - size),
+	});
+
+	test("a few new rows go on top, and nothing starts over", () => {
+		const { restart, rows } = addArrived(
+			NONE_ARRIVED,
+			pageAt(1002),
+			idOf(1000)
+		);
+		expect(rows.map((r) => r.id)).toEqual([idOf(1002), idOf(1001)]);
+		expect(restart).toBeNull();
+	});
+
+	test("no new row changes nothing", () => {
+		expect(addArrived(NONE_ARRIVED, pageAt(1000), idOf(1000))).toEqual(
+			NONE_ARRIVED
+		);
+	});
+
+	test("more than a page came: the list starts over, so no row is missing", () => {
+		const page = pageAt(1000 + DROPS_PAGE_SIZE + 5);
+		expect(addArrived(NONE_ARRIVED, page, idOf(1000)).restart).toBe(page);
+	});
+
+	test("a feed that fits on one page never starts over for that", () => {
+		const page = { ...pageAt(1003, 3), nextCursor: null };
+		const { restart, rows } = addArrived(NONE_ARRIVED, page, null);
+		expect(rows).toHaveLength(3);
+		expect(restart).toBeNull();
+	});
+
+	test("hours of new rows stay under the limit when the reader sees them", () => {
+		let seen = NONE_ARRIVED;
+		let newestLoaded = idOf(1000);
+		let most = 0;
+		for (let newest = 1001; newest <= 2000; newest += 1) {
+			seen = addArrived(seen, pageAt(newest), newestLoaded);
+			most = Math.max(most, seen.rows.length);
+			if (seen.restart) {
+				newestLoaded = seen.restart.items[0]?.id ?? newestLoaded;
+				seen = NONE_ARRIVED;
+			}
+		}
+		expect(most).toBe(MAX_ARRIVED + 1);
+	});
+
+	test("while the reader is away it starts over with the newest page", () => {
+		const first = addArrived(NONE_ARRIVED, pageAt(1100), idOf(1000));
+		const page = pageAt(1101);
+		expect(addArrived(first, page, idOf(1000)).restart).toBe(page);
 	});
 });

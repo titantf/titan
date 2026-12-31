@@ -26,12 +26,10 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import { memo, useDeferredValue, useId, useState } from "react";
-import { toast } from "sonner";
 
 import { customMenuItems } from "../lib/element-menus";
 import { fileCount } from "../lib/files-tree";
 import { formatBytes, formatNumberFull } from "../lib/format";
-import { hudIsOn } from "../lib/huds";
 import {
 	aboutEntry,
 	type ContentType,
@@ -39,6 +37,7 @@ import {
 	fromDownloads,
 	placeOf,
 	TYPE_LABEL,
+	TYPE_TEAM,
 } from "../lib/installs";
 import {
 	carryRow,
@@ -53,18 +52,11 @@ import { goTo } from "../lib/nav-history";
 import { keys, useCommand } from "../lib/queries";
 import { call } from "../lib/tauri";
 import { timeAgo } from "../lib/time";
+import { useHudSwitch } from "../lib/use-hud-switch";
 import { ConfirmAction } from "./confirm-action";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { FileSearch, FileTree } from "./file-tree";
 import { ModPicture } from "./mod-picture";
-
-/** Type chips in the team colours (index.css `.ln-team`), the rest plain. */
-const TYPE_TEAM: Partial<Record<ContentType, "blu" | "grn" | "red" | "ylw">> = {
-	hitsound: "ylw",
-	hud: "blu",
-	map: "grn",
-	skin: "red",
-};
 
 /** A row with more files than this has a search box. */
 const SEARCH_FROM = 20;
@@ -72,12 +64,15 @@ const SEARCH_FROM = 20;
 const INVALIDATE = [keys.custom, keys.content];
 
 /*
- * Columns that a narrow window hides. They shrink and their text goes, but the
- * cell stays: a file tree spans every column, and a missing one would come back
- * as an empty strip.
+ * Columns that go when the list (an `@container`) is narrow, so that names keep
+ * their room next to the sidebar. They shrink and their text goes, but the cell
+ * stays: a file tree spans every column, and a missing one would come back as an
+ * empty strip.
  */
-export const MODIFIED_CELL = "max-lg:w-px max-lg:p-0";
-export const TYPE_CELL = "max-md:w-px max-md:p-0";
+export const MODIFIED_CELL = "@max-[52rem]:w-px @max-[52rem]:p-0";
+export const MODIFIED_TEXT = "@max-[52rem]:hidden";
+export const TYPE_CELL = "@max-[44rem]:w-px @max-[44rem]:p-0";
+export const TYPE_TEXT = "@max-[44rem]:hidden";
 
 function TypeChip({ type }: { type: ContentType }) {
 	const team = TYPE_TEAM[type];
@@ -142,7 +137,7 @@ function EntryName({ entry }: { entry: CustomEntry }) {
 					title={about}
 				>
 					{about}
-					<span className="md:hidden">
+					<span className="@min-[44rem]:hidden">
 						{` · ${TYPE_LABEL[entry.contentType]} · ${formatBytes(entry.size)}`}
 					</span>
 				</span>
@@ -319,7 +314,6 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	const row = useOpenRow(id);
 	const filesId = useId();
 	const toggle = useCommand("set_custom_entry_enabled", INVALIDATE);
-	const use = useCommand("use_hud", INVALIDATE);
 	const open = useCommand("open_custom_folder");
 	const menuFor = useContextMenu();
 	// Controlled so the right-click menu's Delete… opens the same question.
@@ -328,17 +322,12 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	// updates stay consistent.
 	const isDownload = fromDownloads(entry);
 	const mod = useModActions(entry);
+	const use = useHudSwitch(mod?.name ?? name);
 	const turn = (on: boolean) => {
 		carryRow(id, rowId({ enabled: on, name }));
 		// TF2 uses one HUD at a time, so the others make room.
 		if (on && entry.contentType === "hud") {
-			use.mutate(
-				{ enabled, name },
-				{
-					onSuccess: (others) =>
-						toast.success(hudIsOn(mod?.name ?? name, others)),
-				}
-			);
+			use.mutate({ enabled, name });
 			return;
 		}
 		toggle.mutate({ enabled: on, name });
@@ -375,15 +364,15 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 					/>
 				</td>
 				<td className={cn("py-2 pr-3", TYPE_CELL)}>
-					<span className="max-md:hidden">
+					<span className={TYPE_TEXT}>
 						<TypeChip type={entry.contentType} />
 					</span>
 				</td>
 				<td className={cn(NUMBER_CELL, TYPE_CELL)}>
-					<span className="max-md:hidden">{formatBytes(entry.size)}</span>
+					<span className={TYPE_TEXT}>{formatBytes(entry.size)}</span>
 				</td>
 				<td className={cn(NUMBER_CELL, MODIFIED_CELL)}>
-					<span className="max-lg:hidden">
+					<span className={MODIFIED_TEXT}>
 						{entry.modified ? timeAgo(entry.modified) : "-"}
 					</span>
 				</td>

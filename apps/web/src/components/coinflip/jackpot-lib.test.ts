@@ -4,12 +4,13 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	countdownState,
+	drawOf,
 	drawStrip,
 	SHADES,
 	shadeAt,
 	sliceTitle,
 } from "./jackpot-lib";
-import type { JackpotParticipant } from "./types";
+import type { JackpotParticipant, JackpotResult } from "./types";
 
 describe("countdownState", () => {
 	const target = "2026-01-01T00:30:00.000Z";
@@ -139,5 +140,32 @@ describe("drawStrip", () => {
 		expect(strip("z").stopPx).toBeNull();
 		expect(strip(undefined).stopPx).toBeNull();
 		expect(drawStrip([], "a", 1)).toBeNull();
+	});
+});
+
+describe("drawOf", () => {
+	const two = [{}, {}] as unknown as JackpotParticipant[];
+	const won = {
+		ended: true,
+		message: "Scout has won.",
+		round: 15,
+	} as unknown as JackpotResult;
+
+	test("keeps the pot on screen until the winner is known", () => {
+		expect(drawOf({ participants: two, round: 15 }, undefined)).toEqual({
+			participants: two,
+			result: null,
+			round: 15,
+		});
+		expect(drawOf({ participants: two, round: 15 }, won)?.result).toBe(won);
+	});
+
+	test("shows nothing where nobody won", () => {
+		const undrawn = { ...won, ended: false, message: null };
+		expect(drawOf(null, undefined)).toBeNull();
+		expect(drawOf({ participants: two, round: 15 }, undrawn)).toBeNull();
+		expect(
+			drawOf({ participants: two.slice(1), round: 15 }, undefined)
+		).toBeNull();
 	});
 });

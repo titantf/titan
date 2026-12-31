@@ -37,6 +37,7 @@ import {
 import { COLLECTION_REWARDS } from "../../inventory/collection-data";
 import { slottingPaid } from "../../inventory/collection-paid";
 import { copyDetail, copyName } from "../../inventory/copy-words";
+import { keepText, xpText } from "./collection-text";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 const TITLE = "Collection";
@@ -89,11 +90,6 @@ const below = (name: string, rows: MenuRow[], text: string[]): MenuScreen => ({
 
 const itemsText = (count: number) =>
 	`${fullNumber(count)} ${count === 1 ? "item" : "items"}`;
-
-const xpText = (xp: number) =>
-	xp > 0
-		? `You get ${fullNumber(xp)} XP.`
-		: "It pays no XP: it paid its XP before.";
 
 const nameOf = ({ name, quality }: { name: string; quality: string }) =>
 	`${quality} ${plainText(name).trim()}`;
@@ -258,7 +254,7 @@ function slotRow(itemId: string, copy: Copy, xp: number): MenuRow {
 	return {
 		confirm: [
 			"It moves from your backpack into your book. You can not use or trade it there, but you can take it out again.",
-			xpText(xp),
+			xpText(xp, copy.quality),
 			// Last: only a long name may be cut.
 			`Slot ${copyLabel(copy, copy.quality)}?`,
 		].join(" "),
@@ -293,7 +289,7 @@ async function ownedPage(item: CollectionItemView): Promise<MenuScreen> {
 	const type = (await storeCatalog()).get(itemId)?.type;
 	const label = copyLabel({ ...copy, name, type }, quality);
 	const row: MenuRow = {
-		confirm: `The same copy goes back to your backpack and its place in the book is empty. You keep the XP, but slotting it again pays none. Take out ${label}?`,
+		confirm: `The same copy goes back to your backpack and its place in the book is empty. ${keepText(quality)}Take out ${label}?`,
 		id: `out:${slotId}`,
 		kind: "act",
 		text: "Take it out",

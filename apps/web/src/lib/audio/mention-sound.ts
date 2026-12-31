@@ -6,6 +6,7 @@
  * the page (browsers keep a page silent until then). It has its own output, so
  * a mention does not stop an item preview.
  */
+import { type LiveHint, ME_PROFILE_HINT } from "@hype/contracts/live";
 import {
 	MENTION_SOUND_EVERY_MS,
 	MENTION_SOUND_FOLDER,
@@ -200,12 +201,19 @@ function check(quietFor?: number): void {
 	).catch(() => undefined);
 }
 
+/**
+ * Whether hints may tell of a new mention. A mention is a notification, so a
+ * change of the player's own profile (a balance, the score) is none.
+ */
+export const mayTellOfMention = (hints: readonly LiveHint[]): boolean =>
+	hints.some(({ id, topic }) => topic === "me" && id !== ME_PROFILE_HINT);
+
 /** The unread count went up. Also works without the live connection. */
 export const checkAfterCount = (): void => check(COUNT_QUIET_MS);
 
 /**
- * Listens for the player's first press and for the live hint that something
- * of theirs changed, which also reaches hidden tabs. Returns what stops it.
+ * Listens for the player's first press and for the live hint of a new
+ * notification, which also reaches hidden tabs. Returns what stops it.
  */
 export function listenForMentions(): () => void {
 	const stop = new AbortController();
@@ -221,10 +229,7 @@ export function listenForMentions(): () => void {
 		const channel = new BroadcastChannel(LIVE_CHANNEL_NAME);
 		channel.addEventListener("message", ({ data }) => {
 			const message = readRelayMessage(data);
-			if (
-				message?.kind === "hints" &&
-				message.hints.some((hint) => hint.topic === "me")
-			) {
+			if (message?.kind === "hints" && mayTellOfMention(message.hints)) {
 				check();
 			}
 		});

@@ -13,7 +13,12 @@ import {
 } from "@hype/db";
 
 import type { App } from "../../../app";
-import { coupleOf, listCouples } from "../../chat/couples";
+import {
+	coupleOf,
+	forgetMarriedPlayers,
+	listCouples,
+	profileCouple,
+} from "../../chat/couples";
 import { mapActivity } from "../../social/activity-bridge";
 import { createSimServer } from "../testing/sim";
 import { playerCouple, topCouples } from "./couples";
@@ -142,6 +147,29 @@ describe("built-in weddings", () => {
 		flush = await sim.flush();
 		expect(resultOf(sim, flush, revoke).result).toEqual({ outcome: "ok" });
 		expect(await MarriageProposalModel.countDocuments({})).toBe(0);
+	});
+
+	test("a wedding shows on both profile pages at once", async () => {
+		const sim = await threePlayers();
+		const partners = async (steamId: string) =>
+			(await profileCouple(steamId))?.partners.map((p) => p.steamId);
+		sim.emit("social.propose", A, { partnerSteamId: B });
+		await sim.flush();
+		// An opened profile keeps who is married for a while.
+		expect(await partners(A)).toBeUndefined();
+		sim.emit("social.accept", B, { partnerSteamId: A });
+		await sim.flush();
+		expect(await partners(A)).toEqual([A, B]);
+		expect(await partners(B)).toEqual([A, B]);
+
+		await MarriageModel.deleteMany({});
+		forgetMarriedPlayers();
+		sim.emit("social.propose", A, { partnerSteamId: B });
+		await sim.flush();
+		expect(await partners(B)).toBeUndefined();
+		sim.emit("social.propose", B, { partnerSteamId: A });
+		await sim.flush();
+		expect(await partners(B)).toEqual([A, B]);
 	});
 
 	test("counters add score and seconds; divorce removes the couple and posts one entry", async () => {

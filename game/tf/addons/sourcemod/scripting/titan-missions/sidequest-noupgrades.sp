@@ -13,6 +13,7 @@
 // while the round runs; only a player's own purchase loses it.
 
 static int s_iSqCredits[MAXPLAYERS + 1] = { -1, ... };
+static bool s_bSqNoUpgradesRan; // its wave began
 
 void SideQuestNoUpgrades_Init()
 {
@@ -49,6 +50,7 @@ bool SideQuestNoUpgrades_Setup(char[] why, int maxlen)
 	{
 		s_iSqCredits[client] = -1;
 	}
+	s_bSqNoUpgradesRan = false;
 	g_iSqWave = SideQuestNoUpgrades_Wave();
 	g_flSqGoal = 1.0;
 	FormatEx(g_sSqGoal, SQ_GOAL_LEN, "Win wave %d without buying a single upgrade or canteen charge", g_iSqWave);
@@ -60,6 +62,7 @@ int SideQuestNoUpgrades_Tick(bool timeUp, char[] status, int maxlen, char[] why,
 	bool running = GameRules_GetRoundState() == RoundState_RoundRunning;
 	if (running)
 	{
+		s_bSqNoUpgradesRan = true;
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (QL_IsHuman(client) && GetClientTeam(client) == g_iSqTeam)
@@ -145,10 +148,19 @@ public void SideQuestNoUpgrades_OnWaveComplete(Event event, const char[] name, b
 	}
 }
 
+/**
+ * mvm_wave_failed ends a contract of one wave. The game sends it for a new or restarted mission too:
+ * when the contract's wave never began (`ran` false), nobody lost and it is called off (#5175).
+ */
+void SideQuest_WaveFailed(bool ran)
+{
+	SideQuest_Finish(ran ? -1 : SQ_RESULT_OFF, ran ? "the wave was lost" : "the mission started over", false);
+}
+
 public void SideQuestNoUpgrades_OnWaveFailed(Event event, const char[] name, bool dontBroadcast)
 {
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
-		SideQuest_Finish(-1, "the wave was lost", false);
+		SideQuest_WaveFailed(s_bSqNoUpgradesRan);
 	}
 }

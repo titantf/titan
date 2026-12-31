@@ -11,14 +11,19 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { authFetch } from "@/lib/auth-fetch";
+
 const CONSENT_API = "/api/auth/oauth2/consent";
 
 const FAILED =
 	"That did not work. The request may be too old: go back to the app and try again.";
 
+const NO_ANSWER =
+	"Titan did not answer. Check your internet connection, then try again.";
+
 /** Sends the answer; the provider says where to go next. */
 async function answer(accept: boolean): Promise<string> {
-	const response = await fetch(CONSENT_API, {
+	const response = await authFetch(CONSENT_API, {
 		body: JSON.stringify({
 			accept,
 			// The signed request exactly as it came: a changed one is refused.
@@ -26,6 +31,8 @@ async function answer(accept: boolean): Promise<string> {
 		}),
 		headers: { "Content-Type": "application/json" },
 		method: "POST",
+	}).catch(() => {
+		throw new Error(NO_ANSWER);
 	});
 	const body = (await response.json().catch(() => null)) as {
 		url?: unknown;
@@ -118,7 +125,7 @@ export function ConsentForm({
 			</p>
 			{send.isError ? (
 				<p className="text-destructive text-sm" role="alert">
-					{FAILED}
+					{send.error.message}
 				</p>
 			) : null}
 			<div className="grid grid-cols-2 gap-2">

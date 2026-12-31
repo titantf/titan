@@ -200,7 +200,7 @@ export function StaffClose({ post }: { post: TradePost }) {
 			confirmLabel="Close post"
 			description={`Closes ${post.user.name}'s post and hides it from the board. They are told the reason. Their items are not affected. The action is written to the staff log.`}
 			destructive
-			onConfirm={(reason) => close.mutate(reason)}
+			onConfirm={(reason) => close.mutateAsync(reason)}
 			title="Close this trade post as staff?"
 			trigger={
 				<Button busy={close.isPending} size="sm" variant="destructive" />

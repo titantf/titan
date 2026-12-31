@@ -50,12 +50,6 @@ function Form({
 	const form = useFormErrors();
 	const set = (key: keyof CategoryDraft, value: string) =>
 		setDraft((d) => ({ ...d, [key]: value }));
-	const checkColor = () => {
-		if (initial?.color && !cleanColor(draft.color)) {
-			return "A colour cannot be taken away once it is set. Enter a hex colour.";
-		}
-		return colorError(draft.color);
-	};
 	return (
 		<form
 			className="space-y-4"
@@ -63,7 +57,7 @@ function Form({
 			onSubmit={form.onSubmit(
 				() => onSave(draft),
 				() => ({
-					[field.color]: checkColor(),
+					[field.color]: colorError(draft.color),
 					[field.name]: draft.name.trim() ? null : "Give the category a name.",
 				})
 			)}
@@ -116,6 +110,7 @@ function Form({
 				</div>
 				<FieldDescription>
 					Hex value, with or without #. Shown as a dot next to the name.
+					Optional.
 				</FieldDescription>
 				{form.error(field.color)}
 			</Field>

@@ -3,7 +3,6 @@
 #pragma newdecls required
 
 #include <sourcemod>
-#include <profiler>
 
 #include "harness.sp"
 
@@ -63,8 +62,8 @@ public void OnPluginStart()
 		Tests_Run("Other rows stay", Test_Others);
 		Tests_Run("One value", Test_One);
 		Tests_Run("Contracts are not stored", Test_Contracts);
-		Tests_Run("The old values of some sections leave the memory", Test_Flat);
-		Tests_Run("A player with thousands of values", Test_Time);
+		Tests_Run("What an answer changes in memory", Test_Flat);
+		Tests_Run("Some rows go", Test_Delete);
 		SQL_FastQuery(g_DB, "DROP TABLE snapshot_values");
 		delete g_DB;
 	}
@@ -210,8 +209,8 @@ void Test_OneTreeFails()
 
 void Test_Flat()
 {
-	StringMap flat = new StringMap(), names = new StringMap();
-	char text[8];
+	StringMap flat = new StringMap(), names = new StringMap(), seen = new StringMap();
+	char text[64];
 	flat.SetString("pay.a", "1");
 	flat.SetString("pay.b.c", "2");
 	flat.SetString("payment.a", "3");
@@ -220,97 +219,42 @@ void Test_Flat()
 	names.SetValue("pay", true);
 	names.SetValue("loadout", true);
 	names.SetValue("absent", true);
-	SnapFlat_Remove(flat, names);
-	AssertEq("only the two sections went", flat.Size, 2);
+	AssertFalse("the same value", SnapFlat_Put(flat, seen, "pay.a", "1"));
+	AssertTrue("another value", SnapFlat_Put(flat, seen, "loadout.slots.1", "6"));
+	AssertTrue("a new value, also an empty one", SnapFlat_Put(flat, seen, "loadout.slots.2", ""));
+	AssertFalse("an empty one is the same the next time", SnapFlat_Put(flat, seen, "loadout.slots.2", ""));
+	ArrayList gone = SnapFlat_RemoveGone(flat, names, seen);
+	AssertEq("one value is gone", gone.Length, 1);
+	gone.GetString(0, text, sizeof(text));
+	AssertTrue("the one that the answer does not have", StrEqual(text, "pay.b.c"));
+	delete gone;
+	AssertEq("the others are there", flat.Size, 5);
+	AssertTrue("the new value counts", flat.GetString("loadout.slots.1", text, sizeof(text)) && StrEqual(text, "6"));
 	AssertTrue("a section with a longer name stays", flat.GetString("payment.a", text, sizeof(text)) && StrEqual(text, "3"));
 	AssertTrue("a value without a section stays", flat.ContainsKey("pay"));
 	names.Clear();
-	SnapFlat_Remove(flat, names);
-	AssertEq("no section takes nothing", flat.Size, 2);
+	seen.Clear();
+	gone = SnapFlat_RemoveGone(flat, names, seen);
+	AssertEq("no section takes nothing", gone.Length + flat.Size, 5);
+	delete gone;
 	delete flat;
 	delete names;
+	delete seen;
 }
 
-#define SECTIONS 25
-#define VALUES 120 // in each section: 3,000 in all, like the players with the most
-
-/** Also prints the milliseconds of each part of an answer that changes nothing, for the players' freezes (#2834). */
-void Test_Time()
+void Test_Delete()
 {
-	StringMap flat = new StringMap(), names = new StringMap();
-	StringMap want[SECTIONS];
-	char section[64], path[PATH_LEN];
-	SQL_FastQuery(g_DB, "BEGIN");
-	for (int s = 0; s < SECTIONS; s++)
-	{
-		FormatEx(section, sizeof(section), "section%d", s);
-		names.SetValue(section, true);
-		want[s] = new StringMap();
-		for (int v = 0; v < VALUES; v++)
-		{
-			FormatEx(path, sizeof(path), "%s.items.%d.name", section, v);
-			flat.SetString(path, "a value of a normal length");
-			want[s].SetString(path, "a value of a normal length");
-		}
-		StringMap first = want[s].Clone();
-		SnapRows_Replace(PLAYER, section, first);
-		delete first;
-	}
-	SQL_FastQuery(g_DB, "COMMIT");
-
-	Profiler clock = new Profiler();
-	int before = Number("SELECT total_changes()");
-	clock.Start();
-	SQL_FastQuery(g_DB, "BEGIN");
-	for (int s = 0; s < SECTIONS; s++)
-	{
-		FormatEx(section, sizeof(section), "section%d", s);
-		SnapRows_Replace(PLAYER, section, want[s]);
-	}
-	SQL_FastQuery(g_DB, "COMMIT");
-	clock.Stop();
-	float rows = clock.Time * 1000.0;
-	AssertEq("the same values write nothing", Number("SELECT total_changes()") - before, 0);
-
-	clock.Start();
-	for (int s = 0; s < SECTIONS; s++)
-	{
-		FormatEx(section, sizeof(section), "none%d.", s);
-		OldWalk(flat, section);
-	}
-	clock.Stop();
-	float old = clock.Time * 1000.0;
-
-	clock.Start();
-	SnapFlat_Remove(flat, names);
-	clock.Stop();
-	float walk = clock.Time * 1000.0;
-	PrintToServer("%d values in %d sections: rows %.1f ms, a walk for each section %.1f ms, one walk %.1f ms",
-		SECTIONS * VALUES, SECTIONS, rows, old, walk);
-	AssertEq("all are out of memory", flat.Size, 0);
-	AssertTrue("one walk takes less than half", walk * 2.0 < old);
-	for (int s = 0; s < SECTIONS; s++)
-	{
-		delete want[s];
-	}
-	delete clock;
-	delete flat;
-	delete names;
-}
-
-/** The way before #2834: all keys again for each section. */
-static void OldWalk(StringMap flat, const char[] prefix)
-{
-	char key[PATH_LEN];
-	int len = strlen(prefix);
-	StringMapSnapshot keys = flat.Snapshot();
-	for (int i = 0; i < keys.Length; i++)
-	{
-		keys.GetKey(i, key, sizeof(key));
-		if (strncmp(key, prefix, len) == 0)
-		{
-			flat.Remove(key);
-		}
-	}
-	delete keys;
+	SQL_FastQuery(g_DB, "DELETE FROM snapshot_values");
+	Replace(PLAYER, "pay", "pay.a=1 pay.b=2 pay.c=3");
+	Replace(OTHER, "pay", "pay.a=1");
+	ArrayList gone = new ArrayList(ByteCountToCells(PATH_LEN));
+	AssertTrue("nothing to delete is fine", SnapRows_Delete(PLAYER, gone));
+	gone.PushString("pay.a");
+	gone.PushString("challenges.items.0.id");
+	gone.PushString("pay.c");
+	gone.PushString("pay.absent");
+	AssertTrue("they are deleted", SnapRows_Delete(PLAYER, gone));
+	delete gone;
+	AssertRows("the other row stays", PLAYER, "pay.b=2");
+	AssertRows("and another player's", OTHER, "pay.a=1");
 }

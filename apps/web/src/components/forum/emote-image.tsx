@@ -4,6 +4,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { SmileIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { emoteSrc } from "@/components/chat/emote-text";
+
 /**
  * A user-provided emote image (arbitrary hosts) that falls back to the smile
  * icon when it is missing or fails to load — also when it failed before
@@ -50,7 +52,7 @@ export function EmoteImage({
 			className={cn(className, "object-contain")}
 			height={16}
 			ref={watch}
-			src={src}
+			src={emoteSrc(src)}
 			width={16}
 		/>
 	);

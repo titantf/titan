@@ -234,6 +234,63 @@ describe("bundles", () => {
 	});
 });
 
+describe("a weapon in a bundle that wore down since the buyer saw it", () => {
+	/** A bundle with a hat and a weapon, full on the page, now at `durability` of 900. */
+	async function wornBundle(durability: number) {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 1000 });
+		const hat = await makeItem(1000, "A Hat");
+		const def = await makeItem();
+		const [hatId = ""] = await giveStakeItems(seller, hat._id, 1);
+		const weapon = await giveWeapon(seller, def._id);
+		const { id } = await createMysterybox(seller, {
+			itemIds: [hatId, String(weapon._id)],
+			message: "",
+			name: "Box",
+			priceCents: 500,
+		});
+		const seen = async () =>
+			((await getMysterybox(id, buyer.userId)).contents ?? []).flatMap(
+				(content) =>
+					content.item?.wear
+						? [{ id: content.id, percent: content.item.wear.percent }]
+						: []
+			);
+		const before = await seen();
+		await BankItemModel.updateOne(
+			{ _id: before[0]?.id },
+			{ $set: { "weapon.durability": durability } }
+		);
+		const itemsOfBuyer = () =>
+			InventoryItemModel.countDocuments({ userId: buyer.userId });
+		return { before, buyer, id, itemsOfBuyer, seen };
+	}
+
+	test("far more worn: nothing is sold or paid, until the buyer saw it", async () => {
+		const { before, buyer, id, itemsOfBuyer, seen } = await wornBundle(450);
+		expect(before.map(({ percent }) => percent)).toEqual([100]);
+		await expect(buyMysterybox(buyer, id, before)).rejects.toMatchObject({
+			code: "LISTING_CHANGED",
+			status: 409,
+		});
+		expect((await balanceOf(buyer)).credits).toBe(1000);
+		expect(await itemsOfBuyer()).toBe(0);
+		expect((await MysteryboxModel.findById(id).lean())?.status).toBe("active");
+		await buyMysterybox(buyer, id, await seen());
+		expect((await balanceOf(buyer)).credits).toBe(500);
+		expect(await itemsOfBuyer()).toBe(2);
+	});
+
+	test("the wear of normal play, or a page that sends none, does not stop it", async () => {
+		const played = await wornBundle(810);
+		await buyMysterybox(played.buyer, played.id, played.before);
+		expect(await played.itemsOfBuyer()).toBe(2);
+		const silent = await wornBundle(450);
+		await buyMysterybox(silent.buyer, silent.id);
+		expect(await silent.itemsOfBuyer()).toBe(2);
+	});
+});
+
 describe("who sees the items, and cancel", () => {
 	async function boxOf(seller: Actor, count = 2) {
 		const item = await makeItem(1000);

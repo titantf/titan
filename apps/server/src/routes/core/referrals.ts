@@ -103,7 +103,8 @@ export const referralsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			// ReferralError is a DomainError: the global onError renders its code
-			// (ALREADY_REFERRED, NOT_NEW_ACCOUNT, INVALID_CODE, SELF_REFERRAL).
+			// (ALREADY_REFERRED, NOT_NEW_ACCOUNT, INVALID_CODE, SELF_REFERRAL,
+			// REFERRER_FULL).
 			const result = await claimReferral({
 				code: c.req.valid("json").code,
 				userId: user.id,

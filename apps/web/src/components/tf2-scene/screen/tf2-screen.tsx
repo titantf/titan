@@ -34,23 +34,29 @@ const SCREEN_WIDTH = 853.33;
 const SCREEN_HEIGHT = 480;
 const units = (value: number) => `calc(${value.toFixed(2)} * var(--u))`;
 
-/** SetHudTextParams x, y: a screen fraction, x -1 for centred. */
+/** SetHudTextParams x, y: a screen fraction. */
 const hudPlace = (x: number, y: number): CSSProperties => ({
+	left: units(x * SCREEN_WIDTH),
 	top: units(y * SCREEN_HEIGHT),
-	...(x < 0
-		? { left: 0, right: 0, textAlign: "center" }
-		: { left: units(x * SCREEN_WIDTH) }),
 });
 
-function Hud({ at, text }: { at: [number, number]; text?: HudText }) {
+function Hud({
+	at,
+	className,
+	text,
+}: {
+	at?: [number, number];
+	className?: string;
+	text?: HudText;
+}) {
 	if (!text?.lines.length) {
 		return null;
 	}
 	return (
 		<p
-			className="tf2-screen-hud"
+			className={cn("tf2-screen-hud", className)}
 			style={{
-				...hudPlace(at[0], at[1]),
+				...(at ? hudPlace(at[0], at[1]) : null),
 				color: text.color,
 				opacity: text.opacity,
 			}}
@@ -69,7 +75,10 @@ export interface Tf2ScreenProps {
 	label: string;
 	/** titan-hud level.sp, top left (0.03, 0.03). */
 	levelHud?: HudText;
-	/** titan-hud target.sp, centred under the crosshair (-1, 0.57). */
+	/**
+	 * titan-hud target.sp, centred under the crosshair (-1, 0.57); in a narrow
+	 * frame it stands on the chat box (tf2-scene.css).
+	 */
 	targetHud?: HudText;
 }
 
@@ -85,7 +94,7 @@ export function Tf2Screen({
 		<figure aria-label={label} className={cn("tf2-screen", className)}>
 			<div className="tf2-screen-view">
 				<Hud at={[0.03, 0.03]} text={levelHud} />
-				<Hud at={[-1, 0.57]} text={targetHud} />
+				<Hud className="tf2-screen-target" text={targetHud} />
 				{chat.length > 0 ? (
 					<div aria-label="Chat" className="tf2-screen-chat" role="log">
 						{chat.map((runs, index) => (

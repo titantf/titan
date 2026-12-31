@@ -2,11 +2,15 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { ApiError } from "@/lib/api-client";
+
 import {
 	draftKey,
 	EMPTY_DRAFT,
+	forgetLine,
 	readDraft,
 	returnDraft,
+	sendLine,
 	writeDraft,
 } from "./chat-drafts";
 
@@ -43,5 +47,43 @@ describe("chat drafts", () => {
 		writeDraft(key, { players: [ben], text: "hi @Ben" });
 		returnDraft(key, { players: [ana], text: "hi @Ana" });
 		expect(readDraft(key)).toEqual({ players: [ana, ben], text: "hi @Ben" });
+	});
+});
+
+// The box is mounted anew for every chat, and a message with a lost answer was
+// there twice when the player had looked at another one (#5314).
+describe("the key of a message", () => {
+	const hi = { mentions: [], text: "hi" };
+	const sent = async (key: string, line = hi, error?: Error) => {
+		let used = "";
+		await sendLine(key, line, (idempotencyKey) => {
+			used = idempotencyKey;
+			return error ? Promise.reject(error) : Promise.resolve();
+		}).catch((failed: unknown) => expect(failed).toBe(error));
+		return used;
+	};
+	const lost = new ApiError(503, "OUTCOME_UNKNOWN", "No answer.");
+
+	test("stays after a lost answer, also when another chat was written in", async () => {
+		const first = await sent("u6:message:1", hi, lost);
+		const other = await sent("u6:message:2");
+		expect(other).not.toBe(first);
+		expect(await sent("u6:message:1")).toBe(first);
+		// That one arrived: the same words again are a new message.
+		expect(await sent("u6:message:1")).not.toBe(first);
+	});
+
+	test("is new for other words, after a refusal and after an emptied box", async () => {
+		const key = "u7:message:1";
+		const first = await sent(key, hi, lost);
+		const longer = { mentions: [], text: "hi all" };
+		const second = await sent(key, longer, lost);
+		expect(second).not.toBe(first);
+		const refused = new ApiError(422, "TOO_LONG", "Too long.");
+		expect(await sent(key, longer, refused)).toBe(second);
+		const third = await sent(key, longer, lost);
+		expect(third).not.toBe(second);
+		forgetLine(key);
+		expect(await sent(key, longer)).not.toBe(third);
 	});
 });

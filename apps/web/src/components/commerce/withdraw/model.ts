@@ -23,7 +23,7 @@ import {
 
 import type { PickerItem } from "@/components/items/picker/item-picker";
 import { classNames, KIND_NAMES } from "@/components/tf2/outpost/picker-items";
-import { countLabel, formatNumberFull } from "@/lib/format";
+import { countLabel, countLabelFull, formatNumberFull } from "@/lib/format";
 
 import { SCRAP_PER_REFINED } from "../format";
 import type { ExchangeOrder } from "../types";
@@ -63,6 +63,10 @@ const isCount = (value: unknown): value is number =>
 	Number.isInteger(value) &&
 	Number(value) > 0 &&
 	Number(value) <= MAX_WITHDRAW_ITEMS;
+
+/** Where a player's picks are kept: a browser can be shared. */
+export const picksKey = (userId: string): string =>
+	`titan.withdraw.picks:${userId}`;
 
 /** The picks kept in the browser; anything else in there is left out. */
 export function parsePicks(stored: string | null): Picks {
@@ -292,7 +296,7 @@ export function withdrawBlock(facts: WithdrawFacts): WithdrawBlock | null {
 	const total = linesTotal(lines);
 	if (total > gems) {
 		return {
-			detail: `You can withdraw ${formatNumberFull(gems)} gems and need ${formatNumberFull(total - gems)} gems more.`,
+			detail: `You can withdraw ${countLabelFull(gems, "gem")} and need ${countLabelFull(total - gems, "gem")} more.`,
 			title: "Not enough gems to withdraw",
 		};
 	}
@@ -321,21 +325,27 @@ const CLOSED_STEPS: ReadonlySet<ItemOrderStep> = new Set([
 export const isOpenItemOrder = (order: ExchangeOrder): boolean =>
 	Boolean(order.delivery && !CLOSED_STEPS.has(order.delivery.step));
 
+/** When an order ended. Staff may take longer than a day to get to it. */
+const closedAt = ({ date, handledAt }: ExchangeOrder): number =>
+	Date.parse(handledAt ?? date);
+
 /**
- * The item orders the page shows: every open one, and the newest closed one
- * of the last day, so its player sees how it ended.
+ * The item orders the page shows: every open one, and the one that closed
+ * last, for a day, so its player sees how it ended.
  */
 export function shownItemOrders(
 	orders: readonly ExchangeOrder[],
 	now: number
 ): ExchangeOrder[] {
 	const open = orders.filter(isOpenItemOrder);
-	const closed = orders.find(
-		(order) =>
-			order.delivery &&
-			!isOpenItemOrder(order) &&
-			now - Date.parse(order.date) < DAY_MS
-	);
+	const [closed] = orders
+		.filter(
+			(order) =>
+				order.delivery &&
+				!isOpenItemOrder(order) &&
+				now - closedAt(order) < DAY_MS
+		)
+		.sort((a, b) => closedAt(b) - closedAt(a));
 	return closed ? [...open, closed] : open;
 }
 

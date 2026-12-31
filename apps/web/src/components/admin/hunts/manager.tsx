@@ -20,6 +20,7 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
@@ -86,7 +87,9 @@ function Dates({ hunt }: { hunt: StaffHunt }) {
 					) : (
 						"a player who deleted their account"
 					)}
-					{winnerCards === null ? null : ` with ${winnerCards} cards`}
+					{winnerCards === null
+						? null
+						: ` with ${countLabel(winnerCards, "card")}`}
 				</p>
 			) : null}
 		</div>
@@ -345,7 +348,9 @@ export function HuntsManager() {
 					hunt={editing}
 					key={editing?.number ?? "new"}
 					onClose={() => setOpen(null)}
-					onSave={(input) => save.mutate({ input, number: editing?.number })}
+					onSave={(input, onSuccess) =>
+						save.mutate({ input, number: editing?.number }, { onSuccess })
+					}
 					prizes={query.data?.prizes ?? []}
 				/>
 			) : null}

@@ -3,7 +3,7 @@
 //   shifted (late-revealed Suspense boundaries, data fetched only after
 //   hydration): several fresh loads each, every one ≤ CLS_BUDGET.
 // - Server-rendered first data: shop grid, notification list, profile
-//   activity and inventories are in the first HTML, and the first row of item
+//   tabs and inventories are in the first HTML, and the first row of item
 //   art is eager + fetchpriority=high.
 // - The phone drawer: no tooltip tree inside it, kept mounted after the first
 //   open, and opening/re-opening stays under an interaction budget.
@@ -128,7 +128,7 @@ for (const { pattern, role } of CLS_PAGES) {
 	});
 }
 
-test("first data is server-rendered (shop, notifications, profile feed, inventory)", async ({
+test("first data is server-rendered (shop, notifications, profile tabs, inventory)", async ({
 	browser,
 }) => {
 	const signedOut = await browser.newContext({ baseURL: BASE_URL });
@@ -165,8 +165,9 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 		/<section aria-label="[^"]+"[^>]*>\s*<h2[^>]*>[^<]*<\/h2>\s*<ul[^>]*>\s*<li/
 	);
 
-	// The tabs (and the activity feed in them) are in the shell, not in a
-	// streamed segment revealed later (`<div hidden id="S:…">`).
+	// The tabs are in the shell, not in a streamed segment revealed later
+	// (`<div hidden id="S:…">`). Signed out, the browser reads the posts in
+	// them (#4196).
 	const profile = await html(signedOut, pathOf("/u/[steamId]"));
 	const tabs = profile.indexOf('<nav aria-label="Profile"');
 	const firstDeferred = profile.indexOf('<div hidden id="S:');

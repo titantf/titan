@@ -56,6 +56,17 @@ describe("describeRule", () => {
 		).toBe("Deal 20,000 damage to enemies (bots count)");
 	});
 
+	test("rounds, minutes and damage taken read as a sentence (#5971)", () => {
+		expect(describeRule(rule("win_round"), 5).sentence).toBe("Win 5 rounds");
+		expect(describeRule(rule("play_time"), 30).sentence).toBe(
+			"Play for 30 minutes"
+		);
+		const human = { target: { kind: "human" as const } };
+		expect(describeRule(rule("absorb_damage", human), 2500).sentence).toBe(
+			"Take 2,500 damage from real players"
+		);
+	});
+
 	test("robots, teammates and several classes", () => {
 		expect(
 			describeRule(rule("kill", { target: { kind: "robot" } }), 300).sentence

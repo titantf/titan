@@ -244,7 +244,7 @@ describe("closing a week", () => {
 
 		const early = end + GUILD_WEEK_GRACE_MS - 1;
 		await closeEndedGuildContractWeeks(early);
-		const shown = await guildContractLastWeek(guild.tag, member.id, early);
+		const shown = await guildContractLastWeek(guild.tag, member, early);
 		expect(shown.contracts[0]?.progress).toBe(part);
 		expect(shown.scores.week).toBeNull();
 		expect(shown.rival).toBeNull();

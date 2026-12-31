@@ -4,6 +4,7 @@
 //   bun test apps/server/src/services/game/outpost/outpost.test.ts
 import { describe, expect, test } from "bun:test";
 import type { ItemPrice } from "@hype/contracts/tf2-trading/item-price";
+import type { Listing } from "@hype/contracts/tf2-trading/listing";
 import {
 	InventoryItemModel,
 	ProfileModel,
@@ -249,7 +250,7 @@ describe("prices", () => {
 		scrap,
 		source,
 	});
-	const sides = tf2Sides({
+	const listing: Listing = {
 		bumpedAt: "2026-01-01T00:00:00.000Z",
 		closedAt: null,
 		commentCount: 0,
@@ -273,12 +274,32 @@ describe("prices", () => {
 				quantity: 65,
 			},
 		],
-	});
+	};
+	const sides = tf2Sides(listing);
 
 	test("an item shows its price, several of one the price of each, a side its total", () => {
 		const { lines, total } = sideView(sides.has);
 		expect(lines.map((line) => line.price)).toEqual(["65 keys", "1 ref each"]);
 		expect(total).toBe("65.03 keys");
+	});
+
+	test("copies of one name at another price, or without one, are lines of their own", () => {
+		const { has } = tf2Sides({
+			...listing,
+			haves: [
+				{ ...scattergun("2"), price: price(9, "listings") },
+				{ ...scattergun("3"), price: price(90, "listings") },
+				{ ...scattergun("4"), price: price(9, "listings") },
+				scattergun("5"),
+			],
+		});
+		const { lines, total } = sideView(has);
+		expect(lines.map((line) => [line.quantity, line.price])).toEqual([
+			[2, "1 ref each"],
+			[1, "10 ref"],
+			[1, ""],
+		]);
+		expect(total).toBe("12 ref or more");
 	});
 
 	test("keys are a price themselves", () => {

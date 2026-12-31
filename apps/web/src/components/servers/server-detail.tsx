@@ -1,7 +1,9 @@
 "use client";
 
+import { hasRole } from "@hype/auth/role-rank";
 import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
 import {
 	Card,
 	CardContent,
@@ -17,6 +19,7 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
+import { SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { ClassIcon } from "@/components/core/class-icon";
 import { Flag } from "@/components/core/flag";
@@ -42,10 +45,11 @@ import { BoostBadge } from "./boosts/boost-badge";
 import { ServerBoostPanel } from "./boosts/server-boost-panel";
 import { WantBlock } from "./interested/want-later";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
+import { statsPoints } from "./server-detail-panels";
+import { ServerAlert, ServerStar } from "./server-favorite";
 import { NowAndNext } from "./server-now-next";
 import { nobodyText, noWayIn, plusNote } from "./server-status";
 import { LineChart } from "./sparkline-chart";
-import { chartTimeLabel } from "./sparkline-geometry";
 import { SponsorChip } from "./sponsor-chip";
 import type { ServerView, StatsResponse } from "./types";
 import { serverName, titleCase } from "./utils";
@@ -85,6 +89,9 @@ function ServerFacts({ server }: { server: ServerView }) {
 	const kept = plusNote(server);
 	return (
 		<Card>
+			<CardHeader>
+				<CardTitle className="text-sm">Details</CardTitle>
+			</CardHeader>
 			<CardContent>
 				<dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<Fact
@@ -177,12 +184,25 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 	const { server, stats, statusKnown } = detail.data;
 	const { data: viewer } = useMe();
 	const s = server.state;
-	const hydrated = useHydrated();
+	const points = statsPoints(stats, useHydrated());
 	return (
 		<div className="space-y-4">
 			<PageHeader
 				actions={
 					<>
+						{server.sponsor && hasRole(viewer?.user.role, "root") ? (
+							<Button
+								nativeButton={false}
+								render={
+									<Link href={`/servers/sponsored/manage/${server.serverId}`} />
+								}
+								size="sm"
+								variant="outline"
+							>
+								<SlidersHorizontalIcon /> Manage
+							</Button>
+						) : null}
+						<ServerStar server={server} />
 						<CopyAddressButton address={server.address} />
 						<ConnectButton
 							href={server.connectUrl}
@@ -219,6 +239,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 			{s ? (
 				<WantBlock target={{ kind: "server", serverId: server.serverId }} />
 			) : null}
+			<ServerAlert serverId={server.serverId} />
 			<NowAndNext server={server} />
 			<ServerBoostPanel server={server} />
 			<ServerFacts server={server} />
@@ -306,12 +327,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 						<CardTitle className="text-sm">Last 24 hours</CardTitle>
 					</CardHeader>
 					<CardContent>
-						<LineChart
-							points={stats.last24h.map((p) => ({
-								label: chartTimeLabel(p.date, hydrated),
-								value: p.players,
-							}))}
-						/>
+						<LineChart points={points.last24h} />
 					</CardContent>
 				</Card>
 				<Card>
@@ -319,12 +335,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 						<CardTitle className="text-sm">All time (daily peak)</CardTitle>
 					</CardHeader>
 					<CardContent>
-						<LineChart
-							points={stats.allTime.map((p) => ({
-								label: p.day,
-								value: p.players,
-							}))}
-						/>
+						<LineChart points={points.allTime} />
 					</CardContent>
 				</Card>
 			</div>

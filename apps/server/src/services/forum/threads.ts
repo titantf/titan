@@ -31,11 +31,12 @@ import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { notifyCategoryWatchers } from "./category-watch";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
-import { type ObjectId, Types } from "./mongo";
+import { type ClientSession, type ObjectId, Types } from "./mongo";
 import { notifyForum, postThreadToDiscord } from "./notify";
 import { createPoll, type PollInput } from "./poll-store";
 import { withoutQuotes } from "./quoted";
 import {
+	dropNotices,
 	forumDeleteAction,
 	forumDeletedFields,
 	removalXp,
@@ -233,11 +234,32 @@ function assertMayEdit(thread: ThreadDoc, viewer: Viewer) {
 	}
 }
 
+/** Without `tagIds` a thread keeps the categories it has now. */
+type ThreadEdit = Omit<ThreadInput, "tagIds"> & { tagIds?: string[] };
+
+/** The category rows of an edited thread; without `tagIds` they stay. */
+async function replaceTagRows(
+	threadId: ThreadDoc["_id"],
+	tagIds: Awaited<ReturnType<typeof resolveTagIds>> | undefined,
+	session: ClientSession
+) {
+	if (!tagIds) {
+		return;
+	}
+	await ForumTagModel.deleteMany({ threadId }, { session });
+	if (tagIds.length > 0) {
+		await ForumTagModel.insertMany(
+			tagIds.map((categoryId) => ({ categoryId, threadId })),
+			{ session }
+		);
+	}
+}
+
 /** Author-only edit (legacy submit_edits); lock/pin only for admins. */
 export async function editThread(
 	viewer: Viewer,
 	param: string,
-	input: ThreadInput,
+	input: ThreadEdit,
 	staff?: StaffActor
 ): Promise<{ id: string }> {
 	const thread = await findThread(param);
@@ -258,7 +280,8 @@ export async function editThread(
 		}
 	}
 	await assertItemsShareable(viewer.id, input.message, thread.message ?? "");
-	const tagIds = await resolveTagIds(input.tagIds, FORUM_MAX_TAGS);
+	const tagIds =
+		input.tagIds && (await resolveTagIds(input.tagIds, FORUM_MAX_TAGS));
 	await withTransaction(async (session) => {
 		// Keeps the replaced title and text (#908). Tags, lock and pin are no
 		// edit of the text, and a quick fix adds no "Edited" label.
@@ -281,7 +304,7 @@ export async function editThread(
 		const set: Record<string, unknown> = {
 			...(quick ? {} : { editedAt: new Date() }),
 			message: input.message,
-			tagIds,
+			...(tagIds ? { tagIds } : {}),
 			title: input.title,
 		};
 		if (admin && input.locked !== undefined) {
@@ -302,13 +325,7 @@ export async function editThread(
 		if (updated.matchedCount !== 1) {
 			throw threadNotFound();
 		}
-		await ForumTagModel.deleteMany({ threadId: thread._id }, { session });
-		if (tagIds.length > 0) {
-			await ForumTagModel.insertMany(
-				tagIds.map((categoryId) => ({ categoryId, threadId: thread._id })),
-				{ session }
-			);
-		}
+		await replaceTagRows(thread._id, tagIds, session);
 		if (input.title !== thread.title) {
 			const about = { id: String(thread._id), name: input.title };
 			await renameThing("thread_new", thread.authorId, about, session);
@@ -409,6 +426,7 @@ export async function deleteThread(
 		}
 		const id = String(thread._id);
 		await withdrawThing("thread_new", thread.authorId, id, session);
+		await dropNotices(thread._id, session);
 		if (byStaff) {
 			await logStaffAction(
 				staff ?? { id: viewer.id, name: viewer.id, steamId: viewer.steamId },

@@ -15,16 +15,14 @@ import {
 } from "@/components/tradebot/panel/saved-order-way";
 import { useBotConfig } from "@/components/tradebot/panel/use-bot-config";
 import { useBotOrder } from "@/components/tradebot/panel/use-bot-order";
-import { isOpen } from "@/components/tradebot/panel/view";
-import type { KeyOrder } from "@/components/tradebot/types";
 import { api } from "@/lib/api-client";
 
 import { useDesk } from "../exchange/metal-desk";
 import type { CommerceMeta, ExchangeOverview, PlusPage } from "../types";
 import { afterGain, needAmount, wayFor } from "./need";
+import { shownOrder, tradePairs } from "./open-trade";
 import {
 	DEFAULT_PAIR,
-	findPair,
 	isItemsForGems,
 	isOffered,
 	needFromAddress,
@@ -35,10 +33,6 @@ import {
 	swapHref,
 } from "./pairs";
 import { type SwapFacts, startAmount, swapQuote, tradeTerms } from "./quote";
-
-/** The order on screen: an open one, or a finished one until it is dismissed. */
-const shownOrder = (order: KeyOrder | null) =>
-	order && (isOpen(order) || order.status === "fulfilled") ? order : null;
 
 /** The rates of Steam trades and the player's one open order. */
 function useTrades() {
@@ -53,19 +47,14 @@ function useTrades() {
 		(config.data ? null : config.error) ??
 		(byBot || desk.data ? null : desk.error);
 	const shown = shownOrder(bot.order);
-	const deskOrder = desk.data?.order ?? null;
-	const orderPair =
-		(shown && findPair(shown.give, shown.product)) ||
-		(deskOrder && findPair("refined", deskOrder.want));
 	return {
+		...tradePairs(shown, desk.data?.order ?? null),
 		bot,
 		config: config.data,
 		desk: desk.data,
 		failed,
 		loading:
 			!failed && (bot.isPending || !config.data || !(byBot || desk.data)),
-		/** The pair of the order on screen, or null without one. */
-		orderPair,
 		retry: () => {
 			config.refetch();
 			bot.refetch();

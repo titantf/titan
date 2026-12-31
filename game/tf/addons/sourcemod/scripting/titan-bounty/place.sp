@@ -17,7 +17,7 @@ static bool s_Pending[MAXPLAYERS + 1];
 
 void Place_Init()
 {
-	RegConsoleCmd("sm_setbounty", Command_SetBounty, "Set the bounty reward: !setbounty <amount>");
+	RegConsoleCmd("sm_setbounty", Command_SetBounty, "Set the bounty reward: !setbounty [amount]");
 }
 
 void Place_ResetClient(int client)

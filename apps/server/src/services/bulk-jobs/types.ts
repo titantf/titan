@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/bulk-jobs";
 import type { AutoSlotRules } from "@hype/contracts/collection-auto-slot";
 import type { ChestResult, ItemDef } from "@hype/contracts/inventory";
+import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { HatchPetResponse } from "@hype/contracts/pets/api";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
@@ -25,6 +26,8 @@ export interface BulkPick {
 	itemId?: ObjectId;
 	/** The item of each of `ids`, to name a copy that is gone (Auto slot). */
 	itemIds?: ObjectId[];
+	/** The price of each of `ids` in cents (pets put up for sale). */
+	prices?: number[];
 	/** What an Auto slot must respect for every copy. */
 	rules?: AutoSlotRules;
 	series?: number;
@@ -77,6 +80,8 @@ export interface BulkGain {
 	eggImage?: string;
 	item: ItemDef;
 	level?: number | null;
+	/** The paint it came with (#309). */
+	paint?: ItemPaintView | null;
 	/** What the pet rolled (#1997). */
 	pet?: PetCopyView;
 	/** A Shiny copy (#313). */
@@ -88,6 +93,8 @@ export interface BulkGain {
 
 /** What one group did, saved in the group's own transaction. */
 export interface BulkStep {
+	/** Runs once the group is saved, for what must not be told before that. It must not throw. */
+	after?: () => Promise<void>;
 	/** The job's whole detail after this group (kinds that keep one). */
 	detail?: BulkDetail;
 	gains: BulkGain[];

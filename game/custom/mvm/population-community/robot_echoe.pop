@@ -134,7 +134,7 @@ WaveSchedule
 			Item "The Ullapool Caber"
 			ItemAttributes
 			{
-				ItemName "LOL"
+				ItemName "The Ullapool Caber"
 				"Attack not cancel charge" 1
 			}
 			Item "The Splendid Screen"

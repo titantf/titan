@@ -13,6 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { PackageOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FormEvent, useState } from "react";
+import { WinningsNote } from "@/components/arcade/winnings-note";
 import { Num } from "@/components/core/num";
 import { SettingChoice } from "@/components/core/setting-choice";
 import {
@@ -94,6 +95,7 @@ export function ChestOpener({
 
 	return (
 		<div className="space-y-4">
+			<WinningsNote />
 			{/* One kind: its own row below already opens any number of it. */}
 			{kinds.length > 1 ? (
 				<form className="flex flex-wrap items-center gap-2" onSubmit={unbox}>

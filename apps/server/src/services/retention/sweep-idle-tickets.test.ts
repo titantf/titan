@@ -145,7 +145,7 @@ describe("12 months without a reply", () => {
 		const thread = await getTicketThread(number, actorOf(owner));
 		expect(thread.ticket.status).toBe(CLOSED);
 		expect(thread.replies.at(-1)).toMatchObject({
-			author: { name: "Hype Support" },
+			author: { name: "Titan Support" },
 			staff: true,
 		});
 		expect(thread.replies.at(-1)?.html).toContain(

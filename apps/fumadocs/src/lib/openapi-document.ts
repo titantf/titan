@@ -30,11 +30,17 @@ const TAG_TITLES: Record<string, string> = {
 	auth: "Sign-in",
 	"client-versions": "Client versions",
 	docs: "API docs",
+	hud: "HUD",
 	"oauth-apps": "Login with Titan",
 	"openapi.json": "OpenAPI",
 	"player-contracts": "Player contracts",
 	"public-api": "Public API",
 	"secret-santa": "Secret Santa",
+	seo: "SEO",
+	tf2: "TF2",
+	"tf2-creations": "TF2 creations",
+	"tf2-data": "TF2 data",
+	"tf2-steam": "TF2 Steam",
 };
 
 interface OperationLike {

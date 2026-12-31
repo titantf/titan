@@ -4,7 +4,7 @@
 // - spawn: April Fools phase 1 gives everyone the Binoculus; Halloween in MvM
 //   gives robots Halloween hats (1 in 5 a skeleton model) and every player
 //   the Halloween spells (voice, pumpkin bombs, green flames, death ghosts);
-//   Christmas in MvM gives BLU robots a festive hat;
+//   Christmas in MvM gives the robots a festive hat;
 // - death of a robot with a skeleton model: law `kill_skeleton` for the player
 //   who destroyed it (#3298);
 // - death: in Halloween a killed player may raise a skeleton (1 in 8, bots
@@ -103,7 +103,7 @@ public void Event_HolidaySpawn(Event event, const char[] name, bool dontBroadcas
 			TF2Attrib_SetByName(client, "SPELL: Halloween death ghosts", 1.0);
 		}
 	}
-	if (Holiday_Active(Holiday_Christmas) && Seasonal_IsMvM() && GetClientTeam(client) == view_as<int>(TFTeam_Blue)
+	if (Holiday_Active(Holiday_Christmas) && Seasonal_IsMvM() && GetClientTeam(client) != Titan_HumanTeam()
 		&& IsFakeClient(client) && IsPlayerAlive(client))
 	{
 		Seasonal_StripHats(client);

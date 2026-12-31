@@ -46,8 +46,16 @@ export function topOptions<T extends { percentage: number }>(
 }
 
 const METAL: Record<Place, { bar: string; icon: string; name: string }> = {
-	1: { bar: "bg-amber-500", icon: "text-amber-500", name: "1st place" },
-	2: { bar: "bg-slate-400", icon: "text-slate-400", name: "2nd place" },
+	1: {
+		bar: "bg-amber-500",
+		icon: "text-amber-700 dark:text-amber-500",
+		name: "1st place",
+	},
+	2: {
+		bar: "bg-slate-400",
+		icon: "text-slate-500 dark:text-slate-400",
+		name: "2nd place",
+	},
 	3: { bar: "bg-[#c47b3f]", icon: "text-[#c47b3f]", name: "3rd place" },
 };
 

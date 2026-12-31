@@ -273,8 +273,14 @@ describe("never sent twice", () => {
 		expect(row.state).toBe("sending");
 		expect(alerts).toEqual(["payout.send_unclear"]);
 		await sender.tick();
+		await sender.tick();
 		expect(row).toMatchObject({ state: "sent", tradeOfferId: only().id });
 		expect(steam.sends).toBe(1);
+		// Staff still have to confirm it on the phone, and hear it once.
+		expect(alerts).toEqual([
+			"payout.send_unclear",
+			"payout.needs_confirmation",
+		]);
 	});
 
 	test("the send failed: staff after ten minutes, no second try, no refund", async () => {
@@ -293,7 +299,7 @@ describe("never sent twice", () => {
 	});
 
 	test("the bot stopped between the send and the record: the next one records it", async () => {
-		const { backend, only, sender, start, steam } = setup();
+		const { alerts, backend, only, sender, start, steam } = setup();
 		const row = backend.add();
 		const sent = backend.payoutSent.bind(backend);
 		backend.payoutSent = () =>
@@ -303,9 +309,22 @@ describe("never sent twice", () => {
 		backend.payoutSent = sent;
 		const next = start();
 		expect(await next.owns(only().id)).toBe(true);
+		expect(alerts).toEqual([]);
 		await next.tick();
 		expect(row.state).toBe("sent");
 		expect(steam.sends).toBe(1);
+		expect(alerts).toEqual(["payout.needs_confirmation"]);
+	});
+
+	test("an offer found after staff confirmed it asks for no confirmation", async () => {
+		const { alerts, backend, only, sender, steam } = setup();
+		const row = backend.add();
+		steam.sendMode = "lost";
+		await sender.tick();
+		only().state = OfferState.Active;
+		await sender.tick();
+		expect(row.state).toBe("sent");
+		expect(alerts).toEqual(["payout.send_unclear"]);
 	});
 
 	test("ticks at the same time send one offer", async () => {

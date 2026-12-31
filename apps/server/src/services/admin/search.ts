@@ -49,7 +49,8 @@ import {
 	ORDER_CATEGORIES,
 	TITANIUM_CATEGORY,
 } from "../support/categories";
-import { searchUsers, type UserRow } from "./users";
+import { staffMatches } from "./user-picker";
+import type { UserRow } from "./users";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -79,8 +80,7 @@ const playerHref = (id: string) => `/admin/users/${id}`;
 const contains = (q: string) => ({ $options: "i", $regex: escapeRegex(q) });
 
 async function findPlayers(q: string): Promise<UserRow[]> {
-	const { items } = await searchUsers({ limit: LIMIT, page: 1, q });
-	return items;
+	return (await staffMatches(q, LIMIT)).slice(0, LIMIT);
 }
 
 const playerHits = (players: UserRow[]): AdminSearchHit[] =>

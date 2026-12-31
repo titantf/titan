@@ -374,6 +374,17 @@ describe("categories", () => {
 		);
 		expect(await logged(admin, editedLog)).toBe(1);
 
+		// An empty colour takes the colour away; a wrong one is refused.
+		const plain = await call("PATCH", path, admin, { color: "" });
+		expect(plain.status).toBe(200);
+		expect(((await plain.json()) as { color: string }).color).toBe("");
+		const plainLog = new RegExp(
+			`edited forum category "Community events" \\(${id}\\) \\(color: "abcdef" -> ""\\)`
+		);
+		expect(await logged(admin, plainLog)).toBe(1);
+		const wrong = await call("PATCH", path, admin, { color: "blue" });
+		expect(wrong.status).toBe(400);
+
 		const deleted = await call("DELETE", path, admin);
 		expect(deleted.status).toBe(200);
 		const deletedLog = new RegExp(

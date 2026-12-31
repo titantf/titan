@@ -47,6 +47,18 @@ export const RENEWING_SUBSCRIPTION = {
 	status: "active",
 } as const;
 
+/** A renewal was refused: the payment provider tries again until it gives up. */
+const FAILED_PAYMENT = ["past_due", "unpaid"];
+
+/**
+ * PlusSubscription rows that charge the player again: the renewing ones, and
+ * those whose last renewal was refused, which go on once the card works.
+ */
+export const CHARGING_SUBSCRIPTION = {
+	...RENEWING_SUBSCRIPTION,
+	status: { $in: [RENEWING_SUBSCRIPTION.status, ...FAILED_PAYMENT] },
+};
+
 /**
  * A Titan+ card subscription that renews by itself: a second one would be paid
  * next to it every month. One set to end, or past its paid period, does not
@@ -61,16 +73,66 @@ export async function hasRenewingPlus(userId: Id): Promise<boolean> {
 	return found !== null;
 }
 
-/** Players with a live Polar subscription that is not set to cancel. */
-export async function renewingUserIds(userIds: Id[]): Promise<Set<string>> {
+/**
+ * PlusSubscription rows a second subscription would be paid next to: not set to
+ * end, not past their period, and paid or still tried again.
+ */
+export const payingSubscription = () => ({
+	...CHARGING_SUBSCRIPTION,
+	currentPeriodEnd: { $gt: new Date() },
+});
+
+/**
+ * The card subscription a second one would be paid next to. "payment-failed":
+ * the last renewal was refused, and it goes on once the card works again. Null
+ * when there is none, by the same rule as `hasRenewingPlus`: one set to end or
+ * past its period never stands in the way.
+ */
+export async function cardSubscription(
+	userId: Id
+): Promise<"payment-failed" | "renews" | null> {
+	const rows = await PlusSubscriptionModel.find(
+		{ ...payingSubscription(), userId },
+		{ status: 1 }
+	).lean<{ status: string }[]>();
+	if (rows.length === 0) {
+		return null;
+	}
+	return rows.some((row) => row.status === RENEWING_SUBSCRIPTION.status)
+		? "renews"
+		: "payment-failed";
+}
+
+/** Which of these players have a subscription that matches `rule`. */
+async function subscribedUserIds(
+	userIds: Id[],
+	rule: typeof CHARGING_SUBSCRIPTION | typeof RENEWING_SUBSCRIPTION
+): Promise<Set<string>> {
 	if (userIds.length === 0) {
 		return new Set();
 	}
 	const ids = await PlusSubscriptionModel.distinct("userId", {
-		...RENEWING_SUBSCRIPTION,
+		...rule,
 		userId: { $in: userIds },
 	});
 	return new Set(ids.map(String));
+}
+
+/** Players with a live Polar subscription that is not set to cancel. */
+const renewingUserIds = (userIds: Id[]) =>
+	subscribedUserIds(userIds, RENEWING_SUBSCRIPTION);
+
+/** `hasChargingPlus` for many players at once. */
+export const chargingUserIds = (userIds: Id[]) =>
+	subscribedUserIds(userIds, CHARGING_SUBSCRIPTION);
+
+/** Whether a card subscription of the player charges again (CHARGING_SUBSCRIPTION). */
+export async function hasChargingPlus(userId: Id): Promise<boolean> {
+	const found = await PlusSubscriptionModel.exists({
+		...CHARGING_SUBSCRIPTION,
+		userId,
+	});
+	return found !== null;
 }
 
 /** Titan Plus coupon claims of these players: who claimed, when, how many months. */

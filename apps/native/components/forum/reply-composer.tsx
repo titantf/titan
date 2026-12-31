@@ -94,7 +94,7 @@ export function ReplyComposer({
 	});
 
 	return (
-		<View className="gap-2 px-3 pt-2">
+		<View className="gap-2 px-4 py-2">
 			{replyTo ? (
 				<View className="flex-row items-center justify-between gap-2">
 					<Text className="flex-1 text-muted text-xs" numberOfLines={1}>

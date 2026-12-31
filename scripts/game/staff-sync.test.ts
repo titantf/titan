@@ -2,8 +2,8 @@
 // Staff sync in game (docs/game/STAFF-SYNC.md) — `bun run game:test`.
 //
 // 1. Roles with the API down keep the last cached flags: titan-api's own
-//    SQLite statements (snapshot_cache.sp, snapshot_rows.sp, store.sp) run in
-//    real SQLite. A
+//    SQLite statements (snapshot_cache.sp, snapshot_save.sp, snapshot_rows.sp,
+//    store.sp) run in real SQLite. A
 //    snapshot whose `roles` section failed (missing from `flat`) leaves the
 //    cached roles rows alone, a later connect loads them, and the map-start
 //    purge only drops caches older than 30 days.
@@ -25,6 +25,7 @@ const read = (rel: string) =>
 
 const store = read("titan-api/store.sp");
 const cache = read("titan-api/snapshot_cache.sp");
+const save = read("titan-api/snapshot_save.sp");
 const rows = read("titan-api/snapshot_rows.sp");
 const roles = read("titan-admin/roles.sp");
 const bans = read("titan-admin/bans.sp");
@@ -70,7 +71,7 @@ describe("roles with the API down (titan-api SQLite cache)", () => {
 	);
 	const del = sql(rows, "DELETE FROM snapshot_values WHERE steamid = ?");
 	const ins = sql(rows, "INSERT INTO snapshot_values");
-	const meta = sql(cache, "INSERT OR REPLACE INTO snapshot_cache");
+	const meta = sql(save, "INSERT OR REPLACE INTO snapshot_cache");
 	const load = sql(cache, "SELECT path, value FROM snapshot_values");
 
 	/** Players_ApplySnapshot: every section present in `flat` is made equal (SnapRows_Replace), the others stay. */
@@ -146,9 +147,12 @@ describe("roles with the API down (titan-api SQLite cache)", () => {
 		const applySnap = fn(cache, "void Players_ApplySnapshot(");
 		expect(applySnap).toContain('data.Get("flat")');
 		expect(applySnap).toContain(
-			"Players_CacheSection(client, section, values, revs, now);"
+			"Players_SaveFlat(client, flat, revs, updated);"
 		);
-		expect(fn(cache, "static void Players_CacheSection(")).toContain(
+		expect(fn(save, "void Players_SaveFlat(")).toContain(
+			"SnapFlat_RemoveGone(g_Flat[client], names, seen);"
+		);
+		expect(fn(save, "static bool Players_CacheSection(")).toContain(
 			"SnapRows_Replace(g_sSteamId[client], section, rows);"
 		);
 		expect(fn(cache, "void Players_LoadCache(int client)")).toContain(

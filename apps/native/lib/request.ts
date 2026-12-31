@@ -26,6 +26,22 @@ export {
 export const isNotFound = (error: unknown): boolean =>
 	error instanceof ApiError && error.code === "NOT_FOUND";
 
+/**
+ * Why a load failed, in words for a player. A crash on the server, or a
+ * proxy's page while it restarts, only says "Internal Server Error" or "Bad
+ * Gateway". Except HTTP_WEB_PAGE: that text says it is the player's network.
+ */
+export function failureText(error: Error): string {
+	const ours =
+		error instanceof ApiError &&
+		error.status >= 500 &&
+		(error.code === "INTERNAL_ERROR" || error.code.startsWith("HTTP_")) &&
+		error.code !== "HTTP_WEB_PAGE";
+	return ours
+		? "This is a problem on our side. Please try again in a moment."
+		: error.message;
+}
+
 export type QueryValue = string | number | boolean | null | undefined;
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 

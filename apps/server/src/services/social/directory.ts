@@ -3,6 +3,7 @@
 import { ProfileModel, UserModel } from "@hype/db";
 
 import { BIRTHDAY_PROFILE_FIELDS } from "../core/birthday";
+import { searchUsers } from "../core/search";
 import { caseInsensitivePrefix } from "../core/text-search";
 import { FLAIR_PROFILE_FIELD, UNUSUAL_PROFILE_FIELD } from "../flair/ref";
 import { NAME_TAG_PROFILE_FIELD } from "../inventory/name-tags";
@@ -18,7 +19,8 @@ const DIRECTORY_CACHE_TTL_MS = 30_000;
 const DIRECTORY_CACHE_PAGES = 3;
 
 /**
- * profiles.php directory: name prefix search, most recently seen first.
+ * profiles.php directory: search by name, username or SteamID, most recently
+ * seen first.
  * Private profiles stand at the end by account age, without country or
  * presence: their place in the list would tell when they were last here.
  */
@@ -79,13 +81,32 @@ async function directoryPage(
 	return [...seen, ...hidden];
 }
 
+/** Players of the site search that a directory search can add. */
+const ALSO_FOUND = 50;
+
+/**
+ * Who a directory search lists: every name that starts with `q`, inside the
+ * { name } index ranges (an unbounded /^q/i walked every key), and the best
+ * matches of the site search that those ranges miss: a SteamID, a username, a
+ * name with accents or colour codes.
+ */
+async function directoryFilter(q: string): Promise<Record<string, unknown>> {
+	const byName = caseInsensitivePrefix("name", q);
+	const start = q.toLowerCase();
+	const others = (await searchUsers(q, ALSO_FOUND))
+		.filter((hit) => !hit.name.toLowerCase().startsWith(start))
+		.map((hit) => hit.userId);
+	return others.length > 0
+		? { $or: [byName, { userId: { $in: others } }] }
+		: byName;
+}
+
 async function queryProfiles(
 	q: string | undefined,
 	page: number,
 	limit: number
 ) {
-	// Prefix search inside {name} index ranges (an unbounded /^q/i walked every key).
-	const filter = q ? caseInsensitivePrefix("name", q) : {};
+	const filter = q ? await directoryFilter(q) : {};
 	const [docs, total] = await Promise.all([
 		directoryPage(filter, page, limit),
 		// No filter: the collection count from metadata, not a full scan.

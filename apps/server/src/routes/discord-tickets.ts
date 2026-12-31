@@ -4,6 +4,7 @@
 //   POST /bot/tickets            open a bug report or ticket for a linked user
 //   POST /bot/relays/claim       staff replies and closes to send as DMs
 //   POST /bot/relays/:id         one was sent, or cannot be
+//   POST /bot/relays/release     some were fetched and not tried
 import { Hono } from "hono";
 
 import { type AppEnv, validate } from "../lib/http";

@@ -27,10 +27,13 @@ import {
 import { chartZone, DAY_MS, dayIn, dayKey, dayStart } from "../core/zone-days";
 import { zoneOffsetMinutes } from "../game/core/zone";
 import { reasonWords } from "../servers/disconnects";
+import { cached } from "../stats/cache";
 
 /** Legacy month window (2629746 s). */
 const MONTH_MS = 2_629_746_000;
 const SERVER_LIMIT = 20;
+/** The servers are the same for every range: one read while a player looks. */
+const SERVERS_TTL_MS = 60_000;
 
 /** Monday-first (legacy ORDER BY FIELD(DAYNAME…, 'Monday', …)). */
 export const WEEKDAYS = [
@@ -245,7 +248,9 @@ export async function profileAnalysis(
 			{ $match: match },
 			{ $group: { _id: bucketExpr(range, zone), n: { $sum: "$sessionTime" } } },
 		]),
-		servers(steamId),
+		cached(`profile:servers:${steamId}`, SERVERS_TTL_MS, () =>
+			servers(steamId)
+		),
 		playtimeOf(steamId),
 	]);
 	const buckets = new Map<string, AnalysisBucket>(

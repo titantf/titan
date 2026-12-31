@@ -87,6 +87,7 @@ void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = ""
 	if (serverSide)
 	{
 		g_flWaitUntil[client] = startedAt + CONSUME_WAIT_LOCK;
+		Results_KeepWaiting(client, eventId, pending.func);
 	}
 	else
 	{

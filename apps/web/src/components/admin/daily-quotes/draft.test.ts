@@ -14,6 +14,7 @@ const QUOTE: StaffDailyQuote = {
 	speaker: "Medic",
 	text: "The sound of progress, my friend.",
 	today: true,
+	version: "2026-12-24T08:00:00.000Z",
 };
 
 describe("quote form", () => {

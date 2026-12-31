@@ -302,7 +302,7 @@ public any Native_PatchLocal(Handle plugin, int numParams)
 				strcopy(str, sizeof(str), value.GetBool(key) ? "1" : "0");
 			}
 		}
-		g_Flat[client].SetString(full, str);
+		Players_SetOnlyHere(client, full, str);
 	}
 	delete keys;
 	return 0;

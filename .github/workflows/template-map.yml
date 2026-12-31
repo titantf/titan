@@ -1,0 +1,47 @@
+# A server template with plugins and settings of one map on a real TF2 server: they are in effect on that map and undone on
+# the next (#3954, #3955). The runner is the server: no players, gone when the job ends. It downloads the whole game (about
+# 14 GB), so it runs only when that code changes, or by hand. Steps: game/tests/template-map.sh.
+name: Server template on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/template-map*
+      - game/tf/addons/sourcemod/scripting/titan-server/plugin-rules.sp
+      - game/tf/addons/sourcemod/scripting/titan-server/pluginreport.sp
+      - game/tf/addons/sourcemod/scripting/titan-server/plugins.sp
+      - game/tf/addons/sourcemod/scripting/titan-server/template.sp
+      - .github/workflows/template-map.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-map
+
+jobs:
+  line:
+    uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
+    permissions: { actions: read, contents: read }
+  server:
+    needs: line
+    name: Server template, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Plugins and settings of one map
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/template-map.sh "$RUNNER_TEMP/template-map"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: template-map
+          path: ${{ runner.temp }}/template-map
+          retention-days: 14

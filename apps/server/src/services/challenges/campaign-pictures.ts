@@ -6,10 +6,15 @@
 //   CREDITS.md).
 // - A group that still has its old picture from another website, or an old one
 //   that shows nothing, gets one of ours.
+// - So do the old events whose picture is gone from the other website (#5161).
 //
 // What staff choose stays: only an empty picture, or the exact old one of a
-// group, changes.
-import { ChallengeCategoryModel, ChallengeSetModel } from "@hype/db";
+// group or an event, changes.
+import {
+	ChallengeCategoryModel,
+	ChallengeSetModel,
+	EventModel,
+} from "@hype/db";
 
 /** Campaign id to picture, below `/art/challenges/`, without `.webp`. */
 export const CAMPAIGN_PICTURES: Readonly<Record<string, string>> = {
@@ -69,10 +74,11 @@ export const CAMPAIGN_PICTURES: Readonly<Record<string, string>> = {
 	"6b2b798c31758617fbace78c": "events/paint-the-chat",
 };
 
-/** Group id to the start of its old address, and its picture from now on. */
-export const GROUP_PICTURES: Readonly<
-	Record<string, { old: string; picture: string }>
-> = {
+/** The start of an old address, and the picture from now on. */
+type Swaps = Readonly<Record<string, { old: string; picture: string }>>;
+
+/** By group id. */
+export const GROUP_PICTURES: Swaps = {
 	"6b17c125c0fdef37b62ba853": {
 		old: "https://i.redd.it/l601yryxrjl21.png",
 		picture: "/art/challenges/titan/machine-manifest.webp",
@@ -115,10 +121,25 @@ export const GROUP_PICTURES: Readonly<
 	},
 };
 
+/** By event id. */
+export const EVENT_PICTURES: Swaps = {
+	// Slender Fortress Content Update, 21 February 2021
+	"6b17f60fc0fdef37b6a6ffdd": {
+		old: "https://images-wixmp-",
+		picture: "/art/challenges/slender/lights-out.webp",
+	},
+	// Slender Fortress Saturday Nights, 27 February 2021
+	"6b17f60fc0fdef37b6a6fff7": {
+		old: "https://steamuserimages-a.akamaihd.net/",
+		picture: "/servers/covers/slender.webp",
+	},
+};
+
 export const pictureAt = (name: string) => `/art/challenges/${name}.webp`;
 
 export interface CampaignPicturesResult {
 	campaigns: string[];
+	events: string[];
 	groups: string[];
 }
 
@@ -165,11 +186,33 @@ async function swapGroups(): Promise<string[]> {
 	return done.filter((picture) => picture !== null);
 }
 
-/** A no-op once every campaign and group has a picture of ours. */
+async function swapEvents(): Promise<string[]> {
+	const rows = await EventModel.find(
+		{ _id: { $in: Object.keys(EVENT_PICTURES) } },
+		{ _id: 1, banner: 1 }
+	).lean();
+	const done = await Promise.all(
+		rows.map(async ({ _id, banner }) => {
+			const event = EVENT_PICTURES[String(_id)];
+			if (!(event && banner?.startsWith(event.old))) {
+				return null;
+			}
+			const { modifiedCount } = await EventModel.updateOne(
+				{ _id, banner },
+				{ $set: { banner: event.picture } }
+			);
+			return modifiedCount > 0 ? event.picture : null;
+		})
+	);
+	return done.filter((picture) => picture !== null);
+}
+
+/** A no-op once every campaign, group and event has a picture of ours. */
 export async function ensureCampaignPictures(): Promise<CampaignPicturesResult> {
-	const [campaigns, groups] = await Promise.all([
+	const [campaigns, events, groups] = await Promise.all([
 		fillCampaigns(),
+		swapEvents(),
 		swapGroups(),
 	]);
-	return { campaigns, groups };
+	return { campaigns, events, groups };
 }

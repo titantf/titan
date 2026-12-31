@@ -14,12 +14,19 @@ import {
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, StarIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { FILL_TILE, ItemGrid, ItemTile } from "@/components/items/item-tile";
 import {
 	ownershipParts,
 	ownershipText,
 } from "@/components/items/ownership-line";
+import { useGrowingCount } from "@/components/items/picker/use-chunks";
+import {
+	AddMissing,
+	TileHeart,
+	TileLine,
+} from "@/components/wishlist/book-wish-parts";
+import { FillGaps } from "@/components/wishlist/fill-gaps";
 import { formatNumber } from "@/lib/format";
 
 import { AutoSlotButton } from "./auto-slot-button";
@@ -75,8 +82,11 @@ export function BookTile({
 					>
 						!
 					</span>
-				) : null}
+				) : (
+					<TileHeart item={item} />
+				)}
 			</div>
+			<TileLine item={item} />
 			{ownership ? (
 				// The tile's own label says the same to a screen reader.
 				<p
@@ -94,6 +104,47 @@ export function BookTile({
 	);
 }
 
+/** The tiles already there stay as they are when more of them come. */
+const GridTile = memo(BookTile);
+
+/**
+ * The items of a section, more of them each time their end comes near. All
+ * 1,800 name tags at once held a weak phone for three seconds (#5064).
+ */
+export function BookGrid({
+	items,
+	onSlot,
+	onTakeOut,
+	wanted = null,
+}: {
+	items: readonly CollectionItem[];
+	onSlot?: (item: CollectionItem) => void;
+	onTakeOut?: (item: CollectionItem) => void;
+	/** The item a link opens the book at: drawn from the start. */
+	wanted?: string | null;
+}) {
+	const { drawn, end, more } = useGrowingCount<HTMLDivElement>(
+		items.length,
+		items.findIndex((item) => item.itemId === wanted) + 1
+	);
+	return (
+		<div>
+			<ItemGrid fill>
+				{items.slice(0, drawn).map((item) => (
+					<GridTile
+						item={item}
+						key={item.itemId}
+						onSlot={onSlot}
+						onTakeOut={onTakeOut}
+						wanted={item.itemId === wanted}
+					/>
+				))}
+			</ItemGrid>
+			{more ? <div aria-hidden="true" className="h-px" ref={end} /> : null}
+		</div>
+	);
+}
+
 function BookPanel({
 	action,
 	aside,
@@ -103,7 +154,7 @@ function BookPanel({
 	subtitle,
 	title,
 }: {
-	/** A button above the items. */
+	/** What stands above the items. */
 	action?: ReactNode;
 	/** The counts at the end of the heading. */
 	aside: ReactNode;
@@ -140,7 +191,7 @@ function BookPanel({
 			</CollapsibleTrigger>
 			<CollapsibleContent className="space-y-3 border-t p-3">
 				{action}
-				<ItemGrid fill>{children}</ItemGrid>
+				{children}
 			</CollapsibleContent>
 		</Collapsible>
 	);
@@ -176,19 +227,24 @@ export function SectionPanel({
 	return (
 		<BookPanel
 			action={
-				ready ? (
-					<AutoSlotButton onClick={onAutoSlot} section={section.title} />
-				) : null
+				<>
+					<div className="flex flex-wrap gap-2 empty:hidden">
+						{ready ? (
+							<AutoSlotButton onClick={onAutoSlot} section={section.title} />
+						) : null}
+						<AddMissing items={section.items} section={section.key} />
+					</div>
+					<FillGaps items={section.items} />
+				</>
 			}
 			aside={
 				<>
-					{filtering ? (
-						<span className="shrink-0 text-xs tabular-nums">
-							{formatNumber(items.length)} found
+					{/* One above the other on a phone, so the name keeps its room. */}
+					<span className="flex shrink-0 flex-col items-end gap-x-3 text-xs tabular-nums sm:flex-row sm:items-center">
+						{filtering ? <span>{formatNumber(items.length)} found</span> : null}
+						<span className="font-mono text-muted-foreground">
+							{section.count}/{section.total}
 						</span>
-					) : null}
-					<span className="font-mono text-muted-foreground text-xs tabular-nums">
-						{section.count}/{section.total}
 					</span>
 					<Tooltip>
 						<TooltipTrigger
@@ -214,15 +270,12 @@ export function SectionPanel({
 			subtitle={section.subtitle}
 			title={section.title}
 		>
-			{items.map((item) => (
-				<BookTile
-					item={item}
-					key={item.itemId}
-					onSlot={canSlot ? onSlot : undefined}
-					onTakeOut={canSlot ? onTakeOut : undefined}
-					wanted={item.itemId === wanted}
-				/>
-			))}
+			<BookGrid
+				items={items}
+				onSlot={canSlot ? onSlot : undefined}
+				onTakeOut={canSlot ? onTakeOut : undefined}
+				wanted={wanted}
+			/>
 		</BookPanel>
 	);
 }
@@ -253,12 +306,10 @@ export function WeaponsPanel({
 				</span>
 			}
 			open={open}
-			subtitle="Weapons from your Titan inventory. They don't count toward the percentage."
+			subtitle="Weapons from the Titan inventory. They don't count toward the percentage."
 			title="Titan Weapons"
 		>
-			{items.map((item) => (
-				<BookTile item={item} key={item.itemId} />
-			))}
+			<BookGrid items={items} />
 		</BookPanel>
 	);
 }

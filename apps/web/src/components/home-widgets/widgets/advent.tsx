@@ -10,9 +10,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { FlameIcon, GiftIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useMemo } from "react";
+import { type CSSProperties, type ReactNode, useMemo } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
+import { CountStepper } from "@/components/steps/stepper";
 import {
 	currentStreak,
 	lastDoorLine,
@@ -122,6 +123,9 @@ function TodayPresent({ door }: { door: AdventDoor }) {
 	);
 }
 
+/** The play time bar has the orange of the calendar. */
+const BAR_COLOUR = { "--kind": "#f0a53a" } as CSSProperties;
+
 /** Today's door: its present, state, reward or play time, and Open when ready. */
 function TodayRow({
 	door,
@@ -147,17 +151,12 @@ function TodayRow({
 					<CurrencyText>{line}</CurrencyText>
 				</p>
 				{door.state === "today" ? (
-					<div
-						aria-label={t("Play time today")}
-						aria-valuemax={PLAY_MINUTES}
-						aria-valuemin={0}
-						aria-valuenow={played}
-						className="mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]"
-						role="progressbar"
-					>
-						<div
-							className="h-full rounded-full bg-[#f0a53a]"
-							style={{ width: `${(played / PLAY_MINUTES) * 100}%` }}
+					<div className="mt-1" style={BAR_COLOUR}>
+						<CountStepper
+							label={t("Play time today")}
+							max={PLAY_MINUTES}
+							thin
+							value={played}
 						/>
 					</div>
 				) : null}

@@ -12,7 +12,11 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { SubmissionThumb } from "@/components/gallery/submit/submission-thumb";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { useSubmitBans, useTakeDown } from "./queries";
 import { AllowButton } from "./sender";
@@ -150,7 +154,7 @@ export function BannedPlayers() {
 					title="Nobody is banned from submitting"
 				/>
 			}
-			error={bans.error}
+			error={firstLoadError(bans)}
 			isEmpty={!bans.data?.items.length}
 			loading={bans.isPending}
 			onRetry={bans.refetch}

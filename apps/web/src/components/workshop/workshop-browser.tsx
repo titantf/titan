@@ -22,6 +22,7 @@ import { apiGet, apiGetPublic } from "@/lib/api";
 import type { WorkshopFilters, WorkshopList } from "./types";
 import { WorkshopSidebar, WorkshopToolbar } from "./workshop-filters";
 import { WorkshopGrid } from "./workshop-grid";
+import { workshopHref } from "./workshop-href";
 import { workshopPage, workshopQuery } from "./workshop-query";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -32,14 +33,35 @@ const isNarrowed = (query: Record<string, string>, mine: boolean) =>
 		(key) => key !== "sort" && !(mine && key === "scope")
 	);
 
-/** A list with nothing on it: what to do next, for a search and for no work. */
+/** A list with nothing on it: what to do next, on a page past the end (an old
+ * `?page=N` link), for a search and for no work. */
 function NoSubmissions({
 	mine,
 	query,
+	total,
 }: {
 	mine: boolean;
 	query: Record<string, string>;
+	/** Submissions that match, on every page. */
+	total: number;
 }) {
+	if (total > 0) {
+		return (
+			<Empty className="bg-tint">
+				<EmptyHeader>
+					<EmptyTitle>There are no more submissions on this page</EmptyTitle>
+				</EmptyHeader>
+				<EmptyContent>
+					<Link
+						className={cn(buttonVariants())}
+						href={workshopHref(new URLSearchParams(query))}
+					>
+						Go to the first page
+					</Link>
+				</EmptyContent>
+			</Empty>
+		);
+	}
 	if (isNarrowed(query, mine)) {
 		return (
 			<NoMatches
@@ -152,7 +174,7 @@ export async function WorkshopBrowser({
 							total={list.total}
 						/>
 						{list.items.length === 0 ? (
-							<NoSubmissions mine={mine} query={query} />
+							<NoSubmissions mine={mine} query={query} total={list.total} />
 						) : (
 							<SectionVisit section={mine ? "workshop" : null}>
 								<WorkshopGrid first={list} query={query} />

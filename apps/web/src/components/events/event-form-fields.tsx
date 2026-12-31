@@ -119,7 +119,6 @@ export function DateTimeField({
 				<Button
 					disabled={disabled}
 					onClick={onNow}
-					size="sm"
 					type="button"
 					variant="outline"
 				>

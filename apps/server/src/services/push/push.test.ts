@@ -289,6 +289,8 @@ describe("notification preferences", () => {
 		expect(prefs.launcherQuietInGame).toBe(true);
 		expect(prefs.newVotes).toBe(true);
 		expect(prefs.voteResults).toBe(true);
+		expect(prefs.wishlistBack).toBe(true);
+		expect(prefs.wishlistSale).toBe(true);
 		expect(prefs.showPrivateText).toBe(false);
 		expect(prefs.stormReminders).toBe(false);
 		const { activity, ...others } = prefs.categories;
@@ -308,6 +310,7 @@ describe("notification preferences", () => {
 			newVotes: false,
 			quietHours: { enabled: true, timezone: "Europe/Berlin" },
 			stormReminders: true,
+			wishlistSale: false,
 		});
 		expect(res.status).toBe(200);
 		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
@@ -317,6 +320,8 @@ describe("notification preferences", () => {
 		expect(prefs.stormReminders).toBe(true);
 		expect(prefs.newVotes).toBe(false);
 		expect(prefs.voteResults).toBe(true);
+		expect(prefs.wishlistBack).toBe(true);
+		expect(prefs.wishlistSale).toBe(false);
 		expect(prefs.push).toBe(true);
 		expect(prefs.quietHours).toEqual({
 			enabled: true,

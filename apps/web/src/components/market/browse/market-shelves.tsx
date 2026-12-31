@@ -110,9 +110,7 @@ export function MarketShelves({
 									{`${t("{count} wanted", { count: compactNumber(entry.wanted) })}. ${lowestNote(entry.minPrice, t)}`}
 								</CurrencyText>
 							}
-							value={t("Pays {price}", {
-								price: formatCredits(entry.topOrder),
-							})}
+							value={formatCredits(entry.topOrder)}
 						/>
 					))}
 				</Shelf>

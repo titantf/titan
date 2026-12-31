@@ -30,7 +30,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { roleOf } from "@/lib/staff-role";
-
+import { useSearchText } from "../content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
@@ -38,13 +38,13 @@ import {
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
+import { LoadError } from "../kit/load-error";
 import { StackTable } from "../kit/stack-table";
 import { StatusPill } from "../kit/status-pill";
 import { EmptyState, Panel, StaffPage } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
-import { ListError, ListSkeleton } from "../news/list-state";
+import { ListSkeleton } from "../news/list-state";
 import { ToggleChip } from "../news/toggle-chip";
-import { useSearchText } from "../news/use-search";
 import { EVENTS_KEY } from "./event-actions";
 import { EventFeeForm } from "./event-fee-form";
 import { EventRow } from "./event-row";
@@ -238,7 +238,7 @@ export function EventsManager() {
 	let body: ReactNode;
 	if (!data) {
 		body = query.isError ? (
-			<ListError
+			<LoadError
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Could not load the events"

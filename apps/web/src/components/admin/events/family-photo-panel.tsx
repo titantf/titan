@@ -17,11 +17,16 @@ import { type FormEvent, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { EventServerField } from "@/components/events/event-server-field";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { countLabel, formatDateTime } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatUtcDate, formatViewerDateTime } from "@/lib/utc";
 
 import { StatusPill } from "../kit/status-pill";
 import { Panel, PanelTitle } from "../kit/surface";
@@ -147,7 +152,7 @@ function RoundRow({ index, round }: { index: number; round: Round }) {
 					Map vote, round {index + 1}
 				</Link>
 				<span className="text-muted-foreground text-xs">
-					{over ? "Ended" : "Ends"} {formatDateTime(round.endsAt)}
+					{over ? "Ended" : "Ends"} {formatViewerDateTime(round.endsAt)}
 				</span>
 			</div>
 			<ul className="flex flex-wrap gap-1.5">
@@ -195,14 +200,14 @@ function PhotoCard({ photo }: { photo: FamilyPhoto }) {
 	return (
 		<li className="grid gap-4 rounded-lg bg-background/50 p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="font-semibold">Weekend of {photo.day}</h3>
+				<h3 className="font-semibold">Weekend of {formatUtcDate(photo.day)}</h3>
 				<PhotoStatus photo={photo} />
 			</div>
 			<ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
 				{photo.sessions.map(({ eventId, going, removed, startAt }) => (
 					<li className="flex justify-between gap-3" key={eventId}>
 						<Link className="hover:underline" href={`/events/${eventId}`}>
-							{formatDateTime(startAt)}
+							{formatViewerDateTime(startAt)}
 						</Link>
 						<span className="text-muted-foreground tabular-nums">
 							{removed ? "Removed" : `${going} going`}
@@ -223,8 +228,8 @@ function PhotoCard({ photo }: { photo: FamilyPhoto }) {
 						confirmLabel="Cancel weekend"
 						description="Takes the sessions still to come off the calendar and closes the map vote. This can't be undone."
 						destructive
-						onConfirm={(reason) => cancel.mutate({ reason })}
-						title={`Cancel the weekend of ${photo.day}?`}
+						onConfirm={(reason) => cancel.mutateAsync({ reason })}
+						title={`Cancel the weekend of ${formatUtcDate(photo.day)}?`}
 						trigger={
 							<Button busy={cancel.isPending} size="sm" variant="destructive">
 								Cancel weekend
@@ -241,7 +246,7 @@ function PhotoPanel({ data }: { data: StaffFamilyPhotos }) {
 	return (
 		<Panel>
 			<PanelTitle
-				hint={`The weekend of ${data.next.day} is added by itself on ${data.next.addedOn}.`}
+				hint={`The weekend of ${formatUtcDate(data.next.day)} is added by itself on ${formatUtcDate(data.next.addedOn)}.`}
 				title="Titan Family Photo"
 			/>
 			<div className="mt-4 grid gap-6 lg:grid-cols-2">
@@ -268,7 +273,7 @@ export function FamilyPhotoPanel() {
 	return (
 		<QueryState
 			empty={null}
-			error={query.error}
+			error={firstLoadError(query)}
 			errorTitle="Couldn't load the family photo"
 			isEmpty={false}
 			loading={query.isPending}

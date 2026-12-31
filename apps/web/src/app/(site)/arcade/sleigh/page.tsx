@@ -2,11 +2,11 @@ import { sleighSeason } from "@hype/contracts/sleigh-season";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { Until } from "@/components/arcade/hub/status-parts";
 import { SleighBoardSection } from "@/components/arcade/sleigh/sleigh-board";
 import { SleighClosed } from "@/components/arcade/sleigh/sleigh-closed";
 import { SleighGame } from "@/components/arcade/sleigh/sleigh-game";
 import { SleighRewards } from "@/components/arcade/sleigh/sleigh-rewards";
-import { Countdown } from "@/components/casino/countdown";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { pageMetadata } from "@/lib/seo";
@@ -16,7 +16,7 @@ const NAME = "Smissmas Sleigh Run";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Smissmas Sleigh Run: fly a sleigh over snowy TF2 rooftops, drop presents down the chimneys and dodge sentry rockets. A new route every day in December, the same for everyone, and a leaderboard.",
+		"Smissmas Sleigh Run: fly over snowy TF2 rooftops, drop presents down the chimneys and dodge sentry rockets. A new route every day in December.",
 	path: PATH,
 	title: NAME,
 });
@@ -38,8 +38,13 @@ export default async function SleighPage() {
 				description={
 					season.open ? (
 						<>
-							Every chimney wants something. Open for{" "}
-							<Countdown endedLabel="a moment" to={season.closesAt} />.
+							Every chimney wants something.{" "}
+							<Until
+								before="Open for"
+								ended="Closed until 1 December"
+								to={season.closesAt.toISOString()}
+							/>
+							.
 						</>
 					) : (
 						"The arcade game that comes back every December."

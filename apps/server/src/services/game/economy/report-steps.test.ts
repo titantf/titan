@@ -10,6 +10,7 @@ import {
 } from "@hype/db";
 
 import { DAY_MS, daysBefore } from "../players-chat/util";
+import { weekStamp } from "../players-chat/weekly-claim";
 import type { SimServer } from "../testing/sim";
 import {
 	A,
@@ -130,5 +131,13 @@ describe("steps of one report", () => {
 		const claimed = await stepsOf(sim, { "playtime:red": 5 });
 		expect(countOf(claimed, "game_playtime_days")).toBe(2);
 		expect(countOf(claimed, "profiles")).toBe(countOf(fresh, "profiles") + 1);
+		// Claimed this week: the profile of the event already says so.
+		const week = weekStamp(new Date());
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { "weekly.h15": week, "weekly.h30": week, "weekly.h5": week } }
+		);
+		const known = await stepsOf(sim, { "playtime:red": 5 });
+		expect(countOf(known, "profiles")).toBe(countOf(fresh, "profiles"));
 	});
 });

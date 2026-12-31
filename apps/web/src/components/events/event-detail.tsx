@@ -29,6 +29,7 @@ import { Prose } from "@/components/site/prose";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PageThread } from "@/components/social/page-thread";
 import { useMe } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { countLabel } from "@/lib/format";
 
 import type { CalendarEvent } from "./calendar-links";
@@ -45,7 +46,14 @@ import { WhenRow, WhereRow } from "./event-when-where";
 import { ModerationToolbar } from "./moderation-toolbar";
 import { RsvpButtons } from "./rsvp-buttons";
 import type { EventDetail } from "./types";
-import { countdown, dateTile, joinLine, onEveryServer } from "./utils";
+import {
+	countdown,
+	dateTile,
+	eventAt,
+	joinLine,
+	onEveryServer,
+	shownStart,
+} from "./utils";
 import { ViewTracker } from "./view-tracker";
 
 type Detail = EventDetail["event"];
@@ -67,10 +75,10 @@ function Cover({ event }: { event: Detail }) {
 			{event.banner ? null : (
 				<div className="absolute inset-x-5 bottom-4 text-white">
 					<ZoneText className="block font-semibold text-sm text-white/75 uppercase tracking-widest">
-						{() => dateTile(event.startAt).month}
+						{() => dateTile(shownStart(event)).month}
 					</ZoneText>
 					<ZoneText className="block font-display font-extrabold text-7xl tabular-nums leading-none">
-						{() => dateTile(event.startAt).day}
+						{() => dateTile(shownStart(event)).day}
 					</ZoneText>
 				</div>
 			)}
@@ -121,10 +129,12 @@ function PerkList({
 function RegisterCard({
 	detail,
 	ended,
+	now,
 	signedIn,
 }: {
 	detail: EventDetail;
 	ended: boolean;
+	now: number;
 	signedIn: boolean;
 }) {
 	const { event, recap } = detail;
@@ -151,10 +161,11 @@ function RegisterCard({
 				)}
 				suppressHydrationWarning
 			>
-				{countdown(event)}
+				{countdown(event, now)}
 			</p>
 			{open && event.canRegister ? (
 				<RsvpButtons
+					counts={event.counts}
 					eventId={event.id}
 					initial={event.myRsvp}
 					live={event.live}
@@ -163,7 +174,7 @@ function RegisterCard({
 			) : null}
 			{open && !event.canRegister ? (
 				<p className="text-sm" suppressHydrationWarning>
-					{joinLine(event)}
+					{joinLine(event, now)}
 				</p>
 			) : null}
 			{ended ? (
@@ -289,10 +300,14 @@ function perksOf({ agentTags, event }: EventDetail) {
  * the left, then the title, when and where, one clear Register button,
  * the details, the challenge pack and the discussion.
  */
-export function EventDetailView({ detail }: { detail: EventDetail }) {
+export function EventDetailView({ detail: loaded }: { detail: EventDetail }) {
 	const { data: me } = useMe();
-	const { event, challenge, contracts = [], recap, server } = detail;
-	const ended = new Date(event.endsAt).getTime() < Date.now();
+	// Nothing loads this page again: it follows the clock to the start and the end.
+	const now = useNow(10_000);
+	const event = eventAt(loaded.event, now);
+	const detail = { ...loaded, event };
+	const { challenge, contracts = [], recap, server } = detail;
+	const ended = new Date(event.endsAt).getTime() < now;
 	const perks = perksOf(detail);
 	const people = (
 		<EventPeople
@@ -310,7 +325,9 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 		<div className="space-y-5">
 			<ViewTracker eventId={event.id} />
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<BackLink href="/events">Events</BackLink>
+				<BackLink className="mb-0" href="/events">
+					Events
+				</BackLink>
 				<ModerationToolbar detail={detail} />
 			</div>
 
@@ -365,7 +382,12 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 						</div>
 					</header>
 
-					<RegisterCard detail={detail} ended={ended} signedIn={!!me} />
+					<RegisterCard
+						detail={detail}
+						ended={ended}
+						now={now}
+						signedIn={!!me}
+					/>
 
 					<Rating detail={detail} ended={ended} signedIn={!!me} />
 
@@ -387,7 +409,12 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 						)}
 					</Section>
 
-					{challenge ? <EventPack pack={challenge} times={event} /> : null}
+					{challenge ? (
+						<EventPack
+							pack={challenge}
+							times={{ ...event, series: detail.series }}
+						/>
+					) : null}
 
 					{contracts.length > 0 ? (
 						<EventContracts contracts={contracts} />

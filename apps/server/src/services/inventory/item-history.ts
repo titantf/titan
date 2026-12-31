@@ -24,7 +24,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
-import { queueArrivals } from "./auto-open";
+import { itemsArrived } from "./arrivals";
 import { ensureItemCounter } from "./item-counter";
 import { causeSource } from "./item-earned";
 import { sortSpec } from "./sort";
@@ -273,7 +273,7 @@ export async function recordCreated(
 		})),
 		{ session }
 	);
-	await queueArrivals(rows, session);
+	await itemsArrived(rows, session);
 }
 
 /**
@@ -380,7 +380,7 @@ export async function recordItemEvents(
 		serials.push(serial);
 	}
 	await ItemHistoryModel.insertMany(docs, { session });
-	await queueArrivals(arrivalsOf(inputs), session);
+	await itemsArrived(arrivalsOf(inputs), session);
 	return serials;
 }
 

@@ -31,6 +31,7 @@ import { commentNotFound, threadNotFound } from "./errors";
 import { settleLastActivity } from "./last-activity";
 import type { ObjectId } from "./mongo";
 import { threadUpdateLog } from "./removal";
+import { settleReplyCount } from "./reply-count";
 import { findThread, resolveTagIds, type Viewer } from "./shared";
 import {
 	getStaffReplyRow,
@@ -261,9 +262,8 @@ export async function staffRemoveReply(
 }
 
 /**
- * `POST /api/forum/staff/replies/:id/restore`: same rules as a thread. A
- * restored top-level reply counts again on its thread (the delete took it
- * off the counter).
+ * `POST /api/forum/staff/replies/:id/restore`: same rules as a thread. The
+ * restored reply counts again on its thread, with the replies under it.
  */
 export async function staffRestoreReply(
 	actor: StaffModerator,
@@ -287,13 +287,7 @@ export async function staffRestoreReply(
 		if (res.modifiedCount !== 1) {
 			throw new StaffContentError(409, "NOT_REMOVED", "This is not removed.");
 		}
-		if (!reply.parentId) {
-			await ForumThreadModel.updateOne(
-				{ _id: reply.threadId },
-				{ $inc: { commentCount: 1 } },
-				{ session }
-			);
-		}
+		await settleReplyCount(reply.threadId, session);
 		await settleLastActivity(reply.threadId, session);
 		await logStaffAction(
 			actor,

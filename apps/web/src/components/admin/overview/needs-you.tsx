@@ -1,6 +1,5 @@
 "use client";
 
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -11,11 +10,13 @@ import { Num } from "@/components/core/num";
 import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-links";
 import { WORKSHOP_REVIEW_PAGES } from "@/config/admin-tab-pages";
 
+import { QueueList, QueueListSkeleton } from "./overview-skeleton";
+
 interface Tile {
 	href: Route;
 	key: string;
 	label: string;
-	/** undefined while loading; null: not set up here, no tile. */
+	/** null or undefined: not set up here, no tile. */
 	n: number | null | undefined;
 }
 
@@ -23,7 +24,8 @@ interface Tile {
  * "Needs you": one tile per queue that waits on staff, each opening its
  * queue. Tiles with work come first, tinted red; an empty one is plain.
  * Sideways scroll on a phone (two and a half tiles in view).
- * Wider screens wrap them, so every name can be read in full.
+ * Wider screens wrap them, so every name can be read in full. The tiles are
+ * blank until every count is known: a named one would jump to its new place.
  */
 export function NeedsYou({
 	banAppeals,
@@ -38,7 +40,7 @@ export function NeedsYou({
 	toReview: number | null;
 }) {
 	const { data, isError } = useStaffQueues();
-	const queue = (n: number | null | undefined) => (isError ? null : n);
+	const isCounting = !(data || isError);
 	const tiles: Tile[] = [
 		{
 			href: "/admin/reports" as Route,
@@ -56,49 +58,49 @@ export function NeedsYou({
 			href: "/admin/trade-bans" as Route,
 			key: "trade-ban-appeals",
 			label: "Trade ban appeals",
-			n: queue(data?.tradeBanAppeals),
+			n: data?.tradeBanAppeals,
 		},
 		{
 			href: "/admin/support/tickets",
 			key: "tickets",
 			label: "Tickets",
-			n: queue(data?.tickets),
+			n: data?.tickets,
 		},
 		{
 			href: "/admin/ban-reviews",
 			key: "ban-reviews",
 			label: "Ban votes",
-			n: queue(data?.banReviews),
+			n: data?.banReviews,
 		},
 		{
 			href: WORKSHOP_REVIEWS_NAV_ITEM.href,
 			key: "workshop-reviews",
 			label: "Workshop votes",
-			n: queue(data?.workshopReviews),
+			n: data?.workshopReviews,
 		},
 		{
 			href: WORKSHOP_REVIEW_PAGES.votes.path as Route,
 			key: "community-votes",
 			label: "Community votes",
-			n: queue(data?.communityVotes),
+			n: data?.communityVotes,
 		},
 		{
 			href: "/admin/mission-submissions" as Route,
 			key: "mission-reviews",
 			label: "Mission reviews",
-			n: queue(data?.missionSubmissions),
+			n: data?.missionSubmissions,
 		},
 		{
 			href: WAITING_VOTES_HREF,
 			key: "weapon-votes",
 			label: "Weapon votes",
-			n: queue(data?.balanceSuggestions),
+			n: data?.balanceSuggestions,
 		},
 		{
 			href: "/emotes",
 			key: "emotes",
 			label: "Emotes",
-			n: queue(data?.emotes),
+			n: data?.emotes,
 		},
 		{
 			href: "/admin#activity" as Route,
@@ -127,18 +129,25 @@ export function NeedsYou({
 			>
 				Needs you
 			</h2>
-			<ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 xl:grid-cols-6">
-				{ordered.map((tile) =>
-					tile.n === null ? null : (
-						<li
-							className="w-[38%] shrink-0 snap-start md:w-auto"
-							key={tile.key}
-						>
-							<QueueTile tile={tile} />
-						</li>
-					)
-				)}
-			</ul>
+			{isCounting ? (
+				<div aria-busy>
+					<span className="sr-only">Loading what waits on you</span>
+					<QueueListSkeleton count={tiles.length} />
+				</div>
+			) : (
+				<QueueList>
+					{ordered.map((tile) =>
+						typeof tile.n === "number" ? (
+							<li
+								className="w-[38%] shrink-0 snap-start md:w-auto"
+								key={tile.key}
+							>
+								<QueueTile tile={tile} />
+							</li>
+						) : null
+					)}
+				</QueueList>
+			)}
 		</section>
 	);
 }
@@ -158,21 +167,14 @@ function QueueTile({ tile }: { tile: Tile }) {
 			href={tile.href}
 		>
 			<span className="font-medium text-sm">{tile.label}</span>
-			{tile.n === undefined ? (
-				<span>
-					<Skeleton className="h-8 w-10" />
-					<span className="sr-only">Loading</span>
-				</span>
-			) : (
-				<span
-					className={cn(
-						"font-display font-extrabold text-3xl tabular-nums leading-none",
-						busy ? "text-chart-2" : "text-muted-foreground"
-					)}
-				>
-					<Num value={tile.n ?? 0} />
-				</span>
-			)}
+			<span
+				className={cn(
+					"font-display font-extrabold text-3xl tabular-nums leading-none",
+					busy ? "text-chart-2" : "text-muted-foreground"
+				)}
+			>
+				<Num value={tile.n ?? 0} />
+			</span>
 		</Link>
 	);
 }

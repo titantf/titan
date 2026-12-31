@@ -44,6 +44,7 @@ import { isObjectIdString } from "./ids";
 import { assertItemsShareable } from "./item-share";
 import { commentHref, notify, notifyMentions, snippet } from "./notify";
 import { checkPageText, pageOf } from "./page-threads";
+import { dropNotices } from "./post-notices";
 import {
 	recentlyNotified,
 	retryOnDuplicate,
@@ -53,7 +54,6 @@ import {
 	authorLabel,
 	type DeleteOptions,
 	deletedFields,
-	dropNotices,
 	isStaffRemoval,
 	logStaffDelete,
 	removalXp,
@@ -156,7 +156,8 @@ async function holdReply(
 			{
 				message: `${viewer.name} wants to reply: "${snippet(content)}"`,
 				payload: {
-					href: `/activity/${String(post._id)}#comments`,
+					commentId: String(held._id),
+					href: `/activity/${String(post._id)}#comment-${String(held._id)}`,
 					postId: String(post._id),
 				},
 				recipientId: post.authorId,
@@ -250,18 +251,15 @@ export async function publishComment(
 	});
 	// A guild-only post stays in the guild: no daily task, no Discord line, and
 	// only the members it has now hear about the comment. A page few may read
-	// pays no daily task either, and no page has a Discord line (#1636).
+	// pays no daily task either. A page (#1636) has no Discord line, nor has the
+	// guestbook of a private profile: only what anyone can read goes there.
 	const audience = await guildPostAudience(post);
 	const onPage = Boolean(post.pageType);
 	const kept = post.guildOnly || (onPage && audience !== null);
 	const reward = kept ? null : await claimDaily(viewer.id, "comment");
-	if (!(post.guildOnly || onPage)) {
-		announceReply({
-			authorName: viewer.name,
-			commentId: comment._id,
-			content,
-			postId,
-		});
+	if (audience === null && !onPage) {
+		const { _id: commentId } = comment;
+		announceReply({ authorName: viewer.name, commentId, content, postId });
 	}
 	// Subscribers (excluding the commenter) get "New Comment"; then
 	// auto-subscribe. A subscriber the comment mentions gets the mention alone,

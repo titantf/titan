@@ -7,6 +7,7 @@ import type {
 	ForumCategoryDto,
 	ForumCategoryStats,
 } from "@hype/contracts/forum";
+import { markdownText } from "@hype/contracts/markdown-text";
 
 import { FORUM_FEEDS, feedOfSlug, type NavFeed } from "@/config/forum-pages";
 
@@ -22,11 +23,13 @@ const CATEGORY_ID = /^(?:[a-f0-9]{24}|\d{1,10})$/;
 const NO_ABOUT = "No description.";
 const ALT_ABOUT = 120;
 
-/** What a category is for; null when staff wrote nothing. */
+/** What a category is for, in plain words; null when staff wrote nothing. */
 export const categoryAbout = ({
 	description,
 }: Pick<ForumCategoryDto, "description">): string | null =>
-	description && description !== NO_ABOUT ? description : null;
+	description && description !== NO_ABOUT
+		? markdownText(description) || null
+		: null;
 
 /** "Guides", or "Guides: Trending" for one of its feeds. */
 export const categoryTitle = (

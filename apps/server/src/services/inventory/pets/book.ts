@@ -15,6 +15,7 @@ import {
 	mongoose,
 } from "@hype/db";
 
+import { STADIUM_REF, TRIP_REF } from "../item-gateway-trip";
 import { type FindEntry, petFinds } from "./finds";
 import { type PetKind, petKinds } from "./pet-def";
 import { livePets } from "./worn";
@@ -93,14 +94,30 @@ async function looksOf(
 	return [...owned, ...held, ...listed.map(({ snapshot }) => snapshot ?? {})];
 }
 
+/** The player's pets: in the bag, on an expedition or in a stadium (#5941). */
+async function ownPets(userId: ObjectId): Promise<PetLooks[]> {
+	const filter = livePets({ userId });
+	const [home, out] = await Promise.all([
+		InventoryItemModel.find(filter, LOOKS).lean<PetLooks[]>(),
+		// The bank holds a pet that is out, and it is still its owner's.
+		BankItemModel.find(
+			{
+				...filter,
+				deleted: false,
+				locked: true,
+				"lockRef.refType": { $in: [STADIUM_REF, TRIP_REF] },
+			},
+			LOOKS
+		).lean<PetLooks[]>(),
+	]);
+	return [...home, ...out];
+}
+
 /** The book of one player, without who they are. */
 export async function petBook(
 	userId: ObjectId
 ): Promise<Omit<PetBookResponse, "owner">> {
-	const [kinds, mine] = await Promise.all([
-		petKinds(),
-		InventoryItemModel.find(livePets({ userId }), LOOKS).lean<PetLooks[]>(),
-	]);
+	const [kinds, mine] = await Promise.all([petKinds(), ownPets(userId)]);
 	const past = await pastPets(userId, kinds);
 	const looks = await looksOf(
 		past.finds.map(({ serial }) => serial),

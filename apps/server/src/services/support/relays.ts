@@ -14,6 +14,7 @@ import {
 	type SupportRelayChannel,
 	SupportRelayModel,
 } from "@hype/db";
+import { cutText } from "@hype/game-contract";
 
 import { logEvent } from "../../lib/request-log";
 import { inviteDmDue } from "../discord-bot/guild-invite-dm";
@@ -58,7 +59,7 @@ export interface RelayItem {
 const quote = (s: string): string => {
 	const flat = s.trim();
 	return flat.length > RELAY_QUOTE_MAX
-		? `${flat.slice(0, RELAY_QUOTE_MAX - 1)}…`
+		? `${cutText(flat, RELAY_QUOTE_MAX - 1)}…`
 		: flat;
 };
 
@@ -249,6 +250,23 @@ export async function claimRelays(
 		}
 	}
 	return items;
+}
+
+/**
+ * A bot gives back rows it fetched and did not try (it stops after failures in
+ * a row): they wait as if nobody fetched them. Only after their first claim:
+ * an earlier try that was not reported may have arrived, so there the try
+ * counts and the claim runs out. Returns how many wait again.
+ */
+export async function releaseRelays(
+	channel: SupportRelayChannel,
+	ids: string[]
+): Promise<number> {
+	const { modifiedCount } = await SupportRelayModel.updateMany(
+		{ _id: { $in: ids }, attempts: 1, channel, state: "pending" },
+		{ $set: { attempts: 0, claimedUntil: null } }
+	);
+	return modifiedCount;
 }
 
 /**

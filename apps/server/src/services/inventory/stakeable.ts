@@ -124,7 +124,12 @@ export async function boxableRows(
 ): Promise<StakeableRow[]> {
 	const [rows, presents] = await Promise.all([
 		searchedStakeableRows(userId, search, "market"),
-		InventoryItemModel.distinct("_id", { userId, wrap: { $ne: null } }),
+		// Written as the small index of presents is (@hype/db inventory-indexes.ts):
+		// a filter on `wrap` itself read every copy of the backpack.
+		InventoryItemModel.distinct("_id", {
+			userId,
+			"wrap.by": { $type: "objectId" as const },
+		}),
 	]);
 	const wrapped = new Set(presents.map(String));
 	return rows.filter((row) => !wrapped.has(String(row._id)));

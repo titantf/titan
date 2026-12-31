@@ -50,9 +50,7 @@ const countAbove0 = (n: number): string | null =>
  * `CatalogPrice` in components/item-catalog); null when no shop sells it.
  */
 function shopPrice(item: CatalogRow): string | null {
-	const sold =
-		item.sources.includes("shop") || item.sources.includes("giftShop");
-	if (item.retired || item.price <= 0 || !sold) {
+	if (item.price <= 0 || !item.soldIn) {
 		return null;
 	}
 	const onSale = item.sale > 0 && item.salePrice < item.price;

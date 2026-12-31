@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("one group, one line", Test_Once);
 	Tests_Run("a second group later", Test_Again);
 	Tests_Run("games that crash while they load", Test_Loading);
+	Tests_Run("a silent game gives its seat back", Test_GivenUp);
 	Tests_Run("piles", Test_Piles);
 	Tests_Run("more piles than room", Test_ManyPiles);
 	Tests_Run("DropGroup_Append", Test_Append);
@@ -124,7 +125,17 @@ void Test_Loading()
 	AssertTrue("a later group", DropLoading_Step(gone, sizeof(gone), 502.0, noted));
 }
 
-void Test_Piles(){
+void Test_GivenUp()
+{
+	AssertTrue("silent for 3 minutes on a full server", DropLoading_IsGivenUp(100.0, 280.0, false, true));
+	AssertFalse("not that long yet", DropLoading_IsGivenUp(100.0, 279.0, false, true));
+	AssertFalse("others can still join", DropLoading_IsGivenUp(100.0, 390.0, false, false));
+	AssertFalse("played here before this map", DropLoading_IsGivenUp(100.0, 390.0, true, true));
+	AssertFalse("answers", DropLoading_IsGivenUp(0.0, 390.0, false, true));
+}
+
+void Test_Piles()
+{
 	float piles[DROPGROUP_PILES][3], distance;
 	int sizes[DROPGROUP_PILES];
 	float a[3] = { 0.0, 0.0, 0.0 }, b[3] = { 100.0, 0.0, 0.0 }, c[3] = { 1000.0, 0.0, 0.0 };

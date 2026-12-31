@@ -4,6 +4,7 @@
 // in), and banned players (an active site ban, or a game ban for every
 // server; a ban limited to some game servers does not count). A private
 // profile is eligible and is shown as "a private player".
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	type PlayerRegion,
 	regionOfCountry,
@@ -68,7 +69,7 @@ const PROFILE_FIELDS = `userId steamId name avatar nameColor country plusUntil s
 const toPlayer = (p: ProfileRow): TitlePlayer => ({
 	avatar: p.avatar ?? "",
 	flair: flairRefOf(p),
-	name: p.name || p.steamId,
+	name: plainPlayerName(p.name) || p.steamId,
 	nameColor: HEX_COLOR.test(p.nameColor ?? "") ? (p.nameColor ?? "") : "",
 	steamId: p.steamId,
 });

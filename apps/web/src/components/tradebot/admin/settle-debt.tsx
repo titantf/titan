@@ -39,7 +39,7 @@ export function SettleDebt({
 			confirmLabel="Clear debt"
 			description={`Clears everything this player still owes in ${currency}, also from other payments. Their balance does not change, and the debt no longer counts against withdrawals.`}
 			destructive
-			onConfirm={(reason) => settle.mutate(reason)}
+			onConfirm={(reason) => settle.mutateAsync(reason)}
 			title={`Clear what this player owes in ${currency}?`}
 			trigger={<Button busy={settle.isPending} size="sm" variant="outline" />}
 		>

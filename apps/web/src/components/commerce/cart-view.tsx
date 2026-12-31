@@ -162,9 +162,14 @@ export function CartView() {
 				stamp: res.recipient ? "Sent" : "Purchased",
 			});
 			setResult(res);
-			// The cart is empty after this: keep its items to equip them.
+			// The cart is empty after this: keep what was bought to equip it.
+			const got = new Set(res.items.map((item) => item.id));
 			setBought(
-				res.recipient ? [] : (cart?.lines ?? []).map((l) => toEquipItem(l.item))
+				res.recipient
+					? []
+					: (cart?.lines ?? [])
+							.filter((l) => got.has(l.item.id))
+							.map((l) => toEquipItem(l.item))
 			);
 			attempts.done("cart");
 			toast.success(

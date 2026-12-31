@@ -77,7 +77,7 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_admin` | admin | `b` |  | alliedmodders/sourcemod 1.12 |
+| `sm_admin` | admin | `o` |  | configs/admin_overrides.cfg |
 
 ## Fun Votes
 
@@ -157,7 +157,7 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 | --- | --- | --- | --- | --- |
 | `sm_trail` | player |  | Trail menu | Nickelony/Trails-Chroma (2.4-era commit) |
 | `sm_trails` | player |  | Trail menu | Nickelony/Trails-Chroma (2.4-era commit) |
-| `sm_hide` | player |  | Hide other players' trails | Nickelony/Trails-Chroma (2.4-era commit) |
+| `sm_hide` | player |  | Hide other players' trails, and on Surf, Bunny Hop and Jump maps the players too | Nickelony/Trails-Chroma (2.4-era commit) |
 
 ## Super Spray Handler
 
@@ -220,8 +220,8 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_buildinghats` | player |  | Turn building hats off / reroll | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
-| `sm_rerollhat` | player |  | Turn building hats off / reroll | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
+| `sm_buildinghats` | player |  | Turn the hats on your buildings on or off | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
+| `sm_rerollhat` | player |  | Give your buildings new random hats, not in Mann vs. Machine | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
 | `sm_bhats_reloadconfig` | admin | `i` |  | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
 | `sm_buildinghateffect` | admin | `n` |  | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
 
@@ -253,27 +253,27 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_setspawn` | ? | unknown | Save or clear a spawn point | titan-server/setspawn.sp (its guard) |
-| `sm_setplayerspawn` | ? | unknown | Save or clear a spawn point | titan-server/setspawn.sp (its guard) |
-| `sm_clearspawn` | ? | unknown | Save or clear a spawn point | titan-server/setspawn.sp (its guard) |
-| `sm_clearplayerspawn` | ? | unknown | Save or clear a spawn point | titan-server/setspawn.sp (its guard) |
+| `sm_setspawn` | admin | `b` | Save or clear a spawn point | titan-server/setspawn.sp (its guard), inferred from the plugin file on the servers, 2026-12-29 |
+| `sm_setplayerspawn` | admin | `b` | Save or clear a spawn point | titan-server/setspawn.sp (its guard), inferred from the plugin file on the servers, 2026-12-29 |
+| `sm_clearspawn` | admin | `b` | Save or clear a spawn point | titan-server/setspawn.sp (its guard), inferred from the plugin file on the servers, 2026-12-29 |
+| `sm_clearplayerspawn` | admin | `b` | Save or clear a spawn point | titan-server/setspawn.sp (its guard), inferred from the plugin file on the servers, 2026-12-29 |
 
 ## Titan.TF - Resize
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_resizeme` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_body` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_big` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_resizemyhead` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_head` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_heads` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_resizemytorso` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_torso` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_resizemyhands` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_hands` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_hand` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
-| `sm_resetme` | admin | `t` | Resize yourself | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_resizeme` | plus | `t` | Resize your body | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_body` | plus | `t` | Resize your body | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_big` | plus | `t` | Resize your body | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_resizemyhead` | plus | `t` | Resize your head | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_head` | plus | `t` | Resize your head | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_heads` | plus | `t` | Resize your head | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_resizemytorso` | plus | `t` | Resize your torso | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_torso` | plus | `t` | Resize your torso | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_resizemyhands` | plus | `t` | Resize your hands | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_hands` | plus | `t` | Resize your hands | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_hand` | plus | `t` | Resize your hands | configs/admin_overrides.cfg (may not be the full list) |
+| `sm_resetme` | plus | `t` | Set your body, head, torso and hands back to normal | configs/admin_overrides.cfg (may not be the full list) |
 | `sm_resize` | admin | `b` | Resize another player | configs/admin_overrides.cfg |
 | `sm_resizehead` | admin | `b` | Resize another player | configs/admin_overrides.cfg |
 | `sm_resizetorso` | admin | `b` | Resize another player | configs/admin_overrides.cfg |

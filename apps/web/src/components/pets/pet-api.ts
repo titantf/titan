@@ -18,6 +18,7 @@ import type {
 	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
 import { petEggFunction, petEggOf } from "@hype/contracts/pets/eggs";
+import type { AwayPetsResponse } from "@hype/contracts/pets/mine";
 import {
 	keepPreviousData,
 	useMutation,
@@ -30,11 +31,12 @@ import {
 	INVENTORY_KEY,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
+import { isOldList } from "@/components/inventory/old-list";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
-import { missingPets, withRest } from "./pet-choice";
+import { missingPets, ownPetIn, withRest } from "./pet-choice";
 import { type PetAction, petRefusal } from "./pet-words";
 
 /** Below the inventory's key: whatever changes the inventory reloads it. */
@@ -48,16 +50,25 @@ export const useOwnPets = (enabled = true) =>
 		queryKey: PETS_KEY,
 	});
 
+/** The pets on an expedition, in a stadium, for sale or in an auction. */
+export const useAwayPets = () =>
+	useQuery({
+		queryFn: () => api.get<AwayPetsResponse>("/api/pets/mine/away"),
+		queryKey: [...PETS_KEY, "away"],
+	});
+
 /** Most pages of pets a picker reads: a thousand pets. */
 const PICKER_PAGES = 10;
 
 /**
  * Every pet, for a picker: the first page at once, then the others. `note`
- * says which pets are not in the list, null when all of them are.
+ * says which pets are not in the list, null when all of them are. With
+ * `wanted`, the id of one pet, the others are only read to find that one.
  */
-export function useEveryOwnPet() {
+export function useEveryOwnPet(wanted?: string) {
 	const first = useOwnPets();
-	const all = first.data?.pages ?? 1;
+	const found = wanted && first.data && ownPetIn(first.data, wanted);
+	const all = found ? 1 : (first.data?.pages ?? 1);
 	const pages = Math.min(all, PICKER_PAGES);
 	const rest = useQuery({
 		enabled: pages > 1,
@@ -113,15 +124,32 @@ export function usePetOdds(enabled: boolean, fn?: string | null) {
 }
 
 /**
- * One write: a finished attempt frees its key, a lost answer keeps it. Nothing
- * is said when the player closed the 18+ question.
+ * Says why a write failed. When the server refused it, the page shows something
+ * old (a stadium somebody just took, a pet that was fed in the game): `refresh`
+ * reads it again. Nothing is said when the player closed the 18+ question.
  */
+export function petWriteFailed(
+	action: PetAction,
+	error: unknown,
+	refresh: () => void
+): void {
+	if (isAdultGateClosed(error)) {
+		return;
+	}
+	toast.error(petRefusal(action, error));
+	if (isOldList(error)) {
+		refresh();
+	}
+}
+
+/** One write: a finished attempt frees its key, a lost answer keeps it. */
 export function usePetWrite<Body, Answer>(
 	action: PetAction,
 	send: (body: Body, options: { idempotencyKey: string }) => Promise<Answer>,
 	onSuccess: (answer: Answer) => void
 ) {
 	const attempt = useAttemptKey();
+	const refresh = useInvalidateInventory();
 	return useMutation({
 		mutationFn: async (body: Body) => {
 			try {
@@ -131,11 +159,7 @@ export function usePetWrite<Body, Answer>(
 				throw error;
 			}
 		},
-		onError: (error) => {
-			if (!isAdultGateClosed(error)) {
-				toast.error(petRefusal(action, error));
-			}
-		},
+		onError: (error) => petWriteFailed(action, error, refresh),
 		onSuccess: (answer) => {
 			attempt.reset();
 			onSuccess(answer);

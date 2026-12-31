@@ -65,9 +65,9 @@ export type ServersNow = z.infer<typeof serversNowSchema>;
  */
 export const serverCostsSchema = z.object({
 	/**
-	 * False while the real monthly server cost is not known (the cost feed has
-	 * not run yet this month): goal, percent and width are then 0 and clients
-	 * hide the card. Never a hand-typed goal.
+	 * False while the real monthly server cost is not known (the cost feed ran
+	 * neither this month nor last month): goal, percent and width are then 0
+	 * and clients hide the card. Never a hand-typed goal.
 	 */
 	available: z.boolean(),
 	/** Supporter money this month by where it came from, USD cents. */

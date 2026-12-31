@@ -12,6 +12,20 @@
  * utility, and a lower layer could not change what it sets.
  * Imported by the components that draw it.
  */
+
+/* A docs table whose rows are blocks: one with a sentence in five or more
+   columns always, one with three or more columns on a phone (DocsTable). */
+@custom-variant docs-stacked {
+	&:is([data-stack="always"] *) {
+		@slot;
+	}
+	@media (max-width: 40rem) {
+		&:is([data-stack] *) {
+			@slot;
+		}
+	}
+}
+
 @layer utilities {
 	.prose.docs-prose {
 		--tw-prose-body: color-mix(in oklab, var(--foreground) 88%, transparent);
@@ -133,8 +147,8 @@
 	}
 
 	/* Tables: a filled panel with striped rows and no lines. A table with three
-	   or more columns keeps a readable width and scrolls sideways, except on a
-	   phone: there each row is a block (`data-stack`, DocsTable). */
+	   or more columns keeps a readable width and scrolls sideways, except where each
+	   row is a block (`docs-stacked`). */
 	.docs-prose .docs-table {
 		margin-block: 1.5rem;
 		overflow-x: auto;
@@ -174,46 +188,70 @@
 		background: color-mix(in oklab, var(--muted) 60%, transparent);
 	}
 
-	@media (max-width: 40rem) {
-		.docs-prose .docs-table[data-stack] table:has(th:nth-child(3)) {
+	/* Five or more columns: a long name takes two lines, so the last column
+	   is not cut. */
+	.docs-prose .docs-table th:has(~ th:nth-child(5)),
+	.docs-prose .docs-table th:nth-child(n + 5) {
+		text-wrap: balance;
+		white-space: normal;
+	}
+
+	.docs-prose .docs-table table:has(th:nth-child(3)) {
+		@variant docs-stacked {
 			display: block;
 			min-width: 0;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] thead {
+	.docs-prose .docs-table thead {
+		@variant docs-stacked {
 			display: none;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] :is(tbody, tr, td) {
+	.docs-prose .docs-table :is(tbody, tr, td) {
+		@variant docs-stacked {
 			display: block;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] tr {
+	.docs-prose .docs-table tr {
+		@variant docs-stacked {
 			padding: 0.75rem 1rem;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] td {
+	.docs-prose .docs-table td {
+		@variant docs-stacked {
 			padding: 0;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] td + td {
+	.docs-prose .docs-table td + td {
+		@variant docs-stacked {
 			margin-top: 0.25rem;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] td:first-child {
+	.docs-prose .docs-table td:first-child {
+		@variant docs-stacked {
 			font-weight: 700;
 		}
+	}
 
-		.docs-prose .docs-table[data-stack] td[data-none]:not(:first-child) {
+	.docs-prose .docs-table td[data-none]:not(:first-child) {
+		@variant docs-stacked {
 			display: none;
 		}
+	}
 
-		.docs-prose
-			.docs-table[data-stack]
-			td[data-label]:not(:first-child)::before {
-			margin-right: 0.5rem;
-			color: var(--muted-foreground);
-			content: attr(data-label);
+	.docs-prose .docs-table td[data-label]:not(:first-child) {
+		@variant docs-stacked {
+			&::before {
+				margin-right: 0.5rem;
+				color: var(--muted-foreground);
+				content: attr(data-label);
+			}
 		}
 	}
 

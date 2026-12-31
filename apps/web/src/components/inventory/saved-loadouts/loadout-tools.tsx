@@ -8,14 +8,11 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { TOUCH_ROW } from "@/components/mvm/touch";
 import { FilmIt } from "@/components/tf2/film-it";
-import { hasTaunt } from "@/components/tf2/loadout-kit";
 import type { LoadoutLink } from "@/components/tf2/loadout-link";
-import { randomTaunt } from "@/components/tf2/random-slots";
 import { LoadoutRandomizer } from "@/components/tf2/randomize/loadout-randomizer";
 import { LOADOUT_PARTS } from "@/components/tf2/randomize/roll-loadout";
 import { FetchLoadout } from "@/components/tf2/steam-loadout/fetch-loadout";
 import { useSteamLoadout } from "@/components/tf2/steam-loadout/use-steam-loadout";
-import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
 
 import { useOpenKit } from "./use-open-kit";
@@ -36,11 +33,6 @@ export function LoadoutTools({
 }) {
 	const open = useOpenKit({ cls, loadout, preset });
 	const kit = loadout.kit ?? {};
-	const { catalog } = useKitCatalog(
-		cls.id,
-		true,
-		hasTaunt(kit) || randomTaunt(loadout.random)
-	);
 	const steam = useSteamLoadout({
 		loadout,
 		open,
@@ -51,7 +43,6 @@ export function LoadoutTools({
 		<div className="flex flex-wrap items-start gap-2">
 			<LoadoutRandomizer
 				backTo={BACK_TO}
-				catalog={catalog}
 				className="flex-1 sm:flex-none"
 				kit={kit}
 				loadout={loadout}

@@ -91,7 +91,7 @@ function RowMenu({
 			>
 				<EllipsisIcon />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-60">
+			<DropdownMenuContent align="end" className="w-60" phoneTitle="Actions">
 				<DropdownMenuItem render={<Link href={staffPlayerHref(row.id)} />}>
 					<UserIcon /> Open the player page
 				</DropdownMenuItem>

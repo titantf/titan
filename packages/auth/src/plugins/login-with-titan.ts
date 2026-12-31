@@ -77,6 +77,34 @@ type Fields = Record<string, unknown>;
 const fieldsOf = (value: unknown): Fields =>
 	value && typeof value === "object" ? (value as Fields) : {};
 
+/** Userinfo claims that belong to the `profile` scope. */
+const PROFILE_CLAIMS = ["name", "picture", "given_name", "family_name"];
+
+/** The `claims` of a request: JSON text, or an object in a JSON body. */
+function claimsOf(value: unknown): Fields {
+	if (typeof value !== "string") {
+		return fieldsOf(value);
+	}
+	try {
+		return fieldsOf(JSON.parse(value));
+	} catch {
+		// The provider answers a text it can't read with an error of its own.
+		return {};
+	}
+}
+
+/**
+ * The consent page and the list of connected apps go by the scopes. Without a
+ * scope the provider takes all of the app's, `profile` among them.
+ */
+function namesProfileWithoutScope({ claims, scope }: Fields): boolean {
+	if (scope === undefined || String(scope).split(" ").includes("profile")) {
+		return false;
+	}
+	const asked = fieldsOf(claimsOf(claims).userinfo);
+	return PROFILE_CLAIMS.some((name) => name in asked);
+}
+
 /** Exported for tests: what a request may not ask for, or null. */
 export function refusedParameter(input: Fields): string | null {
 	// With `resource` the plugin hands out a JWT access token, which nobody can
@@ -88,6 +116,9 @@ export function refusedParameter(input: Fields): string | null {
 	// asking for a fresh sign-in would only loop.
 	if (input.max_age !== undefined) {
 		return "The max_age parameter is not supported.";
+	}
+	if (namesProfileWithoutScope(input)) {
+		return "Ask for the profile scope to read the name and avatar.";
 	}
 	const prompts = typeof input.prompt === "string" ? input.prompt : "";
 	return prompts

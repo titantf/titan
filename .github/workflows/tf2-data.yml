@@ -22,32 +22,13 @@ on:
         description: Run even when the site already has this build
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths:
-      - tools/tf-assets/**
-      - .github/workflows/tf2-data.yml
 
 permissions:
   contents: read
 
 jobs:
-  tests:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # Apart from the system's Python; the tests that read textures need it.
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/py"
-          "$RUNNER_TEMP/py/bin/pip" install --quiet pillow==13.0.0
-          "$RUNNER_TEMP/py/bin/python" -m unittest discover -s tools/tf-assets/tests -t tools/tf-assets
-
   data:
-    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     concurrency:

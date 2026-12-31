@@ -14,6 +14,7 @@ import {
 	mongoose,
 	ServerCommandModel,
 	UserModel,
+	VoteModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
 
@@ -67,6 +68,14 @@ beforeAll(async () => {
 		put(WorkshopSubmissionModel, [
 			{ deleted: false, title: "Walrus hat", type: "Item", views: 3 },
 			{ deleted: true, title: "Walrus boots", type: "Item", views: 9 },
+		]),
+		put(VoteModel, [
+			{
+				createdAt: new Date(0),
+				deleted: false,
+				legacyId: 7,
+				title: String.raw`Revert the Beggar\'s Bazooka`,
+			},
 		]),
 		put(ServerCommandModel, [
 			{ alias: "!wave, !hi", command: "!walrus", description: "Waves" },
@@ -150,6 +159,12 @@ describe("sections found by name", () => {
 		expect(await titles("workshop")).toEqual(["Walrus hat"]);
 		// A campaign nobody can play (#2000).
 		expect(await titles("campaigns")).toEqual(["Walrus week"]);
+	});
+
+	test("a vote of the old site is called what its page calls it", async () => {
+		expect((await found("beggar", "votes"))[0]?.title).toBe(
+			"Revert the Beggar's Bazooka"
+		);
 	});
 
 	test("the pass of the next season waits for its start", async () => {

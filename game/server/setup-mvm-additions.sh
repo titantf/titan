@@ -10,6 +10,7 @@
 # leaves the folder. A failed download is logged and skipped, it never stops setup.
 mvm_add_cache=$VENDOR_CACHE/titan-mvm-additions mvm_add_dst=$TF/custom/titan-mvm-additions mvm_add_n=0 mvm_add_bad=0
 mkdir -p "$mvm_add_cache"
+declare -A mvm_add_there=()   # already right on this server: no download, no copy (#5310)
 mvm_add_rows=$(grep -v '^#' "$G/custom/mvm/mode-mvm-additions.txt" | tr -d '\r' | awk -F'\t' 'NF == 5 || NF == 6 { print (NF == 6 ? $6 : $1) "\t" $5 }' | sort -u)
 while IFS=$'\t' read -r sha p; do
 	[[ -n $p ]] || continue
@@ -17,6 +18,7 @@ while IFS=$'\t' read -r sha p; do
 		say "titan-mvm-additions: bad mode-mvm-additions.txt line for $p, skipped"; continue
 	fi
 	mvm_add_n=$((mvm_add_n + 1)); f=$mvm_add_cache/$p
+	if [[ -f $mvm_add_dst/$p && $(potato_blob "$mvm_add_dst/$p") == "$sha" ]]; then mvm_add_there[$p]=1; continue; fi
 	if [[ ! -f $f || $(potato_blob "$f") != "$sha" ]]; then
 		mkdir -p "${f%/*}"
 		curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/$p.bz2" 2>>"$LOG" | bzip2 -dc >"$f.part" 2>>"$LOG" && mv -f "$f.part" "$f"
@@ -27,7 +29,7 @@ done <<<"$mvm_add_rows"
 chmod -R a+rX "$mvm_add_cache" || true
 mvm_add_paths=$(cut -f2 <<<"$mvm_add_rows")
 while IFS=$'\t' read -r sha p; do
-	if [[ -n $p && -f $mvm_add_cache/$p ]]; then tf2_install -D "$mvm_add_cache/$p" "$mvm_add_dst/$p"; fi
+	if [[ -n $p && -z ${mvm_add_there[$p]:-} && -f $mvm_add_cache/$p ]]; then tf2_install -D "$mvm_add_cache/$p" "$mvm_add_dst/$p"; fi
 done <<<"$mvm_add_rows"
 if [[ -d $mvm_add_dst ]]; then
 	while IFS= read -r -d '' f; do

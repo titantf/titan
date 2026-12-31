@@ -26,7 +26,7 @@ export function ExplainerSteps({
 	return (
 		<ol className={cn("space-y-1", className)}>
 			{steps.map((step, i) => (
-				<li className="relative flex gap-3" key={step.title}>
+				<li className="relative flex gap-3 pb-3 last:pb-0" key={step.title}>
 					{i < steps.length - 1 ? (
 						<span
 							aria-hidden="true"
@@ -42,7 +42,7 @@ export function ExplainerSteps({
 							{i + 1}
 						</span>
 					</div>
-					<div className="min-w-0 self-center pb-3">
+					<div className="min-w-0 self-center">
 						<p className="font-semibold text-sm leading-tight">{step.title}</p>
 						<p className="mt-0.5 text-muted-foreground text-xs leading-snug">
 							{step.text}

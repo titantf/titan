@@ -81,6 +81,17 @@ export function checkStepTimes(
 }
 
 /**
+ * The earliest climb time the step after `steps` may have, by the same rule
+ * `checkStepTimes` holds a run to. The game's clock stands still through a
+ * long frame, so presses made at a fair pace can reach it closer together
+ * than they were: it moves on to this time before it records the next one.
+ */
+export function earliestNextStep(steps: readonly ClimbStep[]): number {
+	const back = steps.at(-CLIMB_LIMITS.rateWindow);
+	return back ? back.at + CLIMB_LIMITS.rateWindowMs : 0;
+}
+
+/**
  * Plays the steps on the tower of `seed` through the engine: the clock
  * drains between steps exactly as it does in the browser, so a step the
  * clock had already run out before does not count, nor does any step after

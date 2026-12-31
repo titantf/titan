@@ -32,8 +32,8 @@ export const navLayoutPath = (surface: NavSurface) =>
 export const NAV_LAYOUT_LIMITS = {
 	/** Saves one account may make in an hour. */
 	writesPerHour: 240,
-	/** Reads one account may make in a minute. */
-	readsPerMinute: 60,
+	/** Reads one account may make in a minute: every page load is one, as with the other reads of the page frame. */
+	readsPerMinute: 120,
 	/** Longest section or item id. */
 	idLength: 64,
 	/** Ids in one section's `order`, and in its `hidden`. */

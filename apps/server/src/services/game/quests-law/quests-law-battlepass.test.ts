@@ -5,6 +5,7 @@ import {
 	BattlepassRewardModel,
 	CampaignModel,
 	InventoryItemModel,
+	ItemHistoryModel,
 } from "@hype/db";
 import {
 	BattlepassSectionSchema,
@@ -13,7 +14,7 @@ import {
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 import {
 	hold,
 	joined,
@@ -76,6 +77,36 @@ async function campaign(maxLevel = 3, itemPerLevel = true) {
 	return { campaign: c, items };
 }
 
+/** The player is on `level` of the pass and finishes a quest that brings the next one. */
+async function levelUpFrom(
+	sim: SimServer,
+	steamId: string,
+	campaignId: Oid,
+	level: number
+) {
+	const userId = (await profileOf(steamId))?.userId;
+	await BattlepassProgressModel.updateOne(
+		{ campaignId, userId },
+		{ $set: { level, steamId, xp: 95 } },
+		{ upsert: true }
+	);
+	const id = await hold(steamId, await quest({ points: 1, reward: 10 }));
+	sim.counter(steamId, `quest:${id}`, 1);
+	sim.flushCounters(steamId);
+	await sim.flush();
+	const progress = await BattlepassProgressModel.findOne({
+		campaignId,
+		userId,
+	}).lean();
+	expect(progress?.level).toBe(level + 1);
+}
+
+const copiesOf = async (steamId: string, itemId: Oid) =>
+	await InventoryItemModel.countDocuments({
+		itemId,
+		userId: (await profileOf(steamId))?.userId,
+	});
+
 /* -------------------------------- battle pass -------------------------------- */
 
 describe("battle pass", () => {
@@ -135,6 +166,50 @@ describe("battle pass", () => {
 			xp: 5,
 			xpPerLevel: 100,
 		});
+	});
+
+	test("an item that came back on a later level is given once (#5054)", async () => {
+		const had = A;
+		const missed = "76561198000004322";
+		const before = "76561198000004323";
+		const { campaign: c, items } = await campaign(3);
+		const item = items[0] as Oid;
+		const sim = await createSimServer(app);
+		await joined(sim, had, missed, before);
+		await Promise.all([had, missed, before].map(noDrop));
+		await levelUpFrom(sim, had, c._id, 0);
+		expect(await copiesOf(had, item)).toBe(1);
+
+		// Taken out, and back at the end of the pass.
+		await BattlepassRewardModel.deleteOne({ campaignId: c._id, itemId: item });
+		await BattlepassRewardModel.create({
+			campaignId: c._id,
+			itemId: item,
+			level: 4,
+			returned: true,
+		});
+		// Got it when the history did not keep what an item was earned with.
+		const userId = (await profileOf(before))?.userId as Oid;
+		await ItemHistoryModel.create({
+			at: new Date(),
+			event: "created",
+			holderId: userId,
+			itemId: item,
+			location: "inventory",
+			origin: "reward",
+			refType: "GameEvent",
+			seq: 0,
+			serial: 900_001,
+			toUserId: userId,
+			userIds: [userId],
+		});
+
+		await levelUpFrom(sim, had, c._id, 3);
+		await levelUpFrom(sim, missed, c._id, 3);
+		await levelUpFrom(sim, before, c._id, 3);
+		expect(await copiesOf(had, item)).toBe(1);
+		expect(await copiesOf(missed, item)).toBe(1);
+		expect(await copiesOf(before, item)).toBe(0);
 	});
 
 	test("a maxed battle pass falls back to gems + XP", async () => {

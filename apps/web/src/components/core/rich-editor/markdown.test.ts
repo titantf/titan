@@ -53,6 +53,21 @@ describe("rich editor Markdown", () => {
 		}
 	});
 
+	test("an address between forum tags does not take the closing tag along", () => {
+		for (const markdown of [
+			"[video]https://www.youtube.com/watch?v=a_B-c&t=3[/video]",
+			"[center]Middle[/center]\n[video]https://youtu.be/abc[/video] gg",
+			"[spoiler]https://titan.tf[/spoiler]",
+		]) {
+			const value = markdownToValue(markdown);
+			expect(JSON.stringify(value)).not.toContain('"type":"a"');
+			expect(valueToMarkdown(value)).toBe(markdown);
+		}
+		expect(JSON.stringify(markdownToValue("see https://titan.tf"))).toContain(
+			'"type":"a"'
+		);
+	});
+
 	test("a picked player is saved as their account link (#770)", () => {
 		const token = "@[Ana Lee](/u/76561190000000001)";
 		expect(roundTrip(`hi ${token} gg`)).toBe(`hi ${token} gg`);

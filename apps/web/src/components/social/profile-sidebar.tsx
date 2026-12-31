@@ -1,11 +1,7 @@
-import type { TrophyShelf } from "@hype/contracts/bounty-head";
-import type { Couple } from "@hype/contracts/chat";
 import {
 	orderedSections,
 	type ProfileSection,
 } from "@hype/contracts/profile-sections";
-import type { PlayerTitles } from "@hype/contracts/titles";
-import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -19,7 +15,6 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
-import { TrophyShelfSlot } from "@/components/bounty-heads/trophy-shelf-slot";
 import { isAway, PresenceDot } from "@/components/core/presence-dot";
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/items/item-tile";
@@ -28,16 +23,22 @@ import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { contributorLevelOf } from "@/components/social/contributor-level-chip";
 import { donorLevelOf } from "@/components/social/donor-level-chip";
 import { FeaturedItemsCard } from "@/components/social/featured-items-card";
+import { LateSections } from "@/components/social/late-sections";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
-import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
-import { ProfileManiacCard } from "@/components/social/profile-maniac-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
 import { ProfileSectionsButton } from "@/components/social/profile-sections-button";
+import {
+	type SideAnswers,
+	splitSections,
+} from "@/components/social/profile-side";
+import {
+	type SidePlayer,
+	sideCards,
+} from "@/components/social/profile-side-cards";
 import { ProfileTabLink } from "@/components/social/profile-tab-link";
 import { roleLevelsOf } from "@/components/social/role-level-chip";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
-import { WornCardSlot } from "@/components/worn-look/worn-card-slot";
 import { steamConnectUrl } from "@/lib/steam-connect";
 import { steamProfileUrl } from "./profile-links";
 
@@ -164,7 +165,7 @@ function BadgeShowcase({
 				<CardTitle>Badge Showcase</CardTitle>
 			</CardHeader>
 			<CardContent className="w-24">
-				<ItemTile item={{ ...badge, itemId: badge.id }} />
+				<ItemTile copyId={badge.copyId} item={{ ...badge, itemId: badge.id }} />
 			</CardContent>
 		</Card>
 	);
@@ -235,30 +236,25 @@ function ItemLinks({ user }: { user: ProfileView["user"] }) {
 }
 
 interface SidebarProps {
-	/** Their bans on the Ban Board (#433); no ban, no card. */
-	bans?: ReactNode;
-	/** Who they are married to (#764); no marriage, no card. */
-	couple?: Couple | null;
-	/** The Maniac titles they hold (#779); none, no card. */
-	maniac?: PlayerTitles | null;
 	profile: ProfileView;
+	/** The sections with a read of their own; null: the browser reads them. */
+	side: SideAnswers | null;
 	/** Your way to the staff team (#1480), on your own profile only. */
 	staffProgress?: ReactNode;
-	/** The bounty heads they took (#52); no head, no card. */
-	trophies?: TrophyShelf | null;
-	/** What they last wore on our servers; no look, no card. */
-	worn?: WornLooks | null;
 }
+
+const sidePlayerOf = ({ isOwner, user }: ProfileView): SidePlayer => ({
+	backdrop: wornId(user.flair, "backdrop"),
+	name: user.name,
+	own: isOwner,
+	steamId: user.steamId,
+});
 
 /** The card of each section; null with nothing to show. */
 function sectionCards({
-	bans = null,
-	couple,
-	maniac,
 	profile,
+	side,
 	staffProgress = null,
-	trophies,
-	worn,
 }: SidebarProps): Record<ProfileSection, ReactNode> {
 	const { user } = profile;
 	return {
@@ -275,21 +271,14 @@ function sectionCards({
 				steamId={user.steamId}
 			/>
 		),
-		bans,
-		couple: couple ? (
-			<ProfileCoupleCard couple={couple} steamId={user.steamId} />
-		) : null,
+		bans: null,
+		couple: null,
 		"featured-items": (
 			<FeaturedItemsCard initial={profile.featuredItems} own={profile.isOwner}>
 				<ItemLinks user={user} />
 			</FeaturedItemsCard>
 		),
-		maniac: maniac?.maniac.length ? (
-			<ProfileManiacCard
-				linkDiscord={maniac.linkDiscord}
-				titles={maniac.maniac}
-			/>
-		) : null,
+		maniac: null,
 		medals: (
 			<ProfileMedalsCard
 				adminBadge={adminBadgeOf(profile)}
@@ -305,18 +294,9 @@ function sectionCards({
 		),
 		"staff-progress": staffProgress,
 		status: <StatusCard text={profile.statusText} />,
-		trophies: trophies?.heads.length ? (
-			<TrophyShelfSlot shelf={trophies} />
-		) : null,
-		worn: worn?.looks.length ? (
-			<WornCardSlot
-				backdrop={wornId(user.flair, "backdrop")}
-				name={user.name}
-				own={profile.isOwner}
-				steamId={user.steamId}
-				worn={worn}
-			/>
-		) : null,
+		trophies: null,
+		worn: null,
+		...(side ? sideCards(sidePlayerOf(profile), side) : null),
 	};
 }
 
@@ -326,15 +306,24 @@ function sectionCards({
  * the header.
  */
 export function ProfileSidebar(props: SidebarProps) {
-	const { profile } = props;
+	const { profile, side } = props;
 	const cards = sectionCards(props);
 	const order = orderedSections(profile.sectionOrder);
+	const { later, ready } = side
+		? { later: [], ready: order }
+		: splitSections(order);
 	return (
 		<div className="space-y-3">
 			<PlayingCard profile={profile} />
-			{order.map((id) => (
+			{ready.map((id) => (
 				<Fragment key={id}>{cards[id]}</Fragment>
 			))}
+			{later.length > 0 ? (
+				<LateSections
+					player={sidePlayerOf(profile)}
+					sections={later.map((id) => ({ card: cards[id], id }))}
+				/>
+			) : null}
 			{profile.isOwner ? (
 				<ProfileSectionsButton
 					empty={order.filter((id) => cards[id] === null)}

@@ -32,6 +32,15 @@ export const ROBOTS_DISALLOW: readonly string[] = [
 	"/render/",
 	// Design previews.
 	"/*-preview",
+	// Made-up addresses. A loading screen lays out sample rows unseen, and the
+	// first HTML of a page holds their links (*samples.ts). A sample's id starts
+	// with "sample-", with 16 zeros or with a SteamID no account can have. The
+	// zeros are named per page: some real events start with them too.
+	"/*/sample-",
+	"/forum/category/0000000000000000",
+	"/forum/thread/0000000000000000",
+	"/profiles/0000000000000000",
+	"/u/765611900",
 	// A list re-sorted or read from a cursor shows the same pages as the list
 	// itself. `page=` stays open: each page holds other entries.
 	"/*?sort=",

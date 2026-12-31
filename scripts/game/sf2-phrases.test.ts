@@ -143,6 +143,24 @@ describe("Slender Fortress chat", () => {
 	});
 });
 
+const OBJECTIVE = "SF2 Help Objective Description 2";
+const STRAY_SPACE = /\\n [^\\]/u;
+
+describe("Slender Fortress help", () => {
+	test("the objective says that the round is played on RED", () => {
+		const texts = [...block(phrases, OBJECTIVE).matchAll(LANGUAGE)].map(
+			({ groups }) => ({ language: groups?.language, text: groups?.text ?? "" })
+		);
+		const english = texts.find(({ language }) => language === "en")?.text;
+		expect(english?.replaceAll("\\n", " ")).toContain(
+			"picked to play the round on RED"
+		);
+		for (const { text } of texts) {
+			expect(text).not.toMatch(STRAY_SPACE);
+		}
+	});
+});
+
 describe("Slender Fortress class menu", () => {
 	test("a class has no number of its own next to the number of its key", () => {
 		expect(phrases).not.toMatch(NUMBERED);

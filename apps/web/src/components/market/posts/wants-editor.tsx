@@ -13,6 +13,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import { CatalogPickerDialog } from "@/components/items/picker/catalog-pick";
 import type { PickerItem } from "@/components/items/picker/item-picker";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { wholeAmount } from "@/lib/amount";
 import { api } from "@/lib/api-client";
 
 import { marketPickerItem } from "../market-picker";
@@ -20,7 +21,6 @@ import type { MarketItem } from "../types";
 import { type PostDraft, wantCount } from "./post-draft";
 import { POSTS_KEY, type TradePostCatalog } from "./types";
 
-const NON_DIGITS = /\D/g;
 const FULL_HINT = `A post can want at most ${TRADE_POST_MAX_WANTS} things. Remove one to add another.`;
 
 async function searchCatalog(search: string) {
@@ -65,9 +65,7 @@ export function AmountField({
 				id={id}
 				inputMode={gems ? "numeric" : "decimal"}
 				onChange={(e) =>
-					onChange(
-						gems ? e.target.value.replace(NON_DIGITS, "") : e.target.value
-					)
+					onChange(gems ? wholeAmount(e.target.value) : e.target.value)
 				}
 				placeholder={gems ? "0" : "0.00"}
 				value={value}

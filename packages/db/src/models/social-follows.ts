@@ -16,6 +16,10 @@ const followSchema = new Schema(
 		friendAskedAt: { type: Date },
 		/** The followed player declined that request; its sender is not told. */
 		friendDeclinedAt: { type: Date },
+		/** The follower hears about new posts since then (#5094); unset: off. */
+		postBellAt: { type: Date },
+		/** When the follower last heard about one, for the hourly limit. */
+		postToldAt: { type: Date },
 	},
 	{ collection: "social_follows", versionKey: false }
 );
@@ -33,6 +37,12 @@ followSchema.index(
 followSchema.index(
 	{ followerId: 1, friendAskedAt: -1, _id: -1 },
 	{ partialFilterExpression: { friendAskedAt: { $exists: true } } }
+);
+// Who hears about a player's new posts, in the order the `post-bells` job
+// pages them. Few follows have the bell on.
+followSchema.index(
+	{ followeeId: 1, followerId: 1, postBellAt: 1 },
+	{ partialFilterExpression: { postBellAt: { $exists: true } } }
 );
 
 export const FollowModel = defineModel("Follow", followSchema);

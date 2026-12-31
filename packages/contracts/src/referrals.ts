@@ -60,6 +60,11 @@ export interface ReferralsOverview {
 	/** The viewer's own referral (who invited them), if any. */
 	invitedBy: ReferralItem | null;
 	items: ReferralItem[];
+	/**
+	 * The player who invited the viewer deleted their account before the reward:
+	 * the viewer can name another one until then. Null otherwise.
+	 */
+	nameAgainUntil: string | null;
 	/** @deprecated use `rules.rewardGems` (kept for old clients). */
 	rewardGems: number;
 	rules: ReferralRules;

@@ -14,11 +14,16 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import type { ProfileActivity } from "@/components/social/types";
 import { apiGet, apiGetForPage } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 import type { Me } from "@/lib/types";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Daily tasks" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"New tasks every day on the Titan servers and the website. Complete them to earn gems.",
+	path: "/dailies",
+	title: "Daily tasks",
+});
 
 /** The viewer's play streak: days in a row from their year of play. */
 async function loadPlayStreak(me: Me): Promise<PlayStreak | null> {

@@ -70,6 +70,9 @@ const serverPort = Number(process.env.E2E_SERVER_PORT ?? 3100);
 const webPort = Number(process.env.E2E_WEB_PORT ?? 3101);
 const webOrigin = `http://localhost:${webPort}`;
 const serverUrl = `http://localhost:${serverPort}`;
+// The address visitors type, when a proxy stands before the site
+// (scripts/release/android/stage.sh).
+const siteOrigin = process.env.E2E_SITE_ORIGIN ?? webOrigin;
 const databaseUrl =
 	process.env.E2E_DATABASE_URL ??
 	"mongodb://127.0.0.1:27017/hype_e2e?replicaSet=rs0";
@@ -96,8 +99,8 @@ const env: Record<string, string> = {
 	...(process.env as Record<string, string>),
 	BETTER_AUTH_SECRET:
 		process.env.E2E_AUTH_SECRET ?? "e2e-only-secret-0123456789abcdefghijklmnop",
-	BETTER_AUTH_URL: webOrigin,
-	CORS_ORIGIN: webOrigin,
+	BETTER_AUTH_URL: siteOrigin,
+	CORS_ORIGIN: siteOrigin,
 	DATABASE_URL: databaseUrl,
 	E2E_API_EVENTS: apiEventsFile,
 	E2E_BASE_URL: webOrigin,
@@ -108,13 +111,13 @@ const env: Record<string, string> = {
 	GAME_API_ALLOW_HTTP: "true",
 	HYPE_TEST_SESSIONS: "true",
 	JOBS_ENABLED: "false",
-	NEXT_PUBLIC_APP_URL: webOrigin,
+	NEXT_PUBLIC_APP_URL: siteOrigin,
 	// Not the caller's NODE_ENV (CI exports test): under test the server's
 	// services.ts empties its database on import, so the seed would refuse
 	// hype_e2e (not a hype_test_* name) and the heartbeats would wipe the
 	// seeded data (#1314). The API and `next start` still pin production.
 	NODE_ENV: "development",
-	POLAR_SUCCESS_URL: `${webOrigin}/success?checkout_id={CHECKOUT_ID}`,
+	POLAR_SUCCESS_URL: `${siteOrigin}/success?checkout_id={CHECKOUT_ID}`,
 	PUSH_ENABLED: "false",
 	SERVER_URL: serverUrl,
 	TRADEBOT_API_TOKEN_SHA256: createHash("sha256")
@@ -160,6 +163,12 @@ const env: Record<string, string> = {
 	// Real browser notifications (#1532), for push-proof.yml.
 	...(process.env.E2E_PUSH === "1" ? await pushEnv() : {}),
 };
+
+/**
+ * The seed and the heartbeats run as development, which the server refuses
+ * under an https address: they always use the copy's own one.
+ */
+const seedEnv = { BETTER_AUTH_URL: webOrigin, CORS_ORIGIN: webOrigin };
 
 const children: ChildProcess[] = [];
 function stopAll() {
@@ -389,7 +398,8 @@ try {
 		await run(
 			"seed demo data",
 			["bun", "scripts/seed-demo.ts", "--reset", "--yes", "--ids-out", seedIds],
-			ROOT
+			ROOT,
+			seedEnv
 		);
 	}
 	rmSync(apiEventsFile, { force: true });
@@ -407,7 +417,8 @@ try {
 	start(
 		"heartbeats",
 		["bun", "scripts/seed-demo.ts", "--heartbeat", "--bot-token", botToken],
-		ROOT
+		ROOT,
+		seedEnv
 	);
 	// Same keep-alive as production (`bun run start`): with Node's 5 s default
 	// a reused idle socket races the server closing it (ECONNRESET in flows).

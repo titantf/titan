@@ -1,5 +1,6 @@
 import { WEAR_NAMES } from "../tf2-items/skin";
 import { type ItemSpec, KILLSTREAK_NAMES, type Quality } from "./item-spec";
+import { paintById } from "./paints";
 
 export { QUALITY_COLOR, TF2_UNIQUE } from "./quality-color";
 
@@ -70,4 +71,20 @@ export function specDisplayName(
 	const base = words.length > 0 ? baseName.replace(LEADING_THE, "") : baseName;
 	const name = [...words, base].join(" ");
 	return spec.wear ? `${name} (${WEAR_NAMES[spec.wear]})` : name;
+}
+
+/** What a spec says beside its name: craft number, paint, uncraftable. */
+export function specNotes(spec: ItemSpec): string[] {
+	const notes: string[] = [];
+	if (spec.craftable === false) {
+		notes.push("Uncraftable");
+	}
+	if (spec.craftNumber !== undefined) {
+		notes.push(`Craft #${spec.craftNumber}`);
+	}
+	const paint = spec.paint === undefined ? undefined : paintById(spec.paint);
+	if (paint) {
+		notes.push(`Painted ${paint.name}`);
+	}
+	return notes;
 }

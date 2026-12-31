@@ -15,6 +15,14 @@ export const GEM_WITHDRAWAL_TEXT = {
 		"The gems leave your balance when you order, and the items are held for you. Staff check every order, then our trade bot sends the items to your Steam trade URL. If the offer is declined, expires or is cancelled, your gems come back. If anything else goes wrong, staff look at your order.",
 } as const;
 
+/**
+ * The one line at every game of chance, at chests and on the withdraw page
+ * (titantf/titan#5104), true with withdrawals closed and open. The game servers
+ * have it as TITAN_WINNINGS_NOTE (include/titan/arcade.inc).
+ */
+export const WINNINGS_NOTE =
+	"Winnings can't be withdrawn as TF2 items or money.";
+
 /** The page that takes the orders, and its name in a link. */
 export const GEM_WITHDRAWAL_PAGE = {
 	href: "/bank/withdraw",

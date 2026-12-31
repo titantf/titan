@@ -390,7 +390,13 @@ static void Events_ShowDetail(int client, const char[] key)
 	Menu menu = new Menu(Menu_EventDetail, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Events -> %s\n \n", key);
 	char text[512];
-	Format(text, sizeof(text), "When: %s", g_sEventDetailWhen[index]);
+	char when[256];
+	strcopy(when, sizeof(when), g_sEventDetailWhen[index]);
+	if (StrEqual(key, "Lunar New Year"))
+	{
+		Season_Dates(Season_Lunar, when, sizeof(when));
+	}
+	Format(text, sizeof(text), "When: %s", when);
 	menu.AddItem("", text);
 	Format(text, sizeof(text), "Type: %s", g_sEventDetailType[index]);
 	menu.AddItem("", text);

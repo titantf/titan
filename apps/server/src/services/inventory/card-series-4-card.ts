@@ -3,6 +3,8 @@
 import type { CardDef } from "./card-series";
 
 const S4_ART = "https://titan.tf/art/cards/series4";
+/** Raise it when the pictures are drawn again: browsers keep an old one. */
+const S4_DRAWING = 2;
 
 const CREDIT = "SFM art by AstralFaif.";
 
@@ -21,7 +23,7 @@ export const exCard = (
 	quality: CardDef["quality"]
 ): CardDef => ({
 	description: `${scene} ${where} ${CREDIT}`,
-	image: `${S4_ART}/${slug}.png`,
+	image: `${S4_ART}/${slug}.png?v=${S4_DRAWING}`,
 	legacyId,
 	name: `Trading Card Series 4: ${name}`,
 	quality,

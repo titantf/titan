@@ -97,6 +97,36 @@ describe("importLegacyPlayerCounts", () => {
 		});
 	});
 
+	test("samples from 3 May 2022, 07:18 on hold people only: the bots are not taken off", async () => {
+		const switched = new Date("2022-05-03T07:00:00.000Z");
+		const later = new Date("2023-04-11T18:00:00.000Z");
+		await archive().deleteMany({});
+		await archive().insertMany([
+			{ ...bucket(switched, "all", [49, 21], [23, 4]), t: [1031, 1096] },
+			{ ...bucket(later, "all", [7, 0], [38, 39]), t: [10, 70] },
+		]);
+		await importLegacyPlayerCounts();
+		const [first, second] = await rows();
+		expect(first).toMatchObject({
+			botsSum: 27,
+			humansMax: 26,
+			humansPosSum: 47,
+			humansSum: 47,
+			n: 2,
+			playersMax: 49,
+			playersSum: 74,
+		});
+		expect(second).toMatchObject({
+			botsMax: 39,
+			botsSum: 77,
+			humansMax: 7,
+			humansPosSum: 7,
+			humansSum: 7,
+			playersMax: 45,
+			playersSum: 84,
+		});
+	});
+
 	test("the all-time chart starts with the old days; hype's own days stay", async () => {
 		const own = {
 			key: "2025-11-05",

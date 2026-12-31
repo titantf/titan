@@ -42,6 +42,8 @@ const voteSchema = new Schema(
 		createdAt: { default: Date.now, type: Date }, // created
 		deleted: { default: false, type: Boolean }, // deleted (soft delete)
 		description: { default: "", type: String }, // description (markdown)
+		/** The last edit of the vote itself: a view or a ballot moves `updatedAt` too. */
+		editedAt: { type: Date },
 		/** null = no end (legacy end = 0). */
 		endsAt: { default: null, type: Date }, // end
 		/** Integer cents (legacy max_reward dollars × 100). 0 = no payout. */

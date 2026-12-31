@@ -23,6 +23,7 @@ import { isAllServers } from "@hype/db/lib/server-scope";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
+import { notify } from "../core/notifications";
 import { assertBanWithinScope, staffScopeOf } from "./ban-scope";
 import { banFromWebsite } from "./bans";
 import { AdminError } from "./errors";
@@ -210,6 +211,21 @@ export async function sweepStrikeBans(
 	return counts;
 }
 
+/** The strike said that staff decide about a permanent ban: they decided no. */
+const tellDeclined = (userId: Id, session: mongoose.ClientSession) =>
+	notify(
+		{
+			category: "system",
+			href: "/bans",
+			message:
+				"Staff decided not to ban you for good. Your strikes still count, and another one can be a permanent ban.",
+			recipientId: userId,
+			title: "No permanent ban",
+			type: "strike.declined",
+		},
+		session
+	);
+
 /**
  * POST /api/admin/strikes/:id/confirm: make the permanent ban that waits
  * because the giver's role covers only some servers, or leave it at the
@@ -285,6 +301,9 @@ export async function decideStrikeBan(
 			`${input.ban ? "confirmed" : "declined"} the permanent ban of "${doc.steamId}" (${target.name}) for reaching the strike limit (${input.reason})`,
 			{ session }
 		);
+		if (!input.ban) {
+			await tellDeclined(doc.userId, session);
+		}
 	});
 	if (input.ban) {
 		await runStrikeBan(strikeId, now).catch((error: unknown) => {

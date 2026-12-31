@@ -13,6 +13,8 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = pageMetadata({
 	description:
 		"Collect full sets of trading cards and craft them into supply crates.",
+	// Signed out it only asks for a sign-in.
+	noindex: true,
 	path: "/inventory/cards",
 	title: "Trading Cards",
 });

@@ -131,7 +131,7 @@ static void StrayLook_Play(int pet, const char[] anim)
 static void StrayLook_Extras(int pet)
 {
 	bool text = StrayLook_Entity(s_Text) == -1;
-	bool shine = StrayLook_Entity(s_Shine) == -1 && (g_Stray.unusual != UNUSUAL_NONE || g_Stray.effect[0] != '\0');
+	bool shine = StrayLook_Entity(s_Shine) == -1 && !Glow_Paused() && (g_Stray.unusual != UNUSUAL_NONE || g_Stray.effect[0] != '\0');
 	if ((!text && !shine) || FreeEdicts() <= (g_MvM ? PET_RESERVE_MVM : PET_RESERVE) + 2 * ACT_ROOM)
 		return;
 	if (text)
@@ -319,6 +319,15 @@ void StrayLook_Keep()
 		StrayLook_Remove(false); // the text and the effect may still be there
 		Stray_Put();
 	}
+}
+
+/** A new round is close, which takes every effect: its own ends before that (glow.sp). */
+void StrayLook_Dim()
+{
+	int shine = StrayLook_Entity(s_Shine);
+	if (shine > MaxClients)
+		Titan_EndEffect(shine);
+	s_Shine = INVALID_ENT_REFERENCE;
 }
 
 /** Takes it, its text and its effect off the map. */

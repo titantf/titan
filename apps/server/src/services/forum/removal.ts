@@ -2,7 +2,7 @@
 // the staff log line and the message to the author. A `reason` comes from the
 // staff console only.
 import type { StaffThreadPatch } from "@hype/contracts/staff-content";
-import { FORUM_DELETED, NotificationModel } from "@hype/db";
+import { FORUM_DELETED, ForumCommentModel, NotificationModel } from "@hype/db";
 
 import type { LogTarget } from "../admin/logs";
 import { adminXpForRemoval } from "../admin-xp/hooks-site";
@@ -54,6 +54,32 @@ export const threadUpdateLog = (
 				undo: { id, kind: "thread-update", patch: previous },
 			}
 		: undefined;
+
+/**
+ * Takes the notifications of a deleted thread, or of one comment and the
+ * replies under it, out of every inbox, as the feed does (#4427). An award and
+ * the word that staff removed something stay.
+ */
+export async function dropNotices(
+	threadId: ObjectId,
+	session: ClientSession,
+	commentId?: ObjectId
+): Promise<void> {
+	const replies = commentId
+		? await ForumCommentModel.find({ parentId: commentId }, { _id: 1 })
+				.session(session)
+				.lean<{ _id: ObjectId }[]>()
+		: [];
+	const ids = [commentId, ...replies.map((reply) => reply._id)].map(String);
+	await NotificationModel.deleteMany(
+		{
+			"payload.threadId": String(threadId),
+			type: { $nin: ["forum.award", "forum.removed"] },
+			...(commentId ? { "payload.commentId": { $in: ids } } : {}),
+		},
+		{ session }
+	);
+}
 
 /**
  * In the transaction of a staff removal: the author hears what is gone

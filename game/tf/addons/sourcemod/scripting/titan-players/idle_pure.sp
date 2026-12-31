@@ -63,6 +63,16 @@ bool ArenaAfk_OneLife(bool arena, const char[] mode)
 		|| StrContains(mode, "MW2", false) != -1);
 }
 
+/**
+ * The player's own hand, sent as a command and never as a key: a click of a dead player or a spectator (`spec_next`),
+ * a menu pick, a voice line. Not `jointeam` and `joinclass`: plugins send those for a player.
+ */
+bool SpecAfk_Holds(const char[] command)
+{
+	return strncmp(command, "spec_", 5, false) == 0 || StrEqual(command, "menuselect", false)
+		|| StrEqual(command, "voicemenu", false);
+}
+
 /** A chat line, not a command such as `!afk`. */
 bool SpecAfk_IsChat(const char[] text)
 {

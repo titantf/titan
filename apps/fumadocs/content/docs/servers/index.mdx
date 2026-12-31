@@ -90,8 +90,9 @@ steps, or on the community contract of the week.
 - If a server has it on and has room for you, you go there.
 - If not, an empty server changes to that map and mission. This takes about a minute, and
   the server is kept for 4 minutes once it is ready. The site connects you by itself.
-- In a [party](/docs/community/lfg) the leader presses it, and every member who is ready gets a
-  place on that server too.
+- In a [party](/docs/community/lfg) the leader presses it, and every member who is not away when
+  the server is ready gets a place there too. If the leader plays on that server already and it
+  has too few free places, the others wait in the server queue for places there.
 - If no server is free, you wait in line and get the next one. Keep the site open while you
   wait.
 - Servers where people play, or where an event starts within the hour, are never changed.
@@ -128,8 +129,8 @@ server. Great is up to 50 ms, good up to 100 ms, playable up to 160 ms, and high
 ## A server's page
 
 Open a server's page from its card to see who is playing in RED and BLU, the spectators,
-how busy the server and its map have been, and its connect address to copy. Signed in,
-you can favourite it and turn on **Tell me when it starts filling**: you get a
+how busy the server has been, and its connect address to copy. Signed in, press the star to
+add it to your favourites, and turn **Tell me when it starts filling** on or off: you get a
 notification when people start joining it.
 
 ## Hopping servers in game
@@ -151,7 +152,7 @@ their number (`MvM x1000 #2`). Map names drop their version tail (`Teien`, not `
 the full name is on the next screen. **(full)** servers and the server you are on
 (**(you're here)**) cannot be picked; **(password)** servers ask for their password when you
 join. **(Titan+ only)** means the last free slots are kept for Titan+ members and staff: anyone else is
-refused after loading. Pick a server, check the map, players and region, then choose **Join**. That screen also
+sent away, usually while the map still loads. Pick a server, check the map, players and region, then choose **Join**. That screen also
 lists who is playing there with their levels, highest first; **(away)** marks AFK players, and
 **Next** shows more names on a full server.
 
@@ -306,21 +307,20 @@ In the menu you buy 10 minutes, 30 minutes, 1 hour or 10 hours at a time.
 
 ## More server pages
 
-These two open on titan.tf together with the servers lobby:
-
-- **Random server** connects you to a random server on a timer you set (30 minutes by
-  default). Keep the tab open.
+- **Hop servers on a timer**, at the bottom of the <SiteLink href="/servers">Play</SiteLink> page,
+  connects you to a random server on a timer you set (30 minutes by default). Keep the tab open.
 - **Disconnects** lists the 50 most recent player disconnects with their reason.
 - <SiteLink href="/worldmap">World map</SiteLink> shows where players are and where the game
   servers stand.
 
-The bar above the list shows Titan+ payments this month against the monthly server cost goal.
-titan.tf runs on Titan+ subscriptions, not donations. Staff set the goal.
+The **Server costs** card below the server list shows what supporters paid this month (Titan+, the
+shop and gems, donations and sponsored servers) against what the game servers really cost, in US
+dollars.
 
 ## Maps
 
 The <SiteLink href="/maps">Map Database</SiteLink> lists every map on our servers. Click a map for its page: when it was added, which servers are playing it right now, and its
-daily peak players over the last 30 days. When a download location is set, you can download the
+daily peak players for up to 90 days. When a download location is set, you can download the
 map file there. Search, map pages, ratings and map requests are on [Maps](/docs/servers/maps).
 
 **Map of the week:** every Monday at 00:00 UTC a new map gets the spot on the home page and in the Map

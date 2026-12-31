@@ -25,7 +25,10 @@ import { useMutation } from "@tanstack/react-query";
 import { ScalingIcon } from "lucide-react";
 import { useState } from "react";
 
-import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
+import {
+	useActionError,
+	useInvalidateWithout,
+} from "@/components/inventory/hooks";
 import { shownWords } from "@/components/paint/paint-look";
 import { ToolTargetList } from "@/components/tool-items/tool-target-list";
 import { useToolTargets } from "@/components/tool-items/use-tool-targets";
@@ -110,13 +113,16 @@ export function TitleSizePicker({
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [chosenSize, setChosenSize] = useState<number | null>(null);
 	const itemsGone = useInvalidateWithout();
+	const refused = useActionError();
 	const titles = useToolTargets({
 		category: TITLE_ITEM_TYPE,
 		enabled: open,
 		fits: isResizableItemType,
 	});
 	const rows = titles.data ?? [];
-	const target = rows.find((row) => row.id === chosenId) ?? rows[0] ?? null;
+	// The first one, until they pick: a pick that is gone is not swapped for another.
+	const target =
+		(chosenId ? rows.find((row) => row.id === chosenId) : rows[0]) ?? null;
 	const now = target?.titleSize?.percent ?? null;
 	const percent = chosenSize ?? now ?? FIRST_SIZE;
 	const ready =
@@ -125,7 +131,10 @@ export function TitleSizePicker({
 
 	const resize = useMutation({
 		mutationFn: (row: InventoryRow) => applyTitleSize(row.id, tool.id, percent),
-		onError: toastError,
+		onError: (error, row) => {
+			setChosenId(row.id);
+			return refused(error);
+		},
 		onSuccess: (_, row) => {
 			toast.success(
 				`${shownWords(row.name)} now shows at ${percent}% of the normal size.`

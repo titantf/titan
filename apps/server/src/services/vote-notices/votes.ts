@@ -10,7 +10,7 @@ import {
 import { quote } from "../forum/notify";
 import { authorOf, loadAuthors } from "../workshop/common";
 import { shownAnswerOf } from "../workshop/vote-quiz-views";
-import { isResolved, isVotingOpen } from "../workshop/vote-rules";
+import { isResolved, isVotingOpen, voteText } from "../workshop/vote-rules";
 import {
 	type FindSubject,
 	idsAfter,
@@ -49,7 +49,7 @@ async function votersOf(
 /** As the page of the vote counts: votes cast with a ticket do not decide. */
 async function outcomeOf(voteId: ObjectId): Promise<string> {
 	const [options, counts] = await Promise.all([
-		VoteOptionModel.find({ voteId }, { text: 1 }).lean(),
+		VoteOptionModel.find({ voteId }, { legacyId: 1, text: 1 }).lean(),
 		VoteResultModel.aggregate<{ _id: ObjectId; n: number }>([
 			{ $match: { voteId, votingTicket: { $ne: true } } },
 			{ $group: { _id: "$optionId", n: { $sum: 1 } } },
@@ -58,7 +58,7 @@ async function outcomeOf(voteId: ObjectId): Promise<string> {
 	const byOption = new Map(counts.map(({ _id, n }) => [String(_id), n]));
 	return resultLine(
 		options.map((option) => ({
-			name: option.text,
+			name: voteText(option, option.text),
 			votes: byOption.get(String(option._id)) ?? 0,
 		})),
 		counts.reduce((sum, { n }) => sum + n, 0)
@@ -69,6 +69,7 @@ export const findVote: FindSubject = async (id, now) => {
 	const vote = await VoteModel.findById(id, {
 		deleted: 1,
 		endsAt: 1,
+		legacyId: 1,
 		official: 1,
 		result: 1,
 		title: 1,
@@ -79,6 +80,7 @@ export const findVote: FindSubject = async (id, now) => {
 	}
 	const authorId = vote.userId;
 	const voteId = String(id);
+	const title = quote(voteText(vote, vote.title));
 	const tell =
 		(text: {
 			message: string;
@@ -110,7 +112,7 @@ export const findVote: FindSubject = async (id, now) => {
 		opened: async () => {
 			const author = authorOf(await loadAuthors([authorId]), authorId);
 			return tell({
-				message: `${author.name} started a vote: "${quote(vote.title)}"`,
+				message: `${author.name} started a vote: "${title}"`,
 				senderId: authorId,
 				title: "New vote",
 				type: "vote.new",
@@ -122,7 +124,7 @@ export const findVote: FindSubject = async (id, now) => {
 				? `. The correct answer is "${quote(answer)}"`
 				: "";
 			return tell({
-				message: `${await outcomeOf(id)}: "${quote(vote.title)}"${correct}`,
+				message: `${await outcomeOf(id)}: "${title}"${correct}`,
 				title: "Vote results",
 				type: "vote.result",
 			});

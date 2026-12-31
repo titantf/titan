@@ -20,7 +20,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
-import { RENEWING_SUBSCRIPTION } from "./staff-perk";
+import { CHARGING_SUBSCRIPTION } from "./staff-perk";
 import type { ClientSession, ObjectId } from "./types";
 
 type Id = string | ObjectId;
@@ -131,7 +131,8 @@ const BACKSTOP_LIMIT = 500;
 
 /**
  * Backstop: a player who is banned now (User.banned, not expired) and still
- * has a renewing subscription on record, but no stop row at all, gets one.
+ * has a renewing subscription on record (a refused last payment included), but
+ * no stop row at all, gets one.
  * Covers bans written by paths that do not call `requestRenewalStop` (the
  * Better Auth admin endpoint, imported legacy bans). A player who already has
  * a row is left alone, so this never re-opens a finished stop. Returns the
@@ -142,7 +143,7 @@ export async function requestMissingRenewalStops(
 ): Promise<number> {
 	const renewing: ObjectId[] = await PlusSubscriptionModel.distinct(
 		"userId",
-		RENEWING_SUBSCRIPTION
+		CHARGING_SUBSCRIPTION
 	);
 	if (renewing.length === 0) {
 		return 0;

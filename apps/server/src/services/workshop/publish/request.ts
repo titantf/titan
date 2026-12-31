@@ -12,6 +12,7 @@ import {
 	type WorkshopDesign,
 	WorkshopDesignModel,
 	WorkshopPublishModel,
+	type WorkshopPublishRow,
 	WorkshopUploadModel,
 } from "@hype/db";
 
@@ -67,9 +68,14 @@ export async function filesOf(submissionId: Id): Promise<SubmittedFiles> {
 	};
 }
 
+/** What the accept made but keeps closed until the files are out. */
+export type HeldPlace = Pick<WorkshopPublishRow, "endedOffer" | "endedReward">;
+
 export interface PublishRequest extends SubmittedFiles {
 	/** What the price kept back is in. */
 	heldCurrency: ShopCurrency;
+	/** Its offer or reward that waits; unset when nothing does. */
+	heldPlace?: HeldPlace;
 	/** Shop price kept back until the file is out; null when it is on sale. */
 	heldPrice: number | null;
 	itemId: Id;
@@ -81,6 +87,7 @@ export async function requestPublish(
 	session: ClientSession,
 	{
 		heldCurrency,
+		heldPlace,
 		heldPrice,
 		itemId,
 		picture,
@@ -94,6 +101,7 @@ export async function requestPublish(
 		{
 			$set: {
 				...freshStart(now),
+				...heldPlace,
 				itemId,
 				picture,
 				uploadId,
@@ -110,6 +118,7 @@ export async function requestPublish(
 		{
 			$setOnInsert: {
 				...freshStart(now),
+				...heldPlace,
 				heldCurrency,
 				heldPrice,
 				itemId,

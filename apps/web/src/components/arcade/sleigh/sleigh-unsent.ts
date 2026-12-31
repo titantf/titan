@@ -12,6 +12,8 @@ import {
 import { SLEIGH_LIMITS } from "@hype/contracts/sleigh-rules";
 import { z } from "zod";
 
+import { serverDate } from "@/lib/server-date";
+
 const unsentSchema = z.object({
 	body: sleighFinishSchema,
 	key: z.string().min(1),
@@ -54,7 +56,7 @@ function parsed(raw: string | null): unknown[] {
 /** The flights still to send, oldest first. */
 export function readUnsent(
 	storage: UnsentStorage | null = browserStorage(),
-	now: number = Date.now()
+	now: number = serverDate().getTime()
 ): UnsentSleigh[] {
 	let raw: string | null = null;
 	try {

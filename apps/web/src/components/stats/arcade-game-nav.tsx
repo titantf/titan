@@ -21,7 +21,7 @@ export function ArcadeGameNav({ current }: { current?: ArcadeBoardGame }) {
 		// Phone: one row of chips that scrolls sideways inside itself.
 		<nav
 			aria-label="Arcade game"
-			className="page-bleed mb-4 flex gap-1.5 overflow-x-auto py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+			className="page-bleed mb-4 flex gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
 		>
 			<ScopeChip active={!current} href={ARCADE_BOARDS_PATH}>
 				All games

@@ -5,6 +5,7 @@
   "description": "The website's pages that Titan Desktop draws too (#677). apps/web reaches them through @/ (its own src first), the desktop through @hype/site/.",
   "type": "module",
   "exports": {
+    "./components/chat/loaded-lines": "./src/components/chat/loaded-lines.ts",
     "./components/site/new-mark": "./src/components/site/new-mark.tsx",
     "./lib/a11y": "./src/lib/a11y.ts",
     "./lib/accent": "./src/lib/accent.ts",

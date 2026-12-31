@@ -16,7 +16,7 @@ import { useState } from "react";
 import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
 import { errorMessage } from "@/components/core/use-settings";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { api } from "@/lib/api-client";
 import { SERVER_BROWSER_KEY, SERVER_DETAIL_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -177,7 +177,7 @@ function Slot({
 							description={takeOffText(boost, { now, plus: mine.plus })}
 							onConfirm={() => set.mutate({ serverId: null, slot: boost.slot })}
 							title={`Take your boost off ${boost.server.name}?`}
-							variant="secondary"
+							variant="outline"
 						>
 							Take off
 						</ConfirmButton>
@@ -253,7 +253,7 @@ export function MyBoosts({
 	mine: MyServerBoosts;
 	picked: string | null;
 }) {
-	const now = useNow(30_000);
+	const now = useServerNow(30_000);
 	const set = useSetBoost();
 	const asleep = mine.boosts.some((boost) => boost.server);
 	if (!(mine.plus || asleep)) {

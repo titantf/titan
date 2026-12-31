@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 
 import { runInSlices } from "../src/idle";
 
@@ -6,11 +6,18 @@ type IdleRun = (deadline: { timeRemaining: () => number }) => void;
 
 /** The idle callbacks the browser has been asked for, run by the test. */
 let waiting: IdleRun[] = [];
+let restoreClock: (() => void) | undefined;
 const idle = globalThis as { requestIdleCallback?: (run: IdleRun) => number };
 
 function fakeIdle() {
 	waiting = [];
 	idle.requestIdleCallback = (run) => waiting.push(run);
+}
+
+/** Time stands still: a busy machine cannot use up the budget of a slice. */
+function stopClock() {
+	const clock = spyOn(performance, "now").mockReturnValue(0);
+	restoreClock = () => clock.mockRestore();
 }
 
 /** Runs the next idle slice with plenty of time left in it. */
@@ -20,12 +27,15 @@ function nextSlice() {
 }
 
 afterEach(() => {
+	restoreClock?.();
+	restoreClock = undefined;
 	idle.requestIdleCallback = undefined;
 });
 
 describe("runInSlices", () => {
 	test("runs cheap jobs together in one slice, in order", async () => {
 		fakeIdle();
+		stopClock();
 		const ran: number[] = [];
 		const done = runInSlices([0, 1, 2].map((n) => () => ran.push(n)));
 		nextSlice();
@@ -69,6 +79,7 @@ describe("runInSlices", () => {
 
 	test("a failing job leaves the rest to run", async () => {
 		fakeIdle();
+		stopClock();
 		const ran: number[] = [];
 		const done = runInSlices([
 			() => {

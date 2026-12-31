@@ -48,6 +48,13 @@ const WHOLE = /^\d+$/;
 export const whole = (value: string): number | null =>
 	WHOLE.test(value.trim()) ? Number(value.trim()) : null;
 
+/**
+ * Why a typed number cannot be used, or null when it is empty or whole. The
+ * browser lets "50.0" and "1e3" through: read as empty, they would mean no limit.
+ */
+const wholeFault = (value: string): string | null =>
+	value.trim() && whole(value) === null ? "Enter a whole number." : null;
+
 function priceInput(offer: SupplyAdminOffer | null): string {
 	if (!offer) {
 		return "";
@@ -87,12 +94,13 @@ export const priceOf = (draft: OfferDraft): number | null =>
 
 /**
  * Body of PATCH /offers/:id (`editing`) or POST /offers. `stored` is the offer
- * being edited: a date staff did not touch is sent back as it was.
+ * the form opened with: only what staff changed is sent, so an old form does
+ * not undo what others did since, such as ending the sale.
  */
 export function offerBody(
 	draft: OfferDraft,
 	editing: boolean,
-	stored?: Pick<SupplyAdminOffer, "endsAt" | "startsAt">
+	stored?: SupplyAdminOffer
 ) {
 	const perPlayerLimit = whole(draft.limit);
 	const terms = {
@@ -109,7 +117,14 @@ export function offerBody(
 	};
 	const startsAt = typedInstant(draft.startsAt, draft.zone, stored?.startsAt);
 	if (editing) {
-		return startsAt ? { ...terms, startsAt } : terms;
+		const all = startsAt ? { ...terms, startsAt } : terms;
+		return stored
+			? Object.fromEntries(
+					Object.entries(all).filter(
+						([key, value]) => stored[key as keyof SupplyAdminOffer] !== value
+					)
+				)
+			: all;
 	}
 	return {
 		...terms,
@@ -125,7 +140,10 @@ export function draftErrors(
 	draft: OfferDraft,
 	editing: boolean,
 	now: number
-): { ends: string | null; items: string | null; price: string | null } {
+): Record<
+	"ends" | "hours" | "items" | "limit" | "price" | "starts" | "stock",
+	string | null
+> {
 	const starts = fromViewerInput(draft.startsAt, draft.zone);
 	const ends = fromViewerInput(draft.endsAt, draft.zone);
 	const from = starts ? Date.parse(starts) : now;
@@ -134,11 +152,16 @@ export function draftErrors(
 			ends && Date.parse(ends) <= from
 				? "The sale must end after it starts."
 				: null,
+		hours: wholeFault(draft.hours),
 		items:
 			!editing && draft.lines.length === 0 ? "Add at least one item." : null,
+		limit: wholeFault(draft.limit),
 		price:
 			priceOf(draft) === null
 				? "Enter a price above zero. Credits take at most 2 decimals, gems none."
 				: null,
+		// An edit cannot take the date away: left out, the old one would stay.
+		starts: editing && !starts ? "Choose when the sale opens." : null,
+		stock: wholeFault(draft.stock),
 	};
 }

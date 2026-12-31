@@ -7,7 +7,7 @@ import { TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
 import {
 	FontFileError,
 	type FontInfo,
-	type HudLayout,
+	type FontSource,
 	readFontInfo,
 } from "@hype/tf-hud";
 
@@ -73,10 +73,6 @@ export async function keepFontFile(id: string, file: FontFile): Promise<void> {
 	await inStore("readwrite", (store) => store.put(file, id));
 }
 
-export async function dropFontFile(id: string): Promise<void> {
-	await inStore("readwrite", (store) => store.delete(id));
-}
-
 /** A font file's bytes as the engine's reader sees them, or why it can't be used. */
 export function checkFontBytes(
 	name: string,
@@ -104,11 +100,24 @@ export async function readFontFile(
 	return checkFontBytes(file.name, new Uint8Array(await file.arrayBuffer()));
 }
 
-/** A layout id for a new upload that no font of the layout has. */
-export function newUploadId(layout: HudLayout): string {
-	let index = 1;
-	while (layout.fonts.some((font) => font.id === `upload${index}`)) {
-		index += 1;
-	}
-	return `upload${index}`;
+/**
+ * A layout id for a new upload that no other HUD has either: the files of
+ * every HUD are kept in one place, by this id (#5363).
+ */
+export function newUploadId(): string {
+	return `upload${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
+}
+
+/**
+ * The kept file of a layout's font. Older layouts all count from `upload1`,
+ * so a file under the font's id can be another HUD's: its name tells.
+ */
+export function fileOfFont(
+	files: ReadonlyMap<string, FontFile>,
+	font: FontSource
+): FontFile | undefined {
+	const file = font.kind === "upload" ? files.get(font.id) : undefined;
+	return file && font.kind === "upload" && file.name === font.file
+		? file
+		: undefined;
 }

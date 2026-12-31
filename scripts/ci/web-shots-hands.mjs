@@ -1,4 +1,4 @@
-// The `double:`, `drag:`, `leads:`, `picture:`, `text:`, `touch:` and `turn` steps of web-shots.mjs: what a
+// The `double:`, `drag:`, `edges:`, `leads:`, `picture:`, `text:`, `touch:` and `turn` steps of web-shots.mjs: what a
 // hand does with the pictures of a post, a game or the device. Same moves as apps/web/e2e/flows/edit-post.spec.ts.
 import { ADDED } from "./web-shots-post-edit.mjs";
 
@@ -56,6 +56,17 @@ async function drag(page, name, target) {
 	await finger("touchEnd");
 	await line.detach();
 	console.log(`${name}: dragged with a finger`);
+}
+
+/** Logs where everything it matches begins and ends across the screen. */
+async function edges(page, name, target) {
+	const all = await page.locator(target).evaluateAll((nodes) =>
+		nodes
+			.map((node) => node.getBoundingClientRect())
+			.filter(({ width }) => width > 0)
+			.map(({ left, right }) => `${left.toFixed(1)}-${right.toFixed(1)}`)
+	);
+	console.log(`${name}: edges "${target}" ${all.join(" ") || "none"}`);
 }
 
 /**
@@ -130,4 +141,4 @@ async function turn(page, name) {
 	console.log(`${name}: turned to ${height}x${width}`);
 }
 
-export const hands = { double, drag, leads, picture, text, touch, turn };
+export const hands = { double, drag, edges, leads, picture, text, touch, turn };

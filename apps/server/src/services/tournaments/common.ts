@@ -1,6 +1,7 @@
 // Shared parts of the tournaments (#108): the stored rows as they are read,
 // the errors, and the links.
 
+import { createHash } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
 import type { PlayerContractTaskInput } from "@hype/contracts/player-contracts";
 import {
@@ -86,6 +87,36 @@ export async function tournamentOf(
 		throw notFound();
 	}
 	return doc;
+}
+
+/**
+ * The version of what staff can change, to tell an old form. Not the time of
+ * the last write: rounds that open and a check against another tournament
+ * write to the row too, and must not refuse anyone's edit.
+ */
+export function contentVersion({
+	description,
+	name,
+	rewards,
+	rounds,
+}: Pick<TournamentDoc, "description" | "name" | "rewards" | "rounds">): string {
+	const content = [
+		name,
+		description,
+		rewards.map(({ fromPlace, items, toPlace }) => [
+			fromPlace,
+			toPlace,
+			items.map(({ itemId, quantity }) => [String(itemId), quantity]),
+		]),
+		rounds.map((round) => [
+			round.name,
+			round.startsAt,
+			round.endsAt,
+			round.keep,
+			round.task,
+		]),
+	];
+	return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }
 
 export const tournamentHref = (id: ObjectId | string): string =>

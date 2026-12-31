@@ -1,0 +1,49 @@
+# The emptiest of the lines game-server-tests-1 to -4, or of the two long ones, for a workflow that tests on a real game
+# server (scripts/ci/server-lines.ts, #2980). How to use it: slender-items.yml, or upgrade-lists.yml for several jobs.
+# The job's name has to end in its line: that is how the next run sees it.
+name: Line of a game server test
+
+on:
+  workflow_call:
+    inputs:
+      jobs:
+        description: How many jobs need a line
+        default: 1
+        type: number
+      long:
+        description: A long measurement, 10 to 90 minutes
+        default: false
+        type: boolean
+    outputs:
+      lines:
+        description: One line per job, such as ["3"]
+        value: ${{ jobs.choose.outputs.lines }}
+
+permissions:
+  contents: read
+
+jobs:
+  choose:
+    name: Choose
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the jobs of the other tests
+    outputs:
+      lines: ${{ steps.lines.outputs.lines }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .github/workflows
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - id: lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: ${{ inputs.jobs }}
+          LONG_TEST: ${{ inputs.long }}
+        run: bun scripts/ci/server-lines.ts

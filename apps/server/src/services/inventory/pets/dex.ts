@@ -20,6 +20,7 @@ import { PET_RARITIES } from "@hype/contracts/pets/genes";
 import type { PetSpecies } from "@hype/contracts/pets/species";
 import type { PlayerRef } from "@hype/contracts/stats";
 import {
+	BankItemModel,
 	InventoryItemModel,
 	MarketListingModel,
 	mongoose,
@@ -38,6 +39,7 @@ import { PUBLIC_WEALTH } from "../../stats/richest-leaderboard";
 import type { Id } from "../items";
 import { listedByItem } from "../staff-items/facts";
 import { copies } from "../staff-items/owned-counts";
+import { AWAY_REFS } from "./away";
 import { findsBySpecies } from "./finds";
 import { PETS_BOARD_REFRESH_MS } from "./leaderboard";
 import { ownViews } from "./list";
@@ -69,13 +71,30 @@ const NOTHING: Omit<StoredSpecies, "id"> = {
 	rarities: [],
 };
 
-/** Every pet there is, in the inventories and on the Market. */
+/** Every pet there is: in the inventories, away (./away.ts) and on the Market. */
 async function heldPets(itemIds: mongoose.Types.ObjectId[]) {
-	const [owned, listed] = await Promise.all([
+	const [owned, away, listed] = await Promise.all([
 		// By item: the inventories have millions of rows, and few are pets.
 		InventoryItemModel.aggregate<HeldRow>([
 			{ $match: { itemId: { $in: itemIds } } },
 			{ $group: { _id: { itemId: "$itemId", userId: "$userId" }, n: copies } },
+		]),
+		// On an expedition, in a stadium or in an auction; a stray is nobody's.
+		BankItemModel.aggregate<HeldRow>([
+			{
+				$match: {
+					deleted: false,
+					itemId: { $in: itemIds },
+					locked: true,
+					"lockRef.refType": { $in: [...AWAY_REFS] },
+				},
+			},
+			{
+				$group: {
+					_id: { itemId: "$itemId", userId: "$userId" },
+					n: { $sum: 1 },
+				},
+			},
 		]),
 		MarketListingModel.aggregate<HeldRow>([
 			{ $match: { itemId: { $in: itemIds }, status: "active" } },
@@ -87,7 +106,7 @@ async function heldPets(itemIds: mongoose.Types.ObjectId[]) {
 			},
 		]),
 	]);
-	return [...owned, ...listed];
+	return [...owned, ...away, ...listed];
 }
 
 /** The numbers of each species that has pets, by its number. */

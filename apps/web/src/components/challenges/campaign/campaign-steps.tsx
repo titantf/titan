@@ -8,14 +8,12 @@ import dynamic from "next/dynamic";
 import { type CSSProperties, useState } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
-import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
-import { ContractWant } from "@/components/servers/interested/want-later";
 import { StepLink, StepMarker } from "@/components/steps/step-marker";
 import { foldWindow, type StepView } from "@/components/steps/step-model";
-import { StepPreview } from "@/components/steps/step-preview";
+import { CountStepper } from "@/components/steps/stepper";
 
-import { stepContract } from "../challenge-place";
 import { startsAt } from "../hub-search";
 import {
 	bonusEarned,
@@ -30,17 +28,26 @@ import {
 } from "./campaign-model";
 import { LaterRewardTile } from "./later-pictures";
 import { RewardAmount } from "./reward-amount";
+import { STEP_INNER, STEP_MARK, STEP_ROW } from "./step-grid";
 import { objectiveNotes, StepObjectives } from "./step-objectives";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
 
-/* A chunk of its own, loaded when a step first opens. */
+/* Chunks of their own, loaded when a step first opens. */
+const StepPreview = dynamic(
+	() => import("@/components/steps/step-preview").then((m) => m.StepPreview),
+	{ ssr: false }
+);
+const StepActions = dynamic(
+	() => import("./step-actions").then((m) => m.StepActions),
+	{ ssr: false }
+);
 const FinishersList = dynamic(
 	() => import("./finishers-list").then((m) => m.FinishersList),
 	{ loading: () => <Skeleton className="h-10" />, ssr: false }
 );
 
-/** The colour of the rings and bars: titan blue. */
+/** The colour of the rings and bars: the brand's. */
 const ACCENT = {
 	"--kind": "var(--brand)",
 	"--step": "var(--brand)",
@@ -145,6 +152,7 @@ function StepRow({
 	link,
 	nowMs,
 	onOpen,
+	ordered,
 	waiting,
 	words,
 }: {
@@ -161,6 +169,8 @@ function StepRow({
 	link: boolean;
 	nowMs: number;
 	onOpen: () => void;
+	/** The steps have to be done in this order: they get their numbers. */
+	ordered: boolean;
 	/** The whole campaign is locked, and its head says why. */
 	waiting: boolean;
 	/** The step's state, for screen readers. */
@@ -168,16 +178,15 @@ function StepRow({
 }) {
 	const c = step.challenge;
 	const current = step.state === "current";
-	const share = step.goal > 0 ? Math.min(1, step.progress / step.goal) : 0;
 	const status = (
 		<Status n={n} nowMs={nowMs} start={start} step={step} waiting={waiting} />
 	);
 	return (
-		<li className="flex gap-3">
-			<div className="flex w-7 shrink-0 flex-col items-center gap-1 pt-3">
+		<li className={STEP_ROW}>
+			<div className={cn(STEP_MARK, "pt-3")}>
 				<StepMarker
 					goal={step.goal}
-					n={n}
+					n={ordered ? n : null}
 					progress={step.progress}
 					state={step.state}
 				/>
@@ -187,54 +196,54 @@ function StepRow({
 				<button
 					aria-haspopup="dialog"
 					className={cn(
-						"flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+						STEP_INNER,
+						"block w-full space-y-2 rounded-xl py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
 						current ? "bg-tint" : "hover:bg-tint",
-						step.state === "done" && "opacity-60",
-						step.state === "locked" && "opacity-75"
+						// By colour, not by opacity: faded grey text cannot be read.
+						(step.state === "done" || step.state === "locked") &&
+							"text-muted-foreground"
 					)}
 					onClick={onOpen}
 					type="button"
 				>
-					<span className="min-w-0 flex-1 space-y-1">
-						<span className="sr-only">
-							Step {n} of {total}, {words}:{" "}
+					<span className="flex items-start gap-3">
+						<span className="min-w-0 flex-1 space-y-1">
+							<span className="sr-only">
+								Step {n} of {total}, {words}:{" "}
+							</span>
+							<span className="flex items-baseline justify-between gap-3">
+								<span className="min-w-0 font-semibold text-[15px] leading-5">
+									{c.name ?? "Hidden step"}
+								</span>
+								<span className="@md:inline hidden shrink-0 text-sm">
+									{status}
+								</span>
+							</span>
+							{c.description?.trim() ? (
+								<span className="line-clamp-2 block whitespace-pre-line text-[13px] text-muted-foreground leading-5">
+									{c.description.trim()}
+								</span>
+							) : null}
+							<span className="block @md:hidden text-[13px]">{status}</span>
+							{c.rewardLimited ? (
+								<span className="block text-[13px] leading-5">
+									{noRewardWords(c.rewardLimited)}
+								</span>
+							) : null}
+							<StepObjectives challenge={c} />
+							<RuleChips rules={c.rules} />
 						</span>
-						<span className="flex items-baseline justify-between gap-3">
-							<span className="min-w-0 font-semibold text-[15px] leading-5">
-								{c.name ?? "Hidden step"}
-							</span>
-							<span className="hidden shrink-0 text-sm @md:inline">
-								{status}
-							</span>
-						</span>
-						{c.description?.trim() ? (
-							<span className="line-clamp-2 block whitespace-pre-line text-[13px] text-muted-foreground leading-5">
-								{c.description.trim()}
-							</span>
-						) : null}
-						<span className="block text-[13px] @md:hidden">{status}</span>
-						{current && step.goal > 1 ? (
-							<span className="block h-1 overflow-hidden rounded-full bg-tint-strong">
-								<span
-									className="block h-full rounded-full bg-brand"
-									style={{ width: `${Math.round(share * 100)}%` }}
-								/>
-							</span>
-						) : null}
-						{c.rewardLimited ? (
-							<span className="block text-[13px] leading-5">
-								{noRewardWords(c.rewardLimited)}
-							</span>
-						) : null}
-						<StepObjectives challenge={c} />
-						<RuleChips rules={c.rules} />
+						<StepReward
+							bonus={bonus}
+							bonusOnly={bonusOnly}
+							paid={step.state === "done" && !c.rewardLimited}
+							rewards={c.rewards}
+						/>
 					</span>
-					<StepReward
-						bonus={bonus}
-						bonusOnly={bonusOnly}
-						paid={step.state === "done" && !c.rewardLimited}
-						rewards={c.rewards}
-					/>
+					{/* On its own line: no reward and no word moves its ends (#5267). */}
+					{current && step.goal > 1 ? (
+						<CountStepper max={step.goal} thin value={step.progress} />
+					) : null}
 				</button>
 			</div>
 		</li>
@@ -243,7 +252,7 @@ function StepRow({
 
 /** One bonus reward: its picture with its name and amount under it. */
 const BONUS_REWARD =
-	"flex w-20 flex-col items-start gap-1 @md:w-28 @md:items-end @md:text-right";
+	"flex flex-col items-start gap-1 @md:w-28 @md:items-end @md:text-right";
 
 /**
  * The bonus, always last and set apart: what it needs and what it pays. On a
@@ -253,43 +262,52 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 	const earned = bonusEarned(campaign);
 	const { rewards, plusMonths } = campaign.set;
 	return (
-		<div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl px-1 py-2 @md:flex-nowrap">
-			<TrophyMark earned={earned} quality={rewards[0]?.quality ?? null} />
-			<div className="min-w-0 flex-1">
-				<p className="font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
-					Bonus
-				</p>
-				<p className="font-semibold text-[15px] leading-5">
-					{bonusGoal(campaign)}
-				</p>
-				<p
-					className={cn(
-						"text-[13px]",
-						earned ? "font-medium text-success" : "text-muted-foreground"
-					)}
-				>
-					{leftWords(campaign)}
-				</p>
+		<div className={cn(STEP_ROW, "mt-6 py-2")}>
+			<div className={cn(STEP_MARK, "@md:justify-center @md:pt-0 pt-3.5")}>
+				<TrophyMark earned={earned} quality={rewards[0]?.quality ?? null} />
 			</div>
-			<ul
-				aria-label="Bonus rewards"
-				className="flex w-full flex-wrap items-start gap-x-1 gap-y-3 pl-10 @md:w-auto @md:max-w-[60%] @md:justify-end @md:gap-2 @md:pl-0"
+			<div
+				className={cn(
+					STEP_INNER,
+					"flex min-w-0 flex-1 flex-wrap @md:flex-nowrap items-center gap-3"
+				)}
 			>
-				{rewards.map((r) => (
-					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
-						<LaterRewardTile reward={r} size={44} />
-						<span className="text-xs leading-4">
-							<RewardAmount reward={r} />
-						</span>
-					</li>
-				))}
-				{plusMonths > 0 ? (
-					<li className={BONUS_REWARD}>
-						<PlusTile />
-						<span className="text-xs leading-4">{plusWords(plusMonths)}</span>
-					</li>
-				) : null}
-			</ul>
+				<div className="min-w-0 flex-1">
+					<p className="font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+						Bonus
+					</p>
+					<p className="font-semibold text-[15px] leading-5">
+						{bonusGoal(campaign)}
+					</p>
+					<p
+						className={cn(
+							"text-[13px]",
+							earned ? "font-medium text-success" : "text-muted-foreground"
+						)}
+					>
+						{leftWords(campaign)}
+					</p>
+				</div>
+				<ul
+					aria-label="Bonus rewards"
+					className="@md:flex grid @md:w-auto w-full @md:max-w-[60%] grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] @md:flex-wrap items-start @md:justify-end @md:gap-x-4 gap-x-2 gap-y-3"
+				>
+					{rewards.map((r) => (
+						<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
+							<LaterRewardTile reward={r} size={44} />
+							<span className="text-xs leading-4">
+								<RewardAmount reward={r} />
+							</span>
+						</li>
+					))}
+					{plusMonths > 0 ? (
+						<li className={BONUS_REWARD}>
+							<PlusTile />
+							<span className="text-xs leading-4">{plusWords(plusMonths)}</span>
+						</li>
+					) : null}
+				</ul>
+			</div>
 		</div>
 	);
 }
@@ -309,6 +327,7 @@ export function CampaignSteps({
 }) {
 	const [all, setAll] = useState(false);
 	const [openAt, setOpenAt] = useState<number | null>(null);
+	const previewed = useOpenedOnce(openAt !== null);
 	const { steps, ordered, set } = campaign;
 	const views = steps.map((step) => viewOf(step, campaign));
 	const [from, to] = all
@@ -325,7 +344,7 @@ export function CampaignSteps({
 		<div style={ACCENT}>
 			{folded > 0 ? (
 				<button
-					className="mb-2 ml-10 rounded-md px-1 py-1 text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
+					className="mb-2 ml-10 rounded-md px-3 py-1 text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
 					onClick={() => setAll(true)}
 					type="button"
 				>
@@ -342,6 +361,7 @@ export function CampaignSteps({
 						n={from + i + 1}
 						nowMs={nowMs}
 						onOpen={() => setOpenAt(from + i)}
+						ordered={ordered}
 						start={start}
 						step={step}
 						total={steps.length}
@@ -352,7 +372,7 @@ export function CampaignSteps({
 			</ol>
 			{to < steps.length ? (
 				<Button
-					className="mt-1 ml-8 text-muted-foreground"
+					className="mt-1 ml-10 px-3 text-muted-foreground"
 					onClick={() => setAll(true)}
 					size="sm"
 					variant="ghost"
@@ -361,38 +381,28 @@ export function CampaignSteps({
 				</Button>
 			) : null}
 			{hasBonus(campaign) ? <BonusRow campaign={campaign} /> : null}
-			<StepPreview
-				accent="var(--brand)"
-				action={(index) => {
-					const step = steps[index];
-					if (!step) {
-						return null;
-					}
-					const shared = {
-						contract: stepContract(set, step),
-						title: step.challenge.name ?? set.name,
-					};
-					return (
-						<>
-							<ChallengeContractButton {...shared} />
-							<ContractWant {...shared} id={step.challenge.id} />
-						</>
-					);
-				}}
-				heading={set.name}
-				index={openAt}
-				leaderboard={(index) => {
-					// A step that is not open yet has no leaderboard.
-					const step = steps[index]?.challenge;
-					return step && !(step.locked || start) ? (
-						<FinishersList id={step.id} type="challenge" />
-					) : null;
-				}}
-				nowMs={nowMs}
-				onIndex={setOpenAt}
-				ordered={ordered}
-				steps={views}
-			/>
+			{previewed ? (
+				<StepPreview
+					accent="var(--brand)"
+					action={(index) => {
+						const step = steps[index];
+						return step ? <StepActions set={set} step={step} /> : null;
+					}}
+					heading={set.name}
+					index={openAt}
+					leaderboard={(index) => {
+						// A step that is not open yet has no leaderboard.
+						const step = steps[index]?.challenge;
+						return step && !(step.locked || start) ? (
+							<FinishersList id={step.id} type="challenge" />
+						) : null;
+					}}
+					nowMs={nowMs}
+					onIndex={setOpenAt}
+					ordered={ordered}
+					steps={views}
+				/>
+			) : null}
 		</div>
 	);
 }

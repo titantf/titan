@@ -1,3 +1,4 @@
+use super::pending::{is_late, waits_for, SIGN_IN_TTL};
 use super::*;
 
 #[test]
@@ -74,6 +75,24 @@ fn a_session_from_the_old_site_address_moves_with_it() {
     assert!(rebind_moved(&local).is_none());
 }
 
+#[tokio::test]
+async fn a_late_answer_only_drops_the_session_it_was_about() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let state = AppState::new(crate::settings::Settings::default(), dir.path().join("settings.json")).expect("state");
+    let session = |cookie: &str| Session {
+        origin: "https://titan.tf".into(),
+        cookie: cookie.into(),
+    };
+    let (old, new) = (session("hype.session_token=old"), session("hype.session_token=new"));
+    *state.session.write().await = Some(new.clone());
+    assert!(!drop_session(&state, &old).await, "a sign-in finished meanwhile");
+    assert_eq!(*state.session.read().await, Some(new.clone()));
+
+    assert!(drop_session(&state, &new).await);
+    assert_eq!(*state.session.read().await, None);
+    assert!(!drop_session(&state, &new).await, "already signed out");
+}
+
 fn pending(started: Instant) -> PendingSignIn {
     PendingSignIn {
         state: STATE.into(),
@@ -81,8 +100,18 @@ fn pending(started: Instant) -> PendingSignIn {
         origin: "https://titan.tf".into(),
         url: url::Url::parse("https://titan.tf/api/auth/steam/sign-in").expect("url"),
         started,
+        over: false,
     }
 }
+
+/// A slot whose sign-in was opened `age` ago; none on a PC that is up for less.
+fn opened(age: Duration) -> Option<std::sync::Mutex<Option<PendingSignIn>>> {
+    let started = Instant::now().checked_sub(age)?;
+    Some(std::sync::Mutex::new(Some(pending(started))))
+}
+
+const OTHER_STATE: &str = "ffffffffffffffffffffffffffffffff";
+const TOO_LONG: Duration = Duration::from_secs(SIGN_IN_TTL.as_secs() + 1);
 
 #[test]
 fn opening_the_browser_again_keeps_the_same_sign_in() {
@@ -94,25 +123,57 @@ fn opening_the_browser_again_keeps_the_same_sign_in() {
 
     let slot = std::sync::Mutex::new(Some(pending(Instant::now())));
     assert!(waiting_url(&slot, "http://localhost:3001").is_none(), "another site");
-    if let Some(old) = Instant::now().checked_sub(SIGN_IN_TTL / 2) {
-        let late = std::sync::Mutex::new(Some(pending(old)));
-        assert!(waiting_url(&late, "https://titan.tf").is_none(), "too little time is left");
+    if let Some(slot) = opened(TOO_LONG) {
+        assert!(waiting_url(&slot, "https://titan.tf").is_none(), "out of time: a new one starts");
+    }
+}
+
+#[test]
+fn opening_the_browser_again_late_keeps_the_first_tab_and_starts_the_time_again() {
+    let Some(slot) = opened(SIGN_IN_TTL - Duration::from_secs(30)) else { return };
+    assert!(waits_for(&slot, STATE));
+    assert!(waiting_url(&slot, "https://titan.tf").is_some(), "the same sign-in");
+    let started = slot.lock().expect("lock").as_ref().expect("waits").started;
+    assert!(started.elapsed() < Duration::from_secs(60), "its full time again");
+    assert!(take_pending(&slot, STATE).is_some(), "the first tab still counts");
+    assert!(!waits_for(&slot, STATE), "used");
+}
+
+#[test]
+fn a_link_that_comes_too_late_is_told_from_one_to_ignore() {
+    let restarted = std::sync::Mutex::new(None);
+    assert!(is_late(&restarted, STATE), "the launcher restarted since");
+
+    let waiting = std::sync::Mutex::new(Some(pending(Instant::now())));
+    assert!(!is_late(&waiting, OTHER_STATE), "a forged link says nothing while one waits");
+    assert!(take_pending(&waiting, STATE).is_some());
+    assert!(!is_late(&waiting, STATE), "used, maybe still being finished");
+
+    let cancelled = std::sync::Mutex::new(Some(pending(Instant::now())));
+    cancel(&cancelled);
+    assert!(!is_late(&cancelled, STATE), "the player gave it up");
+
+    if let Some(expired) = opened(TOO_LONG) {
+        assert!(take_pending(&expired, STATE).is_none());
+        assert!(is_late(&expired, STATE), "out of time");
+        assert!(is_late(&expired, OTHER_STATE), "from a sign-in before it");
+        cancel(&expired);
+        assert!(!is_late(&expired, STATE), "given up later");
     }
 }
 
 #[test]
 fn pending_sign_in_is_single_use_and_bound_to_state() {
     let slot = std::sync::Mutex::new(Some(pending(Instant::now())));
-    assert!(take_pending(&slot, "ffffffffffffffffffffffffffffffff").is_none(), "wrong state");
-    assert!(slot.lock().expect("lock").is_some(), "a forged link doesn't cancel the sign-in");
+    assert!(take_pending(&slot, OTHER_STATE).is_none(), "wrong state");
+    assert!(waits_for(&slot, STATE), "a forged link doesn't cancel the sign-in");
     assert!(take_pending(&slot, STATE).is_some());
     assert!(take_pending(&slot, STATE).is_none(), "single use");
 
     let empty = std::sync::Mutex::new(None);
     assert!(take_pending(&empty, STATE).is_none(), "no sign-in started");
 
-    if let Some(old) = Instant::now().checked_sub(SIGN_IN_TTL + Duration::from_secs(1)) {
-        let expired = std::sync::Mutex::new(Some(pending(old)));
+    if let Some(expired) = opened(TOO_LONG) {
         assert!(take_pending(&expired, STATE).is_none(), "expired");
     }
 }

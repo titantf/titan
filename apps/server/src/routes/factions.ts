@@ -223,8 +223,8 @@ export const factionsRoutes = new Hono<AppEnv>()
 			tags: ["factions"],
 		}),
 		requireUser,
-		successLimit({ key: "factions.create", max: 5, windowMs: 3_600_000 }),
 		idempotent(),
+		successLimit({ key: "factions.create", max: 5, windowMs: 3_600_000 }),
 		validate("json", createFactionSchema),
 		async (c) => {
 			const faction = await createFaction(actorOf(c), c.req.valid("json"));

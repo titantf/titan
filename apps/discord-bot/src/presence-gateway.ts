@@ -11,6 +11,7 @@
 // The token is only ever put into the IDENTIFY and RESUME frames. It is never
 // logged, never part of an error and never in the health answer.
 
+import { field, type GatewayPayload, parsePayload } from "./gateway-payload";
 import { privilegedIn } from "./intents";
 
 export { Intent } from "./intents";
@@ -46,6 +47,19 @@ export const FATAL_CLOSE_CODES: ReadonlyMap<number, string> = new Map([
 
 /** Close codes after which the old session cannot be resumed. */
 const FRESH_SESSION_CLOSE_CODES = new Set([4007, 4009]);
+
+/**
+ * Tries to resume before a new session is made on the main address (about half
+ * a minute): the old session's own server may be the one that is away.
+ */
+const MAX_RESUME_TRIES = 5;
+
+/**
+ * How long a new connection may take to say HELLO. Without a limit a socket
+ * that opens and stays silent, or never opens, would keep the bot offline: the
+ * heartbeats that find a dead connection start with HELLO.
+ */
+export const HELLO_TIMEOUT_MS = 30_000;
 
 /** The close code this client uses when it drops a socket on purpose and wants to resume. */
 export const RESUME_CLOSE_CODE = 4000;
@@ -100,13 +114,6 @@ export interface GatewayOptions {
 	token: string;
 }
 
-interface GatewayPayload {
-	d?: unknown;
-	op: number;
-	s?: number | null;
-	t?: string | null;
-}
-
 /** Backoff before reconnect attempt `attempt` (0 first): doubling, capped, with up to 25% jitter added. */
 export function backoffDelay(attempt: number, random: () => number): number {
 	const base = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_MAX_MS);
@@ -121,36 +128,12 @@ export function withGatewayQuery(url: string): string {
 	return `${url.replace(TRAILING_SLASHES, "")}/?${GATEWAY_QUERY}`;
 }
 
-function parsePayload(data: unknown): GatewayPayload | null {
-	if (typeof data !== "string") {
-		return null;
-	}
-	try {
-		const parsed: unknown = JSON.parse(data);
-		if (
-			parsed &&
-			typeof parsed === "object" &&
-			typeof (parsed as GatewayPayload).op === "number"
-		) {
-			return parsed as GatewayPayload;
-		}
-	} catch {
-		// Not JSON: ignored below.
-	}
-	return null;
-}
-
-function field(value: unknown, key: string): unknown {
-	return value && typeof value === "object"
-		? (value as Record<string, unknown>)[key]
-		: undefined;
-}
-
 export class GatewayClient {
 	private readonly deps: GatewayDeps;
 	private readonly options: GatewayOptions;
 	private socket: SocketLike | null = null;
 	private heartbeatTimer: TimerHandle | null = null;
+	private helloTimer: TimerHandle | null = null;
 	private reconnectTimer: TimerHandle | null = null;
 	private heartbeatInterval = 0;
 	private acked: boolean;
@@ -228,6 +211,21 @@ export class GatewayClient {
 				this.deps.log("presence: socket error (a close follows)");
 			}
 		};
+		this.helloTimer = this.deps.setTimeout(
+			() => this.onSilence(),
+			HELLO_TIMEOUT_MS
+		);
+	}
+
+	/** The new connection never said HELLO. */
+	private onSilence(): void {
+		this.helloTimer = null;
+		this.forgetAfterTries();
+		const delay = this.nextBackoff();
+		this.deps.log(
+			`presence: no HELLO from the gateway; reconnecting in ${delay} ms`
+		);
+		this.dropAndReconnect(delay);
 	}
 
 	private canResume(): boolean {
@@ -267,6 +265,7 @@ export class GatewayClient {
 	}
 
 	private onHello(data: unknown): void {
+		this.clearHelloTimer();
 		const interval = field(data, "heartbeat_interval");
 		if (typeof interval !== "number" || interval <= 0) {
 			this.deps.log(
@@ -352,6 +351,7 @@ export class GatewayClient {
 		if (FRESH_SESSION_CLOSE_CODES.has(code)) {
 			this.forgetSession();
 		}
+		this.forgetAfterTries();
 		const delay = this.nextBackoff();
 		this.deps.log(
 			`presence: gateway closed ${code}${reason ? ` (${reason.slice(0, 120)})` : ""}; reconnecting in ${delay} ms`
@@ -420,6 +420,13 @@ export class GatewayClient {
 		this.send({ d: this.seq, op: Op.Heartbeat });
 	}
 
+	/** After enough failed tries the next connection is a new session. */
+	private forgetAfterTries(): void {
+		if (this.attempts >= MAX_RESUME_TRIES) {
+			this.forgetSession();
+		}
+	}
+
 	private forgetSession(): void {
 		this.sessionId = null;
 		this.resumeUrl = null;
@@ -442,7 +449,15 @@ export class GatewayClient {
 		return socket;
 	}
 
+	private clearHelloTimer(): void {
+		if (this.helloTimer) {
+			this.deps.clearTimeout(this.helloTimer);
+			this.helloTimer = null;
+		}
+	}
+
 	private clearTimers(): void {
+		this.clearHelloTimer();
 		if (this.heartbeatTimer) {
 			this.deps.clearTimeout(this.heartbeatTimer);
 			this.heartbeatTimer = null;

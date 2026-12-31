@@ -1,5 +1,6 @@
 /** Share card of what a player owns of the collection: their best items and the value. Missing or not public: the default card, public/og/titan.png. */
 import { drawDetail } from "@/lib/og/detail-card";
+import { collectionAlt } from "@/lib/og/inventory-alt";
 import { loadChecklist } from "@/lib/og/inventory-model";
 import { cardImage, cardMetadata } from "@/lib/og/render";
 import { CARD_CACHE } from "@/lib/og/theme";
@@ -13,7 +14,7 @@ export function generateImageMetadata({
 }: {
 	params?: { steamId?: string };
 }) {
-	return cardMetadata(loadChecklist(params?.steamId));
+	return cardMetadata(collectionAlt(params?.steamId, "checklist"));
 }
 
 export default async function Image({

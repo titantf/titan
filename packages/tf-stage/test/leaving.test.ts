@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { isLeaving, untilStaying } from "../src/leaving";
+import { isLeaving, stayingWith, untilStaying } from "../src/leaving";
 
 const page = globalThis as unknown as Record<string, unknown>;
 const before = {
@@ -81,6 +81,26 @@ describe("the figures of a page the player leaves", () => {
 		expect(await isDone(wait)).toBe(false);
 		html.unmark("data-leaving");
 		expect(await isDone(wait)).toBe(true);
+		expect(html.heard.size).toBe(0);
+	});
+
+	test("are not built once their canvas went with the page", async () => {
+		const canvas = { isConnected: true };
+		const staying = stayingWith(canvas);
+		await staying();
+		html.mark("data-leaving");
+		const wait = staying();
+		canvas.isConnected = false;
+		html.unmark("data-leaving");
+		await expect(wait).rejects.toThrow("went with its page");
+	});
+
+	test("go on when they are still there, or never were on a page", async () => {
+		html.mark("data-leaving");
+		const kept = stayingWith({ isConnected: true })();
+		const loose = stayingWith({ isConnected: false })();
+		html.unmark("data-leaving");
+		await Promise.all([kept, loose]);
 		expect(html.heard.size).toBe(0);
 	});
 });

@@ -16,7 +16,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
+import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { useShownZone } from "@/hooks/use-viewer-zone";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 
 import { stampText } from "./format";
@@ -62,6 +65,14 @@ function PaperPicker({
 	);
 }
 
+/** What was picked and typed for the gift. */
+interface GiftDraft {
+	card: string;
+	offFeed: boolean;
+	paper: SantaPaper;
+	picked: SantaGiftableItem[];
+}
+
 /** What happens to the items, shown before the gift goes in. */
 function confirmText({
 	changing,
@@ -91,31 +102,50 @@ function confirmText({
  * Pick 1 to 5 copies from your inventory, a paper and a card, then wrap.
  * When a gift is already wrapped, its items are in the list too (they are in
  * the parcel, not in your inventory) so you can keep, swap or drop them.
+ * A refresh or a visit to the shop keeps what was picked and typed.
  */
 export function GiftBuilder({
 	event,
 	outgoing,
 	actions,
+	onCancel,
 	onWrapped,
 }: {
 	event: SantaEventView;
 	outgoing: SantaOutgoingView | null;
 	actions: SantaActions;
+	/** Leaves the wrapped gift as it is. */
+	onCancel?: () => void;
 	onWrapped: () => void;
 }) {
 	const zone = useShownZone();
 	const id = useId();
 	const inParcel = outgoing?.state === "wrapped" ? outgoing.items : [];
-	const [picked, setPicked] = useState<SantaGiftableItem[]>(inParcel);
-	const [paper, setPaper] = useState<SantaPaper>(outgoing?.paper ?? "kraft");
-	const [card, setCard] = useState(outgoing?.card ?? "");
-	const [offFeed, setOffFeed] = useState(outgoing?.offFeed ?? false);
+	const { data: me } = useMe();
+	const [start] = useState<GiftDraft>(() => ({
+		card: outgoing?.card ?? "",
+		offFeed: outgoing?.offFeed ?? false,
+		paper: outgoing?.paper ?? "kraft",
+		picked: inParcel,
+	}));
+	const [gift, setGift, clear] = useSessionDraft(
+		draftKey(
+			"santa-gift",
+			me?.user.id,
+			`${event.year}:${outgoing ? draftVersion(start) : ""}`
+		),
+		start
+	);
+	const patch = (next: Partial<GiftDraft>) =>
+		setGift((now) => ({ ...now, ...next }));
+	const { card, offFeed, paper, picked } = gift;
 	const [hint, setHint] = useState("");
 	const wrap = () =>
 		actions.wrap.mutate(
 			{ card, items: picked.map((p) => p.id), offFeed, paper },
 			{
 				onSuccess: () => {
+					clear();
 					toast.success("Your gift is in.");
 					onWrapped();
 				},
@@ -128,14 +158,17 @@ export function GiftBuilder({
 				minimum={event.minItemValueCents}
 				onChange={(items) => {
 					setHint("");
-					setPicked(items);
+					patch({ picked: items });
 				}}
 				picked={picked}
 			/>
 			<div className="grid gap-6 md:grid-cols-[1fr_11rem]">
 				<div className="space-y-5">
 					<h3 className="font-semibold">2. Wrap it</h3>
-					<PaperPicker onChange={setPaper} value={paper} />
+					<PaperPicker
+						onChange={(next) => patch({ paper: next })}
+						value={paper}
+					/>
 					<div className="space-y-1.5">
 						<div className="flex items-baseline justify-between gap-3">
 							<Label htmlFor={`${id}-card`}>Card (optional)</Label>
@@ -146,13 +179,16 @@ export function GiftBuilder({
 						<Textarea
 							id={`${id}-card`}
 							maxLength={SANTA_CARD_MAX}
-							onChange={(e) => setCard(e.target.value)}
+							onChange={(e) => patch({ card: e.target.value })}
 							placeholder="Read when the parcel is opened, with your name."
 							rows={3}
 							value={card}
 						/>
 					</div>
-					<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
+					<OffFeedSwitch
+						checked={offFeed}
+						onCheckedChange={(next) => patch({ offFeed: next })}
+					/>
 				</div>
 				<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4 pb-2">
 					<Parcel3D paper={paper} sealed={picked.length > 0} size={9} />
@@ -199,6 +235,17 @@ export function GiftBuilder({
 					{hint || "You join the moment your gift is in."}
 				</p>
 			</div>
+			{onCancel ? (
+				<Button
+					onClick={() => {
+						clear();
+						onCancel();
+					}}
+					variant="ghost"
+				>
+					Keep the gift as it is
+				</Button>
+			) : null}
 		</div>
 	);
 }

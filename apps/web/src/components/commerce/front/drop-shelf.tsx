@@ -165,7 +165,8 @@ export function DropShelf({
 				<DropTile
 					className={cn(
 						"@2xl:w-auto shrink-0 snap-start",
-						offers.length === 1 ? "w-full" : "w-75"
+						// Two fill a row that is wider than both.
+						offers.length === 1 ? "w-full" : "w-75 grow"
 					)}
 					key={offer.id}
 					offer={offer}

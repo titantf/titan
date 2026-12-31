@@ -3,11 +3,12 @@
 // next equip goes to, and it stays when the copy is taken off. So every "is
 // this copy equipped?" (a gift, a swap, a reward, the item page) asks here.
 import { weaponOfSlotId } from "@hype/contracts/weapon-loadout";
-import { InventoryItemModel, LoadoutSlotModel, mongoose } from "@hype/db";
+import { LoadoutSlotModel, mongoose } from "@hype/db";
 
 import type { ClientSession, Id } from "./items";
+import { wornCandidates } from "./marked-copies";
 import { wornInSlot } from "./pets/pet-slot";
-import { CHANGED_COPY, type WornCandidate } from "./worn-copy";
+import type { WornCandidate } from "./worn-copy";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -44,40 +45,49 @@ export async function wornCopyIds(
 	)
 		.session(session ?? null)
 		.lean();
-	const worn = found.flatMap(({ inventoryId, itemId, slot }) =>
-		itemId ? [{ inventoryId, itemId, slot }] : []
+	const worn = found.flatMap(({ _id, inventoryId, itemId, slot }) =>
+		itemId ? [{ inventoryId, itemId, row: _id, slot }] : []
 	);
 	if (worn.length === 0) {
 		return new Set();
 	}
 	// Of many copies of an item only these can be the worn one: the picked one,
-	// one that looks different, and the oldest.
-	const oldest = await InventoryItemModel.aggregate<{ copy: ObjectId }>([
+	// one that looks different, and the oldest. The oldest is looked up per item:
+	// a player can own thousands of copies of one.
+	const oldest = await LoadoutSlotModel.aggregate<{ copy: ObjectId }>([
+		{ $match: { _id: { $in: worn.map(({ row }) => row) } } },
+		{ $group: { _id: "$itemId" } },
 		{
-			$match: {
-				itemId: { $in: worn.map(({ itemId }) => itemId) },
-				userId: oid(userId),
-				...NOT_WRAPPED,
+			$lookup: {
+				as: "copies",
+				foreignField: "itemId",
+				from: "store_inventory",
+				localField: "_id",
+				pipeline: [
+					{ $match: { userId: oid(userId), ...NOT_WRAPPED } },
+					{ $sort: { _id: 1 } },
+					{ $limit: 1 },
+					{ $project: { _id: 1 } },
+				],
 			},
 		},
-		{ $group: { _id: "$itemId", copy: { $min: "$_id" } } },
+		{ $unwind: "$copies" },
+		{ $project: { _id: 0, copy: "$copies._id" } },
 	]).session(session ?? null);
 	const ids = [
 		...oldest.map(({ copy }) => copy),
 		...worn.flatMap(({ inventoryId }) => (inventoryId ? [inventoryId] : [])),
 	];
-	const copies = await InventoryItemModel.find(
+	const copies = await wornCandidates<HeldCopy>(
 		{
-			$or: [...CHANGED_COPY, { _id: { $in: ids } }],
 			itemId: { $in: worn.map(({ itemId }) => itemId) },
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
-	)
-		.sort({ _id: 1 })
-		.session(session ?? null)
-		.lean<HeldCopy[]>();
+		ids,
+		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 },
+		session
+	);
 	const copiesOf = Map.groupBy(copies, ({ itemId }) => String(itemId));
 	return new Set(
 		worn.flatMap(({ inventoryId, itemId, slot }) => {

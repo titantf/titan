@@ -160,7 +160,7 @@ export const SECTIONS: DownloadSection[] = [
 						"mysthud",
 						"colours",
 						"mysthud's number colours: health, overhealed, hurt, ammo and damage dealt",
-						{ height: 288 }
+						{ ground: { color: "#0b0d11" }, height: 288 }
 					),
 				],
 				artLayout: "stack",
@@ -187,8 +187,12 @@ export const SECTIONS: DownloadSection[] = [
 						"icon",
 						"The Titan app icon: the sword on a Titan blue tile"
 					),
-					pic("brand", "lockup-ink", "The Titan lockup in ink on Titan blue"),
-					pic("brand", "lockup-white", "The Titan lockup in white on black"),
+					pic("brand", "lockup-ink", "The Titan lockup in ink on Titan blue", {
+						ground: { color: "#4bdefe", middle: true },
+					}),
+					pic("brand", "lockup-white", "The Titan lockup in white on black", {
+						ground: { color: "#000", middle: true },
+					}),
 					pic(
 						"brand",
 						"wallpaper-blue",

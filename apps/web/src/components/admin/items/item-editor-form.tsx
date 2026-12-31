@@ -124,7 +124,7 @@ function SaveReview({
 	);
 }
 
-/** "Leave without saving?" when a link is clicked with unsaved changes. */
+/** "Leave without saving?" when a link or Back would drop unsaved changes. */
 function LeaveDialog({
 	creating,
 	guard,

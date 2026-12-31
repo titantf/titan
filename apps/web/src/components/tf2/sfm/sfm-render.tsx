@@ -128,12 +128,13 @@ export function SfmRender({
 	const [written, setWritten] = useState<RenderedFile | null>(null);
 	const [problem, setProblem] = useState("");
 	const { data: me } = useMe();
+	const userId = me?.user.id ?? null;
 	const guard = useUnsavedGuard(progress !== null);
 
-	// The last file of an earlier visit, unless a new one is already here.
+	// The player's last file of an earlier visit, unless a new one is here.
 	useEffect(() => {
 		let gone = false;
-		renders.last(Date.now()).then((kept) => {
+		renders.last(Date.now(), userId).then((kept) => {
 			if (kept && !gone) {
 				setWritten((now) => now ?? kept);
 			}
@@ -141,7 +142,7 @@ export function SfmRender({
 		return () => {
 			gone = true;
 		};
-	}, []);
+	}, [userId]);
 
 	function remove() {
 		setWritten(null);
@@ -158,11 +159,12 @@ export function SfmRender({
 		stage.pause();
 		try {
 			if (output.id === "background") {
-				setSetOver(await makeBackground(stage, me?.user.id ?? null));
+				setSetOver(await makeBackground(stage, userId));
 				return;
 			}
 			const blob = await write(stage, output, setProgress);
-			const file = {
+			const file: RenderedFile = {
+				account: userId ?? undefined,
 				blob,
 				made: Date.now(),
 				name: `${name}.${output.file}`,

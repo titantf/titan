@@ -206,6 +206,30 @@ describe("loadout events", () => {
 		expect(await LoadoutSlotModel.countDocuments({ preset: 3 })).toBe(1);
 	});
 
+	test("an older switch that arrives late leaves a choice on the website", async () => {
+		const { setActivePreset } = await import("../../inventory/loadout");
+		const sim = await createSimServer(app);
+		sim.connect(A, "Player", sim.now() - 120);
+		await sim.flush();
+		const switchTo = async (preset: number, occurredAt: number) =>
+			(await run(sim, "items.preset.set", A, { preset }, { occurredAt }))
+				?.result;
+		const inUse = async () => (await profileOf(A))?.gameSettings?.loadoutPreset;
+		expect(await switchTo(2, sim.now() - 60)).toMatchObject({ applied: true });
+
+		const userId = (await profileOf(A))?.userId;
+		if (!userId) {
+			throw new Error("The player has no profile");
+		}
+		await setActivePreset({ steamId: A, userId }, 3);
+		expect(await switchTo(5, sim.now() - 30)).toMatchObject({ applied: false });
+		expect(await inUse()).toBe(3);
+
+		// A switch after it counts, also within the same second.
+		expect(await switchTo(5, sim.now())).toMatchObject({ applied: true });
+		expect(await inUse()).toBe(5);
+	});
+
 	test("unequip all keeps the TF2 loadouts (#4284)", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, A);

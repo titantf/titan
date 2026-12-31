@@ -34,6 +34,7 @@ const PAREN = /[()]/;
 const ROOT_FLAG = /\bADMFLAG_ROOT\b|\bAdmin_Root\b/;
 const PLUGIN_SOURCE = /\.(sp|inc)$/;
 const OVERRIDE = /^\s*"[^"]+"\s+"[a-z]*"/;
+const MENU_OVERRIDE = /^\s*"sm_admin"\s+"o"$/m;
 const ROOT_OVERRIDE = /^\s*"[^"]+"\s+"[a-z]*z[a-z]*"/;
 
 /** The text of each access call in `source`, comments left out, with its line. */
@@ -90,6 +91,10 @@ describe("no command asks for root (#1762)", () => {
 		const overrides = lines.filter((line) => OVERRIDE.test(line));
 		expect(overrides.length).toBeGreaterThan(20);
 		expect(overrides.filter((line) => ROOT_OVERRIDE.test(line))).toEqual([]);
+	});
+
+	test("moderators can open the admin menu: they have `o`, not `b`", () => {
+		expect(readFileSync(join(GAME, OVERRIDES), "utf8")).toMatch(MENU_OVERRIDE);
 	});
 
 	test("every Dev Cmds command is for owners and is in the staff list (#1765)", () => {

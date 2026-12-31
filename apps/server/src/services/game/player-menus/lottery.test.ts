@@ -145,6 +145,7 @@ describe("the pages", () => {
 			"Draw in 3 d",
 			"You have 1 of 4 tickets: 25.00% chance.",
 			"Lucky coins: 24",
+			"Winnings can't be withdrawn as TF2 items or money.",
 		]);
 		expect(screen.rows.map(({ id, off, text }) => [id, text, off])).toEqual([
 			["buy", "Buy tickets", false],

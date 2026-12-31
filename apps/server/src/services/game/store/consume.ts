@@ -46,20 +46,16 @@ import {
 import {
 	armGoldenKey,
 	collectableMessage,
-	endCopy,
 	GOLDEN_KEY_ARMED_MESSAGE,
 	GOLDEN_KEY_FUNCTION,
 	grantItems,
 	isCollectableTier,
 	logCollectableRefused,
 	pruneLoadout,
-	sortSpec,
 } from "../../inventory";
-import {
-	ITEM_WRAPPED,
-	NOT_WRAPPED,
-	wrappedMessage,
-} from "../../inventory/wrapped";
+import { tradedCopies } from "../../inventory/auto-slot-rules";
+import { endSpareCopy } from "../../inventory/spare-copy";
+import { ITEM_WRAPPED, wrappedMessage } from "../../inventory/wrapped";
 import { type MadeFrom, madeFrom } from "../../market/item-hold";
 import {
 	armContractBooster,
@@ -214,17 +210,19 @@ async function spendUnit(
 	owner: { userId: ObjectId },
 	item: StoreItemDoc
 ): Promise<MadeFrom> {
-	// Through the item gateway: the used unit gets its history entry.
-	// A wrapped present (#1351) is never used: an unwrapped copy or nothing.
-	const removed = await endCopy(
-		{ itemId: item._id, userId: owner.userId, ...NOT_WRAPPED },
+	// Through the item gateway: the used unit gets its history entry. One that
+	// is in an open trade goes only when no other plain one is left (#4878). A
+	// wrapped present (#1351) is never used: an unwrapped copy or nothing.
+	const removed = await endSpareCopy(
+		owner.userId,
+		item._id,
+		await tradedCopies(owner.userId, ctx.session),
 		{
 			event: "used",
 			ref: { id: ctx.gameEventId, type: "GameEvent" },
 			via: "in-game",
 		},
-		ctx.session,
-		sortSpec(["favourite", 1], ["shiny", 1], ["_id", 1])
+		ctx.session
 	);
 	if (!removed) {
 		const present = await InventoryItemModel.exists({

@@ -11,7 +11,7 @@ import { getMe } from "@/lib/session";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-export const metadata: Metadata = { ...NOINDEX, title: "Edit Submission" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit submission" };
 
 export default async function EditSubmissionPage({
 	params,
@@ -41,7 +41,7 @@ export default async function EditSubmissionPage({
 	return (
 		<PageContainer className="max-w-5xl">
 			<BackLink href={`/workshop/${id}`}>{detail.submission.title}</BackLink>
-			<PageHeader title="Edit Submission" />
+			<PageHeader title="Edit submission" />
 			<SubmissionForm initial={detail} />
 		</PageContainer>
 	);

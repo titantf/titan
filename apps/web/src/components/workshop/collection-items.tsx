@@ -20,6 +20,7 @@ import { announce, moveFocus } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { readAfterLastChange } from "./collection-reread";
 import { ON_MEDIA_BADGE } from "./shared";
 import { socialErrorToast } from "./social-feedback";
 import { SubmissionCard, SubmissionGrid } from "./submission-card";
@@ -137,12 +138,17 @@ export function CollectionItems({
 	};
 	// One queue for this collection: a move sent before a remove lands first.
 	const scope = { id: `workshop-collection-${id}` };
+	const mutationKey = ["workshop", "collection-items", id];
+	const readAgain = () =>
+		readAfterLastChange(queryClient, { mutationKey, queryKey });
 	const reorder = useMutation({
 		mutationFn: (order: string[]) =>
 			api.put<CollectionItemsResult>(`/api/workshop/collections/${id}/order`, {
 				order,
 			}),
+		mutationKey,
 		onError: failed,
+		onSuccess: readAgain,
 		scope,
 	});
 	const remove = useMutation({
@@ -150,10 +156,11 @@ export function CollectionItems({
 			api.delete<CollectionItemsResult>(
 				`/api/workshop/collections/${id}/items/${submissionId}`
 			),
+		mutationKey,
 		onError: failed,
 		onSuccess: () => {
 			toast.success("Removed from the collection.");
-			queryClient.invalidateQueries({ queryKey });
+			readAgain();
 		},
 		scope,
 	});

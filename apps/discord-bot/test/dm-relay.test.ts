@@ -210,6 +210,24 @@ describe("the DM relay", () => {
 		]);
 	});
 
+	test("what an outage left untried is given back", async () => {
+		const down = setup(
+			[1, 2, 3, 4, 5].map((n) => relay(n)),
+			() => 503
+		);
+		await down.job.pass();
+		const released = () => down.sent.filter((s) => s.path === "/release");
+		expect(released().map((s) => s.body)).toEqual([
+			{ ids: [relay(4).id, relay(5).id] },
+		]);
+		const all = setup(
+			[1, 2, 3].map((n) => relay(n)),
+			() => 503
+		);
+		await all.job.pass();
+		expect(all.sent.map((s) => s.path)).not.toContain("/release");
+	});
+
 	test("a refused backend token and odd rows never throw", async () => {
 		const refused = setup([relay(1)], undefined, 401);
 		await refused.job.pass();

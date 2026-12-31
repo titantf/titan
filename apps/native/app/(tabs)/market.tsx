@@ -154,7 +154,9 @@ export default function MarketScreen() {
 						returnKeyType="search"
 						value={search}
 					/>
-					<Text className="text-muted text-xs">Lowest price per item</Text>
+					{listings.items.length > 0 ? (
+						<Text className="text-muted text-xs">Lowest price per item</Text>
+					) : null}
 				</View>
 			}
 			onEndReached={listings.loadMore}

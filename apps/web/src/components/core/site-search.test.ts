@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	missedSections,
 	SEARCH_MIN,
 	searchReady,
 	searchResults,
@@ -63,5 +64,21 @@ describe("searchResults", () => {
 		expect(
 			searchResults("zzzz", [section("players", []), section("items", [])])
 		).toEqual({ sections: [], total: 0 });
+	});
+});
+
+describe("missedSections", () => {
+	const sections: SearchSection[] = [
+		section("Players", []),
+		{ ...section("Forum", []), failed: true },
+	];
+
+	test("names what could not be searched, not what has no results", () => {
+		expect(missedSections("lumen", sections)).toEqual(["Forum"]);
+	});
+
+	test("nothing before an answer, or for a query too short", () => {
+		expect(missedSections("lumen", undefined)).toEqual([]);
+		expect(missedSections("l", sections)).toEqual([]);
 	});
 });

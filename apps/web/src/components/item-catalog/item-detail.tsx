@@ -38,7 +38,9 @@ import { QualityChip } from "@/components/items/quality-chip";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { HowToGetList } from "@/components/items/ways/how-to-get-list";
 import { BackLink } from "@/components/site/back-link";
+import { HeartText } from "@/components/social/heart-text";
 import { PageThread } from "@/components/social/page-thread";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { formatDayUtc } from "@/lib/format";
 import { normalizeQuality } from "@/lib/items";
 
@@ -75,7 +77,7 @@ const previewOf = (item: CatalogRow): PreviewItem => ({
 
 /** Where the shop sells the item, opened there (#1619). */
 function shopHref(item: CatalogRow): string {
-	if (item.sources.includes("giftShop") && !item.sources.includes("shop")) {
+	if (item.soldIn === "giftShop") {
 		return `/gifts?item=${item.id}`;
 	}
 	return `/shop?item=${item.id}`;
@@ -162,7 +164,7 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 					href={shopHref(item) as Route}
 				>
 					<ShoppingBagIcon />
-					{item.sources.includes("shop") ? "Buy in the Shop" : "Gift shop"}
+					{item.soldIn === "shop" ? "Buy in the Shop" : "Gift shop"}
 				</Link>
 			) : null}
 			{item.marketable ? (
@@ -183,6 +185,7 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 				<BookOpenIcon />
 				Collection book
 			</Link>
+			<WishButton itemId={item.id} withLabel />
 			<ShareToFeedButton
 				name={item.name}
 				target={{ place: "catalog", ref: item.id }}
@@ -302,7 +305,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 							{inShop(item) ? <SaleRuleBadges rules={item.saleRules} /> : null}
 						</div>
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]">
-							{name}
+							<HeartText>{name}</HeartText>
 						</h1>
 						<p className="text-muted-foreground">{kind}</p>
 					</div>

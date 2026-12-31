@@ -103,7 +103,7 @@ void ChestOffer_Show(int client, const char[] name, bool levelUp)
 	strcopy(g_sChestOfferName[client], sizeof(g_sChestOfferName[]), name);
 	g_bChestOfferLevelUp[client] = levelUp;
 	Menu menu = new Menu(ChestOffer_Handler);
-	Titan_MenuTitle(menu, "Open your %s now?\n \n", name);
+	Titan_MenuTitle(menu, "Open your %s now?\n \n" ... TITAN_WINNINGS_NOTE, name);
 	Titan_MenuOffWeapons(menu);
 	menu.AddItem("yes", "Yes, open it");
 	menu.AddItem("no", "No");

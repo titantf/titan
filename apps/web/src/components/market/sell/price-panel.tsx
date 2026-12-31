@@ -2,12 +2,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
+import { FilterChip } from "@/components/site/filter-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useT } from "@/i18n/provider";
 import { formatCredits } from "@/lib/format";
@@ -226,22 +226,15 @@ export function PriceChips({
 		<ul aria-label={t("Suggested prices")} className="flex flex-wrap gap-1.5">
 			{chips.map((chip) => (
 				<li key={chip.id}>
-					<button
-						aria-pressed={current === chip.cents}
-						className={cn(
-							"inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-							current === chip.cents
-								? "bg-foreground text-background"
-								: "bg-tint hover:bg-tint-strong"
-						)}
+					<FilterChip
 						onClick={() => onPick(chip)}
-						type="button"
+						pressed={current === chip.cents}
 					>
 						{chip.label}
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
 							<Credits cents={chip.cents} />
 						</span>
-					</button>
+					</FilterChip>
 				</li>
 			))}
 		</ul>

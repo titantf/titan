@@ -85,10 +85,10 @@ export function OnDemandSelect(props: OnDemandSelectProps) {
 		loadList().then(
 			(loaded) => {
 				setWaiting(false);
-				// Safari does not focus a pressed button, so the body counts too.
-				// Focus anywhere else: the player went on, so nothing opens.
-				const at = document.activeElement;
-				if (at === button.current || at === document.body) {
+				// Safari does not focus a pressed button but what holds it (the
+				// page's main part, a dialog), so that counts too. Focus anywhere
+				// else: the player went on, so nothing opens.
+				if (document.activeElement?.contains(button.current)) {
 					setList(() => loaded.SelectWithList);
 				}
 			},

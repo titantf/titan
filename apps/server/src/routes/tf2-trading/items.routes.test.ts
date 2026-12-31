@@ -70,6 +70,13 @@ describe("GET /items", () => {
 		expect(found).toEqual([]);
 	});
 
+	test("words without a letter or digit of any item name find nothing", async () => {
+		const found = await ok<CatalogItem[]>(
+			await call("GET", `/items?q=${encodeURIComponent("帽子")}`)
+		);
+		expect(found).toEqual([]);
+	});
+
 	test("400 on a query outside the contract", async () => {
 		await expectError(
 			await call("GET", "/items?limit=51"),

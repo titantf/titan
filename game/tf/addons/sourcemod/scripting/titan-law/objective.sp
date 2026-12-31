@@ -62,8 +62,9 @@ public void Objective_BuildingHealed(Event event, const char[] name, bool dontBr
 
 public void Objective_ObjectDestroyed(Event event, const char[] name, bool dontBroadcast)
 {
+	// A bot's hit too: Law_Fire sends nothing for the bot, but a player who helped counts (#5373).
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if (!QL_IsHuman(attacker))
+	if (attacker <= 0)
 	{
 		return;
 	}

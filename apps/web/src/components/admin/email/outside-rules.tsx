@@ -26,6 +26,7 @@ import { api } from "@/lib/api-client";
 
 import { SimpleSelect } from "../simple-select";
 import { useEmailChange } from "./email-state";
+import { linkTarget } from "./link-target";
 
 const outsidePath = (ruleId: string) =>
 	`/api/admin/email/outside/${encodeURIComponent(ruleId)}`;
@@ -68,7 +69,8 @@ function LinkDialog({
 }) {
 	const id = useId();
 	const [open, setOpen] = useState(false);
-	const [userId, setUserId] = useState(members[0]?.id ?? "");
+	const [picked, setPicked] = useState<string | null>(null);
+	const userId = linkTarget(members, picked);
 	const link = useEmailChange(
 		(target: string) =>
 			api.post<StaffEmailResult>(`${outsidePath(rule.ruleId)}/link`, {
@@ -100,7 +102,7 @@ function LinkDialog({
 						<FieldLabel htmlFor={id}>Member</FieldLabel>
 						<SimpleSelect
 							id={id}
-							onChange={setUserId}
+							onChange={setPicked}
 							options={members.map((m) => ({ label: m.name, value: m.id }))}
 							value={userId}
 						/>

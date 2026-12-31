@@ -74,6 +74,8 @@ function EditorForm({
 	const dates = { endsAt: ends.iso, startsAt: starts.iso };
 	const from = source ? source.id : null;
 	const body = dailyBody({ draft, from, start, ...dates });
+	// Refused when somebody else changed the contract since it was opened.
+	const edit = { ...body, version: saved?.version };
 	const problem = dailyProblem(draft, dates);
 	const change = (patch: Partial<DailyDraft>) =>
 		setDraft((current) => ({ ...current, ...patch }));
@@ -81,7 +83,7 @@ function EditorForm({
 		mutationFn: () => {
 			const init = { idempotencyKey: attempt.keyFor(body) };
 			return source && !source.copy
-				? api.put(`${DAILY_ADMIN}/${source.id}`, body, init)
+				? api.put(`${DAILY_ADMIN}/${source.id}`, edit, init)
 				: api.post(DAILY_ADMIN, body, init);
 		},
 		onError: (error) => {

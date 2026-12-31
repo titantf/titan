@@ -24,12 +24,14 @@ on:
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
+      - game/scripts/compile-ff2.sh
       - game/scripts/compile-jse-tracker.sh
       - game/scripts/compile-randomizer.sh
       - game/scripts/compile-rtd.sh
       - game/scripts/compile-sf2.sh
       - game/scripts/compile-umc.sh
       - game/scripts/event_types.py
+      - game/scripts/fetch-custom-weapons.sh
       - game/scripts/fetch-rtd.sh
       - game/scripts/fetch-sf2.sh
       - game/scripts/plugin-release.sh
@@ -96,6 +98,7 @@ jobs:
       build: game/scripts/plugin-release.sh
       copy: >-
         game/tf/addons/sourcemod/configs:addons/sourcemod/configs
+        game/tf/addons/sourcemod/data/freak_fortress_2:addons/sourcemod/data/freak_fortress_2
         game/tf/addons/sourcemod/translations:addons/sourcemod/translations
         game/tf/addons/sourcemod/gamedata:addons/sourcemod/gamedata
         game/custom/mvm/challenges:addons/sourcemod/configs/mvm-challenges

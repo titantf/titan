@@ -23,6 +23,7 @@ export const NEW_YEAR_PICTURE_MIGRATION_ID = "seasonal-new-year-picture";
 export const PET_WEEK_MIGRATION_ID = "seasonal-pet-week-2027-01";
 export const SMISSMAS_SNOW_MIGRATION_ID = "seasonal-smissmas-snow";
 export const SMISSMAS_CLOSED_MIGRATION_ID = "seasonal-smissmas-closed-rewards";
+export const SMISSMAS_OPEN_MIGRATION_ID = "seasonal-smissmas-campaign-by-id";
 
 const SMISSMAS_CAMPAIGN = {
 	href: "/contracts/campaign",
@@ -339,3 +340,30 @@ export const dropClosedSmissmasRewardsOnce = () =>
 		);
 		return modifiedCount;
 	});
+
+/**
+ * "Smissmas campaign" opened the Campaign page, which starts at the campaign
+ * that ends first: the Sleigh Run, then New Year. The link names its own
+ * campaign now, once; a link that staff changed stays. Null when the step ran
+ * before, or while the campaign is not made yet.
+ */
+export const openSmissmasCampaignOnce = async () => {
+	const campaign = await ChallengeSetModel.findOne(
+		{ seasonKey: "smissmas-2026" },
+		{ _id: 1 }
+	).lean();
+	if (!campaign) {
+		return null;
+	}
+	return await once(SMISSMAS_OPEN_MIGRATION_ID, async () => {
+		const href = `${SMISSMAS_CAMPAIGN.href}?set=${String(campaign._id)}`;
+		const { modifiedCount } = await SeasonalEventModel.updateOne(
+			{
+				"links.href": SMISSMAS_CAMPAIGN.href,
+				startsAt: new Date(CHRISTMAS_2026.from),
+			},
+			{ $set: { "links.$.href": href } }
+		);
+		return modifiedCount;
+	});
+};

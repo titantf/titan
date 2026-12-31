@@ -1,4 +1,5 @@
 import { Button } from "@hype/ui/components/button";
+import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
 	BellIcon,
@@ -7,16 +8,12 @@ import {
 	LogInIcon,
 	MessagesSquareIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { TILE, tileStyle } from "../lib/notification-categories";
-import { useCommand, useEvent } from "../lib/queries";
-import { call } from "../lib/tauri";
+import { cancelSignIn, openSignIn, useSignInWaits } from "../lib/sign-in";
+import { errorMessage } from "../lib/tauri";
 import { TitanMark } from "./logo";
-
-/** Matches the app's own limit on a sign-in started in the browser. */
-const SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000;
 
 /** What an account adds to the launcher, in the tile colours of the bell. */
 const ADDS = [
@@ -38,44 +35,21 @@ const ADDS = [
 ] as const;
 
 /**
- * Sign in with titan in the system browser (PKCE, deep link back): `start`
- * opens it, `waiting` stays on until the browser comes back, the sign-in
- * fails or times out, or `cancel` gives up. `reopen` opens the page again.
+ * Sign in with titan in the system browser (PKCE, deep link back): `open`
+ * opens it, also again while it waits; `waiting` stays on until the browser
+ * comes back, the sign-in fails or times out, or `cancel` gives up. The same
+ * for every card on the page.
  */
 export function useSignIn() {
-	const [waiting, setWaiting] = useState(false);
-	const signIn = useCommand("start_sign_in", [], {
-		error: () => setWaiting(false),
+	const waiting = useSignInWaits();
+	const signIn = useMutation({
+		mutationFn: openSignIn,
+		onError: (error) => toast.error(errorMessage(error)),
 	});
-	const start = () => {
-		setWaiting(true);
-		signIn.mutate(undefined);
-	};
-	const cancel = useCallback(() => {
-		setWaiting(false);
-		call("cancel_sign_in").catch(() => undefined);
-	}, []);
-
-	useEffect(() => {
-		if (!waiting) {
-			return;
-		}
-		const timer = setTimeout(() => {
-			cancel();
-			toast.error("Sign-in timed out. Try again.");
-		}, SIGN_IN_TIMEOUT_MS);
-		return () => clearTimeout(timer);
-	}, [waiting, cancel]);
-
-	const stopWaiting = useCallback(() => setWaiting(false), []);
-	useEvent("auth://error", stopWaiting);
-	useEvent("auth://changed", stopWaiting);
-
 	return {
-		cancel,
+		cancel: cancelSignIn,
+		open: () => signIn.mutate(),
 		pending: signIn.isPending,
-		reopen: () => signIn.mutate(undefined),
-		start,
 		waiting,
 	};
 }
@@ -88,7 +62,7 @@ export function useSignIn() {
  * when the window is too low for the whole card.
  */
 export function SignInPrompt() {
-	const { cancel, pending, reopen, start, waiting } = useSignIn();
+	const { cancel, open, pending, waiting } = useSignIn();
 	return (
 		<div className="my-auto w-full max-w-[440px] shrink-0 overflow-hidden rounded-3xl bg-card">
 			<div className="ln-hero px-7 pt-6 pb-7">
@@ -109,7 +83,7 @@ export function SignInPrompt() {
 						<Button
 							className="h-11 flex-1 rounded-full"
 							disabled={pending}
-							onClick={reopen}
+							onClick={open}
 							variant="secondary"
 						>
 							<ExternalLinkIcon data-icon="inline-start" />
@@ -146,7 +120,7 @@ export function SignInPrompt() {
 					<Button
 						className="h-11 w-full rounded-full bg-brand font-semibold text-brand-foreground hover:bg-brand/90"
 						disabled={pending}
-						onClick={start}
+						onClick={open}
 					>
 						<LogInIcon data-icon="inline-start" />
 						Sign in with Titan

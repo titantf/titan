@@ -10,6 +10,9 @@
 // copied (channel-access.ts). When Discord does not say so, nothing is posted
 // or edited.
 //
+// When the message is deleted, its post goes too (GUILD_MESSAGES tells of it):
+// what staff or the author took down does not stay readable on the starboard.
+//
 // A burst of reactions on one message is read once (READ_DELAY_MS). The API
 // keeps which message has which post, so a message never gets two, also after a
 // restart, and a post staff delete stays deleted. A message the API does not
@@ -19,7 +22,8 @@
 import { everybodySees } from "./channel-access";
 import type { DiscordSend } from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
-import { clip, type Embed, jumpLink, type Post, userName } from "./guild-logs";
+import { type Embed, jumpLink, type Post, userName } from "./guild-logs";
+import { clip } from "./text";
 
 export const STAR = "⭐";
 export const DEFAULT_STARBOARD_MIN = 3;
@@ -39,12 +43,13 @@ const REACTION_EVENTS = new Set([
 	"MESSAGE_REACTION_REMOVE_ALL",
 	"MESSAGE_REACTION_REMOVE_EMOJI",
 ]);
+const DELETE_EVENTS = new Set(["MESSAGE_DELETE", "MESSAGE_DELETE_BULK"]);
 
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 /**
  * Asks the API which post a message got, or tells it with `postId` (null once
- * staff deleted the post). Null when the API does not answer.
+ * the post is deleted). Null when the API does not answer.
  */
 export type StarPosts = (
 	messageId: string,
@@ -69,7 +74,7 @@ export interface StarboardDeps {
 
 interface Tracked {
 	count: number;
-	/** The starboard post, null once staff deleted it. */
+	/** The starboard post, null once it is deleted. */
 	postId: string | null;
 }
 
@@ -157,6 +162,8 @@ export function createStarboard(deps: StarboardDeps) {
 	const waiting = new Map<string, () => void>();
 	/** The update running per message: the next waits for it, so none posts twice. */
 	const running = new Map<string, Promise<void>>();
+	/** The posts of deleted messages go one by one, also after a big clean-up. */
+	let removals = Promise.resolve();
 	let problem = 0;
 	let lastOpen: boolean | null = true;
 
@@ -299,6 +306,27 @@ export function createStarboard(deps: StarboardDeps) {
 		}
 	}
 
+	/** Deletes the post of a message that is gone; one the API knows, or this run. */
+	async function removePost(messageId: string): Promise<void> {
+		const known =
+			tracked.get(messageId) ?? (await earlierPost(messageId, false));
+		if (!known?.postId) {
+			return;
+		}
+		const { status } = await deps.send({
+			method: "DELETE",
+			path: `/channels/${deps.channelId}/messages/${known.postId}`,
+		});
+		// 404: staff deleted the post already.
+		if (!(ok(status) || status === 404)) {
+			warn(status, "deleting a starboard post");
+			return;
+		}
+		track(messageId, { ...known, postId: null });
+		await deps.posts?.(messageId, null);
+		deps.log("presence: starboard: deleted the post of a deleted message");
+	}
+
 	async function refresh(channelId: string, messageId: string): Promise<void> {
 		const answer = await deps.send({
 			method: "GET",
@@ -306,7 +334,9 @@ export function createStarboard(deps: StarboardDeps) {
 		});
 		if (!ok(answer.status)) {
 			// 404: the message is gone; anything else is worth a line.
-			if (answer.status !== 404) {
+			if (answer.status === 404) {
+				await removePost(messageId);
+			} else {
 				warn(answer.status, "reading a starred message");
 			}
 			return;
@@ -346,12 +376,55 @@ export function createStarboard(deps: StarboardDeps) {
 		}
 	}
 
+	/** Does `work` for a message once the update it already has is done. */
+	function run(messageId: string, work: () => Promise<void>): Promise<void> {
+		const job = (running.get(messageId) ?? Promise.resolve())
+			.then(work)
+			.catch(() => {
+				deps.log("presence: warning: starboard: updating a post failed");
+			})
+			.finally(() => {
+				if (running.get(messageId) === job) {
+					running.delete(messageId);
+				}
+			});
+		running.set(messageId, job);
+		return job;
+	}
+
+	/** Messages were deleted: their reads are off and their posts go. */
+	function onDeleted(type: string, data: unknown): void {
+		const channelId = snowflake(field(data, "channel_id"));
+		if (
+			!channelId ||
+			channelId === deps.channelId ||
+			deps.exclude.has(channelId)
+		) {
+			return;
+		}
+		const ids =
+			type === "MESSAGE_DELETE" ? [field(data, "id")] : field(data, "ids");
+		for (const id of Array.isArray(ids) ? ids : []) {
+			const messageId = snowflake(id);
+			if (messageId) {
+				waiting.delete(messageId);
+				removals = removals.then(() =>
+					run(messageId, () => removePost(messageId))
+				);
+			}
+		}
+	}
+
 	return {
 		onEvent(type: string, data: unknown): void {
-			if (
-				!REACTION_EVENTS.has(type) ||
-				field(data, "guild_id") !== deps.guildId
-			) {
+			if (field(data, "guild_id") !== deps.guildId) {
+				return;
+			}
+			if (DELETE_EVENTS.has(type)) {
+				onDeleted(type, data);
+				return;
+			}
+			if (!REACTION_EVENTS.has(type)) {
 				return;
 			}
 			const emoji = field(data, "emoji");
@@ -375,17 +448,7 @@ export function createStarboard(deps: StarboardDeps) {
 				if (!waiting.delete(messageId)) {
 					return;
 				}
-				const job = (running.get(messageId) ?? Promise.resolve())
-					.then(() => refresh(channelId, messageId))
-					.catch(() => {
-						deps.log("presence: warning: starboard: updating a post failed");
-					})
-					.finally(() => {
-						if (running.get(messageId) === job) {
-							running.delete(messageId);
-						}
-					});
-				running.set(messageId, job);
+				run(messageId, () => refresh(channelId, messageId));
 			};
 			waiting.set(messageId, read);
 			later(read, READ_DELAY_MS);
@@ -398,7 +461,7 @@ export function createStarboard(deps: StarboardDeps) {
 		},
 		/** Waits for the posts being updated. */
 		async settled(): Promise<void> {
-			await Promise.all([...running.values()]);
+			await Promise.all([removals, ...running.values()]);
 		},
 	};
 }

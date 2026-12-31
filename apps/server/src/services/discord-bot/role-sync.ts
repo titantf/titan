@@ -18,6 +18,7 @@ import {
 	DonationModel,
 	type mongoose,
 	ProfileModel,
+	TradeBotDonationModel,
 } from "@hype/db";
 
 import { isPlusActive } from "../core/badges";
@@ -122,6 +123,17 @@ async function seasonRanks(): Promise<Map<string, number>> {
 	);
 }
 
+/**
+ * The Steam ids among `profiles` that gave the trade bot items of value. Like
+ * for the donor levels, a gift Steam took back does not count.
+ */
+const itemDonors = (profiles: ProfileRow[]) =>
+	TradeBotDonationModel.distinct("steamId", {
+		state: "received",
+		steamId: { $in: profiles.map((p) => p.steamId) },
+		valueCents: { $gt: 0 },
+	});
+
 /** The roles each of `links` should have, by Discord id. */
 async function rolesOf(
 	rules: RoleRules,
@@ -141,18 +153,20 @@ async function rolesOf(
 			userId: 1,
 		})
 		.lean<ProfileRow[]>();
-	const [banned, donors, ranks, maniacs] = await Promise.all([
+	const [banned, donors, gave, ranks, maniacs] = await Promise.all([
 		bannedAmong(profiles, now),
 		DonationModel.distinct("userId", {
 			amountCents: { $gt: 0 },
 			userId: { $in: userIds },
 		}),
+		itemDonors(profiles),
 		rules.season.length > 0 ? seasonRanks() : new Map<string, number>(),
 		// A title is kept some days after its player last qualified
 		// (titles/maniac-ranking.ts), and the role goes with the title.
 		heldManiacTitles(rules.maniac.length > 0 ? userIds : []),
 	]);
 	const donated = new Set(donors.map(String));
+	const gaveItems = new Set(gave);
 	const byUser = new Map(
 		profiles
 			.filter((_, i) => !banned[i])
@@ -163,7 +177,7 @@ async function rolesOf(
 				const open = sharing.has(user) && p.settings?.privateProfile !== true;
 				const facts = open
 					? {
-							donor: donated.has(user),
+							donor: donated.has(user) || gaveItems.has(p.steamId),
 							level: calculateLevel(p.score ?? 0),
 							maniac: (maniacs.get(user) ?? []).map((title) => title.id),
 							plus,
@@ -274,6 +288,8 @@ async function rest(
  * has now. A member the rules no longer cover is forgotten once nothing is
  * left, and looked at again at once while something is. A subscriber is
  * looked at again right after Titan+ ends, so the role goes on time.
+ * `username`: their Discord name now. The link has the one from the day it was
+ * made, and the profile shows it (social/profile-links.ts).
  */
 export async function recordRoleCheck(
 	rules: RoleRules,
@@ -281,9 +297,21 @@ export async function recordRoleCheck(
 		discordId,
 		held,
 		outcome,
-	}: { discordId: string; held: number; outcome: RoleOutcome },
+		username,
+	}: {
+		discordId: string;
+		held: number;
+		outcome: RoleOutcome;
+		username?: string;
+	},
 	now = new Date()
 ): Promise<void> {
+	if (username) {
+		await AccountModel.updateOne(
+			{ ...DISCORD, accountId: discordId, username: { $ne: username } },
+			{ $set: { username } }
+		);
+	}
 	const { kept, plusEnds } = await standing(rules, discordId, now);
 	// Kept for the Titan+ page's Discord row (plus-role.ts).
 	const report = { checkedAt: now, held, outcome };

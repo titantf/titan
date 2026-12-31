@@ -247,11 +247,11 @@ export async function clearCart(userId: Id): Promise<number> {
 	return deletedCount;
 }
 
-/** Cart rows that can still be bought, with their prices. */
+/** Cart rows that can still be bought, with their prices, and what else is in it. */
 async function loadCartLines(
 	userId: Id,
 	session: ClientSession | null
-): Promise<{ cartIds: ObjectId[]; lines: PurchaseLine[] }> {
+): Promise<{ cartIds: ObjectId[]; gone: string[]; lines: PurchaseLine[] }> {
 	const rows = await CartItemModel.find({ userId }, "_id itemId", { session })
 		.sort(sortBy(["itemId", 1], ["_id", 1]))
 		.lean<{ _id: ObjectId; itemId: ObjectId }[]>();
@@ -263,14 +263,51 @@ async function loadCartLines(
 	const byId = new Map(items.map((i) => [String(i._id), i]));
 	const lines: PurchaseLine[] = [];
 	const cartIds: ObjectId[] = [];
+	const gone = new Set<string>();
 	for (const row of rows) {
 		const item = byId.get(String(row.itemId));
 		if (item && isSoldInShop(item)) {
 			lines.push({ item, ...shopPriceOf(item) });
 			cartIds.push(row._id);
+		} else {
+			gone.add(item ? itemDisplayName(item) : "An item");
 		}
 	}
-	return { cartIds, lines };
+	return { cartIds, gone: [...gone], lines };
+}
+
+/**
+ * An item that left the shop is no longer in the cart a player sees, so it can
+ * stay behind (#5272). But when the player was shown more than is left, they
+ * still saw it: nothing is bought, and they are told.
+ */
+function assertNoneGone(
+	[first, ...more]: readonly string[],
+	lines: readonly PurchaseLine[],
+	{ expectedOther = [], expectedTotal }: ShownCart
+): void {
+	if (first === undefined || expectedTotal === undefined) {
+		return;
+	}
+	const credits = lines
+		.filter(isCreditLine)
+		.reduce((sum, line) => sum + line.price, 0);
+	const others = new Map(
+		otherTotalsOf(lines).map(({ amount, currency }) => [currency, amount])
+	);
+	const sawMore =
+		credits < expectedTotal ||
+		expectedOther.some(
+			({ amount, currency }) => (others.get(currency) ?? 0) < amount
+		);
+	if (sawMore) {
+		const names = more.length > 0 ? `${first} and ${more.length} more` : first;
+		throw new CommerceError(
+			409,
+			"CART_CHANGED",
+			`${names} left the shop. Nothing was charged.`
+		);
+	}
 }
 
 const cartEmpty = () =>
@@ -309,9 +346,10 @@ function cartSpec(
 			}
 		},
 		prepare: async (session) => {
+			const { gone, ...cart } = await loadCartLines(userId, session);
 			const priced = await priceMixedCart(
 				userId,
-				await loadCartLines(userId, session),
+				cart,
 				{ expectedOther, expectedTotal },
 				session
 			);
@@ -323,6 +361,7 @@ function cartSpec(
 				lines.filter(isCreditLine).reduce((sum, line) => sum + line.price, 0),
 				expectedTotal
 			);
+			assertNoneGone(gone, lines, { expectedOther, expectedTotal });
 			spec.lines = lines;
 			({ taken } = priced);
 			const { deletedCount } = await CartItemModel.deleteMany(

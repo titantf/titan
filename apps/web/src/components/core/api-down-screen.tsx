@@ -1,7 +1,5 @@
 "use client";
 
-import { DatabaseIcon } from "lucide-react";
-
 import { BackLine, RecheckLine } from "@/components/core/api-down-lines";
 import { FollowLine } from "@/components/core/follow-line";
 import { MaintenanceScreen } from "@/components/core/maintenance-screen";
@@ -39,7 +37,6 @@ export function ApiDownScreen({ errorBoundary }: { errorBoundary: string }) {
 				</div>
 			}
 			errorBoundary={errorBoundary}
-			icon={<DatabaseIcon />}
 			title={
 				<span className={known ? undefined : "invisible"}>
 					{status === null ? UNPLANNED_TITLE : apiDownTitle(status)}

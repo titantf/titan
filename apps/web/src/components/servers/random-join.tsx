@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { announceJoin } from "@/components/servers/announce-join";
 import { countLabel, formatDateTime } from "@/lib/format";
 import type { Row } from "./browser-model";
-import { nextHop } from "./hop";
+import { canHop, MAX_HOP_MS, nextHop } from "./hop";
 import { randomPool } from "./play/play-hero";
 import { serverName } from "./utils";
 
@@ -60,7 +60,7 @@ export function RandomJoin({ rows }: { rows: readonly Row[] }) {
 	const intervalMs = time[0] * 3_600_000 + time[1] * 60_000 + time[2] * 1000;
 
 	useEffect(() => {
-		if (!running || intervalMs < 1000) {
+		if (!(running && canHop(intervalMs))) {
 			return;
 		}
 		const join = () => {
@@ -117,13 +117,18 @@ export function RandomJoin({ rows }: { rows: readonly Row[] }) {
 			</div>
 			<Button
 				className="w-full"
-				disabled={intervalMs < 1000 || !(running || pool.length > 0)}
+				disabled={!(canHop(intervalMs) && (running || pool.length > 0))}
 				onClick={() => setRunning((r) => !r)}
 				variant={running ? "secondary" : "outline"}
 			>
 				{running ? <PauseIcon /> : <PlayIcon />}
 				{running ? "Stop hopping" : "Start hopping"}
 			</Button>
+			{intervalMs > MAX_HOP_MS ? (
+				<p className="text-destructive text-xs" role="alert">
+					The longest time between two servers is 7 days (168 hours).
+				</p>
+			) : null}
 			<p className="text-muted-foreground text-xs">
 				{countLabel(pool.length, "server")} in the pool. Keep this tab open
 				while it runs.

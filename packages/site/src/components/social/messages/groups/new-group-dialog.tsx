@@ -66,6 +66,7 @@ export function NewGroupDialog({ onClose }: { onClose: () => void }) {
 			{
 				onError: (error) => {
 					attempt.settle(error);
+					art.failed(error);
 				},
 				onSuccess: (result) => {
 					const names = new Map(

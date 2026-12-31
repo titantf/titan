@@ -86,31 +86,34 @@ function ServerRow({ server }: { server: PluginServerSummary }) {
 				className="flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 				href={pluginsHref(server.id)}
 			>
-				<div className="min-w-0 flex-1">
-					<ServerPlaceName
-						className="text-sm"
-						note={server.enabled ? null : "disabled"}
-						place={server}
-					/>
-					<p className="mt-0.5 text-muted-foreground text-sm">
-						{server.reportedAt ? (
-							<>
-								{countsLine(server)} · reported{" "}
-								<RelativeTime date={server.reportedAt} />
-							</>
-						) : (
-							"Has not reported its plugins yet"
-						)}
-					</p>
-					{server.template ? (
-						<p className="text-muted-foreground text-sm">
-							From template {server.template.name}
+				{/* On a phone the pill goes under the text, which needs the width. */}
+				<div className="flex min-w-0 flex-1 gap-x-3 gap-y-2 max-md:flex-col md:items-center">
+					<div className="min-w-0 md:flex-1">
+						<ServerPlaceName
+							className="text-sm"
+							note={server.enabled ? null : "disabled"}
+							place={server}
+						/>
+						<p className="mt-0.5 text-muted-foreground text-sm">
+							{server.reportedAt ? (
+								<>
+									{countsLine(server)} · reported{" "}
+									<RelativeTime date={server.reportedAt} />
+								</>
+							) : (
+								"Has not reported its plugins yet"
+							)}
 						</p>
-					) : null}
+						{server.template ? (
+							<p className="text-muted-foreground text-sm">
+								From template {server.template.name}
+							</p>
+						) : null}
+					</div>
+					<StatusPill dot tone={state.tone}>
+						{state.label}
+					</StatusPill>
 				</div>
-				<StatusPill dot tone={state.tone}>
-					{state.label}
-				</StatusPill>
 				<ChevronRightIcon
 					aria-hidden
 					className="size-4 shrink-0 text-muted-foreground"

@@ -27,6 +27,7 @@ import { revertGemPack } from "./gem-pack";
 import { revertGiftCard } from "./gift-card-refund";
 import { linkCheckout } from "./payment-outcome";
 import { shortenPlus } from "./plus";
+import { takeFromEnds } from "./plus-ends";
 import { type Fulfilled, type PolarSlug, userIdOf } from "./polar";
 import { endOrderCopies } from "./refund-copies";
 import type { ClientSession, ObjectId } from "./types";
@@ -49,11 +50,12 @@ interface RefundedPayment extends PaymentRef {
 
 type Unrecovered = Record<string, unknown>;
 
-/** Tell every admin/root that a payment needs a look. */
+/** Tell every admin/root of a refund, one that needs a look unless `title` says more. */
 async function notifyStaff(
 	payment: PaymentRef,
 	message: string,
-	session: ClientSession
+	session: ClientSession,
+	title = "Refund needs review"
 ): Promise<void> {
 	const staff = await UserModel.find(
 		{ role: adminRoleQuery() },
@@ -77,7 +79,7 @@ async function notifyStaff(
 					userId: payment.userId ? String(payment.userId) : null,
 				},
 				recipientId: s._id,
-				title: "Refund needs review",
+				title,
 				type: "commerce.refund.review",
 			},
 			session
@@ -137,8 +139,9 @@ async function revertExchange(
 
 /**
  * Titan+: take back the time the payment gave, less what a revocation of the
- * subscription already took (./polar-subscription). The donation row goes with
- * the refund, so loyalty must not count the revocation a second time.
+ * subscription (./polar-subscription) or staff who ended Titan+ (./plus-ends)
+ * already took. The donation row goes with the refund, so loyalty must not
+ * count either a second time.
  */
 async function revertPlus(
 	payment: RefundedPayment & { userId: ObjectId },
@@ -149,7 +152,9 @@ async function revertPlus(
 		return;
 	}
 	const taken = typeof revokedMs === "number" ? revokedMs : 0;
-	await shortenPlus(payment.userId, grantedMs - taken, session);
+	const left = grantedMs - taken;
+	const ended = await takeFromEnds(payment.userId, payment._id, left, session);
+	await shortenPlus(payment.userId, left - ended, session);
 	if (taken > 0 && payment.polarSubscriptionId) {
 		await PlusSubscriptionModel.updateOne(
 			{ polarSubscriptionId: payment.polarSubscriptionId },
@@ -315,11 +320,22 @@ async function takeBack(
 			{ $set: { unrecovered } },
 			{ session }
 		);
-		await notifyStaff(
-			payment,
-			`Polar order ${polarOrderId} (${payment.slug}) ${how.text} but not all value could be taken back (${String(unrecovered.type)}).`,
-			session
-		);
+		const order = `Polar order ${polarOrderId} (${payment.slug}) ${how.text}`;
+		// A used gift card whose credits all came back: nothing is missing.
+		if (unrecovered.clawedBack === true) {
+			await notifyStaff(
+				payment,
+				`${order}. The gift card was already used, and all its credits were taken back from the player who used it.`,
+				session,
+				"Gift card credits taken back"
+			);
+		} else {
+			await notifyStaff(
+				payment,
+				`${order} but not all value could be taken back (${String(unrecovered.type)}).`,
+				session
+			);
+		}
 	}
 	return true;
 }
@@ -344,7 +360,8 @@ export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
 
 /**
  * A lost chargeback of an order that was never fulfilled: like
- * `tombstoneUnfulfilled`, but the dispute names nothing except the order.
+ * `tombstoneUnfulfilled`, but the dispute names nothing except the order. One
+ * that failed is refunded too, or Billing says "Not delivered" for good (#6160).
  */
 async function tombstoneLost(
 	polarOrderId: string,
@@ -352,7 +369,7 @@ async function tombstoneLost(
 	session: ClientSession
 ): Promise<void> {
 	await PaymentOrderModel.updateOne(
-		{ polarOrderId, status: "processing" },
+		{ polarOrderId, status: { $in: ["failed", "processing"] } },
 		{ $set: { refundedCents, status: "refunded" } },
 		{ session }
 	);

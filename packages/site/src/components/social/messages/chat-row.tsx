@@ -37,6 +37,7 @@ export function ChatRow({
 	at,
 	avatar,
 	href,
+	kind,
 	marks,
 	menu,
 	muted = false,
@@ -49,7 +50,9 @@ export function ChatRow({
 	at: string | null;
 	avatar: ReactNode;
 	href: string;
-	/** Behind the name, never cut: a role, what kind of chat it is. */
+	/** What kind of chat it is; it leaves when the name needs the room. */
+	kind?: string;
+	/** Behind the name, never cut: a role. */
 	marks?: ReactNode;
 	/** The app's own right-click menu: its title, and its rows. */
 	menu: { rows: () => OwnMenuRow[]; title: string };
@@ -76,7 +79,13 @@ export function ChatRow({
 				{avatar}
 				<span className="min-w-0 flex-1">
 					<span className="flex items-center gap-1.5">
-						<span className="truncate font-bold text-[15px]">{name}</span>
+						{/* The kind wraps out of sight before the name is cut. */}
+						<span className="flex h-[1lh] min-w-0 flex-wrap items-baseline gap-1.5 overflow-hidden text-[15px]">
+							<span className="max-w-full truncate font-bold">{name}</span>
+							{kind ? (
+								<span className="text-muted-foreground text-xs">{kind}</span>
+							) : null}
+						</span>
 						{marks}
 						{muted ? (
 							<span className="shrink-0 text-muted-foreground">
@@ -89,6 +98,7 @@ export function ChatRow({
 								className="ml-auto shrink-0 text-muted-foreground text-xs"
 								date={at}
 								past
+								withTitle
 							/>
 						) : null}
 					</span>

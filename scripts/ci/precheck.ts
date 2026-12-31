@@ -253,7 +253,7 @@ async function gameLists(span: { from: string; to: string }) {
 
 function apiList({ from, to }: { from: string; to: string }, paths: string[]) {
 	const started = performance.now();
-	const before = filesAt(from, paths);
+	const before = filesAt(from, [...paths, API_LIST]);
 	const after = filesAt(to, [...paths, API_LIST]);
 	const message = apiListMessage(
 		paths.map((path) => ({
@@ -262,7 +262,8 @@ function apiList({ from, to }: { from: string; to: string }, paths: string[]) {
 			path,
 		})),
 		after.get(API_LIST)?.toString() ?? "",
-		git(["log", "--format=%B", `${from}..${to}`])
+		git(["log", "--format=%B", `${from}..${to}`]),
+		before.get(API_LIST)?.toString()
 	);
 	if (message !== "") {
 		console.error(message);
@@ -361,7 +362,7 @@ if (key !== "" && hasPassed(PASSED, key)) {
 } else {
 	// Also when a push only takes a file away.
 	const touched = parseChanges(raw).map(({ path }) => path);
-	const api = touched.includes(API_LIST) ? [] : touched.filter(touchesApi);
+	const api = touched.filter(touchesApi);
 	const [lint, length, lists, listed] = await Promise.all([
 		linted.length > 0 ? lintPushed(range.to, linted) : [],
 		step("File length", [

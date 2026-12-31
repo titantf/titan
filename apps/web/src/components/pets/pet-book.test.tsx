@@ -13,6 +13,7 @@ import {
 import { petBoardHref, petBoardOf } from "./pet-board-switch";
 import { PetBoardTable } from "./pet-boards";
 import { PetBookParts } from "./pet-book";
+import { OwnPetsPanel } from "./petdex/own-copies";
 
 const BOOK: PetBookResponse = {
 	colours: [
@@ -51,6 +52,15 @@ test("the book says of each species whether it was found", () => {
 	);
 	expect(page).toContain("Bread Monster, not found yet");
 	expect(page).toContain("Burning Flames");
+});
+
+test("the page of a species tells of a pet that is away (#5941)", () => {
+	const own = (out: number) =>
+		html(<OwnPetsPanel name="Seal" out={out} pets={[]} total={0} />);
+	expect(own(0)).toContain("You have no Seal now.");
+	expect(own(0)).not.toContain("My pets");
+	expect(own(1)).toContain("You have no Seal at home now.");
+	expect(own(1)).toContain("1 pet is on an expedition");
 });
 
 const player = {

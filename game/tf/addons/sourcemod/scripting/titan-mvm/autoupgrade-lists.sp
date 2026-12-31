@@ -23,6 +23,23 @@
 
 char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
+/**
+ * The weapon slot (GetPlayerWeaponSlot) of what the station sells for in a loadout slot. They are the same but for
+ * the Spy: the revolver is loadout slot 1 and weapon slot 0, the sapper loadout slot 4 and weapon slot 1.
+ */
+int AutoLists_WeaponSlot(int class, int slot)
+{
+	if (StrEqual(g_AutoClassNames[class], "spy"))
+	{
+		switch (slot)
+		{
+			case 1: return 0;
+			case 4: return 1;
+		}
+	}
+	return slot;
+}
+
 /** The class a list is for, AUTO_LIST_SHARED or AUTO_LIST_UNKNOWN, by its file name. */
 int AutoLists_Of(const char[] path)
 {

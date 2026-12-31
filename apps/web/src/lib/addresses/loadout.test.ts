@@ -12,6 +12,8 @@ describe("old addresses of the Loadout and the inventory", () => {
 	test.each([
 		["/loadout?tab=site", "/loadout/website"],
 		["/loadout?tab=cosmetics", "/shop?category=Site+Look"],
+		["/loadout/cosmetics", "/shop?category=Site+Look"],
+		["/wardrobe", "/shop?category=Site+Look"],
 		// The Builder is part of the Loadout itself (#2031).
 		["/loadout?tab=tf2", "/loadout"],
 		["/loadout?tab=tf2&view=browse", "/loadout?loadouts=browse"],

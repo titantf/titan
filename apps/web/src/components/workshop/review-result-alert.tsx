@@ -7,6 +7,10 @@ import type { ReviewResult } from "./types";
 const isClosedResult = (result: ReviewResult) =>
 	result === "closed" || result === "closed_mod";
 
+/** Accepted or closed: a vote takes no more ballots, also before its end date. */
+export const isDecidedResult = (result: ReviewResult) =>
+	result === "accepted" || isClosedResult(result);
+
 /**
  * The review outcome of a vote or submission: a notice when staff accepted
  * it, what staff want changed (a mission only), a destructive notice naming who

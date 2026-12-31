@@ -40,3 +40,16 @@ describe("CheckRow: Discord", () => {
 		expect(row({ have: 1, met: true })).not.toContain("<button");
 	});
 });
+
+test("CheckRow: an active ban reads Banned, not Not yet (#5376)", () => {
+	const out = row({ key: "cleanRecord", label: "No bans in the last 90 days" });
+	expect(out).toContain("Banned");
+	expect(out).not.toContain("Not yet");
+	expect(row({})).toContain("Not yet");
+});
+
+test("CheckRow: large numbers have separators (#5408)", () => {
+	const out = row({ have: 1234, key: "hours", need: 5000, unit: "hours" });
+	expect(out).toContain("1,234 h");
+	expect(out).toContain("5,000 h");
+});

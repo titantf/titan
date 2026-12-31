@@ -17,7 +17,7 @@
 // TitanChat_CaptureInput (optional dependency, §10.2). The trail gun (#376) is
 // new: right click with a melee weapon launches a random prop (sm_propgun).
 //
-// Modules (titan-plus/*.sp): globals, effects, color_pure, color, tag, rainbow, hudcolor, trail,
+// Modules (titan-plus/*.sp): globals, effects, color_pure, color, tag, rainbow, hudcolor, trail_pure, trail,
 // lost_data, lost_pure, lost, lost_menu, lost_search, lost_presets, disguise, fakeitem, trailgun_models, trailgun,
 // menu. The lost trails are free for everyone in part (#1817): the unusual hat effects.
 #pragma semicolon 1
@@ -47,6 +47,7 @@
 #include <titan/lowperf>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
+#include <basecomm>
 #include <titan/chat>
 #include <titan/modes>
 #define REQUIRE_PLUGIN
@@ -62,6 +63,7 @@
 #include "titan-plus/tag.sp"
 #include "titan-plus/rainbow.sp"
 #include "titan-plus/hudcolor.sp"
+#include "titan-plus/trail_pure.sp"
 #include "titan-plus/trail.sp"
 #include "titan-plus/lost_data.sp"
 #include "titan-plus/lost_pure.sp"

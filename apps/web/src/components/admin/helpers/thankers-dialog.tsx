@@ -11,9 +11,13 @@ import {
 import { useQuery } from "@tanstack/react-query";
 
 import { Person } from "@/components/admin/kit/person";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatDate } from "@/lib/format";
+import { formatViewerDate } from "@/lib/utc";
 
 /** Who thanked one player, so staff can see whether these are real people. */
 export function ThankersDialog({
@@ -47,7 +51,7 @@ export function ThankersDialog({
 							Nobody yet: staff set this level by hand.
 						</p>
 					}
-					error={error}
+					error={firstLoadError({ data, error })}
 					isEmpty={!data?.items.length}
 					loading={isPending}
 					onRetry={() => refetch()}
@@ -67,7 +71,7 @@ export function ThankersDialog({
 									sub={banned ? "Banned, does not count" : user.steamId}
 								/>
 								<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-									{formatDate(createdAt)}
+									{formatViewerDate(createdAt)}
 								</span>
 							</li>
 						))}

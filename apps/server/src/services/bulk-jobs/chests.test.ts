@@ -18,6 +18,7 @@ import {
 	RANDOM_WEAPON_SETTINGS_KEY,
 	RandomWeaponSettingsModel,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { player } from "../../testing/contracts-hub-fixtures";
 import {
@@ -45,11 +46,11 @@ const {
 const { payChestOpens } = await import("../arcade/play-reward");
 const { grantItems } = await import("../inventory/testing");
 const { claimJob } = await import("./claims");
-const { stored } = await import("./drops");
+const { saveDrops, stored, tallyDrops } = await import("./drops");
 const { workJob } = await import("./engine");
 const { addPlay } = await import("./pay");
 const { startChestJob } = await import("./start");
-const { stopBulkJob } = await import("./views");
+const { listBulkDrops, stopBulkJob } = await import("./views");
 const { runBulkJobs } = await import("./worker");
 
 setDefaultTimeout(60_000);
@@ -131,6 +132,30 @@ describe("opening", () => {
 		// Whoever lost left the job to the other one.
 		await expectAllOpenedOnce(opening, 25);
 	});
+});
+
+test("a painted find is a row of its own and keeps its paint (#5113)", async () => {
+	const { id, owner } = await startOpening(1);
+	await runBulkJobs();
+	const found = await BulkJobDropModel.findOne({ jobId: id }).lean();
+	const item = { ...found?.item, itemId: "painted-hat" };
+	const paint = {
+		at: "2026-12-29T00:00:00.000Z",
+		key: "custom",
+		spec: "FF0000",
+	};
+	const drops = tallyDrops([{ item }, { item, paint }, { item, paint }]);
+	const job = await jobRow(id);
+	await withTransaction((session) => saveDrops(job._id, drops, session));
+	const { items } = await listBulkDrops(String(owner.userId), id, {
+		limit: 10,
+		page: 1,
+	});
+	const rows = items.filter((row) => row.item.itemId === "painted-hat");
+	expect(rows.map(({ count, paint: coat }) => [count, coat])).toEqual([
+		[1, undefined],
+		[2, paint],
+	]);
 });
 
 describe("weapons with random stats (#1838)", () => {

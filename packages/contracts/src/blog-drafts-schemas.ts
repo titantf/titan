@@ -41,7 +41,7 @@ export const blogTextShape = {
 };
 
 /**
- * POST and PATCH body of a writer's draft. Strict: `visible` and `pinned` are
+ * POST body of a writer's draft. Strict: `visible` and `pinned` are
  * for staff, and sending them is refused rather than ignored.
  */
 export const blogDraftBodySchema = z.strictObject({
@@ -51,6 +51,15 @@ export const blogDraftBodySchema = z.strictObject({
 });
 export type BlogDraftBody = z.input<typeof blogDraftBodySchema>;
 export type BlogDraftInput = z.output<typeof blogDraftBodySchema>;
+
+/**
+ * PATCH body. `updatedAt` is that of the version the change was made on: text
+ * that was saved in another tab since then is not written over.
+ */
+export const blogDraftPatchBodySchema = blogDraftBodySchema.extend({
+	updatedAt: z.iso.datetime().optional(),
+});
+export type BlogDraftPatch = z.output<typeof blogDraftPatchBodySchema>;
 
 /** One row of the writer's own list. */
 export const blogDraftRowSchema = z.object({

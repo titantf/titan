@@ -155,7 +155,7 @@ test("dailies: Claim only on manual tasks; weekly rows say In progress / Collect
 			rows.nth(i).getByRole("button", { name: "Claim" })
 		).toHaveCount(0);
 	}
-	// "Visit Website" and "Steam Group" are the only manual dailies.
+	// "Visit the website" and "Steam group" are the only manual dailies.
 	expect(
 		await page.getByRole("button", { name: "Claim" }).count()
 	).toBeLessThanOrEqual(2);
@@ -224,7 +224,7 @@ test("forms explain an empty submission inline (aria-invalid, focus, enabled sub
 
 	await page.goto("/forum/new");
 	await settle(page);
-	const create = page.getByRole("button", { name: "Create Thread" });
+	const create = page.getByRole("button", { name: "Create thread" });
 	await expect(create).toBeEnabled();
 	await create.click();
 	await expect(page.locator("#thread-title")).toHaveAttribute(
@@ -259,7 +259,9 @@ test("coinflip lobby counts open and closed flips; server h1 holds only the name
 	const { context, page } = await openSession(browser, "user2");
 	await page.goto("/arcade/coinflips");
 	await settle(page);
-	await expect(page.getByText(/\d+ open · \d+ recently closed/)).toBeVisible();
+	await expect(
+		page.getByRole("region", { exact: true, name: "Open" })
+	).toContainText(/^Open\d+/);
 
 	const slug = loadSeedIds().routes["servers/[slug]"];
 	if (slug) {

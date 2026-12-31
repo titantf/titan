@@ -40,7 +40,7 @@ export function GiftItem({
 							onDesk ? "sd-desk-soft" : "text-muted-foreground"
 						)}
 					>
-						<Credits cents={item.valueCents} />
+						{item.itemId ? <Credits cents={item.valueCents} /> : null}
 					</span>
 				</>
 			)}

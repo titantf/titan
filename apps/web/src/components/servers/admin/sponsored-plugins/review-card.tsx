@@ -124,7 +124,7 @@ function Decide({ item }: { item: SponsoredPluginReview }) {
 				confirmLabel="Refuse"
 				description="The sponsor reads your reason. The uploaded files are deleted."
 				destructive
-				onConfirm={(reason) => refuse.mutate({ reason })}
+				onConfirm={(reason) => refuse.mutateAsync({ reason })}
 				title={`Refuse ${name}?`}
 				trigger={
 					<Button
@@ -192,8 +192,7 @@ export function PluginReviewCard({
 						{version ? ` ${version}` : ""}
 					</h3>
 					<p className="break-words text-muted-foreground text-sm">
-						{uploadedBy.name},{" "}
-						{uploadedBy.role === "owner" ? "owner" : "co-admin"},{" "}
+						{uploadedBy.name}, {uploadedBy.role},{" "}
 						<RelativeTime date={item.createdAt} />
 					</p>
 				</div>

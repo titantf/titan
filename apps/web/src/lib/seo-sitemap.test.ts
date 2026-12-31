@@ -93,15 +93,28 @@ describe("sitemap sections", () => {
 			"/leaderboards/career",
 			"/arcade/jackpot",
 			"/arcade/jackpot/fair",
+			"/arcade/jackpot/history",
 		]);
 	});
 
-	test("the MvM runs and the seasonal shop come with their section", () => {
+	test("public pages without a menu entry come with their section", () => {
+		expect(sectionPaths(["/apply", "/guilds", "/servers"])).toEqual([
+			"/apply",
+			"/apply/candidates",
+			"/guilds",
+			"/guilds/discover",
+			"/servers",
+			"/servers/disconnects",
+		]);
+	});
+
+	test("the MvM runs, the seasonal shop and the bank come with their section", () => {
 		expect(sectionPaths(["/missions", "/shop"])).toEqual([
 			"/missions",
 			"/missions/runs",
 			"/shop",
 			"/shop/seasonal",
+			"/bank",
 		]);
 	});
 

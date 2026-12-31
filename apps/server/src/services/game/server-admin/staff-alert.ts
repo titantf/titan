@@ -16,7 +16,7 @@ import {
 	type PostResult,
 	postToFeed,
 } from "../../discord-feeds/post";
-import { discordText } from "../../discord-feeds/text";
+import { discordText, wholeCharacters } from "../../discord-feeds/text";
 import type { GameServerCtx } from "../core/types";
 import { hideIps } from "./ip-bans";
 import {
@@ -52,11 +52,9 @@ const CARDS: Record<
 
 /** Log lines as a code block. A line can hold a player's name: no backticks. */
 function logBlock(lines: string[]): string {
-	const text = lines
-		.filter(Boolean)
-		.join("\n")
-		.replace(BACKTICKS, "'")
-		.slice(-LOG_MAX);
+	const text = wholeCharacters(
+		lines.filter(Boolean).join("\n").replace(BACKTICKS, "'").slice(-LOG_MAX)
+	);
 	return text ? `\n\`\`\`\n${text}\n\`\`\`` : "";
 }
 
@@ -105,7 +103,11 @@ export async function postStaffAlert(
 	sent: StaffAlertBody,
 	deps: PostDeps = {}
 ): Promise<PostResult> {
-	const alert = { ...sent, message: hideIps(sent.message) };
+	const alert = {
+		...sent,
+		log: sent.log.map(hideIps),
+		message: hideIps(sent.message),
+	};
 	const incident = await incidentOf(server, alert.kind, alert);
 	return await postToFeed(
 		"tickets",

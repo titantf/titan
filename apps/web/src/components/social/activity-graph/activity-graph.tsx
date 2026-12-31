@@ -77,12 +77,22 @@ export function ActivityGraph({
 	// Month names that would run off the right edge are left out.
 	const months = graph.months.filter((month) => month.week <= WEEKS - 3);
 
-	// On a narrow screen the graph scrolls sideways: start at today.
+	// On a narrow screen the graph scrolls sideways: start at today. Again when
+	// its width changes: it may have had no width yet, or no need to scroll.
 	useEffect(() => {
 		const node = scroller.current;
-		if (node) {
-			node.scrollLeft = node.scrollWidth;
+		if (!node || typeof ResizeObserver === "undefined") {
+			return;
 		}
+		let width = 0;
+		const watch = new ResizeObserver(() => {
+			if (node.clientWidth !== width) {
+				width = node.clientWidth;
+				node.scrollLeft = node.scrollWidth;
+			}
+		});
+		watch.observe(node);
+		return () => watch.disconnect();
 	}, []);
 
 	// A tap outside the graph closes the tooltip (a touch may never blur it).

@@ -63,6 +63,9 @@ mvm_coaltown_adv_metalslug	robot_standard	robot_standard.pop
 mvm_canyonpush_b1b_adv_advanced2	robot_canyonpush.pop	robot_derelict.pop
 mvm_canyonpush_b1b_adv_advanced2	T_TFBot_Chief_Soldier_noHUD	T_TFBot_Chief_Soldier
 
+// A spawn point that the map does not have: the game drops it and the group comes from one side only (#5389)
+mvm_canyonpush_b1b_adv_advanced2	spawnbot1w	spawnbot1
+
 // Robots whose template no file defines: they joined with no class and no weapons
 mvm_mannworks_adv_meltdown	T_TFBot_Hookshot	T_TFBot_Hooskshot
 mvm_mannworks_adv_meltdown	T_TFBot_Soldier_Extended_Conch	T_TFBot_Soldier_Extended_Concheror
@@ -113,6 +116,7 @@ mvm_tensai_rc6a_adv_scarlet_embodiment	Where whatever	Where spawnbot_right
 *	"dmg taken from sentry reduced"	"SET BONUS: dmg from sentry reduced"
 *	"dmg from sentry reduced"	"SET BONUS: dmg from sentry reduced"
 *	"extended buff duration"	"increase buff duration"
+*	"heal bonus"	"heal rate bonus"
 
 // Settings with a value the game does not know: it dropped the whole robot (titantf/titan#2255)
 *	Attributes "undefined"	-
@@ -286,3 +290,76 @@ mvm_rottenburg_adv_the_machine_complex:393	TotalCount 24	TotalCount "24" Name sc
 mvm_rottenburg_adv_vergessenheit:1001	WaitForAllSpawned tank	WaitForAllSpawned "tank2"
 mvm_rottenburg_adv_vergessenheit:1046	WaitForAllSpawned tank	WaitForAllSpawned "tank2"
 mvm_rustvalley_rc4_adv_roadblock_retaliation:404	WaitForAllDead "wave03a"	WaitForAllDead "wave02a"
+
+// Missions without their last bracket: the game closes them itself, but every load writes an error to the server log.
+// The number gets quotes too, so that a second run finds nothing left to change
+mvm_ghost_town_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_ghost_town_adv_30wave_v60_lvl2:25494	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_ghost_town_adv_30wave_v60_lvl3:26766	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_rottenburg_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_rottenburg_adv_30wave_v60_lvl2:25590	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_rottenburg_adv_30wave_v60_lvl3:26860	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_bigrock_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_bigrock_adv_30wave_v60_lvl2:25590	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_bigrock_adv_30wave_v60_lvl3:26860	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_coaltown_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_coaltown_adv_30wave_v60_lvl2:25494	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_coaltown_adv_30wave_v60_lvl3:26765	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_decoy_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_decoy_adv_30wave_v60_lvl2:25590	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_decoy_adv_30wave_v60_lvl3:26860	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannhattan_nor_30wave_v60_lvl1:22409	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannhattan_nor_30wave_v60_lvl2:24919	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannhattan_nor_30wave_v60_lvl3:26192	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannworks_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannworks_adv_30wave_v60_lvl2:25494	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannworks_adv_30wave_v60_lvl3:26766	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_on_titan_adv_default:1620	"cannot pick up intelligence" 1	"cannot pick up intelligence" "1" }
+mvm_on_titan_int_chainsofcommand:406	Template T_TFBot_Soldier_Extended_Concheror	"Template" T_TFBot_Soldier_Extended_Concheror }
+robots_code_custom:545	"heal on kill" 7000	"heal on kill" "7000" }
+mvm_rottenburg_int_siege:573	ItemAttributes	-
+mvm_infuse_b1_int_slightly_harder:1388	Action Trigger	"Action" Trigger }
+mvm_infuse_b1_nor_showcase:1290	Template T_TFBot_Medic_BigHeal	"Template" T_TFBot_Medic_BigHeal }
+mvm_logvalley_b9_adv_default:829	Skill Normal	"Skill" Normal }
+mvm_pinnacle_a6_adv_canadian_crackdown:1275	Template T_TFBot_Giant_Cannon_Demo_Boss	"Template" T_TFBot_Giant_Cannon_Demo_Boss }
+mvm_pinnacle_a6_int_yukon_usurption:733	ClassIcon demo_clusterbomb_giant	"ClassIcon" demo_clusterbomb_giant } }
+mvm_snowcat_a4_nor_arctic_mechanica:734	ClassIcon demo_clusterbomb_giant	"ClassIcon" demo_clusterbomb_giant } }
+mvm_sonoran_a1_nor_normal:612	Template T_TFBot_Giant_Soldier	"Template" T_TFBot_Giant_Soldier } }
+mvm_grand_canyon_adv_default:752	"move speed bonus" 0.25	"move speed bonus" "0.25" }
+mvm_strider_a7_fix10_int_default:936	Item "catastrophic companions"	"Item" "catastrophic companions" }
+mvm_waterlogged_rc4g_exp_brainfreeze:4300	TeleportWhere spawnbot_flank	"TeleportWhere" spawnbot_flank }
+mvm_watermine_v2_adv_mined_mallice:1224	Item "tomislav"	"Item" "tomislav" } }
+mvm_coaltown_nor_30wave_v30:17265	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_decoy_nor_30wave_v30:17265	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_mannworks_nor_30wave_v30:17265	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+robot_ferrous:433	Item "The Spy-cicle"	"Item" "The Spy-cicle" } }
+robot_oxidize:432	Item "The Spy-cicle"	"Item" "The Spy-cicle" }
+robot_infuse:239	"override footstep sound set" 6	"override footstep sound set" "6" } }
+robot_littlebig:89	"SET BONUS: dmg from sentry reduced" 0	"SET BONUS: dmg from sentry reduced" "0" }
+robot_snowcat:407	Item "Full Metal Drill Hat"	"Item" "Full Metal Drill Hat" } }
+// One bracket too many after the end of the mission
+mvm_manndarin_final_adv_advanced:1917	}	-
+mvm_coaltown_survival_objective:713	}	-
+mvm_decoy_nor_survival_objective:713	}	-
+mvm_mannworks_nor_survival_objective:713	}	-
+// Its War: 9 of its 10 waves lay inside the wave before them, so only the first one was read (titantf/titan#1790)
+mvm_totalwar_adv_its_war:146	Item "The Fan O'War"	"Item" "The Fan O'War" }
+mvm_totalwar_adv_its_war:237	Item "Gloves of Running Urgently"	"Item" "Gloves of Running Urgently" }
+mvm_totalwar_adv_its_war:339	Item "The Grenadier Helm"	"Item" "The Grenadier Helm" }
+mvm_totalwar_adv_its_war:429	Item "The Half-Zatoichi"	"Item" "The Half-Zatoichi" }
+mvm_totalwar_adv_its_war:497	Item "Fallen Angel"	"Item" "Fallen Angel" }
+mvm_totalwar_adv_its_war:546	Action Trigger	"Action" Trigger }
+mvm_totalwar_adv_its_war:639	Item "Loyalty Reward"	"Item" "Loyalty Reward" }
+mvm_totalwar_adv_its_war:695	Template T_TFBot_Giant_Scout	"Template" T_TFBot_Giant_Scout }
+mvm_totalwar_adv_its_war:810	Item "Fallen Angel"	"Item" "Fallen Angel" }
+// The game reads any Support line as support robots, 0 too: with one on every group each wave was won at once (#5452)
+mvm_totalwar_adv_its_war	Support 0	-
+
+// Settings of robots' weapons under a name the game does not have, so they did nothing (titantf/titan#5615)
+mvm_chateau_rc3_adv_remedic	"heal on hit"	"heal on hit for slowfire"
+mvm_chateau_rc3_adv_remedic	"set item tint RGB "	"set item tint RGB"
+mvm_skeleclipse_b7a_exp_spooky_sprockets	" airblast pushback scale"	"airblast pushback scale"
+robot_infuse	"weapon spread penalty"	"spread penalty"
+
+// A wave bar icon that no pack has: the same robot's icon in other missions (titantf/titan#5717)
+mvm_sequoia_rc4_rev_exp_woodland_pollution	demo_persian	demoknight_persian_nys

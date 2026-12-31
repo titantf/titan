@@ -113,8 +113,8 @@
 	{
 		"maxammo primary increased" "10" //+900% Primary Ammo
 		"aiming movespeed increased" "3.50"
-		"damage bonus" "1.5" //+50% Damage
-		"headshot damage increase" "1"
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
+		"headshot damage increase" "1.5" //+50% Headshot Damage
 	}	
 	"tf_weapon_minigun"
 	{
@@ -199,7 +199,7 @@
 	}
 	"tf_weapon_medigun"
 	{
-		"heal rate bonus" "1.65" //+65% Heal Rate
+		"heal rate bonus" "1.30" //+30% Heal Rate
 		"overheal decay disabled" "1"
 		"uber duration bonus" "8"
 		"overheal bonus" "2" //+100% overheal bonus
@@ -240,6 +240,7 @@
 	"tf_weapon_buff_item" //Buff Banner
 	{
 		"increase buff duration HIDDEN" "2.75" //175% Longer Buff Time
+		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
 	"tf_weapon_flaregun" //Flare Gun
 	{
@@ -303,14 +304,14 @@
 	}
 	"37" //Ubersaw
 	{
-		"add uber charge on hit" "0.50" //50% Uber on Hit
+		"add uber charge on hit" "0.35" //35% Uber on Hit
 		"fire rate penalty" "4" //300% Slower Firing Speed
 		"weapon_allow_inspect" "1"
 		"single wep holster time increased" "2"
 	}
 	"1003" //Festive Ubersaw
 	{
-		"add uber charge on hit" "0.50" //50% Uber on Hit
+		"add uber charge on hit" "0.35" //35% Uber on Hit
 		"fire rate penalty" "4" //300% Slower Firing Speed
 		"weapon_allow_inspect" "1"
 		"single wep holster time increased" "2"
@@ -675,6 +676,7 @@
 		"energy buff dmg taken multiplier"    "0.25"
 		"increase buff duration HIDDEN" "1.3" // +30% duration
 		"health from healers reduced" "0.25" //-75% Healing from Healers
+		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
 	"228" //Black Box
 	{
@@ -799,8 +801,10 @@
 	}
 	"307" //Ullapool Caber
 	{
-		"damage bonus" "30" //playtest: a last resort
-		"deploy time increased" "4" //300% Longer Deploy Time
+		"damage bonus" "5" //+400% Damage
+		"deploy time increased" "6" //500% Longer Deploy Time
+		"fire rate penalty" "3" //200% Slower Firing Speed
+		"blast dmg to self increased" "4" //+300% Damage to yourself from its blast
 		"Blast radius increased" "5"
 		"SET BONUS: dmg taken from fire reduced set bonus" "0.05" //-100% Fire Vulnerability
 		"cancel falling damage" "1" //Cancel falling damage
@@ -944,6 +948,7 @@
 	{
 		"increase buff duration HIDDEN" "1.5" //(previous 3 = 10x) +50%? Banner duration
 		"health regen" "20"
+		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
 	"355" //Fan-o-War
 	{
@@ -979,8 +984,8 @@
 	{
 		"explosive sniper shot" "2"
 		"mult sniper charge after headshot" "10"
-		"headshot damage increase" "1"
-		"damage bonus" "1.5" //+50% Damage, until every sniper rifle can crit all the time
+		"headshot damage increase" "1.5" //+50% Headshot Damage
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
 	}
 	"404" //The Persian Persuader
 	{
@@ -1039,13 +1044,19 @@
 	}
 	"414" //Liberty Launcher
 	{
+		// The Nuke: one slow rocket
 		"fire rate bonus" "0"
 		"rocket jump damage reduction" "0.1" 
-		"clip size penalty" "0.5" //-50% Clip Size
+		"clip size penalty" "0.25" //One rocket
 		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
-		"damage penalty" "0.5" //To remove the Damage Penalty
+		"damage penalty" "1" //Takes off its own -25%
+		"damage bonus" "9" //+800% Damage
 		"auto fires full clip" "1"
-		"faster reload rate" "0.75"
+		"faster reload rate" "6" //500% Slower Reload
+		"Projectile speed increased" "0.1" //-90% Projectile Speed
+		"hidden primary max ammo bonus" "0.1" //-90% Primary Ammo
+		"Blast radius increased" "4" //+300% Explosion Radius
+		"use large smoke explosion" "1" //The big explosion of MvM
 		"dmg from melee increased" "5"
 	}
 	"415" //Reserve Shooter
@@ -1212,15 +1223,15 @@
 	{
 		"sniper full charge damage bonus" "5" //+400% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
-		"headshot damage increase" "1"
-		"damage bonus" "1" //no bonus on purpose: this rifle is about the full charge
+		"headshot damage increase" "1.5" //+50% Headshot Damage
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
 	}
 	"30665" //Shooting Star
 	{
 		"sniper full charge damage bonus" "5" //+400% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
-		"headshot damage increase" "1"
-		"damage bonus" "1" //no bonus on purpose: this rifle is about the full charge
+		"headshot damage increase" "1.5" //+50% Headshot Damage
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
 	}
 	"527" //Widowmaker
 	{
@@ -1320,7 +1331,7 @@
 		"apply look velocity on damage" "1"
 		"apply z velocity on damage" "1"
 		"no crit boost" "1"
-		"crit mod disabled" "1"
+		"crit forces victim to laugh" "0" //its own value is 1
 		"crits_become_minicrits" "1"
 		"crit does no damage" "0"
 		"self dmg push force increased" "0.8"
@@ -1365,7 +1376,7 @@
 	}
 	"752" //Hitman's Heatmaker
 	{
-		"faster reload rate" "0.08"
+		"faster reload rate" "0.15" //85% Faster Reload
 		"rage on kill" "70" //+70 rage on kill
 		"rage on assists" "30" //+30 Rage on assist
 		"increase buff duration HIDDEN" "2.5" //5x Buff duration
@@ -1445,6 +1456,13 @@
 		"fire rate bonus" "0.3"
 		"max health additive penalty" "-75" //-50 Health
 		"move speed bonus" "1.4"	//140% more run speed
+	}
+	"851" //AWPer Hand
+	{
+		"maxammo primary increased" "10" //+900% Primary Ammo
+		"aiming movespeed increased" "3.50"
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
+		"headshot damage increase" "1.5" //+50% Headshot Damage
 	}
 	"997" //The Rescue Ranger
 	{

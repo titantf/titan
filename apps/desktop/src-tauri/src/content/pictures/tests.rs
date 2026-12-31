@@ -223,6 +223,18 @@ async fn a_stopped_download_does_not_stay_forever() {
 }
 
 #[tokio::test]
+async fn a_folder_that_is_gone_is_not_used_again() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    let folder = || folder_for(&player.state, "weare-titan", "We Are Titan");
+    assert_eq!(folder().await.expect("folder"), player.folder(), "it can be made again");
+    let gone = player.dir.path().join("other PC/Pictures/We Are Titan");
+    remember(&player.state, "weare-titan", Some(&gone)).await.expect("remember");
+    let now = pictures_root().expect("Pictures").join("We Are Titan");
+    assert_eq!(folder().await.expect("folder"), now);
+}
+
+#[tokio::test]
 async fn listed_without_tf2() {
     let site = Site::start().await;
     let player = Player::new(&site);
@@ -235,4 +247,11 @@ async fn listed_without_tf2() {
     assert_eq!(pack.status, PackStatus::NotInstalled);
     assert_eq!(pack.folder.as_deref(), Some(display(&player.folder()).as_str()));
     assert!(!overview.tf2_found);
+    assert!(overview.offline_reason.is_none());
+
+    // titan.tf answers with an error: the pack stays on the list.
+    site.withhold_list();
+    let kept = list_content_packs_in(&player.state).await.expect("kept");
+    assert!(kept.offline_reason.is_some());
+    assert!(kept.packs.iter().any(|p| p.key == "weare-titan" && p.remote.is_some()));
 }

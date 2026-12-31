@@ -35,10 +35,10 @@ import { isExploit } from "./categories";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { SupportError, supportConflict, supportNotFound } from "./errors";
 import { queueTicketIssue } from "./github-issues";
-import type { ObjectIdType } from "./mongo";
+import type { ClientSession, ObjectIdType } from "./mongo";
 import { dropStoredFiles } from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
-import { type Actor, closeTicket, openTicket } from "./tickets";
+import { type Actor, openTicket, storeTicketClose } from "./tickets";
 
 /** The parsed create body (the route's zod schema fills the defaults). */
 export type BugReportCreate = Required<BugReportCreateInput>;
@@ -288,21 +288,47 @@ const statusFields = (from: unknown, status: number) => ({
 	...(from === TICKET_STATUS.closed ? { reopenedAt: new Date() } : {}),
 });
 
+/** Saves the changed fields, in the player's "My reports" too. */
+async function storeFields(
+	id: ObjectIdType,
+	{ set, unset }: Pick<Changes, "set" | "unset">,
+	session: ClientSession
+): Promise<void> {
+	if (Object.keys(set).length > 0 || unset.length > 0) {
+		await BugReportModel.updateOne(
+			{ _id: id },
+			{
+				...(Object.keys(set).length > 0 ? { $set: set } : {}),
+				...(unset.length > 0 ? { $unset: unsetOf(unset) } : {}),
+			},
+			{ session }
+		);
+	}
+	if (set.category) {
+		// That list shows the category.
+		await SupportReportModel.updateOne(
+			{ ticketId: id },
+			{ $set: { type: set.category } },
+			{ session }
+		);
+	}
+}
+
 /** PATCH /api/support/admin/bug-reports/:number */
 export async function updateBugReport(
 	number: number,
 	actor: Actor,
 	input: BugReportUpdateInput
 ): Promise<BugReportDetail> {
-	// Set when this edit closes an open report (not one already closed).
-	let closing = false;
-	const reopened = await withTransaction(async (session) => {
+	const { afterClose, reopened } = await withTransaction(async (session) => {
 		const t = await loadBugTicket(number, session);
 		const { said, set, unset } = fieldChanges(t, input);
+		// Set when this edit closes an open report (not one already closed).
+		let closing = false;
 		let wasClosed = false;
 		const status = input.status ? STATUS_OF[input.status] : t.status;
 		if (status !== t.status) {
-			// closeTicket below closes it (and tells the player).
+			// storeTicketClose below closes it (and tells the player).
 			closing = status === TICKET_STATUS.closed;
 			if (!closing) {
 				wasClosed = t.status === TICKET_STATUS.closed;
@@ -311,33 +337,29 @@ export async function updateBugReport(
 			said.push(`status ${statusLabel(status)}`);
 		}
 		if (said.length === 0) {
-			return false;
+			return { afterClose: null, reopened: false };
 		}
-		if (Object.keys(set).length > 0 || unset.length > 0) {
-			await BugReportModel.updateOne(
-				{ _id: t._id },
-				{
-					...(Object.keys(set).length > 0 ? { $set: set } : {}),
-					...(unset.length > 0 ? { $unset: unsetOf(unset) } : {}),
-				},
-				{ session }
-			);
-		}
+		await storeFields(t._id, { set, unset }, session);
 		await logStaffAction(
 			staffOf(actor),
 			`edited bug report #${number}: ${said.join(", ")}`,
 			{ session }
 		);
-		return wasClosed;
+		// Closing notifies the player and relays it, like the ticket page.
+		const after = closing
+			? await storeTicketClose(number, actor, {
+					asStaff: true,
+					seen: input.seen,
+					session,
+				})
+			: null;
+		return { afterClose: after, reopened: wasClosed };
 	});
 	if (reopened) {
 		// A reopened report was not handled after all (#1164).
 		await adminXpReportsReopened([number], "reopened by staff");
 	}
-	if (closing) {
-		// Closing notifies the player and relays it, like the ticket page.
-		await closeTicket(number, actor, { asStaff: true });
-	}
+	await afterClose?.();
 	return await getBugReport(number);
 }
 

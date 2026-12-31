@@ -161,6 +161,19 @@ mod double_option {
     }
 }
 
+fn has_open_quote(options: &str) -> bool {
+    options.matches('"').count() % 2 == 1
+}
+
+/// Options saved before an open quote was refused, with it closed: what the
+/// launcher adds behind them is not part of the quote.
+pub fn close_quote(mut options: String) -> String {
+    if has_open_quote(&options) {
+        options.push('"');
+    }
+    options
+}
+
 /// Launch options are passed to Steam inside a URL; keep them printable.
 pub fn validate_launch_options(options: &str) -> AppResult<()> {
     if options.len() > MAX_LAUNCH_OPTIONS {
@@ -168,6 +181,9 @@ pub fn validate_launch_options(options: &str) -> AppResult<()> {
     }
     if options.chars().any(|c| c.is_control()) {
         return Err(AppError::invalid("Those launch options have a character TF2 can't read."));
+    }
+    if has_open_quote(options) {
+        return Err(AppError::invalid("Those launch options have a quote (\") that isn't closed."));
     }
     Ok(())
 }
@@ -181,9 +197,10 @@ pub fn validate_site_url(raw: &str) -> AppResult<String> {
     Ok(url.origin().ascii_serialization())
 }
 
-/// Reads a file, for up to a second again while another program holds it.
+/// Reads a file, for up to five seconds again while another program holds it:
+/// a start on the defaults would write over it with the next change.
 async fn read_patiently(path: &Path) -> std::io::Result<Vec<u8>> {
-    let mut left = 5;
+    let mut left = 25;
     loop {
         match tokio::fs::read(path).await {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound && left > 0 => {
@@ -351,9 +368,20 @@ mod tests {
     }
 
     #[test]
+    fn closes_a_quote_saved_open() {
+        for whole in ["", "-novid", "+name \"a b\" -high"] {
+            assert_eq!(close_quote(whole.into()), whole);
+        }
+        assert_eq!(close_quote("-novid +name \"a b".into()), "-novid +name \"a b\"");
+    }
+
+    #[test]
     fn validates_launch_options_and_site() {
         assert!(validate_launch_options("-novid -high +exec autoexec").is_ok());
         assert!(validate_launch_options("a\nb").is_err());
+        assert!(validate_launch_options("+name \"My name\" -novid").is_ok());
+        let open = validate_launch_options("-novid +name \"My name").expect_err("open quote");
+        assert!(open.friendly().contains("isn't closed"));
         assert!(validate_launch_options(&"x".repeat(600)).is_err());
         assert_eq!(validate_site_url("https://titan.tf/foo").expect("ok"), "https://titan.tf");
         assert!(validate_site_url("http://titan.tf").is_err());
@@ -439,7 +467,7 @@ mod tests {
         s.save(&path).await.expect("save");
         let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&path).expect("open");
         let (loaded, ()) = tokio::join!(Settings::load(&path), async {
-            tokio::time::sleep(Duration::from_millis(300)).await;
+            tokio::time::sleep(Duration::from_millis(1500)).await;
             drop(held);
         });
         assert_eq!(loaded, s);

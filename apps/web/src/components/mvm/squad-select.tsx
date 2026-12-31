@@ -75,7 +75,7 @@ export function PickFrame({
 		<div
 			className={cn(
 				"flex min-w-0 items-start rounded-xl",
-				picked && "ring-2 ring-brand"
+				picked && "ring-2 ring-brand-text"
 			)}
 			{...press}
 			{...sendKeys}

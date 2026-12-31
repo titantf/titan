@@ -26,6 +26,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { deleteOrGone } from "@/lib/delete-gone";
 import { useInstantSave } from "@/lib/instant-save";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
@@ -222,7 +223,7 @@ export function PostMenu({
 		me.data?.user.id !== post.author?.id;
 	const words = deleteWords(post, me.data?.user.id);
 	const remove = useMutation({
-		mutationFn: () => api.delete(`/api/social/posts/${post.id}`),
+		mutationFn: () => deleteOrGone(`/api/social/posts/${post.id}`),
 		onError: (error) => errorToast(error),
 		// The dialog is gone by now: say that it runs (#1533).
 		onMutate: () => {

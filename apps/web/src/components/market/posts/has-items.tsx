@@ -103,7 +103,7 @@ export function HasItems({
 				<Label htmlFor={fieldId}>Items from your inventory</Label>
 				<input
 					{...invalid}
-					className="rounded-sm bg-transparent text-right text-muted-foreground text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="field-sizing-content rounded-sm bg-transparent text-right text-muted-foreground text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					id={fieldId}
 					readOnly
 					size={count.length}

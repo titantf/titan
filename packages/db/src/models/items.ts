@@ -64,6 +64,8 @@ const storeItemSchema = new Schema(
 		isTradable: { default: true, type: Boolean }, // is_tradable
 		/** Copies sold while `shopLimit` is set, counted in the purchase itself (commerce/sale-rules.ts). */
 		limitSold: { default: 0, type: Number },
+		/** When staff last started a limit and `limitSold` went back to 0: an older order gives it no copies back. */
+		limitStartedAt: { type: Date },
 		loadoutSlot: { default: 0, type: Number }, // loadoutid (in-game slot id)
 		/** Level range rolled at grant (0 and 0: no level; see itemLevelRange). */
 		maxLevel: { default: 0, type: Number }, // item_maxlevel
@@ -329,7 +331,18 @@ inventoryItemSchema.index({ userId: 1, _id: -1 });
 // Staff Items list: copies and owners per definition, counted from the index.
 inventoryItemSchema.index({ itemId: 1, userId: 1, quantity: 1 });
 // Same for the quick sell/delete views (favourite: false) and favourite lookups.
-inventoryItemSchema.index({ userId: 1, favourite: 1, itemId: 1, _id: -1 });
+// The last three fields answer without reading the copies: quick sell asks what
+// one cost (#4271), a net worth (services/game/economy/reads.ts) and the casino
+// picker its quantity. services/game/items/backpack-rows.ts names this index.
+inventoryItemSchema.index({
+	userId: 1,
+	favourite: 1,
+	itemId: 1,
+	_id: -1,
+	paidPrice: 1,
+	noResale: 1,
+	quantity: 1,
+});
 indexMarkedCopies(inventoryItemSchema);
 inventoryItemSchema.plugin(legacyPlugin);
 inventoryItemSchema.plugin(strangePlugin);
@@ -438,7 +451,7 @@ const loadoutSlotSchema = new Schema(
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id
 		/** The preset, or the layer of one class of it (#2024). */
 		preset: { default: 0, max: LAYER_MAX, min: 0, type: Number }, // preset
-		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 100-126 = weapons, @hype/contracts/weapon-loadout)
+		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 200-226 = weapons, @hype/contracts/weapon-loadout)
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
@@ -456,10 +469,12 @@ loadoutSlotSchema.plugin(legacyPlugin);
 export const LoadoutSlotModel = defineModel("LoadoutSlot", loadoutSlotSchema);
 export type LoadoutSlot = InferSchemaType<typeof loadoutSlotSchema>;
 
-/* store_favourites → StoreFavourite (shop items a player starred) --------- */
+/* store_favourites → StoreFavourite (the wishlist; was shop favourites) ---- */
 const storeFavouriteSchema = new Schema(
 	{
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
+		note: { type: String }, // (new) the player's short note, such as "any level" (#4987)
+		position: { type: Number }, // (new) place in the player's own order; without one it is on top (#4987)
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "store_favourites", timestamps: true }
@@ -467,6 +482,8 @@ const storeFavouriteSchema = new Schema(
 // One star per player and item: a repeated favourite is a no-op upsert.
 storeFavouriteSchema.index({ userId: 1, itemId: 1 }, { unique: true });
 storeFavouriteSchema.index({ userId: 1, createdAt: -1 });
+// Who wishes for an item the shop has news about (#4987).
+storeFavouriteSchema.index({ itemId: 1 });
 export const StoreFavouriteModel = defineModel(
 	"StoreFavourite",
 	storeFavouriteSchema

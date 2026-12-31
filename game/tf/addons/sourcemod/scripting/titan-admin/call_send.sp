@@ -251,7 +251,7 @@ static int StaffCall_TellStaff(int caller, int targetId, const char[] name, cons
 	int target = GetClientOfUserId(targetId);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (client == caller || client == target || !Admin_IsHuman(client) || (GetUserFlagBits(client) & (ADMFLAG_GENERIC | ADMFLAG_ROOT)) == 0)
+		if (client == caller || client == target || !Admin_IsStaff(client))
 		{
 			continue;
 		}

@@ -4,7 +4,8 @@
 // GetPlayerSummaries takes at most 100 ids. When Steam answers 429 the run
 // waits as long as Retry-After asks (when that is short) and tries the batch
 // again, then stops cleanly: the "still missing" filter makes the next run
-// carry on where this one stopped (#881).
+// carry on where this one stopped (#881). A player who signed up while Steam
+// did not answer has the name "Steam <id>" too: it is filled in the same way.
 import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
@@ -32,6 +33,7 @@ const MISSING = {
 
 interface SteamPlayer {
 	avatarfull?: string;
+	personaname?: string;
 	steamid: string;
 }
 
@@ -154,36 +156,86 @@ async function summariesWithBackoff(
 }
 
 interface MissingAvatar {
+	name?: string;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 }
 
 /**
- * The random profiles of one run, picked in one read. A pick per batch read
- * every profile 16 times an hour and pushed the rest out of the database's
- * memory (#1516).
+ * How many profiles miss an avatar and the random ones of this run, in one
+ * read. The {avatar} index finds them, so only those profiles are opened, not
+ * all of them; a pick per batch opened them 16 times an hour (#1516, #5235).
  */
-async function pickMissing(): Promise<MissingAvatar[]> {
-	const profiles = await ProfileModel.aggregate<MissingAvatar>([
+async function pickMissing(): Promise<{
+	missing: number;
+	picked: MissingAvatar[];
+}> {
+	const [found] = await ProfileModel.aggregate<{
+		missing: { count: number }[];
+		picked: MissingAvatar[];
+	}>([
 		{ $match: MISSING },
-		{ $project: { steamId: 1, userId: 1 } },
-		{ $sample: { size: AVATAR_BATCHES * AVATAR_BATCH_SIZE } },
+		{ $project: { name: 1, steamId: 1, userId: 1 } },
+		{
+			$facet: {
+				missing: [{ $count: "count" }],
+				picked: [{ $sample: { size: AVATAR_BATCHES * AVATAR_BATCH_SIZE } }],
+			},
+		},
 	]);
-	return profiles.filter((p) => isSteamId64(p.steamId));
+	return {
+		missing: found?.missing[0]?.count ?? 0,
+		picked: (found?.picked ?? []).filter((p) => isSteamId64(p.steamId)),
+	};
+}
+
+/**
+ * The name an account gets when Steam did not answer at its first sign-in
+ * (packages/auth plugins/steam-user.ts, services/game/core/players.ts).
+ */
+const placeholderName = (steamId: string) => `Steam ${steamId}`;
+
+/** Gives players who still have the placeholder their Steam name. */
+async function fillNames(
+	batch: MissingAvatar[],
+	players: SteamPlayer[]
+): Promise<void> {
+	const names = new Map(players.map((p) => [p.steamid, p.personaname]));
+	const ops = batch.flatMap(({ name: old, steamId, userId }) => {
+		const name = names.get(steamId);
+		return name && old === placeholderName(steamId)
+			? [{ name, old, steamId, userId }]
+			: [];
+	});
+	if (ops.length === 0) {
+		return;
+	}
+	await ProfileModel.bulkWrite(
+		ops.map(({ name, old, steamId }) => ({
+			updateOne: { filter: { name: old, steamId }, update: { $set: { name } } },
+		}))
+	);
+	await UserModel.bulkWrite(
+		ops.map(({ name, old, userId }) => ({
+			updateOne: {
+				filter: { _id: userId, name: old },
+				update: { $set: { name } },
+			},
+		}))
+	);
 }
 
 export async function backfillAvatars(
 	options: BackfillOptions
 ): Promise<AvatarRunResult> {
 	const { log = () => undefined, signal, wait = waitUnlessAborted } = options;
-	const missingBefore = await ProfileModel.countDocuments(MISSING);
+	const { missing: missingBefore, picked } = await pickMissing();
 	const result: AvatarRunResult = {
 		batches: 0,
 		missingBefore,
 		rateLimited: false,
 		updated: 0,
 	};
-	const picked = await pickMissing();
 	for (let batch = 1; batch <= AVATAR_BATCHES; batch += 1) {
 		const valid = picked.slice(
 			(batch - 1) * AVATAR_BATCH_SIZE,
@@ -205,6 +257,8 @@ export async function backfillAvatars(
 			result.rateLimited = !signal?.aborted;
 			break;
 		}
+		// Before the avatars: a profile that has one is not looked at again.
+		await fillNames(valid, players);
 		const avatars = new Map(
 			players
 				.filter((p) => p.avatarfull)

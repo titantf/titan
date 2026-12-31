@@ -161,28 +161,39 @@ const loadCode = async (id: string, session: ClientSession) => {
 	return code;
 };
 
-/** Change the percent and the month limit. Earlier sales keep their percent. */
+/**
+ * Change the percent, the month limit or both; what is not sent stays (#5052).
+ * Earlier sales keep their percent.
+ */
 export async function editCreatorCode(
 	id: string,
-	edit: CreatorCodeEdit,
+	{ reason, ...changes }: CreatorCodeEdit,
 	actor: StaffActor
 ): Promise<AdminCreatorCode> {
 	await withTransaction(async (session) => {
 		const before = await loadCode(id, session);
-		if (
-			before.percent === edit.percent &&
-			before.monthMaxCents === edit.monthMaxCents
-		) {
+		const { monthMaxCents, percent } = {
+			monthMaxCents: before.monthMaxCents,
+			percent: before.percent,
+			...changes,
+		};
+		const changed = [
+			percent === before.percent ? "" : `${before.percent}% → ${percent}%`,
+			monthMaxCents === before.monthMaxCents
+				? ""
+				: `${dollars(before.monthMaxCents)} → ${dollars(monthMaxCents)} a month`,
+		].filter(Boolean);
+		if (changed.length === 0) {
 			return;
 		}
 		await CreatorCodeModel.updateOne(
 			{ _id: id },
-			{ $set: { monthMaxCents: edit.monthMaxCents, percent: edit.percent } },
+			{ $set: { monthMaxCents, percent } },
 			{ session }
 		);
 		await logStaffAction(
 			actor,
-			`edited creator code "${before.code}": ${before.percent}% → ${edit.percent}%, ${dollars(before.monthMaxCents)} → ${dollars(edit.monthMaxCents)} a month; reason: ${edit.reason}`,
+			`edited creator code "${before.code}": ${changed.join(", ")}; reason: ${reason}`,
 			{ session }
 		);
 	});

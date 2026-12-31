@@ -24,6 +24,7 @@ const PHONE_TARGETS =
 const REDUCED_MOTION =
 	/@media \(prefers-reduced-motion: reduce\) \{\s*#nd-sidebar-mobile\[data-state\] \{\s*animation-duration: 0\.01ms;/;
 const API_TITLE = /const API_TITLE_CLASS =\s*"([^"]*)"/;
+const ACTION = /const ACTION_CLASS = "([^"]*)"/;
 
 /** The relative luminance (WCAG) of the first `oklch(l c h)` a pattern finds. */
 function luminance(css: string, pattern: RegExp): number {
@@ -94,5 +95,19 @@ describe("docs accessibility styles", () => {
 	test("an API page's title keeps its own case", () => {
 		const title = API_TITLE.exec(page)?.[1] ?? "uppercase";
 		expect(title.split(" ")).not.toContain("uppercase");
+	});
+
+	test("the buttons under a title never break a name in two", () => {
+		const classes = ACTION.exec(page)?.[1]?.split(" ") ?? [];
+		expect(classes).toContain("whitespace-nowrap");
+		expect(classes).toContain("pointer-coarse:min-h-11");
+		expect(page).toContain(
+			'className="flex flex-wrap items-center gap-2 pb-4"'
+		);
+	});
+
+	test("dark mode is the site's black in the Christmas season too", () => {
+		expect(globalCss).not.toContain("data-season");
+		expect(read("app/layout.tsx")).not.toContain("data-season");
 	});
 });

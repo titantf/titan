@@ -4,6 +4,7 @@ import {
 	plainHints,
 	sendCopy,
 	sendPlainHints,
+	sharedStyles,
 	takesBrotli,
 	withCopies,
 } from "./serve";
@@ -98,15 +99,53 @@ describe("the files a page names ahead of itself", () => {
 				return this as never;
 			},
 		};
-		sendPlainHints(res);
+		sendPlainHints(res, () => []);
 		const keyed = `${STYLE}; nonce="a"`;
 		res.setHeader("link", keyed);
 		res.setHeader("Link", [keyed, PICTURE]);
 		res.setHeader("X-Other", keyed);
 		expect(headers).toEqual({
-			Link: [STYLE, PICTURE],
+			Link: `${STYLE}, ${PICTURE}`,
 			link: STYLE,
 			"X-Other": keyed,
 		});
+	});
+
+	const sheet = (name: string) =>
+		`</_next/static/chunks/${name}.css>; rel=preload; as="style"`;
+	const page = (...names: string[]) => [FONT, ...names.map(sheet)].join(", ");
+
+	test("a page that names no styles gets those every other page names", () => {
+		const missing = sharedStyles();
+		expect(missing(FONT)).toEqual([]);
+		expect(missing(page("site", "base", "shop"))).toEqual([]);
+		// One page's list does not tell which sheets are its own.
+		expect(missing(page("site", "base", "shop"))).toEqual([]);
+		expect(missing(FONT)).toEqual([]);
+		expect(missing(page("site", "base", "events"))).toEqual([]);
+		expect(missing(FONT)).toEqual([sheet("site"), sheet("base")]);
+		expect(missing(page("site", "base"))).toEqual([]);
+		expect(missing(FONT)).toEqual([sheet("site"), sheet("base")]);
+		expect(missing(PICTURE)).toEqual([]);
+	});
+
+	test("the added styles follow the font in the same header", () => {
+		const headers: Record<string, unknown> = {};
+		const missing = sharedStyles();
+		const send = (link: string) => {
+			const res = {
+				setHeader(name: string, value: unknown) {
+					headers[name] = value;
+					return this as never;
+				},
+			};
+			sendPlainHints(res, missing);
+			res.setHeader("Link", link);
+			return headers.Link;
+		};
+		const shop = page("base", "shop");
+		expect(send(shop)).toBe(shop);
+		expect(send(page("base", "events"))).toBe(page("base", "events"));
+		expect(send(FONT)).toBe(page("base"));
 	});
 });

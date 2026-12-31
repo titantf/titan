@@ -119,7 +119,6 @@ export function UploadsView({ canAdmin }: { canAdmin: boolean }) {
 	if (data.items.length === 0) {
 		return (
 			<EmptyState
-				action={canAdmin ? <UploadPluginButton /> : undefined}
 				hint={
 					canAdmin
 						? "Drop a plugin, alone or with its gamedata, phrases and configs, or only those files, and pick the servers."

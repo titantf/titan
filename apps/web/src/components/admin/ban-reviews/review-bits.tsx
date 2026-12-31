@@ -5,9 +5,9 @@ import {
 } from "@hype/contracts/ban-reviews";
 import { cn } from "@hype/ui/lib/utils";
 
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { VoteSide } from "@/components/admin/kit/staff-vote";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
-import { ViewerDate } from "@/components/core/viewer-date";
 
 /** Query keys of the ban review pages (vote and decide refresh all of them). */
 export const BAN_REVIEWS_KEY = ["admin", "ban-reviews"] as const;
@@ -79,7 +79,7 @@ export function BanLength({ ban }: { ban: BanReviewSummary["ban"] }) {
 	}
 	return ban.expiresAt ? (
 		<>
-			Until <ViewerDate at={ban.expiresAt} />
+			Until <StaffTime date={ban.expiresAt} dateOnly line relative={false} />
 		</>
 	) : (
 		"Ended"

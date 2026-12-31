@@ -118,6 +118,18 @@ describe("sponsor lines", () => {
 		);
 	});
 
+	test("a form opened before someone else's change does not undo it", async () => {
+		const line = await createSponsorLine(actor, { ...booking, revision: 9 });
+		expect(line.revision).toBe(1);
+		const edit = (text: string) =>
+			updateSponsorLine(actor, line.id, { ...booking, revision: 1, text });
+		await edit("First change.");
+		await expect(edit("Second change.")).rejects.toMatchObject({ status: 409 });
+		expect(await listSponsorLines(NOW)).toMatchObject([
+			{ revision: 2, text: "First change." },
+		]);
+	});
+
 	test("a removed line is gone for good and keeps its record", async () => {
 		const line = await bookLive();
 		await removeSponsorLine(actor, line.id, "Breaks the rules", NOW);

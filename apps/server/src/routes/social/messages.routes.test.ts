@@ -392,7 +392,10 @@ describe("sending", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: the limit counts them in order
 			await written(ana, other, "hi");
 		}
-		await refused(await write(ana, last, "hi"), 429, "RATE_LIMITED");
+		const over = await write(ana, last, "hi");
+		// It says when the hour ends, not "in 10 seconds".
+		expect(Number(over.headers.get("retry-after"))).toBeGreaterThan(3000);
+		await refused(over, 429, "RATE_LIMITED");
 		await written(ana, others[0] as Player, "still fine");
 		await written(last, ana, "I write first");
 		await written(ana, last, "so I can answer");

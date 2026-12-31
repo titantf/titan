@@ -203,6 +203,19 @@ describe("searching what traders want", () => {
 	});
 });
 
+describe("searching for words no item name can have", () => {
+	test("finds nothing instead of the first items of the catalog", async () => {
+		const owner = await makeUser();
+		const listing = await wanting(owner, captain());
+		expect(await found("q=captain")).toEqual([listing.id]);
+		for (const q of ["帽子", "шапка", "???"]) {
+			const query = `q=${encodeURIComponent(q)}`;
+			// biome-ignore lint/performance/noAwaitInLoops: one request after another
+			expect([q, await found(query)]).toEqual([q, []]);
+		}
+	});
+});
+
 describe("searching for skins, wears and their effects", () => {
 	test("by a skin's name and by a wear, with or without the weapon", async () => {
 		const owner = await makeUser();
@@ -218,6 +231,7 @@ describe("searching for skins, wears and their effects", () => {
 		for (const [query, ids] of [
 			["q=night+owl", [owl.id]],
 			["q=factory+new", [owl.id]],
+			["q=(factory+new)", [owl.id]],
 			["q=civic+duty", [paint.id]],
 			["q=civic+duty+war+paint", [paint.id]],
 			[`skin=${SKIN.nightOwl}`, [owl.id]],

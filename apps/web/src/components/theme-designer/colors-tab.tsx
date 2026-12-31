@@ -210,7 +210,7 @@ export function ColorsTab({
 				</div>
 			</section>
 			<section className="space-y-2">
-				<h2 className="font-medium text-sm">Ready colors</h2>
+				<h2 className="font-medium text-sm">Ready colours</h2>
 				<div className="grid grid-cols-3 gap-3">
 					{READY_PALETTES.map((set) => (
 						<SetTile
@@ -225,11 +225,11 @@ export function ColorsTab({
 			</section>
 			<section className="space-y-1">
 				<h2 className="font-medium text-sm">
-					{dark ? "Colors in dark mode" : "Colors in light mode"}
+					{dark ? "Colours in dark mode" : "Colours in light mode"}
 				</h2>
 				{THEME_PALETTE_KEYS.map((key) => row(key, palette[key]))}
 				<h3 className="pt-3 text-muted-foreground text-xs">
-					These follow the colors above until you pick one.
+					These follow the colours above until you pick one.
 				</h3>
 				{THEME_EXTRA_KEYS.map((key) => row(key, follows[key]))}
 				<p className="pt-1 text-muted-foreground text-xs">

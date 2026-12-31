@@ -8,14 +8,15 @@ import { AuthorChip, TagList } from "./shared";
 import type { VoteDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
 import { VoteBets } from "./vote-bets";
+import { VoteColumns } from "./vote-columns";
 import { VoteHeader, VoteStats } from "./vote-header";
 import { VoteQuiz } from "./vote-quiz";
 import { Results } from "./vote-results";
 import { VotingForm } from "./vote-voting-form";
 
 /**
- * A workshop vote page. Votes with more than 10 options use two columns
- * (details and discussion beside the ballot and results).
+ * A workshop vote page. Votes with more than 10 options use two columns on a
+ * desktop (details and discussion beside the ballot and results).
  */
 export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 	const { id } = initial.vote;
@@ -27,7 +28,6 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 	});
 
 	const { vote } = detail;
-	const wide = detail.options.length > 10;
 
 	const details = (
 		<section className="space-y-3">
@@ -65,29 +65,19 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 			<VoteHeader detail={detail} onChanged={refresh} />
 			<VoteStats detail={detail} />
 
-			{wide ? (
-				<div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-					<div className="space-y-6">
-						{details}
-						{discussion}
-					</div>
-					<div className="space-y-6">
+			<VoteColumns
+				ballot={
+					<>
 						{voting}
 						<VoteQuiz quiz={detail.quiz} />
 						{bets}
 						<Results detail={detail} />
-					</div>
-				</div>
-			) : (
-				<div className="max-w-3xl space-y-6">
-					{details}
-					{voting}
-					<VoteQuiz quiz={detail.quiz} />
-					{bets}
-					<Results detail={detail} />
-					{discussion}
-				</div>
-			)}
+					</>
+				}
+				details={details}
+				discussion={discussion}
+				wide={detail.options.length > 10}
+			/>
 		</div>
 	);
 }

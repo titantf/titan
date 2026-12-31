@@ -4,7 +4,13 @@
 import { describe, expect, test } from "bun:test";
 import { isIdempotencyKey } from "@hype/contracts/idempotency";
 
-import { balanceRequest, newBalanceKey } from "./balance-request";
+import { ApiError } from "@/lib/api-client";
+import {
+	balanceErrorText,
+	balanceRequest,
+	isOtherChange,
+	newBalanceKey,
+} from "./balance-request";
 
 describe("newBalanceKey (#1060)", () => {
 	test("is a UUID the server's idempotent() accepts, fresh each time", () => {
@@ -29,5 +35,24 @@ describe("balanceRequest", () => {
 		expect(first[2].idempotencyKey).toBe("key-1");
 		expect(retry[2].idempotencyKey).toBe(first[2].idempotencyKey);
 		expect("idempotencyKey" in first[1]).toBe(false);
+	});
+});
+
+describe("a form sent again after a lost answer", () => {
+	test("a corrected amount says that the first change may be saved", () => {
+		const refused = new ApiError(
+			409,
+			"IDEMPOTENCY_KEY_REUSED",
+			"This Idempotency-Key was already used for another request"
+		);
+		expect(isOtherChange(refused)).toBe(true);
+		expect(balanceErrorText(refused)).toContain("check the balance");
+		expect(balanceErrorText(refused)).not.toContain("Idempotency");
+	});
+
+	test("every other refusal keeps the server's words", () => {
+		const poor = new ApiError(409, "NEGATIVE", "The balance is too low");
+		expect(isOtherChange(poor)).toBe(false);
+		expect(balanceErrorText(poor)).toBe("The balance is too low");
 	});
 });

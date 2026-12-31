@@ -21,6 +21,18 @@ export function WantedAvatar({ row }: { row: BountyTargetRow }) {
 
 const avatarOf = (row: BountyTargetRow) => <WantedAvatar row={row} />;
 
+/** The box before a name: one size, so the rows of both tables stand level. */
+function PictureBox({ children }: { children: ReactNode }) {
+	return (
+		<span
+			aria-hidden
+			className="flex size-9 shrink-0 items-center justify-center"
+		>
+			{children}
+		</span>
+	);
+}
+
 /** Players with open bounties on them, biggest reward first (in-game `!bounty`). */
 export function WantedTable({
 	head = avatarOf,
@@ -34,12 +46,7 @@ export function WantedTable({
 	const columns: Column<BountyTargetRow>[] = [
 		rank(),
 		player<BountyTargetRow>(me, true, (r) => (
-			<span
-				aria-hidden
-				className="flex size-9 shrink-0 items-center justify-center"
-			>
-				{head(r)}
-			</span>
+			<PictureBox>{head(r)}</PictureBox>
 		)),
 		{
 			align: "right",
@@ -93,7 +100,11 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 	const me = useMySteamId();
 	const columns: Column<BountyHunterRow>[] = [
 		rank(),
-		player(me),
+		player<BountyHunterRow>(me, true, (r) => (
+			<PictureBox>
+				<PlayerPicture className="size-7" player={r.player} />
+			</PictureBox>
+		)),
 		{
 			align: "right",
 			cell: (r) => <Num value={r.kills} />,

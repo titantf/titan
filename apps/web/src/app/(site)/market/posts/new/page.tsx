@@ -5,14 +5,30 @@ import { PostForm } from "@/components/market/posts/post-form";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "New trade post" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Say what you have and what you want for it, and get trade offers from other Titan players.",
+	path: "/market/posts/new",
+	title: "New trade post",
+});
 
-/** Make a trade post: pick what you have, what you want, preview, post. */
-export default async function NewTradePostPage() {
-	const me = await getMe();
+const ITEM_ID = /^[0-9a-f]{24}$/i;
+
+/**
+ * Make a trade post: pick what you have, what you want, preview, post.
+ * `?item=<id>` starts with that item of yours (#4585).
+ */
+export default async function NewTradePostPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ item?: string | string[] }>;
+}) {
+	const [{ item }, me] = await Promise.all([searchParams, getMe()]);
+	const startItem =
+		typeof item === "string" && ITEM_ID.test(item) ? item : undefined;
 	return (
 		<PageContainer>
 			<BackLink className="mb-3" href={BOARD_HREF as Route}>
@@ -23,10 +39,14 @@ export default async function NewTradePostPage() {
 				title="New trade post"
 			/>
 			{me ? (
-				<PostForm />
+				<PostForm key={startItem ?? "new"} startItem={startItem} />
 			) : (
 				<SignInRequired
-					callbackURL="/market/posts/new"
+					callbackURL={
+						startItem
+							? `/market/posts/new?item=${startItem}`
+							: "/market/posts/new"
+					}
 					description="A trade post shows items from your own inventory, so it is tied to your Steam account."
 					title="Sign in to make a trade post"
 				/>

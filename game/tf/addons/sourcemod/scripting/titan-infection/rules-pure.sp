@@ -55,6 +55,15 @@ int Rules_FirstInfected(int players, int ratio)
 	return count > players - 1 ? players - 1 : count;
 }
 
+/**
+ * Must a player be made an infected where he stands? Whoever changes teams spawns again and gets the look and the bare
+ * melee weapon with that. A player who `joined` the round on the team of the infected (`onTeam`) stays as he spawned.
+ */
+bool Rules_ArmsInPlace(bool joined, InfectionRole role, bool onTeam)
+{
+	return joined && role == InfectionRole_Infected && onTeam;
+}
+
 /** Scientists among this many living humans: one for every six, one to four. */
 int Rules_Scientists(int humans)
 {

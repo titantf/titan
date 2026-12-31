@@ -148,7 +148,7 @@ export function EffectSettings({
 			)}
 			<ColorRow
 				id={`theme-effect-${effect.id}`}
-				label={effect.color ? "Color" : "Color: its own"}
+				label={effect.color ? "Colour" : "Colour: its own"}
 				onClear={effect.color ? () => onEffect(plain) : undefined}
 				onColor={(color) => onEffect({ ...effect, color })}
 				value={effect.color ?? "#ffffff"}

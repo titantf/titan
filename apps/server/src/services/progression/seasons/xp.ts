@@ -51,6 +51,8 @@ export interface SeasonXpInput {
 	/** When the XP was earned (decides the season). */
 	now: Date;
 	session?: ClientSession;
+	/** Stats of the same season to save in the same write (`addSeasonStats`). */
+	stats?: SeasonStatsInput["inc"];
 	steamId: string;
 	userId: mongoose.Types.ObjectId | string;
 	/** Whole XP, what was added to the profile score before the rebirth boost. */
@@ -116,7 +118,26 @@ async function seasonAt(
 	return { endsAt: season?.endsAt ?? now, number };
 }
 
-/** Add `xp` to the player's XP of the season running at `now`. */
+/** Whether an amount of a stat is added: whole and positive. */
+export const countsForSeason = (value: number | undefined): value is number =>
+	value !== undefined && Number.isSafeInteger(value) && value > 0;
+
+/** The `$inc` of the stats that count, by path. */
+function statsInc(stats: SeasonStatsInput["inc"]): Record<string, number> {
+	const inc: Record<string, number> = {};
+	for (const key of SEASON_STAT_KEYS) {
+		const value = stats[key];
+		if (countsForSeason(value)) {
+			inc[`stats.${key}`] = value;
+		}
+	}
+	return inc;
+}
+
+/**
+ * Add `xp` to the player's XP of the season running at `now`, and `stats` in
+ * the same write. Null when nothing was added, the stats included.
+ */
 export async function addSeasonXp(
 	input: SeasonXpInput
 ): Promise<SeasonXpResult | null> {
@@ -142,7 +163,7 @@ export async function addSeasonXp(
 	const after = await SeasonPlayerModel.findOneAndUpdate(
 		{ season: season.number, userId },
 		{
-			$inc: { xp: input.xp },
+			$inc: { ...statsInc(input.stats ?? {}), xp: input.xp },
 			$set: { steamId: input.steamId, ...(country ? { country } : {}) },
 			...(country ? {} : { $unset: { country: 1 } }),
 		},
@@ -185,13 +206,7 @@ export interface SeasonStatsInput {
 export async function addSeasonStats(
 	input: SeasonStatsInput
 ): Promise<number | null> {
-	const inc: Record<string, number> = {};
-	for (const key of SEASON_STAT_KEYS) {
-		const value = input.inc[key];
-		if (value !== undefined && Number.isSafeInteger(value) && value > 0) {
-			inc[`stats.${key}`] = value;
-		}
-	}
+	const inc = statsInc(input.inc);
 	if (Object.keys(inc).length === 0) {
 		return null;
 	}

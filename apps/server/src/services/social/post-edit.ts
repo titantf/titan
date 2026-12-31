@@ -2,21 +2,36 @@
 // replaced version for the edit history (#908, ./revisions).
 
 import { COMMENT_MAX_LENGTH, POST_MAX_LENGTH } from "@hype/contracts/social";
-import { DELETED, mongoose, PostModel, ReplyModel } from "@hype/db";
+import {
+	DELETED,
+	mongoose,
+	PostModel,
+	ReplyModel,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { guildPostAudience } from "../guilds/post-access";
+import { assertNotBlocked } from "./block-checks";
 import {
 	type CommentLean,
 	type FeedComment,
 	serializeComments,
 } from "./comment-serialize";
 import { contentText } from "./content-text";
-import { emptyContent, socialForbidden, socialNotFound } from "./errors";
+import {
+	emptyContent,
+	SocialError,
+	socialForbidden,
+	socialNotFound,
+} from "./errors";
 import { isObjectIdString } from "./ids";
 import { assertItemsShareable } from "./item-share";
 import { notifyMentions } from "./notify";
 import { assertMayWriteOn, checkPageText } from "./page-threads";
+import { findReplyTarget } from "./reply-target";
 import { recordRevision } from "./revisions";
 import type { Viewer } from "./viewer";
 import { getVisiblePost, getVisibleThread } from "./visible-post";
@@ -32,6 +47,19 @@ const cleanEdit = (raw: string, max: number) => {
 	}
 	return content;
 };
+
+/** New words reach nobody across a block, either way (#216). */
+async function assertReaches(
+	viewer: Viewer,
+	players: readonly (mongoose.Types.ObjectId | null | undefined)[]
+): Promise<void> {
+	for (const id of players) {
+		if (id && String(id) !== viewer.id) {
+			// biome-ignore lint/performance/noAwaitInLoops: three at most, the author first
+			await assertNotBlocked(viewer.id, id);
+		}
+	}
+}
 
 /**
  * posts.php submit_edits: owner edits a user post. `linkCard` shows or hides
@@ -75,6 +103,7 @@ export async function editPost(
 		}
 		return;
 	}
+	await assertReaches(viewer, [before.guestbookOfId]);
 	await assertItemsShareable(viewer.id, content, contentText(before));
 	await withTransaction(async (session) => {
 		const { quick } = await recordRevision({
@@ -116,6 +145,55 @@ export async function editPost(
 	});
 }
 
+/** The author of the post reads new words first (#788), so an edit waits too. */
+const needsApproval = () =>
+	new SocialError(
+		403,
+		"EDIT_NEEDS_APPROVAL",
+		"The author of this post approves replies first. Delete yours and write it again"
+	);
+
+/** The rules of a new reply that an edit of one keeps as well. */
+async function assertMayEditOn(
+	post: Awaited<ReturnType<typeof getVisibleThread>>,
+	comment: CommentLean,
+	viewer: Viewer
+): Promise<void> {
+	await assertMayWriteOn(post, viewer.id);
+	const answers = await findReplyTarget(
+		post._id,
+		[comment.inReplyToId, comment.replyToId].flatMap((id) => (id ? [id] : []))
+	);
+	await assertReaches(viewer, [
+		post.authorId,
+		post.guestbookOfId,
+		answers?.authorId,
+	]);
+	if (post.approveReplies && String(post.authorId) !== viewer.id) {
+		throw needsApproval();
+	}
+}
+
+/** Asked again in the write: the author may have turned approval on since. */
+async function assertStillOpen(
+	postId: mongoose.Types.ObjectId,
+	viewer: Viewer,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const held = await PostModel.findOne(
+		{
+			_id: postId,
+			approveReplies: true,
+			authorId: { $ne: new ObjectId(viewer.id) },
+		},
+		"_id",
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS, session }
+	).lean();
+	if (held) {
+		throw needsApproval();
+	}
+}
+
 /** The author edits their own comment or reply on a post they may answer. */
 export async function editComment(
 	viewer: Viewer,
@@ -138,10 +216,11 @@ export async function editComment(
 	}
 	const post = await getVisibleThread(String(before.postId), viewer, "write");
 	if (contentText(before) !== content) {
-		await assertMayWriteOn(post, viewer.id);
+		await assertMayEditOn(post, before, viewer);
 		checkPageText(post, content);
 		await assertItemsShareable(viewer.id, content, contentText(before));
 		await withTransaction(async (session) => {
+			await assertStillOpen(post._id, viewer, session);
 			const { quick } = await recordRevision({
 				authorId: before.authorId,
 				createdAt: before.createdAt,

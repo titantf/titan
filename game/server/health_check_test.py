@@ -18,9 +18,12 @@ STUBS = {
   *ExecMainStart*) cat "$T/started" ;;
   *) echo "systemctl $*" >> "$T/calls" ;;
 esac""",
+    # A Traceback is `trace_age` minutes old (0 without the file), and found when --since ($5) goes back that far.
     # -g = the map lines; anything else = the whole console. An echo typed into the pipe comes back when the game runs.
     "journalctl": """case "$*" in
-  *Traceback*) cat "$T/trace-$3" 2>/dev/null ;;
+  *Traceback*) now=$(date +%s); at=$((now - 60 * $(cat "$T/trace_age" 2>/dev/null || echo 0)))
+     case "$5" in @*) since=${5#@} ;; *) back=${5#-}; since=$((now - 60 * ${back%min})) ;; esac
+     [ $at -ge $since ] && cat "$T/trace-$3" 2>/dev/null ;;
   *"-n 8"*) echo "the end of the log of $3" ;;
   *" -g "*) cat "$T/map" ;;
   *) cat "$T/console"
@@ -202,6 +205,22 @@ class HealthCheck(unittest.TestCase):
             self.run_check()
         self.assertEqual(self.read("told").count(" helperFailed "), 1)
         self.assertIn("map downloads and map changes (titan-mapfetch.service)", self.read("told"))
+
+    def test_one_error_of_a_helper_that_works_again_is_not_told(self):
+        self.put(answers_from="1\n", **{"sub-titan-mapfetch.service": "running\n",
+                                        "trace-titan-mapfetch.service": "Traceback (most recent call last):\n"})
+        for age in ("4\n", "9\n", "14\n", "19\n"):
+            self.put(trace_age=age)
+            self.run_check()
+        self.assertEqual(self.read("told"), "")
+
+    def test_a_second_error_of_a_helper_that_runs_on_is_told(self):
+        self.put(answers_from="1\n", **{"sub-titan-mapfetch.service": "running\n",
+                                        "trace-titan-mapfetch.service": "Traceback (most recent call last):\n"})
+        for age in ("4\n", "9\n", "0\n"):
+            self.put(trace_age=age)
+            self.run_check()
+        self.assertEqual(self.read("told").count(" helperFailed "), 1)
 
     def test_a_helper_alert_nobody_got_is_sent_again(self):
         unit = "weapon-config-pull.service"

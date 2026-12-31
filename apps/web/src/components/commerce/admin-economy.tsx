@@ -21,10 +21,10 @@ import {
 import { RefreshCwIcon, WalletIcon, XIcon } from "lucide-react";
 
 import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle, StatTile } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
@@ -189,8 +189,12 @@ export function EconomyDashboard() {
 								hint={
 									<>
 										{formatNumberFull(overview.players)} players. Balances read{" "}
-										<ViewerDate at={overview.snapshotAt} format="time" />, plus
-										every change since.
+										<StaffTime
+											date={overview.snapshotAt}
+											line
+											relative={false}
+										/>
+										, plus every change since.
 									</>
 								}
 								icon={WalletIcon}
@@ -224,7 +228,6 @@ export function EconomyDashboard() {
 						<LedgerChartPanel
 							currency={currency}
 							from={chartFrom(overview.from)}
-							onCurrencyChange={(value) => setFilters({ currency: value })}
 							path={`${economyLedgerApi(country)}/chart`}
 						/>
 						<div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

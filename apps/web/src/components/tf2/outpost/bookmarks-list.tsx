@@ -7,23 +7,26 @@
 import type { CursorPage } from "@hype/contracts/pagination";
 import type { Bookmark, Listing } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
-import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useQueries,
+	useQueryClient,
+} from "@tanstack/react-query";
 
 import { LoadMore } from "@/components/market/use-cursor-list";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 import { getTrade, listBookmarks } from "@/lib/tf2/trading";
 
+import { failedTitle, type Kept, keptBookmarks } from "./kept-bookmarks";
 import { SAMPLE_TRADES } from "./outpost-sample";
 import { TradeRow } from "./trade-row";
-import { BOOKMARKS_KEY, type Bookmarks } from "./use-bookmarks";
+import {
+	BOOKMARK_IDS_KEY,
+	BOOKMARKS_KEY,
+	type Bookmarks,
+} from "./use-bookmarks";
 import { rowsOf, tradeKey } from "./use-trades";
-
-/** One bookmark as the list draws it: the trade, or null when it is gone. */
-interface Kept {
-	id: string;
-	listing: Listing | null;
-}
 
 const isListing = (post: Bookmark["post"]): post is Listing =>
 	post !== null && "haves" in post;
@@ -90,11 +93,14 @@ function AccountBookmarks({
 		queryFn: ({ pageParam }) => listBookmarks(pageParam ?? undefined),
 		queryKey: BOOKMARKS_KEY,
 	});
+	// Until the ids are read, or when they cannot be, nothing is known to be
+	// taken off: the list itself says what is bookmarked.
+	const idsRead = useQueryClient().getQueryData(BOOKMARK_IDS_KEY) !== undefined;
 	// Classifieds orders are bookmarked on their own board, not listed here.
 	const kept = rowsOf(query.data)
 		.filter((bookmark) => bookmark.kind === "listing")
 		// A bookmark taken off on this page leaves the list at once.
-		.filter((bookmark) => bookmarks.has(bookmark.postId))
+		.filter((bookmark) => !idsRead || bookmarks.has(bookmark.postId))
 		.map(
 			(bookmark): Kept => ({
 				id: bookmark.postId,
@@ -139,12 +145,25 @@ function BrowserBookmarks({ bookmarks }: { bookmarks: Bookmarks }) {
 	if (bookmarks.local.length === 0) {
 		return NOTHING;
 	}
-	const kept = reads.some((read) => read.isPending)
-		? null
-		: bookmarks.local.map(
-				(id, index): Kept => ({ id, listing: reads[index]?.data ?? null })
-			);
-	return <KeptRows bookmarks={bookmarks} kept={kept} meId={null} />;
+	const { failed, rows } = keptBookmarks(bookmarks.local, reads);
+	const failures = reads.filter((_, index) =>
+		failed.includes(bookmarks.local[index] ?? "")
+	);
+	return (
+		<div className="space-y-3">
+			{failed.length > 0 ? (
+				<QueryError
+					className="rounded-xl bg-card"
+					error={failures.find((read) => read.error)?.error}
+					onRetry={() => Promise.all(failures.map((read) => read.refetch()))}
+					title={failedTitle(failed.length, bookmarks.local.length)}
+				/>
+			) : null}
+			{rows?.length === 0 ? null : (
+				<KeptRows bookmarks={bookmarks} kept={rows} meId={null} />
+			)}
+		</div>
+	);
 }
 
 export function BookmarksList({

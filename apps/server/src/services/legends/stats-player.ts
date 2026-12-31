@@ -2,6 +2,10 @@
 // routes/legends-stats.ts: totals, breakdowns, a timeline, each legend's rank
 // and their loot, which hides when their items are private (#863).
 import {
+	LEGEND_CLASS_LABEL,
+	type LegendClass,
+} from "@hype/contracts/legends-hunt";
+import {
 	LEGEND_TIMELINE_MAX_POINTS,
 	type LegendPlayerStats,
 	type LegendPlayerStatsBody,
@@ -46,6 +50,7 @@ import {
 	TALLY,
 	type Tally,
 } from "./stats-core";
+import { legendWeaponLabels } from "./weapon-names";
 
 /* ------------------------------- player stats ------------------------------- */
 
@@ -76,8 +81,13 @@ interface LootFacet {
 	moments: { _id: string; n: number }[];
 }
 
-const plainRows = (groups: readonly BreakdownGroup[]) =>
-	breakdownOf(groups).map(({ group: _, ...row }) => row);
+const plainRows = (
+	groups: readonly BreakdownGroup[],
+	label?: (key: string) => string
+) => breakdownOf(groups, label).map(({ group: _, ...row }) => row);
+
+const classLabel = (key: string): string =>
+	LEGEND_CLASS_LABEL[key as LegendClass] ?? key;
 
 /** The scope of a player's stats: its legends, or null for every legend. */
 async function scopeOf(q: LegendPlayerStatsQuery): Promise<{
@@ -371,12 +381,13 @@ async function loadPlayerBody(
 	const byBoss = facet?.byBoss ?? [];
 	const minutes = facet?.bestMinutes ?? [];
 	const robot = loot?.best[0];
-	const [bossById, servers] = await Promise.all([
+	const [bossById, servers, weaponLabel] = await Promise.all([
 		bossesById(
 			[...byBoss.map((b) => b._id), ...(robot ? [robot.bossId] : [])],
 			seasonBosses?.bosses ?? []
 		),
 		serversOf((facet?.servers ?? []).map((g) => g._id)),
+		legendWeaponLabels((facet?.weapons ?? []).map((g) => g._id)),
 	]);
 	const bestById = new Map(minutes.map((m) => [String(m._id), m]));
 	const legends = await Promise.all(
@@ -389,8 +400,8 @@ async function loadPlayerBody(
 	);
 	legends.sort((a, b) => a.season - b.season || a.slot - b.slot);
 	const robotBoss = robot ? bossById.get(String(robot.bossId)) : undefined;
-	const classes = plainRows(facet?.classes ?? []);
-	const weapons = plainRows(facet?.weapons ?? []);
+	const classes = plainRows(facet?.classes ?? [], classLabel);
+	const weapons = plainRows(facet?.weapons ?? [], weaponLabel);
 	return {
 		...playerTotalsOf(byBoss),
 		badges,

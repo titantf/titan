@@ -7,7 +7,6 @@ import {
 	CirclePlusIcon,
 	CrosshairIcon,
 	CrownIcon,
-	EggIcon,
 	FlagIcon,
 	FlameIcon,
 	FlaskConicalIcon,
@@ -16,10 +15,10 @@ import {
 	GiftIcon,
 	HammerIcon,
 	HandshakeIcon,
+	HeartIcon,
 	LandmarkIcon,
 	LibraryBigIcon,
 	LibraryIcon,
-	MapIcon,
 	MedalIcon,
 	MilestoneIcon,
 	PackageIcon,
@@ -49,6 +48,7 @@ import {
 import { ARCADE_CHILDREN } from "./arcade-pages";
 import { MARKET_CHILDREN } from "./market-pages";
 import type { NavGroup } from "./nav-types";
+import { PET_PAGES } from "./pet-pages";
 
 /** The Economy group of the menu (#1635): trades, games, items and gems. */
 export const economyNavGroup: NavGroup = {
@@ -58,7 +58,6 @@ export const economyNavGroup: NavGroup = {
 			children: MARKET_CHILDREN,
 			href: "/market",
 			icon: StoreIcon,
-			keywords: ["black market", "bundles", "marketplace"],
 			title: "Market",
 		},
 		{
@@ -67,14 +66,12 @@ export const economyNavGroup: NavGroup = {
 					auth: true,
 					href: "/outpost/new",
 					icon: CirclePlusIcon,
-					keywords: ["post a trade", "sell", "swap"],
 					title: "New trade",
 				},
 				{
 					auth: true,
 					href: "/trading",
 					icon: ArrowLeftRightIcon,
-					keywords: ["trade", "trading", "offers", "trade link", "swap"],
 					// An offer starts from a profile or an item; the empty offer
 					// page is out of the rail (#1334).
 					pages: [
@@ -92,7 +89,6 @@ export const economyNavGroup: NavGroup = {
 			href: "/outpost",
 			icon: HandshakeIcon,
 			id: "outpost",
-			keywords: ["trade", "trading", "trades", "tf2 outpost"],
 			title: "Outpost",
 		},
 		{
@@ -101,7 +97,6 @@ export const economyNavGroup: NavGroup = {
 			apart: ["/arcade/giveaways"],
 			href: "/arcade",
 			icon: Gamepad2Icon,
-			keywords: ["casino", "games", "minigame", "climb", "daily game"],
 			title: "Arcade",
 		},
 		{
@@ -110,7 +105,6 @@ export const economyNavGroup: NavGroup = {
 			adultOnly: true,
 			href: "/arcade/giveaways",
 			icon: GiftIcon,
-			keywords: ["giveaway", "free items", "raffle", "arcade"],
 			title: "Giveaways",
 		},
 		{
@@ -121,28 +115,24 @@ export const economyNavGroup: NavGroup = {
 					href: "/contracts/market",
 					icon: BriefcaseBusinessIcon,
 					id: "contracts.bounties",
-					keywords: ["contract market", "jobs", "job market", "bounties"],
 					longTitle: "Contract market",
 					title: "Market",
 				},
 				{
 					href: "/contracts/side",
 					icon: TimerIcon,
-					keywords: ["side hustle", "side contracts", "favours", "quick"],
 					longTitle: "Side Hustle contracts",
 					title: "Side Hustle",
 				},
 				{
 					href: "/contracts/elite",
 					icon: CrownIcon,
-					keywords: ["elite class", "class contracts", "hard contracts"],
 					longTitle: "Elite Class contracts",
 					title: "Elite",
 				},
 				{
 					href: "/contracts/guild",
 					icon: ShieldIcon,
-					keywords: ["guild contracts", "guild goal", "picked contracts"],
 					longTitle: "Guild contracts",
 					title: "Guild",
 				},
@@ -150,7 +140,6 @@ export const economyNavGroup: NavGroup = {
 				{
 					href: "/contracts/daily",
 					icon: CalendarCheckIcon,
-					keywords: ["daily contracts", "quests", "dailies", "drops"],
 					longTitle: "Daily contracts",
 					paletteOnly: true,
 					title: "Daily",
@@ -158,63 +147,40 @@ export const economyNavGroup: NavGroup = {
 				{
 					href: "/contracts/campaign",
 					icon: FlagIcon,
-					keywords: ["campaign contracts", "challenges", "campaigns"],
 					longTitle: "Campaign contracts",
 					title: "Campaign",
 				},
 				{
 					href: "/contracts/community",
 					icon: UsersIcon,
-					keywords: [
-						"community contract",
-						"community goal",
-						"community challenge",
-						"weekly goal",
-					],
 					longTitle: "Community contracts",
 					title: "Community",
 				},
 				{
 					href: "/contracts/team",
 					icon: SwordsIcon,
-					keywords: ["team contracts", "red vs blu", "running now"],
 					longTitle: "Team contracts",
 					title: "Team",
 				},
 				{
 					href: "/win-run",
 					icon: TrophyIcon,
-					keywords: [
-						"win streak",
-						"streak",
-						"challenge run",
-						"wins and losses",
-					],
 					title: "Win run",
 				},
 				{
 					href: "/hire",
 					icon: HandshakeIcon,
-					keywords: [
-						"hire",
-						"idle",
-						"target",
-						"farm market",
-						"gems per minute",
-					],
 					longTitle: "Player hire",
 					title: "Hire",
 				},
 			],
 			href: "/contracts",
 			icon: ScrollIcon,
-			keywords: ["quests", "jobs", "challenges", "bounties", "market"],
 			title: "Contracts",
 		},
 		{
 			href: "/battlepass",
 			icon: MedalIcon,
-			keywords: ["battle pass", "season pass", "tiers", "rewards"],
 			title: "Battle Passes",
 		},
 		{
@@ -224,14 +190,18 @@ export const economyNavGroup: NavGroup = {
 					auth: true,
 					href: "/collection",
 					icon: LibraryIcon,
-					keywords: ["mvm book", "mvm completion", "star chests"],
 					title: "Collection",
+				},
+				{
+					auth: true,
+					href: "/wishlist",
+					icon: HeartIcon,
+					title: "Wishlist",
 				},
 				{
 					auth: true,
 					href: "/inventory/medals",
 					icon: MedalIcon,
-					keywords: ["badges", "3d badges", "achievements"],
 					title: "Medals",
 				},
 				{
@@ -249,7 +219,6 @@ export const economyNavGroup: NavGroup = {
 				{
 					href: "/blueprints",
 					icon: HammerIcon,
-					keywords: ["craft", "crafting", "recipes", "repair kit", "reinforce"],
 					title: "Blueprints",
 				},
 				{
@@ -269,81 +238,28 @@ export const economyNavGroup: NavGroup = {
 					href: "/inventory/tickets",
 					icon: TicketIcon,
 					id: "bank.tickets",
-					keywords: ["rewards", "titan+ rewards", "plus rewards"],
 					title: "Reward tickets",
 				},
 			],
 			href: "/inventory",
 			icon: PackageIcon,
-			keywords: ["chests", "unbox", "mystery boxes", "backpack"],
 			title: "Inventory",
 		},
 		{
-			// Everything about pets (#3608). Its pages keep the ids of their first
-			// addresses, so menus players arranged themselves stay as they were.
-			children: [
-				{
-					// What comes out is random and paid, as with an egg (#2017).
-					adultOnly: true,
-					auth: true,
-					href: "/pets/breeding",
-					icon: EggIcon,
-					id: "inventory.breeding",
-					keywords: ["breed pets", "pet eggs", "family tree"],
-					title: "Pet breeding",
-				},
-				{
-					auth: true,
-					href: "/pets/expeditions",
-					icon: MapIcon,
-					id: "pets.expeditions",
-					keywords: ["pet trips", "send pets out"],
-					title: "Expeditions",
-				},
-				{
-					href: "/pets/stadiums",
-					icon: SwordsIcon,
-					id: "pets.stadiums",
-					keywords: ["pet battles", "pet stadium", "gym"],
-					title: "Stadiums",
-				},
-				{
-					href: "/pets/leaderboards",
-					icon: TrophyIcon,
-					id: "leaderboards.pets",
-					keywords: ["pets leaderboard", "rarest pets", "pet levels"],
-					longTitle: "Pet leaderboards",
-					title: "Leaderboards",
-				},
-			],
+			children: PET_PAGES,
 			href: "/pets",
 			icon: PawPrintIcon,
-			keywords: ["pets", "pet book", "species", "pet eggs", "new pets"],
 			title: "Petdex",
 		},
 		{
 			href: "/weapons",
 			icon: CrosshairIcon,
-			keywords: ["weapons", "guns", "weapon stats", "robot weapons"],
 			title: "Weapondex",
 		},
 		{
 			auth: true,
 			href: "/loadout",
 			icon: ShirtIcon,
-			keywords: [
-				"wardrobe",
-				"my cosmetics",
-				"flair",
-				"poses",
-				"stances",
-				"taunts",
-				"unusual",
-				"avatar",
-				"site look",
-				"wallet leather",
-				"page background",
-			],
 			title: "Loadout",
 		},
 		{
@@ -353,15 +269,6 @@ export const economyNavGroup: NavGroup = {
 					auth: true,
 					href: "/bank/exchange",
 					icon: ArrowDownUpIcon,
-					keywords: [
-						"convert gems",
-						"buy gems",
-						"credits",
-						"refined metal",
-						"tf2 keys",
-						"pay by trade",
-						"swap",
-					],
 					title: "Exchange",
 				},
 				{
@@ -369,7 +276,6 @@ export const economyNavGroup: NavGroup = {
 					auth: true,
 					href: "/bank/withdraw",
 					icon: PackageOpenIcon,
-					keywords: ["tf2 items", "withdraw metal", "cash out"],
 					title: "Withdraw items",
 				},
 				{
@@ -388,21 +294,11 @@ export const economyNavGroup: NavGroup = {
 					auth: true,
 					href: "/bank/history",
 					icon: ScrollTextIcon,
-					keywords: ["history", "transactions", "xp", "credits", "coins"],
 					title: "Ledger",
 				},
 			],
 			href: "/bank",
 			icon: LandmarkIcon,
-			keywords: [
-				"gems",
-				"exchange",
-				"wallet",
-				"cheat codes",
-				"cash",
-				"money",
-				"balance",
-			],
 			tabTitle: "Overview",
 			title: "Bank",
 		},
@@ -419,19 +315,16 @@ export const economyNavGroup: NavGroup = {
 				{
 					href: "/items",
 					icon: LibraryBigIcon,
-					keywords: ["item database", "all items", "wiki", "market"],
 					title: "Item Catalog",
 				},
 				{
 					href: "/supply",
 					icon: TruckIcon,
-					keywords: ["limited", "crates", "delivery"],
 					title: "Supply Store",
 				},
 				{
 					href: "/gifts",
 					icon: GiftIcon,
-					keywords: ["gift cards"],
 					title: "Gifts",
 				},
 				{
@@ -443,7 +336,6 @@ export const economyNavGroup: NavGroup = {
 			],
 			href: "/shop",
 			icon: ShoppingBagIcon,
-			keywords: ["store", "buy", "hats", "cosmetics", "weapons"],
 			title: "Shop",
 		},
 		{
@@ -453,40 +345,28 @@ export const economyNavGroup: NavGroup = {
 					href: "/loadout/website",
 					icon: PaletteIcon,
 					id: "personalize",
-					keywords: ["titan+ settings", "custom title", "name colour", "trail"],
 					shortcut: true,
 					title: "Personalize",
 				},
 				{
 					href: "/theme",
 					icon: PaintbrushIcon,
-					keywords: [
-						"profile theme",
-						"website theme",
-						"design",
-						"colors",
-						"colours",
-						"scene",
-					],
 					title: "Theme designer",
 				},
 			],
 			href: "/plus",
 			icon: CrownIcon,
-			keywords: ["plus", "titan plus", "premium", "vip", "donate"],
 			title: "Titan+",
 		},
 		{
 			auth: true,
 			href: "/dailies",
 			icon: CalendarCheckIcon,
-			keywords: ["daily", "rewards"],
 			title: "Dailies",
 		},
 		{
 			href: "/rebirth",
 			icon: FlameIcon,
-			keywords: ["prestige", "level", "xp boost", "reset"],
 			title: "Rebirth",
 		},
 	],

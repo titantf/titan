@@ -295,11 +295,13 @@ export function deleteTemplate(id: string, log: LogSave): Promise<void> {
 /**
  * May sponsors pick this template for their server? Kept outside the saved
  * versions, so it needs no revision and no server applies anything.
+ * `mayChange` gets the servers on the template and throws to refuse.
  */
 export function setSponsorPick(
 	id: string,
 	sponsorPick: boolean,
-	log: LogSave
+	log: LogSave,
+	mayChange?: MayChange
 ): Promise<ServerTemplate> {
 	return withTransaction(async (session) => {
 		const before = await ServerTemplateModel.findByIdAndUpdate(
@@ -310,6 +312,7 @@ export function setSponsorPick(
 		if (!before) {
 			throw templateGone();
 		}
+		await mayChange?.(ids(before.serverIds));
 		if ((before.sponsorPick ?? false) !== sponsorPick) {
 			await log(
 				`server template ${before.name} (${id}): sponsors ${sponsorPick ? "can" : "can no longer"} pick it`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@hype/ui/components/input";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { SearchIcon, XIcon } from "lucide-react";
 
 /** The search box of every item picker: it filters as you type. */
@@ -41,7 +42,10 @@ export function PickerSearch({
 				<button
 					aria-label="Clear the search"
 					className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					onClick={() => onChange("")}
+					onClick={(event) => {
+						keepFocusNear(event);
+						onChange("");
+					}}
 					type="button"
 				>
 					<XIcon aria-hidden="true" className="size-4" />

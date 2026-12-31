@@ -4,7 +4,13 @@
 // run twice; an unban does not resubscribe.
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { BanModel, ProfileModel, RenewalStopModel, UserModel } from "@hype/db";
+import {
+	BanModel,
+	PlusSubscriptionModel,
+	ProfileModel,
+	RenewalStopModel,
+	UserModel,
+} from "@hype/db";
 
 import { unbanFromWebsite } from "../admin/bans";
 import { runRenewalStops } from "./renewal-stop-run";
@@ -224,6 +230,27 @@ describe("ending at the period end", () => {
 		await run(now);
 		expect(polar.ends()).toEqual([`end:${sub.id}`]);
 		expect(polar.get(sub.id)?.cancelAtPeriodEnd).toBe(true);
+	});
+
+	test("a subscription whose last payment was refused is ended too", async () => {
+		// Polar does not list it as active, but renews it once the card works.
+		const target = await subscriberOf(polar, { status: "past_due" });
+		await PlusSubscriptionModel.updateOne(
+			{ polarSubscriptionId: target.sub.id },
+			{ $set: { status: "past_due" } }
+		);
+		const now = new Date();
+		await banAt(target, now);
+		expect(await run(now)).toMatchObject({ done: 1, failed: 0 });
+		expect(polar.ends()).toEqual([`end:${target.sub.id}`]);
+		expect(polar.get(target.sub.id)?.cancelAtPeriodEnd).toBe(true);
+		expect((await stopOf(target.userId))?.subscriptions).toEqual([
+			{
+				currentPeriodEnd: target.sub.currentPeriodEnd,
+				outcome: "set_to_end",
+				polarSubscriptionId: target.sub.id,
+			},
+		]);
 	});
 
 	test("a subscription Polar no longer knows is recorded as gone", async () => {

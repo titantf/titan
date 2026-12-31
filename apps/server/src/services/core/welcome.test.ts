@@ -142,7 +142,8 @@ describe("welcome notification on first sign-in", () => {
 		const results = await Promise.all(
 			starts.map((start) => callback(steamId, start))
 		);
-		expect(results.filter(signedIn).length).toBeGreaterThanOrEqual(1);
+		// The ones that lost the race are signed in to the same account.
+		expect(results.map(signedIn)).toEqual([true, true, true]);
 		expect(await UserModel.countDocuments({ steamId })).toBe(1);
 		expect(
 			await AccountModel.countDocuments({

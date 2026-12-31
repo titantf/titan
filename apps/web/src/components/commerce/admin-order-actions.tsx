@@ -22,7 +22,7 @@ import { toast } from "@/lib/toast";
 import { formatRefined, SCRAP_PER_REFINED } from "./format";
 import { MetalTradesField, openTrades } from "./metal-trades";
 import { MustConfirm } from "./must-confirm";
-import { previewReady } from "./order-preview";
+import { cardRefundNote, previewReady } from "./order-preview";
 import type { OrderStatus, OrderType } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -41,6 +41,8 @@ interface OrderTarget {
 
 /** A withdrawal the trade bot may have made an offer for. */
 interface SteamCheck {
+	/** The player accepted the offer. */
+	accepted?: boolean;
 	id: string;
 	offerIds: string[];
 	reason: string | null;
@@ -131,16 +133,18 @@ function previewText(
 	if (!data) {
 		return "Counting the affected orders…";
 	}
+	const cardNote = action === "refund" ? cardRefundNote(data.types) : null;
 	return (
 		<>
 			{data.count} order(s) ({data.types.join(", ") || "none"}) will change.
-			{action === "refund" ? (
+			{action === "refund" && (data.refundGems > 0 || !cardNote) ? (
 				<>
 					{" "}
 					<CurrencyAmount amount={data.refundGems} currency="gems" /> are
 					refunded.
 				</>
 			) : null}
+			{cardNote ? ` ${cardNote}` : null}
 			{action === "deliver"
 				? " Only confirm once the items were actually sent."
 				: null}
@@ -194,23 +198,35 @@ function SteamCheckField({
 	checks: SteamCheck[];
 	onChange: (checked: boolean) => void;
 }) {
+	const accepted = checks.filter((c) => c.accepted).length;
+	const others = checks.length - accepted;
 	return (
 		<MustConfirm
 			checked={checked}
 			label="I checked on Steam"
 			onChange={onChange}
 		>
-			<p>
-				The trade bot may have made an offer for{" "}
-				{checks.length === 1 ? "this withdrawal" : "these withdrawals"}. Look at
-				the bot's sent offers on Steam: none may be open or accepted.
-			</p>
+			{others > 0 ? (
+				<p>
+					The trade bot may have made an offer for{" "}
+					{others === 1 ? "this withdrawal" : "these withdrawals"}. Look at the
+					bot's sent offers on Steam: none may be open or accepted.
+				</p>
+			) : null}
+			{accepted > 0 ? (
+				<p>
+					The player accepted the bot's offer. Look on Steam how that trade
+					ended. Give the gems back only when it failed or was taken back and
+					the items are with the bot again.
+				</p>
+			) : null}
 			<ul className="max-h-32 space-y-1 overflow-y-auto text-muted-foreground text-xs">
 				{checks.map((c) => (
 					<li key={c.id}>
 						{c.offerIds.length > 0
 							? `Offer ${c.offerIds.join(", ")}`
 							: "Offer number unknown"}
+						{c.accepted ? ", accepted" : ""}
 						{c.reason ? ` (${c.reason})` : ""}
 					</li>
 				))}

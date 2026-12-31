@@ -5,6 +5,7 @@
 import { InventoryItemModel } from "@hype/db";
 
 import { storeCatalog } from "../../inventory/catalog-cache";
+import { type Mark, markedCopies } from "../../inventory/marked-copies";
 import { isOwnRow } from "../../inventory/own-rows";
 import { stackKey } from "../../inventory/unusual-stacks";
 import type { ObjectId } from "../core/types";
@@ -34,37 +35,39 @@ export interface BackpackAsk {
 	userId: ObjectId;
 }
 
-/** The copies that are not plain ones, each part as its small index is. */
-const MARKS = [
-	{ "wrap.by": { $type: "objectId" } },
-	{ unusual: { $gt: 0 } },
-	{ shiny: true },
-	{ "strange.at": { $exists: true } },
-	{ "customName.at": { $exists: true } },
-	{ "customText.at": { $exists: true } },
+/** The marks of the copies that are not plain ones. */
+const MARKS: readonly Mark[] = [
+	"present",
+	"unusual",
+	"shiny",
+	"strange",
+	"name",
+	"text",
 ];
 
-const markedCopies = (
-	match: Record<string, unknown>,
-	marks: readonly Record<string, unknown>[]
-) =>
-	InventoryItemModel.find(
-		{ $or: marks.map((mark) => ({ ...match, ...mark })) },
-		{
-			"customName.at": 1,
-			"customText.at": 1,
-			favourite: 1,
-			itemId: 1,
-			shiny: 1,
-			"strange.at": 1,
-			unusual: 1,
-			"wrap.by": 1,
-		}
-	)
-		.sort({ _id: 1 })
-		.lean();
+interface MarkedCopy {
+	_id: ObjectId;
+	customName?: unknown;
+	customText?: unknown;
+	favourite?: boolean | null;
+	itemId: ObjectId;
+	shiny?: boolean | null;
+	strange?: unknown;
+	unusual?: number | null;
+	wrap?: { by?: unknown } | null;
+}
 
-type MarkedCopy = Awaited<ReturnType<typeof markedCopies>>[number];
+const copiesWith = (match: Record<string, unknown>, marks: readonly Mark[]) =>
+	markedCopies<MarkedCopy>(match, marks, {
+		"customName.at": 1,
+		"customText.at": 1,
+		favourite: 1,
+		itemId: 1,
+		shiny: 1,
+		"strange.at": 1,
+		unusual: 1,
+		"wrap.by": 1,
+	});
 
 /** The row a marked copy is in, as if it were alone there. */
 function rowOf(copy: MarkedCopy, userId: ObjectId): BackpackRow {
@@ -112,7 +115,15 @@ function grouped(copies: readonly BackpackRow[]): BackpackRow[] {
 }
 
 /** Holds all that `countedCopies` asks for (@hype/db models/items.ts). */
-const COUNT_INDEX = { userId: 1, favourite: 1, itemId: 1, _id: -1 } as const;
+const COUNT_INDEX = {
+	userId: 1,
+	favourite: 1,
+	itemId: 1,
+	_id: -1,
+	paidPrice: 1,
+	noResale: 1,
+	quantity: 1,
+} as const;
 
 /**
  * Copies per item, answered from COUNT_INDEX without reading a document:
@@ -178,14 +189,12 @@ async function allRows({
 }: BackpackAsk): Promise<BackpackRow[]> {
 	const match = { userId, ...(items ? { itemId: { $in: items } } : {}) };
 	if (unusualOnly) {
-		const copies = await markedCopies({ ...match, "wrap.by": null }, [
-			{ unusual: { $gt: 0 } },
-		]);
+		const copies = await copiesWith({ ...match, "wrap.by": null }, ["unusual"]);
 		return grouped(copies.map((copy) => rowOf(copy, userId)));
 	}
 	const [all, marked] = await Promise.all([
 		countedCopies(match),
-		markedCopies(match, MARKS),
+		copiesWith(match, MARKS),
 	]);
 	const rows = grouped(marked.map((copy) => rowOf(copy, userId)));
 	return [

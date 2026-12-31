@@ -65,6 +65,12 @@ type Id = mongoose.Types.ObjectId;
 
 /** How long after a week's end its places wait for points sent late. */
 export const COMMUNITY_PAYOUT_GRACE_MS = 10 * 60_000;
+/**
+ * After an outage the game servers send what they kept, a minute apart at
+ * most. No week is settled before the API was up this long: the points that
+ * are still to come can meet the goal or change the places (#5003).
+ */
+const SETTLE_AFTER_UP_MS = 5 * 60_000;
 
 interface PayoutWeek {
 	_id: Id;
@@ -399,10 +405,16 @@ async function settleWeek(
 export async function settleCommunityWeeks({
 	now = new Date(),
 	signal,
+	upMs = SETTLE_AFTER_UP_MS,
 }: {
 	now?: Date;
 	signal?: AbortSignal;
+	/** How long the API has been up; long enough when left out. */
+	upMs?: number;
 } = {}): Promise<CommunityPayoutResult[]> {
+	if (upMs < SETTLE_AFTER_UP_MS) {
+		return [];
+	}
 	const weeks = await CommunityChallengeWeekModel.find(
 		{
 			expiresAt: { $lte: new Date(now.getTime() - COMMUNITY_PAYOUT_GRACE_MS) },

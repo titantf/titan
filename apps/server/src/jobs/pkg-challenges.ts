@@ -1,5 +1,6 @@
 // Work package: challenges. Extra scheduled jobs owned by this package (append here).
 
+import { ensureAotModePacks } from "../services/challenges/aot-mode-packs";
 import { ensureAotPacks } from "../services/challenges/aot-packs";
 import { ARCADE_PACK } from "../services/challenges/arcade-pack";
 import { startLiveSets } from "../services/challenges/auto-start";
@@ -32,6 +33,7 @@ import { repairTourStepsOnce } from "../services/challenges/tour-repair";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
 import { repairSleighCampaignOnce } from "../services/sleigh/campaign-repair";
+import { bonusRecheckJob } from "./challenge-bonus-recheck";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -86,7 +88,10 @@ const communityChallengeComplete = defineJob({
 const communityChallengePayout = defineJob({
 	name: "community-challenge-payout",
 	async run(ctx) {
-		const result = await settleCommunityWeeks({ signal: ctx.signal });
+		const result = await settleCommunityWeeks({
+			signal: ctx.signal,
+			upMs: process.uptime() * 1000,
+		});
 		for (const week of result) {
 			ctx.log("payout", { ...week });
 		}
@@ -206,8 +211,9 @@ const ensureTitlePacksJob = defineJob({
 
 /**
  * The Attack on Teufort campaign (#1626): a picture for every pack, the steps
- * Medic, Sniper and Spy never had, and the five classes that were off. Each
- * part is done once, so what staff change after that stays.
+ * Medic, Sniper and Spy never had, the five classes that were off, and the
+ * packs of the modes the old site had none for. Each part is done once, so
+ * what staff change after that stays.
  */
 const ensureAotPacksJob = defineJob({
 	name: "challenges-ensure-aot-packs",
@@ -222,21 +228,25 @@ const ensureAotPacksJob = defineJob({
 		if (changed > 0) {
 			ctx.log("aot packs", { ...result });
 		}
-		return result;
+		const modes = await ensureAotModePacks();
+		if (modes.created.length + modes.missing.length > 0) {
+			ctx.log("aot mode packs", { ...modes });
+		}
+		return { ...result, modes };
 	},
 	runOnStart: true,
 	schedule: "*/10 * * * *",
 });
 
 /**
- * The old campaigns' own pictures (#2397), where staff set none, and groups
- * whose picture came from another website. A no-op once all is in place.
+ * The old campaigns' own pictures (#2397), where staff set none, and groups and
+ * old events whose picture came from another website. A no-op once all is in place.
  */
 const ensureCampaignPicturesJob = defineJob({
 	name: "challenges-ensure-campaign-pictures",
 	async run(ctx) {
 		const result = await ensureCampaignPictures();
-		if (result.campaigns.length + result.groups.length > 0) {
+		if (Object.values(result).some((list) => list.length > 0)) {
 			ctx.log("campaign pictures", { ...result });
 		}
 		return result;
@@ -478,5 +488,6 @@ export const challengesJobs: Job[] = [
 	sleighCampaignJob,
 	tourStepsJob,
 	mapChangeJob,
+	bonusRecheckJob,
 	autoStartJob,
 ];

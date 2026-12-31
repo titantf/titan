@@ -2,22 +2,31 @@
 // tools/map-stills.json: for a map whose automatic choice shows a logo, text
 // or a wave chart, or picks the wrong Workshop item. Keys are lower-case BSP
 // names. A value is (rules.ts `parsePick`):
-// - a number: that screenshot of the map's Workshop page (1 is the first)
+// - a number: that screenshot of the map's Workshop page (1 is the first), also
+//   when it is 4:3 or small and the automatic choice passes it over (#5305)
+// - "preview": the title picture of the map's Workshop item, for a page without
+//   any screenshot (#5305)
 // - "workshop:<id>" or "workshop:<id>#<n>": that Workshop item (and screenshot)
 // - "wiki:<file>": that picture of the TF2 Wiki (.jpg or .png)
 // - "capture": titan's own in-game capture, scripts/game/mapshot/covers/<map>.webp
 //   (the mapshot rig, #803), for maps with no Workshop or Wiki picture
 // - "gamebanana:<mod>#<file>": that screenshot of the map's GameBanana page
+//   With "@<width>x<height>+<left>+<top>" at the end only that part of it, to
+//   cut off a pop-up or a warning at the edge (#5232).
 // - a list of "gamebanana:" picks: all of them, the first one is the cover. The
 //   Machine Attacks maps have two, so an episode's pack and its Hard pack show
 //   different views (#1557).
 // - "skip": no scraped picture (staff upload one instead)
+// A picture named here is the map's cover, also when the map has drawn stills
+// (#5232); only a picture staff uploaded comes before it.
 // Renown's other picks (its own background pictures, "render") have no
 // counterpart here: the 3D render is parked.
 
 import type { PickValue } from "./rules";
 
 export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
+	ctf_convoy_v2: 1,
+	dr_outrun_v1c: 3,
 	mvm_30wave_of_the_dead: [
 		"gamebanana:74397#50656a0ab8918.jpg",
 		"gamebanana:74397#506569ff13a5e.jpg",
@@ -51,6 +60,7 @@ export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
 		"gamebanana:74357#58db85696c1b6.jpg",
 		"gamebanana:74357#58db856178970.jpg",
 	],
+	mvm_aeon_a16: "capture",
 	mvm_airdrop_rc3: "capture",
 	mvm_citytower: "capture",
 	mvm_coaltownxma: [
@@ -61,8 +71,13 @@ export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
 	mvm_damway: "workshop:1812067494#3",
 	mvm_decooooooooooooooy_vs: "capture",
 	mvm_decoyxma: "gamebanana:74414#56dc9c7f6c083.jpg",
+	mvm_desert_fort: [
+		"gamebanana:74416#5175769599638.jpg@1650x928+0+52",
+		"gamebanana:74416#51757696e1717.jpg",
+	],
 	mvm_dragons_peak_a7: "capture",
 	mvm_hellgate: "capture",
+	mvm_highrise: "capture",
 	mvm_isolation_rc3: "wiki:Mvm_isolation_rc1_01.jpg",
 	mvm_killing_fortress2: [
 		"gamebanana:74429#53c29f6ee430e.jpg",
@@ -172,7 +187,7 @@ export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
 		"gamebanana:74460#5af6c46e69ff9.jpg",
 		"gamebanana:74460#5af6c46e4524e.jpg",
 	],
-	mvm_rottenburgrainy: "workshop:1540680233",
+	mvm_rottenburgrainy: "wiki:Rottenburg.png",
 	mvm_roughneck: "capture",
 	mvm_sanctum_fortress_a5: "capture",
 	mvm_snowwharf_b1: "workshop:3540045735#6",
@@ -183,4 +198,8 @@ export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
 	mvm_trainnco_final: "capture",
 	mvm_vindemine_a2: "capture",
 	mvm_warehouse_v2_03_d: "capture",
+	pd_bitconnect_a5: 1,
+	pl_rainbowride_b7e: "preview",
+	steamboat_race_v5e: 3,
+	szf_turtle_attack_v13: 2,
 };

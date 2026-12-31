@@ -20,6 +20,7 @@ fn change(id: &str, favorited: bool) -> FavoriteChange {
     FavoriteChange {
         server_id: id.into(),
         favorited,
+        left_behind: false,
     }
 }
 
@@ -78,6 +79,26 @@ fn another_account_does_not_get_the_last_ones_favourites() {
     assert_eq!(s.favorites_pending, vec![change("n", true)]);
     assert_eq!(ids(&s.favorites), vec!["n"]);
     assert_eq!(ids(&merged(&[item("z", "5.5.5.5:1")], &s)), vec!["n", "z"]);
+}
+
+#[test]
+fn stars_an_account_could_not_save_wait_for_that_account() {
+    let starred = || {
+        let mut s = settings(Some("u1"), vec![fav("a", "1.1.1.1:1"), fav("n", "4.4.4.4:1")]);
+        note_change(&mut s, "a", true);
+        assert!(leave_behind(&mut s) && !leave_behind(&mut s));
+        // After the sign-out.
+        note_change(&mut s, "n", true);
+        s
+    };
+    let mut other = starred();
+    adopt(&mut other, "u2");
+    assert_eq!(other.favorites_pending, vec![change("n", true)]);
+    assert_eq!(ids(&other.favorites), vec!["n"]);
+
+    let mut same = starred();
+    adopt(&mut same, "u1");
+    assert_eq!(ids(&merged(&[], &same)), vec!["a", "n"], "back in, nothing is lost");
 }
 
 #[test]

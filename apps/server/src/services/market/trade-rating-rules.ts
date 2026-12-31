@@ -8,20 +8,20 @@ const DAY_MS = 86_400_000;
 
 type SidesOf = Pick<
 	OfferLean,
-	"gems" | "gift" | "money" | "partnerGems" | "partnerMoney" | "status"
+	"gems" | "gift" | "money" | "partnerGems" | "partnerMoney" | "status" | "test"
 >;
 
 /**
  * A finished trade in which both sides gave something: the kind that can be
  * rated. A gift, or an offer that asks for nothing, is not one, so an account
- * cannot collect ratings by sending a credit to its friends.
+ * cannot collect ratings by sending a credit to its friends. Nor is a test.
  */
 export const isRealTrade = (
 	offer: SidesOf,
 	itemsFrom: { partner: boolean; sender: boolean }
 ): boolean =>
 	offer.status === "accepted" &&
-	!offer.gift &&
+	!(offer.gift || offer.test) &&
 	(offer.money > 0 || offer.gems > 0 || itemsFrom.sender) &&
 	(offer.partnerMoney > 0 || offer.partnerGems > 0 || itemsFrom.partner);
 

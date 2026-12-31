@@ -7,6 +7,7 @@ import {
 	cardFigures,
 	type ModCard as Mod,
 	type ModUpdate,
+	modFigures,
 	modKey,
 	modStatus,
 } from "../lib/gamebanana";
@@ -100,7 +101,7 @@ export function ModCard({
 			art={null}
 			cover={<ModPicture url={mod.picture} />}
 			description={`${who} · ${updated}`}
-			lines={[figures, updated]}
+			lines={view === "list" ? modFigures(mod) : [figures, updated]}
 			meta={view === "list" ? figures : who}
 			name={mod.name}
 			onOpen={onOpen}

@@ -77,12 +77,23 @@ export function Snowfall() {
 		// One canvas pixel per CSS pixel: flakes are soft dots, and a sharp screen
 		// would need four times the memory for them.
 		const resize = () => {
+			const before = { height, width };
 			width = window.innerWidth;
 			height = window.innerHeight;
 			canvas.width = width;
 			canvas.height = height;
 			const count =
 				width < SNOW.phoneWidth ? SNOW.phoneFlakes : SNOW.desktopFlakes;
+			// Spread over the new size. A page opened in the background can start
+			// at 0 by 0: its flakes would all fall from the top left corner.
+			if (before.width > 0 && before.height > 0) {
+				for (const flake of flakes) {
+					flake.x *= width / before.width;
+					flake.y *= height / before.height;
+				}
+			} else {
+				flakes = [];
+			}
 			if (flakes.length > count) {
 				flakes = flakes.slice(0, count);
 			}

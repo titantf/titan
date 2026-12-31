@@ -15,7 +15,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { errorToast } from "@/components/social/feedback";
 import { api } from "@/lib/api-client";
@@ -169,7 +173,7 @@ export function PostDraftsList({
 						</EmptyHeader>
 					</Empty>
 				}
-				error={drafts.error}
+				error={firstLoadError(drafts)}
 				errorTitle="Couldn't load your drafts"
 				isEmpty={items.length === 0}
 				loading={drafts.isPending}

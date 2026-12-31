@@ -22,7 +22,7 @@ import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-butto
 import { withCurrency } from "@/components/core/currency-amount";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
-import { formatNumberFull } from "@/lib/format";
+import { countLabelFull } from "@/lib/format";
 
 import { DealSummary } from "./deal-summary";
 import { startMinutes, takerSide, wholeIn } from "./hire-model";
@@ -152,7 +152,7 @@ function AskForm({
 			{short ? (
 				<p className="text-destructive text-sm">
 					{withCurrency(
-						`This costs ${formatNumberFull(total)} gems and you have ${formatNumberFull(mine.gems)} gems.`
+						`This costs ${countLabelFull(total, "gem")} and you have ${countLabelFull(mine.gems, "gem")}.`
 					)}
 				</p>
 			) : null}

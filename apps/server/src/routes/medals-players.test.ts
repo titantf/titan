@@ -23,6 +23,7 @@ const {
 	AccountModel,
 	DonationModel,
 	LegacyVeteranModel,
+	MedalGrantModel,
 	mongoose,
 	ProfileModel,
 	SessionModel,
@@ -172,6 +173,36 @@ describe("GET /api/medals/players/:steamId", () => {
 		const unlink = await changeGitHub("DELETE", cookie);
 		expect(await unlink.json()).toEqual({ removed: true });
 		expect(await commits(path)).toBe(0);
+	});
+
+	test("a medal that was given stays earned, without what the profile hides (#5792)", async () => {
+		const player = await makeUser(env, "user", "medals-granted");
+		const given = ["pass-number", "collector-cards-1", "contributor-1"];
+		await MedalGrantModel.insertMany(
+			given.map((medal) => ({
+				grantedAt: new Date(),
+				medal,
+				source: "sync",
+				userId: new mongoose.Types.ObjectId(player.id),
+			}))
+		);
+		const path = `/api/medals/players/${player.steamId}`;
+		const granted = async () =>
+			playerMedalsSchema.parse(await (await get(path)).json()).progress.granted;
+		// The GitHub account is not shown, so neither is its medal.
+		expect(await granted()).toEqual(["pass-number", "collector-cards-1"]);
+
+		await ProfileModel.updateOne(
+			{ steamId: player.steamId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		expect(await granted()).toEqual(["pass-number"]);
+
+		const cookie = sessionCookie(await mintSession(env, player.id), env.secret);
+		const mine = (await (await get("/api/medals/progress", cookie)).json()) as {
+			granted: string[];
+		};
+		expect([...mine.granted].sort()).toEqual([...given].sort());
 	});
 
 	test("the roster and the GitHub account are read once each (#4616)", async () => {

@@ -144,6 +144,8 @@ describe("health probes", () => {
 	});
 });
 
+const CACHE_ENTRIES = /^hype_cache_entries \d+$/m;
+
 describe("/metrics", () => {
 	test("Prometheus text with request counts by route pattern and job gauges", async () => {
 		await app.request("/api/client-versions");
@@ -158,6 +160,13 @@ describe("/metrics", () => {
 			"# TYPE hype_http_request_duration_seconds histogram"
 		);
 		expect(text).toContain("hype_job_overdue{job=");
+		// What tells objects, buffers and kept answers apart (#5724).
+		for (const kind of ["committed", "external", "heap", "peak", "rss"]) {
+			expect(text).toMatch(
+				new RegExp(`hype_process_memory_bytes\\{kind="${kind}"\\} [1-9]`)
+			);
+		}
+		expect(text).toMatch(CACHE_ENTRIES);
 		// Not an /api route: the web tier never proxies it.
 		expect(text).not.toContain('route="/metrics"');
 	});

@@ -19,7 +19,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { badRequest, HttpError } from "../../../lib/errors";
-import { allMapSummaries } from "../../maps/list";
+import { loadCatalog } from "../../maps/catalog";
 import type { LogSave } from "../map-pools";
 import { mapWeekSettings, pickByItself } from "./pick";
 
@@ -80,14 +80,10 @@ export async function staffMapWeek(now = new Date()): Promise<StaffMapWeek> {
 }
 
 /** The names as the map library writes them, or 400 in words for staff. */
-async function libraryNames(
-	maps: readonly string[],
-	now: Date
-): Promise<string[]> {
-	const cards = await allMapSummaries(now);
-	const nameOf = new Map(
-		cards.map((card) => [card.name.toLowerCase(), card.name])
-	);
+async function libraryNames(maps: readonly string[]): Promise<string[]> {
+	// Read now: the list players see can miss a map staff added a moment ago.
+	const known = await loadCatalog();
+	const nameOf = new Map(known.map(({ name }) => [name.toLowerCase(), name]));
 	const unknown = maps.filter((map) => !nameOf.has(map.toLowerCase()));
 	if (unknown.length > 0) {
 		throw badRequest(
@@ -112,7 +108,7 @@ async function libraryNames(
 /** What a week gets: staff's map, or the one it picks by itself. */
 async function choiceFor(week: string, map: string | null, now: Date) {
 	if (map !== null) {
-		const [name] = await libraryNames([map], now);
+		const [name] = await libraryNames([map]);
 		return { by: "staff" as const, map: name ?? map };
 	}
 	if (week !== utcWeek(now)) {
@@ -220,7 +216,7 @@ export async function setWeekList(
 	log: LogSave,
 	now = new Date()
 ): Promise<StaffMapWeek> {
-	const list = await libraryNames(maps, now);
+	const list = await libraryNames(maps);
 	await withTransaction(async (session) => {
 		const before = await mapWeekSettings(session);
 		if (was && !sameList(before.list, was)) {

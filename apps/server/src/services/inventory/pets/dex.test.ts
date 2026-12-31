@@ -4,7 +4,13 @@
 // Run: bun test src/services/inventory/pets/dex.test.ts
 import { describe, expect, test } from "bun:test";
 import { EGG_SPECIES, type PetSpecies } from "@hype/contracts/pets/species";
-import { InventoryItemModel, MarketListingModel, ProfileModel } from "@hype/db";
+import {
+	BankItemModel,
+	InventoryItemModel,
+	MarketListingModel,
+	mongoose,
+	ProfileModel,
+} from "@hype/db";
 
 import { acceptOffer } from "../../market/trades";
 import {
@@ -14,6 +20,7 @@ import {
 	setupHistoryDb,
 } from "../history-test-helpers";
 import { myPetsOf, readPetDex, readPetDexSpecies, refreshPetDex } from "./dex";
+import { sendPets } from "./expeditions";
 import { PETS_BOARD_REFRESH_MS } from "./leaderboard";
 import { givePet, TEST_GENES } from "./testing";
 
@@ -88,6 +95,29 @@ describe("the Petdex", () => {
 				{ itemId: String(itemId), listed: 1, lowest: 600, rarity: "Rare" },
 			],
 			owners: 1,
+		});
+	});
+
+	test("a pet on an expedition still counts, a stray does not", async () => {
+		const ann = await makePlayer("ann");
+		const { id, itemId } = await givePet(ann);
+		await sendPets(
+			ann,
+			{ hours: 1, petIds: [id], place: "ctf_2fort" },
+			new Date("2026-12-28T12:00:00Z")
+		);
+		const bob = await makePlayer("bob");
+		await BankItemModel.create({
+			itemId,
+			locked: true,
+			lockRef: { refId: new mongoose.Types.ObjectId(), refType: "StrayPet" },
+			userId: bob.userId,
+		});
+		await refreshPetDex();
+		expect(await readPetDexSpecies(SEAL)).toMatchObject({
+			exist: 1,
+			owners: 1,
+			rarities: [{ count: 1, rarity: "Rare" }],
 		});
 	});
 

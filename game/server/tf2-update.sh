@@ -21,6 +21,7 @@ MVM_GRACE=14580   # TF2UPDATE_RUN_MAX (titan-server/pure.sp) + its last 1 min wa
 MEM_MAX=2000   # MB
 PAUSE=${TITAN_PAUSE:-/usr/local/lib/plugin-pull}   # plugin_pause.py: the minutes of the shows
 X=$R/tf2-update.failed   # since when --boot does not get the build that Steam asks for (titantf/titan#3188)
+G=$R/gamedata.alert   # the gamedata does not fit the TF2 update, and staff are not told yet
 FAILED_AFTER=1800   # a new build can take some minutes to reach Steam's servers
 # Is the installed build the current one? true, false, or anything else when Steam does not answer.
 current(){ curl -fsS -m 20 "https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/?appid=440&version=$(ver | tr -d '.')" | jq -r '.response.up_to_date' 2>/dev/null; }
@@ -33,6 +34,7 @@ gamedata(){
   local w rc=0
   w=$(timeout 60 python3 -I $R/bin/gamedata-check.py --quiet --like $R/src/game/tf/addons/sourcemod/gamedata \
     "$T/tf/bin/server_srv.so" "$T/tf/addons/sourcemod/gamedata" 2>&1) || rc=$?
+  [ $rc -ne 0 ] && [ -z "$w" ] && w="the check did not finish"
   [ -n "$w" ] && while IFS= read -r l; do say "GAMEDATA WARNING: $l"; echo "GAMEDATA WARNING: $l" >&2; done <<< "$w"
   if [ $rc -eq 0 ]; then say "gamedata check ok"; else say "GAMEDATA WARNING: check exit $rc, plugins with a WRONG offset can crash the server"; fi
   GD_RC=$rc; GD_OUT=$w
@@ -69,14 +71,21 @@ if [ "${1:-}" = "--boot" ]; then
   failed "${name:-a titan server}"
   GD_RC=0; GD_OUT=""
   gamedata
-  if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then
-    alert gamedata "${name:-a titan server}: TF2 update $b -> $(ver), gamedata check failed (exit $GD_RC). Plugins with a wrong offset can crash the server." \
-      "${GD_OUT:-no details}"
+  # Also when only a signature is gone (exit 0): nothing crashes, but a plugin or extension runs without it or not at all.
+  # An alert that was not sent goes out at a later start.
+  [ "$b" != "$(ver)" ] && touch "$G"
+  if [ -z "$GD_OUT" ]; then
+    rm -f "$G"
+  elif [ -e "$G" ]; then
+    alert gamedata "${name:-a titan server}: the gamedata does not fit TF2 $(ver). WRONG can crash the server, STALE switches something off." \
+      "$GD_OUT" && rm -f "$G"
   fi
   exit 0   # no chown here: root does not write in the game tree (setup.sh gives old root files back)
 fi
 now=$(date +%s)
 restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
+# Staff keep a stopped server down with this file (HEALTH-CHECK.md): no update starts it (#5396).
+[ -e "$R/health-hold" ] && ! systemctl is-active -q titan-tf2 && exit 0
 n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
 # TF2 keeps 20 to 30 MB on most map changes and never gives it back: about 900 MB after a start, 2.4 GB a day and a
 # half later. The game is 32-bit and dies near 4 GB (#691), so a big one restarts while the server is empty.

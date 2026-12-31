@@ -28,6 +28,7 @@ import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { otherCurrencyOf } from "../../commerce/items";
+import { saleStateOf } from "../../commerce/sale-window";
 import {
 	type CopiesHeld,
 	type ItemActor,
@@ -177,6 +178,9 @@ function salePlan(
 	}
 	if (values.price <= 0) {
 		return { skip: "not in the shop (price 0)" };
+	}
+	if (saleStateOf(values) === "ended") {
+		return { skip: "no longer sold" };
 	}
 	if (ignoresSale(values.function)) {
 		return { skip: "gift cards, Titan+ passes and cheat codes ignore sales" };

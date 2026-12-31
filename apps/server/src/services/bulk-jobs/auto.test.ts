@@ -12,6 +12,7 @@ import {
 	test,
 } from "bun:test";
 import {
+	BulkJobDropModel,
 	BulkJobModel,
 	GamePlayerPushModel,
 	InventoryItemModel,
@@ -163,6 +164,27 @@ describe("with the setting on", () => {
 		expect(await jobsOf(owner)).toMatchObject([
 			{ seen: true, total: 3 },
 			{ done: 1, seen: false, total: 1 },
+		]);
+	});
+
+	test("what came first is listed as long as the result", async () => {
+		const owner = await playerWith("autoHatchEggs");
+		const egg = await makeEgg();
+		await grantItems(owner, egg._id);
+		await runBulkJobs();
+		// As if days went by before the next egg.
+		const early = new Date(Date.now() + 86_400_000);
+		await BulkJobDropModel.updateMany({}, { $set: { expiresAt: early } });
+		await grantItems(owner, egg._id);
+		await runBulkJobs();
+
+		const jobs = await jobsOf(owner);
+		expect(jobs).toMatchObject([{ done: 2, status: "done" }]);
+		// Every pet is a row of its own.
+		const drops = await BulkJobDropModel.find().lean();
+		expect(drops.map(({ expiresAt }) => expiresAt)).toEqual([
+			jobs[0]?.expiresAt,
+			jobs[0]?.expiresAt,
 		]);
 	});
 

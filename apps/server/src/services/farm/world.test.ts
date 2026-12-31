@@ -10,6 +10,7 @@ import {
 	mongoose,
 	ProfileModel,
 } from "@hype/db";
+import { toSteam2, toSteam3 } from "@hype/db/lib/steamid";
 
 import { expectIndexed, profiledReads } from "../../testing/plan-checks";
 import { setupTestDb } from "../commerce/test-helpers";
@@ -124,6 +125,15 @@ describe("the list", () => {
 			items: [],
 			nextCursor: null,
 		});
+	});
+
+	test("search reads every SteamID format, and names behind colour codes", async () => {
+		const red = await farmer(1, "<#ff0000>Engi Main");
+		await farmer(1, "Sniper Main");
+		for (const q of [toSteam2(red.steamId), toSteam3(red.steamId), "engi"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one search at a time
+			expect(idsOf(await list({ q }))).toEqual([red.steamId]);
+		}
 	});
 
 	test("reads an index and only the farms of the page", async () => {

@@ -22,6 +22,7 @@ import {
 	openGroups,
 	openGuildChat,
 } from "./access";
+import { clearChatBells } from "./bells";
 import {
 	chatCard,
 	MESSAGE_FIELDS,
@@ -161,6 +162,12 @@ export async function readChat(
 			.lean<MessageRow[]>(),
 		unreadIn(chat, viewerId, blocked),
 	]);
+	if (unread === 0) {
+		// The message a bell was about may be removed, or its writer blocked
+		// since. The page then has nothing to mark read, and a bell that waits
+		// would keep the next message from ringing.
+		await clearChatBells(chat, viewerId);
+	}
 	const rows = docs.slice(0, page.limit);
 	const items = await shownMessages(chat, viewerId, rows, ticks);
 	return {

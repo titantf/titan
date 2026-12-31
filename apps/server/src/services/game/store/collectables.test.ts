@@ -32,7 +32,7 @@ import {
 	poolFor,
 	SEASONAL_CHESTS,
 } from "../../inventory";
-import { randomizeAndRoll } from "../items/rolls";
+import { randomizeAndRoll } from "../items/web-picks";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import {

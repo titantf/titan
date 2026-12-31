@@ -500,6 +500,21 @@ Payload:
             }
           ]
         },
+        "campaignNotifications": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "challengeNotifications": {
           "anyOf": [
             {
@@ -1208,6 +1223,36 @@ Payload:
           ]
         },
         "respawnEffectUntilDeath": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "roundEndMusic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "roundEndMusicTold": {
           "anyOf": [
             {
               "type": "boolean"
@@ -2165,6 +2210,9 @@ Hot paths: none
     "bunnyHop": {
       "type": "boolean"
     },
+    "campaignNotifications": {
+      "type": "boolean"
+    },
     "challengeNotifications": {
       "type": "boolean"
     },
@@ -2431,6 +2479,12 @@ Hot paths: none
     "respawnEffectUntilDeath": {
       "type": "boolean"
     },
+    "roundEndMusic": {
+      "type": "boolean"
+    },
+    "roundEndMusicTold": {
+      "type": "boolean"
+    },
     "roundNotifications": {
       "type": "boolean"
     },
@@ -2542,6 +2596,7 @@ Hot paths: none
     "botChat",
     "buildingHats",
     "bunnyHop",
+    "campaignNotifications",
     "challengeNotifications",
     "chatBubbles",
     "chatPrefix",
@@ -2611,6 +2666,8 @@ Hot paths: none
     "reanimators",
     "reloadConsumable",
     "respawnEffectUntilDeath",
+    "roundEndMusic",
+    "roundEndMusicTold",
     "roundNotifications",
     "roundStartMusic",
     "saySounds",

@@ -3,6 +3,8 @@
 // noindex pages stay crawlable, and the sitemap line points at the index.
 import { describe, expect, test } from "bun:test";
 
+import { SAMPLE_CATALOG_PAGE } from "@/components/item-catalog/samples";
+
 import { isDisallowed, ROBOTS_DISALLOW, robotsFor } from "./seo-robots";
 
 describe("robots.txt", () => {
@@ -38,6 +40,30 @@ describe("robots.txt", () => {
 		const { rules } = robotsFor("https://titan.tf");
 		const rule = Array.isArray(rules) ? rules[0] : rules;
 		expect(60 / (rule?.crawlDelay ?? 0)).toBeLessThan(60);
+	});
+
+	test("the made-up links of a loading screen are not followed", () => {
+		for (const path of [
+			"/forum/category/000000000000000000000090",
+			"/forum/thread/000000000000000000000001",
+			"/profiles/000000000000000000000000",
+			"/u/76561190000000001",
+			"/u/sample-0",
+			"/market/sample-gift-common",
+			"/missions/run/sample-run-1",
+			...SAMPLE_CATALOG_PAGE.items.map(({ slug }) => `/items/${slug}`),
+		]) {
+			expect(isDisallowed(path)).toBe(true);
+		}
+		// Real pages that look a little like them.
+		for (const path of [
+			"/events/000000000000000016112026",
+			"/forum/thread/5f0000000000000000000001",
+			"/items/12-free-sample",
+			"/u/76561197960265729",
+		]) {
+			expect(isDisallowed(path)).toBe(false);
+		}
 	});
 
 	test("matches paths the way crawlers read the patterns", () => {

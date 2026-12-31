@@ -27,6 +27,7 @@ import {
 	StateView,
 	ToggleRow,
 } from "@/components/ui";
+import { WishlistSwitches } from "@/components/wishlist-switches";
 import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
@@ -405,6 +406,8 @@ export default function NotificationSettingsScreen() {
 							value={data.voteResults}
 						/>
 					</View>
+
+					<WishlistSwitches onChange={update.mutate} prefs={data} />
 
 					<SectionTitle action={<NewHere anchor="notification-topics" />}>
 						Categories

@@ -19,8 +19,11 @@ export const RHYTHM_LEAD_MS = 4000;
 export const RHYTHM_SONG_MS = 40_000;
 /** The last note can still be hit until here; no result is taken before it. */
 export const RHYTHM_ROUND_MS = RHYTHM_LEAD_MS + RHYTHM_SONG_MS + 500;
-/** A result has this long to arrive. After it the round is lost. */
-export const RHYTHM_GRACE_MS = 10_000;
+/**
+ * A result has this long to arrive, so a restart of the server does not cost a
+ * round. After it the round is lost.
+ */
+export const RHYTHM_GRACE_MS = 45_000;
 
 /** Two notes in one lane are never nearer than this, so a press has one note. */
 export const RHYTHM_LANE_GAP_MS = 2 * RHYTHM_GOOD_MS + 20;

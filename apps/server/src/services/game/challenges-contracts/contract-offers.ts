@@ -17,7 +17,6 @@ import type { z } from "zod";
 import { SPECIAL_ROBOT_MODULES } from "../../challenges/special-robots";
 import { bonusRewardViews } from "../../player-contracts/rewards";
 import type { EventCtx } from "../core/registry";
-import { taskLaw } from "./bot-tasks";
 import { moduleCodes, unix } from "./caps";
 import {
 	type ContractInfo,
@@ -27,6 +26,7 @@ import {
 } from "./contract-info";
 import { gameFit, serverModes } from "./game-fit";
 import { rankRules } from "./ranks";
+import { taskObjectives } from "./task-objective";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -219,6 +219,11 @@ export async function contractOfferDetail(
 	]);
 	const bonuses = info.player ? await bonusRewardViews(templates, "offer") : [];
 	const modules = await moduleCodes(templates.map((t) => t.lawModuleId));
+	const names = await taskObjectives(
+		templates,
+		modules,
+		info.scoreGoal > 0 ? "score" : "tasks"
+	);
 	const goal = templates.reduce((n, t) => n + Math.max(0, t.goal ?? 0), 0);
 	return {
 		...summary(group, info, goal),
@@ -227,9 +232,9 @@ export async function contractOfferDetail(
 				? rankRequirement(ranked, rules[ranked], info.minLevel)
 				: null,
 		rewards: [...rewards, ...bonuses],
-		tasks: templates.map((t) => ({
+		tasks: templates.map((t, i) => ({
 			goal: Math.max(0, Math.floor(t.goal ?? 0)),
-			name: taskLaw(t, modules.get(String(t.lawModuleId)) ?? "").text,
+			name: names[i] ?? "",
 		})),
 	};
 }

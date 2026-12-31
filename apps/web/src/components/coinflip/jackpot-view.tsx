@@ -32,12 +32,19 @@ import { ApiError, api } from "@/lib/api-client";
 import { useHoldWindows } from "@/lib/hold-windows";
 import { JACKPOT_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { serverAhead } from "@/lib/server-clock";
 import { toast } from "@/lib/toast";
 import { tellHere } from "@/lib/told-here";
 import { Mono, PlayerChip } from "./bits";
 import { CoinStakeDialog } from "./coin-stake-dialog";
-import { type DrawnRound, JackpotDraw } from "./jackpot-draw";
-import { countdownState, shadeAt } from "./jackpot-lib";
+import { JackpotDraw } from "./jackpot-draw";
+import {
+	countdownState,
+	type DrawnPot,
+	type DrawnRound,
+	drawOf,
+	shadeAt,
+} from "./jackpot-lib";
 import { PotDonut } from "./jackpot-wheel";
 import { StakeAmount } from "./stake-amount";
 import type {
@@ -51,8 +58,10 @@ import "@/arcade.css";
 function useCountdown(target: string) {
 	const [now, setNow] = useState<number | null>(null);
 	useEffect(() => {
-		setNow(Date.now());
-		const t = setInterval(() => setNow(Date.now()), 1000);
+		// The draw is at a time of the server, also on a PC whose clock is wrong.
+		const tick = () => setNow(Date.now() + serverAhead());
+		tick();
+		const t = setInterval(tick, 1000);
 		return () => clearInterval(t);
 	}, []);
 	return countdownState(target, now);
@@ -93,7 +102,7 @@ function ParticipantRow({
 	mine: boolean;
 }) {
 	return (
-		<li className="arcade-row-in flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+		<li className="arcade-row-in grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 sm:flex">
 			<div className="flex min-w-0 items-center gap-2 sm:w-48">
 				<span
 					aria-hidden="true"
@@ -106,7 +115,7 @@ function ParticipantRow({
 				/>
 				<PlayerChip player={p.player} />
 			</div>
-			<div className="flex min-w-0 flex-1 flex-wrap gap-1">
+			<div className="flex min-w-0 flex-1 flex-wrap gap-1 max-sm:order-1 max-sm:col-span-full max-sm:empty:hidden">
 				{p.items.map((item) => (
 					<ItemTile
 						extra={priceLine(item)}
@@ -187,48 +196,56 @@ const TOLD_BY_THE_STRIP = ["jackpot.won", "jackpot.lost"];
 const ENJOY_MS = 3000;
 const LET_GO_MS = 500;
 
-/** The draw to show above the pot, if any, and the time left until the next. */
-function useDraw(round: JackpotRound | undefined, first: JackpotRound | null) {
-	const [draw, setDraw] = useState<DrawnRound | null>(null);
-	const seenRound = useRef<number | null>(first?.round ?? null);
+/**
+ * The draw to show above the pot, if any, and the time left until the next.
+ * `read` is false while `round` is only what the server sent with the page:
+ * after Back that is a round of an earlier visit, not one drawn just now.
+ */
+function useDraw(round: JackpotRound | undefined, read: boolean) {
+	const [pot, setPot] = useState<DrawnPot | null>(null);
 	// The round as last seen, so its pot can slide past once it is drawn.
-	const lastRound = useRef<JackpotRound | null>(first);
+	const lastRound = useRef<JackpotRound | null>(null);
 	const countdown = useCountdown(round?.drawAt ?? round?.nextDrawAt ?? "");
+	// Asked for again by itself when it fails: the corner notice about the
+	// winner is left out on this page.
+	const result = useQuery({
+		enabled: pot !== null,
+		queryFn: () =>
+			api.get<JackpotResult>(
+				`/api/coinflip/jackpot/rounds/${pot?.round}/result`
+			),
+		queryKey: ["coinflip", "jackpot-result", pot?.round],
+		staleTime: Number.POSITIVE_INFINITY,
+	});
 
 	// A new round number means the previous one was drawn → show its winner.
 	// Before paint, so the sliding pot does not blink away for a frame.
 	useLayoutEffect(() => {
-		if (!round) {
+		const last = lastRound.current;
+		if (!(round && read) || (last && round.round < last.round)) {
 			return;
 		}
-		const previous = seenRound.current;
-		const drawn = lastRound.current;
-		seenRound.current = round.round;
 		lastRound.current = round;
-		if (previous !== null && round.round > previous) {
-			const same = drawn?.round === previous;
-			const pot = {
-				participants: same ? drawn.participants : [],
-				round: previous,
-			};
-			// A pot of one is never drawn: those coins went back.
-			setDraw(pot.participants.length > 1 ? { ...pot, result: null } : null);
-			api
-				.get<JackpotResult>(`/api/coinflip/jackpot/rounds/${previous}/result`)
-				.then((r) => {
-					setDraw(r.ended && r.message ? { ...pot, result: r } : null);
-				})
-				.catch(() => setDraw(null));
+		if (last && round.round > last.round) {
+			setPot({ participants: last.participants, round: last.round });
 		}
-	}, [round]);
+	}, [read, round]);
 
 	const twoPlayers = round !== undefined && round.participants.length >= 2;
 	// The time is up but the server has not drawn yet: the pot already slides.
+	const drawing = twoPlayers && countdown.done;
 	const shown: DrawnRound | null =
-		round && twoPlayers && countdown.done
+		round && drawing
 			? { participants: round.participants, result: null, round: round.round }
-			: draw;
-	return { countdown, dismiss: () => setDraw(null), shown, twoPlayers };
+			: drawOf(pot, result.data);
+	const failed = !drawing && shown?.result === null && result.isError;
+	return {
+		countdown,
+		dismiss: () => setPot(null),
+		retry: failed ? () => result.refetch() : undefined,
+		shown,
+		twoPlayers,
+	};
 }
 
 export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
@@ -240,7 +257,9 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 	const [enjoyed, setEnjoyed] = useState<number | null>(null);
 
 	const query = useQuery({
-		placeholderData: initial ?? undefined,
+		// Not `placeholderData`: that is gone again when the first read here fails.
+		initialData: initial ?? undefined,
+		initialDataUpdatedAt: 0,
 		queryFn: () => api.get<JackpotCurrent>("/api/coinflip/jackpot/current"),
 		queryKey: JACKPOT_KEY,
 		refetchInterval: livePoll(3000),
@@ -248,16 +267,16 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 	});
 	const { data } = query;
 	const round = data?.round;
-	const { countdown, dismiss, shown, twoPlayers } = useDraw(
+	const { countdown, dismiss, retry, shown, twoPlayers } = useDraw(
 		round,
-		initial?.round ?? null
+		query.dataUpdatedAt > 0
 	);
 
 	useEffect(() => tellHere(TOLD_BY_THE_STRIP), []);
 
 	useHoldWindows(
 		data?.viewer?.entered === true ||
-			(shown !== null && shown.round !== enjoyed),
+			(shown !== null && !retry && shown.round !== enjoyed),
 		LET_GO_MS
 	);
 
@@ -280,6 +299,10 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 	}
 
 	const viewer = data?.viewer ?? null;
+	// In the pot already, also when the answer to the stake got lost.
+	if (depositing && viewer?.entered) {
+		setDepositing(false);
+	}
 	const viewerId = me.data?.user.id ?? null;
 	const deposit = async (coins: number) => {
 		setSubmitting(true);
@@ -312,6 +335,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 						}
 						window.setTimeout(() => setEnjoyed(shown.round), ENJOY_MS);
 					}}
+					onRetry={retry}
 					viewerId={viewerId}
 				/>
 			) : null}

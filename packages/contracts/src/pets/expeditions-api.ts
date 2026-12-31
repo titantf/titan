@@ -27,6 +27,8 @@ export interface Expedition {
 }
 
 export interface ExpeditionsResponse {
+	/** When the last trip that found an egg was back; one still out is not told. */
+	eggFoundAt: string | null;
 	now: string;
 	/** The last trips that were collected. */
 	recent: Expedition[];

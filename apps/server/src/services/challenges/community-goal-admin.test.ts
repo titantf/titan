@@ -30,6 +30,8 @@ import { currentCommunityWeek, refreshCommunityChallenge } from "./community";
 import {
 	communityGoalAdmin,
 	planRunningWeek,
+	setOvertimeStages,
+	setPoolBonus,
 	setPoolGoal,
 	setWeekGoal,
 } from "./community-goal-admin";
@@ -279,6 +281,97 @@ describe("staff", () => {
 		await seed();
 		expect((await communityGoalAdmin(NOW)).current).toBeNull();
 		await expect(setWeek(10)).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+});
+
+describe("a staff form that is out of date", () => {
+	const reason = "Testing";
+	const conflict = { code: "EDIT_CONFLICT" };
+
+	test("does not set the goal of another week, or over another change", async () => {
+		await seed();
+		await refreshCommunityChallenge(NOW);
+		const week = (await running())?.week ?? 0;
+		const save = (goal: number, seen: { goal: number; week: number }) =>
+			setWeekGoal({ goal, reason, seen }, STAFF, NOW);
+		await expect(
+			save(50_000, { goal: 20_000, week: week - 1 })
+		).rejects.toMatchObject(conflict);
+		await save(50_000, { goal: 20_000, week });
+		await expect(save(30_000, { goal: 20_000, week })).rejects.toMatchObject(
+			conflict
+		);
+		expect((await running())?.goal).toBe(50_000);
+		expect(await ServerLogModel.countDocuments()).toBe(1);
+	});
+
+	test("does not meet the goal at once without a word", async () => {
+		await seed();
+		await refreshCommunityChallenge(NOW);
+		await setWeek(50_000);
+		await CommunityChallengeWeekModel.updateOne(
+			{ expiresAt: { $gt: NOW } },
+			{ $set: { progress: 25_000 } }
+		);
+		// The automatic goal is 20,000.
+		for (const goal of [24_000, null]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one save after the other
+			await expect(
+				setWeekGoal({ goal, meetsNow: false, reason }, STAFF, NOW)
+			).rejects.toMatchObject({ code: "GOAL_MET_NOW" });
+		}
+		expect(await running()).toMatchObject({ goal: 50_000, status: "active" });
+	});
+
+	test("does not undo the goal, share or bonus of a contract", async () => {
+		const id = String(await seed());
+		const seen = { fixedGoal: null, sharePercent: null };
+		await setPoolGoal(
+			id,
+			{ fixedGoal: 50_000, reason, seen, sharePercent: null },
+			STAFF,
+			NOW
+		);
+		await expect(
+			setPoolGoal(
+				id,
+				{ fixedGoal: null, reason, seen, sharePercent: 50 },
+				STAFF,
+				NOW
+			)
+		).rejects.toMatchObject(conflict);
+
+		const bonus = { hours: 24, kind: "xp" as const, strength: 100 };
+		const none = { bonus: null };
+		await setPoolBonus(id, { bonus, reason, seen: none }, STAFF, NOW);
+		await expect(
+			setPoolBonus(
+				id,
+				{ bonus: { ...bonus, hours: 2 }, reason, seen: none },
+				STAFF,
+				NOW
+			)
+		).rejects.toMatchObject(conflict);
+		expect((await communityGoalAdmin(NOW)).pool[0]).toMatchObject({
+			bonus,
+			fixedGoal: 50_000,
+			sharePercent: null,
+		});
+	});
+
+	test("does not undo the stages of Overtime", async () => {
+		await seed();
+		const seen = (await communityGoalAdmin(NOW)).overtime?.next ?? [];
+		const [first, ...rest] = seen;
+		if (!first) {
+			throw new Error("no stages");
+		}
+		const more = [{ ...first, count: first.count + 1 }, ...rest];
+		await setOvertimeStages({ reason, seen, stages: more }, STAFF, NOW);
+		await expect(
+			setOvertimeStages({ reason, seen, stages: seen }, STAFF, NOW)
+		).rejects.toMatchObject(conflict);
+		expect((await communityGoalAdmin(NOW)).overtime?.next).toEqual(more);
 	});
 });
 

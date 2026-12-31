@@ -42,7 +42,7 @@ export function PlacementSection({
 }) {
 	return (
 		<FormSection
-			description="Accepted items go there straight away. Moderators may change the destination or price before accepting."
+			description="Accepted items go there by themselves, once any files they need are in the game. Moderators may change the destination or price before accepting."
 			title="Where it goes"
 		>
 			<DestinationPicker onChange={onChange} value={value} />

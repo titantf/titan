@@ -57,15 +57,21 @@
 		flex-shrink: 0;
 		width: 2.75rem;
 	}
-	.ann-trade-tile > a {
+	.ann-trade-tile > button {
+		display: block;
+		width: 100%;
+		cursor: default;
+	}
+	.ann-trade-tile > :is(a, button) {
 		background: color-mix(in oklab, #0d0b0a 55%, transparent);
 		border-radius: min(16%, 15px);
 	}
-	.ann-trade-tile > a:focus-visible {
+	.ann-trade-tile > :is(a, button):focus-visible {
 		outline: 2px solid var(--ann-ink);
 		outline-offset: 2px;
 	}
-	/* Its card opens the trade: a TF2 item has no page of its own. */
+	/* The plain picture of a TF2 item, in Titan Desktop and while the site's
+	 * tile loads: a press on it opens the trade. */
 	.ann-trade-tf2 {
 		display: grid;
 		place-items: center;

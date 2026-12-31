@@ -83,7 +83,13 @@ export function EditorHeader({
 				</>
 			}
 			badge={
-				<ItemStatePill item={{ sale: item.values.sale, state: item.state }} />
+				<ItemStatePill
+					item={{
+						sale: item.values.sale,
+						saleWindow: item.saleWindow,
+						state: item.state,
+					}}
+				/>
 			}
 			description={
 				isRoot

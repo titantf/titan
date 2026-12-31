@@ -4,9 +4,11 @@
 // saw as one picture: a sheet of moments, eight in a row, like the sheet of a
 // moving avatar (packages/contracts/src/avatar-look.ts). Every wearer of the
 // effect on the page shows that same picture, which the stylesheet moves
-// (flair-avatar.css). One effect is filmed at a time, the first asked first.
+// (flair-avatar.css). One effect is filmed at a time, the first asked first,
+// and none while the player goes to another page.
 import { SHEET_COLUMNS } from "@hype/contracts/avatar-look";
 import type { DrawnEffect } from "@hype/contracts/drawn-effects";
+import { isLeaving, untilStaying } from "@hype/tf-stage";
 
 type EffectId = DrawnEffect | number;
 
@@ -49,9 +51,11 @@ function canvasOf(width: number, height: number) {
 	return { canvas, ink: canvas.getContext("2d") };
 }
 
-/** Waits for a quiet moment; the answer tells how much of it is left. */
-const quiet = () =>
-	new Promise<() => number>((resolve) => {
+/** Waits for a quiet moment; the answer tells how much of it is left. None
+ * comes while the next page is on its way. */
+const quiet = async () => {
+	await untilStaying();
+	return await new Promise<() => number>((resolve) => {
 		if (typeof window.requestIdleCallback === "function") {
 			window.requestIdleCallback(
 				(moment) => resolve(() => moment.timeRemaining()),
@@ -61,6 +65,7 @@ const quiet = () =>
 			window.setTimeout(() => resolve(() => 0), 20);
 		}
 	});
+};
 
 async function open(canvas: HTMLCanvasElement, id: EffectId) {
 	if (typeof id === "string") {
@@ -118,7 +123,7 @@ async function shoot(
 	let left = () => 0;
 	sheet.globalCompositeOperation = "lighter";
 	for (let i = 0; i < FRAMES + FADE; i += 1) {
-		if (left() < LEAST_LEFT) {
+		if (isLeaving() || left() < LEAST_LEFT) {
 			// biome-ignore lint/performance/noAwaitInLoops: one moment after another, only while the page has nothing to do
 			left = await quiet();
 		}

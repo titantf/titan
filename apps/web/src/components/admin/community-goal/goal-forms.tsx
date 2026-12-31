@@ -14,7 +14,7 @@ import { type FormEvent, useId, useState } from "react";
 
 import { toastError } from "@/components/commerce/use-api-error";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
@@ -23,7 +23,18 @@ import { GOAL_RANGE, SHARE_RANGE, typedNumber } from "./goal-model";
 export const GOAL_PATH = "/api/challenges/community/admin";
 export const GOAL_KEY = ["admin", "community-goal"] as const;
 
-export function useSave<T extends object>(path: string, onSaved: () => void) {
+const codeOf = (error: unknown) =>
+	error instanceof ApiError ? error.code : null;
+
+/** Refusals that say the form shows something that is no longer so. */
+const OUTDATED: ReadonlySet<string | null> = new Set([
+	"ALREADY_COMPLETED",
+	"EDIT_CONFLICT",
+	"NOT_FOUND",
+]);
+
+/** Save a form; `onDone` closes it: saved, or out of date (#6088). */
+export function useSave<T extends object>(path: string, onDone: () => void) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
 	return useMutation({
@@ -31,15 +42,20 @@ export function useSave<T extends object>(path: string, onSaved: () => void) {
 			api.put<CommunityGoalAdmin>(`${GOAL_PATH}${path}`, body, {
 				idempotencyKey: attempt.keyFor(body),
 			}),
-		onError: (error) => {
+		onError: async (error) => {
 			attempt.settle(error);
 			toastError(error);
+			if (OUTDATED.has(codeOf(error))) {
+				// The form opens again with what is stored now.
+				await queryClient.invalidateQueries({ queryKey: GOAL_KEY });
+				onDone();
+			}
 		},
 		onSuccess: (res) => {
 			attempt.reset();
 			queryClient.setQueryData(GOAL_KEY, res);
 			toast.success("Saved.");
-			onSaved();
+			onDone();
 		},
 	});
 }
@@ -105,23 +121,37 @@ export function ReasonField({
 
 /** This week's goal: a number, or empty for the automatic one. */
 export function WeekGoalForm({
-	goal,
 	onDone,
-	progress,
+	week,
 }: {
-	goal: number | null;
 	onDone: () => void;
-	progress: number;
+	week: NonNullable<CommunityGoalAdmin["current"]>;
 }) {
-	const [text, setText] = useState(textOf(goal));
+	// As it was opened: a later load can show another week.
+	const [seen] = useState({ goal: week.goal, week: week.week });
+	const [text, setText] = useState(
+		textOf(week.source === "staff" ? week.goal : null)
+	);
+	/** The typed goal that the server says is met at once (#6086). */
+	const [warned, setWarned] = useState<string | null>(null);
 	const [reason, setReason] = useState("");
 	const save = useSave<CommunityWeekGoalInput>("/week", onDone);
 	const value = typedNumber(text, GOAL_RANGE);
-	const isMet = typeof value === "number" && value <= progress;
+	const isMet =
+		warned === text || (typeof value === "number" && value <= week.progress);
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		if (value !== undefined) {
-			save.mutate({ goal: value, reason: reason.trim() });
+			save.mutate(
+				{ goal: value, meetsNow: isMet, reason: reason.trim(), seen },
+				{
+					onError: (error) => {
+						if (codeOf(error) === "GOAL_MET_NOW") {
+							setWarned(text);
+						}
+					},
+				}
+			);
 		}
 	};
 	return (
@@ -157,6 +187,10 @@ export function PoolGoalForm({
 	onDone: () => void;
 	row: CommunityGoalPoolRow;
 }) {
+	const [seen] = useState({
+		fixedGoal: row.fixedGoal,
+		sharePercent: row.sharePercent,
+	});
 	const [goalText, setGoalText] = useState(textOf(row.fixedGoal));
 	const [shareText, setShareText] = useState(textOf(row.sharePercent));
 	const [reason, setReason] = useState("");
@@ -170,7 +204,7 @@ export function PoolGoalForm({
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		if (fixedGoal !== undefined && sharePercent !== undefined) {
-			save.mutate({ fixedGoal, reason: reason.trim(), sharePercent });
+			save.mutate({ fixedGoal, reason: reason.trim(), seen, sharePercent });
 		}
 	};
 	return (

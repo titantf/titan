@@ -53,6 +53,7 @@ export function MarketStats({ summary }: { summary: MarketSummary }) {
 			/>
 			<Stat
 				label={t("Sold, 24 hours")}
+				note={`${compactNumber(summary.volume7d)} ${t("in 7 days")}`}
 				value={
 					summary.volume24h === 1
 						? t("1 item")
@@ -62,7 +63,13 @@ export function MarketStats({ summary }: { summary: MarketSummary }) {
 			<Stat
 				label={t("Price, 7 days")}
 				note={summary.change7dPct === null ? t("Not enough sales") : undefined}
-				value={<TrendChip pct={summary.change7dPct} />}
+				value={
+					summary.change7dPct === null ? (
+						t("None")
+					) : (
+						<TrendChip pct={summary.change7dPct} />
+					)
+				}
 			/>
 			<Stat
 				label={t("Top buy order")}

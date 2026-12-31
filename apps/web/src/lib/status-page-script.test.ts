@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { localTimePart } from "./api-down-copy";
+import { API_DOWN_ANSWER_S } from "./api-recheck";
 import { statusPageScript, THEME_SCRIPT } from "./status-page-script";
 
 interface FakeElement {
@@ -168,6 +169,22 @@ describe("re-check every 30 s", () => {
 		expect(page.asks()).toBe(0);
 		page.tick();
 		expect(page.asks()).toBe(1);
+	});
+
+	test("an ask without an answer is given up on, and the next one follows", async () => {
+		const page = runPage();
+		page.tick(30);
+		page.tick(API_DOWN_ANSWER_S - 1);
+		expect(page.recheck.textContent).toBe("Checking now.");
+		page.tick();
+		expect(page.recheck.textContent).toBe("Checking again in 30 s.");
+		page.tick(30);
+		expect(page.asks()).toBe(2);
+		// The first one ends now: the second is still out.
+		await page.answer(false);
+		expect(page.recheck.textContent).toBe("Checking now.");
+		await page.answer(false);
+		expect(page.recheck.textContent).toBe("Checking again in 30 s.");
 	});
 
 	test("the time that passes still shows in a hidden tab", () => {

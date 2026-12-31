@@ -141,7 +141,7 @@ const forumThreadSchema = new Schema(
 		/** Staff member who archived it; unset when the age rule did. */
 		archivedById: { ref: "User", type: ObjectId },
 		authorId: { ref: "User", required: true, type: ObjectId }, // steamid → User
-		/** Top-level, non-deleted comments (legacy "comments" count). Cache. */
+		/** Replies that show, at any depth (services/forum/reply-count.ts). Cache. */
 		commentCount: { default: 0, min: 0, type: Number },
 		createdAt: { default: Date.now, type: Date }, // date
 		deleted: { default: 0, enum: [0, 1, 2], type: Number }, // deleted

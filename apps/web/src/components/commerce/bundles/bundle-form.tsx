@@ -3,6 +3,7 @@
 import {
 	type AdminBundle,
 	BUNDLE_LIMITS,
+	type BundleInput,
 	type BundleItemRow,
 } from "@hype/contracts/shop-bundles";
 import { Button } from "@hype/ui/components/button";
@@ -32,15 +33,18 @@ import {
 } from "@/components/supply/admin/rotation/settings-fields";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { storedMeanwhile } from "@/lib/edit-conflict";
 import { isSubmitEnter } from "@/lib/keys";
 
 import {
 	type BundleDraft,
+	bundleEditOf,
 	bundleInputOf,
 	type DraftItem,
 	draftFullPrice,
 	draftOf,
 	draftProblems,
+	fieldsOf,
 } from "./bundle-draft";
 import { useBundleItemSearch, useSaveBundle } from "./use-bundles-admin";
 
@@ -204,7 +208,9 @@ export function BundleForm({
 	const base = useId();
 	const form = useFormErrors();
 	const save = useSaveBundle(bundle?.id ?? null);
+	// The list can load again while the form is open; the draft does not follow.
 	const [draft, setDraft] = useState(() => draftOf(bundle));
+	const [opened, setOpened] = useState(() => fieldsOf(draft));
 	const change = (patch: Partial<BundleDraft>) =>
 		setDraft((d) => ({ ...d, ...patch }));
 	const id = (path: string) => `${base}-${path}`;
@@ -226,10 +232,24 @@ export function BundleForm({
 			])
 		);
 	const submit = () => {
-		const input = bundleInputOf(draft);
-		if (input) {
-			save.mutate(input, { onSuccess: onClose });
+		const input = bundle ? bundleEditOf(draft, opened) : bundleInputOf(draft);
+		if (!input) {
+			return;
 		}
+		if (Object.keys(input).length === 0) {
+			onClose();
+			return;
+		}
+		save.mutate(input, {
+			onError: (error) => {
+				// Somebody else was faster: the next save starts from their values.
+				const stored = storedMeanwhile<BundleInput>(error);
+				if (stored) {
+					setOpened((values) => ({ ...values, ...stored }));
+				}
+			},
+			onSuccess: onClose,
+		});
 	};
 	const isTheme = Boolean(bundle?.theme);
 	return (
@@ -318,7 +338,7 @@ export function BundleForm({
 						/>
 						<p className="text-muted-foreground text-xs">
 							One by one it costs <Credits cents={draftFullPrice(draft)} />{" "}
-							today. The bundle must cost less.
+							today. The bundle must cost less than its items without a sale.
 						</p>
 					</div>
 					<ShelfSwitch

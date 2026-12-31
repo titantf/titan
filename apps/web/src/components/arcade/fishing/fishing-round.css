@@ -148,7 +148,7 @@
 		transform 0.09s,
 		box-shadow 0.09s;
 }
-.op-press:hover .op-action:not([data-off], [data-quiet-look]) {
+.op-press:hover .op-action:not([data-hot], [data-off], [data-quiet-look]) {
 	background: linear-gradient(180deg, #ffeaae, #f5ba45);
 }
 .op-press:focus-visible .op-action {
@@ -226,7 +226,7 @@
 	pointer-events: none;
 }
 .op-words {
-	max-width: 27rem;
+	max-width: 34rem;
 	font-size: 0.9375rem;
 	font-weight: 600;
 	line-height: 1.3;
@@ -239,11 +239,23 @@
 	animation: op-in 0.25s ease-out;
 }
 .op-words-title {
+	margin-bottom: 0.4rem;
 	font-size: clamp(1.4rem, 5.4cqh, 2.5rem);
 	line-height: 1;
 }
+/* The hint stands on the bright part of the sky. */
+.op-words-title + p {
+	width: fit-content;
+	padding: 0.3rem 0.85rem;
+	margin-inline: auto;
+	text-shadow: none;
+	background: rgb(8 26 30 / 0.65);
+	border-radius: 0.6rem;
+}
 .op-news[data-kind="bite"] .op-words-title {
 	color: #ffd66b;
+	/* Grows up, away from the line under it. */
+	transform-origin: 50% 100%;
 	scale: 1.2;
 }
 .op-catch {

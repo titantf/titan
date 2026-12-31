@@ -69,6 +69,10 @@ export function setBonus(
 	};
 }
 
+/** How many finished steps the pack bonus takes; below 0: it has none. */
+export const bonusNeed = (requirement: number, steps: number): number =>
+	requirement === 0 ? steps : requirement;
+
 /** "1 month of Titan Plus", "1 year of Titan Plus", "18 months of Titan Plus". */
 export function plusMonthsLabel(months: number): string {
 	if (months > 0 && months % 12 === 0) {

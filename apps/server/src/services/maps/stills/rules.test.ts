@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { STILL_PICKS } from "./picks";
 import {
 	bestShot,
+	chosenShot,
 	coverAfterScrape,
 	mapRef,
 	mapStem,
@@ -19,6 +20,7 @@ describe("parsePick", () => {
 		expect(parsePick("m", undefined)).toEqual({ kind: "auto" });
 		expect(parsePick("m", 3)).toEqual({ kind: "shot", shot: 3 });
 		expect(parsePick("m", "skip")).toEqual({ kind: "skip" });
+		expect(parsePick("m", "preview")).toEqual({ kind: "preview" });
 		expect(parsePick("m", "capture")).toEqual({ kind: "capture" });
 		expect(parsePick("m", "workshop:123")).toEqual({
 			id: "123",
@@ -35,6 +37,12 @@ describe("parsePick", () => {
 			kind: "gamebanana",
 			mod: "347594",
 		});
+		expect(parsePick("m", "gamebanana:7#a1.jpg@1650x928+0+52")).toEqual({
+			crop: { height: 928, left: 0, top: 52, width: 1650 },
+			file: "a1.jpg",
+			kind: "gamebanana",
+			mod: "7",
+		});
 		expect(parsePick("m", "wiki:Badlands2.png")).toEqual({
 			file: "Badlands2.png",
 			kind: "wiki",
@@ -46,6 +54,7 @@ describe("parsePick", () => {
 		expect(() => parsePick("m", "wiki:notes.txt")).toThrow();
 		expect(() => parsePick("m", "render")).toThrow();
 		expect(() => parsePick("m", "gamebanana:1#../a.jpg")).toThrow();
+		expect(() => parsePick("m", "gamebanana:1#a.jpg@0x9+0+0")).toThrow();
 		expect(() => parsePicks("m", [])).toThrow();
 		expect(() => parsePicks("m", ["capture"])).toThrow();
 	});
@@ -174,6 +183,13 @@ describe("choices", () => {
 		expect(bestShot([{ height: 720, shot: 1, width: 1024 }])).toBeNull();
 	});
 
+	test("takes a screenshot picked by hand in any shape or size (#5305)", () => {
+		const small = [{ height: 768, shot: 2, width: 1024 }];
+		expect(chosenShot(small, true)?.shot).toBe(2);
+		expect(chosenShot(small, false)).toBeNull();
+		expect(chosenShot([], true)).toBeNull();
+	});
+
 	test("a staff cover or upload wins over a scraped shot", () => {
 		const shots = [
 			cover("s", "scraped"),
@@ -197,5 +213,17 @@ describe("choices", () => {
 		const shots = [cover("s", "scraped"), cover("m", "upload", "menu")];
 		expect(coverAfterScrape(null, shots, "s")).toBe("s");
 		expect(coverAfterScrape("m", shots, "s")).toBe("s");
+	});
+
+	test("a hand pick wins from a drawn still, not from an upload (#5232)", () => {
+		const drawn = [cover("p", "spectator"), cover("s", "scraped")];
+		expect(coverAfterScrape("p", drawn, "s", true)).toBe("s");
+		expect(coverAfterScrape(null, drawn, "s", true)).toBe("s");
+		expect(coverAfterScrape("s", drawn, "s", true)).toBeNull();
+		const staff = [cover("u", "upload"), ...drawn];
+		expect(coverAfterScrape("u", staff, "s", true)).toBeNull();
+		expect(coverAfterScrape("p", staff, "s", true)).toBe("u");
+		const menu = [cover("m", "upload", "menu"), ...drawn];
+		expect(coverAfterScrape("m", menu, "s", true)).toBe("s");
 	});
 });

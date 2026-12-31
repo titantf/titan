@@ -34,9 +34,10 @@ import { listCategories } from "../../services/forum/shared";
 import { idParam, text } from "./shared";
 
 export const categorySchema = z.object({
+	/** Empty: no colour. */
 	color: z
 		.string()
-		.regex(/^[0-9a-f]{3,8}$/i, "Hex colour without #")
+		.regex(/^(?:[0-9a-f]{3,8})?$/i, "Hex colour without #")
 		.optional(),
 	description: text(1000).optional(),
 	icon: text(100).optional(),

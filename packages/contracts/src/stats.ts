@@ -97,6 +97,8 @@ export interface CasinoRow {
 	player: PlayerRef;
 	rank: number;
 	safesOpened: number | null;
+	/** All arcade wins added up; the board ranks by it. */
+	wins: number;
 }
 
 /** A player with open bounties on them (the in-game `!bounty` list). */

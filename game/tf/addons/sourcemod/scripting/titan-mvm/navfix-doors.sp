@@ -15,6 +15,8 @@
 void NavFix_OnMapInit(const char[] map)
 {
 	NavFix_GiantsOnMapInit(map);
+	NavFix_LiftsOnMapInit(map);
+	NavFix_FlagsOnMapInit(map);
 	if (StrContains(map, "mvm_", false) == -1)
 	{
 		return;

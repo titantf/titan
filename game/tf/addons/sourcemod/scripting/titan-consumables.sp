@@ -15,7 +15,7 @@
 // server-side ones run from TitanAPI_OnEventResult. When an effect cannot be
 // delivered (dead, round over, entity limit), `store.consume.undelivered` refunds it once.
 //
-// Modules (titan-consumables/*.sp): globals, gamemode, slots, results, aoe,
+// Modules (titan-consumables/*.sp): globals, gamemode, slots, results, results_keep (unfinished uses, for a restart), aoe,
 // player, player_rules, designer, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
 // reanimator count and countdowns in FF2 / VSH), and the #930 batch: takeover
 // ("latest use takes over" claims), encore (Encore Ticket, with titan-effects'
@@ -31,9 +31,8 @@
 // crumpkin (#891): the Crumpkin Patch, crit pumpkins through titan-supply all year.
 // legendegg (#1075): the seven Legend Eggs hatch a legend through titan-legends'
 // optional natives (<titan/legends>), which own every egg rule.
-// The Golden Key is server-side: the next chest rolls twice. Party Pack and
-// Contract Booster are API-only too: the plugin only calls them out on success
-// and shows the server's refusal otherwise (results.sp).
+// Golden Key (the next chest rolls twice), Party Pack and Contract Booster are server-side: the plugin
+// only calls them out on success and shows the server's refusal otherwise (results.sp).
 // slender (#1731): when items work in a Slender Fortress round, the rules of the
 // Entry and Escape Ticket and the look whether a ticket did its job.
 // MvM items (#1074, #295): cashpack (MvM Cash Packs, credits once per wave after
@@ -42,10 +41,9 @@
 // giftapult (#276): server-side; the API gives a random other player a chest as
 // the user's gift, the plugin drops the present on them and announces it.
 // #271 / #1340: classswap (Change Class, a new class in place without the
-// respawn), warp (Random Teleport, next to a random player outside spawn
-// rooms), rtdall (Chaos RTD, Same RTD and Necro Smash Everyone, server-wide
-// RTD rolls through sm_forcertd with a shared cooldown) and giant (Giant
-// Yourself, twice the size for a minute).
+// respawn), warp (Random Teleport, next to a random player outside spawn rooms), rtdall (Chaos RTD,
+// Same RTD and Necro Smash Everyone, server-wide RTD rolls through sm_forcertd with a shared cooldown)
+// and giant (Giant Yourself, twice the size for a minute).
 // armageddon (#267): the map-wide Nuke, on nuke.sp's path and cooldown.
 // colossus and colossus_look (#286, #1906): Royal Titan and Mega Hulk, giants with
 // a huge health pool, their power and their colour, started and ended by giant.sp.
@@ -54,8 +52,7 @@
 // spectacle (#285, #281, #275): Royal Delivery and Loot Radar (titan-supply's
 // natives) and Emote Enlarger (titan-effects' native), plus the shared gate and
 // clean-up of spinwheel (#291): Spin the Wheel, TF2's own Wheel of Fate.
-// royaleemote (#287): Royale Emotes, a TF2 effect of the player's choice around
-// all their emotes (titan-effects' natives).
+// royaleemote (#287): Royale Emotes, a TF2 effect of the player's choice around all their emotes (titan-effects' natives).
 // finale (#1382): the Grand Finale, RTD's Firework perk on everyone alive, once per map, on the rtdall path and cooldown.
 // fireworks (#1979): the Fireworks Show, a minute of fireworks over the whole map, played by titan-seasonal.
 // summon (#288, #283): the shared gate and clean-up of saxton (the Saxton Hale
@@ -75,8 +72,7 @@
 // playerboss and playerboss_* (#1229, #1904): the "Be the X" items, a boss both teams fight.
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
 // extras (#935): Duck Rain (duckrain), Moon Boots (moonboots), Buddy Bond (buddy) and
-// Fireworks Finale (roundfire), called the same way.
-// Kill Feed Glow (killglow), Haunt Ticket (haunt) and the Mini Monoculus (minieye) are extras as well.
+// Fireworks Finale (roundfire), Kill Feed Glow (killglow), Haunt Ticket (haunt) and the Mini Monoculus (minieye), called the same way.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -205,6 +201,7 @@
 #include "titan-consumables/playerboss.sp"
 #include "titan-consumables/playerboss_body.sp"
 #include "titan-consumables/results_known.sp"
+#include "titan-consumables/results_keep.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/results_refund.sp"
 #include "titan-consumables/events.sp"
@@ -222,6 +219,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	Globals_Init();
+	Results_Init();
 	Gamemode_Init();
 	Slots_Init();
 	Player_Init();
@@ -257,6 +255,7 @@ public void OnPluginStart()
 			if (Cons_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 			{
 				Slots_Load(client);
+				Results_RefundLeft(client);
 				if (!TitanAPI_IsPlayerFromCache(client))
 				{
 					Spells_Load(client);
@@ -439,6 +438,7 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Slots_Load(client);
+	Results_RefundLeft(client);
 	if (!fromCache)
 	{
 		Spells_Load(client); // a saved copy may be from an older session

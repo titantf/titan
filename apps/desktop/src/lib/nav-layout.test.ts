@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { NavLayout } from "@hype/contracts/nav-layout";
 
-import { newerLayout, parseNavLayout } from "./nav-layout";
+import { parseNavLayout, parseSavedNav, settleNav } from "./nav-layout";
 
 const ITEMS = ["home", "content", "custom", "servers", "chat"];
 
@@ -47,20 +47,51 @@ describe("parseNavLayout", () => {
 	});
 });
 
-describe("newerLayout", () => {
-	const at = (updatedAt: string) => ({ ...layout(ITEMS), updatedAt });
-	test("the copy saved last wins; a missing copy loses", () => {
-		expect(newerLayout(null, null)).toBe("same");
-		expect(newerLayout(at("2026-12-01T00:00:00Z"), null)).toBe("local");
-		expect(newerLayout(null, at("2026-12-01T00:00:00Z"))).toBe("remote");
-		expect(
-			newerLayout(at("2026-12-02T00:00:00Z"), at("2026-12-01T00:00:00Z"))
-		).toBe("local");
-		expect(
-			newerLayout(at("2026-12-01T00:00:00Z"), at("2026-12-02T00:00:00Z"))
-		).toBe("remote");
-		expect(
-			newerLayout(at("2026-12-01T00:00:00Z"), at("2026-12-01T00:00:00.000Z"))
-		).toBe("same");
+describe("parseSavedNav", () => {
+	const ok = layout(ITEMS);
+	test("keeps the owner; an older launcher's copy has none", () => {
+		expect(parseSavedNav({ ...ok, owner: "u1" })).toEqual({
+			layout: ok,
+			owner: "u1",
+		});
+		expect(parseSavedNav(ok)).toEqual({ layout: ok, owner: null });
+		expect(parseSavedNav({ ...ok, owner: null })?.owner).toBeNull();
+		expect(parseSavedNav({ ...ok, owner: 7 })?.owner).toBeNull();
+	});
+
+	test("refuses what isn't a layout", () => {
+		expect(parseSavedNav(null)).toBeNull();
+		expect(parseSavedNav({ owner: "u1" })).toBeNull();
+	});
+});
+
+describe("settleNav", () => {
+	const at = (day: string): NavLayout => ({
+		...layout(ITEMS),
+		updatedAt: `2026-12-${day}T00:00:00.000Z`,
+	});
+	const saved = (owner: string | null = "u1") => ({ layout: at("02"), owner });
+
+	test("the copy saved last wins", () => {
+		expect(settleNav(saved(), at("01"), "u1")).toBe("push");
+		expect(settleNav(saved(), at("03"), "u1")).toBe("take");
+		expect(settleNav(saved(), at("02"), "u1")).toBe("keep");
+		expect(settleNav(saved(), null, "u1")).toBe("push");
+	});
+
+	test("a layout made signed out goes to the account you sign in to", () => {
+		expect(settleNav(saved(null), null, "u1")).toBe("push");
+		expect(settleNav(saved(null), at("01"), "u1")).toBe("push");
+		expect(settleNav(saved(null), at("03"), "u1")).toBe("take");
+	});
+
+	test("another account's layout never goes to this one", () => {
+		expect(settleNav(saved("u2"), null, "u1")).toBe("take");
+		expect(settleNav(saved("u2"), at("01"), "u1")).toBe("take");
+	});
+
+	test("nothing on this PC yet", () => {
+		expect(settleNav(null, at("01"), "u1")).toBe("take");
+		expect(settleNav(null, null, "u1")).toBe("keep");
 	});
 });

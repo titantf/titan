@@ -1,5 +1,8 @@
-import { RssIcon } from "lucide-react";
-import { LiveBadge } from "@/components/forum/forum-list-page";
+import {
+	HeaderActions,
+	HeaderTitle,
+	LiveBadge,
+} from "@/components/forum/forum-list-page";
 import {
 	ForumFeedSubNav,
 	ForumMobileNav,
@@ -19,22 +22,26 @@ import { LoadingPart } from "@/components/site/skullet";
  * The forum's own layout (ForumListPage) drawn from layout samples, which
  * Skullet measures into its skeleton and never shows: a bar per line and a
  * block per picture and control, so nothing moves when the threads land.
+ * The title is real: it is the same on every feed, and on a slow phone it is
+ * the largest thing the page draws (#1459).
  */
 export default function ForumLoading() {
 	return (
 		<PageContainer>
-			<LoadingPart id="forum-feed" label="Loading the forum" loading>
+			<LoadingPart
+				className="lg:hidden"
+				id="forum-feeds"
+				label="Loading the forum's pages"
+				loading
+			>
 				<ForumFeedSubNav activeCategory={null} activeFeed="overview" />
-				<PageHeader
-					actions={
-						<span className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm">
-							<RssIcon className="size-4" />
-							RSS
-						</span>
-					}
-					description="Discussions, guides, suggestions and announcements."
-					title="Community Forum"
-				/>
+			</LoadingPart>
+			<PageHeader
+				actions={<HeaderActions category={null} />}
+				description="Discussions, guides, suggestions and announcements."
+				title={<HeaderTitle category={null} />}
+			/>
+			<LoadingPart id="forum-feed" label="Loading the forum" loading wholePage>
 				<ForumMobileNav
 					activeCategory={null}
 					activeFeed="overview"

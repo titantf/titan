@@ -25,25 +25,24 @@ function HeroFigure({ label, value }: { label: string; value: number }) {
 }
 
 export function Hero({
-	players,
+	live,
 	registered,
-	servers,
 	serversOpen,
 	viewer,
 }: {
-	players: number;
+	/** Null while they are not known, or the servers are off: no made-up 0. */
+	live: { players: number; servers: number } | null;
 	registered: number | null;
-	servers: number;
 	/** The API's `servers` switch: while it is off nothing here leads to /servers. */
 	serversOpen: boolean;
 	/** Signed in (the landing at /about): their profile instead of sign-in. */
 	viewer: LandingViewer | null;
 }) {
 	const figures = [
-		...(serversOpen
+		...(live
 			? [
-					{ label: "playing right now", value: players },
-					{ label: "servers online", value: servers },
+					{ label: "playing right now", value: live.players },
+					{ label: "servers online", value: live.servers },
 				]
 			: []),
 		...(registered === null
@@ -81,8 +80,8 @@ export function Hero({
 				<h1
 					className={cn(
 						DISPLAY,
-						// 9.5cqw: "and have fun." stays one line in the page column.
-						"mt-5 text-[clamp(2.4rem,9.5cqw,8.75rem)] leading-[0.88]"
+						// 9cqw: "and have fun." stays one line in the page column, on a tablet too.
+						"mt-5 text-[clamp(2.4rem,9cqw,8.75rem)] leading-[0.88]"
 					)}
 				>
 					Hang out,

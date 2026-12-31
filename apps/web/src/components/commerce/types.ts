@@ -132,6 +132,8 @@ export interface PlusStatus {
 	 * Worked out by the server (services/commerce/plus-loyalty.ts).
 	 */
 	loyalty: { months: number };
+	/** The last card renewal was refused: no second subscription either. */
+	paymentFailed: boolean;
 	plusUntil: string | null;
 	/** Pays by card every month: the page offers no second subscription. */
 	renewing: boolean;
@@ -218,6 +220,10 @@ export interface ExchangeOrder {
 	/** Withdrawals of picked TF2 items: how far the delivery is (#524). */
 	delivery?: ItemOrderDelivery | null;
 	gemsSpent: number;
+	/** Trades with the bot: what the player gave ("1 key"), else empty. */
+	given?: string;
+	/** When it was delivered, failed, given back or cancelled. */
+	handledAt?: string | null;
 	id: string;
 	invoice: number | null;
 	/** The picked TF2 items; empty on every other order. */

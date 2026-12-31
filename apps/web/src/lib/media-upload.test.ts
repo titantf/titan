@@ -16,6 +16,7 @@ import {
 	uploadErrorText,
 	uploadPicture,
 } from "@/lib/media-upload";
+import { platform, setPlatform } from "@/lib/platform";
 
 const file = (type: string, name = "a") => new File(["x"], name, { type });
 const transfer = (files: File[], text = "") => ({
@@ -143,6 +144,41 @@ describe("a picture sent again", () => {
 	test("a refusal is an answer", async () => {
 		const first = await attemptOf(gif("refused.gif"), refused);
 		expect(await attemptOf(gif("refused.gif"), refused)).not.toBe(first);
+	});
+});
+
+describe("an upload that is stopped after it was sent", () => {
+	const site = platform();
+	afterEach(() => setPlatform(site));
+
+	/** Stops the upload once it is on its way; the answer comes after that. */
+	const stopped = async (uploadProgress?: boolean) => {
+		const control = new AbortController();
+		setPlatform({
+			...site,
+			fetch: (_path, init) =>
+				new Promise((resolve, reject) => {
+					init?.signal?.addEventListener("abort", () =>
+						reject(init.signal?.reason)
+					);
+					control.abort();
+					resolve(Response.json({ id: "stored" }));
+				}),
+			uploadProgress,
+		});
+		const gif = new File(["GIF89a"], "s.gif", { type: "image/gif" });
+		return await uploadPicture(gif, { signal: control.signal }).then(
+			({ id }) => id,
+			() => "stopped"
+		);
+	};
+
+	test("the website stops it", async () => {
+		expect(await stopped()).toBe("stopped");
+	});
+
+	test("the launcher cannot: it says which file is stored, to delete it", async () => {
+		expect(await stopped(false)).toBe("stored");
 	});
 });
 

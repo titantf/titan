@@ -4,10 +4,27 @@ import { ENV } from "../../env.server";
 import type { CreatePolarCheckout } from "../../services/commerce/checkout";
 import { checkoutReturnUrl } from "../../services/commerce/checkout-return";
 import { wrapError } from "../../services/commerce/errors";
+import type { GetPolarCheckout } from "../../services/commerce/open-plus-page";
 import { polarClient } from "../../services/commerce/polar-client";
 
 // Kept with the Polar client, where the jobs read them too.
 export { polarProductIds } from "../../services/commerce/polar-client";
+
+/** Seconds to wait for a checkout: the player waits for a payment page. */
+const LOOKUP_TIMEOUT_SECONDS = 5;
+
+/** Read a checkout back from Polar (see services/commerce/open-plus-page). */
+export const getPolarCheckout: GetPolarCheckout = async (id) => {
+	const checkout = await polarClient().checkouts.get(id, {
+		timeout: LOOKUP_TIMEOUT_SECONDS,
+	});
+	return {
+		expiresAt: new Date(checkout.expires_at),
+		productId: checkout.product_id,
+		status: checkout.status,
+		url: checkout.url,
+	};
+};
 
 /**
  * Create a Polar checkout from server-chosen parameters (see

@@ -40,6 +40,7 @@ static int s_iTimesFight;                     // ms in won waves
 static int s_iTimesLost;                      // lost tries of the run
 static int s_iTimesLast;                      // ms of the wave won last, 0 once the next one starts
 static bool s_bTimesDone;                     // the run finished its mission
+static bool s_bTimesNext;                     // and since then the mission started over or another one loaded
 static int s_iTimesWave[TIMES_WAVES + 1];     // ms, 0 not won yet
 static char s_sTimesPopfile[PLATFORM_MAX_PATH];
 
@@ -58,6 +59,7 @@ void Times_OnMapStart()
 	s_iTimesCheatCarry = CHEAT_NONE;
 	s_sTimesPopfile[0] = '\0';
 	TimesAsk_OnMapStart();
+	TimesCheats_OnMapStart();
 	Times_Clear();
 }
 
@@ -71,6 +73,7 @@ static void Times_Clear()
 	s_iTimesLost = 0;
 	s_iTimesLast = 0;
 	s_bTimesDone = false;
+	s_bTimesNext = false;
 	for (int wave = 0; wave <= TIMES_WAVES; wave++)
 	{
 		s_iTimesWave[wave] = 0;
@@ -80,9 +83,18 @@ static void Times_Clear()
 /** The mission starts over or another one loads: given cash is gone. A jump to another wave sends this too, and keeps it. */
 public void Times_OnReset(Event event, const char[] name, bool dontBroadcast)
 {
+	if (TimesCheats_NoSkip())
+	{
+		return; // the mission goes on where it was: no mark comes or goes (#4897)
+	}
 	bool jump = CashCarry_Jumping();
 	s_iTimesCarry = Times_CarryAfterReset(s_iTimesCarry, jump, TIMES_RANKED);
 	s_iTimesCheatCarry = Times_CarryAfterReset(s_iTimesCheatCarry, jump, CHEAT_SKIPPED);
+	if (!jump)
+	{
+		s_bTimesNext = s_bTimesDone;
+		WaveTeam_Forget();
+	}
 }
 
 /** What an unranked run costs the team, after the reason. */
@@ -160,6 +172,13 @@ bool Times_CanLose()
 /** The run that is played, or the one that starts next, is no longer invalid. What it was, CHEAT_NONE when it was not. */
 int Times_Restore(int &wave)
 {
+	if (s_bTimesDone) // the finished run keeps its mark: this is about the next one
+	{
+		int next = s_iTimesCheatCarry;
+		wave = 0;
+		s_iTimesCheatCarry = CHEAT_NONE;
+		return next;
+	}
 	int reason = s_iTimesCheat != CHEAT_NONE ? s_iTimesCheat : s_iTimesCheatCarry;
 	wave = s_iTimesCheatWave;
 	s_iTimesCheat = CHEAT_NONE;
@@ -168,26 +187,16 @@ int Times_Restore(int &wave)
 	return reason;
 }
 
-/** Why the run is not ranked, apart from cheats: TIMES_*. */
+/** Why the run, or the one that starts next, is not ranked, apart from cheats: TIMES_*. */
 int Times_Why()
 {
-	return s_iTimesWhy;
+	return s_bTimesNext ? s_iTimesCarry : s_iTimesWhy;
 }
 
 /** Staff tests something here (#1639): the run is invalid. `what` goes to the log. */
 void Times_StaffTest(const char[] what, int reason = CHEAT_COMMAND)
 {
 	Times_Cheat(reason, what);
-}
-
-/** Fast mode (or its extra cash, #3255), Chaos, a run modifier or another weapon list is on: the run is not ranked. */
-void Times_CheckSettings()
-{
-	TimesCheats_Check();
-	if (Fast_Counts() || g_bChaosOn || g_iMods != 0 || !Versions_Same())
-	{
-		Times_Flaw(TIMES_SETTINGS);
-	}
 }
 
 /** From Novus_OnWaveStart, once g_bWaveActive is set. True when a new game starts (a new session key). */
@@ -274,10 +283,10 @@ stock int Times_Lost()
 	return s_iTimesLost;
 }
 
-/** The mission is done and no new run started. */
+/** The mission is done and still the one on the server: not started over, no other one loaded. */
 bool Times_Finished()
 {
-	return s_bTimesDone;
+	return s_bTimesDone && !s_bTimesNext;
 }
 
 /** The fields both mvm.* events carry about the run. */
@@ -326,6 +335,7 @@ void Times_OnWaveEnd(int wave, bool success, int ms)
 		return;
 	}
 	s_iTimesWon = wave;
+	TimesCheats_OnWon(wave);
 	s_iTimesFight += ms;
 	s_iTimesLast = ms;
 	if (wave >= 1 && wave <= TIMES_WAVES)
@@ -479,7 +489,7 @@ public int Times_OnMenu(Menu menu, MenuAction action, int client, int item)
 /** TIMES_STATE_*: of the run, and before wave 1 of the run that starts next. */
 int Times_State()
 {
-	bool before = Mvm_CurrentWave() <= 1 && !g_bWaveActive && !s_bTimesDone;
+	bool before = Mvm_CurrentWave() <= 1 && !g_bWaveActive && !Times_Finished();
 	if ((before ? s_iTimesCheatCarry : s_iTimesCheat) != CHEAT_NONE)
 	{
 		return TIMES_STATE_INVALID;

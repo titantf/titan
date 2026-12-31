@@ -1,6 +1,5 @@
 // titan-tf2loadout: pure rules (#1726). What an item of the site's answer is,
-// which weapon slot it takes, which hats go together. No game state here; tests
-// in tests/test-titan-tf2loadout.sp.
+// which weapon slot it takes, which hats go together. No game state here (tests/test-titan-tf2loadout.sp).
 
 #include <titan/loadout-off>
 
@@ -97,6 +96,7 @@ enum struct Tf2Item
 	char titanTaunt[24];
 	/** Its number on the site, of an item a random slot picks from (#2285). */
 	int pick;
+	int custom; // 1 and up: its number in the list of custom weapons (#886), 0 for none
 }
 
 /** What the Strange Parts ask about a kill on a player (#1911). */

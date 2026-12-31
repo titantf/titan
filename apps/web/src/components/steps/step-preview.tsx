@@ -11,13 +11,13 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
-import { FillBar } from "@/components/contracts-hub/task-bar";
 import { ClassIcon } from "@/components/core/class-icon";
 import { formatNumberFull } from "@/lib/format";
 
 import { StepMarker } from "./step-marker";
 import { STATE_WORDS, type StepView } from "./step-model";
 import { StepSheet } from "./step-sheet";
+import { CountStepper } from "./stepper";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
@@ -36,7 +36,8 @@ function StepHead({
 	place,
 }: {
 	step: StepView;
-	n: number;
+	/** Null for steps in any order. */
+	n: number | null;
 	heading: string;
 	place: string;
 }) {
@@ -93,7 +94,11 @@ function StepBody({
 	return (
 		<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-2">
 			{step.state === "current" && step.goal > 1 ? (
-				<FillBar label={step.title} max={step.goal} value={step.progress} />
+				<CountStepper
+					label={step.title}
+					max={step.goal}
+					value={step.progress}
+				/>
 			) : null}
 			<Section title="What to do">
 				<p className="whitespace-pre-line">{step.sentence}</p>
@@ -176,7 +181,12 @@ export function StepPreview({
 			open={step !== null}
 		>
 			{step ? (
-				<StepHead heading={heading} n={n} place={place} step={step} />
+				<StepHead
+					heading={heading}
+					n={ordered ? n : null}
+					place={place}
+					step={step}
+				/>
 			) : null}
 			{step ? (
 				<>

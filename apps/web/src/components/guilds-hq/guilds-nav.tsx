@@ -5,6 +5,8 @@ import { SubNav } from "@/components/site/sub-nav";
 
 export interface GuildLinks {
 	board: string;
+	/** `hq` and `results` are a guild the viewer is not in (root reads it). */
+	foreign?: boolean;
 	/** Null without a guild. */
 	hq: string | null;
 	/** Find a guild to join; absent once the viewer has one. */
@@ -47,18 +49,20 @@ export function GuildsNav({
 		{
 			href: links.hq,
 			id: "hq",
-			mark: (
+			mark: links.foreign ? null : (
 				<SectionCount
 					kinds={["guild-request"]}
 					sections={["guild-contracts", "guild-posts"]}
 				/>
 			),
-			title: "Your guild",
+			title: links.foreign ? "Guild HQ" : "Your guild",
 		},
 		{
 			href: links.results,
 			id: "results",
-			mark: <SectionCount sections={["guilds"]} todo={false} />,
+			mark: links.foreign ? null : (
+				<SectionCount sections={["guilds"]} todo={false} />
+			),
 			title: "Last week",
 		},
 	];

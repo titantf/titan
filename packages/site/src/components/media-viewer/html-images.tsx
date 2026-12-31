@@ -10,13 +10,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { useVideoLinkCards } from "@/components/site/video-link-cards";
-import { useItemCards } from "@/components/social/item-cards";
-import { useMentionCards } from "@/components/social/mention-cards";
-import { PageMentions } from "@/components/social/page-mentions";
 import { isSubmitEnter } from "@/lib/keys";
 import { platform } from "@/lib/platform";
-import { videoFacades } from "@/lib/video-facade";
 
 import {
 	createViewerHandle,
@@ -302,38 +297,5 @@ export function useHtmlImageViewer(
 				<ViewerOrigin itemId={idOf(img)} key={idOf(img)} picture={img} />
 			))}
 		</MediaViewer>
-	);
-}
-
-/**
- * Server-sanitized HTML whose pictures open in the image viewer, for HTML
- * without spoilers (the forum's formatter; site/spoiler-html has both).
- */
-export function ViewableHtml({
-	html,
-	className,
-}: {
-	/** HTML that the API already sanitized. Never pass raw user input. */
-	html: string;
-	className?: string;
-}) {
-	const ref = useRef<HTMLDivElement>(null);
-	const viewer = useHtmlImageViewer(ref, html);
-	useVideoLinkCards(ref, html);
-	const mentions = useMentionCards(ref, html);
-	const items = useItemCards(ref, html);
-	return (
-		<>
-			<div
-				className={cn(VIEWABLE_IMAGE_CLASSES, className)}
-				// biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by the API (allow-list) before it gets here
-				dangerouslySetInnerHTML={{ __html: videoFacades(html) }}
-				ref={ref}
-			/>
-			{viewer}
-			{mentions}
-			{items}
-			<PageMentions html={html} root={ref} />
-		</>
 	);
 }

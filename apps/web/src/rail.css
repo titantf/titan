@@ -233,6 +233,13 @@
 	.rail-row-group {
 		padding-right: 2.25rem;
 	}
+	/* A name too long for the open rail ends in an ellipsis before the chevron,
+	   not under it: the rail less its 1rem edge, the icon and that room. */
+	.rail-row-group > .rail-label:not([data-quiet] *, [data-quiet-word]) {
+		max-width: calc(var(--rail-open-width) - 6.25rem);
+		overflow-x: clip;
+		text-overflow: ellipsis;
+	}
 	/* The chevron that opens or shuts a row's pages (it turns from right to
 	   down). In the open rail it ends the row, inside its pill. In the closed
 	   rail it takes the right third of the icon's box and shows only on a
@@ -358,24 +365,12 @@
 		}
 	}
 
-	/* The rail's scrolling menu. On a page under "More" the list opens and is
-	   taller than most windows; with no scrollbar the last row was cut in half
-	   at the edge and looked broken. Each edge fades while there are rows past
-	   it, driven by the box's own scroll position. A box that does not scroll
-	   has no active timeline, so both fades stay 0 and nothing is masked.
-	   Browsers without scroll timelines keep the plain edge. */
-	@supports (animation-timeline: scroll()) {
-		.rail-scroll {
-			mask-image: linear-gradient(
-				to bottom,
-				transparent,
-				black var(--rail-fade-top),
-				black calc(100% - var(--rail-fade-bottom)),
-				transparent
-			);
-			animation: rail-scroll-fade linear both;
-			animation-timeline: scroll(self);
-		}
+	/* On a page under "More" the list is taller than most windows. The site's
+	   scroll fade (packages/ui, styles/scroll-fade.css) fades each edge while
+	   there are rows past it; here the fade is as tall as an icon, so none
+	   looks cut in half. No mask of its own: that broke the shared one. */
+	.rail-scroll {
+		--sf-size-y: 2.5rem;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -450,34 +445,5 @@
 	from {
 		opacity: 0;
 		transform: translateX(-0.25rem);
-	}
-}
-
-/* Edge fades of `.rail-scroll`: bottom only at the top of the list, both in
-   the middle, top only at the end. Scroll position, not time, so it is not
-   motion and stays on under reduced motion. */
-@property --rail-fade-top {
-	syntax: "<length>";
-	inherits: false;
-	initial-value: 0px;
-}
-@property --rail-fade-bottom {
-	syntax: "<length>";
-	inherits: false;
-	initial-value: 0px;
-}
-@keyframes rail-scroll-fade {
-	0% {
-		--rail-fade-top: 0px;
-		--rail-fade-bottom: 2.5rem;
-	}
-	8%,
-	92% {
-		--rail-fade-top: 2.5rem;
-		--rail-fade-bottom: 2.5rem;
-	}
-	100% {
-		--rail-fade-top: 2.5rem;
-		--rail-fade-bottom: 0px;
 	}
 }

@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { toastError } from "@/components/commerce/use-api-error";
 import { api } from "@/lib/api-client";
+import { storedMeanwhile } from "@/lib/edit-conflict";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -34,7 +35,13 @@ export function useDealsWrite<V>(
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: send,
-		onError: (error) => toastError(error),
+		onError: (error) => {
+			if (storedMeanwhile(error)) {
+				// "Undo changes" goes back to what somebody else saved.
+				queryClient.invalidateQueries({ queryKey: DEALS_KEY });
+			}
+			toastError(error);
+		},
 		onSuccess: (view, vars) => {
 			queryClient.setQueryData(DEALS_KEY, view);
 			queryClient.invalidateQueries({ queryKey: ["commerce", "shop"] });

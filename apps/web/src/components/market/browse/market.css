@@ -30,6 +30,14 @@
 	animation-play-state: paused;
 }
 
+/*
+ * Reduced motion (below) and the low performance mode (lite.css) scroll the row
+ * by hand. A bar inside the 40px pill pushed the names up, so none is shown.
+ */
+.market-tape-view {
+	scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.market-tape-row {
 		animation: none;

@@ -155,9 +155,20 @@ export function InviteLinks({ tag }: { tag: string }) {
 			) : null}
 			{links.isPending ? <Skeleton className="h-16 w-full rounded-lg" /> : null}
 			{links.isError ? (
-				<p className="text-muted-foreground text-sm">
-					{errorMessage(links.error, "Couldn't load the links.")}
-				</p>
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<p className="text-muted-foreground text-sm">
+						{errorMessage(links.error, "Couldn't load the links.")}
+					</p>
+					<Button
+						busy={links.isFetching}
+						onClick={() => links.refetch()}
+						size="sm"
+						type="button"
+						variant="outline"
+					>
+						Retry
+					</Button>
+				</div>
 			) : null}
 			{items.length > 0 ? (
 				<ul className="space-y-1">

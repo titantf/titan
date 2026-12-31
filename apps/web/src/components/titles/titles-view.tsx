@@ -21,21 +21,13 @@ import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
 import { MovesIn } from "./moves-in";
-import { TITLES_PATH, TITLES_QUERY_KEY } from "./query";
+import { TITLES_PATH, TITLES_QUERY_KEY, titlesPoll } from "./query";
 import { RevokeTitle } from "./revoke-title";
 import { TitlePlaque } from "./title-plaque";
 import { SAMPLE_TITLES } from "./titles-sample";
 
 /** The races are shared for a minute on the server: no point asking sooner. */
 const STALE_MS = 60_000;
-/** While a title is still being decided (just after it moved): look again. */
-const PENDING_POLL_MS = 30_000;
-
-const anyPending = (page: TitlesPage | undefined): boolean =>
-	Boolean(
-		page &&
-			[...page.daily, ...page.regions].some((card) => card.state === "pending")
-	);
 
 function Section({
 	children,
@@ -211,7 +203,7 @@ export function TitlesView({
 		queryFn: () => api.get<TitlesPage>(TITLES_PATH),
 		queryKey: TITLES_QUERY_KEY,
 		refetchInterval: livePoll<TitlesPage>((latest) =>
-			anyPending(latest) ? PENDING_POLL_MS : false
+			titlesPoll(latest, Date.now())
 		),
 		retry: false,
 		staleTime: STALE_MS,

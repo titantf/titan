@@ -248,8 +248,7 @@ int Catalog_CountWaves(const char[] popfile, bool &read, bool &endless)
 	endless = false;
 	char path[PLATFORM_MAX_PATH];
 	Format(path, sizeof(path), "%s%s.pop", POPULATION_PATH, popfile);
-	File file = OpenFile(path, "r", true);
-	if (file == null)
+	if (!PopLines_Open(path))
 	{
 		return 0;
 	}
@@ -257,7 +256,7 @@ int Catalog_CountWaves(const char[] popfile, bool &read, bool &endless)
 	int depth, waves;
 	bool endlessKey; // the last word was IsEndless, right below the root block
 	char line[1024], word[16];
-	while (file.ReadLine(line, sizeof(line)))
+	while (PopLines_Next(line, sizeof(line)))
 	{
 		int len;
 		bool quoted;
@@ -313,7 +312,7 @@ int Catalog_CountWaves(const char[] popfile, bool &read, bool &endless)
 			}
 		}
 	}
-	delete file;
+	PopLines_Close();
 	return waves;
 }
 

@@ -4,27 +4,35 @@ import type { PostGuild } from "@hype/contracts/guild-social";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AuthorAvatar } from "@/components/social/author";
 import { POST_MAX_LENGTH } from "@/components/social/composer-card";
 import { errorToast, rewardToast } from "@/components/social/feedback";
 import { useDraftLinkCard } from "@/components/social/link-card";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import type { PostOptionsButton as PostOptionsButtonType } from "@/components/social/post-options";
-import {
-	DEFAULT_REPLY_SETTINGS,
-	type ReplySettings,
-} from "@/components/social/post-options-model";
+import type { ReplySettings } from "@/components/social/post-options-model";
 import {
 	rulesAgreementDue,
 	rulesAgreementKey,
 } from "@/components/social/posting-rules-key";
 import type { DailyReward, FeedPost } from "@/components/social/types";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey } from "@/lib/form-draft";
+import { sendWithPictures } from "@/lib/picture-hold";
 import { toast } from "@/lib/toast";
+
+import {
+	type Audience,
+	fillGuildPost,
+	type GuildPostDraft,
+	keptGuildPost,
+	NO_GUILD_POST,
+} from "./guild-post-draft";
 
 /** A feed post as the guild page reads it. */
 export type GuildFeedPost = FeedPost & {
@@ -49,8 +57,6 @@ const PostOptionsButton = dynamic(
 	{ ssr: false }
 ) as typeof PostOptionsButtonType;
 
-type Audience = "everyone" | "guild";
-
 const AUDIENCE_OPTIONS = [
 	{ label: "Guild members", value: "guild" },
 	{ label: "Everyone", value: "everyone" },
@@ -67,20 +73,33 @@ export function GuildComposer({
 }) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
-	const [content, setContent] = useState("");
-	const [audience, setAudience] = useState<Audience>("guild");
+	const [content, setContent] = useState(NO_GUILD_POST.content);
+	const [audience, setAudience] = useState<Audience>(NO_GUILD_POST.audience);
 	const [editorKey, setEditorKey] = useState(0);
 	const [rulesOpen, setRulesOpen] = useState(false);
 	const [rulesMounted, setRulesMounted] = useState(false);
 	const [agreedAt, setAgreedAt] = useStoredValue(
 		rulesAgreementKey(me.data?.user.id ?? "guest")
 	);
-	const attempt = useAttemptKey();
+	const attempt = useKeptAttempt(
+		draftKey("guild-post-sent", me.data?.user.id, path)
+	);
+	const box = useRef<HTMLDivElement>(null);
 	// Who can reply and quote, and approval (#788): sent only when changed.
 	const [settings, setSettings] = useState<ReplySettings>(
-		DEFAULT_REPLY_SETTINGS
+		NO_GUILD_POST.settings
 	);
 	const [optionsOpen, setOptionsOpen] = useState(false);
+	const fill = (draft: GuildPostDraft) => {
+		fillGuildPost(draft, { setAudience, setContent, setSettings });
+		setEditorKey((k) => k + 1);
+	};
+	// A refresh, Back or a new sign-in shows the unsent post again.
+	const clearDraft = useKeptDraft(
+		draftKey("guild-post", me.data?.user.id, path),
+		keptGuildPost({ audience, content, settings }),
+		fill
+	);
 	// The card of the draft's first link (#237), which the author may remove.
 	const linkCard = useDraftLinkCard(content);
 	const body = {
@@ -92,23 +111,24 @@ export function GuildComposer({
 			: { replyAudience: settings.replyAudience }),
 		...linkCard.choice,
 	};
+	// The choices go with the text: the next post is for the guild again.
 	const clear = () => {
-		setContent("");
+		fill(NO_GUILD_POST);
 		linkCard.reset();
-		setEditorKey((k) => k + 1);
 	};
 	const create = useMutation({
 		mutationFn: () =>
-			api.post<{ post: GuildFeedPost; reward: DailyReward | null }>(
-				path,
-				body,
-				{ idempotencyKey: attempt.keyFor(body) }
+			attempt.send(body, (init) =>
+				api.post<{ post: GuildFeedPost; reward: DailyReward | null }>(
+					path,
+					body,
+					init
+				)
 			),
 		onError: (error) => errorToast(error, "Could not add your post."),
 		onSuccess: ({ post, reward }) => {
-			attempt.reset();
+			clearDraft();
 			clear();
-			setSettings(DEFAULT_REPLY_SETTINGS);
 			onPosted(post);
 			toast.success("Posted");
 			rewardToast(reward);
@@ -121,12 +141,13 @@ export function GuildComposer({
 	if (!me.data) {
 		return null;
 	}
+	const publish = () => sendWithPictures(box.current, () => create.mutate());
 	const submit = () => {
 		if (rulesAgreementDue(agreedAt, Date.now())) {
 			setRulesMounted(true);
 			setRulesOpen(true);
 		} else {
-			create.mutate();
+			publish();
 		}
 	};
 
@@ -142,7 +163,13 @@ export function GuildComposer({
 				}}
 				size="lg"
 			/>
-			<div className="min-w-0 flex-1">
+			<div
+				className="min-w-0 flex-1"
+				data-picture-box
+				// On its way: words typed now would be gone when the box empties.
+				inert={create.isPending}
+				ref={box}
+			>
 				<MarkdownEditor
 					actions={
 						<>
@@ -179,7 +206,7 @@ export function GuildComposer({
 					minimal
 					onChange={setContent}
 					pictures={linkCard.preview}
-					placeholder="Write to your guild. Type @ to mention a player or a page"
+					placeholder="Write to your guild. @ to tag"
 					rows={1}
 					value={content}
 				/>
@@ -188,7 +215,7 @@ export function GuildComposer({
 				<PostingRulesDialog
 					onAccept={() => {
 						setAgreedAt(String(Date.now()));
-						create.mutate();
+						publish();
 					}}
 					onOpenChange={setRulesOpen}
 					open={rulesOpen}

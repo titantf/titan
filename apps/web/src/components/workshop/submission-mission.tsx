@@ -29,7 +29,7 @@ export function TypeField({
 }: SectionProps & { designed: boolean; edited: boolean }) {
 	const isMission = form.type === "Mission";
 	return (
-		<Field htmlFor="ws-type" label="Submission Type">
+		<Field htmlFor="ws-type" label="Submission type">
 			<Choice
 				disabled={designed || (edited && isMission)}
 				id="ws-type"
@@ -61,7 +61,7 @@ export function AcceptedNote() {
 /** On an edit: says what this form does not change, and where to do that. */
 export function MissionNote({ slug }: { slug: string | null }) {
 	return (
-		<FormSection step={4} title="The Mission">
+		<FormSection step={4} title="The mission">
 			{slug ? (
 				<>
 					<p className="text-sm">

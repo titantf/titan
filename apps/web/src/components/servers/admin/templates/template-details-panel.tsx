@@ -7,13 +7,7 @@ import {
 } from "@hype/contracts/staff-server-templates";
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import Link from "next/link";
 
@@ -68,39 +62,23 @@ export function TemplateDetailsPanel({
 			</Field>
 			<Field>
 				<FieldLabel htmlFor="template-pool">Map pool</FieldLabel>
-				<Select
+				<OptionSelect
+					aria-label="Map pool"
 					disabled={!canEdit}
+					id="template-pool"
 					onValueChange={(value) =>
-						edit.setDraft({
-							poolId: !value || value === NO_POOL ? null : String(value),
-						})
+						edit.setDraft({ poolId: value === NO_POOL ? null : value })
 					}
+					options={[
+						{
+							label: "No pool: each server keeps its own",
+							value: NO_POOL,
+						},
+						...list.pools.map(({ id, name }) => ({ label: name, value: id })),
+					]}
+					placeholder="A deleted pool"
 					value={poolValue}
-				>
-					<SelectTrigger
-						aria-label="Map pool"
-						className="w-full"
-						id="template-pool"
-					>
-						<SelectValue>
-							{(id: string) =>
-								id === NO_POOL
-									? "No pool: each server keeps its own"
-									: (pools.get(id) ?? "A deleted pool")
-							}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value={NO_POOL}>
-							No pool: each server keeps its own
-						</SelectItem>
-						{list.pools.map((pool) => (
-							<SelectItem key={pool.id} value={pool.id}>
-								{pool.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				/>
 				{draft.poolId && pools.has(draft.poolId) ? (
 					<p className="text-muted-foreground text-sm">
 						Its maps:{" "}

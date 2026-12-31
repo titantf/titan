@@ -175,6 +175,13 @@ export interface NotificationPreferences {
 	stormReminders: boolean;
 	/** The result when a vote or poll you voted in closes. As `newVotes`. */
 	voteResults: boolean;
+	/**
+	 * The shop sells an item on your wishlist again (#4987). Off = no
+	 * notification at all.
+	 */
+	wishlistBack: boolean;
+	/** An item on your wishlist goes on sale. As `wishlistBack`. */
+	wishlistSale: boolean;
 }
 
 /** `PATCH /api/core/settings/notifications` body — every field optional. */
@@ -197,6 +204,8 @@ export const updateNotificationPreferencesSchema = z
 		showPrivateText: z.boolean(),
 		stormReminders: z.boolean(),
 		voteResults: z.boolean(),
+		wishlistBack: z.boolean(),
+		wishlistSale: z.boolean(),
 	})
 	.partial();
 export type UpdateNotificationPreferencesRequest = z.infer<

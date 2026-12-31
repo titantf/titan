@@ -1,4 +1,5 @@
 import { useFavorites } from "../lib/favorites";
+import { useIdleBlock } from "../lib/game-run";
 import { bestServer } from "../lib/home";
 import { useAccount, useCommand, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
@@ -13,6 +14,7 @@ export function StormJoin({ className }: { className: string }) {
 	const servers = useServers();
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
+	const blocked = useIdleBlock();
 	const plus = useAccount().data?.plus ?? false;
 	const best = bestServer(servers.data ?? [], favorites, plus);
 	if (!best) {
@@ -29,9 +31,9 @@ export function StormJoin({ className }: { className: string }) {
 	return (
 		<button
 			className={className}
-			disabled={connect.isPending}
+			disabled={connect.isPending || Boolean(blocked)}
 			onClick={() => connect.mutate({ address: connectTarget(best) })}
-			title={serverName(best)}
+			title={blocked ?? serverName(best)}
 			type="button"
 		>
 			Join best server

@@ -24,7 +24,9 @@ export type NotificationFlag =
 	| "push"
 	| "showPrivateText"
 	| "stormReminders"
-	| "voteResults";
+	| "voteResults"
+	| "wishlistBack"
+	| "wishlistSale";
 
 export type NotificationPrefsPatch = Partial<
 	Pick<NotificationPreferences, NotificationFlag>

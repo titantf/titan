@@ -2,7 +2,12 @@
  * The poll that is being written, for a new forum thread and a new activity
  * post (#354), without React (unit-tested). The draft keeps it (#240).
  */
-import { POLL_MAX_OPTIONS, POLL_MIN_OPTIONS } from "@hype/contracts/polls";
+import {
+	hasSameOptions,
+	POLL_MAX_OPTIONS,
+	POLL_MIN_OPTIONS,
+	SAME_OPTIONS_MESSAGE,
+} from "@hype/contracts/polls";
 import type { ThreadDraftPart } from "@hype/contracts/social-limits";
 
 export type PollDraft = NonNullable<ThreadDraftPart["poll"]>;
@@ -49,11 +54,12 @@ export function wantedPoll(poll: PollDraft | null): PollDraft | null {
 
 /** Why it can't be posted like this, null when it can or is left empty. */
 export function pollProblem(poll: PollDraft | null): string | null {
-	const options = poll ? filled(poll).length : 0;
+	const options = poll ? filled(poll) : [];
 	if (!poll?.question.trim()) {
-		return options > 0 ? "Write the question of your poll." : null;
+		return options.length > 0 ? "Write the question of your poll." : null;
 	}
-	return options < POLL_MIN_OPTIONS
-		? `A poll needs at least ${POLL_MIN_OPTIONS} options.`
-		: null;
+	if (options.length < POLL_MIN_OPTIONS) {
+		return `A poll needs at least ${POLL_MIN_OPTIONS} options.`;
+	}
+	return hasSameOptions(options) ? SAME_OPTIONS_MESSAGE : null;
 }

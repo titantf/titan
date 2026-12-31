@@ -190,6 +190,8 @@ int ToPage()
 
 void Ground(float at[3])
 {
+	// A page can lie on the floor itself: a line that begins there falls through it, 1567 units into a deadly pit on Skyhigh.
+	at[2] += 8.0;
 	TR_TraceRayFilter(at, view_as<float>({ 90.0, 0.0, 0.0 }), MASK_PLAYERSOLID_BRUSHONLY, RayType_Infinite, NoPlayer);
 	if (TR_DidHit()) TR_GetEndPosition(at);
 	at[2] += 5.0;

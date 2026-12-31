@@ -59,7 +59,8 @@ export interface FulfilResult {
 const FULFILLABLE: Record<FulfilInput["source"], KeyPaymentOrderStatus[]> = {
 	// held: staff accepted the held offer on Steam; the bot fulfils once the trade is Complete
 	bot: ["accepted", "held"],
-	manual: ["pending", "accepted", "expired", "failed"],
+	// cancelled: the player may still accept the bot's offer, and a late one is left to staff
+	manual: ["pending", "accepted", "expired", "cancelled", "failed"],
 };
 
 /** Earlier payment for this offer (or, for manual fulfils, this order): idempotent replay. */
@@ -113,6 +114,17 @@ async function loadFulfillableOrder(
 	}).lean<OrderLean>();
 	if (!order) {
 		throw new TradebotError(404, "ORDER_NOT_FOUND", "Order not found");
+	}
+	// The rule of withdrawals (./payout-order `assertNotOwn`).
+	if (
+		input.source === "manual" &&
+		String(order.userId) === String(input.manualById)
+	) {
+		throw new TradebotError(
+			403,
+			"ORDER_OWN",
+			"Another admin has to handle your own order"
+		);
 	}
 	if (input.source === "manual" && order.status === "held") {
 		throw new TradebotError(

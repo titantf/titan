@@ -58,7 +58,7 @@ export function exchangeAmountText(order: ExchangeAlertOrder): string {
 		case "Buy Credits":
 			return `$${(order.amount / 100).toFixed(2)} credits for ${metal}`;
 		case "Buy Keys":
-			return `${order.amount.toLocaleString("en-US")} keys`;
+			return `${order.amount.toLocaleString("en-US")} ${order.amount === 1 ? "key" : "keys"}`;
 		case "Buy Refined":
 			return refined(order.amount);
 		default:

@@ -175,3 +175,20 @@ export function toBody(f: FormState) {
 		weaponStats: f.stats.filter((r) => r.description.trim()),
 	};
 }
+
+/**
+ * What saving an edit sends: the submission, its line in the changelog, and the
+ * last line the form was opened with: the server refuses the edit when somebody
+ * changed the submission since (#6062).
+ */
+export const toEditBody = (
+	form: FormState,
+	opened: Pick<WorkshopDetail, "changelogs"> | undefined
+) => ({
+	...toBody(form),
+	changelog: {
+		description: form.changeDescription,
+		title: form.changeTitle,
+	},
+	lastChangeId: opened ? (opened.changelogs.at(-1)?.id ?? null) : undefined,
+});

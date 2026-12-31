@@ -114,9 +114,11 @@ describe("legendPlayerStats", () => {
 	const hit = (
 		bossId: mongoose.Types.ObjectId,
 		steamId: string,
-		amount: number
+		amount: number,
+		how: { className?: string; weapon?: string } = {}
 	) =>
 		LegendLedgerModel.create({
+			...how,
 			amount,
 			bossId,
 			bucket: `test:${steamId}`,
@@ -179,6 +181,29 @@ describe("legendPlayerStats", () => {
 			legends: [],
 			season: { damage: 0, participants: 2, rank: null, season: 2 },
 			totals: { damage: 0 },
+		});
+	});
+
+	test("the favourite class and weapon have names, not the plugin's keys", async () => {
+		const boss = await season(1);
+		await ProfileModel.create({
+			name: "Hunter",
+			steamId: FIRST,
+			userId: new mongoose.Types.ObjectId(),
+		});
+		// No weapon has this index, so its name is the one for an unknown weapon.
+		await hit(boss._id, FIRST, 500, {
+			className: "engineer",
+			weapon: "999999",
+		});
+		const { stats } = await read(FIRST);
+		expect(stats?.favouriteClass).toMatchObject({
+			key: "engineer",
+			label: "Engineer",
+		});
+		expect(stats?.favouriteWeapon).toMatchObject({
+			key: "999999",
+			label: "Weapon #999999",
 		});
 	});
 });

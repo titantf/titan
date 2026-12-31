@@ -141,6 +141,20 @@ function HeldMost({ card }: { card: TitleCard }) {
 const shortOf = (card: TitleCard): string =>
 	card.region ? "needs 5 hours played" : "below the minimum";
 
+/** Marks the signed-in player's own line. */
+function You({ className }: { className: string }) {
+	return (
+		<span
+			className={cn(
+				"shrink-0 rounded-full bg-brand/15 px-1.5 font-semibold text-[11px] text-brand-text",
+				className
+			)}
+		>
+			You
+		</span>
+	);
+}
+
 /** A line of the race; `mine` marks the signed-in player's own. */
 function RaceLine({
 	children,
@@ -159,7 +173,7 @@ function RaceLine({
 	return (
 		<li
 			className={cn(
-				"flex items-center gap-2.5 px-3 py-1 text-sm max-[19rem]:flex-wrap",
+				"@container flex items-center gap-2.5 px-3 py-1 text-sm",
 				mine && "rounded-lg bg-brand/10 py-1.5"
 			)}
 		>
@@ -168,22 +182,24 @@ function RaceLine({
 					{place}
 				</span>
 			)}
-			<span className="min-w-0 flex-1">{children}</span>
-			{mine ? (
-				<span className="shrink-0 rounded-full bg-brand/15 px-1.5 font-semibold text-[11px] text-brand-text">
-					You
+			<span className="min-w-0 flex-1">
+				<span className="flex items-center gap-2.5">
+					<span className="min-w-0 flex-1">{children}</span>
+					{mine ? <You className="@max-[18.5rem]:hidden" /> : null}
+					{text ? (
+						<span className="shrink-0 text-right tabular-nums">{text}</span>
+					) : null}
 				</span>
-			) : null}
-			{text ? (
-				<span className="shrink-0 text-right tabular-nums max-[19rem]:basis-full">
-					{text}
-					{note ? (
-						<span className="block text-[11px] text-muted-foreground">
+				{/* Under both, so that neither cuts the name on a narrow card. */}
+				<span className="flex items-center gap-2.5">
+					{mine ? <You className="@[18.5rem]:hidden" /> : null}
+					{text && note ? (
+						<span className="ml-auto text-[11px] text-muted-foreground">
 							{note}
 						</span>
 					) : null}
 				</span>
-			) : null}
+			</span>
 		</li>
 	);
 }

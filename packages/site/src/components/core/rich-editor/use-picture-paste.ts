@@ -14,7 +14,7 @@ import {
 	uploadErrorText,
 	uploadPicture,
 } from "@/lib/media-upload";
-import { holdForm } from "@/lib/picture-hold";
+import { holdForm, pictureBox } from "@/lib/picture-hold";
 import { toast } from "@/lib/toast";
 
 /** Pictures of one paste or drop; more is most likely a slip. */
@@ -103,7 +103,7 @@ export function usePicturePaste(
 			onPictures(files);
 		} else {
 			// The form it is written in waits until they are in the text.
-			const release = holdForm(event.currentTarget.closest("form"));
+			const release = holdForm(pictureBox(event.currentTarget));
 			send(editor, files, at).finally(release);
 		}
 		return true;

@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { SnowCap } from "@/components/seasonal/snow-cap";
+import { cssUrl } from "@/lib/css-url";
 
 /**
  * One widget of the right panel: the look of the panel's blocks
@@ -96,10 +97,6 @@ export function WidgetLoading({ rows = 2 }: { rows?: number }) {
  * a 16:9 picture fills the 40px height at 71px.
  */
 export const WIDE_THUMB_PX = 142;
-
-/** A CSS `url()` for a picture address (https or a site path). */
-export const cssUrl = (src: string) =>
-	`url("${encodeURI(src).replaceAll('"', "%22")}")`;
 
 /** The tile's CSS background: the picture, with the fallback under it. */
 export const thumbLayers = (src: string, fallback?: string) =>

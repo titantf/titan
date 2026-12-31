@@ -97,6 +97,46 @@ describe("editEventValues", () => {
 		});
 	});
 
+	describe("a series that repeats in another zone than the editor's", () => {
+		const zone = "Asia/Singapore";
+		const series = {
+			...newEventValues(NOW),
+			endAt: "2026-07-02T03:00:00.000Z",
+			// The end of 31 July in Los Angeles: 1 August in Singapore.
+			repeatEnd: "2026-08-01T06:59:59.000Z",
+			repeatInterval: "week" as const,
+			startAt: "2026-07-02T01:00:00.000Z",
+			timeZone: "America/Los_Angeles",
+		};
+		const values = editEventValues(series, zone);
+		const sent = (change: Partial<typeof values>) =>
+			eventRequestBody({ ...values, ...change }, zone, series).repeatEnd;
+
+		test("shows its last day there and sends it back as it was", () => {
+			expect(values.repeatEnd).toBe("2026-07-31");
+			expect(sent({ title: "New name" })).toBe(series.repeatEnd);
+		});
+
+		test("another last day ends there too", () => {
+			expect(sent({ repeatEnd: "2026-08-07" })).toBe(
+				"2026-08-08T06:59:59.000Z"
+			);
+		});
+
+		test("a new start moves the series to the editor's zone, its last day too", () => {
+			expect(sent({ startAt: "2026-07-02T10:00" })).toBe(
+				"2026-07-31T15:59:59.000Z"
+			);
+		});
+
+		test("an end that was not saved at the end of a day stays", () => {
+			const odd = { ...series, repeatEnd: "2026-07-31T20:00:00.000Z" };
+			expect(
+				eventRequestBody(editEventValues(odd, zone), zone, odd).repeatEnd
+			).toBe(odd.repeatEnd);
+		});
+	});
+
 	test("keeps an empty repeat end empty", () => {
 		expect(editEventValues(newEventValues(NOW)).repeatEnd).toBeNull();
 	});
@@ -271,10 +311,23 @@ describe("saveErrorMessage", () => {
 		).toBe("End must be after start");
 	});
 
-	test("then the first field error with its field", () => {
-		expect(
-			saveErrorMessage(apiError({ fieldErrors: { banner: ["Invalid url"] } }))
-		).toBe("banner: Invalid url");
+	test("then the first refused field, by its name on the form", () => {
+		const refused = (field: string) =>
+			saveErrorMessage(apiError({ fieldErrors: { [field]: ["Invalid"] } }));
+		expect(refused("banner")).toBe(
+			"Banner: use a full link that starts with https://"
+		);
+		expect(refused("serverIp")).toStartWith("Server IP: ");
+		expect(refused("boosts")).toStartWith("Bonuses: ");
+		expect(refused("repeatEnd")).toStartWith("End repeat: ");
+	});
+
+	test("a field the form does not know keeps its API name to itself", () => {
+		for (const field of ["gems", "toString"]) {
+			expect(
+				saveErrorMessage(apiError({ fieldErrors: { [field]: ["Invalid"] } }))
+			).toBe("Something on the form is not right. Check it and save it again.");
+		}
 	});
 
 	test("then the API message", () => {

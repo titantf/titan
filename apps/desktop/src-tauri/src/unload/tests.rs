@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use super::*;
 
 const SHOWN: Seen = Seen { visible: true, minimized: false, focused: true };
@@ -89,6 +91,24 @@ fn the_window_goes_once_the_game_has_the_focus() {
     assert!(!game.playing);
 }
 
+/// #5653: it hid itself a few seconds after it was opened.
+#[test]
+fn a_launcher_opened_during_the_match_stays() {
+    let behind = Seen { focused: false, ..SHOWN };
+    let mut game = Game::found(Some(true));
+    assert!(game.playing);
+    for window in [SHOWN, behind, behind] {
+        assert!(!game.tick(Some(true), false, Some(window)));
+    }
+    assert!(game.tick(Some(true), false, Some(Seen { minimized: true, ..behind })), "minimized while playing");
+    // The next match is a start like any other.
+    assert!(!game.tick(Some(false), false, Some(behind)));
+    assert!(game.tick(Some(true), false, Some(behind)));
+    for before in [Some(false), None] {
+        assert!(Game::found(before).tick(Some(true), false, Some(behind)), "{before:?}: TF2 started after it");
+    }
+}
+
 #[test]
 fn the_game_watch_leaves_a_hidden_or_gone_window_and_unknown_states() {
     let mut game = Game::default();
@@ -136,4 +156,78 @@ fn only_the_latest_hide_lets_go() {
     assert!(!unload.keeps_running());
     unload.building.store(true, Ordering::SeqCst);
     assert!(unload.keeps_running());
+}
+
+/// Two monitors side by side, and a window that Windows resizes when it gets
+/// to a monitor with another scale: at once, or only when it is shown.
+struct TwoScreens {
+    /// The scale of the main monitor and of the one from x = 1920.
+    scales: (f64, f64),
+    at_once: bool,
+    at: Cell<PhysicalPosition<i32>>,
+    size: Cell<PhysicalSize<u32>>,
+    scale: Cell<f64>,
+}
+
+impl TwoScreens {
+    /// Built anew: hidden, on the main monitor, at the size of tauri.conf.json.
+    fn built(scales: (f64, f64), at_once: bool) -> Self {
+        Self {
+            scales,
+            at_once,
+            at: Cell::new(PhysicalPosition::new(300, 100)),
+            size: Cell::new(PhysicalSize::new(1180, 760)),
+            scale: Cell::new(scales.0),
+        }
+    }
+
+    /// Windows tells the window about the scale of its monitor.
+    fn rescaled(&self) {
+        let now = if self.at.get().x < 1920 { self.scales.0 } else { self.scales.1 };
+        let factor = now / self.scale.replace(now);
+        let size = self.size.get();
+        let grown = |length: u32| (f64::from(length) * factor).round() as u32;
+        self.size.set(PhysicalSize::new(grown(size.width), grown(size.height)));
+    }
+}
+
+impl Placed for TwoScreens {
+    fn place(&self, position: PhysicalPosition<i32>) {
+        self.at.set(position);
+        if self.at_once {
+            self.rescaled();
+        }
+    }
+
+    fn resize(&self, size: PhysicalSize<u32>) {
+        self.size.set(size);
+    }
+
+    fn scale(&self) -> Option<f64> {
+        Some(self.scale.get())
+    }
+}
+
+/// #5119: it came back 1.5 times larger, and larger again each time.
+#[test]
+fn a_window_on_a_screen_with_another_scale_keeps_its_size() {
+    let mine = PhysicalSize::new(1500, 900);
+    for scales in [(1.0, 1.5), (1.5, 1.0), (1.0, 1.0)] {
+        for at_once in [true, false] {
+            for x in [40, 2400] {
+                let place = PhysicalPosition::new(x, 200);
+                let mut saved = mine;
+                for time in 1..=3 {
+                    let window = TwoScreens::built(scales, at_once);
+                    put_back(&window, saved, place);
+                    let hidden = window.scale();
+                    window.rescaled(); // It is shown.
+                    size_after_shown(&window, saved, hidden);
+                    saved = window.size.get();
+                    assert_eq!(saved, mine, "{scales:?}, at once {at_once}, x {x}, time {time}");
+                    assert_eq!(window.at.get(), place);
+                }
+            }
+        }
+    }
 }

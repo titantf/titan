@@ -207,7 +207,8 @@ function Dailies({ state }: { state: DailiesState }) {
 					/>
 				))}
 			</View>
-			<View className="flex-row gap-2 px-4 pt-3">
+			<SectionTitle>Weekly playtime</SectionTitle>
+			<View className="flex-row gap-2 px-4">
 				{state.weekly.map((tier) => (
 					<WeeklyTier
 						claiming={claimWeekly.isPending}
@@ -293,6 +294,7 @@ function Battlepass({
 				<PassProgress detail={detail.data} progress={detail.data.progress} />
 			) : (
 				<StateView
+					compact
 					empty={{
 						icon: "ribbon-outline",
 						title: "Play on our servers to level up",
@@ -343,6 +345,7 @@ export default function ProgressScreen() {
 				<Dailies state={dailies.data} />
 			) : (
 				<StateView
+					compact
 					error={dailies.error}
 					loading={dailies.loading}
 					onRetry={dailies.refresh}
@@ -383,6 +386,7 @@ export default function ProgressScreen() {
 				</View>
 			) : (
 				<StateView
+					compact
 					empty={{
 						description: "Quests are picked up in-game on titan.tf servers.",
 						icon: "flag-outline",
@@ -403,6 +407,7 @@ export default function ProgressScreen() {
 				</View>
 			) : (
 				<StateView
+					compact
 					empty={{
 						description: "Take one on the website, or in game with !contracts.",
 						icon: "document-text-outline",

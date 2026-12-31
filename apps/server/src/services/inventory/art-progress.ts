@@ -21,7 +21,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
+import { grantProfileXp } from "../core/grant-xp";
 import { recordXpDay } from "../core/xp-day";
 import { madeFrom } from "../market/item-hold";
 import { addSeasonXp } from "../progression/seasons/xp";
@@ -29,6 +29,7 @@ import { tradedCopies } from "./auto-slot-rules";
 import { InventoryError } from "./errors";
 import { endCopies } from "./item-gateway";
 import { grantItems, type Id, type Owner } from "./items";
+import { oid } from "./owned-counts";
 import { NOT_WRAPPED } from "./wrapped";
 
 type Session = mongoose.ClientSession | null;
@@ -132,17 +133,17 @@ async function payFirst(
 	finishId: mongoose.Types.ObjectId,
 	session: mongoose.ClientSession
 ): Promise<number> {
-	const career = await raiseCareerXp({
-		line: {
+	const added = await grantProfileXp(
+		oid(owner.userId),
+		ART_FINISH_XP,
+		{
 			meta: { artwork: artwork.id },
 			reason: "inventory.art",
 			ref: { id: String(finishId), type: "ArtFinish" },
 		},
-		milliXp: ART_FINISH_XP * MILLI_XP,
-		session,
-		userId: owner.userId,
-	});
-	const xp = career?.xp ?? ART_FINISH_XP;
+		session
+	);
+	const xp = added ?? ART_FINISH_XP;
 	await recordXpDay(owner.steamId, xp, "other", session);
 	await addSeasonXp({
 		now: new Date(),

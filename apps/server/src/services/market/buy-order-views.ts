@@ -12,11 +12,13 @@ import {
 	type MyOrdersSummary,
 } from "@hype/contracts/market-exchange";
 import type { CursorPage } from "@hype/contracts/pagination";
-import { InventoryItemModel, MarketBuyOrderModel } from "@hype/db";
+import { MarketBuyOrderModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { NOT_BROKEN } from "../inventory/broken";
+import { NOT_STACK } from "../inventory/old-stack";
+import { plainCopiesFirst } from "../inventory/plain-copies";
 import { wornCopyIds } from "../inventory/worn-now";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { cached } from "../stats/cache";
@@ -175,7 +177,7 @@ export function bestOrderFor(
 	return pickOrder({ itemId, minPrice, now, sellerId, session }, 0);
 }
 
-/** Copies of an item the viewer could sell: never a favourited or wrapped one. */
+/** Copies the viewer could sell: never a favourited or wrapped one or a stack. */
 const SELLABLE_SCAN = 50;
 
 interface SellCopy {
@@ -217,19 +219,18 @@ export async function itemViewerState(
 			status: "open",
 			userId: owner,
 		}).lean<OrderLean>(),
-		InventoryItemModel.find(
+		plainCopiesFirst<SellCopy>(
 			{
 				...NOT_BROKEN,
+				...NOT_STACK,
 				...NOT_WRAPPED,
 				favourite: { $ne: true },
 				itemId,
 				userId: owner,
 			},
-			{ heldUntil: 1, shiny: 1, unusual: 1 }
-		)
-			.sort({ unusual: 1, shiny: 1, _id: 1 })
-			.limit(SELLABLE_SCAN)
-			.lean<SellCopy[]>(),
+			{ heldUntil: 1, shiny: 1, unusual: 1 },
+			{ limit: SELLABLE_SCAN }
+		),
 		bestOrderFor(itemId, owner, now),
 		loadMoveRefusals([itemId]),
 		wornCopyIds(owner, [itemId]),
@@ -242,6 +243,9 @@ export async function itemViewerState(
 		myOrder: order ? toOrderView(order, item) : null,
 		owned: copies.length,
 		sellInventoryItemId: pick ? String(pick._id) : null,
+		sellMarks: pick
+			? { shiny: Boolean(pick.shiny), unusual: Boolean(pick.unusual) }
+			: null,
 		sellNow: best?.price ?? null,
 	};
 }

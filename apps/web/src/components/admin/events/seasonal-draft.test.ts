@@ -26,11 +26,12 @@ const EVENT: StaffSeasonalEvent = {
 	status: "current",
 	summary: "Snow on the site.",
 	title: "Smissmas 2026",
+	version: "2026-11-20T08:00:00.000Z",
 };
 
 describe("seasonal event form", () => {
 	test("an event saved without changes stays the same", () => {
-		const { id: _id, status: _status, ...body } = EVENT;
+		const { id: _id, status: _status, version: _version, ...body } = EVENT;
 		for (const zone of ["UTC", "Asia/Singapore", "America/New_York"]) {
 			const input = seasonalInputOf(seasonalDraftOf(EVENT, zone), EVENT);
 			expect(input).toEqual(body);

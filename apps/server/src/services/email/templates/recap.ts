@@ -147,7 +147,7 @@ const boardName = (board: (typeof RANK_BOARDS)[number], name: string) => {
 		return "XP leaderboard";
 	}
 	if (board === "country") {
-		return name || "Your country";
+		return `XP leaderboard, ${name || "your country"}`;
 	}
 	return "Season leaderboard";
 };
@@ -241,7 +241,7 @@ export const monthlyRecap: Template = (data, ctx) => {
 	if (d.topServer) {
 		rows.push({
 			hint: formatDuration(d.topServer.seconds),
-			label: "Most played",
+			label: "Most played server",
 			value: d.topServer.name,
 		});
 	}

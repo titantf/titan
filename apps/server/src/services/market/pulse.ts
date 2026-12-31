@@ -121,8 +121,9 @@ function readSales(now: number) {
 			.sort({ soldAt: -1 })
 			.limit(PULSE_TICKER_LIMIT * 3)
 			.lean<SaleRow[]>(),
+		// "Most traded" takes the sales the item page counts: no wash trades.
 		MarketSaleModel.find(
-			{ soldAt: { $gte: dayAgo } },
+			{ excluded: null, soldAt: { $gte: dayAgo } },
 			{ _id: 0, itemId: 1, price: 1 }
 		)
 			.sort({ soldAt: -1 })
@@ -148,7 +149,9 @@ function readOrders(now: number) {
 				},
 			},
 			{ $sort: { top: -1, _id: 1 } },
-			{ $limit: PULSE_SHELF_LIMIT },
+			// A few more than the shelf shows: readPulse leaves out what was
+			// switched off since.
+			{ $limit: PULSE_SHELF_LIMIT * 3 },
 		]),
 	]);
 }
@@ -206,8 +209,13 @@ async function readPulse(): Promise<MarketPulse> {
 			[...tickerRows.map((s) => s.listingId), ...listed.map((l) => l._id)],
 			null
 		),
-		loadMoveRefusals(listed.map((l) => l.itemId)),
+		loadMoveRefusals([
+			...listed.map((l) => l.itemId),
+			...wantedRows.map((w) => w._id),
+		]),
 	]);
+	// Not what was switched off since: nobody can buy or sell it.
+	const onMarket = (itemId: ObjectId) => !refusals.get(String(itemId))?.market;
 	for (const [id, item] of views) {
 		known.set(id, item);
 	}
@@ -224,8 +232,7 @@ async function readPulse(): Promise<MarketPulse> {
 	return {
 		facts: { forSale, items: index.length, openOrders, sold24h },
 		justListed: withItem(
-			// Not what was switched off since: nobody can buy it.
-			listed.filter((l) => !refusals.get(String(l.itemId))?.market),
+			listed.filter((l) => onMarket(l.itemId)),
 			(l) => String(l.itemId),
 			(l, item) => ({
 				createdAt: createdIsoOf(l),
@@ -257,7 +264,7 @@ async function readPulse(): Promise<MarketPulse> {
 			})
 		),
 		wanted: withItem(
-			wantedRows,
+			wantedRows.filter((w) => onMarket(w._id)).slice(0, PULSE_SHELF_LIMIT),
 			(w) => String(w._id),
 			(w, item) => ({
 				item,

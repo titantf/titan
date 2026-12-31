@@ -14,8 +14,9 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import { JoinLink } from "@/components/servers/join-link";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RootAccessBar } from "@/components/site/root-access-bar";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { usd } from "@/components/support/format";
+import { gatewayName, usd } from "@/components/support/format";
 import { InvoiceTable } from "@/components/support/invoice-table";
 import { PayWith } from "@/components/support/pay-options";
 import { PersonChip } from "@/components/support/person-chip";
@@ -45,9 +46,13 @@ export default async function ServerPage({
 	if (!res.ok && res.status === 404) {
 		notFound();
 	}
+	const asRoot = res.ok && res.data.access === "root";
 	const back = (
-		<BackLink className="mb-3" href="/servers/sponsored/servers">
-			My servers
+		<BackLink
+			className="mb-3"
+			href={asRoot ? "/admin/support/servers" : "/servers/sponsored/servers"}
+		>
+			{asRoot ? "Sponsored servers" : "My servers"}
 		</BackLink>
 	);
 	if (!res.ok) {
@@ -58,10 +63,11 @@ export default async function ServerPage({
 			</PageContainer>
 		);
 	}
-	const { server: s, invoices, canCancel } = res.data;
+	const { server: s, invoices, canCancel, owner } = res.data;
 	return (
 		<PageContainer>
 			{back}
+			{asRoot && owner ? <RootAccessBar owner={owner} readOnly /> : null}
 			<PageHeader
 				actions={
 					<>
@@ -128,11 +134,11 @@ function ServerInfoCard({ detail }: { detail: ServerDetail }) {
 				<dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
 					<dt className="text-muted-foreground">IP</dt>
 					<dd className="flex items-center gap-1 font-mono text-xs">
-						{s.ip || "—"} {s.ip ? <CopyButton value={s.ip} /> : null}
+						{s.ip || "Not set yet"} {s.ip ? <CopyButton value={s.ip} /> : null}
 					</dd>
 					<dt className="text-muted-foreground">Custom IP</dt>
 					<dd className="flex items-center gap-1 font-mono text-xs">
-						{s.customIp || "—"}
+						{s.customIp || "None"}
 						{s.customIp ? <CopyButton value={s.customIp} /> : null}
 					</dd>
 					<dt className="text-muted-foreground">Players</dt>
@@ -142,7 +148,7 @@ function ServerInfoCard({ detail }: { detail: ServerDetail }) {
 							: "Offline"}
 					</dd>
 					<dt className="text-muted-foreground">Current map</dt>
-					<dd>{live?.map ?? "—"}</dd>
+					<dd>{live?.map || "None"}</dd>
 					<dt className="text-muted-foreground">Region</dt>
 					<dd>{s.region}</dd>
 					<dt className="text-muted-foreground">Started</dt>
@@ -183,7 +189,7 @@ function BillingColumn({ detail }: { detail: ServerDetail }) {
 									</strong>{" "}
 									· {usd(s.amountCents)}
 								</p>
-								<PayWith pay={billing.pay} />
+								{billing.pay ? <PayWith pay={billing.pay} /> : null}
 							</>
 						) : (
 							<p className="text-muted-foreground">
@@ -204,7 +210,7 @@ function BillingColumn({ detail }: { detail: ServerDetail }) {
 						{lastPayment.paidAt ? <ViewerDate at={lastPayment.paidAt} /> : "—"}
 						{lastPayment.txGateway === "-"
 							? ""
-							: ` via ${lastPayment.txGateway}`}
+							: ` via ${gatewayName(lastPayment.txGateway)}`}
 					</CardContent>
 				</Card>
 			) : null}

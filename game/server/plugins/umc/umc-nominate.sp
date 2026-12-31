@@ -20,6 +20,7 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 #pragma semicolon 1
 
 #include <sourcemod>
+#include <profiler>
 #include <umc-core>
 #include <umc_utils>
 
@@ -461,7 +462,7 @@ bool:DisplayNominationMenu(client)
 	LogUMCMessage("%N wants to nominate a map.", client);
 
 	//Build the menu
-	new Handle:menu = GetConVarBool(cvar_nominate_tiered) ? BuildTieredNominationMenu(client) : BuildNominationMenu(client);
+	new Handle:menu = TimedNominationMenu(client, GetConVarBool(cvar_nominate_tiered));
 
 	//Display the menu if the menu was built successfully.
 	if (menu != INVALID_HANDLE)
@@ -470,6 +471,21 @@ bool:DisplayNominationMenu(client)
 	}
 
 	return false;
+}
+
+//titan: builds the menu of groups, or of the maps of one group (of all maps without one). The log says how long the
+//server stood still for it (titantf/titan#5833).
+Handle:TimedNominationMenu(client, bool:groups, const String:cat[]=INVALID_GROUP)
+{
+	new Handle:timer = CreateProfiler();
+	StartProfiling(timer);
+	new Handle:menu = groups ? BuildTieredNominationMenu(client) : BuildNominationMenu(client, cat);
+	StopProfiling(timer);
+
+	LogUMCMessage("NOMINATE MENU: The server took %.0f ms to put the list of %d %s together.",
+		GetProfilerTime(timer) * 1000.0, menu == INVALID_HANDLE ? 0 : GetMenuItemCount(menu), groups ? "groups" : "maps");
+	CloseHandle(timer);
+	return menu;
 }
 
 //Creates and returns the Nomination menu for the given client.
@@ -736,7 +752,7 @@ public Handle_NominationMenu(Handle:menu, MenuAction:action, client, param2)
 			if (param2 == MenuCancel_ExitBack)
 			{
 				//Build the menu
-				new Handle:newmenu = BuildTieredNominationMenu(client);
+				new Handle:newmenu = TimedNominationMenu(client, true);
 
 				//Display the menu if the menu was built successfully.
 				if (newmenu != INVALID_HANDLE)
@@ -761,13 +777,13 @@ public Handle_TieredNominationMenu(Handle:menu, MenuAction:action, client, param
 		GetMenuItem(menu, param2, cat, sizeof(cat));
 
 		//Build the menu
-		new Handle:newmenu = BuildNominationMenu(client, cat);
+		new Handle:newmenu = TimedNominationMenu(client, false, cat);
 
 		//titan (#3200): its last free map was nominated while the menu was open: say so, back to the groups.
 		if (newmenu == INVALID_HANDLE)
 		{
 			PrintToChat(client, "[UMC] No map of %s can be nominated right now.", cat);
-			newmenu = BuildTieredNominationMenu(client);
+			newmenu = TimedNominationMenu(client, true);
 		}
 
 		//Display the menu if the menu was built successfully.

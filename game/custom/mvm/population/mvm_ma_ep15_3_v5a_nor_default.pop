@@ -405,6 +405,72 @@ Wave
                                
                        }
 
+	// The tanks stand before the endless robots (titantf/titan#1345). The game gives a free robot place to the first part of
+	// the wave that wants one, a tank waits for one too, and the parts below fill all 22: the first tank came 40 minutes late.
+WaveSpawn // 1~9번째 탱크
+		{
+			TotalCurrency 18000
+			TotalCount 9
+			MaxActive 4
+                                    Name "tank_mob"                            
+                                                WaitForAllSpawned "wave01"               
+			SpawnCount 1
+			WaitBetweenSpawns 15
+			WaitBeforeStarting 0
+			
+
+			Tank
+			{
+				Health 100000
+				Speed 75
+                                                                                     
+				Name "Tank"
+				StartingPathTrackNode "path_track1_tank"
+				
+				OnBombDroppedOutput
+				{
+					Target rl_mis3_fail
+					Action Trigger
+				}
+			}
+		}
+
+WaveSpawn // 10번째 탱크, 마지막
+		{
+			TotalCurrency 2000
+			TotalCount 1
+			MaxActive 1
+                                                                
+                                                WaitForAllDead "tank_mob"               
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 5
+			
+
+			Tank
+			{
+				Health 1000000
+				Speed 75
+                                                                                     
+				Name "Tank"
+				StartingPathTrackNode "path_track1_tank"				
+				Skin 1
+				
+				OnKilledOutput                              
+				{
+					Target mission3_2				
+					Action Trigger                
+				}
+				
+				OnBombDroppedOutput
+				{
+					Target rl_mis3_fail
+					Action Trigger
+				}
+			}
+		}
+
+
 	WaveSpawn // Cap mission
 	{
 			Where rb_mis1 
@@ -2962,69 +3028,8 @@ TFBot
 
 
 
-WaveSpawn // 1~9번째 탱크
-		{
-			TotalCurrency 18000
-			TotalCount 9
-			MaxActive 4
-                                    Name "tank_mob"                            
-                                                WaitForAllSpawned "wave01"               
-			SpawnCount 1
-			WaitBetweenSpawns 15
-			WaitBeforeStarting 0
-			
-
-			Tank
-			{
-				Health 100000
-				Speed 75
-                                                                                     
-				Name "Tank"
-				StartingPathTrackNode "path_track1_tank"
-				
-				OnBombDroppedOutput
-				{
-					Target rl_mis3_fail
-					Action Trigger
-				}
-			}
-		}
 		
 		
-WaveSpawn // 10번째 탱크, 마지막
-		{
-			TotalCurrency 2000
-			TotalCount 1
-			MaxActive 1
-                                                                
-                                                WaitForAllDead "tank_mob"               
-			SpawnCount 1
-			WaitBetweenSpawns 0
-			WaitBeforeStarting 5
-			
-
-			Tank
-			{
-				Health 1000000
-				Speed 75
-                                                                                     
-				Name "Tank"
-				StartingPathTrackNode "path_track1_tank"				
-				Skin 1
-				
-				OnKilledOutput                              
-				{
-					Target mission3_2				
-					Action Trigger                
-				}
-				
-				OnBombDroppedOutput
-				{
-					Target rl_mis3_fail
-					Action Trigger
-				}
-			}
-		}
 		
 		
 		

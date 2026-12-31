@@ -1,7 +1,7 @@
 <!-- Hand-made snapshot of the live servers, not generated: see README.md in this folder. -->
-# Votes, MvM waves, Amplifier, freerun and the Idle server
+# Votes, MvM waves, Amplifier, freerun, the Idle server and Bowling
 
-The player commands of plugins that `game/server/setup.sh` builds from `game/server/plugins`, in the same table as [third-party.md](third-party.md). The Source column says where each was read.
+The player commands of plugins that `game/server/setup.sh` builds from `game/server/plugins`, in the same table as [third-party.md](third-party.md). The Source column says where each was read. Bowling comes from its own repo, [titantf/Bowling](https://github.com/titantf/Bowling); its `!ready` and `!r` have no row, because the MvM vote above and the answer to a private message have those names too.
 
 ## Titan 2 - Vote Extend
 
@@ -62,3 +62,22 @@ The player commands of plugins that `game/server/setup.sh` builds from `game/ser
 | `sm_farmshop` | player |  | Farm perks of the Idle server: rate of fire, ammo, god mode, crits, speed, teleport | game/server/plugins/achievement_strange.sp |
 | `sm_farmspot` | player |  | Farm perk of the Idle server: takes you to the targets | game/server/plugins/achievement_strange.sp |
 | `sm_strangehud` | player |  | Show or hide the rank and kills of your strange weapon, on the Idle server | game/server/plugins/achievement_strange.sp |
+
+## Teleport Request
+
+| Command | Type | Flag | Description | Source |
+| --- | --- | --- | --- | --- |
+| `sm_tpa` | player |  | Ask a player whether you may teleport to them, on trade, surf, jump and Sandbox maps: !tpa <player> | game/server/plugins/tpa.sp |
+
+## Bowling
+
+| Command | Type | Flag | Description | Source |
+| --- | --- | --- | --- | --- |
+| `sm_bowl` | player |  | Bowling: join a lane | titantf/Bowling |
+| `sm_lane` | player |  | Bowling: join a lane | titantf/Bowling |
+| `sm_lanes` | player |  | Bowling: join a lane | titantf/Bowling |
+| `sm_join` | player |  | Bowling: join a lane | titantf/Bowling |
+| `sm_leave` | player |  | Bowling: leave your lane | titantf/Bowling |
+| `sm_btop` | player |  | Bowling: the best scores of the server | titantf/Bowling |
+| `sm_bscore` | player |  | Bowling: your own scores | titantf/Bowling |
+| `sm_bhelp` | player |  | Bowling: how to play | titantf/Bowling |

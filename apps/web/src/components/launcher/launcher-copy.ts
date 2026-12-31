@@ -1,4 +1,10 @@
 /**
+ * The banner's anchor on /downloads, for links from other pages. Here, not
+ * beside the banner: a page that only links there must not load its code.
+ */
+export const LAUNCHER_ANCHOR = "titan-launcher";
+
+/**
  * Words of the Titan Launcher banners, in one place for every form and their
  * tests. Each claim is what apps/desktop does today (apps/desktop/README.md).
  */

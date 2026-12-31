@@ -29,7 +29,7 @@ import { UPDATE_SLUG } from "@/components/legends/legends-data";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { announceJoin } from "@/components/servers/announce-join";
 import { coverOf } from "@/components/servers/modes";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { api } from "@/lib/api-client";
 import { mapSrc } from "@/lib/art-src";
 import { countLabel } from "@/lib/format";
@@ -55,8 +55,8 @@ const ME_REFRESH_MS = 60_000;
 const GOAL_HREF = "/contracts/community";
 
 const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
-const title =
-	"truncate font-display font-extrabold text-lg uppercase leading-none";
+const heading = "font-display font-extrabold text-lg uppercase";
+const title = `${heading} truncate leading-none`;
 const chip =
 	"inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-[11px] uppercase leading-none";
 const pill =
@@ -99,7 +99,7 @@ function useLiveMe(enabled: boolean): PlayLiveMe | null {
  * the time out.
  */
 function useClock(): number | null {
-	const now = useNow(REFRESH_MS);
+	const now = useServerNow(REFRESH_MS);
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 	return mounted ? now : null;
@@ -347,7 +347,9 @@ function GoalCard({
 					Community goal
 				</span>
 			</p>
-			<h3 className={cn(title, "mt-2")}>{week.challengeName}</h3>
+			<h3 className={cn(heading, "mt-2 break-words leading-tight")}>
+				{week.challengeName}
+			</h3>
 			<div
 				aria-label={`${week.challengeName}: community progress`}
 				aria-valuemax={100}

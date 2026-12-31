@@ -17,6 +17,8 @@ import {
 	useTransition,
 } from "react";
 
+import { hearBackFirst } from "@/lib/back-first";
+
 import { closeLayerThen } from "./close-layer";
 import { type DialogGuard, NOTHING_LOST } from "./context";
 import { clickedAddress } from "./link-click";
@@ -152,33 +154,32 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 		}
 	});
 
-	const onPopState = useEffectEvent((event: PopStateEvent) => {
+	const takesBack = useEffectEvent(() => {
 		if (isReturning.current) {
 			isReturning.current = false;
-			event.stopImmediatePropagation();
-			return;
+			return true;
 		}
 		if (isOpen && (guard.current.dirty || guard.current.busy)) {
 			// Back with a draft in the dialog: stay on it and ask. The router
 			// hears of neither step.
-			event.stopImmediatePropagation();
 			isReturning.current = true;
 			window.history.forward();
 			leave(close);
+			return true;
 		}
+		return false;
 	});
 
 	useEffect(() => {
 		const click = (event: MouseEvent) => onClick(event);
 		const over = (event: PointerEvent) => onPointerOver(event);
-		const pop = (event: PopStateEvent) => onPopState(event);
 		document.addEventListener("click", click, true);
 		document.addEventListener("pointerover", over, { passive: true });
-		window.addEventListener("popstate", pop, true);
+		const stopHearing = hearBackFirst(window, () => takesBack());
 		return () => {
 			document.removeEventListener("click", click, true);
 			document.removeEventListener("pointerover", over);
-			window.removeEventListener("popstate", pop, true);
+			stopHearing();
 		};
 	}, []);
 

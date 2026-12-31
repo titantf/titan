@@ -165,6 +165,41 @@ export async function farmRaids(
 	};
 }
 
+/** Splits what is paid now over the rewards, oldest first. */
+async function markRewards(
+	rows: readonly RaidDefender[],
+	creditsCents: number,
+	session: Session
+): Promise<void> {
+	let left = creditsCents;
+	for (const row of rows) {
+		const owed = centsLeft(row);
+		const cents = Math.min(left, owed);
+		left -= cents;
+		if (cents === 0 && owed > 0 && row.seedsPaid) {
+			// The week's limit is reached: this reward goes on waiting as it is.
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: one session runs one operation at a time
+		const marked = await FarmRaidDefenderModel.updateOne(
+			{
+				_id: row._id,
+				paidCents: row.paidCents,
+				rewarded: false,
+				seedsPaid: row.seedsPaid,
+			},
+			{
+				$inc: { paidCents: cents },
+				$set: { rewarded: cents === owed, seedsPaid: true },
+			},
+			{ session }
+		);
+		if (marked.modifiedCount !== 1) {
+			throw FARM_ERRORS.busy();
+		}
+	}
+}
+
 /**
  * Collects the rewards of raids the player helped to hold (`farm.raid`): the
  * seeds, and credits up to the week's limit. What the limit holds back goes
@@ -189,29 +224,7 @@ export async function collectRaidRewards(
 		if (creditsCents === 0 && due.seeds === 0) {
 			throw FARM_ERRORS.guildNothingToCollect();
 		}
-		let left = creditsCents;
-		for (const row of rows) {
-			const owed = centsLeft(row);
-			const cents = Math.min(left, owed);
-			left -= cents;
-			// biome-ignore lint/performance/noAwaitInLoops: one session runs one operation at a time
-			const marked = await FarmRaidDefenderModel.updateOne(
-				{
-					_id: row._id,
-					paidCents: row.paidCents,
-					rewarded: false,
-					seedsPaid: row.seedsPaid,
-				},
-				{
-					$inc: { paidCents: cents },
-					$set: { rewarded: cents === owed, seedsPaid: true },
-				},
-				{ session: ctx.session }
-			);
-			if (marked.modifiedCount !== 1) {
-				throw FARM_ERRORS.busy();
-			}
-		}
+		await markRewards(rows, creditsCents, ctx.session);
 		if (creditsCents > 0) {
 			await applyDeltas(
 				id,

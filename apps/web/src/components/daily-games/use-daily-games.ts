@@ -15,7 +15,9 @@ import { useEffect, useRef, useState } from "react";
 import { withReplay } from "@/components/arcade/fortune/fortune-replay";
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ApiError, api, outcomeUncertain } from "@/lib/api-client";
+import { seenAt } from "@/lib/page-answer";
 import { livePoll } from "@/lib/query-policy";
+import { serverAhead } from "@/lib/server-clock";
 import { toast } from "@/lib/toast";
 
 const API = "/api/arcade/daily";
@@ -61,11 +63,11 @@ const failureText = (error: unknown): string =>
 		? error.message
 		: "The game did not answer in time. The page is refreshed, so check it before you try again.";
 
-/** The time in ms, from the server's at first so both draw the same page. */
+/** The server's time in ms, from its own at first so both draw the same page. */
 function useClock(start: number): number {
 	const [now, setNow] = useState(start);
 	useEffect(() => {
-		const tick = () => setNow(Date.now());
+		const tick = () => setNow(Date.now() + serverAhead());
 		tick();
 		const id = setInterval(tick, CLOCK_MS);
 		return () => clearInterval(id);
@@ -74,7 +76,10 @@ function useClock(start: number): number {
 }
 
 const dayIsOver = (data: DailyGamesResponse | undefined): boolean =>
-	Boolean(data?.state && Date.parse(data.state.nextResetAt) <= Date.now());
+	Boolean(
+		data?.state &&
+			Date.parse(data.state.nextResetAt) <= Date.now() + serverAhead()
+	);
 
 /**
  * Daily Games against the API. The server holds the coins, the week and the
@@ -93,6 +98,7 @@ export function useDailyGames(initial: DailyGamesResponse, serverNow: number) {
 
 	const { data } = useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<DailyGamesResponse>(API),
 		queryKey: DAILY_KEY,
 		refetchInterval: livePoll<DailyGamesResponse>((read) =>

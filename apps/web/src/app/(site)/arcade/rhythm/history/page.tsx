@@ -8,6 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
 	description:
 		"Your rounds of Hold the Beat on Titan: the score, the lucky coins and how early or late every single hit was.",
+	// A player's own rounds, not everybody's.
+	noindex: true,
 	path: "/arcade/rhythm/history",
 	title: "Hold the Beat history",
 });

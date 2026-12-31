@@ -20,6 +20,7 @@ import {
 	gemsOf,
 	type PostDraft,
 	wantCount,
+	withoutGone,
 } from "./post-draft";
 import type { TradePostUser } from "./types";
 
@@ -62,6 +63,7 @@ describe("amounts", () => {
 		expect(centsOf("abc")).toBeNull();
 		expect(gemsOf("")).toBe(0);
 		expect(gemsOf("250")).toBe(250);
+		expect(gemsOf("250.")).toBe(250);
 		expect(gemsOf("2.5")).toBeNull();
 		expect(gemsOf("-1")).toBeNull();
 	});
@@ -105,6 +107,32 @@ describe("draft → request body", () => {
 			wants: [{ kind: "offers" }],
 		});
 		expect(wantCount(EMPTY_DRAFT)).toBe(1);
+	});
+});
+
+describe("items that left the inventory", () => {
+	test("a sold item leaves the draft, the rest stays as typed", () => {
+		const typed = draft({ hasItems: ["sold", INV_ID], notes: "new text" });
+		const kept = withoutGone(typed, new Set([INV_ID]));
+		expect(kept).toEqual({ ...typed, hasItems: [INV_ID] });
+		expect(draftToBody(kept).hasItems).toEqual([INV_ID]);
+	});
+
+	test("an edited post says itself which of its items are gone", () => {
+		const post = draftToPreview(
+			draft({ hasItems: ["sold", INV_ID] }),
+			new Map(),
+			user
+		);
+		post.has.items = post.has.items.map((entry) => ({
+			...entry,
+			gone: entry.inventoryItemId === "sold",
+		}));
+		const typed = draft({ hasItems: ["sold", INV_ID, "new", "new-sold"] });
+		expect(withoutGone(typed, new Set(["new"]), post).hasItems).toEqual([
+			INV_ID,
+			"new",
+		]);
 	});
 });
 

@@ -11,6 +11,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@hype/ui/components/select";
+import { controlName } from "@hype/ui/lib/control-name";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { OnDemandSelectProps } from "./on-demand-select";
@@ -31,8 +32,10 @@ export function SelectWithList({
 }) {
 	const trigger = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
+	const [title, setTitle] = useState("");
 	useLayoutEffect(() => {
 		trigger.current?.focus({ preventScroll: true });
+		setTitle(controlName(trigger.current));
 		setOpen(true);
 	}, []);
 	return (
@@ -56,7 +59,11 @@ export function SelectWithList({
 			>
 				<SelectValue>{face}</SelectValue>
 			</SelectTrigger>
-			<SelectContent alignItemWithTrigger={!touch} aria-label={ariaLabel}>
+			<SelectContent
+				alignItemWithTrigger={!touch}
+				aria-label={ariaLabel}
+				phoneTitle={title}
+			>
 				{rows.map((row) => (
 					<SelectItem key={row.value} value={row.value}>
 						{row.content ?? row.label}

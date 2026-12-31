@@ -5,13 +5,14 @@ import { toast } from "sonner";
 
 import { formatBytes, formatNumberFull } from "../lib/format";
 import {
+	afterHud,
 	goesIn,
 	type Hud,
 	type HudDesign,
 	type HudPlan,
 	makesRoom,
 } from "../lib/huds";
-import { keys, useCommand } from "../lib/queries";
+import { dropContentProgress, keys, useCommand } from "../lib/queries";
 import { call, pickZip } from "../lib/tauri";
 import { HudWindow } from "./hud-window";
 
@@ -31,6 +32,10 @@ export function useHudActions(
 	const read = useCommand("read_built_hud");
 	const save = useCommand("save_hud_file");
 	const show = useCommand("open_custom_folder");
+
+	/** The other HUDs that are on, as TF2 looks through them. */
+	const othersOn = (hud: Hud) =>
+		huds.filter((h) => h.enabled && h !== hud).map(nameOf);
 
 	/** Goes ahead when Steam says TF2 is closed; else the window asks. */
 	const whenClosed = async (next: HudPlan) => {
@@ -54,7 +59,7 @@ export function useHudActions(
 			const done = { onSuccess: () => toast.success(`Deleted ${name}.`) };
 			setPlan({
 				about: hud.enabled
-					? "TF2 shows its own HUD the next time the game starts."
+					? afterHud(othersOn(hud))
 					: "TF2 doesn't use it now, so nothing changes in the game.",
 				action: "Delete",
 				checks: [
@@ -71,7 +76,15 @@ export function useHudActions(
 				parked: !hud.enabled,
 				run: () =>
 					hud.pack
-						? uninstall.mutate({ key: hud.pack }, done)
+						? uninstall.mutate(
+								{ key: hud.pack },
+								{
+									onSuccess: (_done, { key }) => {
+										dropContentProgress(key);
+										done.onSuccess();
+									},
+								}
+							)
 						: remove.mutate({ enabled: hud.enabled, name: hud.name }, done),
 				title: `Delete ${name}`,
 			});
@@ -85,7 +98,7 @@ export function useHudActions(
 		park: (hud: Hud) => {
 			const name = nameOf(hud);
 			return whenClosed({
-				about: "TF2 shows its own HUD the next time the game starts.",
+				about: afterHud(othersOn(hud)),
 				action: "Turn off",
 				checks: [
 					{
@@ -115,7 +128,7 @@ export function useHudActions(
 		show: ({ enabled, name }: Hud) => show.mutate({ enabled, name }),
 		use: (hud: Hud) => {
 			const name = nameOf(hud);
-			const others = huds.filter((h) => h.enabled && h !== hud).map(nameOf);
+			const others = othersOn(hud);
 			return whenClosed({
 				about: "TF2 loads it the next time the game starts.",
 				action: "Use this",

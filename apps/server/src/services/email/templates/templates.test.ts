@@ -40,6 +40,7 @@ const SIGN_OFFS: Partial<Record<EmailKind, string>> = {
 	"ticket-reply": "Titan support",
 };
 
+const SETUP_CODE = /white-space:nowrap;color:[^"]+">KM7QP-4XTRW</;
 const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
 
 describe("email templates", () => {
@@ -112,7 +113,12 @@ describe("email templates", () => {
 			const lines = render(kind).text.split("\n");
 			expect(lines.at(-1)).toBe("");
 			expect(lines.at(-2)).toBe("titan.tf");
-			expect(lines.at(-3)).toBe(settings);
+			// A deleted account has no settings to open.
+			if (kind === "account-deleted") {
+				expect(lines).not.toContain(settings);
+			} else {
+				expect(lines.at(-3)).toBe(settings);
+			}
 			expect(lines).toContain("--");
 			const why = lines[lines.indexOf("--") + 1] ?? "";
 			expect(why.endsWith(".")).toBe(true);
@@ -173,6 +179,8 @@ describe("email copy", () => {
 		expect(text).toContain(
 			"Credits earned: $482.50 ($81.50 more than October)"
 		);
+		expect(text).toContain("Most played server: ");
+		expect(text).toContain("XP leaderboard, Singapore: #9");
 		expect(text).toContain("Numbers cover November in UTC.");
 	});
 
@@ -244,7 +252,7 @@ describe("email copy", () => {
 	test("titan birthday: Titan's age from 10 November 2015, and its hat", () => {
 		const mail = render("titan-birthday");
 		expect(mail.text).toContain(
-			"Titan started on November 10, 2015. This week it turns 12, so we made a hat for the birthday, and one for you."
+			"Titan started on November 10, 2015. This week it turns 12, so we made a birthday hat and gave you one."
 		);
 		expect(mail.text).toContain(
 			"12 Years of Titan\nFounded November 10, 2015."
@@ -365,6 +373,17 @@ describe("email copy", () => {
 			SAMPLE_CONTEXT
 		);
 		expect(birthday.text).toContain("(1 h, 1 round)");
+	});
+
+	test("both emails with a code show it large on its own line", () => {
+		const check = render("verify-address");
+		const setup = render("two-step-setup");
+		expect(check.html).toContain("letter-spacing:10px;color:");
+		expect(check.text).toContain("\n    482913\n");
+		// Longer, so set smaller: at 40px it was wider than a phone.
+		expect(setup.html).toContain("font-size:26px;line-height:32px;");
+		expect(setup.html).toMatch(SETUP_CODE);
+		expect(setup.text).toContain("\n    KM7QP-4XTRW\n");
 	});
 
 	test("a sign-in link names the page to go back to", () => {

@@ -182,7 +182,7 @@ function ApproveButton({
 	row,
 }: {
 	busy: boolean;
-	onApprove: (lookup?: MetalLookup) => void;
+	onApprove: (lookup?: MetalLookup) => Promise<unknown>;
 	row: BotPayoutRow;
 }) {
 	const metalStillThere = openTrades(row.metalTrades).map((t) => t.orderId);
@@ -203,7 +203,14 @@ function ApproveButton({
 			Approve
 		</ReasonDialog>
 	) : (
-		<ConfirmButton {...text} busy={busy} onConfirm={() => onApprove()}>
+		<ConfirmButton
+			{...text}
+			busy={busy}
+			onConfirm={() => {
+				// What went wrong is said by the request itself.
+				onApprove().catch(() => undefined);
+			}}
+		>
 			Approve
 		</ConfirmButton>
 	);
@@ -218,7 +225,7 @@ export function PayoutRow({
 }: {
 	busy: boolean;
 	enabled: boolean;
-	onApprove: (lookup?: MetalLookup) => void;
+	onApprove: (lookup?: MetalLookup) => Promise<unknown>;
 	onTakeBack: () => void;
 	row: BotPayoutRow;
 }) {

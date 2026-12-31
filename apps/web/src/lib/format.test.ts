@@ -11,6 +11,7 @@ import {
 
 import {
 	countLabel,
+	countLabelFull,
 	formatBytes,
 	formatClock,
 	formatCredits,
@@ -118,6 +119,11 @@ describe("countLabel", () => {
 		expect(countLabel(1, "item")).toBe("1 item");
 		expect(countLabel(1200, "item")).toBe("1,200 items");
 		expect(countLabel(2, "box", "boxes")).toBe("2 boxes");
+	});
+
+	test("the full one keeps every digit", () => {
+		expect(countLabelFull(1, "gem")).toBe("1 gem");
+		expect(countLabelFull(12_400, "gem")).toBe("12,400 gems");
 	});
 });
 

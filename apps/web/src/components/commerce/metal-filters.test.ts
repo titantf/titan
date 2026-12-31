@@ -5,6 +5,7 @@ import {
 	filterMetalOrders,
 	METAL_SORTS,
 	METAL_WANTS,
+	showsMetalTools,
 } from "./metal-filters";
 
 const row = (
@@ -80,6 +81,13 @@ describe("metal order filters", () => {
 		const before = ids(ROWS);
 		filterMetalOrders(ROWS, { ...all, sort: "newest" });
 		expect(ids(ROWS)).toEqual(before);
+	});
+
+	test("the last order keeps the filters while one of them is on", () => {
+		expect(showsMetalTools(2, all)).toBe(true);
+		expect(showsMetalTools(1, all)).toBe(false);
+		expect(showsMetalTools(1, { ...all, want: "credits" })).toBe(true);
+		expect(showsMetalTools(1, { ...all, q: "scout" })).toBe(true);
 	});
 
 	test("an address bar value is kept only when it is a choice", () => {

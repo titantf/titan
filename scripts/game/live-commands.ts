@@ -7,7 +7,8 @@
  * docs-gen reads from the titan plugins.
  *
  * Each table row is `| `sm_x` | [aliases |] type | flag | description | ...`.
- * Rows of type `server` (console hooks between plugins) are left out; rows of
+ * Rows of type `server` (console hooks between plugins) are left out; type
+ * `plus` is a Titan+ perk behind an admin flag, not a staff command; rows of
  * one section with the same type, flag and description are aliases of one
  * command. A row with no description is left out too: the page never shows a
  * command without saying what it does, and the command appears once its row
@@ -16,13 +17,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { CommandSource } from "./commands-site";
+import { type CommandSource, PLUS_CATEGORY } from "./commands-site";
 import { ROOT } from "./plugin-deps";
 
 export const LIVE_COMMAND_FILES = [
 	"docs/game/live-commands/titan.md",
 	"docs/game/live-commands/third-party.md",
 	"docs/game/live-commands/server-plugins.md",
+	"docs/game/live-commands/fight-plugins.md",
 ] as const;
 
 /** The /commands type of the player commands of these plugins. */
@@ -74,6 +76,14 @@ function accessOf(type: string, flag: string): string | null {
 	return [...flag.matchAll(FLAG_RE)].map((m) => m.groups?.flag ?? "").join("");
 }
 
+/** The /commands type of a row, when it is not its plugin's section. */
+function categoryOf(type: string, admin: string | null): string | undefined {
+	if (type === "plus") {
+		return PLUS_CATEGORY;
+	}
+	return admin === null ? LIVE_PLAYER_CATEGORY : undefined;
+}
+
 /** Player and staff commands of one snapshot file, aliases merged. */
 export function parseLiveCommands(text: string): CommandSource[] {
 	const byKey = new Map<string, CommandSource>();
@@ -117,7 +127,7 @@ export function parseLiveCommands(text: string): CommandSource[] {
 				help,
 				names: [first, ...aliases],
 				plugin: section,
-				section: admin === null ? LIVE_PLAYER_CATEGORY : undefined,
+				section: categoryOf(type, admin),
 			});
 		}
 	}

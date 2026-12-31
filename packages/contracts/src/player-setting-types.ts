@@ -461,6 +461,19 @@ export const PRIVACY_SETTINGS = [
 		type: "choice" as const,
 	},
 	{
+		default: "friends",
+		description:
+			"A private profile hides your wishlist from everyone but you and moderators, and players you blocked never see it.",
+		key: "wishlist" as const,
+		label: "Who can see my wishlist",
+		options: [
+			{ label: "Everyone", value: "everyone" },
+			{ label: "Friends only", value: "friends" },
+			{ label: "Only me", value: "private" },
+		] as readonly SettingOption<string>[],
+		type: "choice" as const,
+	},
+	{
 		default: "everyone",
 		description:
 			"Players you blocked can never message you. Conversations you already have stay readable.",

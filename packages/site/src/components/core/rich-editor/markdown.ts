@@ -18,8 +18,12 @@ import { deserializeMd, MarkdownPlugin, serializeMd } from "@platejs/markdown";
 import {
 	createSlateEditor,
 	createSlatePlugin,
+	ElementApi,
 	KEYS,
 	type SlateEditor,
+	type TElement,
+	TextApi,
+	type TText,
 	type Value,
 } from "platejs";
 import remarkGfm from "remark-gfm";
@@ -105,6 +109,56 @@ function outsideCode(markdown: string, fn: (text: string) => string): string {
  */
 const LONE_ANGLE_RE = /(?<!\\)<(?!https?:\/\/)/gu;
 
+type Child = TElement | TText;
+
+/** The forum's own closing tag, inside an address that ran into it. */
+const ADDRESS_END_TAG_RE =
+	/^((?:https?:\/\/|www\.)[^\s[]*)\[\/(?:center|color|spoiler|video)/iu;
+
+/** A link the reader made of an address and the closing tag right after it. */
+function tookEndTag(node: TElement): boolean {
+	const [only] = node.children;
+	if (node.type !== KEYS.link || node.children.length !== 1) {
+		return false;
+	}
+	const address = TextApi.isText(only)
+		? ADDRESS_END_TAG_RE.exec(only.text)?.[1]
+		: undefined;
+	return Boolean(address && String(node.url ?? "").includes(address));
+}
+
+const marksOf = ({ text: _text, ...marks }: TText) => JSON.stringify(marks);
+
+/**
+ * `[video]https://a.b[/video]`: the Markdown reader takes `[/video` for a part
+ * of the address, and the box showed the tag as a link. Such an address is
+ * plain text here, as it is when a player types it. It is stored the same.
+ */
+function withPlainTagged(children: Child[]): Child[] {
+	const out: Child[] = [];
+	let joins = false;
+	for (const child of children) {
+		const plain = ElementApi.isElement(child) && tookEndTag(child);
+		const last = out.at(-1);
+		for (const node of plain ? child.children : [child]) {
+			if (ElementApi.isElement(node)) {
+				out.push({ ...node, children: withPlainTagged(node.children) });
+			} else if (
+				(plain || joins) &&
+				last &&
+				TextApi.isText(last) &&
+				marksOf(last) === marksOf(node)
+			) {
+				out[out.length - 1] = { ...last, text: last.text + node.text };
+			} else {
+				out.push(node);
+			}
+		}
+		joins = plain;
+	}
+	return out;
+}
+
 /** The site's Markdown as editor content. Never empty: one paragraph at least. */
 export function markdownToValue(markdown: string): Value {
 	if (!markdown.trim()) {
@@ -114,7 +168,9 @@ export function markdownToValue(markdown: string): Value {
 		text.replace(LONE_ANGLE_RE, "\\<")
 	);
 	// `withoutMdx`: no pass that tidies HTML tags (it rewrites `<3 and a >`).
-	const value = deserializeMd(getConverter(), safe, { withoutMdx: true });
+	const value = withPlainTagged(
+		deserializeMd(getConverter(), safe, { withoutMdx: true })
+	) as Value;
 	// Stored mentions (`@` + profile link), items and pages (`#` + link to the
 	// page) become one piece each.
 	return value.length > 0 ? linksToMentions(value) : emptyValue();

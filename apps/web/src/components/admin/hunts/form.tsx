@@ -17,10 +17,11 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { ItemPicture } from "@/components/items/item-picture";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 
 import {
 	type HuntDraft,
@@ -97,12 +98,17 @@ export function HuntForm({
 	busy: boolean;
 	hunt?: StaffHunt;
 	onClose: () => void;
-	onSave: (input: HuntDraftInput) => void;
+	/** `onSaved` drops what was typed: call it once the hunt is saved. */
+	onSave: (input: HuntDraftInput, onSaved: () => void) => void;
 	prizes: readonly HuntItem[];
 }) {
 	const id = useId();
 	const ids = { gap: `${id}-gap`, name: `${id}-name`, prize: `${id}-prize` };
-	const [draft, setDraft] = useState(() => huntDraftOf(hunt));
+	const { clearDraft, draft, setDraft } = useRecordDraft(
+		"staff-hunt",
+		hunt?.number,
+		() => huntDraftOf(hunt)
+	);
 	const form = useFormErrors();
 	const set = (field: keyof HuntDraft, value: string) =>
 		setDraft((old) => ({ ...old, [field]: value }));
@@ -117,7 +123,10 @@ export function HuntForm({
 				<form
 					className="grid gap-4"
 					noValidate
-					onSubmit={form.onSubmit(() => onSave(huntInputOf(draft)), checks)}
+					onSubmit={form.onSubmit(
+						() => onSave(huntInputOf(draft), clearDraft),
+						checks
+					)}
 				>
 					<DialogHeader>
 						<DialogTitle>{hunt ? `Edit ${hunt.name}` : "New hunt"}</DialogTitle>
@@ -184,11 +193,14 @@ export function HuntForm({
 					<DialogFooter>
 						<Button
 							className="h-10 px-4"
-							onClick={onClose}
+							onClick={() => {
+								clearDraft();
+								onClose();
+							}}
 							type="button"
 							variant="outline"
 						>
-							Close
+							Cancel
 						</Button>
 						<Button busy={busy} className="h-10 px-4" type="submit">
 							{busy ? "Saving…" : "Save"}

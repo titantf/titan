@@ -22,7 +22,7 @@ export const livePets = (
 });
 
 /** The copy picked in the Pet slot of `preset`, or null. */
-export async function pickedPet(
+async function pickedPet(
 	userId: Id,
 	preset: number,
 	session?: ClientSession

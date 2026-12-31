@@ -23,6 +23,7 @@ import { applyEvent } from "./apply";
 import { batchLeaves } from "./batch-leaves";
 import type { BatchState } from "./batch-state";
 import { teamReports } from "./batch-teams";
+import type { BatchTimes } from "./batch-times";
 import { countDevRefusedStarts, flagDevServerStrangers } from "./dev-guard";
 import { formatIssues } from "./event-checks";
 import { storeInvalidEnvelope } from "./event-rows";
@@ -241,6 +242,8 @@ export interface ProcessBatchOptions {
 	signal?: AbortSignal;
 	/** Override BATCH_TIME_BUDGET_MS (tests). */
 	timeBudgetMs?: number;
+	/** Told how long each step took (the request's log line). */
+	times?: BatchTimes;
 }
 
 export async function processBatch(
@@ -268,6 +271,7 @@ export async function processBatch(
 			receivedAt
 		);
 	}
+	options.times?.step("bind");
 	try {
 		return await applyBatch(server, shell.data, install, receivedAt, options);
 	} finally {
@@ -311,6 +315,7 @@ async function applyBatch(
 		loadStoredRows(install.installId, seqs),
 		meterEvents(server, shell.data.events.length, receivedAt),
 	]);
+	options.times?.step("read");
 	const deadline =
 		performance.now() + (options.timeBudgetMs ?? batchTuning.timeBudgetMs);
 	const b: BatchState = {
@@ -424,8 +429,10 @@ async function applyBatch(
 				};
 				continue;
 			}
+			const began = performance.now();
 			// biome-ignore lint/performance/noAwaitInLoops: a player's events apply in seq order
 			const result = await applyEvent(b, env);
+			options.times?.event(env.type, began);
 			results[index] = result;
 			if (result.status === "retry") {
 				blocked.set(env.seq, env.id);
@@ -440,6 +447,7 @@ async function applyBatch(
 	if (serverScoped) {
 		await runGroup(serverScoped);
 	}
+	options.times?.step("events");
 
 	let maxStored = 0;
 	raw.forEach((event, index) => {
@@ -467,6 +475,7 @@ async function applyBatch(
 			b.log
 		).catch((err: unknown) => b.log("[game] dev server alert failed", err)),
 	]);
+	options.times?.step("finish");
 
 	return {
 		config: DEFAULT_TUNING,

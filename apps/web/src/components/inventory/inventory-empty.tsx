@@ -34,7 +34,10 @@ export function NoItems({
 }) {
 	const t = useT();
 	const toShop = looks && !narrowed;
-	let title = t("No items found of this item type.");
+	// Nothing to clear: no type is picked either, the inventory is empty.
+	let title = onEverything
+		? t("No items found of this item type.")
+		: t("No items right now.");
 	if (search) {
 		title = t('No items match "{search}".', { search });
 	} else if (narrowed) {

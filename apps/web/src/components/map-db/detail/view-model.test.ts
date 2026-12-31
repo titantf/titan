@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import type { MapShot } from "@hype/contracts/maps";
 
+import { server as liveServer } from "@/components/servers/server-fixtures";
 import type { ServerView } from "@/components/servers/types";
 
 import {
@@ -12,6 +13,7 @@ import {
 	hasPlayStats,
 	heroShots,
 	hourSeries,
+	knownOnMap,
 	missionsMapOf,
 	mvmServers,
 	pickJoinServer,
@@ -52,7 +54,7 @@ const server = (
 	({
 		connectUrl: `steam://connect/${id}`,
 		serverId: id,
-		state: live ? { bots, players, slots } : null,
+		state: live ? { bots, connecting: 0, players, slots } : null,
 	}) as unknown as ServerView;
 
 describe("pickJoinServer", () => {
@@ -70,6 +72,28 @@ describe("pickJoinServer", () => {
 		expect(pickJoinServer([server("e", 0, 0, 24)])?.serverId).toBe("e");
 		expect(pickJoinServer([])).toBeNull();
 		expect(pickJoinServer([server("full", 24, 0, 24)])).toBeNull();
+	});
+
+	test("a seat somebody is joining for is taken", () => {
+		const filling = liveServer(1, { connecting: 2, people: 22, slots: 24 });
+		const open = liveServer(2, { people: 3, slots: 24 });
+		expect(pickJoinServer([filling, open])).toBe(open);
+		expect(pickJoinServer([filling])).toBeNull();
+	});
+
+	test("a password server only when there is no other", () => {
+		const locked = liveServer(1, { locked: true, people: 12, slots: 24 });
+		const open = liveServer(2, { slots: 24 });
+		expect(pickJoinServer([locked, open])).toBe(open);
+		expect(pickJoinServer([open, locked])).toBe(open);
+		expect(pickJoinServer([locked])).toBe(locked);
+	});
+
+	test("the last seats for Titan+ come after a seat for everybody", () => {
+		const kept = liveServer(1, { people: 22, reserved: 2, slots: 24 });
+		const open = liveServer(2, { people: 3, slots: 24 });
+		expect(pickJoinServer([kept, open])).toBe(open);
+		expect(pickJoinServer([kept])).toBe(kept);
 	});
 });
 
@@ -92,6 +116,14 @@ describe("serversOnMap", () => {
 			"koth_lakeside_final"
 		);
 		expect(picked.map((s) => s.serverId)).toEqual(["a", "b", "d"]);
+	});
+
+	test("nobody knows while the status check is stopped (#5412)", () => {
+		const dead = [on("a", null)];
+		const map = "cp_badlands";
+		expect(knownOnMap({ servers: dead, statusKnown: false }, map)).toBeNull();
+		expect(knownOnMap({ servers: dead, statusKnown: true }, map)).toEqual([]);
+		expect(knownOnMap(null, map)).toBeNull();
 	});
 });
 

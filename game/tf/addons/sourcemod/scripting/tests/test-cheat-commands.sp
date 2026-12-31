@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Cheat_Judge: each reason", Test_Reasons);
 	Tests_Run("Cheat_Judge: did nothing", Test_Nothing);
 	Tests_Run("Cheat_Judge: a setting", Test_Cvar);
+	Tests_Run("Cheat_Judge: rate of fire and RTD", Test_ServerPlugins);
 	Tests_Run("Cheat_Tells", Test_Tells);
 	Tests_Run("Cheat_Check: no such command", Test_Check);
 	Tests_Run("Cheat_FromLog", Test_Log);
@@ -94,6 +95,32 @@ void Test_Cvar()
 	Judge_Is("sm_cvar", true, 2, "hostname", "x", false, CHEAT_NONE);
 	Judge_Is("sm_cvar", true, 2, "titan_mvm_timer_rate", "0.2", false, CHEAT_NONE);
 	Judge_Is("sm_resetcvar", true, 1, "sv_gravity", "", false, CHEAT_COMMAND);
+}
+
+/** Commands of plugins that are only on the servers (#5103). */
+void Test_ServerPlugins()
+{
+	Judge_Is("sm_rof", true, 1, "5.0", "", false, CHEAT_COMMAND);
+	Judge_Is("sm_rof", true, 2, "somebody", "5.0", true, CHEAT_COMMAND);
+	Judge_Is("sm_rof", true, 2, "nobody", "5.0", false, CHEAT_NONE);
+	Judge_Is("sm_rof", true, 0, "", "", false, CHEAT_NONE);
+	Judge_Is("sm_ps", true, 1, "3", "", false, CHEAT_COMMAND);
+
+	Judge_Is("sm_forcertd", true, 1, "@me", "", true, CHEAT_COMMAND);
+	Judge_Is("sm_forcertd", true, 3, "somebody", "infiniteammo", true, CHEAT_COMMAND);
+	Judge_Is("sm_forcertd", true, 2, "nobody", "godmode", false, CHEAT_NONE);
+	Judge_Is("sm_forcertd", true, 0, "", "", false, CHEAT_NONE);
+	// An RTD item (titan-consumables) runs it from the server console.
+	Judge_Is("sm_forcertd", false, 2, "#12", "godmode", true, CHEAT_NONE);
+	Judge_Is("sm_forcertd", false, 1, "#12", "", true, CHEAT_NONE);
+	Judge_Is("sm_rcon", true, 3, "sm_forcertd", "@me", false, CHEAT_COMMAND);
+
+	Judge_Is("sm_timertd", true, 2, "@me", "60", true, CHEAT_COMMAND);
+	Judge_Is("sm_timertd", true, 1, "@me", "", true, CHEAT_NONE);
+	Judge_Is("sm_rtd", true, 0, "", "", false, CHEAT_NONE);
+	Judge_Is("sm_bhop_enabled", false, 2, "#12", "0", true, CHEAT_NONE); // !bhop of a player
+	Judge_Is("sm_aot_side", false, 1, "blu", "", false, CHEAT_NONE);
+	Judge_Is("sm_aot_side", true, 1, "blu", "", false, CHEAT_COMMAND);
 }
 
 static void Tells_Is(const char[] command, bool person, int args, const char[] first, const char[] second, bool target, bool want)

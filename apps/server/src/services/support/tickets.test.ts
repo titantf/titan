@@ -23,6 +23,7 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { SITE_AUTHOR_ID } from "./people";
+import { relayText } from "./relays";
 import { listMyReports, submitContentReport } from "./submissions";
 import {
 	type Actor,
@@ -72,6 +73,18 @@ describe("tickets", () => {
 			)
 		);
 		expect(new Set(tickets.map((t) => t.number)).size).toBe(15);
+	});
+
+	test("a long answer sent to a chat is never cut in the middle of an emoji", () => {
+		const ticket = {
+			_id: new mongoose.Types.ObjectId(),
+			number: 7,
+			subject: "Help",
+			userId: new mongoose.Types.ObjectId(),
+		};
+		const message = `${"x".repeat(1498)}😀 and more`;
+		const text = relayText(ticket, { close: false, kind: "reply", message });
+		expect(text).toContain(`\n\n${"x".repeat(1498)}…\n\n`);
 	});
 
 	test("staff who answer their own ticket get no notice about it", async () => {
@@ -144,6 +157,37 @@ describe("tickets", () => {
 				ticketId: (await SupportTicketModel.findOne({ number }))?._id,
 			})
 		).toBe(3);
+	});
+
+	test("staff cannot close over an answer their page did not show", async () => {
+		const owner = actor();
+		const staff = actor("mod", "Mod");
+		const { number } = await createUserTicket(owner, {
+			category: "General",
+			message: "help",
+			subject: "Help me",
+		});
+		const onPage = { asStaff: true, seen: 0 };
+		await replyToTicket(number, staff, "Which map?", { asStaff: true });
+		await replyToTicket(number, owner, "The second one");
+
+		const refused = { code: "NEW_ANSWER", status: 409 };
+		await expect(closeTicket(number, staff, onPage)).rejects.toMatchObject(
+			refused
+		);
+		await expect(
+			replyToTicket(number, staff, "Closing this", { ...onPage, close: true })
+		).rejects.toMatchObject(refused);
+		const still = await getTicketThread(number, staff, true);
+		expect(still.ticket.status).toBe(TICKET_STATUS.open);
+		expect(still.replies).toHaveLength(2);
+
+		// The page has it now.
+		const closed = await closeTicket(number, staff, { asStaff: true, seen: 1 });
+		expect(closed.status).toBe(TICKET_STATUS.closed);
+		expect((await getTicketThread(number, owner)).ticket.status).toBe(
+			TICKET_STATUS.closed
+		);
 	});
 
 	test("content reports are deduplicated per user and target", async () => {
@@ -253,7 +297,7 @@ describe("who a ticket and its replies show as", () => {
 			"Unknown",
 			"Unknown",
 			"Unknown",
-			"Hype Support",
+			"Titan Support",
 		]);
 		expect(thread.replies.at(-1)?.author).toMatchObject({
 			id: String(SITE_AUTHOR_ID),

@@ -7,6 +7,7 @@ import {
 import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import { DetailHero } from "@/components/site/detail-hero";
+import { bannerSrc } from "@/lib/art-src";
 import { formatDayUtc } from "@/lib/format";
 
 import { kindClass, LabelChip, MajorBadge } from "./update-card";
@@ -17,6 +18,9 @@ import "@/updates-entry.css";
 const READ_WPM = 230;
 /** Bodies shorter than this many minutes show no reading time. */
 const READ_MIN = 3;
+
+/** Pixels across the cover, which lies under a scrim of the page's colour. */
+const COVER_PX = 1024;
 
 const SPACES = /\s+/;
 
@@ -115,7 +119,7 @@ export function EntryHero({ entry }: { entry: UpdateEntry }) {
 	return (
 		<DetailHero
 			accentClass={kindClass(entry.type)}
-			art={cover && !inBody ? cover.url : null}
+			art={cover && !inBody ? bannerSrc(cover.url, COVER_PX) : null}
 			chips={
 				<>
 					{entry.major ? <MajorBadge /> : null}

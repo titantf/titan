@@ -28,14 +28,18 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { isPausedRule } from "../game/challenges-contracts/game-fit";
+import { BOSS_MAPS } from "../game/challenges-contracts/job-pool/seed-kit";
 import {
+	BOSS_MAPS_MIGRATION_ID,
 	CONTRACT_FIT_MIGRATION_ID,
 	fitContractsOnce,
 	RETIRED_MODES_MIGRATION_ID,
+	ZOMBIE_MOD_MIGRATION_ID,
 } from "./contract-fit";
 import {
 	CONTRACT_FITS,
 	CONTRACT_FITS_RETIRED_MODES,
+	CONTRACT_FITS_ZOMBIE_MOD,
 } from "./contract-fit-data";
 
 setDefaultTimeout(60_000);
@@ -45,6 +49,7 @@ const ALPHAS = "6b17f60bc0fdef37b6a6e81a";
 const PINS = "6b17f60bc0fdef37b6a6e7be";
 const KILL = "6b17c131c0fdef37b62bb079";
 const DEFLECT = "6b17f60bc0fdef37b6a6e855";
+const ZOMBIE_FIRE = "6b17f60bc0fdef37b6a6e869";
 const TRANSPORT = "6b17f60bc0fdef37b6a6e81c";
 const REVIVES = "6b2bb3a14b723e50d38859ca";
 const CREDITS_MISSION = "6b183145c0fdef37b6008bff";
@@ -83,9 +88,11 @@ const challenge = (
 
 describe("contracts whose rule did not fit", () => {
 	test("each is in the list once", () => {
-		const ids = [...CONTRACT_FITS, ...CONTRACT_FITS_RETIRED_MODES].map(
-			(fit) => fit.id
-		);
+		const ids = [
+			...CONTRACT_FITS,
+			...CONTRACT_FITS_RETIRED_MODES,
+			...CONTRACT_FITS_ZOMBIE_MOD,
+		].map((fit) => fit.id);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
@@ -175,6 +182,30 @@ describe("contracts whose rule did not fit", () => {
 		expect(await fitContractsOnce(NOW)).toBeNull();
 	});
 
+	test("fire damage counts for humans against zombies, also after the other lists (#5206)", async () => {
+		await fitContractsOnce(NOW);
+		await mongoose.connection
+			.collection<{ _id: string }>("data_migrations")
+			.deleteOne({ _id: ZOMBIE_MOD_MIGRATION_ID });
+		await challenge(ZOMBIE_FIRE, {
+			damageTypes: { any: [3] },
+			gamemodes: { any: ["*zombie mod"] },
+			self: ALIVE,
+			v: 1,
+		});
+		const result = await fitContractsOnce(NOW);
+		expect(result?.changed.map((row) => row.id)).toEqual([ZOMBIE_FIRE]);
+		const step = await ChallengeModel.findById(ZOMBIE_FIRE).lean();
+		expect(LawFilterSchema.parse(step?.filter)).toEqual({
+			damageTypes: { any: [3, 8, 17] },
+			gamemodes: { any: ["*zombie mod"] },
+			self: { ...ALIVE, teams: ["blue"] },
+			target: { sameTeam: false, self: false, teams: ["red"] },
+			v: 1,
+		});
+		expect(await fitContractsOnce(NOW)).toBeNull();
+	});
+
 	test("a contract on the way changes too, and keeps its progress", async () => {
 		const filter = {
 			self: ALIVE,
@@ -195,6 +226,60 @@ describe("contracts whose rule did not fit", () => {
 			[0, { self: ALIVE, v: 1 }],
 			[2, { self: ALIVE, v: 1 }],
 		]);
+	});
+
+	test("boss map jobs count on boss maps, not on Deathrun, also after the other lists (#5949)", async () => {
+		await fitContractsOnce(NOW);
+		await mongoose.connection
+			.collection<{ _id: string }>("data_migrations")
+			.deleteOne({ _id: BOSS_MAPS_MIGRATION_ID });
+		const vsh = {
+			caseSensitive: false,
+			match: "contains" as const,
+			pattern: "vsh_",
+		};
+		const task = {
+			contractId: id(),
+			data: { map: "*vsh_*", parameters: "" },
+			description: "Win # rounds on boss maps",
+			filter: { maps: { any: [vsh] }, v: 1 },
+			goal: 5,
+			lawModuleId: id(),
+		};
+		const board = await ContractTaskModel.create(task);
+		const held = await ContractTaskModel.create({
+			...task,
+			data: { ...task.data, templateId: String(board._id) },
+			progress: 2,
+			runId: id(),
+		});
+		const other = await ContractTaskModel.create({
+			...task,
+			description: "Win # rounds on Hale's maps",
+		});
+		const result = await fitContractsOnce(NOW);
+		expect(result?.changed.map((row) => row.id).sort()).toEqual(
+			[String(board._id), String(held._id)].sort()
+		);
+		const after = await ContractTaskModel.findById(held._id).lean();
+		expect(after).toMatchObject({
+			data: {
+				map: BOSS_MAPS,
+				parameters: "",
+				templateId: String(board._id),
+			},
+			progress: 2,
+		});
+		expect(LawFilterSchema.parse(after?.filter)).toEqual({
+			maps: {
+				any: [vsh, { ...vsh, pattern: "ff2_" }],
+				none: [{ ...vsh, pattern: "vsh_dr_" }],
+			},
+			v: 1,
+		});
+		const kept = await ContractTaskModel.findById(other._id).lean();
+		expect(kept?.filter).toEqual(task.filter);
+		expect(await fitContractsOnce(NOW)).toBeNull();
 	});
 
 	test("a team mission gets its new objective in both places", async () => {

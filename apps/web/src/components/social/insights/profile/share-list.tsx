@@ -7,20 +7,10 @@ import { type ReactNode, useState } from "react";
 
 import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
+import { countryName } from "@/lib/country-name";
 
 /** Rows before "Show all". */
 const SHORT = 6;
-
-const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
-
-/** "United States"; a code without a name stays as it is. */
-function countryName(code: string): string {
-	try {
-		return REGION_NAMES.of(code) ?? code;
-	} catch {
-		return code;
-	}
-}
 
 export interface ShareRow {
 	key: string;

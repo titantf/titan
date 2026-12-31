@@ -3,6 +3,8 @@
 // can read the mission then: no star times, and its records go to a mission of that name. Pure part,
 // used by mission-title.sp and by tests/test-titan-mvm-title.sp on its own. Needs <sourcemod>.
 
+#include "popfile-lines.sp"
+
 #define TITLE_PROP "m_iszMvMPopfileName"
 
 /** True for a title, false for a file like "scripts/population/mvm_bigrock.pop" and for no name. */
@@ -52,12 +54,12 @@ bool Title_Find(const char[] folder, const char[] map, const char[] title, char[
 			continue;
 		}
 		FormatEx(path, maxlen, "%s%s", folder, name);
-		File file = OpenFile(path, "r", true);
-		while (!found && file != null && file.ReadLine(line, sizeof(line)))
+		PopLines_Open(path);
+		while (!found && PopLines_Next(line, sizeof(line)))
 		{
 			found = Title_InLine(line, title);
 		}
-		delete file;
+		PopLines_Close();
 	}
 	delete dir;
 	if (!found)

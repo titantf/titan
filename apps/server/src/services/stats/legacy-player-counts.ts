@@ -17,6 +17,11 @@
 // compare, `humansPosSum` times the slot does not. Its one reader (the staff
 // overview, services/admin/overview-series.ts) looks back 180 days at most.
 //
+// Until 3 May 2022 the old sampler's players counted everyone, bots included,
+// from then on people only (LEGACY_PEOPLE_ONLY_FROM). A rollup row's players
+// are everyone, and its readers take the bots off, so the bots are added back
+// to the later samples; without that whole months fell below zero (#504).
+//
 // Idempotent: the row's (ip, hour, map) is the key and an imported hour is
 // left as it is. Every row carries the raw field `importSource`, so
 // `undoLegacyPlayerCounts` deletes exactly these. `dryRun` writes nothing.
@@ -33,6 +38,13 @@ export const LEGACY_STAT_HOURS = "legacy_server_stat_hours";
 /** `importSource` of every rollup row this import created (raw field). */
 export const LEGACY_PLAYER_COUNTS_SOURCE = "legacy-player-counts";
 
+/**
+ * The first moment whose old samples hold people only: between the samples of
+ * 07:17:11 (49 players, 23 of them bots) and 07:18:16 (21 players, 4 bots).
+ * No sample before it has more bots than players, every week after it does.
+ */
+export const LEGACY_PEOPLE_ONLY_FROM = new Date("2022-05-03T07:18:00.000Z");
+
 /** The network-wide row, as the old sampler and hype's spell it. */
 const ALL_IPS = ["all", "All", "ALL"];
 const KEY = { ip: "all", map: "-" } as const;
@@ -43,6 +55,8 @@ interface ArchiveHour {
 	b?: (number | null)[];
 	hour: Date;
 	p?: (number | null)[];
+	/** seconds into the hour */
+	t?: (number | null)[];
 }
 
 interface HourSums {
@@ -101,8 +115,10 @@ function addSamples(sums: HourSums | undefined, doc: ArchiveHour): HourSums {
 		playersSum: 0,
 	};
 	for (const [i, p] of (doc.p ?? []).entries()) {
-		const players = p ?? 0;
 		const bots = doc.b?.[i] ?? 0;
+		const at = doc.hour.getTime() + (doc.t?.[i] ?? 0) * 1000;
+		const peopleOnly = at >= LEGACY_PEOPLE_ONLY_FROM.getTime();
+		const players = (p ?? 0) + (peopleOnly ? bots : 0);
 		const humans = players - bots;
 		out.botsMax = Math.max(out.botsMax, bots);
 		out.botsSum += bots;
@@ -140,7 +156,7 @@ export async function importLegacyPlayerCounts({
 		.collection(LEGACY_STAT_HOURS)
 		.find<ArchiveHour>(
 			{ hour: { $type: "date" }, ip: { $in: ALL_IPS } },
-			{ projection: { _id: 0, b: 1, hour: 1, p: 1 } }
+			{ projection: { _id: 0, b: 1, hour: 1, p: 1, t: 1 } }
 		);
 	for await (const doc of cursor) {
 		report.read += 1;

@@ -12,6 +12,7 @@ import { useMe } from "@/hooks/use-me";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { draftKey } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
+import { keepUnsentAppeal } from "./ban-appeal-unsent";
 import { SendError } from "./send-error";
 import { banAppealError, useBanAppealSubmit } from "./use-ban-appeal-submit";
 
@@ -37,12 +38,22 @@ export function BanAppealForm({ token }: { token?: string }) {
 		{ message: string; token?: string },
 		{ created: boolean; number: number }
 	>("/api/core/bans/appeal", (res) => {
-		clearDraft();
-		toast.success(
-			res.created
-				? `Appeal #${res.number} sent.`
-				: `Appeal #${res.number} is already open.`
-		);
+		if (res.created) {
+			clearDraft();
+			toast.success(`Appeal #${res.number} sent.`);
+			return;
+		}
+		// Opened in another tab or by staff in the meantime: this text was not sent.
+		if (keepUnsentAppeal(res.number, message)) {
+			clearDraft();
+			toast.info(
+				`Appeal #${res.number} is already open. Your text was not sent: it is in the reply box of that appeal.`
+			);
+		} else {
+			toast.info(
+				`Appeal #${res.number} is already open. Your text was not sent.`
+			);
+		}
 	});
 
 	return (

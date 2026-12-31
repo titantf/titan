@@ -64,7 +64,7 @@ export function EmotesPanel({ data }: { data: EmotesResponse }) {
 							aria-label="Search emotes"
 							maxLength={SEARCH_QUERY_MAX}
 							onChange={(e) => setQ(e.target.value)}
-							placeholder="Search emotes by name, description or submitter"
+							placeholder="Name, description or submitter"
 							type="search"
 							value={q}
 						/>

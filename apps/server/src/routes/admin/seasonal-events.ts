@@ -37,6 +37,7 @@ const writeLimit = rateLimit({
 });
 
 const notFoundError = [{ code: "NOT_FOUND", status: 404 }] as const;
+const conflictError = { code: "CONFLICT", status: 409 } as const;
 
 export const seasonalEventsAdminRoutes = new Hono<AppEnv>()
 	.get(
@@ -65,7 +66,9 @@ export const seasonalEventsAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/seasonal-events/:id",
 		describe({
-			errors: [...notFoundError],
+			description:
+				"With `version` an event that somebody changed since is left alone.",
+			errors: [...notFoundError, conflictError],
 			response: staffSeasonalEventSchema,
 			summary: "Change a seasonal event",
 		}),

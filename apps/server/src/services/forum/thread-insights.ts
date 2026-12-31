@@ -33,6 +33,7 @@ import {
 import { insightsRole } from "../social/viewer";
 import { ForumError } from "./errors";
 import type { ObjectId } from "./mongo";
+import { goneComments } from "./reply-count";
 import { findThread, type Viewer } from "./shared";
 
 const HOUR_MS = 3_600_000;
@@ -114,11 +115,14 @@ async function userRows(
 	authorId: ObjectId
 ): Promise<Record<Exclude<Kind, "view">, UserRow[]>> {
 	const byOthers = { threadId: { $in: ids }, userId: { $ne: authorId } };
+	// Replies under a deleted comment do not show (./reply-count.ts).
+	const gone = await goneComments({ $in: ids });
 	const [replies, reaction, follow, reach] = await Promise.all([
 		ForumCommentModel.find(
 			{
 				authorId: { $ne: authorId },
 				deleted: FORUM_DELETED.none,
+				parentId: { $nin: gone },
 				threadId: { $in: ids },
 			},
 			"authorId createdAt threadId"

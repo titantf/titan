@@ -27,8 +27,9 @@ import {
 import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 
-import { ListError, ListSkeleton } from "../content/parts";
+import { ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
+import { LoadError } from "../kit/load-error";
 import { EmptyState, Panel } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
 import {
@@ -130,11 +131,8 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 		setPending({ action, row });
 		setAsking(true);
 	};
-	const confirm = (reason: string) => {
-		if (pending) {
-			actOne.mutate({ ...pending, reason });
-		}
-	};
+	const confirm = (reason: string) =>
+		pending ? actOne.mutateAsync({ ...pending, reason }) : undefined;
 
 	const items = useMemo(
 		() => uniqueItems(list.data?.pages, (r) => r.id),
@@ -174,7 +172,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 			/>
 			{isPending ? <ListSkeleton /> : null}
 			{error && !data ? (
-				<ListError
+				<LoadError
 					error={error}
 					onRetry={() => refetch()}
 					title={`Could not load the ${KIND_PLURAL[kind]}`}

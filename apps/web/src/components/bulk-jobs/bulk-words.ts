@@ -57,6 +57,13 @@ const WORDS: Record<BulkKind, KindWords> = {
 		one: "egg",
 		other: "eggs",
 	},
+	feed: {
+		doing: "Feeding pets",
+		done: "fed",
+		note: "Each pet had one meal.",
+		one: "pet",
+		other: "pets",
+	},
 	lottery: {
 		doing: "Buying tickets",
 		done: "bought",
@@ -70,6 +77,13 @@ const WORDS: Record<BulkKind, KindWords> = {
 		note: "Random tries on Break the Safe.",
 		one: "code",
 		other: "codes",
+	},
+	sell: {
+		doing: "Putting pets up for sale",
+		done: "put up for sale",
+		note: "They are on the Market.",
+		one: "pet",
+		other: "pets",
 	},
 	takeout: {
 		doing: "Taking items out",

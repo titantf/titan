@@ -239,6 +239,36 @@ describe("writing", () => {
 		expect(own).toMatchObject({ draft: next, writer: true });
 	});
 
+	test("an older tab does not write over what was saved since (#5197)", async () => {
+		const { id, updatedAt } = await create(ana);
+		const newer = { ...BODY, content: "From the second tab", updatedAt };
+		const saved = await read<BlogDraft>(
+			await call("PATCH", url(id), ana, newer)
+		);
+		await refused(
+			await call("PATCH", url(id), ana, {
+				...BODY,
+				content: "From the first tab",
+				updatedAt,
+			}),
+			409,
+			CODES.changed
+		);
+		expect((await stored(id))?.content).toBe(newer.content);
+		// The same text again, because its answer was lost, is no conflict.
+		const again = await read<BlogDraft>(
+			await call("PATCH", url(id), ana, newer)
+		);
+		expect(again.updatedAt).toBe(saved.updatedAt);
+		await read(
+			await call("PATCH", url(id), ana, {
+				...BODY,
+				content: "Next",
+				updatedAt: saved.updatedAt,
+			})
+		);
+	});
+
 	test("nothing in the body can publish or pin", async () => {
 		const { id } = await create(ana);
 		for (const extra of [

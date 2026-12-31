@@ -249,7 +249,7 @@ export interface WeaponDexFoundResponse {
 
 /** One of the viewer's own copies. */
 export interface OwnWeapon {
-	/** The copy: /inventory?item=<id>. */
+	/** The copy: /inventory/me?inspect=<id>. */
 	id: string;
 	image: string | null;
 	rarity: string;

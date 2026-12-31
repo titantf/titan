@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/events";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { Shared } from "@/components/workshop/shared-choice";
 import { api, errorMessage } from "@/lib/api-client";
 import { EVENTS_LIVE_KEY, EVENTS_RANGE_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -16,10 +17,14 @@ const KEYS = [EVENTS_LIVE_KEY, EVENTS_RANGE_KEY];
 /** The tables of the viewer's own events (event-table.tsx). */
 const TABLES_KEY = ["events", "table"];
 
+/** The answer that an event's own page shows (rsvp-buttons.tsx). */
+export const eventAnswerKey = (eventId: string) => ["event-answer", eventId];
+
 /**
  * The viewer's answer to an event, given from a list of events or from its page
  * (`PUT /api/events/:id/rsvp`; `null` takes it back). Both cached lists change
- * at once, then are read again, and so are the tables of their own events.
+ * at once, then are read again, and so are the tables of their own events. The
+ * event's page, which the router keeps for Back as it was drawn, shows it too.
  * `onSaved` gets the answer that the server kept.
  */
 export function useEventAnswer(
@@ -51,6 +56,12 @@ export function useEventAnswer(
 					queryClient.invalidateQueries({ queryKey })
 				)
 			),
-		onSuccess: (saved) => onSaved?.(saved.response),
+		onSuccess: (saved) => {
+			queryClient.setQueryData<Shared<RsvpResponse | null>>(
+				eventAnswerKey(eventId),
+				(now) => (now ? { ...now, state: saved.response } : now)
+			);
+			onSaved?.(saved.response);
+		},
 	});
 }

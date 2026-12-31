@@ -16,7 +16,10 @@ function subscribe(listener: () => void) {
 	};
 }
 
-function read(key: string): string | null {
+function read(key: string | null): string | null {
+	if (key === null) {
+		return null;
+	}
 	if (memory.has(key)) {
 		return memory.get(key) ?? null;
 	}
@@ -27,7 +30,10 @@ function read(key: string): string | null {
 	}
 }
 
-function write(key: string, value: string | null) {
+function write(key: string | null, value: string | null) {
+	if (key === null) {
+		return;
+	}
 	try {
 		if (value === null) {
 			window.localStorage.removeItem(key);
@@ -48,10 +54,11 @@ const onServer = () => null;
 /**
  * One localStorage string, shared by every component that reads the same
  * key and kept in step across tabs. Null on the server and until set, so
- * the first paint matches the server HTML.
+ * the first paint matches the server HTML. While `key` is null (not known yet)
+ * there is no value, and setting one does nothing.
  */
 export function useStoredValue(
-	key: string
+	key: string | null
 ): [string | null, (value: string | null) => void] {
 	const value = useSyncExternalStore(subscribe, () => read(key), onServer);
 	const set = useCallback((next: string | null) => write(key, next), [key]);

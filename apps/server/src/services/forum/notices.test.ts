@@ -16,9 +16,9 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { createComment, toggleCommentLike } from "./comments";
+import { createComment, deleteComment, toggleCommentLike } from "./comments";
 import type { Viewer } from "./shared";
-import { createThread } from "./threads";
+import { createThread, deleteThread } from "./threads";
 
 let seq = 0;
 async function makeUser(
@@ -64,6 +64,39 @@ test("a name in a quoted line is not told, the author's own is (#4476)", async (
 		NotificationModel.countDocuments({ recipientId, type: "forum.mention" });
 	expect(await told(named.id)).toBe(1);
 	expect(await told(quoted.id)).toBe(0);
+});
+
+test("a deleted reply or thread leaves every inbox", async () => {
+	const author = await makeUser();
+	const fan = await makeUser();
+	const staff = await makeUser("mod");
+	const { id } = await createThread(author, {
+		message: "hello",
+		tagIds: [],
+		title: "going",
+	});
+	const told = async () => {
+		const rows = await NotificationModel.find({
+			"payload.threadId": id,
+		}).lean();
+		return [...new Set(rows.map((n) => n.payload.commentId ?? n.type))].sort();
+	};
+	const top = await createComment(fan, id, { content: "first" });
+	const reply = await createComment(author, id, {
+		content: `!reply ${top.comment.id} second`,
+	});
+	const other = await createComment(fan, id, { content: "third" });
+	await toggleCommentLike(author, top.comment.id, true);
+	expect(await told()).toEqual(
+		[top.comment.id, reply.comment.id, other.comment.id].sort()
+	);
+
+	// The reply under it is hidden with it.
+	await deleteComment(fan, top.comment.id);
+	expect(await told()).toEqual([other.comment.id]);
+	// Only the word that staff removed it is left.
+	await deleteThread(staff, id);
+	expect(await told()).toEqual(["forum.removed"]);
 });
 
 test("a comment nobody sees takes no likes (#4477)", async () => {

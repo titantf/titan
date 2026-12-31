@@ -10,6 +10,7 @@ import { useEventAnswer } from "@/components/events/use-event-answer";
 import {
 	addDays,
 	formatDate,
+	shownStart,
 	startOfDay,
 	steamConnectUrl,
 } from "@/components/events/utils";
@@ -104,7 +105,7 @@ function startLine(t: Translate, e: EventItem, nowMs: number): ReactNode {
 	}
 	return (
 		<time dateTime={e.startAt}>
-			{e.allDay ? formatDate(e.startAt) : formatViewerDateTime(e.startAt)}
+			{e.allDay ? formatDate(shownStart(e)) : formatViewerDateTime(e.startAt)}
 		</time>
 	);
 }
@@ -165,7 +166,9 @@ export function EventsWidget() {
 	const signedIn = Boolean(useMe().data);
 	const now = useNow(1000);
 	const zone = useViewerZone();
-	const from = useMemo(() => startOfDay(new Date(), zone), [zone]);
+	// A page left open past midnight goes on to the new day.
+	const today = startOfDay(new Date(now), zone).getTime();
+	const from = useMemo(() => new Date(today), [today]);
 	const liveQuery = useQuery({
 		queryFn: () => api.get<LiveAndSoon>("/api/events"),
 		queryKey: EVENTS_LIVE_KEY,

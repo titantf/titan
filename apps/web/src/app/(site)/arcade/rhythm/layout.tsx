@@ -16,7 +16,7 @@ export default async function RhythmLayout({
 		notFound();
 	}
 	return (
-		<ChanceGames>
+		<ChanceGames note={false}>
 			<PageContainer className="space-y-4">
 				<PageHeader
 					description="Four lanes, 40 seconds. The better your timing, the more you get back."

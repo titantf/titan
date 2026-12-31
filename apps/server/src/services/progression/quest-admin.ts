@@ -25,6 +25,12 @@ import {
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import {
+	changedMeanwhile,
+	type EditVersion,
+	nextVersion,
+	versionOf,
+} from "../../lib/edit-version";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
 	activeCampaign,
@@ -69,6 +75,20 @@ const holdersOf = (questId: string, session?: Session) =>
 		{ session }
 	);
 
+/** Changes with every save, on or off, so the editor can tell (#6061). */
+const contractVersion = ({ editedAt }: StoredQuest) =>
+	versionOf({ updatedAt: editedAt });
+
+/** Read in the transaction of the save: nothing changes it before that ends. */
+function assertUnchanged(quest: StoredQuest, seen: EditVersion): void {
+	if (
+		seen !== undefined &&
+		contractVersion(quest) !== versionOf({ updatedAt: seen })
+	) {
+		throw changedMeanwhile("contract");
+	}
+}
+
 export async function dailyContractForEdit(
 	id: string
 ): Promise<DailyContractForEdit> {
@@ -90,6 +110,7 @@ export async function dailyContractForEdit(
 		startsAt: isoOrNull(quest.startsAt),
 		task: storedTask(codeOf(base), quest),
 		timeLimitHours: quest.timeLimitHours ?? null,
+		version: contractVersion(quest),
 	};
 }
 
@@ -235,13 +256,16 @@ export function updateDailyContract(
 ): Promise<AdminQuestDto> {
 	return withTransaction(async (session) => {
 		const base = await questBase(id, session);
+		assertUnchanged(base.quest, input.version);
 		const built = await buildQuest(input, base);
 		await checkGroupRoom(base.quest._id, built.quest, session);
 		await keepHeld(base, built, session);
 		const quest: StoredQuest = { ...base.quest, ...built.quest };
 		await QuestModel.updateOne(
 			{ _id: id },
-			{ $set: { ...built.quest, editedAt: new Date() } },
+			{
+				$set: { ...built.quest, editedAt: nextVersion(base.quest.editedAt) },
+			},
 			{ runValidators: true, session }
 		);
 		await saveDef(base.quest._id, built, session);
@@ -293,7 +317,7 @@ export function setDailyContractEnabled(
 		}
 		await QuestModel.updateOne(
 			{ _id: id },
-			{ $set: { editedAt: new Date(), enabled } },
+			{ $set: { editedAt: nextVersion(base.quest.editedAt), enabled } },
 			{ session }
 		);
 		await logStaffAction(

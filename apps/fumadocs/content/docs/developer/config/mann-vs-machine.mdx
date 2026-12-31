@@ -17,7 +17,7 @@ Files under `addons/sourcemod` it builds a path to (`BuildPath`; `*` is filled i
 - `data/titan_missions` ([`titan-mvm/mission-pool-files.sp:62`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/mission-pool-files.sp#L62))
 - `data/titan-mission-switches.txt` ([`titan-mvm/mission-files-offer.sp:182`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/mission-files-offer.sp#L182))
 - `data/titan-mvm-carry.txt` ([`titan-mvm/cash-carry.sp:38`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/cash-carry.sp#L38))
-- `configs/mvm-challenges/guide_*.cfg` ([`titan-mvm/guide-file.sp:36`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/guide-file.sp#L36))
+- `configs/mvm-challenges/guide_*.cfg` ([`titan-mvm/guide-file.sp:37`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/guide-file.sp#L37))
 
 No config file: set these convars in `server.cfg`.
 
@@ -57,7 +57,7 @@ No config file: set these convars in `server.cfg`.
 | `titan_mvm_ma_bonus_every` | `90` | 30 to 600 | Seconds between two buff briefcases while a wave runs [`titan-mvm/ma-bonus.sp:41`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/ma-bonus.sp#L41) |
 | `titan_mvm_ma_bonus_stay` | `45` | 10 to 300 | Seconds a buff briefcase lies on the map before it goes [`titan-mvm/ma-bonus.sp:42`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/ma-bonus.sp#L42) |
 | `titan_mvm_ma_bonus_seconds` | `8` | 1 to 30 | Seconds the buff of a briefcase lasts [`titan-mvm/ma-bonus.sp:43`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/ma-bonus.sp#L43) |
-| `titan_mvm_scale_ma_count` | `0` | 0 to 1 | Fewer robots per wave and alive at once below 6 defenders (titan\_mvm\_scale\_count, titan\_mvm\_scale\_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf\_mvm\_max\_invaders) [`titan-mvm/ma-vanilla.sp:26`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/ma-vanilla.sp#L26) |
+| `titan_mvm_scale_ma_count` | `0` | 0 to 1 | Fewer robots per wave and alive at once below 6 defenders (titan\_mvm\_scale\_count, titan\_mvm\_scale\_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf\_mvm\_max\_invaders) [`titan-mvm/ma-vanilla.sp:29`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/ma-vanilla.sp#L29) |
 | `titan_mvm_chaos` | `1` | 0 to 1 | Players may vote Chaos mode on (sm\_chaos) in every MvM game, on any map and mission (0 off) [`titan-mvm/chaos.sp:43`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/chaos.sp#L43) |
 | `titan_mvm_chaos_vote_percent` | `0.6` | 0 to 1 | Chaos mode turns on or off with more than this share of yes votes, of every defender who could vote [`titan-mvm/chaos.sp:44`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/chaos.sp#L44) |
 | `titan_mvm_chaos_vote_cooldown` | `60` | 0 to 600 | Seconds without a new Chaos vote after one that failed [`titan-mvm/chaos.sp:45`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-mvm/chaos.sp#L45) |

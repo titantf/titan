@@ -47,7 +47,6 @@ mvm_decoy_click_expert1 // wave 8 stuck (a tank left); unknown templates
 mvm_goldpit_rc3_expert // wave 5 stuck
 mvm_mannworks_boss // its only wave stuck; the map has no boss relays
 mvm_silentsky_rc4_exp_the_beasts_return // the boss never leaves its spawn; each wave ends within 26 seconds
-mvm_totalwar_adv_its_war // missing braces: 9 of its 10 waves are never read, so it is won after wave 1 (titantf/titan#1790)
 
 // Maps with nothing to play on (titantf/titan#1304): out of the rotation (game/server/rotations/mvm.txt) and the votes.
 mvm_flatground_night_adv_advanced // empty flat land at night, no layout to defend

@@ -10,9 +10,9 @@ import { SEASON_PACKS } from "../../apps/server/src/services/challenges/season-p
 import { codes, SCRIPTING, sent, source } from "./sent-law-codes";
 
 /** A direct write of the play time seconds (a reset on disconnect, #726). */
-const SETS_PLAYED_SECONDS = /\bg_iPlayedSeconds\[[^\]]*\]\s*=/u;
+const SETS_PLAYED_SECONDS = /\bs_iPlayedSeconds(?:\[[^\]]*\]){1,2}\s*=/u;
 const STEP_PER_USERID =
-	/Playtime_Step\(GetClientUserId\(client\), g_iPlayedUserId\[client\], g_iPlayedSeconds\[client\]\)/u;
+	/Playtime_Step\(GetClientUserId\(client\), s_iPlayedUserId\[client\]\[pot\], s_iPlayedSeconds\[client\]\[pot\]\)/u;
 const NEW_USERID_RESETS =
 	/if \(owner != userid\)\s*\{\s*owner = userid;\s*seconds = 0;/u;
 
@@ -46,12 +46,12 @@ test("the timer counters are sent: play time, distance on the ground and in the 
 test("a map change keeps the part minute of play time (#726)", () => {
 	// SourceMod disconnects every client at a map change (same userid after),
 	// so clearing the seconds there lost up to a minute per player per map.
-	// Only playtime.sp touches them, and it starts again for a new userid.
+	// Only Playtime_Step touches them, and it starts again for a new userid.
 	const touching = readdirSync(join(SCRIPTING, "titan-law")).filter((file) =>
 		SETS_PLAYED_SECONDS.test(source(`titan-law/${file}`))
 	);
 	expect(touching).toEqual([]);
 	const playtime = source("titan-law/playtime.sp");
 	expect(playtime).toMatch(STEP_PER_USERID);
-	expect(playtime).toMatch(NEW_USERID_RESETS);
+	expect(source("titan-law/playtime_pure.sp")).toMatch(NEW_USERID_RESETS);
 });

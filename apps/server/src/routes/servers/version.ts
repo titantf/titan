@@ -7,44 +7,11 @@ import { z } from "zod";
 import { ENV } from "../../env.server";
 import { type AppEnv, safeEqual, unauthorized, validate } from "../../lib/http";
 import { describe, documentAuth } from "../../lib/route-meta";
-import {
-	getServersConfig,
-	hexColor,
-	postWebhook,
-} from "../../services/servers/discord";
 import { getGameVersion } from "../../services/servers/game";
 import {
 	setPublishedBuildRequired,
 	syncPublishedBuild,
 } from "../../services/servers/stable-build";
-
-/** Legacy "New Patch" Discord embed (color #11D76E). */
-export function patchMessage(version: string, required: boolean) {
-	return {
-		embeds: [
-			{
-				color: hexColor("#11D76E"),
-				description: required
-					? `A new server patch has been released. It could take up to an hour for the build to be propagated to all servers. All game servers will be forced to update to Patch ${version} as this is a required patch.`
-					: `A new server patch has been released. It could take up to an hour for the build to be propagated to all servers. When the servers are empty, they will now attempt to update to Patch ${version} automatically.`,
-				title: "New Patch",
-			},
-		],
-	};
-}
-
-export async function announcePatch(v: { required: boolean; version: string }) {
-	const config = await getServersConfig();
-	if (!config.patchWebhookUrl) {
-		return false;
-	}
-	return postWebhook(
-		config.patchWebhookUrl,
-		patchMessage(v.version, v.required),
-		fetch,
-		"servers.patch"
-	);
-}
 
 /**
  * POST /api/servers/version/ci — CI hook (Bearer CI_PATCH_SECRET):
@@ -53,7 +20,6 @@ export async function announcePatch(v: { required: boolean; version: string }) {
  * `required` is meant for.
  */
 const versionCiResponse = z.object({
-	announced: z.boolean().describe("Posted to the patch Discord webhook"),
 	build: z.number().int(),
 	buildName: z.string(),
 	commit: z.string(),
@@ -106,7 +72,6 @@ export const versionRoutes = new Hono<AppEnv>().post(
 		if (required && !version.required && version.version === body.patchno) {
 			version = await setPublishedBuildRequired(true);
 		}
-		const announced = await announcePatch(version);
-		return c.json({ ...version, announced });
+		return c.json(version);
 	}
 );

@@ -7,13 +7,7 @@ import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { PlusTierId } from "@hype/contracts/plus-tiers";
 import { serverNameParts } from "@hype/contracts/server-name";
-import {
-	InventoryItemModel,
-	LoadoutSlotModel,
-	type mongoose,
-	ProfileModel,
-	UserModel,
-} from "@hype/db";
+import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
 import { profilePlusTier } from "../commerce/plus-profile-tier";
 import { renderContentMarkdown, resolveMentions } from "../core/format";
@@ -39,10 +33,11 @@ import {
 	type RoleBadges,
 	shownRoleBadges,
 } from "./badge-choices";
+import { badgeShowcase } from "./badge-showcase";
 import { ONLINE_WINDOW_MS } from "./directory";
 import { withoutDownServer } from "./down-server";
 import { socialNotFound } from "./errors";
-import { featuredItems, storedItems, withOwnCopies } from "./featured-items";
+import { featuredItems } from "./featured-items";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
 import { buildStats, type ProfileStats } from "./profile-career";
@@ -52,12 +47,11 @@ import {
 	type ProfileLinksView,
 	profileLinksOf,
 } from "./profile-links";
+import { shownBackground } from "./shown-background";
 import { canViewInventory, isModerator, type Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
-/** Badge showcase loadout slot (legacy store_loadout loadoutid = 10). */
-export const BADGE_SLOT = 10;
 const DIGITS_RE = /^\d+$/;
 const COUNTRY_PREFIX_RE = /^([A-Z]{2}) - /;
 
@@ -185,36 +179,6 @@ export function presenceOf(
 	};
 }
 
-/** `copies`: with what their copy has, as `featuredItems` says it. */
-async function badgeShowcase(
-	userId: ObjectIdT,
-	preset: number,
-	copies: boolean
-): Promise<FeaturedItem | null> {
-	const slot = await LoadoutSlotModel.findOne({
-		preset,
-		slot: BADGE_SLOT,
-		userId,
-	})
-		.select("inventoryId itemId")
-		.lean();
-	if (!slot?.itemId) {
-		return null;
-	}
-	// Only show a badge the player still owns (a sold/traded badge stays in the slot until pruned).
-	const [has, [badge]] = await Promise.all([
-		InventoryItemModel.exists({ itemId: slot.itemId, userId }),
-		storedItems([slot.itemId]),
-	]);
-	if (!(has && badge)) {
-		return null;
-	}
-	const [own = badge] = copies
-		? await withOwnCopies(userId, [badge], {}, slot.inventoryId)
-		: [];
-	return own;
-}
-
 export interface ProfileView {
 	activity: ActivityCounts & { score: number };
 	background: string;
@@ -252,6 +216,8 @@ export interface ProfileView {
 	stats: ProfileStats;
 	statusText: string;
 	user: AuthorSummary;
+	/** Everybody may see the wishlist: the share card asks for no other (#5490). */
+	wishlistOpen: boolean;
 }
 
 /** Private profiles are visible only to the owner, mods and admins. */
@@ -436,7 +402,7 @@ async function openView(
 	viewer: Viewer | null
 ): Promise<ProfileView> {
 	const isOwner = Boolean(viewer && viewer.id === String(profile.userId));
-	const copies = canViewInventory(profile, viewer);
+	const copies = isOwner ? "own" : canViewInventory(profile, viewer);
 	const [
 		user,
 		{ activity, ranks, casino, playtime, runs },
@@ -467,7 +433,7 @@ async function openView(
 	]);
 	return {
 		activity: { ...activity, score: activityScore(activity) },
-		background: profile.background ?? "",
+		background: shownBackground(profile.background),
 		badgeShowcase: badge,
 		casino,
 		contributor: linked.contributor,
@@ -495,5 +461,6 @@ async function openView(
 		stats: buildStats(profile, playtime?.total ?? null, runs),
 		statusText: profile.statusText ?? "",
 		user,
+		wishlistOpen: profile.settings?.wishlist === "everyone",
 	};
 }

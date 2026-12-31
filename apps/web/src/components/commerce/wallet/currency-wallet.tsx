@@ -30,6 +30,7 @@ import type {
 } from "../exchange/types";
 import { useExtraCards } from "./extra-cards";
 import { LEATHERS, type PocketCard, PocketWallet } from "./pocket-wallet";
+import { PocketWalletBlock } from "./pocket-wallet-block";
 import { type CardAction, WalletCardBody } from "./wallet-card-body";
 import "@/pocket-wallet.css";
 
@@ -246,21 +247,27 @@ export function CurrencyWallet({
 				onRetry={() => wallets.refetch()}
 				sample={SAMPLE_WALLETS}
 			>
-				{(overview) => (
-					<PocketWallet
-						cards={[
-							...ordered(overview).map((wallet) =>
-								card(wallet, overview.days, onNavigate)
-							),
-							...extra,
-						]}
-						label="Your wallet: drag a card up or press its name to pull it out"
-						leather={leather}
-						stamp={<TitanMark className="h-full" small />}
-					/>
-				)}
+				{(overview, isSample) =>
+					isSample ? (
+						<PocketWalletBlock
+							count={WALLET_CURRENCIES.length + extra.length}
+						/>
+					) : (
+						<PocketWallet
+							cards={[
+								...ordered(overview).map((wallet) =>
+									card(wallet, overview.days, onNavigate)
+								),
+								...extra,
+							]}
+							label="Your wallet: drag a card up or press its name to pull it out"
+							leather={leather}
+							stamp={<TitanMark className="h-full" small />}
+						/>
+					)
+				}
 			</QueryView>
-			{signedIn ? <ChangeLeather /> : null}
+			{signedIn && wallets.data ? <ChangeLeather /> : null}
 		</section>
 	);
 }

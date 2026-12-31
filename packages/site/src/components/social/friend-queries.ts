@@ -18,6 +18,7 @@ import { errorToast } from "@/components/social/feedback";
 import {
 	type FollowLink,
 	followKeys,
+	followTurn,
 	refreshAfterFollow,
 	STATUS_FRESH_MS,
 	seedFollowLinks,
@@ -130,9 +131,11 @@ export function useFriendAction(steamId: string, name: string) {
 			queryClient.setQueryData<FollowLink>(followKeys.status(steamId), {
 				followedBy: next.followedBy,
 				following: next.following,
+				notifyPosts: next.notifyPosts,
 			});
 			refreshAfterFollow(queryClient, steamId, viewer);
 			toast.success(doneText(action, name, next));
 		},
+		scope: followTurn(steamId),
 	});
 }

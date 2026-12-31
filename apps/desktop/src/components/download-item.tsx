@@ -98,7 +98,7 @@ export interface DownloadItemProps {
 	hint?: string | null;
 	/** Drawn for a pack without pictures of its own. */
 	icon?: ReactNode;
-	/** More lines under `meta`, on the picture card only. */
+	/** More lines: under `meta` on a card, in its place at a row's right. */
 	lines?: string[];
 	/** After the name: something in it is new (#2999). */
 	mark?: ReactNode;
@@ -152,6 +152,21 @@ function Face({ art, cover, icon }: Looks) {
 	);
 }
 
+/** The right side of a row: its lines, or `meta` when it has none. */
+function Aside({
+	lines = [],
+	meta,
+}: Pick<DownloadItemProps, "lines" | "meta">) {
+	if (lines.length === 0) {
+		return meta;
+	}
+	return lines.map((line) => (
+		<span className="block truncate" key={line} title={line}>
+			{line}
+		</span>
+	));
+}
+
 function Parts(props: DownloadItemProps) {
 	const { action, art, big, cover, description, hint, icon } = props;
 	const { lines = [], mark, meta, name, note, view } = props;
@@ -199,7 +214,9 @@ function Parts(props: DownloadItemProps) {
 					<p className="dl-meta">{meta}</p>
 					{remark ?? <p className="dl-desc">{description}</p>}
 				</div>
-				<p className="dl-meta">{meta}</p>
+				<p className="dl-meta">
+					<Aside lines={lines} meta={meta} />
+				</p>
 				<div>
 					<StateChip state={state} />
 				</div>

@@ -794,7 +794,7 @@
 	}
 	"37" //Ubersaw
 	{
-		"add uber charge on hit"	"2501"
+		"add uber charge on hit"	"1"
 		"fire rate penalty"	"201"
 		"damage bonus HIDDEN"	"46.1"
 	}
@@ -1680,7 +1680,7 @@
 	}
 	"1003" //Festive Ubersaw
 	{
-		"add uber charge on hit"	"2501"
+		"add uber charge on hit"	"1"
 		"fire rate penalty"	"201"
 		"damage bonus HIDDEN"	"46.1"
 	}

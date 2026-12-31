@@ -26,13 +26,17 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 	const [form, setForm] = useState({
 		description: "",
 		name: "",
-		setId: options.sets[0]?.id ?? "",
+		setId: "",
 	});
 	const [goal, setGoal] = useState<Goal>(() =>
 		newGoal(options.modules[0]?.id ?? "")
 	);
 	const unlock = useZonedInput();
 	const [rewards, setRewards] = useState<PickedReward[]>([]);
+	// The first campaign until one is chosen, and when the chosen one is gone.
+	const setId = (
+		options.sets.find((s) => s.id === form.setId) ?? options.sets[0]
+	)?.id;
 	const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
 		setForm((f) => ({ ...f, [key]: value }));
 	const create = useMutation({
@@ -41,6 +45,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				"/api/challenges/factory/challenges",
 				{
 					...form,
+					setId,
 					...goalBody(goal),
 					rewards: toRewards(rewards),
 					unlockAt: unlock.iso,
@@ -92,7 +97,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 						title: s.description,
 						value: s.id,
 					}))}
-					value={form.setId}
+					value={setId ?? ""}
 				/>
 			</Field>
 			<ObjectiveFields

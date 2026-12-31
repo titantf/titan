@@ -58,14 +58,13 @@ export async function getServersConfig() {
 		{ $setOnInsert: { key: SERVERS_CONFIG_KEY } },
 		{ returnDocument: "after", upsert: true }
 	)
-		.select("+seedWebhookUrl +mapRequestWebhookUrl +patchWebhookUrl")
+		.select("+seedWebhookUrl +mapRequestWebhookUrl")
 		.lean();
 	const autoSeed: AutoSeedRules = parseAutoSeedRules(doc?.autoSeed);
 	return {
 		autoSeed,
 		fastDlBaseUrl: doc?.fastDlBaseUrl ?? "",
 		mapRequestWebhookUrl: doc?.mapRequestWebhookUrl ?? "",
-		patchWebhookUrl: doc?.patchWebhookUrl ?? "",
 		playerAlertAbove: doc?.playerAlertAbove ?? 0,
 		referralClaimDays: doc?.referralClaimDays ?? REFERRAL_CLAIM_DAYS_DEFAULT,
 		seedRoleId: doc?.seedRoleId ?? "",

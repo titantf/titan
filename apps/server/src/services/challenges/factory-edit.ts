@@ -25,6 +25,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
+import { isStepOnHold } from "../game/challenges-contracts/game-fit";
 import { ChallengeError } from "./errors";
 import {
 	actorOf,
@@ -40,7 +41,12 @@ import {
 	type RewardRow,
 } from "./factory-edit-rewards";
 import type { RewardInput } from "./factory-rewards";
-import { cleanItemText, comparePosition, unescapeNewlines } from "./rules";
+import {
+	bonusNeed,
+	cleanItemText,
+	comparePosition,
+	unescapeNewlines,
+} from "./rules";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -79,6 +85,7 @@ interface StepRow extends GoalRow {
 	_id: Id;
 	completion?: "all" | "any" | null;
 	description?: string | null;
+	filter?: unknown;
 	name: string;
 	objectives?: GoalRow[] | null;
 	opensAfterHours?: number | null;
@@ -97,6 +104,7 @@ async function editable(staff: Staff, setId: string) {
 	const [set, steps] = await Promise.all([
 		ChallengeSetModel.findById(setId, {
 			authorId: 1,
+			bonusRecheck: 1,
 			description: 1,
 			eventId: 1,
 			name: 1,
@@ -111,6 +119,7 @@ async function editable(staff: Staff, setId: string) {
 			{
 				completion: 1,
 				description: 1,
+				"filter.gamemodes.any": 1,
 				lawModuleId: 1,
 				map: 1,
 				name: 1,
@@ -271,6 +280,30 @@ function changesWork(
 	});
 }
 
+/**
+ * The mark of a pack whose bonus takes fewer steps than before (#5271): who has
+ * done that many already gets no other look at it. A new goal takes a step off
+ * hold, so it counts again.
+ */
+function recheckOf(
+	input: EditSetInput,
+	set: {
+		bonusRecheck?: { at: Date; need: number } | null;
+		rewardRequirement: number;
+	},
+	known: ReadonlyMap<string, StepRow>
+) {
+	const before = [...known.values()].filter((row) => !isStepOnHold(row.filter));
+	const after = input.steps.filter(
+		({ goal, id }) => goal || !isStepOnHold(known.get(id ?? "")?.filter)
+	);
+	const need = bonusNeed(set.rewardRequirement, before.length);
+	const left = bonusNeed(input.rewardRequirement, after.length);
+	return left > 0 && left < need
+		? { bonusRecheck: set.bonusRecheck ?? { at: new Date(), need } }
+		: {};
+}
+
 /** Takes the steps out that the form dropped; never one a player finished. */
 async function removeSteps(
 	steps: readonly StepRow[],
@@ -404,7 +437,15 @@ export async function saveChallengeSet(
 		const { description, name, newPlayersOnly, rewardRequirement } = input;
 		const saved = await ChallengeSetModel.updateOne(
 			{ _id: set._id, updatedAt: set.updatedAt ?? null },
-			{ $set: { description, name, newPlayersOnly, rewardRequirement } },
+			{
+				$set: {
+					description,
+					name,
+					newPlayersOnly,
+					rewardRequirement,
+					...recheckOf(input, set, known),
+				},
+			},
 			{ session }
 		);
 		if (saved.matchedCount === 0) {

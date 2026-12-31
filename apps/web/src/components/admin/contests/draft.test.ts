@@ -21,6 +21,7 @@ const CONTEST: Contest = {
 	submissionsStartAt: "2099-01-01T12:00:30.000Z",
 	title: "Summer banner",
 	type: "banner",
+	version: "2099-01-01T12:00:30.000Z",
 	votingEndsAt: "2099-01-29T12:00:00.000Z",
 	votingStartsAt: "2099-01-22T12:00:00.000Z",
 	winner: null,

@@ -12,7 +12,9 @@ import {
 import { OutpostAdResponse } from "@hype/game-contract";
 
 import { markNetworkGag, networkGagChange } from "../../chat/network-gags";
+import { clearCache } from "../../stats/cache";
 import { createSimServer, type SimServer } from "../testing/sim";
+import { ADVERTISERS_KEY } from "./ad";
 import {
 	AWAY,
 	BUYER,
@@ -33,10 +35,17 @@ const givePlus = (steamId: string) =>
 		{ $set: { plusUntil: new Date(Date.now() + 60 * MINUTE_MS) } }
 	);
 
-async function nextAd(sim: SimServer, body: Record<string, unknown> = {}) {
+/** The next ad, with the traders as they were looked up last. */
+async function adFromKept(sim: SimServer, body: Record<string, unknown> = {}) {
 	const res = await sim.request("POST", "/outpost/ad", { room: 165, ...body });
 	expect(res.status).toBe(200);
 	return OutpostAdResponse.parse(await res.json()).ad;
+}
+
+/** The next ad, with the traders looked up now. */
+function nextAd(sim: SimServer, body: Record<string, unknown> = {}) {
+	clearCache(ADVERTISERS_KEY);
+	return adFromKept(sim, body);
 }
 
 describe("POST /outpost/ad", () => {
@@ -124,6 +133,33 @@ describe("POST /outpost/ad", () => {
 			userId,
 		});
 		expect(await nextAd(sim)).toBeNull();
+	});
+
+	test("the traders are looked up now and then, the one shown every time (#5287)", async () => {
+		const sim = await serverWithPlayers(site());
+		await tf2Listing(AWAY, 1);
+		const { userId } = await profileOf(AWAY);
+		expect(await nextAd(sim)).toMatchObject({ trader: { steamId: AWAY } });
+		// A listing since then waits for the next look.
+		await tf2Listing(BUYER, 1);
+		expect(await adFromKept(sim, { skip: [AWAY] })).toBeNull();
+		expect(await nextAd(sim, { skip: [AWAY] })).toMatchObject({
+			trader: { steamId: BUYER },
+		});
+		// A ban or the setting does not.
+		const shown = () => adFromKept(sim, { skip: [BUYER] });
+		expect(await shown()).not.toBeNull();
+		const tradeAds = (on: boolean) =>
+			ProfileModel.updateOne(
+				{ steamId: AWAY },
+				{ $set: { "gameSettings.tradeAds": on } }
+			);
+		await tradeAds(false);
+		expect(await shown()).toBeNull();
+		await tradeAds(true);
+		expect(await shown()).not.toBeNull();
+		await UserModel.updateOne({ _id: userId }, { $set: { banned: true } });
+		expect(await shown()).toBeNull();
 	});
 
 	test("a sold out trader is passed over, and a block hides the ad from that player", async () => {

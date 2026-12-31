@@ -26,8 +26,8 @@ import type { Listing, MarketItem, RemoveListingResult } from "../types";
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
 import { useShelves } from "../use-shelves";
+import { useLowestPrices } from "./lowest-prices";
 import {
-	fetchBrowse,
 	fetchMyOpenOrders,
 	fetchMyOrdersSummary,
 	MARKET_PATHS,
@@ -139,17 +139,8 @@ function MyListings({
 		path: MARKET_PATHS.myListings,
 		queryKey: [...MARKET_KEY, "mine"],
 	});
-	const ids = [...new Set(items.flatMap((l) => (l.item ? [l.item.id] : [])))]
-		.sort()
-		.slice(0, 60);
-	// The lowest price of each listed item, from the list's own route.
-	const lowest = useQuery({
-		enabled: ids.length > 0,
-		queryFn: () => fetchBrowse({ items: ids.join(","), limit: 60 }),
-		queryKey: [...KEY, "lowest", ids],
-	});
-	const lowestOf = new Map(
-		(lowest.data?.items ?? []).map((g) => [g.item.id, g.minPrice])
+	const lowestOf = useLowestPrices(
+		items.flatMap((l) => (l.item ? [l.item.id] : []))
 	);
 	const remove = useMarketAction(
 		(id: string, attempt) =>

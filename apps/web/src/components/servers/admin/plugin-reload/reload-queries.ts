@@ -8,12 +8,13 @@ import {
 } from "@hype/contracts/staff-server-reload";
 import { queryOptions, useMutation } from "@tanstack/react-query";
 import type { Route } from "next";
+import { useState } from "react";
 
 import { api, errorMessage } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
-import { allAnswered } from "./reload-model";
+import { allAnswered, type ReloadSend } from "./reload-model";
 
 export const RELOAD_HREF = "/admin/servers/plugins/reload" satisfies Route;
 
@@ -39,13 +40,39 @@ export const reloadStatusQuery = (ids: readonly string[], sentAt: number) =>
 		retry: false,
 	});
 
-/** Sends a reload. `data` is what went to which server, `submittedAt` when. */
+/**
+ * Sends a reload. `sends` is what went out: the reload, then what
+ * `reloadHeld` sent to the servers it had left out.
+ */
 export function useReload() {
-	return useMutation({
-		mutationFn: (request: ServerReloadRequest) =>
-			api.post<ServerReloadSent>(PLUGIN_RELOADS_PATH, request),
+	const [sends, setSends] = useState<readonly ReloadSend[]>([]);
+	const { isPending, mutate } = useMutation({
+		mutationFn: async (request: ServerReloadRequest): Promise<ReloadSend> => {
+			const sentAt = Date.now();
+			const sent = await api.post<ServerReloadSent>(
+				PLUGIN_RELOADS_PATH,
+				request
+			);
+			return { request, sent, sentAt };
+		},
 		onError: (error) => {
 			toast.error(errorMessage(error, "Could not send the reload"));
 		},
+		onMutate: ({ duringRun }) => {
+			// A new reload starts empty; the held servers add to the last one.
+			if (!duringRun) {
+				setSends([]);
+			}
+		},
+		onSuccess: (send) => {
+			setSends((earlier) => [...earlier, send]);
+		},
 	});
+	const reloadHeld = (serverIds: string[]) => {
+		const [first] = sends;
+		if (first) {
+			mutate({ ...first.request, duringRun: true, serverIds });
+		}
+	};
+	return { isPending, mutate, reloadHeld, sends };
 }

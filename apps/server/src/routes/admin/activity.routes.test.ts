@@ -103,6 +103,34 @@ describe("accepting a follow up", () => {
 	});
 });
 
+describe("asking for a follow up", () => {
+	const review = (id: string, action: "reject" | "request") =>
+		call("POST", `/api/admin/activity/${id}/review`, {
+			body: { action },
+			key: randomUUID(),
+			user: staff.root,
+		});
+
+	test("a rejected one is asked for again on the staff profile", async () => {
+		const id = await submittedLog();
+		expect((await review(id, "reject")).status).toBe(200);
+		const profile = await getAsRoot<StaffProfileView>(
+			`/api/admin/staff-profile/${staff.mod.id}`
+		);
+		expect(profile.followups?.rows.find((r) => r.id === id)).toMatchObject({
+			state: "asked",
+			status: "rejected",
+		});
+	});
+
+	test("an entry without a staff member cannot be asked for", async () => {
+		const log = await ServerLogModel.create({ message: "kicked a player" });
+		const res = await review(String(log._id), "request");
+		expect(res.status).toBe(409);
+		expect(await errorCode(res)).toBe("NO_STAFF_MEMBER");
+	});
+});
+
 describe("the count of follow ups to review", () => {
 	const toReview = async () =>
 		(await getAsRoot<AdminOverview>("/api/admin/overview")).pendingReview;

@@ -72,7 +72,13 @@ export const partyRoutes = new Hono<AppEnv>()
 		"/check",
 		state("Keep my place in my party"),
 		requireUser,
-		rateLimit({ key: "servers.partyCheck", max: 60, windowMs: MINUTE_MS }),
+		// Counted in memory: an open page asks every few seconds (#4614).
+		rateLimit({
+			key: "servers.partyCheck",
+			max: 60,
+			store: "memory",
+			windowMs: MINUTE_MS,
+		}),
 		async (c) => c.json(await checkParty(partyPlayerOf(c)))
 	)
 	.post(

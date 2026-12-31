@@ -14,6 +14,7 @@ import {
 	FarmGuildShareModel,
 	FarmWeekModel,
 	GuildMemberModel,
+	mongoose,
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -292,6 +293,40 @@ describe("the shares", () => {
 		const later = await collectGuildShares(member.id, opts(at(7 * DAY_MS)));
 		expect(later.creditsCents).toBe(pay.cents - 100);
 		expect(later.xp).toBe(0);
+	});
+
+	test("a share the limit holds back does not stop the others", async () => {
+		const { guild, member } = await crew();
+		const ripe = (ripeAt: Date) =>
+			FarmGuildShareModel.create({
+				cropId: "corn",
+				drips: 400,
+				guildId: guild._id,
+				ripeAt,
+				runId: new mongoose.Types.ObjectId(),
+				userId: member.userId,
+			});
+		const paidIn = (week: string, paidCents: number) =>
+			FarmWeekModel.create({ paidCents, userId: member.userId, week });
+		const { cents } = guildCropPay("corn", 400);
+		await paidIn("2026-11-30", FARM_RULES.weeklyCapCents);
+		await ripe(T0);
+		await ripe(at(1000));
+		const first = await collectGuildShares(member.id, opts(at(2000)));
+		expect(first.creditsCents).toBe(0);
+		expect(first.xp).toBeGreaterThan(0);
+
+		// Two shares wait for credits; a new one still pays its XP.
+		await ripe(at(3000));
+		const second = await collectGuildShares(member.id, opts(at(4000)));
+		expect(second.xp).toBeGreaterThan(0);
+		expect(second.state.waiting).toMatchObject({ cents: 3 * cents, xp: 0 });
+
+		// A week with room for a part of the first one only.
+		await paidIn("2026-12-07", FARM_RULES.weeklyCapCents - 100);
+		const later = await collectGuildShares(member.id, opts(at(7 * DAY_MS)));
+		expect(later.creditsCents).toBe(100);
+		expect(later.state.waiting.cents).toBe(3 * cents - 100);
 	});
 
 	test("stay with a player who left and with land that is gone", async () => {

@@ -111,7 +111,7 @@ export function MapChangeLine({
 			data-slot="map-change-line"
 		>
 			<MapThumb compact thumbnail={change.thumbnail} />
-			<span className="min-w-0 [overflow-wrap:anywhere]">
+			<span className="min-w-0 text-balance [overflow-wrap:anywhere]">
 				<span className="font-medium text-foreground">{server.name}</span>{" "}
 				{change.phase === "changing" ? "is changing to" : "changed map to"}{" "}
 				<span
@@ -121,7 +121,6 @@ export function MapChangeLine({
 					{playedMapName(change.map)}
 				</span>
 			</span>
-			<span aria-hidden="true">·</span>
 			<a
 				className="rounded-sm px-1 py-0.5 font-medium text-brand-text underline-offset-2 hover:underline focus-visible:underline"
 				href={server.connectUrl}

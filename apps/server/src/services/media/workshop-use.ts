@@ -41,18 +41,18 @@ export async function shownInWorkshop(id: string): Promise<boolean> {
 				`^${siteItemFunction({ id: madePrefix(kind), source: "flair" })}.*${id}`
 			)
 	);
+	// A moving picture is stored as GIF or WebP (./uploads keysOf).
+	const picture = new RegExp(`/${UPLOADS_PREFIX}${id}\\.(?:webp|gif)$`);
 	const made = await madeFrom(id);
 	const [item, sent] = await Promise.all([
 		StoreItemModel.exists({
-			$or: [
-				...looks.map((look) => ({ function: look })),
-				{ image: new RegExp(`/${UPLOADS_PREFIX}${id}\\.webp$`) },
-			],
+			$or: [...looks.map((look) => ({ function: look })), { image: picture }],
 		}),
 		WorkshopSubmissionModel.exists({
 			$or: [
 				...looks.map((look) => ({ itemFunction: look })),
 				{ _id: { $in: made } },
+				{ itemImage: picture },
 			],
 			deleted: { $ne: true },
 			// A closed one can no longer become an item.

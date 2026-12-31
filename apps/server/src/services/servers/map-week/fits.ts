@@ -7,6 +7,10 @@ import {
 	modeOfMap,
 } from "@hype/contracts/maps-limits";
 import {
+	compareMapVersions,
+	splitMapVersion,
+} from "@hype/contracts/maps-versions";
+import {
 	type MapPoolCatalog,
 	POOL_MAP_FLAG_TEXTS,
 	POOL_MAPS_MAX,
@@ -14,6 +18,7 @@ import {
 	poolMapFlags,
 } from "@hype/contracts/staff-map-pools";
 
+import { workshopMapName } from "../map-pools/workshop-names";
 import type { FileState } from "./files";
 
 /** Names listed before "and 3 more". */
@@ -23,6 +28,13 @@ export interface PoolServerName {
 	id: string;
 	name: string;
 }
+
+/** Whether a pool's entry is this map; it can name a Workshop map by its id. */
+export const isEntryOf = (entry: Pick<PoolMap, "map">, map: string): boolean =>
+	workshopMapName(entry.map).toLowerCase() === map.toLowerCase();
+
+const namesOf = (maps: readonly PoolMap[]): string[] =>
+	maps.map((entry) => workshopMapName(entry.map));
 
 const prefixOf = (map: string): string =>
 	map.slice(0, map.indexOf("_") + 1).toLowerCase();
@@ -34,21 +46,41 @@ const prefixOf = (map: string): string =>
 const byPrefix = (mode: MapMode): boolean =>
 	mode === "other" || mode === "zombies";
 
+type Modes = MapPoolCatalog["modes"];
+
+/** The mode staff set for the map, else the one of its name. */
+const modeIn = (modes: Modes, map: string): MapMode =>
+	modes[map.toLowerCase()] ?? modeOfMap(map);
+
 /** A pool supports a mode when it has a map of it already. */
-function playsKindOf(maps: readonly PoolMap[], map: string): boolean {
-	const mode = modeOfMap(map);
-	return maps.some((entry) =>
+function playsKindOf(
+	maps: readonly PoolMap[],
+	map: string,
+	modes: Modes
+): boolean {
+	const mode = modeIn(modes, map);
+	return namesOf(maps).some((name) =>
 		byPrefix(mode)
-			? prefixOf(entry.map) === prefixOf(map)
-			: modeOfMap(entry.map) === mode
+			? prefixOf(name) === prefixOf(map)
+			: modeIn(modes, name) === mode
 	);
+}
+
+/** The pool's own newer version of the map; null when it has none. */
+function newerVersion(maps: readonly PoolMap[], map: string): string | null {
+	const { base, version } = splitMapVersion(map);
+	const newer = namesOf(maps).find((name) => {
+		const own = splitMapVersion(name);
+		return own.base === base && compareMapVersions(own.version, version) > 0;
+	});
+	return newer ?? null;
 }
 
 /** Why the pool itself does not take the map; null when it does. */
 export function poolRefusal(
 	map: string,
 	maps: readonly PoolMap[],
-	catalog: Pick<MapPoolCatalog, "missionCounts" | "noNav">
+	catalog: Pick<MapPoolCatalog, "missionCounts" | "modes" | "noNav">
 ): string | null {
 	const held = heldMap(map);
 	if (held) {
@@ -57,8 +89,12 @@ export function poolRefusal(
 	if (maps.length === 0) {
 		return "The pool is empty, so its servers play their own map list.";
 	}
-	if (!playsKindOf(maps, map)) {
-		const mode = modeOfMap(map);
+	const newer = newerVersion(maps, map);
+	if (newer) {
+		return `It has a newer version of this map: ${newer}.`;
+	}
+	if (!playsKindOf(maps, map, catalog.modes)) {
+		const mode = modeIn(catalog.modes, map);
 		return byPrefix(mode)
 			? "It has no maps of this kind."
 			: `It has no ${MAP_MODE_LABEL[mode]} maps.`;

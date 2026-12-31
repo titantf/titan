@@ -10,7 +10,7 @@ const all = (names, value) =>
 	Object.fromEntries(names.split(WORDS).map((name) => [name, value]));
 
 const ON = `afkAutoplay afkServerOffer autoUpdateContent botChat buildingHats bunnyHop
-challengeNotifications chatBubbles connectNotifications contractSummary
+campaignNotifications challengeNotifications chatBubbles connectNotifications contractSummary
 entranceThemes
 feedAchievements feedAdvent feedAnniversaries feedBattlepass feedBirthday
 feedBounties feedCards feedClimb feedCoinflips feedCollection feedCommunity
@@ -23,7 +23,7 @@ gravestones itemNotifications jobProgress jobStats levelHudTitle
 levelUpSounds lootSounds maHints mentionSounds missionProgress missionStats missions
 mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
 othersFlair questNotifications roundNotifications
-roundStartMusic saySounds saySoundsChat
+roundEndMusic roundStartMusic saySounds saySoundsChat
 seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
 supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
 tradeChat trailGun unreadNotifications voiceChat waveNotifications`;

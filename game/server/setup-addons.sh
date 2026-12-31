@@ -28,13 +28,14 @@ addons_supply() {
 }
 
 # TF2 loadouts from titan.tf go with the weapons kept from MvM (titantf/titan#1726), also on a server whose settings
-# file is older than them. TITAN_TF2LOADOUT=0 in that file keeps them off.
+# file is older than them, and with every idle server, where the Loadout page lists it too (titantf/titan#5947).
+# TITAN_TF2LOADOUT=0 in that file keeps them off.
 addons_loadout() {
 	local all=" $TITAN_PLUGINS "
 	[[ ${TITAN_TF2LOADOUT:-1} == [01] ]] || { say "bad TITAN_TF2LOADOUT in $ENV (0 or 1)"; exit 2; }
 	if [[ ${TITAN_TF2LOADOUT:-1} == 0 ]]; then
 		TITAN_PLUGINS=${all// titan-tf2loadout / }
-	elif [[ $all != *" titan-tf2loadout "* && $all == *" titan-robotweapons "* ]]; then
+	elif [[ $all != *" titan-tf2loadout "* && ( ${TITAN_IDLE:-0} == 1 || $all == *" titan-robotweapons "* ) ]]; then
 		TITAN_PLUGINS+=" titan-tf2loadout"
 	fi
 }
@@ -110,6 +111,10 @@ addons_fetch() {
 		bash "$G/scripts/fetch-rtd.sh" >>"$LOG" 2>&1 || { say "RTD source FAILED (see $LOG)"; exit 1; }
 		X_RTD=$G/../build/game/rtd
 	fi
+	# titan-tf2loadout: the custom weapons (#886), the files at the commit in game/server/plugins/custom-weapons/fork.env.
+	if [[ " $TITAN_PLUGINS " == *" titan-tf2loadout "* ]]; then
+		bash "$G/scripts/fetch-custom-weapons.sh" >>"$LOG" 2>&1 || { say "custom weapons FAILED (see $LOG)"; exit 1; }
+	fi
 	# TITAN_GAMEMODES=1 on x1000: WarioWare (gemidyne MicroTF2 v6.0.0, map warioware_redux_v6rc, last
 	# upstream release) and tf_econ_data 0.19.1.10 (nosoop, release of 16 Dec 2026: gamedata for TF2 11345174, whose
 	# CEconItemSchema offsets moved; the archive's and 0.19.1.8's are outdated), which it requires. Its TF2Items extension is the one game/vendor/lock.json pins (vendor.sh installs it): the
@@ -117,6 +122,9 @@ addons_fetch() {
 	# MicroTF2's gamedata comes from this repo, checked against the server binary (gamedata/microtf2.txt).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		W_ZIP=$(pinned https://github.com/gemidyne/microtf2/releases/download/v6.0.0/warioware.zip 17bf4e6f3bb1ebc217b6b865097d9fecd7d169e0b9816e31e9fd18f1be3aa68b) || exit 1
+	fi
+	# titan-tf2loadout reads items through tf_econ_data too; an idle server has no map-cfg to load it (titantf/titan#5947).
+	if [[ ( $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ) || ${TITAN_IDLE:-0} == 1 ]]; then
 		u=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10
 		W_ECON=$(pinned "$u/tf_econ_data.smx" 80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67) || exit 1
 		W_ECON_GD=$(pinned "$u/tf2.econ_data.txt" cdeb0421fa235e208d9df394f147e559a32e684345e9b0a70a8f71906eec7abe) || exit 1
@@ -161,11 +169,11 @@ addons_fetch() {
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000, and TITAN_IDLE=1: Bowling for bowl_ maps (titantf/Bowling v1.4.17, titantf/titan#322): plugin, lane
+	# TITAN_GAMEMODES=1 on x1000, and TITAN_IDLE=1: Bowling for bowl_ maps (titantf/Bowling v1.4.19, titantf/titan#322): plugin, lane
 	# positions and texts from the release's bowling-update.zip, which has no map and no sounds. The two sounds
 	# have not changed since the commit below; the map comes from FastDL like any other.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 || ${TITAN_IDLE:-0} == 1 ]]; then
-		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.4.17/bowling-update.zip 933cc42f6e38d02a23bba63f0879c52d66fc617e1e021858e9f40024c041e8e5) || exit 1
+		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.4.19/bowling-update.zip 0c7963d5dfa65d3eba3d6595d81665593235e59c4ef297610787d8ee93d53fb0) || exit 1
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
@@ -273,6 +281,15 @@ addons_install() {
 		tf2_install "$G/custom/hub/cfg/plugin.rtd.cfg" "$TF/cfg/sourcemod/"
 		if [[ $TITAN_GAMEMODES != 1 ]]; then tf2_install "$BUILD/rtd/plugins/rtd.smx" "$SM/plugins/"; want+="rtd.smx "; fi
 	fi
+	# The custom weapons (#886): titan-tf2loadout reads them only with titan_custom_weapons 1.
+	if [[ " $TITAN_PLUGINS " == *" titan-tf2loadout "* ]]; then
+		w=$BUILD/custom-weapons; rm -rf "$w"; cp -R "$G/../build/game/custom-weapons/weapons" "$w"; chmod -R a+rX "$w"
+		for d in "$w"/*/; do
+			d=$(basename "$d")
+			as_tf2 mkdir -p "$SM/configs/titan/custom-weapons/$d"
+			tf2_install "$w/$d"/*.txt "$SM/configs/titan/custom-weapons/$d/"
+		done
+	fi
 	# WarioWare (W_ZIP): game/custom/hub/map-cfg/minigame/warioware loads disabled/tf_econ_data and
 	# disabled/warioware/AS-MicroTF2 on warioware_redux_ maps; AS-MicroTF2 loads the tf2items extension.
 	if [[ -n ${W_ZIP:-} ]]; then
@@ -286,48 +303,13 @@ addons_install() {
 			d=$(dirname "$SM/translations/${p#"$ws/translations/"}"); as_tf2 mkdir -p "$d"; tf2_install "$p" "$d/"
 		done
 		tf2_install "$G/tf/addons/sourcemod/gamedata/microtf2.txt" "$SM/gamedata/"
-		tf2_install "$W_ECON" "$SM/plugins/disabled/"
+	fi
+	if [[ -n ${W_ECON:-} ]]; then
 		tf2_install "$W_ECON_GD" "$SM/gamedata/"
+		if [[ ${TITAN_IDLE:-0} == 1 ]]; then tf2_install "$W_ECON" "$SM/plugins/"; want+="tf_econ_data.smx "
+		else tf2_install "$W_ECON" "$SM/plugins/disabled/"; fi
 	fi
-	# Freak Fortress 2 (F_NEW and the boss packs): map-cfg/freakfortress/vsh_.cfg loads it from
-	# plugins/disabled/freakfortress. data/freak_fortress_2 gets the release's maps.cfg and this repo's
-	# characters.cfg (the boss list), modifiers.cfg (difficulties, #4296) and empty loadout.cfg (FF2 reads it on every
-	# map, #1122); never the release's loadout.cfg or weapons_*.cfg: their rebalance would stack on tf2x10's x10 one.
-	# Boss configs: the release's, then this repo's over them (titan's balance). Models,
-	# materials and sounds go into tf/ (FastDL has the same files). gamedata/ff2.txt is this repo's (setup.sh).
-	if [[ -n ${F_NEW:-} ]]; then
-		f=$BUILD/ff2; rm -rf "$f"; mkdir -p "$f"
-		for a in "$F_NEW" "$F_BLITZ" "$F_SCOUT" "$F_GRAY"; do unzip -qo "$a" -d "$f"; done; chmod -R a+rX "$f"
-		p=$f/New-Install-Package/addons/sourcemod; d=$SM/plugins/disabled
-		as_tf2 mkdir -p "$d/freakfortress" "$d/deathrun" "$SM/configs/freak_fortress_2" "$SM/data/freak_fortress_2" "$SM/translations/ru"
-		tf2_install "$p"/plugins/*.smx "$d/freakfortress/"
-		tf2_install "$p/data/freak_fortress_2/maps.cfg" "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout,modifiers}.cfg "$SM/data/freak_fortress_2/"
-		tf2_install "$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
-		tf2_install "$G"/tf/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
-		tf2_install "$p/translations/ff2_rewrite.phrases.txt" "$G/tf/addons/sourcemod/translations/goomba.phrases.txt" "$SM/translations/"
-		tf2_install "$p/translations/ru/ff2_rewrite.phrases.txt" "$SM/translations/ru/"
-		for a in "$f"/*/; do for x in models materials sound scripts; do [[ -d $a$x ]] && as_tf2 cp -r "$a$x" "$TF/"; done; done
-		# Ninja Spy's model names two eye materials that its pack lacks: they point at the eyes of TF2's Spy (#3720).
-		for x in l r; do
-			printf 'patch\n{\n\tinclude "materials/models/player/spy/eyeball_%s.vmt"\n}\n' "$x" >"$f/eyeball_$x.vmt"
-			tf2_install -D "$f/eyeball_$x.vmt" "$TF/materials/freak_fortress_2/ninjaspy/eyeball_$x.vmt"
-		done
-		# x10's own configs (titantf/Freak-Fortress-x10): vsh_.cfg sets sm_tf2x10_setmod vshff2.
-		tf2_install "$G"/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt "$SM/configs/"
-		# Built here: the bots' walking (plugins/vshbots_move.sp, deathrun's copy has the same bug) and the boss
-		# abilities without slow motion (plugins/titan-ff2-abilities.sp, #3580).
-		s=$BUILD/sm/addons/sourcemod/scripting
-		for x in vshbots_move titan-ff2-abilities; do
-			"$s/spcomp64" "$G/server/plugins/$x.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/$x.smx" >>"$LOG" 2>&1 \
-				|| { say "$x compile FAILED (see $LOG)"; exit 1; }
-			tf2_install "$f/$x.smx" "$d/freakfortress/"
-		done
-		tf2_install "$f/vshbots_move.smx" "$d/deathrun/"
-		# Deathrun's !freerun (plugins/freerun.sp, #4070): the archive's build left the traps on.
-		"$s/spcomp64" "$G/server/plugins/freerun.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/freerun.smx" >>"$LOG" 2>&1 \
-			|| { say "freerun compile FAILED (see $LOG)"; exit 1; }
-		tf2_install "$f/freerun.smx" "$d/deathrun/"
-	fi
+	if [[ -n ${F_NEW:-} ]]; then . "$G/server/setup-ff2.sh"; fi   # Freak Fortress 2, its bots and Deathrun's !freerun
 	# TF2 Utils (U_SMX): map-cfg/load_base.cfg, freakfortress, mannvsmann and scp load plugins/disabled/tf2utils.
 	if [[ -n ${U_SMX:-} ]]; then
 		tf2_install "$U_SMX" "$SM/plugins/disabled/"
@@ -414,13 +396,13 @@ addons_install() {
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
 	# Archive plugins corrected by dodgeball_maps.py, which says how: Dodgeball and Fort Wars on Workshop maps (#4086, #4096),
-	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144), a Medic's revives against Freak Fortress's Blitzkrieg (#4540).
-	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton freakfortress/ff2r_danmaku_abilities; do
+	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144), a Medic's revives against Freak Fortress's Blitzkrieg (#4540), its Gray Mann's bomb (#4750).
+	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton freakfortress/ff2r_gray_abilities freakfortress/ff2r_danmaku_abilities; do
 		[[ -f $SM/plugins/disabled/$x.smx ]] || continue
 		n=${x#*/}.smx
 		if python3 -I "$G/server/dodgeball_maps.py" "$SM/plugins/disabled/$x.smx" "$BUILD/$n" >>"$LOG" 2>&1; then
 			chmod a+r "$BUILD/$n"; tf2_install "$BUILD/$n" "$SM/plugins/disabled/${x%/*}/"
-		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144, #4540)"; fi
+		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144, #4540, #4750)"; fi
 	done
 	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
 	# on a map without data/prophunt/maps/<first two parts of the map name>.cfg (data/prophunt/README.md).

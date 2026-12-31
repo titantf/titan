@@ -46,6 +46,7 @@ public void OnPluginStart()
 	Tests_Run("RobotWeapon_WarningCrossed", Test_Warning);
 	Tests_Run("RobotWeapon_IsHoldable", Test_IsHoldable);
 	Tests_Run("RobotWeapon_CanPick", Test_CanPick);
+	Tests_Run("players on BLU", Test_HumansOnBlu);
 	Tests_Run("who sees a drop", Test_WhoSees);
 	Tests_Run("RobotWeapon_Move", Test_Move);
 	Tests_Run("TitanAmmo_AtMost", Test_AmmoAtMost);
@@ -150,11 +151,23 @@ void Test_IsHoldable()
 
 void Test_CanPick()
 {
-	AssertTrue("RED heavy", RobotWeapon_CanPick(6, 6, 2, true, false));
-	AssertFalse("other class", RobotWeapon_CanPick(3, 6, 2, true, false));
-	AssertFalse("BLU", RobotWeapon_CanPick(6, 6, 3, true, false));
-	AssertFalse("dead", RobotWeapon_CanPick(6, 6, 2, false, false));
-	AssertFalse("bot", RobotWeapon_CanPick(6, 6, 2, true, true));
+	AssertTrue("RED heavy", RobotWeapon_CanPick(6, 6, 2, 2, true, false));
+	AssertFalse("other class", RobotWeapon_CanPick(3, 6, 2, 2, true, false));
+	AssertFalse("BLU", RobotWeapon_CanPick(6, 6, 3, 2, true, false));
+	AssertFalse("dead", RobotWeapon_CanPick(6, 6, 2, 2, false, false));
+	AssertFalse("bot", RobotWeapon_CanPick(6, 6, 2, 2, true, true));
+}
+
+/** Attack on Teufort can have all players on BLU and the robots on RED (#4887). */
+void Test_HumansOnBlu()
+{
+	AssertTrue("a BLU robot drops", RobotWeapon_IsRobotSide(3, 2));
+	AssertFalse("a RED bot is no robot", RobotWeapon_IsRobotSide(2, 2));
+	AssertTrue("a RED robot drops when the players are on BLU", RobotWeapon_IsRobotSide(2, 3));
+	AssertFalse("a BLU bot is no robot then", RobotWeapon_IsRobotSide(3, 3));
+	AssertFalse("spectator", RobotWeapon_IsRobotSide(1, 3));
+	AssertTrue("BLU heavy", RobotWeapon_CanPick(6, 6, 3, 3, true, false));
+	AssertFalse("RED heavy then", RobotWeapon_CanPick(6, 6, 2, 3, true, false));
 }
 
 /** The glow, the marker and the chat line go to who could take the drop from right next to it (#1454). */
@@ -167,7 +180,7 @@ void Test_WhoSees()
 	int sees = 0;
 	for (int i = 0; i < sizeof(classes); i++)
 	{
-		if (RobotWeapon_CanPick(classes[i], 6, team[i], alive[i], bot[i]))
+		if (RobotWeapon_CanPick(classes[i], 6, team[i], 2, alive[i], bot[i]))
 		{
 			sees |= 1 << i;
 		}

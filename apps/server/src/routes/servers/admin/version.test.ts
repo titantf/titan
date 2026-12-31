@@ -33,7 +33,7 @@ const { captureDiscordWebhooks } = await import(
 	"../../../testing/discord-webhooks"
 );
 
-const { GameVersionModel, SERVERS_CONFIG_KEY, ServersConfigModel } = h.db;
+const { GameVersionModel } = h.db;
 const discord = captureDiscordWebhooks();
 const COMMIT = "2d2e3ad8da9b234ae41e952e7f444460d003ce88";
 const RELEASED = "Wed, 23 Dec 2026 16:04:36 GMT";
@@ -217,39 +217,16 @@ describe("PUT /admin/version", () => {
 		);
 	});
 
-	test("says whether Discord got the New Patch message", async () => {
+	test("a page from before, that still asks for a Discord post, only saves", async () => {
 		await syncPublishedBuild({ fetch: stableFetch(100) });
-		const app = h.buildApp("root");
-		const save = async (announce: boolean) => {
-			const res = await h.send(app, "PUT", "/admin/version", {
-				announce,
-				required: false,
-			});
-			expect(res.status).toBe(200);
-			return ((await res.json()) as { announced: boolean }).announced;
-		};
-		// No webhook is set: nothing can be posted.
-		expect(await save(true)).toBe(false);
-
-		await ServersConfigModel.updateOne(
-			{ key: SERVERS_CONFIG_KEY },
-			{ $set: { patchWebhookUrl: "https://discord.com/api/webhooks/1/test" } },
-			{ upsert: true }
-		);
-		expect(await save(false)).toBe(false);
+		const res = await h.send(h.buildApp("root"), "PUT", "/admin/version", {
+			announce: true,
+			required: true,
+		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).not.toHaveProperty("announced");
+		expect((await getGameVersion()).required).toBe(true);
 		expect(discord.posted).toHaveLength(0);
-		expect(await save(true)).toBe(true);
-		expect(discord.posted).toHaveLength(1);
-		discord.status = 404;
-		expect(await save(true)).toBe(false);
-
-		const logs = await h.logMessages();
-		expect(logs.map((m) => m.split("(was optional)")[1])).toEqual([
-			" (Discord did not get the message)",
-			"",
-			" (announced)",
-			" (Discord did not get the message)",
-		]);
 	});
 
 	test("`required` is the one field it needs", async () => {

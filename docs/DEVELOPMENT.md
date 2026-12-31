@@ -190,7 +190,9 @@ CI:
 | [`game.yml`](../.github/workflows/game.yml) | Called by `suites.yml`: plugin compile (SourceMod 1.12 from `game/vendor/lock.json`, checksummed; warnings as errors, each standalone) + lint, plugin name collisions with the kept stock SourceMod plugins (`game:collisions --stock`) and include reachability (`game:includes`), contract/doc/include drift checks, titan-api's SQLite/regression gate (`game:test`), and a short fleet soak (`game:soak:ci`: 12 servers × 6 players, exactly-once verification) |
 | [`desktop-check.yml`](../.github/workflows/desktop-check.yml) / `desktop.yml` | Called by `suites.yml`: UI build, `cargo clippy` + `cargo test` (`--locked`) on Linux/Windows/macOS, `cargo deny` (RustSec advisories, licenses, sources; `apps/desktop/src-tauri/deny.toml`), the desktop UI e2e (`test:e2e:desktop`); `desktop.yml` on `desktop-v*` tags: signed installers for Windows/macOS/Linux built with a read-only token, then a separate publish job drafts the release with `latest.json`, `SHA256SUMS`, a CycloneDX SBOM and the third-party license notices (UI packages + Rust crates) |
 | [`desktop-mac-later.yml`](../.github/workflows/desktop-mac-later.yml) | Every push to main, and a timer: when GitHub had no Mac machine for the Mac build of the newest launcher, starts that build in the release's run again; the run adds it to the release (`scripts/release/mac-later.ts`) |
+| [`android.yml`](../.github/workflows/android.yml) | On `android-v*` tags: builds the phone app, signs it with its own key, installs it on an emulator, opens the main pages and signs a demo player in, then drafts the release ("Android app" below). By hand: the same without the key, or a check of a release that is out |
 | [`site-watch.yml`](../.github/workflows/site-watch.yml) | Every 5 minutes from outside: opens an issue when the API does not answer three times in a row, or when no game server got a heartbeat through in 5 minutes; comments when it works again. Try it on another address with its `url` input (writes no issue) |
+| [`failed-workflows.yml`](../.github/workflows/failed-workflows.yml) | About every hour: opens one issue for each workflow that has been red on main for 3 hours, and closes it with the run that passes. Leaves out `ci.yml`, runs by hand and cancelled runs (`scripts/ci/failed-workflows.ts`) |
 | [`launcher-packs.yml`](../.github/workflows/launcher-packs.yml) | Every day and when a list changes: fails when a file of the servers' lists (`game/server/*files*.txt`, `*.sha256`) is not in the live launcher packs, so publish the pack before you push a list (`scripts/game/launcher-pack-files.ts`) |
 | [`mvm-presets.yml`](../.github/workflows/mvm-presets.yml) | When the mission code changes: opens and exports every one of Valve's MvM missions, read from titan.tf, and adds each of their waves, squads and robots to another mission. The files are the game's, so they are never kept |
 | [`slender-upstream.yml`](../.github/workflows/slender-upstream.yml) | Every day: reports new commits and releases of the upstream Slender Fortress in an issue, one report per new state. It merges nothing (`game/server/plugins/slender/README.md`) |
@@ -262,6 +264,29 @@ Titan has one version, `major.minor.patch.release`, on the site, the plugins, `!
 The Titan Launcher, the phone app and the extension keep their own numbers (below).
 
 ## Native releases
+
+### Android app on GitHub
+
+Players download the Android app as an `.apk` from this repository's releases
+([`android.yml`](../.github/workflows/android.yml), #3077). To release:
+
+1. Raise `expo.version` in `apps/native/app.json` and write
+   `apps/native/release-notes/<version>.md`.
+2. Try it without the key: `gh workflow run android.yml --ref main`.
+3. Tag the commit on main: `git push origin <commit>:refs/tags/android-v<version>`.
+   Only admins can make these tags.
+4. Look at the pictures of the job `check`, then publish the draft with
+   `gh release edit android-v<version> --draft=false --latest=false`. It must
+   never be "Latest": the launcher's download uses that mark.
+5. Change the version in `apps/web/src/components/downloads/catalogue.ts`.
+
+Every version is signed with the same key, because Android refuses an update
+with another one. It is in the environment `android-release`, with a copy
+outside GitHub; never make a new one. `scripts/release/android/certificate.sha256`
+is its public fingerprint, and a file with another one is not released. This
+build has no push notifications: they need a Firebase project.
+
+### Stores (not in use)
 
 `apps/native` builds with EAS (`apps/native/eas.json`: `development`
 dev client, `preview` internal, `production` store builds with remote
@@ -360,6 +385,7 @@ plain `next start` keeps working without it.
 - Trade bot: the API's `TRADEBOT_API_TOKEN_SHA256` is the sha256 of the bot's `BOT_API_TOKEN` and `TRADEBOT_HMAC_SECRET` equals its `BOT_HMAC_SECRET` (the compose example shares the bot's secret file); `TRADEBOT_ENABLED=true` plus the bot's trade URL and SteamID turn key payments on.
 - Jobs: the scheduler runs one cron slot once across replicas (Mongo lock + per-slot claim). Run it on one or two replicas only: set `JOBS_ENABLED=false` on the others.
 - Job failures go to the staff tickets channel (`DISCORD_FEED_CHANNELS`, else `SUPPORT_DISCORD_WEBHOOK_URL`), once a day per job and problem, in plain words without the raw error; a failed run only when the job has not worked for 90 minutes (#2247). A job that was due and has not finished since, without an error (it did not start, hangs or is cut off by each release), is told by the job `late-jobs` (#2420): two intervals after it was due, at least 90 minutes and at most 6 hours. With `JOBS_ALERT_WEBHOOK_URL` (a Discord webhook for ops) they go there as well, with the raw error: a failed run posts there once per job per hour across all replicas and restarts (claimed on the job's `JobRun`), and again after the job has succeeded in between; jobs raise their own alerts the same way with `ctx.alert` (stuck trade-bot key orders). Every run is a structured event (`action: "job.run"` with duration and result, or `action: "job.failed"` with the error) to alert on in your log platform; `GET /api/jobs` (admin) shows each job's last status, last success, duration, error and `overdue` flag.
+- Staff on Discord: bans, strikes, skipped ban checks and staff item grants go to `staff-log`, the staff announcement page (`/admin/discord`) to `news`, `rules` and `updates`. Each is a name in `DISCORD_FEED_CHANNELS` (posted by the titan.tf bot), else a webhook (`GAME_ADMIN_DISCORD_WEBHOOK`, `DISCORD_WEBHOOK_NEWS`, `_RULES`, `_UPDATES`), which is also used when Discord refuses the bot. With neither it is off. Give `staff-log` a staff-only channel of its own.
 - Game server alerts: the job `game-server-watch` tells staff in the tickets channel (`DISCORD_FEED_CHANNELS`, else `SUPPORT_DISCORD_WEBHOOK_URL`) when a game server misses `SERVER_ALERT_MISSED_HEARTBEATS` heartbeats (3), restarts without a planned stop, uses `SERVER_ALERT_ENTITY_PERCENT` of its entity limit (90), or has more players than the number set in Admin → Servers → Config or Edit server (#409): docs/game/SERVER-STATUS.md "Alerts".
 
 ## Dependency audit

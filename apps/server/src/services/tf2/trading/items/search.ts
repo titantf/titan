@@ -8,6 +8,7 @@ import { WEAR_NAMES, WEARS, type Wear } from "@hype/contracts/tf2-items/skin";
 import type { ItemFilter } from "@hype/contracts/tf2-trading/item-spec";
 
 import type { Catalog } from "../catalog/catalog";
+import { searchText } from "../catalog/search-text";
 import type { TradingDeps } from "../deps";
 import { type ItemSearch, pickItemFilter } from "./spec-query";
 
@@ -88,8 +89,10 @@ function readName(catalog: Catalog, q: string): Words {
 /** What the words of a search stand for, as in "factory new night owl". */
 function readWords(catalog: Catalog, q: string): Words {
 	const { rest, wears } = wearsInText(q);
+	// "(Factory New)" is the wear alone: the signs around it name nothing.
+	const named = wears.length > 0 ? searchText(rest) !== "" : rest !== "";
 	return {
-		...(rest ? readName(catalog, rest) : {}),
+		...(named ? readName(catalog, rest) : {}),
 		...(wears.length > 0 ? { wears } : {}),
 	};
 }

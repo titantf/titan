@@ -190,20 +190,25 @@ export function HubResults({
 	const labels = blog ? null : (
 		<LabelFilter facets={facets} params={params} total={total} />
 	);
+	// The blog has no labels, so with posts from one year only the phone's
+	// Filters sheet would open empty.
+	const hasFilters = !blog || facets.years.length > 1 || Boolean(params.year);
 	return (
 		<div className="space-y-6">
 			<div className="space-y-3">
 				<HubToolbar
 					blog={blog}
 					filters={
-						<HubFilterSheet
-							active={(params.type && !blog ? 1 : 0) + (params.year ? 1 : 0)}
-							clearHref={hubHref(params, { type: null, year: null })}
-							showLabel={`Show ${countLabel(data.total, ...noun)}`}
-						>
-							{labels}
-							<YearFilter facets={facets} params={params} variant="sheet" />
-						</HubFilterSheet>
+						hasFilters ? (
+							<HubFilterSheet
+								active={(params.type && !blog ? 1 : 0) + (params.year ? 1 : 0)}
+								clearHref={hubHref(params, { type: null, year: null })}
+								showLabel={`Show ${countLabel(data.total, ...noun)}`}
+							>
+								{labels}
+								<YearFilter facets={facets} params={params} variant="sheet" />
+							</HubFilterSheet>
+						) : null
 					}
 					sort={params.q ? undefined : (params.sort ?? DEFAULT_UPDATES_SORT)}
 				/>

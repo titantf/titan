@@ -46,6 +46,12 @@ interface Candidate {
 	};
 }
 
+/** The item a shuffle found for a slot. */
+interface SlotPick {
+	pick: Candidate;
+	slot: number;
+}
+
 const canBeWorn = (item: Candidate["item"]): boolean => {
 	try {
 		assertEquippableEffect(
@@ -99,6 +105,20 @@ export const SHUFFLE_SLOTS = SHOWN_LOADOUT_SLOTS.filter(({ slot }) =>
 );
 
 /**
+ * A name tag slot nothing fitted (it is not in `inSlot`) keeps its saved tag:
+ * the other name tag slot does not get that tag too (#5794).
+ */
+const withoutDoubleTag = (
+	found: SlotPick[],
+	inSlot: ReadonlyMap<number, string>,
+	saved: ReadonlyMap<number, string>
+): SlotPick[] =>
+	found.filter(({ pick, slot }) => {
+		const other = otherNameTagSlot(slot) ?? -1;
+		return inSlot.has(other) || saved.get(other) !== String(pick.item._id);
+	});
+
+/**
  * Shuffles `slots` (all that can without them) of a preset or of one class of
  * it. A slot nothing fits stays as it is, and one item is in two slots only
  * when there are too few.
@@ -118,19 +138,16 @@ export const shuffleLayer = (
 		);
 		const pool = await candidates(owner, from, session);
 		// The other name tag slot can hold a tag that stays.
-		const kept = await LoadoutSlotModel.find(
-			{
-				itemId: { $ne: null },
-				preset: layer,
-				slot: { $nin: wanted.map(({ slot }) => slot) },
-				userId,
-			},
+		const rows = await LoadoutSlotModel.find(
+			{ itemId: { $ne: null }, preset: layer, userId },
 			{ itemId: 1, slot: 1 },
 			{ session }
 		).lean();
-		const inSlot = new Map(kept.map((row) => [row.slot, String(row.itemId)]));
+		const saved = new Map(rows.map((row) => [row.slot, String(row.itemId)]));
+		const refilled = new Set(wanted.map(({ slot }) => slot));
+		const inSlot = new Map([...saved].filter(([slot]) => !refilled.has(slot)));
 		const used = new Set<string>();
-		const picks: { pick: Candidate; slot: number }[] = [];
+		const found: SlotPick[] = [];
 		for (const def of wanted) {
 			const partner = inSlot.get(otherNameTagSlot(def.slot) ?? -1);
 			const fitting = pool.filter(
@@ -143,9 +160,10 @@ export const shuffleLayer = (
 			if (pick) {
 				used.add(String(pick.item._id));
 				inSlot.set(def.slot, String(pick.item._id));
-				picks.push({ pick, slot: def.slot });
+				found.push({ pick, slot: def.slot });
 			}
 		}
+		const picks = withoutDoubleTag(found, inSlot, saved);
 		if (picks.length === 0) {
 			throw new InventoryError(
 				409,

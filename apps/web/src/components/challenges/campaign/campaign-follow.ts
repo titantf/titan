@@ -88,7 +88,7 @@ export function afterGone(
 /** About as high as the campaign is once its steps are drawn. */
 export function reservedHeight(campaign: Campaign): number {
 	const [from, to] = foldWindow(campaign.steps.map((s) => s.state));
-	return 400 + (to - from) * 72 + (hasBonus(campaign) ? 96 : 0);
+	return 420 + (to - from) * 72 + (hasBonus(campaign) ? 96 : 0);
 }
 
 /** Where in a campaign the viewer was, kept in the history entry. */

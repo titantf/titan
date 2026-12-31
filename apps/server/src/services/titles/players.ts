@@ -2,6 +2,7 @@
 //
 // Privacy: a private profile is never named here (it maps to null), except
 // to the player themselves in their own row (`viewerPlayer`).
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { TitlePlayer } from "@hype/contracts/titles";
 import { type mongoose, ProfileModel } from "@hype/db";
 
@@ -35,7 +36,7 @@ interface HolderProfile {
 const toTitlePlayer = (p: HolderProfile): TitlePlayer => ({
 	avatar: p.avatar ?? "",
 	flair: flairRefOf(p),
-	name: p.name || p.steamId,
+	name: plainPlayerName(p.name) || p.steamId,
 	nameColor: HEX_COLOR.test(p.nameColor ?? "") ? (p.nameColor ?? "") : "",
 	steamId: p.steamId,
 });

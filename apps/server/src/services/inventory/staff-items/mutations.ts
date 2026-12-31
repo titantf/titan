@@ -31,6 +31,7 @@ import {
 } from "./audit";
 import { copiesInPlay } from "./copies";
 import { type StaffItemDoc, toStaffItemRecord, valuesOf } from "./dto";
+import { assertSeen, assertStillLast } from "./edit-conflict";
 import { assertMayCostGems } from "./gem-reward-guard";
 import {
 	buildFunction,
@@ -50,6 +51,8 @@ export interface SavedItem {
 }
 
 interface SplitInput {
+	/** The values this write expects to replace (./edit-conflict). */
+	expected?: Partial<StaffItemValues>;
 	flags: EditFlags;
 	spec: StaffItemFunctionSpec | undefined;
 	values: Partial<StaffItemValues>;
@@ -75,6 +78,7 @@ export function splitInput(input: StaffItemSaveInput): SplitInput {
 		values.description = normalizeItemDescription(values.description);
 	}
 	return {
+		expected: input.seen,
 		flags: {
 			confirmFree: input.confirmFree,
 			confirmOwned: input.confirmOwned,
@@ -108,6 +112,19 @@ interface EditMeta {
 	dailyDeal?: boolean;
 	revertOf?: mongoose.Types.ObjectId;
 }
+
+/**
+ * A limit on an item that had none: its copies are counted from now (#5799).
+ * Undo of "limit off" puts the old limit back, so that one keeps its count.
+ */
+const startsLimit = (
+	changes: readonly StaffItemFieldChange[],
+	{ action }: EditMeta
+): boolean =>
+	action === "edit" &&
+	changes.some(
+		({ before, field }) => field === "shopLimit" && Number(before) <= 0
+	);
 
 /** Apply `values` to an existing item (edit and revert share this). */
 async function applyEdit(
@@ -143,6 +160,9 @@ async function applyEdit(
 			}
 			return { changes, doc: doc.toObject() };
 		}
+		const assertExpected =
+			meta.action === "revert" ? assertStillLast : assertSeen;
+		assertExpected(changes, input.expected ?? {});
 		assertSpecKind(input.spec, after);
 		assertManagedTitleEdit(doc, changes, actor.isRoot);
 		await assertNotCommunityWords(
@@ -168,6 +188,10 @@ async function applyEdit(
 		doc.set(
 			Object.fromEntries(changes.map((change) => [change.field, change.after]))
 		);
+		if (startsLimit(changes, meta)) {
+			doc.limitSold = 0;
+			doc.limitStartedAt = new Date();
+		}
 		// save(), not an update query: the validate hook derives searchName.
 		await doc.save({ session });
 		await recordChange(session, actor, {
@@ -189,7 +213,10 @@ async function applyEdit(
 	};
 }
 
-/** PATCH /items/:id */
+/**
+ * PATCH /items/:id. Refused (409 ITEM_CHANGED) when a field it changes no
+ * longer holds the value the editor loaded (`seen`).
+ */
 export function updateStaffItem(
 	actor: ItemActor,
 	id: string,
@@ -203,7 +230,9 @@ const REVERTABLE: readonly string[] = ["edit", "bulk", "revert"];
 /**
  * POST /items/:id/changes/:changeId/revert: put the changed fields back to
  * their values before that change. It is an edit like any other: the same
- * checks, confirmations and reason, and its own history row. A daily deal does
+ * checks, confirmations and reason, and its own history row. Refused (409
+ * CHANGED_SINCE) when one of the fields was changed again since: the newer
+ * value would be lost without a word (#5797). A daily deal does
  * not come back: the change took the item out of the deals, so nothing would
  * ever end it again (./audit). The item then has no sale.
  */
@@ -241,10 +270,13 @@ export async function revertStaffItemChange(
 			dailyDeal && entry.field === "sale" ? 0 : entry.before,
 		])
 	) as Partial<StaffItemValues>;
+	const expected = Object.fromEntries(
+		fields.map((entry) => [entry.field, entry.after])
+	) as Partial<StaffItemValues>;
 	return applyEdit(
 		actor,
 		id,
-		{ flags, spec: undefined, values },
+		{ expected, flags, spec: undefined, values },
 		{ action: "revert", dailyDeal, revertOf: change._id }
 	);
 }

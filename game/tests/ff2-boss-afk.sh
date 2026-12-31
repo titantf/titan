@@ -7,7 +7,7 @@
 #   ff2-boss-afk.sh <out dir>     gets checks.txt and the logs
 #
 # ff2-boss-afk-test.sp plays the rounds. FF2 is the build of game/server/setup-addons.sh with Saxton Hale as its only
-# boss. Not here: titan-players itself, and afkff2bossslayer and vshbots_logic, whose source we do not have.
+# boss. Not here: titan-players itself, titan-ff2-abilities, and vshbots_logic, whose source we do not have.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1

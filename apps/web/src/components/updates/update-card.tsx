@@ -7,11 +7,16 @@ import Link from "next/link";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { Highlight } from "@/components/site/highlight";
 import { NewHere } from "@/components/site/section-visit";
+import { bannerSrc } from "@/lib/art-src";
 import { formatDayUtc } from "@/lib/format";
 
 import { CoverImage } from "./cover-image";
 import { DateStub } from "./date-stub";
 import "@/updates.css";
+
+/** Pixels across a card's cover on a sharp screen (updates.css has its size). */
+const COVER_PX = 512;
+const MAJOR_COVER_PX = 1024;
 
 /**
  * The class that gives an element its colour (updates.css): a label, the blog
@@ -122,7 +127,7 @@ export function UpdateCard({
 					className="upd-card-cover text-transparent"
 					height={major ? 240 : 160}
 					priority={priority}
-					src={item.cover.url}
+					src={bannerSrc(item.cover.url, major ? MAJOR_COVER_PX : COVER_PX)}
 					width={major ? 360 : 240}
 				/>
 			) : null}

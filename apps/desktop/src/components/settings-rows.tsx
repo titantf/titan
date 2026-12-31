@@ -1,6 +1,7 @@
 // The parts the Settings page (pages/settings.tsx) is built from: a row with
 // its name and description from the settings index (so the search names it
-// the same), a section title, the Updates action and the concurrency slider.
+// the same), a section's title and card, the Updates action and the
+// concurrency slider.
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Progress } from "@hype/ui/components/progress";
@@ -43,7 +44,7 @@ export function Row({
 	const info = SETTINGS[setting];
 	return (
 		<div
-			className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 py-4"
+			className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 py-3"
 			id={settingAnchor(setting)}
 		>
 			<div className="min-w-48 flex-1">
@@ -68,6 +69,13 @@ export function Row({
 	);
 }
 
+/** A section's rows on one card. Room keeps them apart, not lines. */
+export function RowCard({ children }: { children: ReactNode }) {
+	return (
+		<div className="mt-2.5 rounded-[20px] bg-card px-5 py-2">{children}</div>
+	);
+}
+
 export function SectionTitle({
 	children,
 	className,
@@ -81,7 +89,7 @@ export function SectionTitle({
 	id: string;
 }) {
 	return (
-		<div className={cn("flex items-center gap-2", className)}>
+		<div className={cn("flex items-center gap-2 px-1", className)}>
 			<h2
 				className="font-medium text-muted-foreground text-xs uppercase tracking-wider"
 				id={id}

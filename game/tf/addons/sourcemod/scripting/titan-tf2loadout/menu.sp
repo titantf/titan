@@ -6,6 +6,7 @@
 #define TF2L_MENU_OWN "-"
 #define TF2L_MENU_MAKE "+"
 #define TF2L_MENU_RANDOM "?"
+#define TF2L_MENU_CUSTOM "!"
 #define TF2L_MENU_PAGE "/loadout"
 
 /* The class each player's open list is for. */
@@ -154,6 +155,10 @@ public void Menu_OnSaved(int httpStatus, JSON body, const char[] error, any user
 	{
 		menu.AddItem(TF2L_MENU_RANDOM, "Random slots");
 	}
+	if (Menu_HasCustom(s_iMenuClass[client]))
+	{
+		menu.AddItem(TF2L_MENU_CUSTOM, "Custom weapons"); // #886
+	}
 	menu.AddItem(TF2L_MENU_MAKE, "Make one on titan.tf");
 	menu.ExitBackButton = CommandExists("sm_loadout");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -180,6 +185,10 @@ public int Menu_OnPick(Menu menu, MenuAction action, int client, int item)
 		else if (StrEqual(slug, TF2L_MENU_RANDOM))
 		{
 			Menu_ShowRandom(client, s_iMenuClass[client]);
+		}
+		else if (StrEqual(slug, TF2L_MENU_CUSTOM))
+		{
+			Menu_ShowCustom(client, s_iMenuClass[client]);
 		}
 		else
 		{
@@ -212,7 +221,8 @@ static void Menu_Save(int client, const char[] slug)
 	char steamId[32];
 	if (Fetch_IsPicking(client))
 	{
-		return; // the last pick is on its way
+		Titan_PrintToChat(client, "Your last pick is still being saved. Try again in a moment.");
+		return;
 	}
 	if (!g_bApi || GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") != FeatureStatus_Available
 		|| !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))

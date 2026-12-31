@@ -11,6 +11,7 @@ import type {
 	MarketItemPage,
 } from "@hype/contracts/market";
 import type { MarketPulse } from "@hype/contracts/market-browse";
+import type { MarketSummary } from "@hype/contracts/market-exchange";
 
 import {
 	dropMarketCache,
@@ -137,6 +138,10 @@ describe("a legacy listing without a price", () => {
 			viewer
 		);
 		expect(more.items.map((l) => l.price)).toEqual([1500, 1501, 2000]);
+
+		// Nor is it the lowest price of the item (#5719).
+		const summary = await ok<MarketSummary>(`/items/${beta}/summary`);
+		expect(summary.lowestListing).toBe(1500);
 
 		const mine = await ok<{ items: Listing[] }>("/listings/mine", seller);
 		expect(mine.items.some((l) => l.price === undefined)).toBe(true);

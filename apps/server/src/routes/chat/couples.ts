@@ -14,7 +14,7 @@ import { type AppEnv, validate } from "../../lib/http";
 import { listSort } from "../../lib/list-options-query";
 import { listSearchQ } from "../../lib/list-search-query";
 import { describe } from "../../lib/route-meta";
-import { coupleOf, listCouples } from "../../services/chat/couples";
+import { listCouples, profileCouple } from "../../services/chat/couples";
 
 const tags = ["chat"];
 
@@ -42,5 +42,5 @@ export const coupleRoutes = new Hono<AppEnv>()
 			z.object({ steamId: z.string().refine(isSteamId64, "Invalid SteamID") })
 		),
 		async (c) =>
-			c.json({ couple: await coupleOf(c.req.valid("param").steamId) })
+			c.json({ couple: await profileCouple(c.req.valid("param").steamId) })
 	);

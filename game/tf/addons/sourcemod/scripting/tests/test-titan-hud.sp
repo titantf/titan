@@ -92,6 +92,8 @@ void Test_FormatIdle()
 	AssertStrEq("seconds", text, "AFK for 30 secs");
 	Hud_FormatIdle(60, text, sizeof(text));
 	AssertStrEq("one minute is still seconds", text, "AFK for 60 secs");
+	Hud_FormatIdle(119, text, sizeof(text));
+	AssertStrEq("one minute", text, "AFK for 1 min");
 	Hud_FormatIdle(120, text, sizeof(text));
 	AssertStrEq("minutes", text, "AFK for 2 mins");
 	Hud_FormatIdle(3660, text, sizeof(text));

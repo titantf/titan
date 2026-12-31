@@ -36,18 +36,11 @@ export function ReloadPlugin({
 				<RotateCwIcon data-icon="inline-start" />
 				Reload with its phrases
 			</ConfirmButton>
-			{reload.data ? (
+			{reload.sends.length > 0 ? (
 				<ReloadResults
 					busy={reload.isPending}
-					onReloadHeld={(held) =>
-						reload.mutate({
-							...reload.variables,
-							duringRun: true,
-							serverIds: held,
-						})
-					}
-					sent={reload.data}
-					sentAt={reload.submittedAt}
+					onReloadHeld={reload.reloadHeld}
+					sends={reload.sends}
 				/>
 			) : null}
 		</div>

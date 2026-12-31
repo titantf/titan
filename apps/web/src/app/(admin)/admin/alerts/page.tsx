@@ -1,10 +1,10 @@
 import type { SiteAlerts } from "@hype/contracts/admin";
 import type { Metadata } from "next";
 import { AlertForm } from "@/components/admin/alert-form";
+import { StaffPage } from "@/components/admin/kit/surface";
 import { RenownPromoForm } from "@/components/admin/promo-form";
 import { requireAdminAccess } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Site alerts" };
@@ -14,11 +14,10 @@ export default async function AdminAlertsPage() {
 	await requireAdminAccess("siteAlerts", "/admin/alerts");
 	const alerts = await apiGetForPage<SiteAlerts>("/api/admin/alerts");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="Saving an alert shows it again to everyone who dismissed the previous one."
-				title="Site alerts"
-			/>
+		<StaffPage
+			description="Saving an alert shows it again to everyone who dismissed the previous one."
+			title="Site alerts"
+		>
 			<AdminSettingsSearch>
 				<AlertForm
 					description="Card at the top of the right column, and a corner pill on pages without one. Shown on every page."
@@ -32,6 +31,6 @@ export default async function AdminAlertsPage() {
 				/>
 				<RenownPromoForm initial={alerts.promos.renown} />
 			</AdminSettingsSearch>
-		</PageContainer>
+		</StaffPage>
 	);
 }

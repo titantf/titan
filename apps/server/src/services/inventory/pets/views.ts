@@ -32,6 +32,7 @@ import { unusualView } from "@hype/contracts/unusual-effect-list";
 import type { mongoose } from "@hype/db";
 
 import { type StoreItemLike, toItemDefView } from "../catalog";
+import { shinyMark } from "../shiny";
 
 /** A pet's row as these views read it. */
 export interface PetRow {
@@ -40,6 +41,7 @@ export interface PetRow {
 	itemId: mongoose.Types.ObjectId;
 	pet: PetCopy;
 	serial?: number | null;
+	shiny?: boolean | null;
 	/** Effect id of an Unusual pet (#1949). */
 	unusual?: number | null;
 }
@@ -50,6 +52,7 @@ export const PET_ROW_FIELDS = {
 	itemId: 1,
 	pet: 1,
 	serial: 1,
+	shiny: 1,
 	unusual: 1,
 } as const;
 
@@ -103,6 +106,7 @@ export function petView(
 		title,
 		unusual,
 		xp: pet.xp,
+		...shinyMark(row.shiny),
 	};
 }
 

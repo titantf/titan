@@ -57,6 +57,8 @@ export function openingStep({
  *
  * After Back from another page Next shows the page it kept, made with the view
  * of the first visit: `onView` then gets the view of the address on screen.
+ * The same after a link to this tab with a filter, as a lock panel has: Next
+ * keeps the page mounted and only sends it a new `initialView`.
  */
 export function useHubAddress({
 	initialView,
@@ -72,6 +74,7 @@ export function useHubAddress({
 }): (view: HubView) => void {
 	const opened = useRef(initialView);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new `initialView` means that a link changed the address.
 	useEffect(() => {
 		if (off) {
 			return;
@@ -98,7 +101,7 @@ export function useHubAddress({
 			}
 		}, 0);
 		return () => window.clearTimeout(timer);
-	}, [off, onView, tab]);
+	}, [initialView, off, onView, tab]);
 
 	return (view) => {
 		opened.current = view;

@@ -264,9 +264,10 @@ function RankTile({
 			{mark ? (
 				<p
 					className={cn(
-						"mt-1.5 max-w-full truncate font-semibold text-[11px] tabular-nums",
-						here && "streak-chip rounded-full px-2 font-bold",
-						!here && "text-foreground"
+						"mt-1.5 max-w-full font-semibold text-[11px] tabular-nums",
+						here
+							? "streak-chip wrap-anywhere line-clamp-2 rounded-xl px-2 font-bold leading-tight"
+							: "truncate text-foreground"
 					)}
 				>
 					{mark}

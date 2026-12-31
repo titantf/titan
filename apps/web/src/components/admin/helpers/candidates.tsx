@@ -14,9 +14,14 @@ import { useState } from "react";
 import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatDate, formatNumberFull } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
+import { formatViewerDate } from "@/lib/utc";
 
 import { ThankersDialog } from "./thankers-dialog";
 
@@ -58,7 +63,7 @@ function Row({ item, onShow }: { item: HelperCandidate; onShow: () => void }) {
 				</span>
 				{item.lastThanksAt ? (
 					<span className="block text-muted-foreground text-xs">
-						Last on {formatDate(item.lastThanksAt)}
+						Last on {formatViewerDate(item.lastThanksAt)}
 					</span>
 				) : null}
 			</span>
@@ -88,7 +93,7 @@ export function HelperCandidates() {
 						title="No candidates yet"
 					/>
 				}
-				error={error}
+				error={firstLoadError({ data, error })}
 				isEmpty={!data?.items.length}
 				loading={isPending}
 				onRetry={() => refetch()}

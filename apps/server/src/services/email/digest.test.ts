@@ -4,6 +4,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { PushCategory } from "@hype/contracts/push-limits";
 
+import { failOnCall } from "../market/testing/failpoint";
+
 process.env.JOBS_ENABLED = "false";
 process.env.USESEND_URL = "https://send.example.test/";
 process.env.USESEND_API_KEY = "us_test_key";
@@ -39,13 +41,18 @@ async function subscriber(optOut: string[] = []): Promise<string> {
 const tell = (
 	recipientId: string,
 	at: string,
-	row: { category: PushCategory; message: string; type: string }
+	row: {
+		category: PushCategory;
+		message: string;
+		title?: string;
+		type: string;
+	}
 ) =>
 	NotificationModel.create({
+		title: row.message,
 		...row,
 		createdAt: new Date(at),
 		recipientId,
-		title: "Title",
 	});
 
 const sale = (recipientId: string, at: string, message: string) =>
@@ -144,6 +151,68 @@ test("a banned player gets no digest", async () => {
 	});
 	await sale(userId, "2026-12-01T20:00:00Z", "first");
 	expect(await digestAt(userId, "2026-12-02T08:00:00Z")).toBeNull();
+});
+
+test("a digest that fails does not keep back the others (#6140)", async () => {
+	const users = [await subscriber(), await subscriber()];
+	for (const userId of users) {
+		// biome-ignore lint/performance/noAwaitInLoops: two players
+		await sale(userId, "2026-12-01T20:00:00Z", "first");
+	}
+	const now = new Date("2026-12-02T08:00:00Z");
+	const armed = failOnCall(EmailOutboxModel, "create");
+	try {
+		await expect(sendDailyDigests({ now })).rejects.toThrow(
+			"1 daily digests could not be queued"
+		);
+	} finally {
+		armed.restore();
+	}
+	expect(await EmailOutboxModel.countDocuments()).toBe(1);
+	expect(await sendDailyDigests({ now })).toMatchObject({ queued: 1 });
+	const mails = await EmailOutboxModel.find().lean();
+	expect(mails.map((mail) => String(mail.userId)).sort()).toEqual(users.sort());
+});
+
+test("a name's colour tags stay out of the mail", async () => {
+	const userId = await subscriber();
+	await sale(
+		userId,
+		"2026-12-01T20:00:00Z",
+		"<#ef8141> Ann bought item #123456"
+	);
+	expect(messages(await digestAt(userId, "2026-12-02T08:00:00Z"))).toEqual([
+		"Ann bought item #123456",
+	]);
+});
+
+describe("the line of a notification", () => {
+	const lineOf = async (title: string, message: string) => {
+		const userId = await subscriber();
+		await tell(userId, "2026-12-01T20:00:00Z", {
+			category: "items",
+			message,
+			title,
+			type: "gift.received",
+		});
+		return messages(await digestAt(userId, "2026-12-02T08:00:00Z"));
+	};
+
+	test("has the title too, where a present names its sender", async () => {
+		expect(
+			await lineOf(
+				"You have a present from <#ef8141>Ann",
+				"It is in your inventory."
+			)
+		).toEqual(["You have a present from Ann: It is in your inventory."]);
+	});
+
+	test("a long one is cut with a sign of it", async () => {
+		const [line] = (await lineOf("New Reply", "a".repeat(400))) ?? [];
+		expect(line).toHaveLength(200);
+		expect(line?.startsWith("New Reply: aaa")).toBe(true);
+		expect(line?.endsWith("a…")).toBe(true);
+	});
 });
 
 describe("two digests in a row", () => {

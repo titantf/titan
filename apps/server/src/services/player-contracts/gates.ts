@@ -8,6 +8,7 @@
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import { BanModel, type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { allServersFilter } from "@hype/db/lib/server-scope";
+import { ambientSession } from "@hype/db/lib/tx";
 
 import { oldestJoinDate, TITAN2_FIRST_JOIN } from "../core/join-date";
 import { calculateLevel } from "../core/level";
@@ -29,15 +30,39 @@ export interface Standing {
 	userId: string;
 }
 
-/** Level, account age, ban state and display name of a user (null: no profile). */
+/** A ban for every server, by the account or its SteamID64. */
+const siteBanned = async (
+	userId: Id,
+	steamId: string,
+	now: Date,
+	session?: Session
+): Promise<boolean> =>
+	Boolean(
+		await BanModel.exists({
+			$and: [
+				{ $or: [{ userId }, { steamId }] },
+				{ $or: [{ permanent: true }, { expiresAt: { $gt: now } }] },
+				{ revokedAt: null },
+				// A ban limited to some game servers is game-only.
+				allServersFilter(),
+			],
+		}).session(session ?? null)
+	);
+
+/**
+ * Level, account age, ban state and display name of a user (null: no profile).
+ * `knownSteamId`: their SteamID64 when the caller has it, so their bans do not
+ * wait for the profile (#3182).
+ */
 export async function standingOf(
 	userId: Id,
 	now: Date,
-	session?: Session
+	session?: Session,
+	knownSteamId?: string | null
 ): Promise<Standing | null> {
 	const opts = session ? { session } : {};
-	const [profile, user] = await Promise.all([
-		ProfileModel.findOne(
+	const readProfile = async () =>
+		await ProfileModel.findOne(
 			{ userId },
 			{
 				avatar: 1,
@@ -57,13 +82,29 @@ export async function standingOf(
 			score?: number;
 			steamId: string;
 			username?: string;
-		}>(),
-		UserModel.findById(
+		}>();
+	const readUser = async () =>
+		await UserModel.findById(
 			userId,
 			{ banExpires: 1, banned: 1, createdAt: 1 },
 			opts
-		).lean(),
-	]);
+		).lean();
+	const readTradeBan = async () => {
+		const [banned = false] = await tradeBannedAmong([{ userId }], now, session);
+		return banned;
+	};
+	// A transaction takes one read at a time; without one all go at once (#3182).
+	const [profile, user, early] =
+		(session ?? ambientSession())
+			? [await readProfile(), await readUser(), null]
+			: await Promise.all([
+					readProfile(),
+					readUser(),
+					Promise.all([
+						readTradeBan(),
+						knownSteamId ? siteBanned(userId, knownSteamId, now) : null,
+					]),
+				]);
 	if (!profile) {
 		return null;
 	}
@@ -73,26 +114,16 @@ export async function standingOf(
 		(imported ? TITAN2_FIRST_JOIN : now);
 	const userBan =
 		user?.banned === true && (!user.banExpires || user.banExpires > now);
-	const activeBan = userBan
-		? null
-		: await BanModel.exists({
-				$and: [
-					{ $or: [{ userId }, { steamId: profile.steamId }] },
-					{ $or: [{ permanent: true }, { expiresAt: { $gt: now } }] },
-					{ revokedAt: null },
-					// A ban limited to some game servers is game-only.
-					allServersFilter(),
-				],
-			}).session(session ?? null);
-	const [tradeBanned = false] = await tradeBannedAmong(
-		[{ steamId: profile.steamId, userId }],
-		now,
-		session
-	);
+	// Bans read with another SteamID64 than the stored one do not count.
+	const earlyBan = early && profile.steamId === knownSteamId ? early[1] : null;
+	const banned =
+		userBan ||
+		(earlyBan ?? (await siteBanned(userId, profile.steamId, now, session)));
+	const tradeBanned = early ? early[0] : await readTradeBan();
 	return {
 		accountDays: Math.floor((now.getTime() - joined.getTime()) / DAY_MS),
 		avatar: profile.avatar ?? "",
-		banned: userBan || Boolean(activeBan),
+		banned,
 		level: calculateLevel(profile.score ?? 0),
 		name: profile.name || profile.username || "Player",
 		steamId: profile.steamId,

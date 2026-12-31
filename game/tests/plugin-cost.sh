@@ -9,13 +9,15 @@
 # slender  slender_mansion_b3b on the same server, 24 bots, the boss is put on the map
 # aot      cp_badlands on the mvm server: Attack on Teufort makes it Mann vs. Machine. Its question is which code makes the
 #          slow map script calls there, so instead of a session without our plugins it has one in which titan-autoplay
-#          plays the 10 bots, as it does for AFK players
+#          plays the 10 bots, as it does for AFK players. It fails when those bots do not get the money of the robots
 # idle-farm-scenes  achievement_engineer on the idle server: the farm perks, the strange display and AFK targets (plugin-cost/farm.sh)
 # ff2-scenes  a full Freak Fortress 2 server: rages, the boss with the most effects, a normal round (plugin-cost/ff2.sh)
 # mvm-scenes, ma-scenes, slender-scenes, x1000-scenes: the busiest moments of such a server (plugin-cost/scenes.sh)
 # x1000-cosmetics-scenes  the x1000 server with 24 bots that wear pets, skins, titles and Unusual effects (plugin-cost/cosmetics.sh)
 # x1000-people-scenes  ctf_2fort where the 24 bots pass as players with a profile, for the HUD, the chat, the say sounds and
 #          the menus, which leave bots out (plugin-cost/people.sh)
+# x1000-autoplay-scenes  the x1000 server on cp_orange_plaza_titan_v2e, where titan-autoplay plays 24 bots: do they stay in
+#          one place, and do they fall to their death (plugin-cost/autoplay.sh, #1417)
 # modes-scenes  a Multi-Mod server that goes from mode to mode: each change, then a minute in the new mode (plugin-cost/modes.sh)
 # contracts-scenes  koth_viaduct with team contracts, their helper bots, driven cars and special robots (plugin-cost/contracts.sh)
 # slender-rounds  the frame in which a Slender Fortress round starts, before and after a change (#2632). Machines differ by
@@ -36,7 +38,7 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 CASE=$1 ROUNDS=$2 WINDOW=$3 OUT=$4 BEFORE=${5:-HEAD}
-[[ $CASE =~ ^((mvm|x1000|slender)(-scenes)?|(ma|modes|contracts)-scenes|idle-farm-scenes|ff2-scenes|x1000-(cosmetics|people)-scenes|aot|slender-rounds)$ && $BEFORE =~ ^(HEAD|[0-9a-f]{40})$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender | aot | {mvm,ma,x1000,slender,x1000-cosmetics,x1000-people,idle-farm,ff2,modes,contracts}-scenes | slender-rounds> <1-9 rounds> <10-999 seconds> <out dir> [<commit>]"; exit 2; }
+[[ $CASE =~ ^((mvm|x1000|slender)(-scenes)?|(ma|modes|contracts)-scenes|idle-farm-scenes|ff2-scenes|x1000-(cosmetics|people|autoplay)-scenes|aot|slender-rounds)$ && $BEFORE =~ ^(HEAD|[0-9a-f]{40})$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender | aot | {mvm,ma,x1000,slender,x1000-cosmetics,x1000-people,x1000-autoplay,idle-farm,ff2,modes,contracts}-scenes | slender-rounds> <1-9 rounds> <10-999 seconds> <out dir> [<commit>]"; exit 2; }
 # The report compares rounds, so with one the job would fail at its end (#4294).
 [[ $CASE == *-* || $ROUNDS != 1 ]] || { echo "$CASE needs at least 2 rounds"; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -77,6 +79,7 @@ die() {
 . "$HERE/scenes.sh"
 . "$HERE/people.sh"
 . "$HERE/contracts.sh"
+. "$HERE/autoplay.sh"
 SM=$TF/addons/sourcemod
 
 # The settings of the live servers (game/server/README.md). setup.sh names what it cannot install: the closed and archived
@@ -101,6 +104,7 @@ CLASSES=(scout soldier pyro demoman heavyweapons engineer medic sniper spy soldi
 [[ $CASE != ff2-scenes ]] || ff2_server
 [[ $CASE != modes-scenes ]] || modes_server
 [[ $CASE != contracts-scenes ]] || contracts_server
+[[ $CASE != x1000-autoplay-scenes ]] || autoplay_server
 
 say "the timing extension and the test plugin" # first, as TF2 takes minutes to download
 dpkg --add-architecture i386
@@ -183,6 +187,7 @@ rm -rf /etc/cron.d/titan-* /etc/systemd/system/titan-* # one of them is a folder
 cp $R/setup.log "$OUT/setup.log"
 grep -E 'skipped|FAILED|WARNING' $R/setup.log | sed -E 's/^.* setup: //' | sort -u >"$OUT/skipped.txt" || true
 [[ -s $TF/maps/$MAP.bsp ]] || die "$MAP is not on the server"
+[[ $CASE != x1000-autoplay-scenes || -s $TF/maps/$MAP.nav ]] || grep -qaF "maps/$MAP.nav" "$TF/maps/$MAP.bsp" || die "$MAP has no nav mesh here"
 sed -i 's/"allow_insecure"\t"0"/"allow_insecure"\t"1"/' $SM/configs/titan/api.cfg
 grep -q '"allow_insecure"."1"' $SM/configs/titan/api.cfg || die "the stand-in API is not set"
 sed -i 's/^sv_lan 0/sv_lan 1/' $TF/cfg/server.cfg
@@ -356,7 +361,7 @@ session() { # number, with | without | timed | autoplay | scenes | before | afte
 	if [[ $mode == timed || $mode == autoplay ]]; then cp $TF/plugin-cost.prof "$OUT/$NAME.prof" || { failed "the plugins were not timed"; return 1; }; fi
 	if [[ $mode == autoplay ]]; then
 		wait_new 30 'trial driven:' || true
-		grep -aE 'trial (stock|driven):' "$LOG" | tr -d '\r' | sed "s/^/$NAME /" >>"$OUT/trials.txt" || true
+		autoplay_result
 	fi
 	alive || { failed "after it was measured"; return 1; }
 	i=-; [[ ! -s $WORK/perf.data ]] || i=$WORK/perf.data
@@ -385,3 +390,7 @@ collect || die "too few whole sessions"
 cat "$OUT/report.md"
 cat "$OUT/report.md" >>"$GITHUB_STEP_SUMMARY"
 chmod -R a+rX "$OUT"
+if [[ -s $OUT/autoplay-wrong.txt ]]; then
+	{ printf '\n**FAILED: titan-autoplay played badly**\n\n'; sed 's/^/- /' "$OUT/autoplay-wrong.txt"; } | tee -a "$GITHUB_STEP_SUMMARY"
+	exit 1
+fi

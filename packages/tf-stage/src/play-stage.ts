@@ -5,16 +5,18 @@
 //
 // A map change never holds a frame up: the next map is stood up hidden
 // behind the one on show (`prepareMap`), its textures decoded off the main
-// thread as it loads, its shaders compiled and its textures sent to the GPU
-// one an idle slice, so `showMap` only flips which one is drawn, and the
-// map before is freed in idle slices.
+// thread as it loads, its shaders compiled, its textures sent to the GPU one
+// an idle slice and its meshes a few a frame (first-draws.ts), so `showMap`
+// only flips which one is drawn, and the map before is freed in idle slices.
 
 import type * as Three from "three";
 
 import { itemModelUrl } from "./assets";
 import { promiseCache } from "./cache";
 import { createClipLibrary } from "./clips";
+import { createFirstDraws } from "./first-draws";
 import { runInSlices } from "./idle";
+import { createMapBacks, type MapBacks } from "./map-backs";
 import { createMapSet, type MapSet } from "./map-set";
 import { fetchMaps, type MapInfo, mapUrl } from "./maps";
 import { paintItem, tameMetal } from "./materials";
@@ -67,8 +69,9 @@ export interface PlayStage {
 	/** A real merc, in his team's skin and stock loadout. */
 	merc: (spec: PlayMercSpec) => Promise<PlayMerc>;
 	/** Stands a map up hidden, ready for `showMap` with the same place and
-	 * `at`: loaded, placed, its shaders compiled and its textures on the
-	 * GPU. Resolves once it is ready; answers a problem or null. */
+	 * `at`: loaded, placed, its shaders compiled, its textures and (behind a
+	 * map on show) its meshes on the GPU. Resolves once it is ready; answers
+	 * a problem or null. */
 	prepareMap: (
 		where: PlayPlace,
 		at?: At,
@@ -112,7 +115,12 @@ function placeKey(where: PlayPlace, at: At): string {
 
 export async function createPlayStage(
 	canvas: HTMLCanvasElement,
-	options: { assetBase?: string; fov?: number } = {}
+	options: {
+		assetBase?: string;
+		fov?: number;
+		/** The camera goes high over the map (map-backs.ts). */
+		fromAbove?: boolean;
+	} = {}
 ): Promise<PlayStage> {
 	const core = await createStageCore(canvas, options.fov ?? 32, {
 		assetBase: options.assetBase,
@@ -135,6 +143,8 @@ export async function createPlayStage(
 	let prepToken = 0;
 	let pending: { key: string; work: Promise<string | null> } | null = null;
 	const warmed = new Set<string>();
+	const firstDraws = createFirstDraws(THREE, scene);
+	const mapBacks = new WeakMap<Three.Group, MapBacks>();
 	const blob = shadowTexture(THREE);
 	const tickers = new Set<{ tick: (dt: number) => void }>();
 	const props = promiseCache((model) => core.load(itemModelUrl(base, model)));
@@ -199,6 +209,17 @@ export async function createPlayStage(
 		}
 	}
 
+	/** Stands the backs of a hidden map's walls, in idle time. */
+	async function standBacks(map: Three.Group) {
+		const [root] = map.children;
+		if (options.fromAbove && root) {
+			const backs = createMapBacks(THREE, root);
+			const budget = mapSets[live].group ? undefined : FIRST_BAKE_MS;
+			await runInSlices(backs.jobs, undefined, budget);
+			mapBacks.set(map, backs);
+		}
+	}
+
 	/** The maps list with the place's own stand added as a spot of its map. */
 	function placed(where: PlayPlace, list: MapInfo[]) {
 		if ("spot" in where) {
@@ -255,15 +276,26 @@ export async function createPlayStage(
 	 * map on show it is one an idle slice: much of an upload's time is not
 	 * in the call (the GPU takes the pixels in after it), so a slice's
 	 * budget cannot tell how many fit, and one a slice keeps each frame to
-	 * one texture. With no map on show (behind the loading bar) a slice
-	 * takes as many as its budget allows. */
+	 * one texture. Its meshes follow, a few in each frame the game draws.
+	 * With no map on show (behind the loading bar) a slice takes as many
+	 * textures as its budget allows, and the meshes go with the first frame. */
 	async function warmUp(set: MapSet) {
-		const most = mapSets[live].group ? 1 : Number.POSITIVE_INFINITY;
+		const behind = mapSets[live].group !== null;
+		const most = behind ? 1 : Number.POSITIVE_INFINITY;
 		const { group } = set;
 		if (!group) {
 			return;
 		}
 		await renderer.compileAsync(group, camera, scene);
+		// A shader's first use asks the GPU about it, and that waits for all the
+		// GPU still has to draw: asked for every shader at once, it is one wait.
+		await runInSlices([
+			() => {
+				for (const program of renderer.info.programs ?? []) {
+					program.getUniforms();
+				}
+			},
+		]);
 		const textures: Three.Texture[] = texturesOf(THREE, group);
 		if (set.sky) {
 			textures.push(set.sky.texture);
@@ -277,6 +309,10 @@ export async function createPlayStage(
 				most
 			);
 		}
+		// Not when another map took its place meanwhile: this one is freed.
+		if (behind && set.group === group) {
+			await firstDraws.run(group);
+		}
 	}
 
 	/** Stands a map in the hidden set at `at`, placed and warmed up. */
@@ -286,6 +322,7 @@ export async function createPlayStage(
 		onProgress?: (done: number) => void
 	): Promise<string | null> {
 		const set = mapSets[(1 - live) as 0 | 1];
+		firstDraws.stop();
 		const target = placed(where, await maps());
 		const problem = await set.show(target.map, target.list, onProgress, {
 			hidden: true,
@@ -297,7 +334,11 @@ export async function createPlayStage(
 			group.position.add(new THREE.Vector3(...at));
 			group.updateMatrixWorld(true);
 			calmWater(group);
-			await warmUp(set);
+			await standBacks(group);
+			// Not when another map took its place meanwhile: this one is freed.
+			if (set.group === group) {
+				await warmUp(set);
+			}
 		}
 		return problem;
 	}
@@ -357,6 +398,7 @@ export async function createPlayStage(
 			ready = null;
 			pending = null;
 			liveKey = null;
+			firstDraws.stop();
 			await Promise.all(mapSets.map((set) => set.show(null, [])));
 			skyFrom(mapSets[live]);
 			return null;
@@ -409,6 +451,7 @@ export async function createPlayStage(
 		dispose() {
 			tickers.clear();
 			prepToken += 1;
+			firstDraws.stop();
 			for (const set of mapSets) {
 				set.dispose();
 			}
@@ -424,7 +467,13 @@ export async function createPlayStage(
 			for (const ticker of tickers) {
 				ticker.tick(dt);
 			}
+			const { group } = mapSets[live];
+			if (group) {
+				mapBacks.get(group)?.follow(camera.position);
+			}
+			const drawn = firstDraws.next();
 			renderer.render(scene, camera);
+			drawn();
 		},
 		liveMap: () => mapSets[live].group,
 		maps,

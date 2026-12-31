@@ -1,18 +1,20 @@
 // titan-server: the list of the server's other files for the admin panel
 // (`POST /plugins/files`, titantf/titan#1076): gamedata, phrases, configs, extensions,
 // data and server settings. Names, sizes and times only, never contents; the plugins
-// themselves are in pluginreport.sp. One folder per step, so no frame reads them all.
+// themselves are in pluginreport.sp. A few files per step, so no frame reads them all.
 
 #define FILES_AFTER_MAP_START 40.0
-#define FILES_STEP 0.5
+#define FILES_STEP 0.1
+/** Files and folders looked at in one step: players are in the game by then. */
+#define FILES_STEP_LOOKS 40
 #define FILES_AGAIN 300.0
-/** Files in all, sent in parts: the website takes 600 files and 64 KB in one. */
+/** Files in all, sent in parts: the website takes 600 files and 64 KB in one, a frame half of that. */
 #define FILES_MAX 2400
-#define FILES_PART_MAX 600
+#define FILES_PART_MAX 300
 #define FILES_PART_BYTES 56000
 /** The website takes parts 0 to 9. */
 #define FILES_PARTS_MAX 10
-/** Files and folders looked at in one step: data/ can hold thousands. */
+/** Files and folders looked at below one of the roots: data/ can hold thousands. */
 #define FILES_MAX_SCAN 3000
 #define FILES_PATH_LEN 129
 #define FILES_MAX_LANGUAGES 60
@@ -28,6 +30,15 @@ enum struct FileRow
 	int bytes; // About its size in the message.
 }
 
+/** A folder that is being read: its files first, then its folders. */
+enum struct FilesFolder
+{
+	char path[PLATFORM_MAX_PATH];
+	int depth;
+	bool folders; // Its files are done.
+	DirectoryListing dir;
+}
+
 /** In the order of the list: what is asked for most is never cut. */
 static char s_FilesRoots[][] = {"gamedata", "translations", "configs", "extensions", "data", "cfg"};
 static char s_FilesTypes[][] = {
@@ -37,6 +48,7 @@ static char s_FilesTypes[][] = {
 static int s_FilesDepth[] = {2, 1, 3, 1, 2, 1};
 
 static ArrayList s_FilesRows; // FileRow
+static ArrayList s_FilesFolders; // FilesFolder: the one being read last, after those it is in
 static StringMap s_FilesMain; // phrases file name -> its row
 static int s_iFilesRoot;
 static int s_iFilesSeen;
@@ -56,6 +68,11 @@ void Files_OnMapStart()
 
 static void Files_Clear()
 {
+	while (s_FilesFolders != null && s_FilesFolders.Length > 0)
+	{
+		Files_CloseFolder();
+	}
+	delete s_FilesFolders;
 	delete s_FilesRows;
 	delete s_FilesMain;
 	s_iFilesList++;
@@ -70,7 +87,8 @@ public Action Timer_FilesStart(Handle timer)
 	}
 	s_FilesRows = new ArrayList(sizeof(FileRow));
 	s_FilesMain = new StringMap();
-	s_iFilesRoot = 0;
+	s_FilesFolders = new ArrayList(sizeof(FilesFolder));
+	s_iFilesRoot = -1;
 	s_iFilesMore = 0;
 	s_iFilesOdd = 0;
 	s_FilesOddPath[0] = '\0';
@@ -86,11 +104,15 @@ public Action Timer_FilesStep(Handle timer)
 	{
 		return Plugin_Stop;
 	}
-	if (s_iFilesRoot < sizeof(s_FilesRoots))
+	if (s_FilesFolders.Length > 0)
+	{
+		Files_Walk();
+		return Plugin_Continue;
+	}
+	if (++s_iFilesRoot < sizeof(s_FilesRoots))
 	{
 		s_iFilesSeen = 0;
-		Files_Walk(s_FilesRoots[s_iFilesRoot], s_FilesDepth[s_iFilesRoot]);
-		s_iFilesRoot++;
+		Files_OpenFolder(s_FilesRoots[s_iFilesRoot], s_FilesDepth[s_iFilesRoot], false);
 		return Plugin_Continue;
 	}
 	Files_SendPart();
@@ -108,42 +130,70 @@ static void Files_OnDisk(const char[] path, char[] real, int maxlen)
 	BuildPath(Path_SM, real, maxlen, "%s", path);
 }
 
-/** The files of a folder first, then its folders: a language needs the main phrases file. */
-static void Files_Walk(const char[] folder, int depth)
+/** Reads on where the last step stopped. A folder's files come before its folders: a language needs the main phrases. */
+static void Files_Walk()
 {
-	char name[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH], real[PLATFORM_MAX_PATH];
-	Files_OnDisk(folder, real, sizeof(real));
-	for (int pass = 0; pass < (depth > 0 ? 2 : 1); pass++)
+	char name[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	FilesFolder folder;
+	FileType type;
+	for (int i = 0; i < FILES_STEP_LOOKS && s_FilesFolders.Length > 0; i++)
 	{
-		DirectoryListing dir = DirExists(real) ? OpenDirectory(real) : null;
-		if (dir == null)
+		s_FilesFolders.GetArray(s_FilesFolders.Length - 1, folder, sizeof(folder));
+		bool more = folder.dir.GetNext(name, sizeof(name), type);
+		if (more && name[0] == '.')
 		{
-			return;
+			continue;
 		}
-		FileType type;
-		while (dir.GetNext(name, sizeof(name), type))
+		if (more && ++s_iFilesSeen > FILES_MAX_SCAN)
 		{
-			if (name[0] == '.')
-			{
-				continue;
-			}
-			if (++s_iFilesSeen > FILES_MAX_SCAN)
-			{
-				s_iFilesMore++;
-				break;
-			}
-			FormatEx(path, sizeof(path), "%s/%s", folder, name);
-			if (pass == 0 && type == FileType_File)
-			{
-				Files_Add(folder, name, path);
-			}
-			else if (pass == 1 && type == FileType_Directory)
-			{
-				Files_Walk(path, depth - 1);
-			}
+			s_iFilesMore++;
+			more = false;
 		}
-		delete dir;
+		if (!more)
+		{
+			Files_CloseFolder();
+			if (!folder.folders && folder.depth > 0)
+			{
+				Files_OpenFolder(folder.path, folder.depth, true);
+			}
+			continue;
+		}
+		FormatEx(path, sizeof(path), "%s/%s", folder.path, name);
+		if (!folder.folders && type == FileType_File)
+		{
+			Files_Add(folder.path, name, path);
+		}
+		else if (folder.folders && type == FileType_Directory)
+		{
+			Files_OpenFolder(path, folder.depth - 1, false);
+		}
 	}
+}
+
+/** The next one to read: for its files, or for its `folders`. */
+static void Files_OpenFolder(const char[] path, int depth, bool folders)
+{
+	char real[PLATFORM_MAX_PATH];
+	Files_OnDisk(path, real, sizeof(real));
+	FilesFolder folder;
+	folder.dir = DirExists(real) ? OpenDirectory(real) : null;
+	if (folder.dir == null)
+	{
+		return;
+	}
+	strcopy(folder.path, sizeof(folder.path), path);
+	folder.depth = depth;
+	folder.folders = folders;
+	s_FilesFolders.PushArray(folder, sizeof(folder));
+}
+
+static void Files_CloseFolder()
+{
+	FilesFolder folder;
+	int last = s_FilesFolders.Length - 1;
+	s_FilesFolders.GetArray(last, folder, sizeof(folder));
+	delete folder.dir;
+	s_FilesFolders.Erase(last);
 }
 
 static void Files_Add(const char[] folder, const char[] name, const char[] path)

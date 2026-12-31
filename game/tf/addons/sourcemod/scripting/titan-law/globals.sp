@@ -9,15 +9,13 @@ bool g_bFriendly;
 bool g_bDevServer;
 bool g_bFarmServer;
 bool g_bMachineAttacks;
+/** Our own infection event (titan-infection) runs: its zombies are BLU, those of Zombie Mod RED. */
+bool g_bZombiesOnBlu;
 
 ConVar g_cvDevProgress;
 
 /** Damage dealt this round (legacy g_iLaw_Damage; never filled in legacy, so top_damage never fired). */
 int g_iRoundDamage[MAXPLAYERS + 1];
-
-/** Seconds played toward the next `play_time` point (playtime.sp), and the userid they belong to. */
-int g_iPlayedSeconds[MAXPLAYERS + 1];
-int g_iPlayedUserId[MAXPLAYERS + 1];
 
 void Globals_Init()
 {
@@ -49,6 +47,7 @@ void Globals_RefreshServerType()
 	g_bDevServer = QL_IsDev();
 	g_bFarmServer = QL_IsFarm();
 	g_bMachineAttacks = QL_IsMachineAttacks();
+	g_bZombiesOnBlu = QL_ServerTypeContains("Zombie Infection") || QL_ServerTypeContains("Zombie Escape");
 }
 
 void Globals_OnMapStart()
@@ -65,6 +64,7 @@ void Globals_ResetClient(int client)
 	g_iRoundDamage[client] = 0;
 	// Not the play time seconds: a map change disconnects everybody (playtime.sp).
 	Weapon_ResetClient(client);
+	Combat_ForgetHurt(client);
 }
 
 bool Law_IsFriendly(int client)

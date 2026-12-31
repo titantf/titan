@@ -86,7 +86,13 @@ export function LimitedOffersShelf({
 			) : null}
 			{page ? (
 				<>
-					<div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
+					<div
+						className={cn(
+							"grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 lg:grid-cols-4",
+							// Four in rows of three would leave the last one alone.
+							page.offers.length === 4 ? null : "md:grid-cols-3"
+						)}
+					>
 						{page.offers.map((offer) => (
 							<OfferCard
 								compact

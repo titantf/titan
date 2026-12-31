@@ -103,7 +103,7 @@ export function PracticeTable() {
 					status={practiceStatus(view)}
 					view={view}
 				/>
-				<TableBar>
+				<TableBar atEnd>
 					{round.playing && live ? (
 						<HandLine board={round.board} cards={cards} />
 					) : null}

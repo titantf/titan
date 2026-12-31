@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { SeasonalEventsManager } from "@/components/admin/events/seasonal-manager";
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminAccess } from "@/components/admin/require-role";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Seasonal events" };
 
@@ -14,12 +14,11 @@ export const metadata: Metadata = { title: "Seasonal events" };
 export default async function AdminSeasonalEventsPage() {
 	await requireAdminAccess("seasonalEvents", "/admin/seasonal-events");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="Tell players about the big events of the year. This page does not start one."
-				title="Seasonal events"
-			/>
+		<StaffPage
+			description="Tell players about the big events of the year. This page does not start one."
+			title="Seasonal events"
+		>
 			<SeasonalEventsManager />
-		</PageContainer>
+		</StaffPage>
 	);
 }

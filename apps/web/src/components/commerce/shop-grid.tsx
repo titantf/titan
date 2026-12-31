@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import {
 	EquipButton,
@@ -12,10 +13,11 @@ import {
 } from "@/components/inventory/equip-button";
 import { QueryView } from "@/components/site/query-state";
 import { SignInLink } from "@/components/site/sign-in-link";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { useMe } from "@/hooks/use-me";
+import { longList } from "@/lib/long-list";
 import { SAMPLE_SHOP_ITEMS } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
-import { FavouriteButton } from "./favourites";
 import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
@@ -41,12 +43,14 @@ export function TileFooter({
 	const { data: me } = useMe();
 	const addToCart = useAddToCart();
 	const block = useSaleBlock(item.saleRules);
+	// The seasonal page has these tiles too.
+	const pathname = usePathname() || "/shop";
 	if (!me) {
 		return (
 			<Button
 				className="w-full px-1"
 				nativeButton={false}
-				render={<SignInLink callbackURL="/shop" />}
+				render={<SignInLink callbackURL={pathname} />}
 				size="sm"
 				variant="outline"
 			>
@@ -81,7 +85,7 @@ export function TileFooter({
 	);
 }
 
-/** The catalogue grid (or the favourites), with its loading and empty states. */
+/** The catalogue grid (or your wishlist), with its loading and empty states. */
 export function ShopGrid({
 	state,
 	empty,
@@ -123,12 +127,13 @@ export function ShopGrid({
 				<div
 					className={cn(ITEM_TILES, faded && "opacity-60")}
 					data-long-list="cards"
+					ref={longList}
 				>
 					{equipDialog.layer}
 					{shown.map((item, index) => (
 						<ItemCard
 							corner={
-								<FavouriteButton
+								<WishButton
 									className="bg-background/70 backdrop-blur-sm"
 									itemId={item.id}
 								/>

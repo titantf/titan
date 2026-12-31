@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ContractBar } from "@/components/contracts-hub/contract-stepper";
 import { formatSpan } from "@/components/contracts-hub/duration";
 import { useHubClock } from "@/components/contracts-hub/hub-clock";
 import {
@@ -134,22 +135,14 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 								<span className="block truncate font-semibold text-sm">
 									{name}
 								</span>
-								<span
-									aria-label={t("{name}: {percent}% done", {
+								<ContractBar
+									className="my-1.5"
+									contract={c}
+									label={t("{name}: {percent}% done", {
 										name,
 										percent: done,
 									})}
-									aria-valuemax={100}
-									aria-valuemin={0}
-									aria-valuenow={done}
-									className="my-1.5 block h-1 overflow-hidden rounded-full bg-foreground/10"
-									role="progressbar"
-								>
-									<span
-										className="block h-full rounded-full bg-brand"
-										style={{ width: `${done}%` }}
-									/>
-								</span>
+								/>
 								<span className="flex items-center justify-between gap-2 text-muted-foreground text-xs tabular-nums">
 									<span>{trackedCount(t, c)}</span>
 									{clock ? <span className="truncate">{clock}</span> : null}

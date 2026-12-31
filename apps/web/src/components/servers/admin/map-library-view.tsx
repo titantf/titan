@@ -22,7 +22,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import type { MapsResponse, NewMapItem } from "../types";
-import { EditMapDialog, MAPS_KEY } from "./map-dialogs";
+import { EditMapDialog, refreshMaps } from "./map-dialogs";
 import { MapLibraryCard } from "./map-library-card";
 import { type MapFacts, mapFacts } from "./map-library-facts";
 import {
@@ -211,7 +211,7 @@ export function MapLibraryView({
 			toast.success(`Deleted ${map.map}`, {
 				id: `delete-map-${map.id}`,
 			});
-			queryClient.invalidateQueries({ queryKey: MAPS_KEY });
+			refreshMaps(queryClient);
 		},
 	});
 

@@ -69,6 +69,23 @@ export function filterOrders<T extends Filterable>(
 	return shown.sort((a, b) => dir * (Date.parse(a.date) - Date.parse(b.date)));
 }
 
+/** There are orders, and the filters let none of them through. */
+export const hidesEveryOrder = <T extends Filterable>(
+	rows: readonly T[] | undefined,
+	filter: OrderFilter
+): boolean =>
+	rows !== undefined &&
+	rows.length > 0 &&
+	filterOrders(rows, filter).length === 0;
+
+/** One order needs no filters, unless one that is on could hide it. */
+export const showsOrderFilters = (
+	count: number,
+	filter: OrderFilter
+): boolean =>
+	count > 1 ||
+	(count === 1 && (filter.type !== "all" || filter.status !== "all"));
+
 /** Filter choices from the values present, with "All …" first. */
 export function choicesOf(
 	values: readonly string[],

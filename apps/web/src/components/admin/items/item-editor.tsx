@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PackageXIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { LoadError } from "@/components/admin/kit/load-error";
 import { EmptyState } from "@/components/admin/kit/surface";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ApiError } from "@/lib/api-client";
@@ -18,7 +19,7 @@ import {
 	itemKey,
 	META_KEY,
 } from "./items-api";
-import { EditorSkeleton, LoadError } from "./list-states";
+import { EditorSkeleton } from "./list-states";
 
 /** The draft's own key: outside ITEMS_KEY, so a save never asks for it again (each ask is logged). */
 const draftKey = (submissionId: string) =>

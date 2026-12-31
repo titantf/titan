@@ -115,10 +115,10 @@ class GithubTest(TitanZip, unittest.TestCase):
         for mode in github.MODES:
             os.makedirs(os.path.join(self.plugins, "disabled", mode))
         names = ("disabled/tf2x10.smx", "disabled/slender/sf2.smx", "disabled/randomizer/randomizer.smx", "disabled/jump/jse_tracker.smx",
-                 "disabled/deathrun/freerun.smx", "disabled/deathrun/vshbots_move.smx", "disabled/freakfortress/vshbots_move.smx", "disabled/rtd.smx", "rtd.smx")  # rtd: both folders (#1813)
+                 "disabled/deathrun/freerun.smx", "disabled/deathrun/vshbots_move.smx", "disabled/freakfortress/vshbots_move.smx", "disabled/freakfortress/freak_fortress_2.smx", "disabled/rtd.smx", "rtd.smx")  # rtd: both folders (#1813)
         for name in names:
             self.write(name, b"old " + name.encode())
-        self.release("titan", "plugins-v3.1.0.2", {n: b"new " + n.encode() for n in ("tf2x10.smx", "sf2.smx", "randomizer.smx", "jse_tracker.smx", "freerun.smx", "vshbots_move.smx", "rtd.smx")})
+        self.release("titan", "plugins-v3.1.0.2", {n: b"new " + n.encode() for n in ("tf2x10.smx", "sf2.smx", "randomizer.smx", "jse_tracker.smx", "freerun.smx", "vshbots_move.smx", "freak_fortress_2.smx", "rtd.smx")})
         self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
         self.assertEqual([self.read(n) for n in names], [b"new " + os.path.basename(n).encode() for n in names])
         self.assertFalse(os.path.exists(os.path.join(self.plugins, "tf2x10.smx")))

@@ -318,13 +318,13 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
         return Err(AppError::GameRunning);
     }
     auto::end();
-    join::forget();
+    let click = join::forget();
     let servers = launcher::fetch_servers(&state).await?;
     if server_id != auto::PICK {
-        return start_on(&app, &state, &servers, &server_id, &server_id, open).await;
+        return start_on(&app, &state, &servers, (&server_id, &server_id), open, click).await;
     }
     let first = auto::first(&state, &servers).await?;
-    let started = start_on(&app, &state, &servers, first.server_id(), &server_id, open).await;
+    let started = start_on(&app, &state, &servers, (first.server_id(), &server_id), open, click).await;
     if started.is_ok() {
         auto::follow(&app, first);
     } else {
@@ -344,14 +344,15 @@ fn is_at(server: &Server, at: &str) -> bool {
 }
 
 /// Starts TF2 on `server_id`, or sends the one that is `open` there; `pick`
-/// is what the player chose.
+/// is what the player chose. A join or PLAY clicked after `click`, while the
+/// checks here still ran, counts instead.
 async fn start_on(
     app: &AppHandle,
     state: &AppState,
     servers: &[Server],
-    server_id: &str,
-    pick: &str,
+    (server_id, pick): (&str, &str),
     open: bool,
+    click: u32,
 ) -> AppResult<()> {
     let server = servers
         .iter()
@@ -378,6 +379,7 @@ async fn start_on(
             settings.save(&state.settings_path).await?;
         }
     }
+    join::still_newest(click)?;
     if open {
         return take_over(app, state, &address, there == Some(true)).await;
     }

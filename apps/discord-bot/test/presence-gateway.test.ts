@@ -6,135 +6,13 @@ import {
 	backoffDelay,
 	FATAL_CLOSE_CODES,
 	GATEWAY_URL,
-	GatewayClient,
-	type GatewayDeps,
-	type GatewayOptions,
+	HELLO_TIMEOUT_MS,
 	Intent,
 	Op,
 	RESUME_CLOSE_CODE,
-	type SocketLike,
-	type TimerHandle,
 	withGatewayQuery,
 } from "../src/presence-gateway";
-
-const TOKEN = "MTIzNDU2Nzg5MDEyMzQ1Njc4.fake-token.do-not-log";
-const RESUME_URL = "wss://gateway-us-east1-b.discord.gg";
-
-class FakeSocket implements SocketLike {
-	onopen: SocketLike["onopen"] = null;
-	onmessage: SocketLike["onmessage"] = null;
-	onclose: SocketLike["onclose"] = null;
-	onerror: SocketLike["onerror"] = null;
-	readonly sent: Array<{ op: number; d?: unknown }> = [];
-	closedWith: { code?: number; reason?: string } | null = null;
-	readonly url: string;
-
-	constructor(url: string) {
-		this.url = url;
-	}
-
-	send(data: string): void {
-		this.sent.push(JSON.parse(data));
-	}
-
-	close(code?: number, reason?: string): void {
-		this.closedWith = { code, reason };
-	}
-
-	/** Discord sends a frame. */
-	receive(payload: object): void {
-		this.onmessage?.({ data: JSON.stringify(payload) });
-	}
-
-	/** Discord (or the network) closes the socket. */
-	serverClose(code: number, reason = ""): void {
-		this.onclose?.({ code, reason });
-	}
-
-	ops(): number[] {
-		return this.sent.map((frame) => frame.op);
-	}
-}
-
-interface FakeTimer {
-	at: number;
-	fn: () => void;
-	id: number;
-}
-
-class Harness {
-	now = 0;
-	nextId = 1;
-	timers: FakeTimer[] = [];
-	sockets: FakeSocket[] = [];
-	logs: string[] = [];
-	fatals: Array<{ code: number; reason: string }> = [];
-	randomValue = 0.5;
-	readonly client: GatewayClient;
-
-	constructor(options: Partial<GatewayOptions> = {}) {
-		const deps: GatewayDeps = {
-			clearTimeout: (handle) => {
-				const id = handle as unknown as number;
-				this.timers = this.timers.filter((timer) => timer.id !== id);
-			},
-			createSocket: (url) => {
-				const socket = new FakeSocket(url);
-				this.sockets.push(socket);
-				return socket;
-			},
-			fatal: (code, reason) => this.fatals.push({ code, reason }),
-			log: (line) => this.logs.push(line),
-			random: () => this.randomValue,
-			setTimeout: (fn, ms) => {
-				const id = this.nextId;
-				this.nextId += 1;
-				this.timers.push({ at: this.now + ms, fn, id });
-				return id as unknown as TimerHandle;
-			},
-		};
-		this.client = new GatewayClient(
-			{ activity: { name: "titan.tf", type: 0 }, token: TOKEN, ...options },
-			deps
-		);
-	}
-
-	get socket(): FakeSocket {
-		const socket = this.sockets.at(-1);
-		if (!socket) {
-			throw new Error("no socket yet");
-		}
-		return socket;
-	}
-
-	/** Moves the fake clock forward, running every timer that falls due. */
-	advance(ms: number): void {
-		const end = this.now + ms;
-		for (;;) {
-			const [due] = this.timers
-				.filter((timer) => timer.at <= end)
-				.sort((a, b) => a.at - b.at);
-			if (!due) {
-				break;
-			}
-			this.timers = this.timers.filter((timer) => timer.id !== due.id);
-			this.now = due.at;
-			due.fn();
-		}
-		this.now = end;
-	}
-
-	/** HELLO then READY: a fresh, online session. */
-	goOnline(interval = 40_000): void {
-		this.socket.receive({ d: { heartbeat_interval: interval }, op: Op.Hello });
-		this.socket.receive({
-			d: { resume_gateway_url: RESUME_URL, session_id: "session-1" },
-			op: Op.Dispatch,
-			s: 1,
-			t: "READY",
-		});
-	}
-}
+import { Harness, RESUME_URL, TOKEN } from "./gateway-harness";
 
 let h: Harness;
 
@@ -310,7 +188,7 @@ describe("reconnect and resume", () => {
 		h.socket.receive({ op: Op.Reconnect });
 		h.advance(0);
 		// Only the new socket exists; nothing beats until its HELLO.
-		h.advance(200_000);
+		h.advance(HELLO_TIMEOUT_MS - 1);
 		expect(h.socket.sent).toEqual([]);
 		expect(h.sockets).toHaveLength(2);
 	});
@@ -336,17 +214,66 @@ describe("reconnect and resume", () => {
 		expect(h.socket.ops()).toEqual([Op.Resume]);
 	});
 
-	test("an unexpected close resumes; 4007 and 4009 start a new session", () => {
+	test("a resume address that stays away gives way to a new session", () => {
 		h.goOnline();
+		for (let i = 0; i < 5; i += 1) {
+			h.socket.serverClose(1006);
+			h.advanceToReconnect();
+			expect(h.socket.url).toBe(withGatewayQuery(RESUME_URL));
+		}
 		h.socket.serverClose(1006);
-		h.advance(BACKOFF_MAX_MS * 2);
-		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
-		expect(h.socket.ops()).toEqual([Op.Resume]);
-		h.socket.serverClose(4009, "Session timed out");
-		h.advance(BACKOFF_MAX_MS * 2);
+		h.advanceToReconnect();
 		expect(h.socket.url).toBe(GATEWAY_URL);
 		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.socket.ops()).toEqual([Op.Identify]);
+	});
+
+	test("an unexpected close resumes; 4007 and 4009 start a new session", () => {
+		h.goOnline();
+		h.socket.serverClose(1006);
+		h.advanceToReconnect();
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
+		expect(h.socket.ops()).toEqual([Op.Resume]);
+		h.socket.serverClose(4009, "Session timed out");
+		h.advanceToReconnect();
+		expect(h.socket.url).toBe(GATEWAY_URL);
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
+		expect(h.socket.ops()).toEqual([Op.Identify]);
+	});
+});
+
+describe("a connection that never says HELLO", () => {
+	test("is given up and made again, longer apart each time", () => {
+		h.randomValue = 0;
+		const silent = h.socket;
+		h.advance(HELLO_TIMEOUT_MS - 1);
+		expect(silent.closedWith).toBeNull();
+		h.advance(1);
+		expect(silent.closedWith?.code).toBe(RESUME_CLOSE_CODE);
+		expect(h.logs.at(-1)).toContain("no HELLO");
+		h.advance(BACKOFF_BASE_MS);
+		expect(h.sockets).toHaveLength(2);
+		h.advance(HELLO_TIMEOUT_MS + BACKOFF_BASE_MS);
+		expect(h.sockets).toHaveLength(2);
+		h.advance(BACKOFF_BASE_MS);
+		expect(h.sockets).toHaveLength(3);
+		h.goOnline();
+		expect(h.client.connected).toBe(true);
+	});
+
+	test("a silent resume address gives way to a new session", () => {
+		h.goOnline();
+		h.socket.serverClose(1006);
+		h.advance(10 * (HELLO_TIMEOUT_MS + BACKOFF_MAX_MS));
+		expect(h.sockets[1]?.url).toBe(withGatewayQuery(RESUME_URL));
+		expect(h.socket.url).toBe(GATEWAY_URL);
+	});
+
+	test("one that said HELLO in time is kept", () => {
+		h.goOnline(10 * HELLO_TIMEOUT_MS);
+		h.advance(2 * HELLO_TIMEOUT_MS);
+		expect(h.sockets).toHaveLength(1);
+		expect(h.client.connected).toBe(true);
 	});
 });
 
@@ -421,7 +348,7 @@ describe("privileged intents refused (4014)", () => {
 		expect(h.fatals).toEqual([]);
 		expect(refused).toEqual([[Intent.GuildMembers, Intent.MessageContent]]);
 		expect(h.client.intents).toBe(Intent.GuildMessages);
-		h.advance(BACKOFF_MAX_MS);
+		h.advanceToReconnect();
 		expect(h.sockets).toHaveLength(2);
 		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		const identify = h.socket.sent.find((frame) => frame.op === Op.Identify);
@@ -434,7 +361,7 @@ describe("privileged intents refused (4014)", () => {
 		h = new Harness({ intents: asked });
 		h.client.start();
 		h.socket.serverClose(4014);
-		h.advance(BACKOFF_MAX_MS);
+		h.advanceToReconnect();
 		h.socket.serverClose(4014);
 		expect(h.fatals).toEqual([
 			{ code: 4014, reason: FATAL_CLOSE_CODES.get(4014) as string },

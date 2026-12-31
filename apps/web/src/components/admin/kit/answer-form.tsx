@@ -17,6 +17,10 @@ import {
 	useState,
 } from "react";
 
+import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
+import { draftKey } from "@/lib/form-draft";
+
 const MAX = 1000;
 const MIN = STAFF_VOTE_LIMITS.minReason;
 
@@ -45,6 +49,30 @@ export interface ChoiceText {
 	submit: string;
 }
 
+export interface ReasonDraft {
+	/** Once the answer is sent. */
+	clear: () => void;
+	onChange: (reason: string) => void;
+	value: string;
+}
+
+/**
+ * The reason of a `ChoiceForm`, kept in this tab: staff leave the page to look
+ * something up while they write it. `about` names the case and the question.
+ */
+export function useReasonDraft(about: string): ReasonDraft {
+	const { data: me } = useMe();
+	const [{ reason }, setDraft, clear] = useSessionDraft(
+		draftKey("staff-reason", me?.user.id, about),
+		{ reason: "" }
+	);
+	return {
+		clear,
+		onChange: (next) => setDraft({ reason: next }),
+		value: reason,
+	};
+}
+
 function variantOf(tone: "danger" | "main" | undefined, on: boolean) {
 	if (on) {
 		return tone === "danger" ? "destructive" : "default";
@@ -57,18 +85,19 @@ export function ChoiceForm<T extends string>({
 	choices,
 	onAnswer,
 	pending,
+	reason,
 	text,
 }: {
 	choices: readonly AnswerChoice<T>[];
 	onAnswer: (choice: T, reason: string) => void;
 	pending: boolean;
+	reason: ReasonDraft;
 	text: ChoiceText;
 }) {
 	const id = useId();
 	const field = useRef<HTMLTextAreaElement>(null);
 	const [picked, setPicked] = useState<T | null>(null);
-	const [reason, setReason] = useState("");
-	const trimmed = reason.trim();
+	const trimmed = reason.value.trim();
 	// It can get blocked while the form is open.
 	const choice = choices.find((c) => c.value === picked && !c.disabled);
 	const value = choice?.value ?? null;
@@ -128,11 +157,11 @@ export function ChoiceForm<T extends string>({
 							id={`${id}-reason`}
 							maxLength={MAX}
 							minLength={MIN}
-							onChange={(event) => setReason(event.target.value)}
+							onChange={(event) => reason.onChange(event.target.value)}
 							placeholder="What you checked and why"
 							ref={field}
 							required
-							value={reason}
+							value={reason.value}
 						/>
 						<FieldDescription>
 							At least {MIN} characters. {text.hint}
@@ -167,12 +196,14 @@ export function AnswerForm({
 	blocked,
 	onAnswer,
 	pending,
+	reason,
 	text,
 }: {
 	/** Why it can't be accepted now; it can still be declined. */
 	blocked: string | null;
 	onAnswer: (choice: Answer, reason: string) => void;
 	pending: boolean;
+	reason: ReasonDraft;
 	text: AnswerText;
 }) {
 	return (
@@ -196,6 +227,7 @@ export function AnswerForm({
 			]}
 			onAnswer={onAnswer}
 			pending={pending}
+			reason={reason}
 			text={text}
 		/>
 	);

@@ -13,6 +13,7 @@ const MAP_KINDS: Record<string, string> = {
 	koth_: "King of the Hill maps",
 	mvm_: "Mann vs. Machine maps",
 	mvm_ma_ep: "Machine Attacks maps",
+	pd_: "Player Destruction maps",
 	pl_: "Payload maps",
 	plr_: "Payload Race maps",
 	tfdb_: "Dodgeball maps",

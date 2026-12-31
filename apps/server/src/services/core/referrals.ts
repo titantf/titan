@@ -9,7 +9,10 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { notify } from "./notifications";
+import { openAgain } from "./referral-reopen";
+import { paidCounts } from "./referral-rewards";
 import {
+	REFERRAL_MAX_PAID_TOTAL,
 	REFERRAL_MIN_LEVEL,
 	REFERRAL_MIN_PLAY_SECONDS,
 } from "./referral-rules";
@@ -22,12 +25,14 @@ export type ReferralClaimError =
 	| "INVALID_CODE"
 	| "SELF_REFERRAL"
 	| "NOT_NEW_ACCOUNT"
-	| "ALREADY_REFERRED";
+	| "ALREADY_REFERRED"
+	| "REFERRER_FULL";
 
 const REFERRAL_ERROR_STATUS = {
 	ALREADY_REFERRED: 409,
 	INVALID_CODE: 400,
 	NOT_NEW_ACCOUNT: 403,
+	REFERRER_FULL: 409,
 	SELF_REFERRAL: 400,
 } as const satisfies Record<ReferralClaimError, number>;
 
@@ -95,7 +100,8 @@ async function refuseReverse(
 /**
  * Record a referral: a Referral row in state "waiting" (unique per referred
  * user → one claim per account) and a notification to each side, in one
- * transaction. NOTHING is paid here. Both sides are paid later, once, by
+ * transaction. A referral that was reopened, because the first referrer deleted
+ * their account, takes the new one instead. NOTHING is paid here. Both sides are paid later, once, by
  * `./referral-rewards` when the referred account has reached the bar.
  * `gems` in the result is the size of that later reward.
  */
@@ -128,23 +134,49 @@ export async function claimReferral({
 			code: "NOT_NEW_ACCOUNT",
 		});
 	}
+	// The total cap never frees up, so this claim could only end unpaid. The
+	// player keeps their one claim for somebody else who told them about us.
+	const { total } = await paidCounts(referrer.steamId, now);
+	const { steamId: referredSteamId } = referred;
+	if (
+		total >= REFERRAL_MAX_PAID_TOTAL &&
+		!(await ReferralModel.exists({
+			referredSteamId,
+			status: { $ne: "reopened" },
+		}))
+	) {
+		throw new ReferralError(
+			`This player already got all ${REFERRAL_MAX_PAID_TOTAL} referral rewards an account can get, so neither of you would get gems. If another player invited you too, name them.`,
+			{ code: "REFERRER_FULL" }
+		);
+	}
 
 	try {
 		return await withTransaction(async (session) => {
-			const [referral] = await ReferralModel.create(
-				[
-					{
-						createdAt: now,
-						referredId: referred.userId,
-						referredSteamId: referred.steamId,
-						referrerId: referrer.userId,
-						referrerSteamId: referrer.steamId,
-						rewardGems: REFERRAL_REWARD_GEMS,
-						status: "waiting",
-					},
-				],
-				{ session }
-			);
+			const named = {
+				referrerId: referrer.userId,
+				referrerSteamId: referrer.steamId,
+				rewardGems: REFERRAL_REWARD_GEMS,
+				status: "waiting" as const,
+			};
+			const reopened = await ReferralModel.findOneAndUpdate(
+				openAgain(referredSteamId, now),
+				{ $set: named },
+				{ projection: { _id: 1 }, session }
+			).lean();
+			const [created] = reopened
+				? [reopened]
+				: await ReferralModel.create(
+						[
+							{
+								...named,
+								createdAt: now,
+								referredId: referred.userId,
+								referredSteamId,
+							},
+						],
+						{ session }
+					);
 			// Both directions between two accounts write one profile, so of two
 			// claims at the same moment the second retries and sees the first.
 			const shared =
@@ -186,7 +218,7 @@ export async function claimReferral({
 			return {
 				gems: REFERRAL_REWARD_GEMS,
 				paid: false,
-				referralId: String(referral?._id),
+				referralId: String(created?._id),
 				state: "waiting" as const,
 			};
 		});

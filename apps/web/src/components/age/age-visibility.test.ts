@@ -24,7 +24,7 @@ const OPEN_GAMES = ["climb", "farm", "fishing", "mine", "sleigh"];
 const isGated = (folder: string) => {
 	const layout = join(ARCADE_PAGES, folder, "layout.tsx");
 	return (
-		existsSync(layout) && readFileSync(layout, "utf8").includes("<ChanceGames>")
+		existsSync(layout) && readFileSync(layout, "utf8").includes("<ChanceGames")
 	);
 };
 
@@ -80,6 +80,28 @@ describe("arcade 18+ rule on the web", () => {
 			.map((folder) => folder.name)
 			.filter((name) => !isGated(name));
 		expect(open.sort()).toEqual(OPEN_GAMES);
+	});
+
+	test("every game of chance says winnings can't be withdrawn (#5104)", () => {
+		const read = (path: string) =>
+			readFileSync(join(import.meta.dir, "../..", path), "utf8");
+		const without = readdirSync(ARCADE_PAGES)
+			.filter(isGated)
+			.filter((name) =>
+				read(`app/(site)/arcade/${name}/layout.tsx`).includes("note={false}")
+			);
+		// Hold the Beat is a game of skill; Fort Fortune has the line on its machine.
+		expect(without.sort()).toEqual(["fortune", "rhythm"]);
+		for (const path of [
+			"app/(site)/arcade/page.tsx",
+			"app/(site)/arcade/fortune/page.tsx",
+			"components/arcade/fortune/fortune-machine.tsx",
+			"components/commerce/withdraw/withdraw-items.tsx",
+			"components/inventory/chest-contents.tsx",
+			"components/inventory/chest-opener.tsx",
+		]) {
+			expect(read(path)).toContain("<WinningsNote");
+		}
 	});
 
 	test("the Giveaways entry follows its page: hidden for minors (#1523)", () => {

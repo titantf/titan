@@ -396,8 +396,8 @@ export function generateOpenApi(
 /** The `info` block of /api/openapi.json and of the docs site's snapshot. */
 export const API_INFO = {
 	description:
-		"Hype REST API. Errors: `{ error: { code, message, details? } }`. Mutations accept an `Idempotency-Key` header. See docs/CONVENTIONS.md.",
-	title: "Hype API",
+		"Titan REST API. Errors: `{ error: { code, message, details? } }`. Mutations accept an `Idempotency-Key` header. See docs/CONVENTIONS.md.",
+	title: "Titan API",
 	version: "1.0.0",
 } as const;
 
@@ -419,7 +419,7 @@ export const apiDocsHtml = (specUrl: string) => `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Hype API reference</title>
+<title>Titan API reference</title>
 </head>
 <body>
 <script id="api-reference" data-url="${specUrl}"></script>

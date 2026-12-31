@@ -2,6 +2,7 @@
 // kind (testing/subscriber-fixtures.ts), the role matrix, the status and
 // source filters, search, pages and validation.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 
 import type { SubscriberPage } from "@hype/contracts/staff-people";
 
@@ -9,9 +10,11 @@ import {
 	type Cast,
 	call,
 	DAY_MS,
+	db,
 	errorCode,
 	inDays,
 	setUpCast,
+	subscriber,
 	type TestUser,
 	tearDown,
 } from "../../testing/staff-people-harness";
@@ -100,7 +103,7 @@ describe("GET /api/commerce/admin/subscribers", () => {
 		// 2 months + the first-time bonus month = 93 days.
 		expect(row(s.granted)).toMatchObject({
 			daysLeft: 93,
-			months: 2,
+			months: 3,
 			renews: false,
 			source: "granted",
 		});
@@ -261,5 +264,50 @@ describe("GET /api/commerce/admin/subscribers", () => {
 			expect(res.status).toBe(400);
 			expect(await errorCode(res)).toBe("VALIDATION_ERROR");
 		}
+	});
+
+	// Last: these two add players the lists above do not have.
+	test("Titan+ from a used pass has its source, month and since", async () => {
+		const user = await subscriber("Subscriber Pass", 25);
+		const pass = await db.StoreItemModel.create({
+			function: "Item_GiftPlus",
+			name: "Titan+ Pass",
+			quality: "Common",
+			type: "Miscellaneous",
+		});
+		const usedAt = inDays(-5);
+		await db.ItemHistoryModel.create({
+			at: usedAt,
+			event: "used",
+			fromUserId: user.id,
+			itemId: pass._id,
+			location: "gone",
+			seq: 1,
+			serial: 900_000_101,
+			userIds: [user.id],
+			via: "applied",
+		});
+		const { items } = await list("?source=pass");
+		expect(items.map((i) => i.id)).toEqual([user.id]);
+		expect(items[0]).toMatchObject({
+			months: 1,
+			since: usedAt.toISOString(),
+			source: "pass",
+		});
+		expect(await idsOf("?source=unknown")).toEqual([s.lifetime.id]);
+	});
+
+	test("a refused renewal still renews: its card is tried again (#5953)", async () => {
+		const user = await subscriber("Refused Card", 6);
+		await db.PlusSubscriptionModel.create({
+			cancelAtPeriodEnd: false,
+			currentPeriodEnd: inDays(6),
+			polarSubscriptionId: `sub-${randomUUID()}`,
+			status: "past_due",
+			userId: user.id,
+		});
+		const { items } = await list("?q=refused%20card");
+		expect(items).toMatchObject([{ id: user.id, renews: true }]);
+		expect(await idsOf("?renews=0")).not.toContain(user.id);
 	});
 });

@@ -282,7 +282,8 @@ describe("stuck and closed orders (backend-5, stuck-accepted)", () => {
 			config
 		);
 		expect(closed.status).toBe("failed");
-		expect(closed.failureReason).toContain("keys never arrived");
+		// Without the id of who closed it: the player gets this too.
+		expect(closed.failureReason).toBe("keys never arrived");
 		expect((await getOfferRecord(tradeOfferId))?.state).toBe("released");
 		expect((await listUnfulfilled()).map((o) => o.id)).not.toContain(order.id);
 		expect(

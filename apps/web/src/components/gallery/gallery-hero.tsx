@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
 import { wallTitleSrc } from "@/lib/art-src";
+import { TAP_TALL } from "@/lib/tap-area";
 import "@/gallery.css";
 
 export interface GalleryTab {
@@ -63,6 +64,7 @@ export function GalleryHero({
 					<Link
 						aria-current={tab.current ? "page" : undefined}
 						className={cn(
+							TAP_TALL,
 							"inline-flex h-8 items-center gap-2 rounded-lg px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 							tab.current
 								? "bg-foreground text-background"

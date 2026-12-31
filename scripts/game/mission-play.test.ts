@@ -31,7 +31,7 @@ const LEFT_ALONE = new Map<string, number[]>([
 	["mvm_spacepost_rc1_int_pisses_on_the_moon.pop", [6]],
 	["mvm_spacepost_rc1b_int_pisses_on_the_moon.pop", [6]],
 	["mvm_transmission_rc7a_adv_white_noise.pop", [4]],
-	["mvm_underground_rc3_int_welcometomymine.pop", [6]],
+	["mvm_underground_rc3_int_welcome_to_my_mine.pop", [6]],
 ]);
 
 /** Missions that the servers never offer, in lower case. */

@@ -2,6 +2,7 @@
 import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 import type { WeaponDexPage } from "@hype/contracts/weapons/dex";
 
+import { chestLabel } from "@/components/inventory/chest-label";
 import { countLabel } from "@/lib/format";
 
 import { chanceText } from "./weapon-words";
@@ -36,12 +37,12 @@ export function weaponWays({
 			})
 		);
 	}
-	for (const { chancePct, href, name } of chests) {
+	for (const chest of chests) {
 		ways.push(
 			way({
-				detail: `${chanceText(chancePct)} chance`,
-				href,
-				label: name,
+				detail: `${chanceText(chest.chancePct)} chance`,
+				href: chest.href,
+				label: chestLabel(chest),
 				source: "chest",
 			})
 		);

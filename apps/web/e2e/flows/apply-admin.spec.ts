@@ -205,12 +205,12 @@ for (const size of SIZES) {
 			name: "Requirements for admin",
 		});
 		await expect(
-			list.getByText(`${met}/${checks.length} met`, { exact: true })
+			list.getByText(`${met} of ${checks.length} done`, { exact: true })
 		).toBeVisible();
 		await expect(list.getByRole("listitem")).toHaveCount(checks.length);
 		const failed = list
 			.getByRole("listitem")
-			.filter({ hasText: ": not met yet" });
+			.filter({ hasText: "Still to do: " });
 		await expect(failed).toHaveCount(1);
 		await expect(failed).toContainText(label);
 		await expect(failed).toContainText(
@@ -253,14 +253,29 @@ for (const size of SIZES) {
 			name: "You meet every admin requirement",
 		});
 		await expect(
-			list.getByText(`${checks.length}/${checks.length} met`, { exact: true })
+			list.getByText(`${checks.length} of ${checks.length} done`, {
+				exact: true,
+			})
 		).toBeVisible();
 		await look(page, info, size, "passing-form");
 
-		// The form is open to them: ticked pledges unlock the button (not sent).
-		await expect(submitButton(page)).toBeDisabled();
-		await tickAll(page);
+		// The form is open to them, ticked or not. A pledge left out is named
+		// under it (the empty answers keep the form from being sent).
 		await expect(submitButton(page)).toBeEnabled();
+		await tickAll(page);
+		const pledge = page
+			.locator("form")
+			.filter({ has: submitButton(page) })
+			.getByRole("checkbox")
+			.first();
+		await pledge.uncheck();
+		await submitButton(page).click();
+		const missing = page.getByText("Tick this to apply.", { exact: true });
+		await expect(missing).toHaveCount(1);
+		await expect(missing).toBeVisible();
+		await expect(page).toHaveURL(/\/apply\/admin$/);
+		await pledge.check();
+		await expect(missing).toHaveCount(0);
 		await center(submitButton(page));
 		await look(page, info, size, "passing-submit");
 		await context.close();

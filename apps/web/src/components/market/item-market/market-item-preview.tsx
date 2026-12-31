@@ -69,6 +69,7 @@ export function MarketItemPreview({
 				remaining: body.quantity,
 				status: "open",
 			});
+			return Promise.resolve();
 		},
 		onSellNow: (_copy, minPrice) =>
 			toast.success(

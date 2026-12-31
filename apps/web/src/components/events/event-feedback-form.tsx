@@ -12,8 +12,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { toastError } from "@/components/commerce/use-api-error";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey } from "@/lib/form-draft";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -35,6 +38,19 @@ export function EventFeedbackForm({
 	const attempt = useAttemptKey();
 	const [rating, setRating] = useState(mine?.rating ?? 0);
 	const [comment, setComment] = useState(mine?.comment ?? "");
+	const { data: me } = useMe();
+	// Unsent stars and words are there again after a refresh or Back.
+	const clearDraft = useKeptDraft(
+		draftKey("event-rating", me?.user.id, eventId),
+		{ comment, rating },
+		(kept) => {
+			setRating(kept.rating);
+			// The words staff took away do not come back from here.
+			if (!mine?.commentRemoved) {
+				setComment(kept.comment);
+			}
+		}
+	);
 	const save = useMutation({
 		mutationFn: (body: { comment: string; rating: number }) =>
 			api.put<EventFeedbackView>(`/api/events/${eventId}/feedback`, body, {
@@ -45,9 +61,15 @@ export function EventFeedbackForm({
 			toastError(error);
 			queryClient.invalidateQueries({ queryKey: feedbackKey(eventId) });
 		},
-		onSuccess: (view) => {
+		onSuccess: (view, sent) => {
 			attempt.reset();
-			setComment(view.mine?.comment ?? "");
+			if (rating === sent.rating && comment.trim() === sent.comment) {
+				clearDraft();
+			}
+			// What was typed while the save ran stays.
+			setComment((now) =>
+				now.trim() === sent.comment ? (view.mine?.comment ?? "") : now
+			);
 			queryClient.setQueryData(feedbackKey(eventId), view);
 			toast.success(mine ? "Rating saved" : "Thanks for your rating");
 		},

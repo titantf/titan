@@ -40,6 +40,7 @@
       "!apps/native/uniwind-types.d.ts",
       "!apps/fumadocs/openapi.json",
       "!apps/server/src/services/servers/commands.generated.json",
+      "!packages/contracts/src/staff-server-multi-mod.generated.ts",
       "!apps/server/src/services/weapondex/*.json",
       "!apps/native/assets/third-party-notices.json",
       "!apps/web/public/maps/*.json",

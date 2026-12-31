@@ -35,9 +35,12 @@ export function useAdminMutation<T>(
  */
 export function EnabledSwitch({
 	enabled,
+	label,
 	onSwitch,
 }: {
 	enabled: boolean;
+	/** Names its row for a screen reader: a list has one switch per row. */
+	label: string;
 	onSwitch: (enabled: boolean) => Promise<unknown>;
 }) {
 	const [known, setKnown] = useState(enabled);
@@ -48,7 +51,7 @@ export function EnabledSwitch({
 	}
 	return (
 		<Switch
-			aria-label="Enabled"
+			aria-label={label}
 			checked={shown}
 			onCheckedChange={(next) => {
 				setShown(next);

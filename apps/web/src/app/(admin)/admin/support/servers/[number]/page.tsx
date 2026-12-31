@@ -31,7 +31,7 @@ export default async function EditServerPage({
 		notFound();
 	}
 	const [res, meta] = await Promise.all([
-		load<{ server: SponsoredServer; owner: Person; cycleSeconds: number }>(
+		load<{ server: SponsoredServer; owner: Person; nextCycleAt: string }>(
 			`/api/support/admin/startups/servers/${n}`
 		),
 		// Regions only; the live prices in it may be down (#672).
@@ -75,7 +75,7 @@ export default async function EditServerPage({
 						<PersonChip person={res.data.owner} />
 					</div>
 					<ServerEditForm
-						cycleSeconds={res.data.cycleSeconds}
+						nextCycleAt={res.data.nextCycleAt}
 						regions={meta?.regions ?? [res.data.server.region]}
 						server={res.data.server}
 					/>

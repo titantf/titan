@@ -205,6 +205,19 @@ describe("vote creation (costs 1 voting ticket)", () => {
 		expect(await VoteModel.countDocuments({})).toBe(0);
 	});
 
+	test("equal options or a past end → rejected, the ticket stays (#5195)", async () => {
+		const actor = await makeUser({ tickets: 1 });
+		const past = new Date(Date.now() - 60_000);
+		await expect(
+			createVote(actor, voteInput({ options: ["A", " A"] }))
+		).rejects.toMatchObject({ code: "SAME_OPTIONS" });
+		await expect(
+			createVote(actor, voteInput({ endsAt: past }))
+		).rejects.toMatchObject({ code: "END_IN_PAST" });
+		expect(await VoteModel.countDocuments({})).toBe(0);
+		expect(await countVotingTickets(actor.id)).toBe(1);
+	});
+
 	test("non-root cannot set rewards, non-mod cannot feature", async () => {
 		const actor = await makeUser({ tickets: 1 });
 		const { id } = await createVote(

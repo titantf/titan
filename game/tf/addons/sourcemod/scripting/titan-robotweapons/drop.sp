@@ -1,11 +1,11 @@
 // titan-robotweapons: the weapon a killed robot drops (#894). On a robot's
-// death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
+// death (MvM, a bot of the robots' side, not a legend or Sentry Buster) a roll by source
 // and kind (kinds.sp, #1830) decides, and a second one its tier (#1656). The weapon
 // it held (the active one, else its first holdable one: drop-item.sp) lies where it
 // fell: its stock model turning (a giant's at the giant's size, #1422), its name
 // with its wear over it for everyone near (#1661). A glow in the colour of its
 // rarity, a marker and a chat line are for the players who can take it
-// (titan/ground-weapon, #1454). The first RED human of
+// (titan/ground-weapon, #1454). The first human defender of
 // the robot's class who presses the pickup key at it takes it (pickup.sp,
 // hold.sp); walking over it does nothing (#1348). A weapon a player let go of
 // (letgo.sp, #1468) lies here the same way. A drop nobody takes vanishes
@@ -58,7 +58,8 @@ void Drop_Reset()
 public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
-	if (victim == 0 || !RobotWeapons_Active() || (event.GetInt("death_flags") & 32) || GetClientTeam(victim) != 3
+	if (victim == 0 || !RobotWeapons_Active() || (event.GetInt("death_flags") & 32)
+		|| !RobotWeapon_IsRobotSide(GetClientTeam(victim), Titan_HumanTeam())
 		|| Titan_IsForcedRobot(victim)) // staff brought it in or changed it (#1639)
 	{
 		return Plugin_Continue;
@@ -241,7 +242,7 @@ static void Drop_Label(int i, char[] label, int maxlen)
 static bool Drop_CanTake(int i, int client)
 {
 	return RobotWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_Drops[i].item.classType, GetClientTeam(client),
-		IsPlayerAlive(client), IsFakeClient(client));
+		Titan_HumanTeam(), IsPlayerAlive(client), IsFakeClient(client));
 }
 
 /** The drop the player's pickup key takes now, -1 for none in reach. */

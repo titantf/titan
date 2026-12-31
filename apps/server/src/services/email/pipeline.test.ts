@@ -331,6 +331,48 @@ describe("dispatch", () => {
 		).toBe(0);
 	});
 
+	test("a mail that waited follows the switches and the address of now", async () => {
+		const waiting = async (address: string, key: string) => {
+			const user = await makeUser(address);
+			await verify(user.id, address);
+			await enqueueEmail(
+				{ ...input(user.id, key), data: giftData },
+				{ config }
+			);
+			const { impl } = fakeFetch([() => new Response("down", { status: 503 })]);
+			const first = await dispatchEmails({ config, fetchImpl: impl });
+			expect(first.retried).toBe(1);
+			return user;
+		};
+		const off = await waiting("off2@example.test", "l-1");
+		const gone = await waiting("gone2@example.test", "l-2");
+		const moved = await waiting("old2@example.test", "l-3");
+		await EmailAddressModel.updateOne(
+			{ userId: off.id },
+			{ $addToSet: { optOut: "account" } }
+		);
+		const contact = (userId: string, contactEmail: string) =>
+			ProfileModel.updateOne({ userId }, { $set: { contactEmail } });
+		await contact(gone.id, "");
+		await contact(moved.id, "new2@example.test");
+		await EmailAddressModel.updateOne(
+			{ userId: moved.id },
+			{ $set: { address: "new2@example.test" } }
+		);
+		await EmailOutboxModel.updateMany(
+			{},
+			{ $set: { nextAttemptAt: new Date(0) } }
+		);
+		const { impl, sent } = fakeFetch([]);
+		expect(await dispatchEmails({ config, fetchImpl: impl })).toEqual({
+			failed: 0,
+			retried: 0,
+			sent: 1,
+		});
+		expect(sent.map((s) => s.body.to)).toEqual(["new2@example.test"]);
+		expect(await EmailOutboxModel.distinct("idempotencyKey")).toEqual(["l-3"]);
+	});
+
 	test("gives up after the last attempt", async () => {
 		const user = await makeUser("g@example.test");
 		await verify(user.id, "g@example.test");

@@ -24,6 +24,8 @@ const LONG_TASK = 50_000;
 const LOOK_EVERY = 1000;
 const MOST = 12;
 const MOST_ROOTS = 80;
+/** The last changes of the page's length: the scroll comes after the load. */
+const MOST_LENGTHS = 25;
 /** The page itself is still coming in, in milliseconds. */
 const SERVED_MS = 1500;
 
@@ -171,13 +173,32 @@ export function functionTimes({ nodes, samples = [], timeDeltas = [] }) {
 }
 
 /**
- * In the page, before its own code: each layout shift and what it moved, and
- * each paint that was the largest so far.
+ * In the page, before its own code: each layout shift and what it moved, how
+ * long the page was and where it stood each time its length changed, and each
+ * paint that was the largest so far.
  */
 export function recordPage() {
 	const shifts = [];
 	const paints = [];
+	const lengths = [];
 	window.__shifts = shifts;
+	window.__lengths = lengths;
+	const measure = () => {
+		const root = document.documentElement;
+		const length = root?.scrollHeight ?? 0;
+		const change = length - (lengths.at(-1)?.length ?? 0);
+		if (Math.abs(change) >= 100) {
+			lengths.push({
+				at: performance.now(),
+				change,
+				length,
+				lite: root.hasAttribute("data-lite"),
+				top: window.scrollY,
+			});
+		}
+		requestAnimationFrame(measure);
+	};
+	requestAnimationFrame(measure);
 	window.__paints = paints;
 	const nameOf = (node) => {
 		const el = node?.nodeType === 1 ? node : node?.parentElement;
@@ -311,7 +332,8 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 			({ profile } = await cdp.send("Profiler.stop"));
 		},
 	});
-	const { paints, roots, shifts } = await page.evaluate(() => ({
+	const { lengths, paints, roots, shifts } = await page.evaluate(() => ({
+		lengths: window.__lengths,
 		paints: window.__paints,
 		roots: window.__roots,
 		shifts: window.__shifts,
@@ -385,6 +407,15 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 		"| Layout shift at | Size | Moved |",
 		"| --- | --- | --- |",
 		...moved,
+		"",
+		"| Page length changed at | By | To | Scrolled to | Low performance mode |",
+		"| --- | --- | --- | --- | --- |",
+		...lengths
+			.slice(-MOST_LENGTHS)
+			.map(
+				({ at, change, length, lite, top }) =>
+					`| ${(at / 1000).toFixed(1)} s | ${change} px | ${length} px | ${top.toFixed(0)} px | ${lite ? "on" : "off"} |`
+			),
 		...downloads(requests(), paints.at(-1)?.url),
 	];
 }

@@ -18,13 +18,22 @@ import { teamReports, wasElsewhere } from "../core/batch-teams";
 import { countsOnOtherSide } from "../core/round-codes";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { roundPlace } from "./round-side";
+import { modesOfMap, roundPlace } from "./round-side";
 import { mapAt } from "./session-map";
 
 const RED = 2;
 const BLU = 3;
 const PLAYER = "76561198000004747";
 const at = (map: string, tags: string[] = []) => roundPlace({ map, tags });
+
+// The game sees both names on a community map (titan-modes/names.sp, #5180).
+test("a task for VS Saxton Hale fits every map of it", () => {
+	const ids = (map: string) => modesOfMap(map).map((mode) => mode.id);
+	expect(ids("vsh_silo_park_b1")).toEqual(["freakfortress", "official-vsh"]);
+	expect(ids("vsh_skirmish")).toEqual(["official-vsh"]);
+	expect(ids("vsh_dr_test")).toEqual(["deathrun"]);
+	expect(ids("ff2_military")).toEqual(["freakfortress"]);
+});
 
 describe("which team plays the round", () => {
 	test("RED, by the map when no tag names the mode", () => {

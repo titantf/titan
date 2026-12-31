@@ -5,7 +5,7 @@ import type { FishingRecord } from "@hype/contracts/fishing";
 import { bitesAt } from "@hype/contracts/fishing-catches";
 import { formatGrams } from "@hype/contracts/fishing-rules";
 import type { CSSProperties } from "react";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { useShownZone } from "@/hooks/use-viewer-zone";
 import { formatNumber } from "@/lib/format";
 import { CatchArt } from "./fishing-art";
@@ -46,7 +46,7 @@ function Page({ now, row, zone }: { now: number; row: BookRow; zone: string }) {
 }
 
 export function FishingBook({ book }: { book: readonly FishingRecord[] }) {
-	const now = useNow(60_000);
+	const now = useServerNow(60_000);
 	const zone = useShownZone();
 	const rows = bookRows(book);
 	const found = book.length;

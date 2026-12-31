@@ -6,6 +6,8 @@
 // and names each item that did not.
 
 #define DISGUISE_ITEMS_LINE 160
+/** The item number of a wearable that is no TF2 item, such as a robot's own model from a mission: TF2 never copies it. */
+#define DISGUISE_ITEMS_NONE 0xFFFF
 
 /** One line for a new disguise of `target` (in game). Nothing when the disguise is of another class: TF2 copies no items then. */
 void DisguiseItems_Log(int spy, int target)
@@ -23,6 +25,10 @@ void DisguiseItems_Log(int spy, int target)
 			continue;
 		}
 		int item = GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex");
+		if (item == DISGUISE_ITEMS_NONE)
+		{
+			continue;
+		}
 		int copy = DisguiseItems_CopyOf(spy, item);
 		int wants = DisguiseItems_Looks(entity);
 		worn++;

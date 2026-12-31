@@ -129,6 +129,7 @@ describe("GET /hub", () => {
 		expect(hub.side).toEqual({ perDay: 6, today: 0 });
 		const run = card(hub.contracts, runId);
 		expect(run).toMatchObject({
+			dropFees: { overdueCents: 19_500, startCents: 11_232 },
 			kind: "job",
 			playedSeconds: 1200,
 			score: 0,

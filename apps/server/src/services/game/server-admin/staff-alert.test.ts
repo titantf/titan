@@ -72,6 +72,17 @@ describe("the message", () => {
 		expect(embed?.description).toContain("restart the server");
 	});
 
+	test("log lines cut inside an emoji lose all of it", () => {
+		const end = "a".repeat(1499);
+		const message = staffAlertMessage("a", {
+			...alert,
+			log: [`😀${end}`],
+			message: "x",
+		});
+		const [embed] = message.embeds as Embed[];
+		expect(embed?.description).toBe(`x\n\`\`\`\n${end}\n\`\`\``);
+	});
+
 	test("no log lines, no code block", () => {
 		const message = staffAlertMessage("a", { ...alert, log: [] });
 		const [embed] = message.embeds as Embed[];
@@ -158,10 +169,15 @@ describe("alerts of the plugins, without the admin capability (#3159)", () => {
 		const { deps, posts } = discord();
 		await postStaffAlert(
 			{ _id: idOf(sim.serverId), name: "a" },
-			{ ...stalled, message: "no answer from 203.0.113.9" },
+			{
+				...stalled,
+				log: ['Client "pyro" connected (203.0.113.9:27005).'],
+				message: "no answer from 203.0.113.9",
+			},
 			deps
 		);
 		expect(posts[0]).not.toContain("203.0.113.9");
+		expect(posts[0]).toContain("connected ([address]:27005)");
 	});
 
 	test("the route takes it from an official server that may not send staff events", async () => {

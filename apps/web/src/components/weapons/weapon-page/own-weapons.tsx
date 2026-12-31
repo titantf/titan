@@ -44,7 +44,7 @@ export function OwnWeapons({ name, slug }: { name: string; slug: string }) {
 						<li key={id}>
 							<Link
 								className="flex flex-col gap-1.5 rounded-lg p-1.5 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								href={`/inventory?item=${id}` as Route}
+								href={`/inventory/me?inspect=${id}` as Route}
 								prefetch={false}
 							>
 								<ItemTile

@@ -11,7 +11,10 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { dailyQuoteInputSchema } from "@hype/contracts/daily-quotes";
+import {
+	dailyQuoteChangeSchema,
+	dailyQuoteInputSchema,
+} from "@hype/contracts/daily-quotes";
 import {
 	DailyQuoteModel,
 	DailyQuotePickModel,
@@ -109,6 +112,29 @@ describe("staff changes", () => {
 		const other = text === "one" ? "two" : "one";
 		expect(await textOn(1)).toBe(other);
 		expect(await textOn(2)).toBe(other);
+	});
+
+	test("the switch keeps words that changed since the list was read", async () => {
+		const { id } = await add("one");
+		await updateDailyQuote(actor, id, { text: "two" }, NOW);
+		const off = await updateDailyQuote(actor, id, { enabled: false }, NOW);
+		expect(off).toMatchObject({
+			enabled: false,
+			speaker: "Heavy",
+			text: "two",
+		});
+		expect(await listDailyQuotes(NOW)).toEqual([off]);
+		expect(dailyQuoteChangeSchema.safeParse({}).success).toBe(false);
+	});
+
+	test("a form opened before someone else's change does not undo it", async () => {
+		const { id, version } = await add("one");
+		const seen = new Date(String(version));
+		await updateDailyQuote(actor, id, { text: "two", version: seen }, NOW);
+		await expect(
+			updateDailyQuote(actor, id, { text: "three", version: seen }, NOW)
+		).rejects.toMatchObject({ status: 409 });
+		expect((await listDailyQuotes(NOW))[0]?.text).toBe("two");
 	});
 
 	test("removing today's quote picks another, removing any other does not", async () => {

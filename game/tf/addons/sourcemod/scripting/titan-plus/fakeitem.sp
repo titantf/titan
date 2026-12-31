@@ -17,7 +17,7 @@ static const char g_sQualityColors[][] =
 
 void FakeItem_Init()
 {
-	RegAdminCmd("sm_fakeitem", Command_FakeItem, ADMFLAG_CUSTOM6, "Print a fake item found message");
+	RegAdminCmd("sm_fakeitem", Command_FakeItem, ADMFLAG_CUSTOM6, "Print a fake item found message: sm_fakeitem <player> <method> <quality> <item>");
 }
 
 /** Legacy method aliases ("Found" → "has found:", "Craft" → "has crafted:", …). */
@@ -90,6 +90,12 @@ public Action Command_FakeItem(int client, int args)
 	if (args != 4)
 	{
 		Plus_Reply(client, "Usage: !fakeitem <client> <\"item method\"> <\"item quality\"> <\"item name\">");
+		return Plugin_Handled;
+	}
+	if (client != 0 && GetFeatureStatus(FeatureType_Native, "BaseComm_IsClientGagged") == FeatureStatus_Available
+		&& BaseComm_IsClientGagged(client))
+	{
+		Plus_Reply(client, "You are gagged, so you can't print an item message.");
 		return Plugin_Handled;
 	}
 	char pattern[MAX_TARGET_LENGTH], targetName[MAX_TARGET_LENGTH];

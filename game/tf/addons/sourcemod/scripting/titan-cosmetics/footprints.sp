@@ -30,7 +30,7 @@ static const float s_flFootprints[] = {
 /** The option after the last number: another one at each spawn. */
 #define FOOTPRINTS_RANDOM sizeof(s_flFootprints)
 
-/** The setting in use on this player, -1 before the first spawn. */
+/** The setting in use on this player, -1 before the first spawn with their account data. */
 static int s_iFootprints[MAXPLAYERS + 1] = { -1, ... };
 
 void Footprints_Init()
@@ -91,11 +91,12 @@ void Footprints_Apply(int client)
 	}
 }
 
-/** A choice changed since the last spawn (!settings or the website) shows at once. */
+/** A choice changed since the last spawn (!settings or the website), or known only after it (#4741), shows at once. */
 void Footprints_Update(int client)
 {
 	int choice;
-	if (s_iFootprints[client] != -1 && Choices_Get(client, FOOTPRINTS_KEY, choice) && choice != s_iFootprints[client])
+	// Settings can arrive while the player still loads the next map: not in the game yet.
+	if (IsClientInGame(client) && Choices_Get(client, FOOTPRINTS_KEY, choice) && choice != s_iFootprints[client])
 	{
 		Footprints_Apply(client);
 	}

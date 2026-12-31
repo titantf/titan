@@ -5,6 +5,7 @@
 // It simulates in the game's units and axes (Z up), relative to control point 0, and draws sprites, trails and ribbons.
 // Unknown blocks are skipped, never guessed. Loaded only for a look that wears an unusual effect (engine.ts).
 // Types: fx-player.d.ts. One particle system is fx-system.js, how it is drawn fx-draw.js; units, record layout, helpers and shaders are fx-shared.js.
+import { untilStaying } from "@hype/tf-stage";
 import * as THREE from "three";
 import { DT, rng, SCALE } from "./fx-shared.js";
 import { Sys } from "./fx-system.js";
@@ -124,10 +125,13 @@ function loadSprite(loader, png) {
 	return loader.loadAsync(png.replace(/\.png$/, ".webp")).catch(() => loader.loadAsync(png));
 }
 
+// waits while the player leaves the page: its files would hold up the next one (titan#4584)
 export async function loadEffect(base, id, scene, anchor, options) {
+	await untilStaying();
 	const response = await fetch(`${base}fx/${id}.json`);
 	if (!response.ok) throw new Error(`effect ${id}: ${response.status}`);
 	const data = await response.json();
+	await untilStaying();
 	const loader = new THREE.TextureLoader();
 	const textures = {};
 	await Promise.all(
@@ -140,5 +144,6 @@ export async function loadEffect(base, id, scene, anchor, options) {
 			textures[key] = t;
 		})
 	);
+	await untilStaying();
 	return new Effect(data, textures, scene, anchor, options);
 }

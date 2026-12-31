@@ -118,6 +118,35 @@ describe("the editor", () => {
 		expect(rest).toEqual([]);
 	});
 
+	test("does not undo what somebody else changed since it was opened (#6061)", async () => {
+		const id = await add();
+		const { version } = await admin.dailyContractForEdit(id);
+		const save = (seen: string | null, goal: number) =>
+			admin.updateDailyContract(
+				id,
+				dailyContractInputSchema.parse({ ...input({ goal }), version: seen }),
+				STAFF
+			);
+		await admin.setDailyContractEnabled(id, false, STAFF);
+		await expect(save(version, 50)).rejects.toMatchObject({ status: 409 });
+		await expect(save(null, 50)).rejects.toMatchObject({ status: 409 });
+		const kept = await admin.dailyContractForEdit(id);
+		expect(kept).toMatchObject({ enabled: false, goal: 25 });
+		await save(kept.version, 50);
+		await expect(save(kept.version, 75)).rejects.toMatchObject({ status: 409 });
+		expect((await admin.dailyContractForEdit(id)).goal).toBe(50);
+	});
+
+	test("an old contract without a version saves once with none", async () => {
+		const id = await imported({ v: 1 });
+		const { version } = await admin.dailyContractForEdit(id);
+		expect(version).toBeNull();
+		await admin.updateDailyContract(id, { ...input(), version: null }, STAFF);
+		await expect(
+			admin.updateDailyContract(id, { ...input(), version: null }, STAFF)
+		).rejects.toMatchObject({ status: 409 });
+	});
+
 	test("saves, shows and logs a time limit (#349)", async () => {
 		const id = await add();
 		const opened = async () =>

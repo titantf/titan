@@ -104,6 +104,27 @@ describe("itemGapFix", () => {
 		expect(itemGapFix({ ...lantern, type: "Display" })).toBeNull();
 	});
 
+	test("a music track with the shared picture gets its own (#5173)", () => {
+		const track = {
+			description: "Changes the sound clip of your taunt.",
+			function: "1427",
+			image: "images/items/taunt_effect_3.png",
+			name: "Disco Fever: Stayin' Alive",
+			type: "Taunt Reaction",
+		};
+		const own = { image: "art/items/taunt-music-stayin-alive.webp" };
+		expect(itemGapFix(track)).toEqual(own);
+		expect(
+			itemGapFix({
+				...track,
+				name: `Holy Chemistry Set: ${track.name}`,
+				type: "Chemistry Set",
+			})
+		).toEqual(own);
+		const uploaded = "https://media.titan.tf/uploads/disco.webp";
+		expect(itemGapFix({ ...track, image: uploaded })).toBeNull();
+	});
+
 	test("an uploaded picture and a written text are kept", () => {
 		expect(
 			itemGapFix({
@@ -141,6 +162,14 @@ describe("fillItemGaps", () => {
 				type: "Backbling",
 			},
 			{
+				description: "Changes the sound clip of your taunt.",
+				function: "143",
+				image: "images/items/taunt_effect_3.png",
+				name: "Explosion",
+				price: 3999,
+				type: "Taunt Reaction",
+			},
+			{
 				description: "",
 				image: "images/items/purpleorb.png",
 				name: "Battle Pass XP",
@@ -153,7 +182,7 @@ describe("fillItemGaps", () => {
 				type: "Miscellaneous",
 			},
 		]);
-		expect(await fillItemGaps()).toEqual({ updated: 4 });
+		expect(await fillItemGaps()).toEqual({ updated: 5 });
 		const read = async (name: string) => {
 			const item = await StoreItemModel.findOne({ name }).lean();
 			return { description: item?.description, image: item?.image };
@@ -170,6 +199,10 @@ describe("fillItemGaps", () => {
 		expect(await read("Backbling: Gargoyle")).toEqual({
 			description: "Worn on your back.",
 			image: "art/items/backbling-gargoyle.webp",
+		});
+		expect(await read("Explosion")).toEqual({
+			description: "Changes the sound clip of your taunt.",
+			image: "art/items/taunt-music-explosion.webp",
 		});
 		expect(await read("Battle Pass XP")).toEqual({
 			description: "Used to level up your battle pass.",
