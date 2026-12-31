@@ -30,6 +30,11 @@ export const medalProgressSchema = z.object({
 	 */
 	donatedCents: z.number().int().min(0),
 	/**
+	 * The ids of the medals they were given (medal-items.ts). A medal is never
+	 * taken back, so these stay earned whatever the numbers say now (#5792).
+	 */
+	granted: z.array(z.string()).optional(),
+	/**
 	 * When they first joined Titan (ISO): their account here, or the Titan 2
 	 * roster's join date when that is earlier.
 	 */

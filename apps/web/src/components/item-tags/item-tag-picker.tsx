@@ -24,7 +24,10 @@ import { useMutation } from "@tanstack/react-query";
 import { PenLineIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
+import {
+	useActionError,
+	useInvalidateWithout,
+} from "@/components/inventory/hooks";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { ItemPicker } from "@/components/items/picker/item-picker";
@@ -85,6 +88,7 @@ export function ItemTagPicker({
 	const [search, setSearch] = useState("");
 	const [target, setTarget] = useState<InventoryRow | null>(null);
 	const itemsGone = useInvalidateWithout();
+	const refused = useActionError(() => setTarget(null));
 	const items = useOwnedCopies(open, search, "tag");
 	const text = normalizeItemText(typed);
 	const problem = text ? itemTagProblem(kind, text) : null;
@@ -95,7 +99,7 @@ export function ItemTagPicker({
 	const save = useMutation({
 		mutationFn: (row: InventoryRow) =>
 			writeItemTag(kind, row.id, tool.id, text),
-		onError: toastError,
+		onError: refused,
 		onSuccess: ({ message }) => {
 			toast.success(message);
 			onOpenChange(false);

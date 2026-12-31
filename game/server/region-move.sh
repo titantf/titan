@@ -22,7 +22,8 @@
 # Players reach each server by its DNS name (x1000.titan.tf, mvm.titan.tf, mvm2.titan.tf; DNS only, ttl 60): an
 # Azure address stays in its region, so the copy has a new one. Names, ports and the place in the server name stay.
 # Cutover, one server at a time in the quiet hour: up (starts it), sync (warm), warn in game, at the map change
-# stop the source's titan-tf2-health.timer (it starts a stopped server again, #1803), titan-tf2 and alchemy-agent
+# stop the source's titan-tf2-health.timer and titan-tf2-update.timer (both start a stopped server again, #1803 and
+# #5396), titan-tf2 and alchemy-agent
 # (services only, never the VM), sync (final), release, check the
 # server answers on the copy's address, point the DNS name at it, then game-machines.ts (apps/server) gets the new
 # address and region. Rollback before the DNS change: hold-net here, start the source's units again. The source's

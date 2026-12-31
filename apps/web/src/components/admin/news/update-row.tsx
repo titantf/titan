@@ -83,20 +83,17 @@ const titleOf = (action: Action, title: string): string => {
 	return action === "hide" ? `Hide “${title}”?` : `Delete “${title}”?`;
 };
 
-/** The row once the action is done; null: it is gone. */
-const after = (action: Action, row: StaffUpdateRow): StaffUpdateRow | null => {
+/** Answers the row once the action is done; null: it is gone. */
+async function send(
+	action: Action,
+	id: string
+): Promise<StaffUpdateRow | null> {
 	if (action === "delete") {
+		await api.delete(`/api/updates/admin/${id}`);
 		return null;
 	}
-	return action === "hide"
-		? { ...row, state: "hidden" }
-		: { ...row, gameUntil: null };
-};
-
-const send = (action: Action, id: string): Promise<unknown> =>
-	action === "delete"
-		? api.delete(`/api/updates/admin/${id}`)
-		: api.post(`/api/updates/admin/${id}/${action}`);
+	return await api.post<StaffUpdateRow>(`/api/updates/admin/${id}/${action}`);
+}
 
 function UpdateActions({
 	onEdit,
@@ -117,13 +114,13 @@ function UpdateActions({
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey: STAFF_UPDATES_KEY });
 		},
-		onSuccess: (_result, action) => {
+		onSuccess: (saved, action) => {
 			toast.success(ACTIONS[action].done);
 			changeLists<StaffUpdateRow>(
 				queryClient,
 				STAFF_UPDATES_KEY,
 				({ id }) => id === row.id,
-				(update) => after(action, update)
+				() => saved
 			);
 		},
 	});
@@ -158,7 +155,7 @@ function UpdateActions({
 				>
 					<EllipsisIcon aria-hidden />
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-52">
+				<DropdownMenuContent align="end" className="w-52" phoneTitle="Actions">
 					<DropdownMenuItem onClick={() => onEdit({ mode: "edit", row })}>
 						<PencilIcon aria-hidden /> Edit
 					</DropdownMenuItem>

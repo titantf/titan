@@ -16,7 +16,7 @@ import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
 import { DEFAULT_ASSET_BASE, fetchCatalog } from "@hype/tf-stage";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { api } from "@/lib/api-client";
+import { api, outcomeUncertain } from "@/lib/api-client";
 import { removeUpload, uploadPicture } from "@/lib/media-upload";
 import { type DrawnAvatar, drawAvatar } from "./avatar-still";
 
@@ -78,10 +78,12 @@ export async function saveAvatar({
 }: AvatarToSave): Promise<AvatarChoice> {
 	const picture = await send(still, "avatar");
 	let sheet: string | undefined;
+	let named = false;
 	try {
 		if (motion) {
 			sheet = (await send(motion.sheet, "avatar-moves")).id;
 		}
+		named = true;
 		return await api.put<AvatarChoice>("/api/core/avatar", {
 			act,
 			kind: "loadout",
@@ -93,9 +95,12 @@ export async function saveAvatar({
 			upload: picture.id,
 		} satisfies AvatarChoiceBody);
 	} catch (error) {
-		forget(picture.id);
-		if (sheet) {
-			forget(sheet);
+		// Without an answer they may be the avatar by now (#5317).
+		if (!(named && outcomeUncertain(error))) {
+			forget(picture.id);
+			if (sheet) {
+				forget(sheet);
+			}
 		}
 		throw error;
 	}

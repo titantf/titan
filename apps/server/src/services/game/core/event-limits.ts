@@ -1,8 +1,8 @@
 // Limits an event is held to besides its own envelope (ARCHITECTURE.md §5.3
 // step 5, §5.4, §9.2): referenced players, per-server and per-player rate
-// windows, the hourly value budget usage and the plausibility hooks. Cheap
-// pre-checks run before the event transaction; what must see concurrent
-// events (corroboration, the rate counts) runs again inside it.
+// windows and the plausibility hooks. Cheap pre-checks run before the event
+// transaction; what must see concurrent events (corroboration, the rate
+// counts) runs again inside it.
 //
 // The rate windows count the minute the event happened in (`occurredAt`),
 // not the minute it arrived (#825): after an outage the plugin flushes its
@@ -13,7 +13,6 @@
 import type { EventEnvelope, GameEventDef } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
-import { currentUsage } from "./budgets";
 import { rejected } from "./event-checks";
 import { checkCorroboration, lockServerPresence } from "./presence-admission";
 import { checkReferencedPresence } from "./presence-checks";
@@ -21,7 +20,10 @@ import { bumpMinuteCount, readMinuteCount } from "./rate-windows";
 import { type PlausibilityCtx, plausibilityHooksFor } from "./registry";
 import type { ClientSession } from "./types";
 
-/** Referenced players, per-server rate window, budget usage and plausibility hooks. */
+/**
+ * Referenced players, per-server rate window and plausibility hooks. Returns
+ * the key of the per-server window.
+ */
 export async function checkLimits(
 	b: BatchState,
 	env: EventEnvelope,
@@ -29,7 +31,7 @@ export async function checkLimits(
 	payload: unknown,
 	occurredAt: Date,
 	seenAt: Date
-) {
+): Promise<string> {
 	const referenced = d.referencedPlayers?.(payload as never) ?? [];
 	if (referenced.length > 0) {
 		await checkReferencedPresence(
@@ -45,15 +47,10 @@ export async function checkLimits(
 	// (so retries never consume it and concurrent groups can not overshoot).
 	const serverKey = `s:${String(b.server._id)}:${env.type}`;
 	const { perServerPerMinute } = d.limits;
-	// Budget usage of this hour: the handler's own flow is checked against it
-	// (`budgetMeter`), so a breach rejects only the event that breaks it.
-	const [counted, usage] = await Promise.all([
-		perServerPerMinute === undefined
-			? 0
-			: readMinuteCount(serverKey, occurredAt),
-		currentUsage(b.server._id, b.receivedAt),
-	]);
-	if (perServerPerMinute !== undefined && counted >= perServerPerMinute) {
+	if (
+		perServerPerMinute !== undefined &&
+		(await readMinuteCount(serverKey, occurredAt)) >= perServerPerMinute
+	) {
 		rejected("RATE_LIMITED", "Per-server rate limit");
 	}
 	const pctx: PlausibilityCtx = {
@@ -69,7 +66,7 @@ export async function checkLimits(
 		// biome-ignore lint/performance/noAwaitInLoops: hooks run in order
 		await hook(pctx, payload);
 	}
-	return { serverKey, usage };
+	return serverKey;
 }
 
 /**

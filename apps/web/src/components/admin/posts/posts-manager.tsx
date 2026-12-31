@@ -131,11 +131,8 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 		setPending({ action, row });
 		setAsking(true);
 	};
-	const confirm = (reason: string) => {
-		if (pending) {
-			actOne.mutate({ ...pending, reason });
-		}
-	};
+	const confirm = (reason: string) =>
+		pending ? actOne.mutateAsync({ ...pending, reason }) : undefined;
 
 	const items = useMemo(
 		() => uniqueItems(list.data?.pages, (r) => r.id),

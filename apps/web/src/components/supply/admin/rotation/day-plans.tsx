@@ -13,7 +13,7 @@ import { api } from "@/lib/api-client";
 
 import { itemName } from "./item-line";
 import { PlanDialog } from "./plan-dialog";
-import { dateLabel, daysFrom, longDayLabel } from "./rotation-format";
+import { dateLabel, daysFrom, longDayLabel, planIds } from "./rotation-format";
 import { ROTATION_API, useRotationWrite } from "./use-rotation";
 
 function Names({
@@ -50,6 +50,7 @@ export function DayPlans({ view }: { view: SupplyDropAdmin }) {
 		(plan: SupplyDropPlan) =>
 			api.put<SupplyDropAdmin>(`${ROTATION_API}/plans/${plan.day}`, {
 				pins: [],
+				seen: planIds(plan),
 				skips: [],
 			} satisfies SupplyDropPlanInput),
 		(plan) => `Plan of ${dateLabel(plan.day)} cleared`

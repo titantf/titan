@@ -2,9 +2,33 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { progressOf, unlockState } from "./state";
+import { nowWorn, progressOf, unlockState } from "./state";
 
 const stance = { id: "stance-1", priceCents: 1800 };
+
+describe("what is worn while a change is saved", () => {
+	const worn = { stance: "stance-1", unusual: "unusual-1" };
+
+	test("a pose takes the pose of another kind off", () => {
+		expect(nowWorn(worn, { itemId: "taunt-1", kind: "taunt" })).toEqual({
+			taunt: "taunt-1",
+			unusual: "unusual-1",
+		});
+	});
+
+	test("an Unusual leaves the pose on", () => {
+		expect(nowWorn(worn, { itemId: "unusual-2", kind: "unusual" })).toEqual({
+			stance: "stance-1",
+			unusual: "unusual-2",
+		});
+	});
+
+	test("taking one kind off leaves the others", () => {
+		expect(nowWorn(worn, { itemId: null, kind: "stance" })).toEqual({
+			unusual: "unusual-1",
+		});
+	});
+});
 
 describe("wardrobe unlock state", () => {
 	test("signed out, owned, ready and short", () => {

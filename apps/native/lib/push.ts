@@ -345,8 +345,7 @@ export const markSoftAsked = () =>
 	AsyncStorage.setItem(SOFT_ASK_KEY, "1").catch(() => undefined);
 
 export type ReminderResult =
-	| { at: Date; ok: true }
-	| { ok: false; reason: ReminderFailure };
+	{ at: Date; ok: true } | { ok: false; reason: ReminderFailure };
 
 /**
  * Reminder changes run one at a time: two quick taps must not both schedule

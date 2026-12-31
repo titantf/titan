@@ -2,6 +2,7 @@
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { Trash2Icon } from "lucide-react";
 
 import { ItemTile } from "@/components/items/item-tile";
@@ -52,7 +53,10 @@ export function EndedCartItems({
 						<Button
 							aria-label={`Remove ${plainText(item.name)} from cart`}
 							className="size-11"
-							onClick={() => change({ itemId: item.id, quantity: 0 })}
+							onClick={(event) => {
+								keepFocusNear(event);
+								change({ itemId: item.id, quantity: 0 });
+							}}
 							size="icon"
 							variant="ghost"
 						>

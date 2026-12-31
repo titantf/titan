@@ -5,8 +5,9 @@
 // server-cost-sync job from Azure list prices (VM size, disk and region of
 // each game-server machine): the month's cost so far (pro rata), the monthly
 // cost (`forecastCents`) and the monthly cost of each machine. The Play
-// page card and the Titan+ goal read the current month's row; older rows stay
-// as the history of what each month cost.
+// page card and the Titan+ goal read the current month's row, or last month's
+// until the job has run in a new month; older rows stay as the history of what
+// each month cost.
 //
 // `fx_rates`: one row per UTC day, the reference rates of that day (units of
 // a currency per 1 USD). A payment in another currency is counted at the

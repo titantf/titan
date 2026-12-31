@@ -10,6 +10,7 @@ import {
 	buyListingQuerySchema,
 	buyListingResultSchema,
 	buyMysteryboxResultSchema,
+	buyMysteryboxSchema,
 	createListingResultSchema,
 	createListingSchema,
 	createMysteryboxResultSchema,
@@ -328,6 +329,10 @@ export const marketRoutes = new Hono<AppEnv>()
 	.post(
 		"/mysteryboxes/:id/buy",
 		describe({
+			errors: [
+				{ code: "LISTING_CHANGED", status: 409 },
+				{ code: "SOLD", status: 409 },
+			],
 			response: buyMysteryboxResultSchema,
 			summary: "Buy a bundle: all its items for its price",
 		}),
@@ -335,11 +340,16 @@ export const marketRoutes = new Hono<AppEnv>()
 		buyLimit,
 		idempotent(),
 		validate("param", idParam),
+		validate("json", buyMysteryboxSchema),
 		async (c) =>
 			c.json(
 				await runEffect(
 					c,
-					buyMysteryboxEffect(actorOf(c), c.req.valid("param").id)
+					buyMysteryboxEffect(
+						actorOf(c),
+						c.req.valid("param").id,
+						c.req.valid("json").wear
+					)
 				)
 			)
 	)

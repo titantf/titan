@@ -8,7 +8,7 @@
  */
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
-import { InventoryItemModel, mongoose } from "@hype/db";
+import { InventoryItemModel, mongoose, ProfileModel } from "@hype/db";
 
 import { runPromise } from "../../lib/effect/runtime";
 import { namespaceOf, profileReads } from "../../testing/profiler";
@@ -104,6 +104,32 @@ test(
 		const docs = await docsRead(() => list());
 		// The copies it sends, the presents and the broken weapons.
 		expect(docs).toBeLessThanOrEqual(LIST_LIMIT + 55 + FIRST_BATCH);
+	},
+	MEASURE_AGAIN
+);
+
+test(
+	"a trade list reads no levels for the medals it leaves out",
+	async () => {
+		const owner = currentOwner().userId;
+		const hat = await makeItem({ name: "Hat" });
+		const medal = await makeItem({
+			function: "medal:career-10",
+			name: "Medal",
+			type: MEDAL_ITEM_TYPE,
+		});
+		const [kept] = await give(hat._id, 1);
+		await give(medal._id, 1);
+
+		const { ops, result } = await profileReads(() =>
+			runPromise(tradeInventoryEffect(owner))
+		);
+		expect(result.map((entry) => entry.inventoryItemId)).toEqual([
+			String(kept),
+		]);
+		// The levels of a player start at their profile (./style-levels.ts).
+		const profiles = namespaceOf(ProfileModel.collection.name);
+		expect(ops.filter(({ ns }) => ns === profiles)).toEqual([]);
 	},
 	MEASURE_AGAIN
 );

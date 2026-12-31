@@ -23,7 +23,7 @@ import { ReasonDialog } from "@/components/core/reason-dialog";
 import { errorMessage } from "@/components/core/use-settings";
 import { MapPicture } from "@/components/servers/map-picture";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -31,13 +31,14 @@ import { regionName } from "../utils";
 import { Booster } from "./boost-badge";
 import {
 	BOOST_RULE,
-	BOOST_XP,
 	boosterName,
+	boostXp,
 	leftUntil,
 	MY_BOOSTS_KEY,
 	SERVER_BOOSTS_KEY,
 } from "./boosts-model";
 import { MyBoosts, SignedOutBoosts } from "./my-boosts";
+import { ServerLevel } from "./server-level";
 
 const LIST_KEY = [...SERVER_BOOSTS_KEY, "list"] as const;
 const POLL_MS = 60_000;
@@ -67,7 +68,7 @@ function StaffRemove({
 			confirmLabel="Remove boost"
 			description={`This takes the boost of ${name} off ${server}. The player sees the reason, and it is kept in the staff log.`}
 			destructive
-			onConfirm={(reason) => remove.mutate(reason)}
+			onConfirm={(reason) => remove.mutateAsync(reason)}
 			title="Remove this boost?"
 			trigger={
 				<Button
@@ -120,7 +121,9 @@ function ServerItem({
 						>
 							<ChevronsUpIcon aria-hidden="true" />
 							<span suppressHydrationWarning>
-								{left ? `${BOOST_XP}, ${left} left` : "Boosted"}
+								{left
+									? `${boostXp(server.level, server.mode)}, ${left} left`
+									: "Extra XP is over"}
 							</span>
 						</Badge>
 						{/* One part: beside the boost, or both on the line under it. */}
@@ -134,6 +137,13 @@ function ServerItem({
 						</span>
 					</div>
 				</div>
+			</div>
+			<div className="px-4 pb-4">
+				<ServerLevel
+					boosts={server.boosts.length}
+					level={server.level}
+					mode={server.mode}
+				/>
 			</div>
 			<ul className="space-y-1 bg-tint px-4 py-3">
 				{server.boosts.map((boost) => (
@@ -155,7 +165,8 @@ function ServerItem({
 
 /**
  * The Boosts page (#429): your own two boosts (or the way to them), then every
- * boosted server with who boosts it. Staff can take a boost off here.
+ * boosted server with its level and who boosts it. Staff can take a boost off
+ * here.
  */
 export function BoostsView({
 	initial,
@@ -170,7 +181,7 @@ export function BoostsView({
 	picked: string | null;
 	staff: boolean;
 }) {
-	const now = useNow(30_000);
+	const now = useServerNow(30_000);
 	const { data } = useQuery({
 		initialData: initial,
 		queryFn: () => api.get<ServerBoostList>("/api/servers/boosts"),
@@ -200,7 +211,7 @@ export function BoostsView({
 						Boosted servers
 					</h2>
 					<p className="max-w-prose text-muted-foreground text-sm">
-						{BOOST_RULE} More boosts do not add up.
+						{BOOST_RULE}
 					</p>
 				</div>
 				{data.servers.length > 0 ? (

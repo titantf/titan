@@ -54,6 +54,10 @@ BOSSES = ("configs/sf2", "configs/freak_fortress_2", "data/freak_fortress_2")
 BOSSES_RE = re.compile(r"^addons/sourcemod/((configs/sf2)/([A-Za-z0-9][A-Za-z0-9._-]{0,63}/){0,5}[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
                        r"|(configs/freak_fortress_2)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
                        r"|(data/freak_fortress_2)/(characters|loadout|modifiers)\.cfg)$")
+# The custom weapons of titan-tf2loadout (#886), one file each in a folder per class: replaced and added, only on a server
+# that has the plugin. BOSS_RE in plugin-pull.py allows the same ones.
+CUSTOM = "configs/titan/custom-weapons"
+CUSTOM_RE = re.compile(rf"^addons/sourcemod/({CUSTOM}/[a-z]{{3,8}}/[a-z0-9][a-z0-9-]{{0,29}}\.txt)$")
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 # Folders in plugins/disabled/ whose plugins are kept current too: setup-addons.sh puts our builds there and the map
 # configs load them by hand. DEST_RE in plugin-pull.py allows the same ones.
@@ -68,7 +72,7 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 REPOS = {
     "titan": {"Amplifier", "TF2_DrivableVehicles", "achievement_strange", "addcond", "brofist", "buildinghats", "cash", "customvotes", "default-dance", "engipads",
               "extendmap", "freak_fortress_2", "freerun", "gamevoting", "jse_tracker", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "qswf", "randomizer", "rockthevote", "rtd", "sandbox-limits", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
-              "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "tradechat", "translationhook",
+              "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "tpa", "tradechat", "translationhook",
               "umc-adminmenu", "umc-core", "umc-echonextmap", "umc-endvote", "umc-endvote-warnings", "umc-mapcommands",
               "umc-nominate", "umc-rockthevote", "umc-timelimits", "umc-votecommand", "unrestricted_fov",
               "votemute", "vshbots_move", "workshopbrowserstrip"},
@@ -212,6 +216,7 @@ def load(source, sources, plugins_dir, timeout):
         elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)
                 or (repo == "titan" and GOALS_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", GOALS)))
                 or (repo == "titan" and boss_file(path, plugins_dir))
+                or (repo == "titan" and CUSTOM_RE.match(path) and os.path.isfile(os.path.join(plugins_dir, "titan-tf2loadout.smx")))
                 or (repo == "titan" and LISTS_RE.match(path)
                     and os.path.isfile(os.path.join(plugins_dir, "..", path[len("addons/sourcemod/"):])))):
             rel = path[len("addons/sourcemod/"):]
@@ -220,7 +225,7 @@ def load(source, sources, plugins_dir, timeout):
             if there and hashlib.sha256(open(local, "rb").read()).hexdigest() == digest:
                 continue
             own = PHRASES_RE.match(path)
-            if (repo == "titan" and (own or any(r.match(path) for r in (EXTRA_RE, GOALS_RE, BOSSES_RE, LISTS_RE)))
+            if (repo == "titan" and (own or any(r.match(path) for r in (EXTRA_RE, GOALS_RE, BOSSES_RE, CUSTOM_RE, LISTS_RE)))
                     and 0 < size <= MAX_FILE and rel not in seen and (own or not rel.startswith("translations/") or not there)):
                 seen.add(rel)
                 files.append({"name": rel, "size": size, "sha256": digest, "member": path})

@@ -23,6 +23,7 @@ import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { putAnswer, seenAt } from "@/lib/page-answer";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -36,6 +37,7 @@ const MINE_KEY = [...LAND_KEY, "mine"] as const;
 export function useGuildLandMap(initial: GuildLandMap) {
 	return useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<GuildLandMap>(API),
 		queryKey: MAP_KEY,
 		refetchInterval: livePoll(60_000),
@@ -45,6 +47,7 @@ export function useGuildLandMap(initial: GuildLandMap) {
 export function useMyGuildLand(initial: GuildLandMine) {
 	return useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<GuildLandMine>(`${API}/mine`),
 		queryKey: MINE_KEY,
 		refetchInterval: livePoll(30_000),
@@ -64,8 +67,8 @@ function useLandAction<V, R extends { state: GuildLandMine }>(
 			toast.error(failureText(error));
 			queryClient.invalidateQueries({ queryKey: LAND_KEY });
 		},
-		onSuccess: (result, vars) => {
-			queryClient.setQueryData(MINE_KEY, result.state);
+		onSuccess: async (result, vars) => {
+			await putAnswer(queryClient, MINE_KEY, result.state);
 			queryClient.invalidateQueries({ queryKey: MAP_KEY });
 			// The drips come out of the player's own tank.
 			queryClient.invalidateQueries({ exact: true, queryKey: FARM_KEY });

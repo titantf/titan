@@ -192,7 +192,7 @@ export async function resolveGiveaway(
 		{ session }
 	);
 	if (entryCount === 0) {
-		// Nobody entered: the items go back to the host's inventory.
+		// Nobody entered, or nobody who did can win: the host gets the items back.
 		await awardRoundItems(
 			ref,
 			{ steamId: g.hostSteamId, userId: g.hostId },
@@ -214,7 +214,7 @@ export async function resolveGiveaway(
 			[
 				{
 					category: "system",
-					message: `No one entered your giveaway so we returned $${dollars(g.pot, 2)} worth of items to your inventory.`,
+					message: `Your giveaway had no winner, so we returned $${dollars(g.pot, 2)} worth of items to your inventory.`,
 					payload: {
 						giveaway: g.number,
 						giveawayId: String(g._id),

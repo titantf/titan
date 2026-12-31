@@ -18,8 +18,8 @@ import { useEffect, useState } from "react";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { ApiError, api } from "@/lib/api-client";
-import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import type { AdminCoupon } from "./exchange/types";
 import { toastError } from "./use-api-error";
@@ -199,7 +199,10 @@ export function CouponEditDialog({
 						</div>
 						<p className="text-muted-foreground text-xs">
 							Now:{" "}
-							{coupon?.expiresAt ? formatDateTime(coupon.expiresAt) : "never"}.
+							{coupon?.expiresAt
+								? formatViewerDateTime(coupon.expiresAt)
+								: "never"}
+							.
 						</p>
 					</div>
 					<div className="space-y-1.5">

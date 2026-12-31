@@ -1,5 +1,6 @@
 // Browser mock of the settings (src-tauri/src/settings.rs and
-// account_settings.rs), split out of mock.ts. Scenario: `settings-on-site`
+// account_settings.rs), split out of mock.ts. Scenarios: `theme-save-fails`
+// (the first theme picked is not saved) and `settings-on-site`
 // (the theme and launch options were changed on titan.tf). There, a window
 // event `mock:account` with `{ appearance }` is the player changing the theme on
 // titan.tf, and coming back to the launcher. TF2's own settings are in
@@ -59,10 +60,15 @@ export function createSettingsMock(
 		return options.trim();
 	};
 
+	let themeFails = scenarios.has("theme-save-fails");
 	const pickTheme = ({
 		appearance,
 		localAppearance,
 	}: Commands["update_settings"]["args"]["patch"]) => {
+		if (appearance && themeFails) {
+			themeFails = false;
+			throw fail("IO", "The settings couldn't be saved. Try again.");
+		}
 		// As Rust: a pick here goes to the account, or the next sync undoes it.
 		if (appearance) {
 			account.appearance = appearance;

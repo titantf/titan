@@ -65,6 +65,12 @@ void Weapons_Remember(int client, bool own)
 	}
 }
 
+/** TF2's weapon still stands in the slot, and the player does not want their own there. */
+bool Weapons_IsOpen(int client, int slot, int ownSlots)
+{
+	return Tf2L_FillsSlot(slot, ownSlots) && s_iOwnRef[client * TF2L_SLOTS + slot] == Weapons_InSlot(client, slot);
+}
+
 /** The weapon in the slot is one of the loadout. */
 bool Weapons_IsOurs(int client, int slot)
 {
@@ -387,6 +393,10 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	if (charge > 0.0 && HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
 	{
 		SetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel", charge);
+	}
+	if (item.custom > 0)
+	{
+		Custom_Refill(client, weapon, full);
 	}
 	Weapons_Fill(client, weapon, full, clip);
 	return true;

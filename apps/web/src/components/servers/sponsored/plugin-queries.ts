@@ -13,6 +13,7 @@ import {
 
 import { api, errorMessage, withQuery } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
+import { sendForm } from "@/lib/send-form";
 import { toast } from "@/lib/toast";
 
 import type { PickedFile } from "../admin/plugin-uploads/picked-files";
@@ -56,7 +57,8 @@ export function useUploadSponsoredPlugin(serverId: string, onSent: () => void) {
 	const refresh = useRefreshPlugins(serverId);
 	return useMutation({
 		mutationFn: (files: readonly PickedFile[]) =>
-			api.post<SponsoredPlugin>(
+			sendForm<SponsoredPlugin>(
+				"POST",
 				withQuery(SPONSORED_PLUGIN_UPLOAD_PATH, { serverId }),
 				uploadForm(files, { keep: true })
 			),

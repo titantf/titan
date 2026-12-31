@@ -1,9 +1,5 @@
 import type { ReactNode } from "react";
 
-/** "Dec 23, 2026": the day of a payment on /billing. */
-export const billingDate = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" });
-
 /** One titled block of /billing; without children it says `empty`. */
 export function BillingSection({
 	title,

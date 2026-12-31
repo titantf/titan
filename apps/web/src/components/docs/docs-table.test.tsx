@@ -67,6 +67,18 @@ describe("DocsTable", () => {
 		expect(html).toContain('<td data-label="Why"><code>');
 	});
 
+	test("five columns with a sentence in one are blocks on every screen", () => {
+		const names = ["Command", "Parameters", "Permission", "Example", "What"];
+		const row = ["sm_dm", "[player]", "everyone", "!dm"];
+		const long =
+			"Write to a player in private, also when they are on another server";
+		expect(render(names, [[...row, long]])).toContain('data-stack="always"');
+		expect(render(names, [[...row, "Write"]])).toContain('data-stack=""');
+		expect(render(["Command", "Does"], [["sm_dm", long]])).not.toContain(
+			"data-stack"
+		);
+	});
+
 	test("two columns stay a table", () => {
 		const html = render(["Class", "First"], [["Scout", "Speed"]]);
 		expect(html).not.toContain("data-stack");

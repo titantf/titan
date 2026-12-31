@@ -23,6 +23,7 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { otherCurrencyOf } from "../../commerce/items";
 import { givesRandomItem } from "../../commerce/random-items";
+import { isOnSaleNow, saleStateOf } from "../../commerce/sale-window";
 import { LOOKALIKE_FUNCTION } from "../../commerce/unsold-looks";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -55,18 +56,19 @@ export function valuesOf(doc: StaffItemDoc): StaffItemValues {
 
 /**
  * Sold in the shop now, kept out of it (a price of 0, it gives a random item:
- * ../../commerce/random-items, or it looks the same as another pose:
- * ../../commerce/unsold-looks), or retired.
+ * ../../commerce/random-items, it looks the same as another pose:
+ * ../../commerce/unsold-looks, or this is not the time it is sold:
+ * ../../commerce/sale-window), or retired.
  */
 export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
 	if (doc.retiredAt) {
 		return "retired";
 	}
-	const priced =
-		(typeof doc.price === "number" && doc.price > 0) ||
-		otherCurrencyOf(valuesOf(doc)) !== null;
+	const values = valuesOf(doc);
+	const priced = values.price > 0 || otherCurrencyOf(values) !== null;
 	const fn = typeof doc.function === "string" ? doc.function : "";
 	return priced &&
+		isOnSaleNow(values) &&
 		!givesRandomItem({ function: fn }) &&
 		!LOOKALIKE_FUNCTION.test(fn)
 		? "shop"
@@ -86,6 +88,7 @@ export function toStaffItemRecord(doc: StaffItemDoc): StaffItemRecord {
 		kind: itemKindOf(values.type, values.function),
 		legacyId: legacyIdOf(doc),
 		retiredAt: isoOrNull(doc.retiredAt),
+		saleWindow: saleStateOf(values),
 		searchName: doc.searchName ?? "",
 		sold: Math.trunc(doc.sold ?? 0),
 		state: shopStateOf(doc),
@@ -121,6 +124,7 @@ export function toStaffItemRow(
 		retiredAt: isoOrNull(doc.retiredAt),
 		sale: values.sale,
 		salePrice: staffItemSalePrice(values.price, values.sale),
+		saleWindow: saleStateOf(values),
 		sold: Math.trunc(doc.sold ?? 0),
 		state: shopStateOf(doc),
 		type: values.type,

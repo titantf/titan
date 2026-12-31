@@ -2,24 +2,20 @@
 
 import {
 	CHAT_REPLACE_MODE_TEXT,
+	type ChatReplaceChange,
 	type ChatReplaceInput,
 	type ChatReplaceRule,
 	type ChatReplaceRules,
 } from "@hype/contracts/chat-replace";
 import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
+import { EmptyState } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { formatDayUtc } from "@/lib/format";
@@ -32,7 +28,6 @@ import {
 import { toast } from "@/lib/toast";
 
 import { Section, TableSkeleton } from "../shared";
-import { ruleDraftOf } from "./draft";
 import { ChatReplaceForm } from "./form";
 
 const KEY = ["admin", "chat-replace"] as const;
@@ -49,12 +44,15 @@ function RuleRow({
 	onRemove,
 	onSwitch,
 	rule,
+	switching,
 }: {
 	busy: boolean;
 	onEdit: () => void;
 	onRemove: () => void;
 	onSwitch: () => void;
 	rule: ChatReplaceRule;
+	/** A switch is being saved: an edit needs the version it answers. */
+	switching: boolean;
 }) {
 	const switchLabel = rule.enabled ? "Switch off" : "Switch on";
 	const day = formatDayUtc(rule.updatedAt.slice(0, 10));
@@ -83,6 +81,7 @@ function RuleRow({
 					aria-label={`Edit "${rule.pattern}"`}
 					busy={busy}
 					className="h-10 px-4"
+					disabled={switching}
 					onClick={onEdit}
 					variant="secondary"
 				>
@@ -135,13 +134,29 @@ export function ChatReplaceManager() {
 		refresh();
 	};
 	const save = useMutation({
-		mutationFn: ({ id, input }: { id?: string; input: ChatReplaceInput }) =>
-			id
-				? api.put<ChatReplaceRule>(`${PATH}/${id}`, input)
+		mutationFn: ({
+			input,
+			rule,
+		}: {
+			input: ChatReplaceInput;
+			rule?: ChatReplaceRule;
+		}) =>
+			rule
+				? api.put<ChatReplaceRule>(`${PATH}/${rule.id}`, {
+						...input,
+						version: rule.updatedAt,
+					} satisfies ChatReplaceChange)
 				: api.post<ChatReplaceRule>(PATH, input),
 		onError: failed,
-		onSuccess: () => {
+		onSuccess: (saved) => {
 			setOpen(null);
+			// Opened again before the list is back, it has the new version.
+			changeLists<ChatReplaceRule>(
+				queryClient,
+				KEY,
+				(row) => row.id === saved.id,
+				() => saved
+			);
 			done("Saved. Game servers follow within 5 minutes.");
 		},
 	});
@@ -153,9 +168,8 @@ export function ChatReplaceManager() {
 		refresh,
 		save: ({ enabled, rule }) =>
 			api.put<ChatReplaceRule>(`${PATH}/${rule.id}`, {
-				...ruleDraftOf(rule),
 				enabled,
-			}),
+			} satisfies ChatReplaceChange),
 		scope: KEY,
 		views: [
 			instantView<ChatReplaceRules, Switch, ChatReplaceRule>({
@@ -202,16 +216,12 @@ export function ChatReplaceManager() {
 		>
 			<QueryState
 				empty={
-					<Empty>
-						<EmptyHeader>
-							<EmptyTitle>No rules</EmptyTitle>
-							<EmptyDescription>
-								Everyone reads chat as it was typed.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<EmptyState
+						hint="Everyone reads chat as it was typed."
+						title="No rules"
+					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				errorTitle="Couldn't load the rules"
 				isEmpty={items.length === 0}
 				loading={query.isPending}
@@ -227,6 +237,7 @@ export function ChatReplaceManager() {
 							onRemove={() => remove.mutate(rule.id)}
 							onSwitch={() => toggle.mutate({ enabled: !rule.enabled, rule })}
 							rule={rule}
+							switching={toggle.isPending}
 						/>
 					))}
 				</ul>
@@ -237,7 +248,7 @@ export function ChatReplaceManager() {
 					busy={save.isPending || toggle.isPending}
 					key={editing?.id ?? "new"}
 					onClose={() => setOpen(null)}
-					onSave={(input) => save.mutate({ id: editing?.id, input })}
+					onSave={(input) => save.mutate({ input, rule: editing })}
 					rule={editing}
 				/>
 			) : null}

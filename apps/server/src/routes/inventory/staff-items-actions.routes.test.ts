@@ -294,6 +294,25 @@ describe("POST /items/:id/changes/:changeId/revert", () => {
 		expect(await errorCode(again)).toBe("NOTHING_TO_REVERT");
 	});
 
+	test("an edit whose field was changed again later is not undone", async () => {
+		const id = await seedItem({ name: "Undo Old", price: 500 });
+		await patchItem(id, cast.root, { price: 700, reason: "first" });
+		await patchItem(id, cast.root, { price: 900, reason: "second" });
+		const { history } = await detailOf(id, cast.admin);
+		const undo = (reason: string) =>
+			revert(id, history.find((entry) => entry.reason === reason)?.id ?? "", {
+				reason: "undo",
+			});
+		const old = await undo("first");
+		expect(old.status).toBe(409);
+		expect(await errorCode(old)).toBe("CHANGED_SINCE");
+		expect((await valuesOf(id)).price).toBe(900);
+		// The newest first, then the older one.
+		expect((await undo("second")).status).toBe(200);
+		expect((await undo("first")).status).toBe(200);
+		expect((await valuesOf(id)).price).toBe(500);
+	});
+
 	test("a daily deal does not come back, a sale of staff does", async () => {
 		const deal = await seedItem({ name: "Deal", price: 1000, sale: 0.2 });
 		const own = await seedItem({ name: "Own Sale", price: 1000, sale: 0.2 });

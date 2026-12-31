@@ -13,6 +13,27 @@
 	transition-duration: 0.01ms !important;
 }
 
+/* An element without a transition of its own runs none, here and with reduced
+ * motion (globals.css). The browser's default is a transition of `all`: with
+ * the 0.01ms of both rules, every change of a size or colour kept its old
+ * value for a frame, and what stands around it jumped (#5697). In the base
+ * layer, so any transition that an element asks for wins. */
+@layer base {
+	:where(:root[data-lite], :root[data-lite] *),
+	:where(:root[data-lite] *)::before,
+	:where(:root[data-lite] *)::after {
+		transition-property: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition-property: none;
+		}
+	}
+}
+
 /* Blur and glass become solid colours, and large shadows go. Only the
  * element's own background: `dark:hover:bg-muted/50` is not one (#1720). */
 :root[data-lite] [class*="backdrop-blur"] {

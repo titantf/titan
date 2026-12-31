@@ -22,11 +22,7 @@ export const utcDayStart = (at: Date): Date =>
 
 /** Why an action paid less than its base (or nothing). */
 export type AdminXpCut =
-	| "full"
-	| "diminished"
-	| "same_target"
-	| "source_cap"
-	| "daily_cap";
+	"full" | "diminished" | "same_target" | "source_cap" | "daily_cap";
 
 export interface AdminXpDay {
 	/** An earlier grant on the same target in the last 24 h. */

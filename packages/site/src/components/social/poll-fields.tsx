@@ -41,7 +41,7 @@ export function PollFields({
 					aria-label="Poll question"
 					maxLength={POLL_QUESTION_MAX}
 					onChange={(e) => onChange({ ...poll, question: e.target.value })}
-					placeholder="Poll Question"
+					placeholder="Poll question"
 					value={question}
 				/>
 				<OptionSelect

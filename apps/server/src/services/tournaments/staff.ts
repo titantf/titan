@@ -14,6 +14,7 @@ import type { TournamentValues } from "@hype/contracts/tournaments-schemas";
 import { ChallengeSetModel, mongoose, TournamentModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { changedMeanwhile } from "../../lib/edit-version";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
 	assertRewardPlaces,
@@ -22,6 +23,7 @@ import {
 import { refreshPlayers } from "../events/campaign-dates";
 import { type BuiltTask, buildTasks } from "../player-contracts/law";
 import {
+	contentVersion,
 	type RoundDoc,
 	type Session,
 	type TournamentDoc,
@@ -251,7 +253,10 @@ const assertStartsLater = (rounds: readonly RoundDoc[], now: Date) => {
 	}
 };
 
-/** PUT /admin/:id: change one that is not over. */
+/**
+ * PUT /admin/:id: change one that is not over; with a `version`, only while
+ * nobody changed it since.
+ */
 export async function updateTournament(
 	actor: TournamentStaff,
 	id: string,
@@ -272,6 +277,12 @@ export async function updateTournament(
 		const doc = await tournamentOf(id, session);
 		if (doc.status === "ended" || doc.status === "cancelled") {
 			throw fail(CODES.notNow, "This tournament is over. It stays as it is.");
+		}
+		if (
+			values.version !== undefined &&
+			values.version !== contentVersion(doc)
+		) {
+			throw changedMeanwhile("tournament");
 		}
 		const rounds = mergeRounds(doc, values, new Map(built), now);
 		if (doc.status === "scheduled") {

@@ -29,11 +29,12 @@ use tauri::{AppHandle, State};
 
 use self::api::Sort;
 use self::choices::Choice;
-pub use self::install::{put_back, turning_on};
-use self::install::{Outcome, Request};
+pub use self::install::{put_back, turning_on, Outcome};
+use self::install::Request;
 use self::multi::Update;
 use self::parse::{Category, ModPage, Page};
 use self::record::{id_of, key_of, Record};
+use crate::content::queue::late::{self, Ended, Late};
 use crate::content::{emit, finish, job_key, remove_dir_if_exists, Phase, ProgressEvent};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -128,6 +129,7 @@ pub async fn gamebanana_install(
 ) -> AppResult<Outcome> {
     let key = key_of(id);
     let guard = state.begin_job(&job_key(&key))?;
+    let asked_by = late::begin(&app, &key);
     log::info!("content {key}: file {file_id} started");
     emit(&app, ProgressEvent::new(&key, Phase::Fetching));
     let request = Request {
@@ -135,9 +137,11 @@ pub async fn gamebanana_install(
         choice,
         ask: ask.unwrap_or_default(),
     };
+    let mut name = None;
     let result = async {
         check_closed(tf2_running)?;
         let page = mod_page(&state, id).await?;
+        name = Some(page.name.clone());
         install::install(&app, &state, &page, request, tf2_running, &guard.token).await
     }
     .await;
@@ -148,16 +152,19 @@ pub async fn gamebanana_install(
         Err(e) => (Err(e), None),
     };
     finish(&app, &key, &result);
-    match question {
+    let answer = match question {
         Some(choices) => Ok(Outcome::Choose(choices)),
         None => result.map(Outcome::Installed),
-    }
+    };
+    late::tell(&app, asked_by, Late::Mod { id, name, ended: Ended::of(&answer) });
+    answer
 }
 
 /// The player closed the question: the download is not kept.
 #[tauri::command]
-pub async fn gamebanana_discard(state: State<'_, AppState>, id: u64) -> AppResult<()> {
+pub async fn gamebanana_discard(app: AppHandle, state: State<'_, AppState>, id: u64) -> AppResult<()> {
     let key = key_of(id);
+    late::begin(&app, &key);
     let _guard = state.begin_job(&job_key(&key))?;
     let tf2 = state.tf2().await?;
     remove_dir_if_exists(&install::paths(&tf2, &key).staging).await

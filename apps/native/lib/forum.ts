@@ -1,7 +1,11 @@
 // Forum helpers for the thread, reply and new-thread screens: the order of
 // replies, draft checks, tag picks and the daily-reward toast.
 // Platform-free (bun-tested).
-import type { DailyReward, ForumComment } from "@hype/contracts/forum";
+import type {
+	DailyReward,
+	ForumComment,
+	ForumCommentList,
+} from "@hype/contracts/forum";
 
 /** Tags a thread may carry (server: FORUM_MAX_TAGS). */
 export const FORUM_MAX_TAGS = 3;
@@ -9,6 +13,8 @@ export const FORUM_MAX_TAGS = 3;
 export const THREAD_TITLE_MAX = 200;
 export const THREAD_MESSAGE_MAX = 30_000;
 export const COMMENT_MAX = 10_000;
+/** Top-level comments on one page, oldest first (the server's most). */
+export const COMMENTS_PER_PAGE = 100;
 
 /** Toast for the daily forum reward paid with a post, or null on cooldown. */
 export function rewardMessage(
@@ -76,6 +82,15 @@ export const pollEnded = (
 ): boolean =>
 	poll.expired ||
 	(poll.expiresAt !== null && Date.parse(poll.expiresAt) <= now);
+
+/**
+ * Whether a new top-level comment is past the first page of the whole thread,
+ * asked while one conversation shows. The pages hold top-level comments, so
+ * the thread's reply count (every depth) does not say it.
+ */
+export const postedOffPage = (
+	conversation: Pick<ForumCommentList, "topLevel"> | undefined
+): boolean => (conversation?.topLevel ?? 0) >= COMMENTS_PER_PAGE;
 
 /** One comment on the thread screen, with how deep it is nested. */
 export interface ForumRow {

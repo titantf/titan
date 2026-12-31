@@ -21,6 +21,7 @@
 #define SUPPLYDROP_CANDIDATES 8    // fresh spots asked from the finder per try
 #define SUPPLYDROP_PATIENT_TRIES 4 // 15 s tries before the farthest spot is good enough
 #define SUPPLYDROP_WAIT_LEAST 600.0 // seconds at the normal rate between two drops of a very short map
+#define BOOSTDROP_PATIENT_TRIES 6    // 10 s tries of a boost level's drop before the farthest spot is good enough
 #define SPOTS_FAR 999999.0
 
 #define HEALTH_SUPPLY_DROP 7000

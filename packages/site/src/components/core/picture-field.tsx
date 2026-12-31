@@ -18,10 +18,14 @@ import { pictureBox } from "@/lib/picture-hold";
 
 const SHOWABLE_RE = /^(?:https?:\/\/|\/(?!\/))\S+$/u;
 
-/** The chosen picture, small; nothing while its address does not load. */
+/** The chosen picture, small; a line in its place when it does not load. */
 function Thumb({ src }: { src: string }) {
 	const [failed, setFailed] = useState(false);
-	return failed ? null : (
+	return failed ? (
+		<p className="self-center text-muted-foreground text-sm">
+			This picture does not load. Check the link.
+		</p>
+	) : (
 		// biome-ignore lint/performance/noImgElement: a player may give any picture host
 		// biome-ignore lint/correctness/useImageSize: sized via CSS, its own size is not known
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (hides a broken picture), not a user interaction

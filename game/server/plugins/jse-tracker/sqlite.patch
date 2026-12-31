@@ -6,7 +6,7 @@ index b019a68..7a4fd4c 100644
 -	bool SetControlPoint() {
 +	void SetControlPoint() {
 diff --git a/scripting/jse_tracker.sp b/scripting/jse_tracker.sp
-index 680379c..6ee4af2 100644
+index 680379c..aaae32e 100644
 --- a/scripting/jse_tracker.sp
 +++ b/scripting/jse_tracker.sp
 @@ -0,0 +1 @@
@@ -16,21 +16,35 @@ index 680379c..6ee4af2 100644
 -		CreateTimer(10.0, Timer_Refetch);
 +		LogError("Failed to fetch layout for map %s: %d %s", sMapName, hResponse.Status, sError);
 +		CreateTimer(300.0, Timer_Refetch, _, TIMER_FLAG_NO_MAPCHANGE);
-@@ -250 +251,4 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
+@@ -197 +198,12 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
+-	JSONObject hMapData = view_as<JSONObject>(view_as<JSONObject>(hResponse.Data).Get(sMapName));
++	// The site spells some names its own way (jump_QuBA for jump_quba): Get with our spelling would stop here.
++	JSONObject hMaps = view_as<JSONObject>(hResponse.Data);
++	JSONObject hMapData = null;
++	JSONObjectKeys hNames = hMaps.Keys();
++	char sName[64];
++	while (hMapData == null && hNames.ReadKey(sName, sizeof(sName))) {
++		if (StrEqual(sName, sMapName, false)) {
++			hMapData = view_as<JSONObject>(hMaps.Get(sName));
++		}
++	}
++	delete hNames;
++
+@@ -250 +262,4 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
 -		if (!hControlPointData.GetString("identifier", sBuffer, sizeof(sBuffer))) {
 +		// A course without an end point (jump_fox) has null here: GetInt would stop the whole import.
 +		bool bControlPoint = hControlPointData.GetString("identifier", sBuffer, sizeof(sBuffer));
 +		if (!bControlPoint && hControlPointData.HasKey("x")) {
 +			bControlPoint = true;
-@@ -256 +260,3 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
+@@ -256 +271,3 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
 -		DB_AddControlPoint(hTxn, iCourseID, sBuffer, iX, iY, iZ);
 +		if (bControlPoint) {
 +			DB_AddControlPoint(hTxn, iCourseID, sBuffer, iX, iY, iZ);
 +		}
-@@ -808 +814 @@ void SetupTimer() {
+@@ -808 +825 @@ void SetupTimer() {
 -void TF2_GetClassName(TFClassType iClass, char[] sName, iLength) {
 +void TF2_GetClassName(TFClassType iClass, char[] sName, int iLength) {
-@@ -813 +819 @@ void TF2_GetClassName(TFClassType iClass, char[] sName, iLength) {
+@@ -813 +830 @@ void TF2_GetClassName(TFClassType iClass, char[] sName, iLength) {
 -void TF2_GetTeamName(TFTeam iTeam, char[] sName, iLength) {
 +void TF2_GetTeamName(TFTeam iTeam, char[] sName, int iLength) {
 diff --git a/scripting/jse_tracker_database.sp b/scripting/jse_tracker_database.sp

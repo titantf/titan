@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 
 import { RememberedReset } from "@/components/site/remembered-list";
 
-import { listParams } from "./vote-links";
+import { listParams, viewParams } from "./vote-links";
 
 const VIEWS: readonly { label: string; value: BalanceSuggestionView }[] = [
 	{ label: "Voting", value: "open" },
@@ -28,6 +28,7 @@ const SORTS: { label: string; value: BalanceSuggestionSort }[] = [
 
 export function SuggestionControls({
 	defaultView,
+	episode,
 	list,
 	pathname,
 	sort,
@@ -37,6 +38,8 @@ export function SuggestionControls({
 }: {
 	/** The view an address without one shows. */
 	defaultView: BalanceSuggestionView;
+	/** Of the subtitles below the votes: another view keeps it. */
+	episode?: string;
 	/** For a page that shows every list, each under its own `list`. */
 	list?: BalanceListId;
 	pathname: string;
@@ -51,12 +54,11 @@ export function SuggestionControls({
 		sort?: BalanceSuggestionSort;
 		view?: BalanceSuggestionView;
 	}) => {
-		const to = { sort, view, ...next };
 		const query = new URLSearchParams({
 			...(list ? listParams(list) : {}),
-			...(to.view === defaultView ? {} : { view: to.view }),
-			...(to.sort === "new" ? {} : { sort: to.sort }),
+			...viewParams({ sort, view, ...next }, defaultView),
 			...(weapon ? { weapon } : {}),
+			...(episode ? { episode } : {}),
 		}).toString();
 		router.push((query ? `${pathname}?${query}` : pathname) as Route, {
 			scroll: false,

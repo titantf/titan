@@ -41,7 +41,7 @@ import {
 import { SAVED_TEXT, saveDraft } from "./mission-save";
 import { VISIBILITY_NAMES } from "./missions-dialog";
 import { SubmitReview } from "./submit-review";
-import { TOUCH_ROW } from "./touch";
+import { TOUCH_PICK, TOUCH_ROW } from "./touch";
 
 const VISIBILITY_OPTIONS = VISIBILITIES.map((id) => ({
 	label: VISIBILITY_NAMES[id],
@@ -166,24 +166,21 @@ export function AccountBar({
 			<div className="flex flex-wrap items-center gap-2">
 				{me ? (
 					<>
-						<OptionSelect
-							aria-label="Who can see this mission"
-							className={cn("h-8 w-full sm:w-56", TOUCH_ROW)}
-							disabled={save.isPending}
-							onValueChange={(next) => {
-								if (isVisibility(next)) {
-									setPicked(next);
-								}
-							}}
-							options={VISIBILITY_OPTIONS}
-							value={visibility}
-						/>
-						<Button
-							busy={save.isPending}
-							className={TOUCH_ROW}
-							onClick={press}
-							size="sm"
-						>
+						<div className="max-sm:min-w-40 max-sm:flex-1">
+							<OptionSelect
+								aria-label="Who can see this mission"
+								className={cn(TOUCH_PICK, "sm:w-56")}
+								disabled={save.isPending}
+								onValueChange={(next) => {
+									if (isVisibility(next)) {
+										setPicked(next);
+									}
+								}}
+								options={VISIBILITY_OPTIONS}
+								value={visibility}
+							/>
+						</div>
+						<Button busy={save.isPending} className={TOUCH_ROW} onClick={press}>
 							{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}
 							{saveLabel(remote, mine)}
 						</Button>
@@ -193,7 +190,6 @@ export function AccountBar({
 						className={TOUCH_ROW}
 						nativeButton={false}
 						render={<a href={steamSignInUrl(backTo)} />}
-						size="sm"
 					>
 						<SteamIcon className="size-4" />
 						Sign in to save
@@ -203,7 +199,6 @@ export function AccountBar({
 					<Button
 						className={TOUCH_ROW}
 						onClick={() => copyLink(remote)}
-						size="sm"
 						variant="outline"
 					>
 						<LinkIcon data-icon="inline-start" />

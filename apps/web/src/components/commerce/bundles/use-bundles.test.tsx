@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 // A bundle whose price went up: Buy is refused, and the page then shows the
-// new price, also when the player's own price had not loaded (#4769).
+// new price, also when the player's own price had not loaded (#4769). The same
+// for a bundle that holds other items now (#5848).
 import {
 	afterAll,
 	afterEach,
@@ -26,7 +27,12 @@ const BUNDLE: ShopBundle = {
 	description: "",
 	fullPrice: 2000,
 	id: "a".repeat(24),
-	items: [],
+	items: [
+		{
+			id: "b".repeat(24),
+			quantity: 2,
+		} as ShopBundle["items"][number],
+	],
 	name: "Test Set",
 	price: 1000,
 	slug: "test-set",
@@ -34,28 +40,27 @@ const BUNDLE: ShopBundle = {
 };
 const MINE_KEY = ["commerce", "shop", "bundles", BUNDLE.slug, "mine"];
 const NEW_PRICE = 1200;
+const PRICE_CHANGED = {
+	code: "PRICE_CHANGED",
+	details: { currency: "credits", price: NEW_PRICE } as unknown,
+	message: "The price changed.",
+};
 
 const realFetch = globalThis.fetch;
 const failed = spyOn(toast, "error");
 let sent: string[] = [];
+let bodies: unknown[] = [];
+let refusal = PRICE_CHANGED;
 
 beforeEach(() => {
 	sent = [];
+	bodies = [];
+	refusal = PRICE_CHANGED;
 	failed.mockClear();
-	globalThis.fetch = ((path: string) => {
+	globalThis.fetch = ((path: string, init?: RequestInit) => {
 		sent.push(path);
-		return Promise.resolve(
-			Response.json(
-				{
-					error: {
-						code: "PRICE_CHANGED",
-						details: { currency: "credits", price: NEW_PRICE },
-						message: "The price changed.",
-					},
-				},
-				{ status: 409 }
-			)
-		);
+		bodies.push(JSON.parse(String(init?.body)));
+		return Promise.resolve(Response.json({ error: refusal }, { status: 409 }));
 	}) as unknown as typeof fetch;
 });
 
@@ -104,6 +109,7 @@ async function openPage(load: (time: number) => Promise<MyShopBundle>) {
 			await mutateAsync(expected).catch(() => undefined);
 			await settled();
 		},
+		bundle: () => client.getQueryData<ShopBundle>(MINE_KEY.slice(0, -1)),
 		leave,
 		loads: () => loads,
 		mine: () => client.getQueryData<MyShopBundle>(MINE_KEY),
@@ -135,4 +141,32 @@ describe("a bundle whose price went up", () => {
 		expect(page.mine()).toEqual({ owned: ["b"], price: NEW_PRICE });
 		page.leave();
 	});
+});
+
+test("a bundle with other items now: the page shows them (#5848)", async () => {
+	const page = await openPage(() =>
+		Promise.resolve({ owned: [], price: 1000 })
+	);
+	const now: ShopBundle = {
+		...BUNDLE,
+		items: [{ id: "c".repeat(24), quantity: 1 } as ShopBundle["items"][number]],
+	};
+	refusal = {
+		code: "BUNDLE_CHANGED",
+		details: { bundle: now, mine: { owned: [], price: 900 } },
+		message: "The items in this bundle changed.",
+	};
+	await page.buy(1000);
+	expect(bodies).toEqual([
+		{
+			expectedItems: [{ itemId: "b".repeat(24), quantity: 2 }],
+			expectedPrice: 1000,
+		},
+	]);
+	expect(failed).toHaveBeenCalledTimes(1);
+	expect(page.bundle()).toEqual(now);
+	expect(page.mine()).toEqual({ owned: [], price: 900 });
+	// From the refusal itself, not read again.
+	expect(page.loads()).toBe(1);
+	page.leave();
 });

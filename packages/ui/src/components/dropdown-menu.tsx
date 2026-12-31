@@ -29,6 +29,7 @@ function DropdownMenuContent({
 	sideOffset = 4,
 	className,
 	dim = true,
+	phoneTitle,
 	...props
 }: MenuPrimitive.Popup.Props &
 	Pick<
@@ -42,6 +43,8 @@ function DropdownMenuContent({
 	> & {
 		/** Dim the page behind it on a phone, where it is a drawer. */
 		dim?: boolean;
+		/** The title of the drawer it is on a phone. */
+		phoneTitle?: string | undefined;
 	}) {
 	return (
 		<MenuPrimitive.Portal>
@@ -70,7 +73,7 @@ function DropdownMenuContent({
 					data-slot="dropdown-menu-content"
 					{...props}
 				>
-					<MenuGrip />
+					<MenuGrip title={phoneTitle} />
 					{children}
 				</MenuPrimitive.Popup>
 			</MenuPrimitive.Positioner>

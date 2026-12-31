@@ -73,7 +73,7 @@ function SmallPodium({ flags }: { flags: GuildFlag[] }) {
 						) : null}
 						<div
 							className={cn(
-								"flex w-14 justify-center rounded-t-md pt-1 font-display font-extrabold text-black/75 text-sm leading-none",
+								"flex w-14 justify-center rounded-t-md pt-1 font-display font-extrabold text-black/75 text-sm leading-none md:w-9 lg:w-14",
 								block.split(" ")[1]
 							)}
 							style={{ backgroundColor: metalOf(medal).face }}
@@ -112,15 +112,15 @@ export function JoinView({
 		<PageContainer className="space-y-10">
 			<GuildsNav current="join" links={links} />
 			<header className="relative overflow-hidden rounded-3xl bg-card">
-				<div className="flex flex-col-reverse items-center gap-x-8 gap-y-6 px-5 pb-7 md:flex-row md:items-start md:px-9 md:pb-0">
-					<div className="min-w-0 flex-1 text-center md:py-10 md:text-left">
+				<div className="flex flex-col-reverse items-center gap-x-8 gap-y-6 px-5 pb-7 lg:flex-row lg:items-start lg:px-9 lg:pb-0">
+					<div className="min-w-0 flex-1 text-center lg:py-10 lg:text-left">
 						<h1 className="text-balance font-display font-extrabold text-[clamp(2.5rem,11vw,4.25rem)] uppercase leading-[0.9]">
 							Fly a flag
 						</h1>
-						<p className="mx-auto mt-3 max-w-sm text-[15px] text-muted-foreground md:mx-0">
+						<p className="mx-auto mt-3 max-w-sm text-[15px] text-muted-foreground lg:mx-0">
 							Join a guild and play its weekly contracts together.
 						</p>
-						<div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+						<div className="mt-5 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
 							{signedIn ? (
 								<>
 									{suggestions.length > 0 ? (
@@ -220,7 +220,7 @@ export function JoinView({
 				</div>
 				{suggestions.length > 0 ? (
 					<>
-						<ul className="grid gap-x-4 gap-y-7 md:grid-cols-2 lg:grid-cols-3">
+						<ul className="grid grid-cols-1 gap-x-4 gap-y-7 md:grid-cols-2 lg:grid-cols-3">
 							{suggestions.map((row) => (
 								<Suggestion
 									key={row.guild.id}
@@ -234,7 +234,7 @@ export function JoinView({
 							))}
 						</ul>
 						<p className="mt-4 text-muted-foreground text-sm">
-							Contracts you take in your first 24 hours do not count for the
+							Contracts you finish in your first 24 hours do not count for the
 							guild.
 						</p>
 					</>

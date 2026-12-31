@@ -17,6 +17,7 @@ import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
+import { leaveForPayment } from "../leave-for-payment";
 import type { ExchangeOrder } from "../types";
 import { toastError } from "../use-api-error";
 
@@ -80,8 +81,8 @@ export function useCardCheckout() {
 			attempts.settle(scope(order), e);
 			toastError(e);
 		},
-		onSuccess: (res) => {
-			window.location.assign(res.url);
+		onSuccess: (res, order) => {
+			leaveForPayment(res.url, () => attempts.done(scope(order)));
 		},
 	});
 }

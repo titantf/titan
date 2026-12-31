@@ -92,6 +92,38 @@ describe("the thread's last activity", () => {
 		expect((await act(mod, "replies", last, "restore")).status).toBe(200);
 		expect(await lastActivity(threadId)).toEqual(await writtenAt(last));
 	});
+
+	test("leaves out the answers under a deleted comment", async () => {
+		const threadId = await makeThread(alice);
+		const first = await reply(bob, threadId);
+		const top = await reply(bob, threadId);
+		const under = await reply(alice, threadId, top);
+		expect((await act(mod, "replies", top, "remove")).status).toBe(200);
+		expect(await lastActivity(threadId)).toEqual(await writtenAt(first));
+		// The answers show again with the comment.
+		expect((await act(mod, "replies", top, "restore")).status).toBe(200);
+		expect(await lastActivity(threadId)).toEqual(await writtenAt(under));
+	});
+});
+
+describe("the commenters of a thread", () => {
+	const commenters = async (threadId: string) => {
+		const res = await call("GET", `/api/forum/threads/${threadId}`, alice);
+		expect(res.status).toBe(200);
+		const { stats } = (await res.json()) as {
+			stats: { comments: number; users: number };
+		};
+		return stats;
+	};
+
+	test("leave out who only answered under a deleted comment", async () => {
+		const threadId = await makeThread(alice);
+		const top = await reply(bob, threadId);
+		await reply(alice, threadId, top);
+		expect(await commenters(threadId)).toMatchObject({ comments: 2, users: 2 });
+		await remove(bob, top);
+		expect(await commenters(threadId)).toMatchObject({ comments: 0, users: 0 });
+	});
 });
 
 describe("answers under a deleted comment", () => {

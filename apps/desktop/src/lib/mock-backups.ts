@@ -2,9 +2,7 @@
 import type { Commands, Events } from "./types";
 
 type BackupCommand =
-	| "backup_custom_folder"
-	| "list_backups"
-	| "restore_custom_backup";
+	"backup_custom_folder" | "list_backups" | "restore_custom_backup";
 
 type BackupCommands = {
 	[K in BackupCommand]: (
@@ -30,6 +28,7 @@ export function createBackupsMock(
 				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 				await sleep(80);
 			}
+			emit("custom://backup", null);
 			return {
 				created: Math.floor(Date.now() / 1000),
 				leftOut: [],

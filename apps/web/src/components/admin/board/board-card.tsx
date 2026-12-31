@@ -88,7 +88,7 @@ function MoveMenu({
 						</Button>
 					}
 				/>
-				<DropdownMenuContent align="end" className="w-64">
+				<DropdownMenuContent align="end" className="w-64" phoneTitle="Move to">
 					{card.moves.map((to) => (
 						<DropdownMenuItem
 							key={to}

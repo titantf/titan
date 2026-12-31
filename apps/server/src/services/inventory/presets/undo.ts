@@ -22,6 +22,7 @@ import { forgetEquippedTitle } from "../../titles/equipped";
 import { InventoryError } from "../errors";
 import type { Owner } from "../items";
 import { pruneLoadout, saveActivePreset } from "../loadout";
+import { inWeaponSlots } from "../weapon-slots";
 import { changePresets, type PresetEntry, type PresetList } from "./list";
 
 type ClientSession = mongoose.ClientSession;
@@ -222,10 +223,13 @@ export const undoPresetChange = (
 				preset.perClass = before;
 			}
 		}
+		// Kept before the weapons had slot ids of their own (#5878).
+		const rows = await inWeaponSlots(
+			slots.filter(({ preset }) => alive.has(preset)),
+			session
+		);
 		await LoadoutSlotModel.insertMany(
-			slots
-				.filter(({ preset }) => alive.has(preset))
-				.map((row) => ({ ...row, steamId, userId })),
+			rows.map((row) => ({ ...row, steamId, userId })),
 			{ session }
 		);
 		const saved = new Set(

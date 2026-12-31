@@ -37,6 +37,10 @@
 # Done and Reset (scripts/ci/launcher-customise.mjs).
 # `offline` shoots the same pages again after Windows' firewall has cut the
 # launcher off, and home once more when it is back.
+# `looks` measures and shoots what looked wrong before 0.2.66: the HUD builder,
+# the Feed's tabs, Downloads, Sounds, the side menu and the season at midnight
+# (scripts/ci/launcher-looks.mjs), and that the place in a chat and the saved theme
+# are kept (scripts/ci/launcher-keeps.mjs).
 # `cut` with `from` breaks off the update's download once, takes the picture of
 # what the player reads, waits until the launcher has the update after all and
 # stops there: the launcher's report is then in the server's log
@@ -119,6 +123,10 @@ on:
         description: "Also every page again without internet, and home once it is back"
         type: boolean
         default: false
+      looks:
+        description: "Also what looked wrong before 0.2.66, measured, and the season at midnight"
+        type: boolean
+        default: false
       cut:
         description: "With from: break off the update's download and stop there"
         type: boolean
@@ -158,6 +166,8 @@ jobs:
             scripts/ci/launcher-core.mjs
             scripts/ci/launcher-outdated.mjs
             scripts/ci/launcher-join.mjs
+            scripts/ci/launcher-looks.mjs
+            scripts/ci/launcher-keeps.mjs
             scripts/ci/launcher-steam.cs
             scripts/ci/launcher-desktop-shots.ps1
           sparse-checkout-cone-mode: false
@@ -343,6 +353,7 @@ jobs:
           SHOT_OUT: ${{ github.workspace }}\shots
           TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
         run: |
+          $env:LAUNCHER = (Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1).FullName
           Set-Location "$env:RUNNER_TEMP\shots-run"
           node launcher-hud-builder.mjs
       - name: TF2 tools, sounds, settings and the key price
@@ -364,6 +375,17 @@ jobs:
           Set-Location "$env:RUNNER_TEMP\shots-run"
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-core.mjs" .
           node launcher-core.mjs
+      - name: What looked wrong before
+        if: inputs.looks
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          node launcher-looks.mjs
+          $looks = $LASTEXITCODE
+          node launcher-keeps.mjs
+          if ($looks -or $LASTEXITCODE) { exit 1 }
       - name: A stand-in for Steam
         if: inputs.join || inputs.outdated
         shell: pwsh

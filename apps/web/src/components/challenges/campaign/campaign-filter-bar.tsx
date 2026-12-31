@@ -38,7 +38,7 @@ interface BarProps {
 	result: CampaignResult;
 }
 
-/** All, In Progress, Completed and Expired: always exactly one is on. */
+/** All, In progress, Completed and Expired: always exactly one is on. */
 function QuickFilters({
 	filters,
 	onChange,

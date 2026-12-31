@@ -168,6 +168,21 @@ async function loadDetails(rows: LedgerRow[]): Promise<Details> {
 const plural = (n: number, one: string, many: string) =>
 	n === 1 ? one : `${n.toLocaleString("en-US")} ${many}`;
 
+/** A gift names who got it; one the buyer kept is a plain purchase (#6110). */
+function giftSentence(
+	row: LedgerRow,
+	{ first, recipientId }: Purchase,
+	to: string | undefined
+): string | null {
+	if (!first) {
+		return null;
+	}
+	if (!recipientId || recipientId === String(row.userId)) {
+		return `Bought ${first}`;
+	}
+	return to ? `Sent ${first} to ${to}` : null;
+}
+
 function purchaseSentence(
 	row: LedgerRow,
 	p: Purchase,
@@ -197,7 +212,7 @@ function purchaseSentence(
 		case "shop.gift.plus":
 		case "shop.gift.giftcard":
 		case "shop.gift.item":
-			return p.first && to ? `Sent ${p.first} to ${to}` : null;
+			return giftSentence(row, p, to);
 		default:
 			return null;
 	}

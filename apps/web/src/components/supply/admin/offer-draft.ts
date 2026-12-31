@@ -48,6 +48,13 @@ const WHOLE = /^\d+$/;
 export const whole = (value: string): number | null =>
 	WHOLE.test(value.trim()) ? Number(value.trim()) : null;
 
+/**
+ * Why a typed number cannot be used, or null when it is empty or whole. The
+ * browser lets "50.0" and "1e3" through: read as empty, they would mean no limit.
+ */
+const wholeFault = (value: string): string | null =>
+	value.trim() && whole(value) === null ? "Enter a whole number." : null;
+
 function priceInput(offer: SupplyAdminOffer | null): string {
 	if (!offer) {
 		return "";
@@ -133,7 +140,10 @@ export function draftErrors(
 	draft: OfferDraft,
 	editing: boolean,
 	now: number
-): { ends: string | null; items: string | null; price: string | null } {
+): Record<
+	"ends" | "hours" | "items" | "limit" | "price" | "starts" | "stock",
+	string | null
+> {
 	const starts = fromViewerInput(draft.startsAt, draft.zone);
 	const ends = fromViewerInput(draft.endsAt, draft.zone);
 	const from = starts ? Date.parse(starts) : now;
@@ -142,11 +152,16 @@ export function draftErrors(
 			ends && Date.parse(ends) <= from
 				? "The sale must end after it starts."
 				: null,
+		hours: wholeFault(draft.hours),
 		items:
 			!editing && draft.lines.length === 0 ? "Add at least one item." : null,
+		limit: wholeFault(draft.limit),
 		price:
 			priceOf(draft) === null
 				? "Enter a price above zero. Credits take at most 2 decimals, gems none."
 				: null,
+		// An edit cannot take the date away: left out, the old one would stay.
+		starts: editing && !starts ? "Choose when the sale opens." : null,
+		stock: wholeFault(draft.stock),
 	};
 }

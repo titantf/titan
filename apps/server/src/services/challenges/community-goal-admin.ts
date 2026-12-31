@@ -2,6 +2,7 @@
 // number for this week only, a fixed goal or share for a contract, the bonus
 // its goal unlocks (#335), and the stages of Overtime (#1970).
 import {
+	type CommunityBonus,
 	communityBonusHours,
 	communityBonusText,
 } from "@hype/contracts/community-bonus";
@@ -47,6 +48,26 @@ const runningWeek = (now: Date) =>
 		.lean();
 
 const words = (value: number) => value.toLocaleString("en-US");
+
+/** "+100% XP for 24 hours", or "none". */
+const bonusWords = (bonus: CommunityBonus | null) =>
+	bonus
+		? `${communityBonusText(bonus)} for ${communityBonusHours(bonus)}`
+		: "none";
+
+const goalWords = (fixedGoal: number | null) =>
+	fixedGoal === null ? "an automatic goal" : `a goal of ${words(fixedGoal)}`;
+
+const shareWords = (sharePercent: number | null) =>
+	sharePercent === null
+		? "a measured share of players"
+		: `${sharePercent}% of the players`;
+
+/** A form that does not know what is stored now (#6088). */
+const changedMeanwhile = (now: string) =>
+	new ChallengeError("EDIT_CONFLICT", {
+		message: `${now}. That changed after you opened the form, so nothing was saved. Open it again and check.`,
+	});
 
 export async function communityGoalAdmin(
 	now = new Date()
@@ -108,6 +129,28 @@ const planFields = (plan: PlannedCommunityGoal) => ({
 });
 
 /**
+ * Refuse a goal for this week from a form that shows an older one, and one
+ * that is met at once when the form did not say so: that gives the chests and
+ * the bonus out for good (#6086).
+ */
+function checkWeekGoal(
+	{ meetsNow, seen }: CommunityWeekGoalInput,
+	goal: number,
+	stored: { goal: number; progress: number }
+) {
+	if (seen && seen.goal !== stored.goal) {
+		throw changedMeanwhile(
+			`The goal of this week is now ${words(stored.goal)}`
+		);
+	}
+	if (meetsNow === false && stored.progress >= goal) {
+		throw new ChallengeError("GOAL_MET_NOW", {
+			message: `Players already have ${words(Math.floor(stored.progress))} points, so a goal of ${words(goal)} is met at once and everyone who helped gets the chest. Nothing was saved. Press Save again if you want that.`,
+		});
+	}
+}
+
+/**
  * Staff set the goal of the week that runs; null puts it back on what the
  * contract gets by itself. A goal the players already passed is met at once.
  */
@@ -128,6 +171,11 @@ export async function setWeekGoal(
 			message: "No community goal is running.",
 		});
 	}
+	if (input.seen && input.seen.week !== week.week) {
+		throw changedMeanwhile(
+			`Week ${input.seen.week} is over and week ${week.week} runs now`
+		);
+	}
 	const own = await planWeekGoal(contract, week.startedAt, week.expiresAt);
 	const plan: PlannedCommunityGoal =
 		input.goal === null ? own : { ...own, goal: input.goal, source: "staff" };
@@ -135,13 +183,18 @@ export async function setWeekGoal(
 		const before = await CommunityChallengeWeekModel.findOneAndUpdate(
 			{ _id: week._id, status: "active" },
 			{ $set: planFields(plan) },
-			{ projection: { goal: 1 }, returnDocument: "before", session }
+			{
+				projection: { goal: 1, progress: 1 },
+				returnDocument: "before",
+				session,
+			}
 		).lean();
 		if (!before) {
 			throw new ChallengeError("ALREADY_COMPLETED", {
 				message: "This week's goal is already met, so it stays as it is.",
 			});
 		}
+		checkWeekGoal(input, plan.goal, before);
 		await logStaffAction(
 			actor,
 			`changed the community goal of week ${week.week} from ${words(before.goal)} to ${words(plan.goal)}${input.goal === null ? " (automatic)" : ""}: ${input.reason}`,
@@ -158,12 +211,17 @@ const stageWords = (stages: readonly CommunityOvertimeStage[]) =>
 
 /** The stages of Overtime for every week that starts from now on (#1970). */
 export async function setOvertimeStages(
-	{ reason, stages }: CommunityOvertimeInput,
+	{ reason, seen, stages }: CommunityOvertimeInput,
 	actor: StaffActor,
 	now = new Date()
 ): Promise<CommunityGoalAdmin> {
-	const before = await nextOvertimeStages();
 	await withTransaction(async (session) => {
+		const before = await nextOvertimeStages(session);
+		if (seen && stageWords(seen) !== stageWords(before)) {
+			throw changedMeanwhile(
+				`The stages of Overtime are now ${stageWords(before)}`
+			);
+		}
 		await ContractsConfigModel.updateOne(
 			{ key: CONTRACTS_CONFIG_KEY },
 			{ $set: { communityOvertimeStages: stages } },
@@ -185,21 +243,32 @@ export async function setPoolGoal(
 	actor: StaffActor,
 	now = new Date()
 ): Promise<CommunityGoalAdmin> {
-	const { fixedGoal, reason, sharePercent } = input;
+	const { fixedGoal, reason, seen, sharePercent } = input;
 	await withTransaction(async (session) => {
 		const contract = await CommunityChallengeModel.findOneAndUpdate(
 			{ _id: id },
 			{ $set: { fixedGoal, sharePercent } },
-			{ projection: { name: 1 }, returnDocument: "after", session }
+			{
+				projection: { fixedGoal: 1, name: 1, sharePercent: 1 },
+				returnDocument: "before",
+				session,
+			}
 		).lean();
 		if (!contract) {
 			throw new ChallengeError("NOT_FOUND", {
 				message: "This community contract does not exist.",
 			});
 		}
+		const goal = contract.fixedGoal ?? null;
+		const share = contract.sharePercent ?? null;
+		if (seen && (seen.fixedGoal !== goal || seen.sharePercent !== share)) {
+			throw changedMeanwhile(
+				`This contract now has ${goalWords(goal)} and ${shareWords(share)}`
+			);
+		}
 		await logStaffAction(
 			actor,
-			`set the community contract "${contract.name}" to ${fixedGoal === null ? "an automatic goal" : `a goal of ${words(fixedGoal)}`} and ${sharePercent === null ? "a measured share of players" : `${sharePercent}% of the players`}: ${reason}`,
+			`set the community contract "${contract.name}" to ${goalWords(fixedGoal)} and ${shareWords(sharePercent)}: ${reason}`,
 			{ session }
 		);
 	});
@@ -212,7 +281,7 @@ export async function setPoolGoal(
  */
 export async function setPoolBonus(
 	id: string,
-	{ bonus, reason }: CommunityPoolBonusInput,
+	{ bonus, reason, seen }: CommunityPoolBonusInput,
 	actor: StaffActor,
 	now = new Date()
 ): Promise<CommunityGoalAdmin> {
@@ -220,12 +289,16 @@ export async function setPoolBonus(
 		const contract = await CommunityChallengeModel.findOneAndUpdate(
 			{ _id: id },
 			{ $set: { bonus } },
-			{ projection: { name: 1 }, returnDocument: "after", session }
+			{ projection: { bonus: 1, name: 1 }, returnDocument: "before", session }
 		).lean();
 		if (!contract) {
 			throw new ChallengeError("NOT_FOUND", {
 				message: "This community contract does not exist.",
 			});
+		}
+		const before = bonusWords(bonusOf(contract.bonus));
+		if (seen && bonusWords(seen.bonus) !== before) {
+			throw changedMeanwhile(`The bonus of this contract is now: ${before}`);
 		}
 		await CommunityChallengeWeekModel.updateOne(
 			{ challengeId: contract._id, expiresAt: { $gt: now }, status: "active" },
@@ -234,7 +307,7 @@ export async function setPoolBonus(
 		);
 		await logStaffAction(
 			actor,
-			`set the bonus of the community contract "${contract.name}" to ${bonus ? `${communityBonusText(bonus)} for ${communityBonusHours(bonus)}` : "none"}: ${reason}`,
+			`set the bonus of the community contract "${contract.name}" to ${bonusWords(bonus)}: ${reason}`,
 			{ session }
 		);
 	});

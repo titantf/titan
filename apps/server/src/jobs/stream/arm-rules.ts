@@ -34,7 +34,7 @@ import { EVENT_LEADS, LIVE_CATCHUP_MS } from "../../services/events/reports";
 import { casinoExpire } from "../../services/game/casino/jobs";
 import { contractsOverdueJob } from "../../services/game/challenges-contracts/jobs";
 import {
-	contractOverdueAt,
+	contractSweepAt,
 	contractTimeLimits,
 	OPEN_CONTRACT_STATUSES,
 } from "../../services/game/challenges-contracts/overdue";
@@ -227,7 +227,7 @@ const casinoEscrow = (
 	projection: { lastEventAt: 1, status: 1 },
 });
 
-/** Contract runs: an open run is charged once its deadline plus the grace passed. */
+/** Contract runs: a side run ends at its deadline, any other one after its days of grace. */
 const contractRuns: ArmRule = {
 	collection: collectionOf(ContractRunModel),
 	due: async (docs) => {
@@ -237,22 +237,19 @@ const contractRuns: ArmRule = {
 			)
 		);
 		return docs.map((doc) => {
-			const acceptedAt = dateOf(doc.acceptedAt);
 			const limit = limits.get(String(doc.contractId));
-			const open = (OPEN_CONTRACT_STATUSES as readonly unknown[]).includes(
-				doc.status
-			);
-			return [
-				open && acceptedAt && limit !== undefined
-					? contractOverdueAt(acceptedAt, limit)
-					: null,
-			];
+			const run = {
+				acceptedAt: dateOf(doc.acceptedAt),
+				category: doc.category,
+				status: doc.status,
+			};
+			return [limit === undefined ? null : contractSweepAt(run, limit)];
 		});
 	},
 	fields: ["acceptedAt", "contractId", "status"],
 	jobs: [contractsOverdueJob],
 	open: () => ({ status: { $in: [...OPEN_CONTRACT_STATUSES] } }),
-	projection: { acceptedAt: 1, contractId: 1, status: 1 },
+	projection: { acceptedAt: 1, category: 1, contractId: 1, status: 1 },
 };
 
 /** Trade offers: a pending offer expires at expiresAt (imported rows: createdAt + 14 days). */

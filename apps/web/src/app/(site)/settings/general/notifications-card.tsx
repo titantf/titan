@@ -10,6 +10,7 @@ import {
 } from "@/components/core/notification-categories";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { NewBadge } from "@/components/site/new-badge";
+import { QueryError } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import {
 	type NotificationFlag,
@@ -56,12 +57,20 @@ function Heading({ children, id }: { children: ReactNode; id?: string }) {
  */
 export function NotificationsCard() {
 	const t = useT();
-	const { data } = useNotificationPrefs();
+	const { data, error, refetch } = useNotificationPrefs();
 	const save = useSaveNotificationPrefs(
 		t("Notification setting was not changed")
 	);
 	if (!data) {
-		return null;
+		return error ? (
+			<SettingsCard id="notifications" title={t("Notifications")}>
+				<QueryError
+					error={error}
+					onRetry={() => refetch()}
+					title={t("Couldn't load your settings")}
+				/>
+			</SettingsCard>
+		) : null;
 	}
 	const flag = (key: NotificationFlag, label: string) => (
 		<Switch

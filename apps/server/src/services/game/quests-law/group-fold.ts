@@ -73,23 +73,24 @@ export async function foldRun(key: string, now = new Date()): Promise<number> {
 	});
 }
 
-async function foldAndPay(key: string): Promise<void> {
+/** Returns how many members could not be paid. */
+async function foldAndPay(key: string): Promise<number> {
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: folds of one run follow each other
 		if ((await foldRun(key)) < FOLD_BATCH) {
 			break;
 		}
 	}
-	await payRun(key);
+	return await payRun(key);
 }
 
 interface FoldState {
-	current: Promise<void> | null;
-	queued: Promise<void> | null;
+	current: Promise<number> | null;
+	queued: Promise<number> | null;
 }
 const folds = new Map<string, FoldState>();
 
-function startFold(key: string, state: FoldState): Promise<void> {
+function startFold(key: string, state: FoldState): Promise<number> {
 	const run = foldAndPay(key).finally(() => {
 		if (state.current === run) {
 			state.current = null;
@@ -102,8 +103,11 @@ function startFold(key: string, state: FoldState): Promise<void> {
 	return run;
 }
 
-/** Resolves once a fold that started after this call is done. */
-export function requestFold(key: string): Promise<void> {
+/**
+ * Resolves once a fold that started after this call is done, to how many members
+ * could not be paid.
+ */
+export function requestFold(key: string): Promise<number> {
 	const state = folds.get(key) ?? { current: null, queued: null };
 	folds.set(key, state);
 	if (!state.current) {
@@ -140,6 +144,8 @@ const PAY_BATCH = 200;
 
 /** The job: adds what still waits, then pays the runs that are not settled. */
 export async function sweepGroupQuests(): Promise<{
+	/** Members not paid, and contracts not looked at, because of an error. */
+	failed: number;
 	folded: number;
 	unsettled: number;
 }> {
@@ -152,13 +158,15 @@ export async function sweepGroupQuests(): Promise<{
 		.limit(PAY_BATCH)
 		.lean();
 	const keys = new Set([...waiting, ...unsettled.map((run) => run.key)]);
+	let failed = 0;
 	for (const key of keys) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one run at a time
-			await requestFold(key);
+			failed += await requestFold(key);
 		} catch (error) {
+			failed += 1;
 			logGameError("[game] group contract sweep failed", error);
 		}
 	}
-	return { folded: waiting.length, unsettled: unsettled.length };
+	return { failed, folded: waiting.length, unsettled: unsettled.length };
 }

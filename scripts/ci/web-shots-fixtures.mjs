@@ -32,6 +32,7 @@ import { foundGrid, foundSteps } from "./web-shots-items-found.mjs";
 import { liveCounts } from "./web-shots-live-counts.mjs";
 import { loadoutSets } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
+import { lostAnswers } from "./web-shots-lost-answers.mjs";
 import { marketBuy } from "./web-shots-market-buy.mjs";
 import { markSets } from "./web-shots-marks.mjs";
 import { miniHats } from "./web-shots-mini-hats.mjs";
@@ -66,7 +67,7 @@ import { tournament } from "./web-shots-tournament.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
 import { upgrades } from "./web-shots-upgrades.mjs";
-import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
+import { wardrobeSets } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar, wornUnusuals } from "./web-shots-worn-avatar.mjs";
 import { wornPose } from "./web-shots-worn-pose.mjs";
@@ -412,6 +413,7 @@ export const FIXTURES = {
 	"look-designer": lookDesigner(TEST_VIEWER),
 	"look-designer-ended": lookDesigner(TEST_VIEWER, { plus: false }),
 	"look-designer-five": lookDesigner(TEST_VIEWER, { count: 5 }),
+	"lost-answers": lostAnswers,
 	"market-buy": marketBuy(TEST_VIEWER),
 	...markSets(TEST_VIEWER),
 	"mini-hats": miniHats(TEST_VIEWER, inventory, chestOpen),
@@ -463,19 +465,14 @@ export const FIXTURES = {
 	"unusual-pairs": unusualPairs(TEST_VIEWER, inventory),
 	upgrades: upgrades(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
-	"wardrobe-looks": wardrobeLooks(TEST_VIEWER),
-	"wardrobe-old": wardrobeLooks(TEST_VIEWER, { old: true }),
+	...wardrobeSets(TEST_VIEWER),
 	"weapon-kits": weaponKits(TEST_VIEWER, inventory),
 	"workshop-admin": workshopAdmin(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
-	"worn-each": wornLooks("unusual", "taunt", "stance"),
-	"worn-effect": wornLooks("unusual"),
 	"worn-pose": wornPose(TEST_VIEWER),
 	"worn-pose-crowd": wornPose(TEST_VIEWER, { crowd: "moving" }),
 	"worn-pose-steam": wornPose(TEST_VIEWER, { steam: true }),
-	"worn-stance": wornLooks("stance"),
 	"worn-still-crowd": wornPose(TEST_VIEWER, { crowd: "still" }),
-	"worn-taunt": wornLooks("taunt"),
 	"worn-unusuals": wornUnusuals(TEST_VIEWER),
 };
 

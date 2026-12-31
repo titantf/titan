@@ -6,10 +6,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { clampAmount, type Hold, startHold } from "@/lib/amount";
+import { clampAmount, type Hold, startHold, wholeAmount } from "@/lib/amount";
 import { isSubmitEnter } from "@/lib/keys";
-
-const NOT_DIGITS = /\D/gu;
 
 /**
  * How many: type it, "-" and "+" (hold them to go faster), or "Max". Every
@@ -138,14 +136,18 @@ export function AmountControl({
 					inputMode="numeric"
 					onBlur={() => setTyped(null)}
 					onChange={(e) => {
-						const digits = e.target.value.replace(NOT_DIGITS, "");
-						const wanted = Number(digits);
-						if (digits === "" || wanted < min) {
+						const text = wholeAmount(e.target.value);
+						const wanted = Number(text);
+						if (text === "" || !(wanted >= min)) {
 							// Not a number to buy yet: the last one stays.
-							setTyped(digits);
+							setTyped(text);
 							return;
 						}
 						pick(wanted);
+						if (text.endsWith(".") && wanted <= limit) {
+							// The point stays in the box, or the 5 of "1.5" makes 15.
+							setTyped(text);
+						}
 					}}
 					onFocus={(e) => e.target.select()}
 					onKeyDown={(e) => {

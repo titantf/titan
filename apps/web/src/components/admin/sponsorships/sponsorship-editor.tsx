@@ -38,6 +38,7 @@ import {
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
 import { GemsIcon } from "@/components/core/currency-icon";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { toast } from "@/lib/toast";
 
 import {
@@ -137,8 +138,8 @@ function Fields({
 }
 
 function EditorDialog({
-	open,
-	onOpenChange,
+	onCancel,
+	onClose,
 	title,
 	description,
 	busy,
@@ -146,8 +147,10 @@ function EditorDialog({
 	onSubmit,
 	children,
 }: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+	/** The button that drops what was typed. */
+	onCancel: () => void;
+	/** Closed any other way, which keeps it. */
+	onClose: () => void;
 	title: string;
 	description: string;
 	busy: boolean;
@@ -160,7 +163,7 @@ function EditorDialog({
 		onSubmit();
 	};
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
+		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
 			<DialogContent className="sm:max-w-lg">
 				<form className="grid gap-4" onSubmit={submit}>
 					<DialogHeader>
@@ -169,11 +172,7 @@ function EditorDialog({
 					</DialogHeader>
 					{children}
 					<DialogFooter>
-						<Button
-							onClick={() => onOpenChange(false)}
-							type="button"
-							variant="outline"
-						>
+						<Button onClick={onCancel} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button busy={busy} type="submit">
@@ -186,22 +185,78 @@ function EditorDialog({
 	);
 }
 
-/** "Add sponsorship": staff record one for a sponsor, then open it. */
-export function AddSponsorshipButton() {
+interface NewDraft extends Draft {
+	player: PickedPlayer | null;
+}
+
+function AddSponsorship({ onClose }: { onClose: () => void }) {
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const [draft, setDraft] = useState(EMPTY);
-	const [player, setPlayer] = useState<PickedPlayer | null>(null);
+	const { clearDraft, draft, setDraft } = useRecordDraft<NewDraft>(
+		"staff-sponsorship",
+		undefined,
+		() => ({ ...EMPTY, player: null })
+	);
+	const { player } = draft;
 	const [missing, setMissing] = useState(false);
+	const set = (patch: Partial<NewDraft>) =>
+		setDraft((d) => ({ ...d, ...patch }));
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const create = useCreateSponsorship((created) => {
-		setOpen(false);
-		setDraft(EMPTY);
-		setPlayer(null);
+		drop();
 		toast.success(
 			"Sponsorship added. The sponsor can follow it under Tickets."
 		);
 		router.push(`/admin/sponsorships/${created.id}` as Route);
 	});
+	return (
+		<EditorDialog
+			busy={create.isPending}
+			description="For a sponsor who asked outside the website. Logged in the staff log."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={() => {
+				if (!player) {
+					setMissing(true);
+					return;
+				}
+				create.mutate({
+					description: draft.description,
+					link: draft.link,
+					rewardGems: gemsOf(draft.rewardGems),
+					server: draft.server,
+					steamId: player.steamId,
+					youtubeHandle: draft.youtubeHandle,
+				});
+			}}
+			submitLabel={create.isPending ? "Adding…" : "Add sponsorship"}
+			title="Add a sponsorship"
+		>
+			<Field>
+				<PlayerField
+					balances={false}
+					label="Sponsor"
+					onChange={(picked) => {
+						set({ player: picked });
+						setMissing(false);
+					}}
+					value={player}
+				/>
+				{missing ? <FieldError>Choose the sponsor.</FieldError> : null}
+				<FieldDescription>
+					They can follow it under Tickets, as if they had sent it.
+				</FieldDescription>
+			</Field>
+			<Fields draft={draft} set={set} />
+		</EditorDialog>
+	);
+}
+
+/** "Add sponsorship": staff record one for a sponsor, then open it. */
+export function AddSponsorshipButton() {
+	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<Button
@@ -210,49 +265,65 @@ export function AddSponsorshipButton() {
 			>
 				Add sponsorship
 			</Button>
-			<EditorDialog
-				busy={create.isPending}
-				description="For a sponsor who asked outside the website. Logged in the staff log."
-				onOpenChange={setOpen}
-				onSubmit={() => {
-					if (!player) {
-						setMissing(true);
-						return;
-					}
-					create.mutate({
-						description: draft.description,
-						link: draft.link,
-						rewardGems: gemsOf(draft.rewardGems),
-						server: draft.server,
-						steamId: player.steamId,
-						youtubeHandle: draft.youtubeHandle,
-					});
-				}}
-				open={open}
-				submitLabel={create.isPending ? "Adding…" : "Add sponsorship"}
-				title="Add a sponsorship"
-			>
-				<Field>
-					<PlayerField
-						balances={false}
-						label="Sponsor"
-						onChange={(picked) => {
-							setPlayer(picked);
-							setMissing(false);
-						}}
-						value={player}
-					/>
-					{missing ? <FieldError>Choose the sponsor.</FieldError> : null}
-					<FieldDescription>
-						They can follow it under Tickets, as if they had sent it.
-					</FieldDescription>
-				</Field>
-				<Fields
-					draft={draft}
-					set={(patch) => setDraft((d) => ({ ...d, ...patch }))}
-				/>
-			</EditorDialog>
+			{open ? <AddSponsorship onClose={() => setOpen(false)} /> : null}
 		</>
+	);
+}
+
+function EditSponsorship({
+	onClose,
+	sponsorship,
+}: {
+	onClose: () => void;
+	sponsorship: SponsorshipDetail;
+}) {
+	// `start` is the form as it opened: only what is typed over it is sent.
+	const { clearDraft, draft, setDraft, start } = useRecordDraft<Draft>(
+		"staff-sponsorship",
+		sponsorship.id,
+		() => draftOf(sponsorship)
+	);
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
+	const update = useUpdateSponsorship(sponsorship.id, () => {
+		drop();
+		toast.success("Sponsorship saved.");
+	});
+	const approved = sponsorship.status === "approved";
+	const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+	return (
+		<EditorDialog
+			busy={update.isPending}
+			description="Changes are logged in the staff log."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={() =>
+				update.mutate(
+					editsOf(start, approved ? { ...draft, status: start.status } : draft)
+				)
+			}
+			submitLabel={update.isPending ? "Saving…" : "Save"}
+			title="Edit sponsorship"
+		>
+			<Fields draft={draft} set={set}>
+				{approved ? null : (
+					<Field>
+						<p className="font-medium text-sm">Status</p>
+						<FilterChips
+							label="Status"
+							onChange={(status) => set({ status })}
+							options={STATUS_OPTIONS}
+							value={draft.status}
+						/>
+						<FieldDescription>
+							Approve with "Approve sponsorship": it gives the YouTuber tag.
+						</FieldDescription>
+					</Field>
+				)}
+			</Fields>
+		</EditorDialog>
 	);
 }
 
@@ -263,61 +334,17 @@ export function EditSponsorshipButton({
 	sponsorship: SponsorshipDetail;
 }) {
 	const [open, setOpen] = useState(false);
-	const [draft, setDraft] = useState(() => draftOf(sponsorship));
-	/** As the form opened: only what is typed over it is sent. */
-	const [start, setStart] = useState(draft);
-	const update = useUpdateSponsorship(sponsorship.id, () => {
-		setOpen(false);
-		toast.success("Sponsorship saved.");
-	});
-	const approved = sponsorship.status === "approved";
-	const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 	return (
 		<>
-			<Button
-				onClick={() => {
-					const now = draftOf(sponsorship);
-					setStart(now);
-					setDraft(now);
-					setOpen(true);
-				}}
-				variant="secondary"
-			>
+			<Button onClick={() => setOpen(true)} variant="secondary">
 				Edit
 			</Button>
-			<EditorDialog
-				busy={update.isPending}
-				description="Changes are logged in the staff log."
-				onOpenChange={setOpen}
-				onSubmit={() =>
-					update.mutate(
-						editsOf(
-							start,
-							approved ? { ...draft, status: start.status } : draft
-						)
-					)
-				}
-				open={open}
-				submitLabel={update.isPending ? "Saving…" : "Save"}
-				title="Edit sponsorship"
-			>
-				<Fields draft={draft} set={set}>
-					{approved ? null : (
-						<Field>
-							<p className="font-medium text-sm">Status</p>
-							<FilterChips
-								label="Status"
-								onChange={(status) => set({ status })}
-								options={STATUS_OPTIONS}
-								value={draft.status}
-							/>
-							<FieldDescription>
-								Approve with "Approve sponsorship": it gives the YouTuber tag.
-							</FieldDescription>
-						</Field>
-					)}
-				</Fields>
-			</EditorDialog>
+			{open ? (
+				<EditSponsorship
+					onClose={() => setOpen(false)}
+					sponsorship={sponsorship}
+				/>
+			) : null}
 		</>
 	);
 }

@@ -76,6 +76,7 @@ function ReadyRow({
 						className="shrink-0"
 						contracts={hub.contracts.filter((c) => ready.includes(c.id))}
 						disabled={claiming}
+						nowMs={nowMs}
 						onClaim={actions.onClaim}
 					>
 						{ready.length > 1 ? `Claim all ${ready.length}` : "Claim"}

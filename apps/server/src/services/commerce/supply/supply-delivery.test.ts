@@ -209,6 +209,12 @@ describe("cancelling", () => {
 		await StoreItemModel.updateOne({ _id: late }, { $set: rule });
 		await cancelSupplyOrder(u, second.orderId);
 		expect(await sold(late)).toBe(1);
+		// Counted under a limit that ended: the new one has its own count (#6111).
+		const old = await queuedOrder(u, { items });
+		const fresh = { limitSold: 3, limitStartedAt: later(1) };
+		await StoreItemModel.updateOne({ _id: itemId }, { $set: fresh });
+		await cancelSupplyOrder(u, old.orderId);
+		expect(await sold(itemId)).toBe(3);
 	});
 
 	test("10 cancels at once refund once", async () => {

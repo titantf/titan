@@ -26,6 +26,7 @@ import {
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { calculateLevel } from "../../core/level";
 import type { EventCtx } from "../core/registry";
+import { workshopContracts } from "./workshop-runs";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -98,7 +99,7 @@ export async function updateRankRules(
 /**
  * Contracts the player finished (every task done, claimed or not), counted
  * per class rank, and job contracts (legacy runs have no category: job).
- * Side contracts never count.
+ * Side contracts and workshop contracts (written by a player) never count.
  */
 export async function rankClears(
 	userId: Id,
@@ -121,8 +122,15 @@ export async function rankClears(
 	);
 	const clears = noClears();
 	const classRows = rows.filter((r) => r._id.category === "class");
-	for (const r of rows) {
-		if (r._id.category === "job" || !r._id.category) {
+	const jobRows = rows.filter(
+		(r) => r._id.category === "job" || !r._id.category
+	);
+	const workshop = await workshopContracts(
+		jobRows.map((r) => r._id.contractId),
+		session
+	);
+	for (const r of jobRows) {
+		if (!workshop.has(String(r._id.contractId))) {
 			clears.job += r.n;
 		}
 	}

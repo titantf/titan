@@ -34,7 +34,7 @@ pub struct Session {
     pub cookie: String,
 }
 
-/// A sign-in started by `start_sign_in` and not yet completed.
+/// The last sign-in started by `start_sign_in`.
 #[derive(Debug, Clone)]
 pub struct PendingSignIn {
     /// Random value echoed back in the deep link (binds it to this attempt).
@@ -45,7 +45,11 @@ pub struct PendingSignIn {
     pub origin: String,
     /// The page opened in the browser.
     pub url: url::Url,
+    /// When the browser was last opened for it.
     pub started: Instant,
+    /// Used or cancelled: its link does nothing more. Kept to tell that link
+    /// from one that comes too late.
+    pub over: bool,
 }
 
 pub struct AppState {
@@ -61,6 +65,8 @@ pub struct AppState {
     /// signed out or not loaded yet.
     pub session: RwLock<Option<Session>>,
     pub pending_sign_in: Mutex<Option<PendingSignIn>>,
+    /// Why the last sign-in didn't work, until the page takes it.
+    pub sign_in_error: Mutex<Option<String>>,
     /// Held while the favourites are synced with the account.
     pub favorites_sync: tokio::sync::Mutex<SyncSlot>,
     /// Held while the settings are synced with the account.
@@ -153,6 +159,7 @@ impl AppState {
             download_http,
             session: RwLock::new(None),
             pending_sign_in: Mutex::new(None),
+            sign_in_error: Mutex::new(None),
             favorites_sync: tokio::sync::Mutex::default(),
             settings_sync: tokio::sync::Mutex::default(),
             settings_ready: tokio::sync::watch::Sender::new(false),

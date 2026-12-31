@@ -115,7 +115,7 @@ function PlayedNow({ server }: { server: ServerView }) {
 		<div className="relative z-10 flex items-center justify-between gap-2 text-foreground text-xs">
 			<p className="flex min-w-0 items-center gap-1.5">
 				<span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
-				<span className={cn(inGame || "truncate")}>
+				<span className="wrap-anywhere min-w-0">
 					{inGame
 						? `Type !servers in chat to go to ${name}.`
 						: `Played now on ${name}`}

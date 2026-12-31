@@ -5,6 +5,8 @@
 //   cd apps/server && bun test src/services/email/season-result.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { failOnCall } from "../market/testing/failpoint";
+
 process.env.JOBS_ENABLED = "false";
 process.env.USESEND_URL = "https://send.example.test/";
 process.env.USESEND_API_KEY = "us_test_key";
@@ -126,6 +128,26 @@ describe("season result emails", () => {
 			},
 			idempotencyKey: `season-result:${userId}:4`,
 		});
+	});
+
+	test("a mail that fails does not keep back the others (#6140)", async () => {
+		await season();
+		const players = [await player(), await player()];
+		const armed = failOnCall(EmailOutboxModel, "create");
+		try {
+			await expect(sendSeasonResultEmails({ now: UTC_NINE })).rejects.toThrow(
+				"1 season results could not be queued"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await mails()).toHaveLength(1);
+		expect(await sendSeasonResultEmails({ now: UTC_NINE })).toMatchObject({
+			queued: 1,
+		});
+		expect((await mails()).map((mail) => String(mail.userId)).sort()).toEqual(
+			players.sort()
+		);
 	});
 
 	test("what the job queues can be rendered", async () => {

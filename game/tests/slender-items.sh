@@ -18,7 +18,7 @@ set -euo pipefail
 OUT=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NATIVEVOTES=6d7b84e3bbe87d9b436f356b5ac52e9b869eb171 # of sapphonie/sourcemod-nativevotes-updated (GPL-3.0)
-CHECKS=137 # of slender-items/steps.sp, each says ok or FAILED
+CHECKS=139 # of slender-items/steps.sp, each says ok or FAILED
 FIFO=/run/slender-items-console LOG=/var/log/srcds.log MAP=koth_viaduct PORT=18987
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
@@ -90,6 +90,20 @@ swap "$SCRIPTING/titan-chat/bots.sp" 'HookEvent("player_spawn", Event_BotSpawn, 
 swap "$CONS/globals.sp" 'IsClientInGame(client) && !IsFakeClient(client);' 'IsClientInGame(client) && Test_IsPerson(client);'
 swap "$CONS/globals.sp" 'strcopy(g_sConsLastLog, sizeof(g_sConsLastLog), what);' 'strcopy(g_sConsLastLog, sizeof(g_sConsLastLog), what); Test_OnLog(client, fn, what);'
 is_person "$CONS/globals.sp"
+swap "$CONS/globals.sp" 'strncmp(name, "Person ", 7) == 0;' 'strncmp(name, "Person ", 7) == 0 && Test_IsOnly(name[7]);'
+cat >>"$CONS/globals.sp" <<'SP'
+
+/** With ct_only on a number, the other people are bots for titan-consumables. */
+static bool Test_IsOnly(int digit)
+{
+	static ConVar only;
+	if (only == null)
+	{
+		only = CreateConVar("ct_only", "0", "the only person who is a real player here, 0 = all of them");
+	}
+	return only.IntValue == 0 || digit == '0' + only.IntValue;
+}
+SP
 cat >>"$CONS/globals.sp" <<'SP'
 
 /** The test plugin hears each line of titan-consumables.log. */

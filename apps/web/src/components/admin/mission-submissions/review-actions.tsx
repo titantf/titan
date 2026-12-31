@@ -133,7 +133,7 @@ export function ReviewActions({
 			<ReasonDialog
 				confirmLabel="Send to the maker"
 				description="The maker reads this and can send in a new version."
-				onConfirm={(reason) => ask.mutate({ reason, version })}
+				onConfirm={(reason) => ask.mutateAsync({ reason, version })}
 				title="Ask for changes"
 				trigger={<Button busy={busy} className="w-full" variant="outline" />}
 			>

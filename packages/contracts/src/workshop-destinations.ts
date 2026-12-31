@@ -20,10 +20,7 @@ export const isWorkshopItemCategory = (type: string): boolean =>
 export type WorkshopCurrency = "credits" | "gems";
 
 export type WorkshopDestinationKind =
-	| "battlepass"
-	| "chest"
-	| "shop"
-	| "supply";
+	"battlepass" | "chest" | "shop" | "supply";
 
 export interface WorkshopDestination {
 	/** Currencies its price can be set in; empty = it has no price. */
@@ -51,6 +48,20 @@ export interface WorkshopPlacement {
 	/** credits: cents; gems: whole gems; 0 when the destination has no price. */
 	price: number;
 }
+
+/** `PUT /api/workshop/submissions/:id/placement`. */
+export interface WorkshopPlacementChange extends WorkshopPlacement {
+	/** The pick the form was opened with: saved only while it still is the one. */
+	seen?: WorkshopPlacement;
+}
+
+export const samePlacement = (
+	a: WorkshopPlacement,
+	b: WorkshopPlacement
+): boolean =>
+	a.currency === b.currency &&
+	a.destination === b.destination &&
+	a.price === b.price;
 
 /** `GET /api/workshop/submissions/:id/placement`. */
 export interface WorkshopPlacementView extends WorkshopPlacement {

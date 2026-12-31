@@ -101,6 +101,62 @@ describe("gift picker list", () => {
 		expect(hidden).not.toHaveProperty("level");
 	});
 
+	test("a present does not tell what the item inside is worth (#5330)", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa, other] = players as [SantaActor, SantaActor];
+		const dear = await makeItem({ price: 900 });
+		const cheap = await makeItem({ name: "Cheap Secret", price: 400 });
+		const theirs = { wrap: { at: NOW, by: other.userId } };
+		const [good] = await give(santa, dear, 1, theirs);
+		const [poor] = await give(santa, cheap, 1, theirs);
+		const [own] = await give(santa, dear, 1, {
+			wrap: { at: NOW, by: santa.userId },
+		});
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		const byId = new Map(list.items.map((i) => [i.id, i]));
+		expect(byId.get(good as string)).toMatchObject({
+			blocked: null,
+			valueCents: 0,
+		});
+		expect(byId.get(poor as string)).toMatchObject({
+			blocked: "What is inside is not worth enough for this gift.",
+			valueCents: 0,
+		});
+		// The player who wrapped it knows what is inside.
+		expect(byId.get(own as string)?.valueCents).toBe(900);
+		// Sent all the same: the refusal does not name the item either.
+		await expect(
+			wrapGift(
+				santa,
+				{ card: "", items: [poor as string], paper: "kraft" },
+				NOW
+			)
+		).rejects.toThrow(`${PRESENT_NAME} is not worth more`);
+	});
+
+	test("an item on hold is greyed out, as sending it is refused (#5331)", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa] = players as [SantaActor];
+		const def = await makeItem({ price: 900 });
+		const [bought] = await give(santa, def, 1, {
+			heldUntil: new Date(Date.now() + 86_400_000),
+		});
+		const [over] = await give(santa, def, 1, {
+			heldUntil: new Date(Date.now() - 86_400_000),
+		});
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		const byId = new Map(list.items.map((i) => [i.id, i]));
+		expect(byId.get(bought as string)?.blocked).toStartWith("On hold until");
+		expect(byId.get(over as string)?.blocked).toBeNull();
+		await expect(
+			wrapGift(
+				santa,
+				{ card: "", items: [bought as string], paper: "kraft" },
+				NOW
+			)
+		).rejects.toThrow("On hold until");
+	});
+
 	test("a big mixed inventory comes back whole, past any page size", async () => {
 		const { event, players } = await openEvent(3);
 		const [santa] = players as [SantaActor];

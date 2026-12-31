@@ -1,4 +1,4 @@
-import { priorContract } from "@hype/contracts/contract-ranks";
+import { aPriorContract, priorContract } from "@hype/contracts/contract-ranks";
 import type { MedalProgress } from "@hype/contracts/medal-progress";
 
 import {
@@ -197,7 +197,7 @@ function contractsGroup(p: MedalProgress | null): MedalGroup {
 			kit(
 				`contracts:${rank}`,
 				cleared.has(rank),
-				`Finish a ${priorContract(rank)}.`,
+				`Finish ${aPriorContract(rank)}.`,
 				`${priorContract(rank)} finished`
 			)
 		)

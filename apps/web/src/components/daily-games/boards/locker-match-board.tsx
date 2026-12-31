@@ -74,7 +74,7 @@ function Locker({
 			className={cn(
 				"relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e9dfc8] outline-none [perspective:500px] focus-visible:ring-3 focus-visible:ring-ring",
 				matched && "ring-2 ring-success",
-				first && "ring-2 ring-brand",
+				first && "ring-2 ring-brand-text",
 				missed && "ring-2 ring-destructive"
 			)}
 			data-autofocus={index === 0 ? "" : undefined}

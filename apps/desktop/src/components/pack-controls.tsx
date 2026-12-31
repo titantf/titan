@@ -14,6 +14,7 @@ import type { MouseEvent } from "react";
 import { useState } from "react";
 
 import { packMenuItems } from "../lib/element-menus";
+import { forgetFresh } from "../lib/fresh-copy";
 import { useTf2Open } from "../lib/game-run";
 import { tellVerified } from "../lib/install-queue";
 import { entryName, isMod } from "../lib/mods";
@@ -97,6 +98,7 @@ export function usePackControls(
 		running: `Uninstalling ${name}`,
 		success: () => {
 			dropContentProgress(key);
+			forgetFresh([key]);
 			return `${name} uninstalled`;
 		},
 	});

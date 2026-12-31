@@ -60,7 +60,7 @@ export default async function ProfilesPage({ searchParams }: Props) {
 						defaultValue={q}
 						maxLength={MAX_QUERY}
 						name="q"
-						placeholder="Search by name"
+						placeholder="Search by name or SteamID"
 					/>
 					<Button type="submit" variant="outline">
 						Search
@@ -74,7 +74,9 @@ export default async function ProfilesPage({ searchParams }: Props) {
 						<Empty className="border border-dashed">
 							<EmptyHeader>
 								<EmptyTitle>No players found</EmptyTitle>
-								<EmptyDescription>Try a different name.</EmptyDescription>
+								<EmptyDescription>
+									Try a different name or SteamID.
+								</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
 					) : (

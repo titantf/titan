@@ -3,9 +3,10 @@
 import type { ChannelList, ChatChannel } from "@hype/contracts/chat";
 import { useQuery } from "@tanstack/react-query";
 
+import { useAccountKey } from "@/hooks/use-account-value";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
-import { takeAccountReads } from "./chat-reads";
+import { CHAT_READS, takeAccountReads } from "./chat-reads";
 
 /** Player counts move: the list refreshes this often while it is shown. */
 const CHANNELS_REFRESH_MS = 30_000;
@@ -21,6 +22,7 @@ export function useChatChannels(
 	q = "",
 	{ enabled = true, initial }: { enabled?: boolean; initial?: ChannelList } = {}
 ) {
+	const marksKey = useAccountKey(CHAT_READS);
 	return useQuery({
 		enabled,
 		initialData: q === "" ? initial : undefined,
@@ -30,7 +32,7 @@ export function useChatChannels(
 		placeholderData: (previous) => previous,
 		queryFn: async () => {
 			const list = await api.get<ChannelList>("/api/chat/channels", { q });
-			takeAccountReads(list.reads);
+			takeAccountReads(marksKey, list.reads);
 			return list;
 		},
 		queryKey: ["chat", "channels", q],

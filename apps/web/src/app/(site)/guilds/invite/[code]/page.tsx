@@ -4,6 +4,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
 
+import { LinkEnded } from "@/components/core/link-ended";
 import { Num } from "@/components/core/num";
 import { LinkJoinButton } from "@/components/guilds/link-join-button";
 import { GuildBanner } from "@/components/guilds-hq/banner/guild-banner";
@@ -84,37 +85,21 @@ function answerFor(
 	return { action: <LinkJoinButton code={code} tag={guild.tag} />, note: null };
 }
 
-function LinkEnded() {
-	return (
-		<PageContainer className="max-w-xl">
-			<div className="rounded-3xl bg-card px-6 py-12 text-center">
-				<h1 className="font-display font-extrabold text-3xl uppercase leading-none">
-					This invite has ended
-				</h1>
-				<p className="mx-auto mt-3 max-w-sm text-muted-foreground text-sm">
-					The link ran out, was used up or was cancelled. Ask the guild for a
-					new one.
-				</p>
-				<Link
-					className={buttonVariants({
-						className: "mt-6",
-						variant: "secondary",
-					})}
-					href="/guilds"
-				>
-					See all guilds
-				</Link>
-			</div>
-		</PageContainer>
-	);
-}
-
 /** /guilds/invite/[code]: what an invite link opens, and the Join button. */
 export default async function GuildInvitePage({ params }: Props) {
 	const { code } = await params;
 	const link = await load(code);
 	if (!link) {
-		return <LinkEnded />;
+		return (
+			<LinkEnded
+				href="/guilds"
+				label="See all guilds"
+				title="This invite has ended"
+			>
+				The link ran out, was used up or was cancelled. Ask the guild for a new
+				one.
+			</LinkEnded>
+		);
 	}
 	const { guild, usesLeft } = link;
 	const { action, note } = answerFor(link, code);

@@ -45,6 +45,7 @@ export function FrontTile({
 	creator,
 	isNew = false,
 	timeLeft,
+	priority,
 }: {
 	item: ShopItem;
 	onInspect: (itemId: string) => void;
@@ -57,6 +58,8 @@ export function FrontTile({
 	isNew?: boolean;
 	/** Its sale has an end: how long it still runs (#312). */
 	timeLeft?: ReactNode;
+	/** In view when the page opens: its picture is asked for early (#1459). */
+	priority?: boolean;
 }) {
 	const name = plainText(item.name);
 	const open = () => onInspect(item.id);
@@ -92,6 +95,7 @@ export function FrontTile({
 									artRounding(item.type)
 								)}
 								item={item}
+								priority={priority}
 								size={wide ? 208 : 128}
 							/>
 						</PictureLabel>
@@ -120,7 +124,7 @@ export function FrontTile({
 							className={cn(
 								"font-medium text-sm",
 								wide &&
-									"@xs:font-display @xs:font-extrabold @md:text-3xl @xs:text-2xl @xs:uppercase @xs:leading-none"
+									"@xs:font-display @xs:font-extrabold @md:text-3xl @sm:text-2xl @xs:text-xl @xs:uppercase @xs:leading-none"
 							)}
 							name={shownName(item)}
 						/>

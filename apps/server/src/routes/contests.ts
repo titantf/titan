@@ -148,13 +148,14 @@ const staffRoutes = new Hono<AppEnv>()
 		"/:id",
 		describe({
 			description:
-				"Once voting has started only its end and the texts can change. The type is fixed as soon as somebody entered. A finished contest stays as it is.",
+				"Once voting has started only its end and the texts can change. The type is fixed as soon as somebody entered. A finished contest stays as it is. With `version` a contest that somebody changed since is left alone.",
 			errors: [
 				invalid,
 				notFound,
 				{ code: CODES.hasEntries, status: 409 },
 				{ code: CODES.over, status: 409 },
 				{ code: CODES.votingStarted, status: 409 },
+				{ code: "CONFLICT", status: 409 },
 			],
 			response: contestDetailSchema,
 			summary: "Change an art contest that is not finished",

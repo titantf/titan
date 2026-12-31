@@ -14,6 +14,9 @@ const BLOCKED_HTTP_PATHS = [
 	"/change-email",
 	"/change-password",
 	"/set-password",
+	// Devices are listed and signed out through /api/core/sessions.
+	"/list-sessions",
+	"/revoke-session",
 	"/revoke-other-sessions",
 	// @better-auth/expo's OAuth bounce: redirects to any https URL and plants
 	// an attacker-chosen OAuth state cookie. Unused (the native app signs in

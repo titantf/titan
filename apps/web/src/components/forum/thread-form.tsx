@@ -22,6 +22,7 @@ import { useMe } from "@/hooks/use-me";
 import { useKeptDraft } from "@/hooks/use-session-draft";
 import { errorMessage } from "@/lib/error-message";
 import { draftKey, draftVersion } from "@/lib/form-draft";
+import { goBack } from "@/lib/go-back";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { MarkdownEditor } from "./markdown-editor";
 import { MAX_TAGS, TagSelect } from "./tag-select";
@@ -159,7 +160,7 @@ function ThreadFields({
 		thread,
 	});
 	const form = useFormErrors();
-	const submitLabel = editing ? "Save changes" : "Create Thread";
+	const submitLabel = editing ? "Save changes" : "Create thread";
 	const buttonLabel = mutation.isPending ? "Saving…" : submitLabel;
 
 	return (
@@ -280,7 +281,7 @@ function ThreadFields({
 				<Button
 					onClick={() => {
 						onCancel?.();
-						router.back();
+						goBack(router, initial ? `/forum/thread/${initial.id}` : "/forum");
 					}}
 					type="button"
 					variant="ghost"

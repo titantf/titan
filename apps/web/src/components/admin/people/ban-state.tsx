@@ -3,8 +3,8 @@
 import type { BanHistoryRow } from "@hype/contracts/admin";
 import type { ReactNode } from "react";
 
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import type { Tone } from "@/components/admin/kit/status-pill";
-import { ViewerDate } from "@/components/core/viewer-date";
 
 /** How one ban stands now: lifted, for good, until a day, or over. */
 export function banState(
@@ -14,7 +14,7 @@ export function banState(
 		return {
 			label: (
 				<span>
-					Lifted <ViewerDate at={b.revokedAt} />
+					Lifted <StaffTime date={b.revokedAt} dateOnly line relative={false} />
 				</span>
 			),
 			tone: "neutral",
@@ -27,7 +27,8 @@ export function banState(
 		? {
 				label: (
 					<span>
-						Until <ViewerDate at={b.expiresAt} />
+						Until{" "}
+						<StaffTime date={b.expiresAt} dateOnly line relative={false} />
 					</span>
 				),
 				tone: "bad",

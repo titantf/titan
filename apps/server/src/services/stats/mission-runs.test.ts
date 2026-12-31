@@ -95,6 +95,21 @@ describe("the finished runs", () => {
 		expect((await list()).maps).toEqual(["mvm_coaltown", "mvm_decoy"]);
 	});
 
+	test("a link with the old name of a mission finds its runs", async () => {
+		const run = await saveRun({
+			map: "mvm_overflow_b6",
+			popfile: "mvm_overflow_b6_adv_advanced",
+		});
+		await saveRun({ completedAt: ago(2 * MINUTE) });
+		const { items, missions } = await list({
+			mission: "mvm_overflow_b6_advanced",
+		});
+		expect(items.map(({ id }) => id)).toEqual([String(run)]);
+		expect(missions.map(({ id }) => id)).toEqual([
+			"mvm_overflow_b6_adv_advanced",
+		]);
+	});
+
 	test("a mission played on two maps: each run has its own", async () => {
 		const popfile = "666_nightmare";
 		const king = await saveRun({ map: "koth_king", popfile });

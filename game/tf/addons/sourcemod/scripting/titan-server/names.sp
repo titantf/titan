@@ -1,9 +1,10 @@
 // titan-server: the server name and sv_tags as pure string work (titantf/titan#982),
-// tested in tests/test-titan-server.sp. No game calls here.
+// tested in tests/test-titan-server-names.sp. No game calls here.
 //
 // Every name is "titan.tf <region> | <mode>". Map configs, server.cfg and older
 // setups write "titan.tf HK - Turbine x1000", "titan.tf US | x1000" or
-// "titan.tf | Test Server"; the region of the server itself always wins.
+// "titan.tf | Test Server"; the region of the server itself always wins. A
+// boosted server has its level behind the region (#6311): "titan.tf HK Level 3 | x1000".
 //
 // sv_tags is one comma list with each tag once. Plugins that cut their tag out
 // with ReplaceString(",stomp,") glue their neighbours together
@@ -11,6 +12,7 @@
 
 #define NAMES_BRAND "titan.tf"
 #define NAMES_REGION_MAX 8   // longest region before the separator ("HK 2", "SEA")
+#define NAMES_LEVEL "Level "   // before the boost level of the server
 #define NAMES_SANDBOX_TAG "SandBox_Addons"
 
 static const char g_sNamesKnownTags[][] =
@@ -39,7 +41,26 @@ void Names_GameDescription(const char[] type, int wave, int waves, bool multiMod
 	}
 }
 
-/** Splits a name into its region and mode. False when it does not start with titan.tf. */
+/** Takes the boost level off the end of a region part: "HK Level 3" to "HK", "Level 3" to "". */
+static void Names_DropLevel(char[] place)
+{
+	int end = strlen(place);
+	int at = end;
+	while (at > 0 && IsCharNumeric(place[at - 1]))
+	{
+		at--;
+	}
+	int from = at - strlen(NAMES_LEVEL);
+	if (at == end || from < 0 || strncmp(place[from], NAMES_LEVEL, strlen(NAMES_LEVEL), false) != 0
+		|| (from > 0 && place[from - 1] != ' '))
+	{
+		return;
+	}
+	place[from] = '\0';
+	TrimString(place);
+}
+
+/** Splits a name into its region and mode, without its boost level. False when it does not start with titan.tf. */
 bool Names_Split(const char[] hostname, char[] region, int regionMax, char[] mode, int modeMax)
 {
 	region[0] = '\0';
@@ -62,26 +83,34 @@ bool Names_Split(const char[] hostname, char[] region, int regionMax, char[] mod
 	int bar = StrContains(rest, " | ");
 	int dash = StrContains(rest, " - ");
 	int at = (bar == -1 || (dash != -1 && dash < bar)) ? dash : bar;
-	if (at <= 0 || at > NAMES_REGION_MAX)
+	if (at <= 0)
+	{
+		strcopy(mode, modeMax, rest);
+		return true;
+	}
+	char place[256];
+	strcopy(place, at + 1, rest);
+	TrimString(place);
+	Names_DropLevel(place);
+	if (strlen(place) > NAMES_REGION_MAX)
 	{
 		strcopy(mode, modeMax, rest);
 		return true;
 	}
 	strcopy(mode, modeMax, rest[at + 3]);
 	TrimString(mode);
-	rest[at] = '\0';
-	strcopy(region, regionMax, rest);
-	TrimString(region);
+	strcopy(region, regionMax, place);
 	return true;
 }
 
 /**
- * The name in the one format. `region` "" keeps the name's own region. A name
- * without the titan.tf brand stays as it is.
+ * The name in the one format. `region` "" keeps the name's own region. `level`
+ * is the boost level of the server (0 = none), in place of the one in the name.
+ * A name without the titan.tf brand stays as it is.
  */
-void Names_Format(const char[] hostname, const char[] region, char[] out, int maxlen)
+void Names_Format(const char[] hostname, const char[] region, int level, char[] out, int maxlen)
 {
-	char own[16], mode[192];
+	char own[40], mode[192];
 	if (!Names_Split(hostname, own, sizeof(own), mode, sizeof(mode)))
 	{
 		strcopy(out, maxlen, mode);
@@ -90,6 +119,10 @@ void Names_Format(const char[] hostname, const char[] region, char[] out, int ma
 	if (region[0] != '\0')
 	{
 		strcopy(own, sizeof(own), region);
+	}
+	if (level > 0)
+	{
+		Format(own, sizeof(own), "%s%s%s%d", own, own[0] != '\0' ? " " : "", NAMES_LEVEL, level);
 	}
 	if (own[0] != '\0')
 	{

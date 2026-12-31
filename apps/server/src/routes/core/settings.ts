@@ -65,6 +65,7 @@ import {
 } from "../../services/core/settings-read";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import { checkRolesOfUserNow } from "../../services/discord-bot/role-nudge";
 import { normalizeAddress } from "../../services/email/outbox";
 import { getOrCreateSecret } from "../../services/market/trade-partner";
 import {
@@ -335,6 +336,9 @@ export const settingsRoutes = new Hono<AppEnv>()
 				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
 			);
 			await withdrawMoments(profile.userId, switchedOff(body));
+			if (body.privateProfile !== undefined) {
+				await checkRolesOfUserNow(profile.userId);
+			}
 			return c.json({ ok: true });
 		}
 	)

@@ -58,6 +58,33 @@ describe("chat replacements", () => {
 		expect(logged).toBe(3);
 	});
 
+	test("the switch sends only itself; an older version is refused", async () => {
+		const made = (await (
+			await call("POST", PATH, {
+				body: { ...body, pattern: "switched" },
+				user: staff.mod,
+			})
+		).json()) as ChatReplaceRule;
+		const put = (change: object) =>
+			call("PUT", `${PATH}/${made.id}`, { body: change, user: staff.mod });
+		const mine = { ...body, pattern: "switched", version: made.updatedAt };
+		expect((await put(mine)).status).toBe(200);
+		const off = await put({ enabled: false });
+		expect(off.status).toBe(200);
+		expect(await off.json()).toMatchObject({
+			...body,
+			enabled: false,
+			pattern: "switched",
+		});
+		const late = await put(mine);
+		expect(late.status).toBe(409);
+		expect(await late.json()).toMatchObject({
+			error: { code: "CHAT_REPLACE_CHANGED" },
+		});
+		expect((await put({})).status).toBe(400);
+		await call("DELETE", `${PATH}/${made.id}`, { user: staff.mod });
+	});
+
 	test("refuses a rule that is no plain line or has colour codes", async () => {
 		for (const wrong of [
 			{ pattern: "one\ntwo" },

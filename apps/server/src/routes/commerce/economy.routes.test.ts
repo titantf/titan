@@ -162,6 +162,31 @@ describe("holdings", () => {
 		]);
 	});
 
+	test("the spellings of one country are one row", async () => {
+		const w = await seed();
+		const eve = await makeUser({ gems: 0 }, { country: "TH", name: "Eve" });
+		await row(eve, 350, "coupon.redeem", hoursAgo(3), 350);
+		await takeEconomySnapshot();
+		const world = await get<EconomyOverview>("/economy?currency=gems");
+		expect(world.countries.map((c) => [c.country, c.players, c.total])).toEqual(
+			[
+				["Thailand", 3, 1050],
+				["United States", 1, 1000],
+				["Unknown", 1, 50],
+			]
+		);
+		const thai = await get<EconomyOverview>(
+			"/economy?currency=gems&country=Thailand"
+		);
+		expect(thai.top.map((t) => t.userId)).toEqual(
+			[w.ana, eve, w.bo].map(String)
+		);
+		const rows = await get<CursorPage<LedgerItem>>(
+			"/economy/countries/Thailand/ledger?limit=1"
+		);
+		expect(rows.items.map((i) => i.player?.id)).toEqual([String(eve)]);
+	});
+
 	test("rows after the snapshot count toward the totals now", async () => {
 		const w = await seed();
 		await takeEconomySnapshot();

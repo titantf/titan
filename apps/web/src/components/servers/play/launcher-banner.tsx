@@ -4,8 +4,10 @@ import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { LAUNCHER_COPY } from "@/components/launcher/launcher-copy";
-import { LAUNCHER_ANCHOR } from "@/components/launcher/launcher-promo-view";
+import {
+	LAUNCHER_ANCHOR,
+	LAUNCHER_COPY,
+} from "@/components/launcher/launcher-copy";
 import {
 	LauncherStage,
 	STAGE_BUTTON,

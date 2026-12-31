@@ -7,8 +7,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { searchStatus } from "@/components/core/search-status";
 import { docsSearchKey, searchDocs } from "@/lib/docs/search-client";
-import { normalizeSearchQuery } from "@/lib/docs/shared";
+import { type DocsSearchHit, normalizeSearchQuery } from "@/lib/docs/shared";
 
 /** How long typing must pause before the search is asked (ms). */
 const TYPING_PAUSE = 160;
@@ -49,24 +50,55 @@ export function DocsSearchResults({
 		queryKey: docsSearchKey(term),
 		staleTime: 5 * 60_000,
 	});
-	const hits = search.data;
-	if (search.isError) {
+	const said = search.isError
+		? "The search is not answering right now."
+		: searchStatus(search.data?.length ?? null);
+	return (
+		<>
+			{/* It stays while its text changes, or it is not read (#2172). */}
+			<p className="sr-only" role="status">
+				{said}
+			</p>
+			<DocsHits
+				failed={search.isError}
+				hits={search.data}
+				onNavigate={onNavigate}
+				term={term}
+			/>
+		</>
+	);
+}
+
+/** The found places, or in words why there are none. */
+export function DocsHits({
+	failed,
+	hits,
+	onNavigate,
+	term,
+}: {
+	failed: boolean;
+	/** Missing until the first answer. */
+	hits?: readonly DocsSearchHit[];
+	onNavigate?: () => void;
+	term: string;
+}) {
+	if (failed) {
 		return (
-			<p className="px-3 py-4 text-muted-foreground text-sm" role="status">
+			<p className="px-3 py-4 text-muted-foreground text-sm">
 				The search is not answering right now. Try again in a moment.
 			</p>
 		);
 	}
 	if (!hits) {
 		return (
-			<p className="px-3 py-4 text-muted-foreground text-sm" role="status">
+			<p className="px-3 py-4 text-muted-foreground text-sm">
 				Searching the docs
 			</p>
 		);
 	}
 	if (hits.length === 0) {
 		return (
-			<p className="px-3 py-4 text-muted-foreground text-sm" role="status">
+			<p className="px-3 py-4 text-muted-foreground text-sm">
 				Nothing in the docs matches "{term}". Try another word, such as a
 				command or a feature name.
 			</p>

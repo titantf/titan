@@ -119,13 +119,7 @@ export function rebirthBadgeKey(rebirths: number): BadgeKey | null {
 }
 
 export type SeasonEndKind =
-	| "top1"
-	| "top10"
-	| "top100"
-	| "level5"
-	| "level15"
-	| "level30"
-	| "level50";
+	"top1" | "top10" | "top100" | "level5" | "level15" | "level30" | "level50";
 
 const SEASON_END_KINDS: readonly string[] = [
 	"top1",

@@ -36,6 +36,7 @@ export interface HuntDoc {
 	endsAt: Date;
 	launchAt: Date;
 	season: number;
+	settledAt?: Date | null;
 }
 
 export const legendsNotFound = () =>
@@ -49,14 +50,45 @@ const legendsStarted = () =>
 const legendsInvalid = (message: string) =>
 	new HttpError(400, "LEGENDS_INVALID", message);
 
-/** The hunt of the latest season that has one (a past hunt stays readable). */
-export async function latestHunt(): Promise<HuntDoc | null> {
+const HUNT_FIELDS = {
+	endsAt: 1,
+	launchAt: 1,
+	season: 1,
+	settledAt: 1,
+} as const;
+
+/**
+ * The hunt of the fight at `at`: the latest season's that has launched, over
+ * or not. A roster loaded ahead of its season waits for its launch, and the
+ * hunt before it goes on until then (#6305).
+ */
+export async function huntAt(
+	at: Date,
+	session?: mongoose.ClientSession
+): Promise<HuntDoc | null> {
 	return await LegendHuntModel.findOne(
-		{},
-		{ endsAt: 1, launchAt: 1, season: 1 }
+		{ launchAt: { $lte: at } },
+		HUNT_FIELDS,
+		{ session }
 	)
 		.sort({ season: -1 })
 		.lean<HuntDoc>();
+}
+
+/**
+ * The hunt to show: the one of `huntAt` (a past hunt stays readable), or the
+ * one to come while none has launched yet.
+ */
+export async function latestHunt(
+	now: Date = new Date(),
+	session?: mongoose.ClientSession
+): Promise<HuntDoc | null> {
+	return (
+		(await huntAt(now, session)) ??
+		(await LegendHuntModel.findOne({}, HUNT_FIELDS, { session })
+			.sort({ season: -1 })
+			.lean<HuntDoc>())
+	);
 }
 
 /** The season running at `at`: its number and end. */
@@ -175,13 +207,7 @@ export async function setHuntEnd(
 	now: Date = new Date()
 ): Promise<{ from: Date; to: Date }> {
 	return await withTransaction(async (session) => {
-		const hunt = await LegendHuntModel.findOne(
-			{},
-			{ endsAt: 1, launchAt: 1, season: 1, settledAt: 1 }
-		)
-			.sort({ season: -1 })
-			.session(session)
-			.lean<HuntDoc & { settledAt?: Date | null }>();
+		const hunt = await latestHunt(now, session);
 		if (!hunt) {
 			throw legendsNotFound();
 		}

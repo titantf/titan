@@ -180,6 +180,38 @@ describe("legend:do:<legendId>:<code>", () => {
 		expect(await damageOn(front)).toEqual({ player: 400, pool: 400 });
 		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
 	});
+
+	test("a roster loaded for a later season takes no play before its launch (#6305)", async () => {
+		const { front } = await seedHunt();
+		const now = Date.now();
+		const next = await LegendHuntModel.create({
+			endsAt: new Date(now + 50 * DAY),
+			launchAt: new Date(now + 21 * DAY),
+			season: 2,
+		});
+		const later = await LegendBossModel.insertMany(
+			[1, 2, 3, 4, 5, 6, 7].map((slot) => ({
+				className: "soldier",
+				hunt: next._id,
+				maxHealth: 1_000_000,
+				name: `Next ${slot}`,
+				robotHealth: 40_000,
+				season: 2,
+				slot,
+				steamId: `7656119800000030${slot}`,
+				team: "red",
+				wakesAt: new Date(now + 21 * DAY),
+			}))
+		);
+		await join();
+		await play({
+			"legend:do:destroy_tank": 1,
+			[`legend:do:${String(later[0]?._id)}:destroy_tank`]: 1,
+		});
+		expect(await damageOn(front)).toEqual({ player: 800, pool: 800 });
+		const { legends } = await gameLegends();
+		expect(legends.map((l) => l.id)).toContain(String(front));
+	});
 });
 
 describe("GET /legends", () => {

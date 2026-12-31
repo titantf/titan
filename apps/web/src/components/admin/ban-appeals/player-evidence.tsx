@@ -5,8 +5,8 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { CASE_LINK, CaseSection } from "@/components/admin/kit/case-card";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Fold } from "@/components/core/fold";
-import { ViewerDate } from "@/components/core/viewer-date";
 
 /** Reports against the player that staff have on record. */
 export function PlayerEvidence({
@@ -32,9 +32,12 @@ export function PlayerEvidence({
 									>
 										{e.title}
 									</Link>
-									<ViewerDate
-										at={e.createdAt}
+									<StaffTime
 										className="text-muted-foreground text-xs"
+										date={e.createdAt}
+										dateOnly
+										line
+										relative={false}
 									/>
 								</div>
 								{e.text ? (

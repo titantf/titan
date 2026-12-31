@@ -35,6 +35,7 @@ import {
 } from "../progression/contracts";
 import { createPlayerContract } from "./create";
 import { runPlayerContractLifecycle, settleIfDone } from "./lifecycle";
+import { playerContractDetail } from "./read";
 import {
 	approveContract,
 	cancelContract,
@@ -256,6 +257,44 @@ describe("player contract lifecycle", () => {
 		const res = await cancelContract(job.id, String(job.author.userId));
 		expect(res.refundedCents).toBe(6000);
 		expect(await creditsOf(job.author.userId)).toBe(START - 600);
+		await expectBalanced(job.oid);
+	});
+
+	test("runs past their time limit do not keep the author from cancelling (#5975)", async () => {
+		const job = await live();
+		const contractId = await contractIdOf(job.oid);
+		const author = { staff: false, userId: String(job.author.userId) };
+		const hoursAgo = (hours: number) =>
+			new Date(Date.now() - hours * 3_600_000);
+		// The limit is 24 hours: one finished after 29, one never did.
+		const late = await holdRun(contractId, "complete", hoursAgo(30));
+		await ContractRunModel.updateOne(
+			{ _id: late.run?._id },
+			{ $set: { completedAt: hoursAgo(1) } }
+		);
+		await holdRun(contractId, "active", hoursAgo(30));
+		const inTime = await holdRun(contractId, "complete", hoursAgo(30));
+		await ContractRunModel.updateOne(
+			{ _id: inTime.run?._id },
+			{ $set: { completedAt: hoursAgo(20) } }
+		);
+		expect(await playerContractDetail(job.id, author)).toMatchObject({
+			activeRuns: 1,
+			canCancel: false,
+		});
+		await expect(cancelContract(job.id, author.userId)).rejects.toMatchObject({
+			code: "PLAYER_CONTRACT_RUNS_ACTIVE",
+		});
+		await ContractRunModel.updateOne(
+			{ _id: inTime.run?._id },
+			{ $set: { status: "abandoned" } }
+		);
+		expect(await playerContractDetail(job.id, author)).toMatchObject({
+			activeRuns: 0,
+			canCancel: true,
+		});
+		const res = await cancelContract(job.id, author.userId);
+		expect(res.refundedCents).toBe(6000);
 		await expectBalanced(job.oid);
 	});
 

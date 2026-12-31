@@ -19,6 +19,7 @@
 }
 .t2-numbers li {
 	display: grid;
+	align-content: start;
 	padding: 1rem 0.5rem;
 	border-top: 3px solid var(--t2-ink);
 }

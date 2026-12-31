@@ -30,7 +30,9 @@ const DRAW_KEY = [...BINGO_KEY, "draw"] as const;
 /** The draw. While it runs the page asks again when the next number is due. */
 export function useBingo(initial: BingoView | null) {
 	const query = useQuery({
-		placeholderData: initial ?? undefined,
+		// Not `placeholderData`: that is gone again when the first read here fails.
+		initialData: initial ?? undefined,
+		initialDataUpdatedAt: 0,
 		queryFn: () => api.get<BingoView>("/api/casino/bingo"),
 		queryKey: DRAW_KEY,
 		refetchInterval: livePoll(10_000),

@@ -20,7 +20,8 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"(chat)/messages/[steamId]": OWN,
 	"(chat)/messages/group/[id]": OWN,
 	"activity/[id]/insights": OWN,
-	"apply/candidates/[id]": "staff only",
+	"apply/candidates/[id]":
+		"a candidacy closes within weeks: Staff applications' own card",
 	"blog/[id]/edit": EDITOR,
 	"blog/drafts/[id]": EDITOR,
 	"calendar/[id]/edit": EDITOR,

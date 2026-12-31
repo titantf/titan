@@ -3,7 +3,6 @@
 import {
 	DAILY_SALE_LIMITS,
 	type DailySaleItemRef,
-	type DailySalePlan,
 	type DailySalePlanInput,
 	type DailySalesAdmin,
 } from "@hype/contracts/daily-sales";
@@ -29,7 +28,9 @@ import {
 import {
 	dateLabel,
 	longDayLabel,
+	planIds,
 } from "@/components/supply/admin/rotation/rotation-format";
+import { useDayPlans } from "@/components/supply/admin/rotation/use-day-plans";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { isSubmitEnter } from "@/lib/keys";
@@ -37,10 +38,6 @@ import { isSubmitEnter } from "@/lib/keys";
 import { DEALS_API, useDealItemSearch, useDealsWrite } from "./use-daily-deals";
 
 const MAX = DAILY_SALE_LIMITS.planItems;
-
-/** The plan of `day`, or an empty one. */
-const planOf = (plans: readonly DailySalePlan[], day: string): DailySalePlan =>
-	plans.find((plan) => plan.day === day) ?? { day, pins: [], skips: [] };
 
 /** Save the pins and skips of a day; two empty lists clear it. */
 export function useSavePlan() {
@@ -201,7 +198,10 @@ function PlanSearch({
 	);
 }
 
-/** Pins and skips of one day. Saving both lists empty clears the day. */
+/**
+ * Pins and skips of one day. Saving both lists empty clears the day. Each day
+ * keeps its unsaved picks while another day is shown.
+ */
 export function PlanDialog({
 	view,
 	days,
@@ -216,14 +216,27 @@ export function PlanDialog({
 }) {
 	const dayId = useId();
 	const today = view.today.day;
-	const [{ day, pins, skips }, setPlan] = useState(() =>
-		planOf(view.plans, initialDay)
-	);
+	const {
+		change,
+		day,
+		pins,
+		refused,
+		saved,
+		seen,
+		setDay,
+		skips,
+		unsaved,
+		waiting,
+	} = useDayPlans(view.plans, initialDay, onClose);
 	const planned = new Set(view.plans.map((plan) => plan.day));
 	const empty = pins.length + skips.length === 0;
 	const save = useSavePlan();
-	const change = (patch: Partial<DailySalePlan>) =>
-		setPlan((plan) => ({ ...plan, ...patch }));
+	const dayNote = (d: string) => {
+		if (unsaved.includes(d)) {
+			return " (not saved)";
+		}
+		return planned.has(d) ? " (planned)" : "";
+	};
 	const without = (list: DailySaleItemRef[], id: string) =>
 		list.filter((item) => item.id !== id);
 	return (
@@ -241,12 +254,8 @@ export function PlanDialog({
 					onSubmit={(e) => {
 						e.preventDefault();
 						save.mutate(
-							{
-								day,
-								pins: pins.map((item) => item.id),
-								skips: skips.map((item) => item.id),
-							},
-							{ onSuccess: onClose }
+							{ ...planIds({ pins, skips }), day, seen },
+							{ onError: refused, onSuccess: saved }
 						);
 					}}
 				>
@@ -257,43 +266,54 @@ export function PlanDialog({
 							items are not. Up to {MAX} of each.
 						</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-1">
-						<Label htmlFor={dayId}>Day (UTC)</Label>
-						<OptionSelect
-							aria-describedby={day === today ? `${dayId}-hint` : undefined}
-							id={dayId}
-							onValueChange={(next) => setPlan(planOf(view.plans, next))}
-							options={days.map((d) => ({
-								label: `${longDayLabel(d, today)}${planned.has(d) ? " (planned)" : ""}`,
-								value: d,
-							}))}
-							value={day}
+					<fieldset className="min-w-0 space-y-4" disabled={save.isPending}>
+						<div className="space-y-1">
+							<Label htmlFor={dayId}>Day (UTC)</Label>
+							<OptionSelect
+								aria-describedby={day === today ? `${dayId}-hint` : undefined}
+								id={dayId}
+								onValueChange={setDay}
+								options={days.map((d) => ({
+									label: `${longDayLabel(d, today)}${dayNote(d)}`,
+									value: d,
+								}))}
+								value={day}
+							/>
+							{day === today ? (
+								<p
+									className="text-muted-foreground text-xs"
+									id={`${dayId}-hint`}
+								>
+									Today's deals change only when you pick a new set for today.
+								</p>
+							) : null}
+						</div>
+						<Chosen
+							empty="Nothing pinned: the deals are picked at random."
+							items={pins}
+							onRemove={(id) => change({ pins: without(pins, id) })}
+							title="Pinned"
 						/>
-						{day === today ? (
-							<p className="text-muted-foreground text-xs" id={`${dayId}-hint`}>
-								Today's deals change only when you pick a new set for today.
-							</p>
-						) : null}
-					</div>
-					<Chosen
-						empty="Nothing pinned: the deals are picked at random."
-						items={pins}
-						onRemove={(id) => change({ pins: without(pins, id) })}
-						title="Pinned"
-					/>
-					<Chosen
-						empty="Nothing skipped."
-						items={skips}
-						onRemove={(id) => change({ skips: without(skips, id) })}
-						title="Skipped"
-					/>
-					<PlanSearch
-						chosen={new Set([...pins, ...skips].map((item) => item.id))}
-						onPin={(item) => change({ pins: [...pins, item] })}
-						onSkip={(item) => change({ skips: [...skips, item] })}
-						pinsFull={pins.length >= MAX}
-						skipsFull={skips.length >= MAX}
-					/>
+						<Chosen
+							empty="Nothing skipped."
+							items={skips}
+							onRemove={(id) => change({ skips: without(skips, id) })}
+							title="Skipped"
+						/>
+						<PlanSearch
+							chosen={new Set([...pins, ...skips].map((item) => item.id))}
+							onPin={(item) => change({ pins: [...pins, item] })}
+							onSkip={(item) => change({ skips: [...skips, item] })}
+							pinsFull={pins.length >= MAX}
+							skipsFull={skips.length >= MAX}
+						/>
+					</fieldset>
+					{waiting.length > 0 ? (
+						<p className="text-muted-foreground text-sm" role="status">
+							Not saved yet: {waiting.map(dateLabel).join("; ")}. Each day is
+							saved on its own.
+						</p>
+					) : null}
 					<DialogFooter>
 						<Button onClick={onClose} type="button" variant="outline">
 							Cancel

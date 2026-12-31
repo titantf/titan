@@ -18,6 +18,7 @@ import { QueryError } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { AutoSeedForm } from "./auto-seed-form";
+import { withoutSaved } from "./config-patch";
 import { PlayerAlertForm } from "./player-alert-form";
 import { ReferralClaimForm } from "./referral-claim-form";
 import { WeeklyDropsForm } from "./weekly-drops-form";
@@ -30,6 +31,8 @@ interface Config {
 	seedWebhookUrl: string;
 	siteUrl: string;
 }
+
+type Patch = Partial<Record<keyof Config, string>>;
 
 /** The whole answer: the texts of this form, the Auto seed, player alert, referral, weekly drops and welcome boost numbers. */
 type ConfigResponse = Config & {
@@ -56,17 +59,19 @@ export function ConfigPanel() {
 		queryFn: () => api.get<ConfigResponse>("/api/servers/admin/config"),
 		queryKey: KEY,
 	});
-	const [patch, setPatch] = useState<Partial<Record<keyof Config, string>>>({});
+	const [patch, setPatch] = useState<Patch>({});
 	const save = useMutation({
-		mutationFn: () => api.put("/api/servers/admin/config", patch),
+		mutationFn: (sent: Patch) => api.put("/api/servers/admin/config", sent),
 		onError: (e) => toast.error(e instanceof ApiError ? e.message : "Error"),
-		onSuccess: () => {
+		onSuccess: async (_answer, sent) => {
+			// First the stored values, so no field shows its old text again.
+			await queryClient.invalidateQueries({ queryKey: KEY });
+			setPatch((typed) => withoutSaved(typed, sent));
 			toast.success("Saved");
-			setPatch({});
-			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
-	if (error) {
+	// What is loaded stays when a later refresh fails.
+	if (error && !data) {
 		return (
 			<QueryError
 				error={error}
@@ -97,7 +102,7 @@ export function ConfigPanel() {
 					<form
 						onSubmit={(e) => {
 							e.preventDefault();
-							save.mutate();
+							save.mutate(patch);
 						}}
 					>
 						<FieldGroup>

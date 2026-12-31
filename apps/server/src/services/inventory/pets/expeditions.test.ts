@@ -5,6 +5,7 @@
 // Run: bun test src/services/inventory/pets/expeditions.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { PetCopy } from "@hype/contracts/pets";
+import { PET_EGG_KEYS } from "@hype/contracts/pets/eggs";
 import type { ExpeditionHours } from "@hype/contracts/pets/expeditions";
 import {
 	InventoryItemModel,
@@ -117,6 +118,24 @@ describe("a trip", () => {
 		expect(back.trips[0]?.result).not.toBeNull();
 	});
 
+	test("says when an egg was found, once the pets are back (#5982)", async () => {
+		const { trip } = await send(await pets(1));
+		const foundAt = async (hours: number) =>
+			(await myExpeditions(player.userId, after(hours))).eggFoundAt;
+		const setEgg = (egg: string | null) =>
+			PetExpeditionModel.updateOne(
+				{ _id: trip.id },
+				{ $set: { "rewards.egg": egg } }
+			);
+		await setEgg(null);
+		expect(await foundAt(1)).toBeNull();
+		await setEgg(PET_EGG_KEYS[0]);
+		expect(await foundAt(0.5)).toBeNull();
+		expect(await foundAt(1)).toBe(trip.returnsAt);
+		await collectTrip(player, trip.id, after(1));
+		expect(await foundAt(2)).toBe(trip.returnsAt);
+	});
+
 	test("is in the player's data file, its result once the pets are back", async () => {
 		const { trip } = await send(await pets(1));
 		const { name, steamId, userId } = player;
@@ -220,6 +239,15 @@ describe("a pet stays home", () => {
 		const other = await makePlayer("other");
 		const theirs = await givePet(other);
 		await refused(send([theirs.id]), "ITEM_NOT_FOUND");
+	});
+
+	test("not when it shows the food it needs, with a part of 1 gone", async () => {
+		// Play takes food in parts: 19.8 is stored, and its owner reads 20%.
+		const [id = ""] = await pets(1, { food: 19.8 });
+		const { trip } = await send([id], 4);
+		await callBackTrip(player, trip.id, after(1));
+		const row = await InventoryItemModel.findById(id).lean();
+		expect(row?.pet?.food).toBe(0);
 	});
 
 	test("while a trade offers it", async () => {

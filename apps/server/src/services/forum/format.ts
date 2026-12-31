@@ -100,6 +100,18 @@ const URL_RE = /https?:\/\/\S+/g;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
 const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/gi;
 
+/** A tag pair in the rendered HTML, with no other tag of its kind inside. */
+const TAG_PAIRS = ["color", "center", "spoiler"].map(
+	(tag) =>
+		new RegExp(
+			`(\\[${tag}(?::[^\\]\\n]*)?\\])((?:(?!\\[/?${tag}\\b)[\\s\\S])*)(\\[/${tag}\\])`,
+			"gi"
+		)
+);
+/** Where one block ends and the next one starts. */
+const BLOCK_EDGE_RE =
+	/(?:<\/?(?:p|li|ul|ol|h[1-6]|hr|pre|blockquote|table|thead|tbody|tr|td|th)\b[^>]*>\s*)+/gi;
+
 /** Apply `fn` to the parts of `md` that are not inline/fenced code. */
 function mapOutsideCode(md: string, fn: (text: string) => string): string {
 	return md
@@ -239,8 +251,25 @@ function videoEmbed(_m: string, href?: string, raw?: string): string {
 	return `<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="YouTube video" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
 }
 
+/**
+ * A tag around several paragraphs or list items: each gets a pair of its own.
+ * A span ends with its paragraph, so the rest of a spoiler was shown.
+ */
+const pairPerBlock = (html: string): string =>
+	TAG_PAIRS.reduce(
+		(out, pair) =>
+			out.replace(pair, (_m, open: string, body: string, close: string) => {
+				const each = body.replace(
+					BLOCK_EDGE_RE,
+					(edge) => `${close}${edge}${open}`
+				);
+				return `${open}${each}${close}`.replaceAll(`${open}${close}`, "");
+			}),
+		html
+	);
+
 function postprocess(html: string): string {
-	return html
+	return pairPerBlock(html)
 		.replace(
 			COLOR_OPEN,
 			(_m, c: string) => `<span class="fm-color-${c.toLowerCase()}">`

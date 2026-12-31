@@ -14,7 +14,8 @@ import { formatBytes } from "@hype/contracts/staff-server-hosts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, errorMessage } from "@/lib/api-client";
+import { errorMessage } from "@/lib/api-client";
+import { sendForm } from "@/lib/send-form";
 import { toast } from "@/lib/toast";
 
 import { addPicked, type PickedFile, pickedBytes } from "./picked-files";
@@ -50,7 +51,8 @@ export function useUploadDraft(onSaved: (upload: PluginUploadDetail) => void) {
 	const targets = picked ?? existing?.targets ?? emptyTargets();
 	const save = useMutation({
 		mutationFn: () =>
-			api.post<PluginUploadDetail>(
+			sendForm<PluginUploadDetail>(
+				"POST",
 				PLUGIN_UPLOADS_PATH,
 				uploadForm(files, {
 					keep,

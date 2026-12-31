@@ -1,5 +1,5 @@
-// Servers package data without the HTTP layer: the daily raid link, the
-// player chart rollups and the TTL retention of the ephemeral collections.
+// Servers package data: the daily raid link, the player chart rollups, a map's
+// history and the TTL retention of the ephemeral collections.
 // The routes (costs, RCON, registry, map requests) are in routes.test.ts.
 import {
 	afterAll,
@@ -36,6 +36,7 @@ const {
 	ServerStatDailyModel,
 	ServerStatModel,
 } = await import("@hype/db");
+const { publicRoutes } = await import("../../routes/servers/public");
 const { getDailyRaid } = await import("./integrations");
 const { clearServerStatsCache, getServerStats, rollupServerStats } =
 	await import("./stats");
@@ -211,6 +212,28 @@ describe("server stats rollup", () => {
 		clearServerStatsCache();
 		const fresh = await getServerStats(IP, NOW + 60_000);
 		expect(fresh.allTime.at(-1)?.players).toBe(20);
+	});
+});
+
+/* ------------------------------- map history ------------------------------ */
+
+describe("GET /maps/info/:map", () => {
+	test("the history is read once for all visitors of a few minutes", async () => {
+		const map = "koth_history_once";
+		const peakNow = async () => {
+			const res = await publicRoutes.request(`/maps/info/${map}`);
+			expect(res.status).toBe(200);
+			const { history } = (await res.json()) as {
+				history: { day: string; peak: number }[];
+			};
+			return history.map((row) => row.peak);
+		};
+		const date = new Date();
+		const one = { bots: 2, date, map };
+		await ServerStatModel.create({ ...one, ip: "1.2.3.4:27015", players: 12 });
+		expect(await peakNow()).toEqual([10]);
+		await ServerStatModel.create({ ...one, ip: "1.2.3.5:27015", players: 22 });
+		expect(await peakNow()).toEqual([10]);
 	});
 });
 

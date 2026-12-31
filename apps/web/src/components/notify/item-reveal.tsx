@@ -155,7 +155,7 @@ export function RevealLine({
 	);
 }
 
-/** The quality as a filled pill in its colour. */
+/** The quality as a filled pill in its colour, its word dark in light mode. */
 export function QualityPill({
 	quality,
 }: {
@@ -167,7 +167,7 @@ export function QualityPill({
 			className="inline-flex h-5 items-center rounded-full px-2 font-display font-extrabold text-[10px] uppercase tracking-[0.08em]"
 			style={{
 				background: `color-mix(in oklab, ${color} 26%, transparent)`,
-				color: `color-mix(in oklab, ${color} 70%, white)`,
+				color: `light-dark(color-mix(in oklab, ${color} 55%, black), color-mix(in oklab, ${color} 70%, white))`,
 			}}
 		>
 			{normalizeQuality(quality) ?? "Item"}

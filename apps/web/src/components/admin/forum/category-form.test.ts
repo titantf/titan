@@ -50,7 +50,7 @@ describe("category form", () => {
 		expect(colorError("#12")).not.toBeNull();
 	});
 
-	test("the body trims, leaves an empty colour out and sets a priority only when given", () => {
+	test("the body trims, sends an empty colour and sets a priority only when given", () => {
 		const draft = {
 			color: "#00FF00",
 			description: " Trades and offers ",
@@ -64,6 +64,7 @@ describe("category form", () => {
 			name: "Trading",
 		});
 		expect(toBody({ ...draft, color: " " }, 7)).toEqual({
+			color: "",
 			description: "Trades and offers",
 			icon: "",
 			name: "Trading",

@@ -3,10 +3,15 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { CollectionForm } from "@/components/workshop/collection-form";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "New collection" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Put your favourite workshop submissions together in a list and share it.",
+	path: "/workshop/collections/new",
+	title: "New collection",
+});
 
 export default async function NewCollectionPage() {
 	const me = await getMe();

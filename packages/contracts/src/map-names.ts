@@ -71,8 +71,11 @@ const NAME_PARTS: Record<string, string> = {
 	goldrush: "Gold Rush",
 	gravelpit: "Gravel Pit",
 	hongkong4: "Hong Kong 4",
+	hoovydam: "Hoovy Dam",
 	int: "Intermediate",
 	jsa: "JSA",
+	koipond: "Koi Pond",
+	l6f: "Left 6 Fortress",
 	lastresort: "Last Resort",
 	lotofdamage: "Lot of Damage",
 	lz: "LZ",
@@ -82,6 +85,7 @@ const NAME_PARTS: Record<string, string> = {
 	mannworksrainy: "Mannworks Rainy",
 	mannworkstakedown: "Mannworks Takedown",
 	mannworksxma: "Mannworks Xmas",
+	maplehill: "Maple Hill",
 	mercenarypark: "Mercenary Park",
 	middleofnowhere: "Middle of Nowhere",
 	moneybin: "Money Bin",
@@ -99,10 +103,13 @@ const NAME_PARTS: Record<string, string> = {
 	processingv1: "Processing",
 	rocketfactory: "Rocket Factory",
 	rottenburgrainy: "Rottenburg Rainy",
+	rr18: "RR18",
 	rustvalley: "Rust Valley",
 	scp: "SCP",
+	shiverpeak: "Shiver Peak",
 	silentsky: "Silent Sky",
 	skyacademy: "Sky Academy",
+	snowwharf: "Snow Wharf",
 	sootopoliscity: "Sootopolis City",
 	spacecentre: "Space Centre",
 	spacestation: "Space Station",
@@ -119,8 +126,12 @@ const NAME_PARTS: Record<string, string> = {
 	vshfit: "VSH Fit",
 	wip: "WIP",
 };
-/** Maps with a name that is not in their file. */
-const OWN_NAMES: Record<string, string> = { koth_king: "Kong King" };
+/** Maps whose name their file does not spell. */
+const OWN_NAMES: Record<string, string> = {
+	koth_king: "Kong King",
+	slender_de_dust2: "Dust 2",
+	slender_scp_087_b: "SCP-087-B",
+};
 /** The II of "chapter_ii". A single letter is a capital already. */
 const ROMAN = /^(?:i{2,3}|iv|vi{1,3}|ix)$/;
 const SMALL_WORDS = new Set([

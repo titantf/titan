@@ -13,7 +13,11 @@ import {
 } from "@/components/admin/kit/use-url-filters";
 import { submissionsStatusQuery } from "@/components/gallery/submit/submissions";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { BannedPlayers, DecidedList } from "./decided-list";
 import { type ScreenshotTab, useScreenshots } from "./queries";
@@ -61,7 +65,7 @@ function Shots({
 	return (
 		<QueryState
 			empty={<EmptyState {...EMPTY[tab]} icon={ImageIcon} />}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={shots.length === 0}
 			loading={query.isPending}
 			onRetry={query.refetch}

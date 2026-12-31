@@ -51,6 +51,8 @@ describe("hub map-cfg: settings a map asks for itself", () => {
 		["trade_plaza_2", "phys_pushscale", "25", "1"],
 		["bhop_goldsrc_tf2", "sv_maxvelocity", "10000", "3500"],
 		["bhop_kib", "sv_maxvelocity", "10000", "3500"],
+		["surf_cyberwave", "sv_maxvelocity", "7500", "3500"],
+		["surf_classics2_rc1", "sv_maxvelocity", "8000", "3500"],
 	];
 
 	for (const [map, cvar, value, normal] of WANTED) {
@@ -64,5 +66,6 @@ describe("hub map-cfg: settings a map asks for itself", () => {
 		expect(mode("achievement_engineer").name).toBe("Hangout");
 		expect(mode("trade_plaza_ox3_b4_fixed").name).toBe("Hangout");
 		expect(mode("bhop_kib").name).toBe("Bunny Hop");
+		expect(mode("surf_cyberwave").name).toBe("Combat Surf");
 	});
 });

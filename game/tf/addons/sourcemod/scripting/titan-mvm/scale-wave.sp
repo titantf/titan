@@ -3,7 +3,8 @@
 // robots (no giants, tanks, support, mission robots such as sentry busters, spies, snipers and
 // engineers) are cut: of each kind titan_mvm_scale_count percent per missing defender fewer spawn,
 // spread over the wave, the first of each kind always. Defenders who join RED during the wave
-// raise the percent for the rest of it (it never drops mid-wave). A cut robot is killed the frame after it
+// raise the percent for the rest of it (it never drops mid-wave). The leader of a squad that only
+// follows it stays (scale-squad.sp, #5451). A cut robot is killed the frame after it
 // spawns, in the robots' spawn, without a kill feed line or ragdoll. TF2 counts it as dead, so the
 // wave still ends as designed, and its money drops in the robots' spawn, where TF2 gives a pack
 // straight to the defenders (CCurrencyPack in a BLU spawn room or off the nav mesh): a small team
@@ -14,6 +15,7 @@
 #define SCALE_SLOTS 24
 #define SCALE_ICON_LEN 64
 #include "scale-support.sp"
+#include "scale-squad.sp"
 
 // The running wave.
 static bool g_bScaleRunning;        // a scaled wave runs (counts and logs)
@@ -303,6 +305,7 @@ public void Event_ScaleSpawn(Event event, const char[] name, bool dontBroadcast)
 	int userid = event.GetInt("userid");
 	if (Scale_IsRobot(GetClientOfUserId(userid)))
 	{
+		ScaleSquad_Spawned(GetClientOfUserId(userid));
 		// The populator sets the robot up (class icon, giant) right after the spawn.
 		RequestFrame(Frame_ScaleSpawn, userid);
 	}
@@ -328,7 +331,9 @@ public void Frame_ScaleSpawn(any userid)
 		if (kind != -1)
 		{
 			int index = g_iScaleKindSpawned[kind]++;
-			if (!Scale_Keeps(index, g_iScaleKindTotal[kind], g_iScaleKeep))
+			bool cut = !Scale_Keeps(index, g_iScaleKindTotal[kind], g_iScaleKeep);
+			bool leads = cut && ScaleSquad_Leads(client);
+			if (cut && !leads)
 			{
 				g_bScaleClientCut[client] = true;
 				ForcePlayerSuicide(client);
@@ -345,6 +350,13 @@ public void Frame_ScaleSpawn(any userid)
 			{
 				g_iScaleClientKind[client] = kind + 1;
 				g_iScaleKindKept[kind]++;
+			}
+			if (leads)
+			{
+				// One more than planned: the wave bar counts it.
+				Scale_Recount();
+				Scale_WriteBar();
+				LogMessage("MvM scale: robot %N (%s) stays, robots that spawned with it ignore the bomb and only follow their leader (#5451)", client, icon);
 			}
 		}
 	}
@@ -477,23 +489,5 @@ void Scale_EndWave()
 	{
 		g_iScaleClientKind[client] = 0;
 		g_bScaleClientCut[client] = false;
-	}
-}
-
-/** 8.0 as "8", 1.5 as "1.5", 1.25 as "1.25". */
-static void Scale_Factor(float value, char[] buffer, int maxlen)
-{
-	int hundredths = RoundToNearest(value * 100.0);
-	if (hundredths % 100 == 0)
-	{
-		FormatEx(buffer, maxlen, "%d", hundredths / 100);
-	}
-	else if (hundredths % 10 == 0)
-	{
-		FormatEx(buffer, maxlen, "%.1f", value);
-	}
-	else
-	{
-		FormatEx(buffer, maxlen, "%.2f", value);
 	}
 }

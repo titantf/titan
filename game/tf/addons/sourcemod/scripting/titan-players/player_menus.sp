@@ -144,6 +144,7 @@ public Action Command_PlayerMenu(int client, int args)
 /** Open a menu on its first page, or on what fits `typed`. Back on the first page goes to `from`. */
 void PlayerMenus_Open(int client, int which, int from, const char[] typed = "")
 {
+	PMenu_StopTyping(client);
 	g_iPMenu[client] = which;
 	s_iFrom[client] = from;
 	delete g_hPMenuPlaces[client];

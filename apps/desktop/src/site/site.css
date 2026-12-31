@@ -58,6 +58,19 @@
 	margin-inline-start: -4px;
 }
 
+/* Solid, up behind the title's veil too: posts never show through the tabs. */
+.site-feed .feed-bar {
+	--feed-bar-fill: 100%;
+	animation-range: 0 1.5rem;
+}
+.site-feed .feed-bar::before {
+	position: absolute;
+	inset: auto 0 100%;
+	height: 1.5rem;
+	content: "";
+	background: inherit;
+}
+
 /* A feed that didn't load: its box stands in from the edges like the posts. */
 .site-feed .border[data-slot="empty"] {
 	width: auto;
@@ -108,6 +121,13 @@
 	inset: auto;
 	width: calc(100% - 2rem);
 	margin: 0.5rem auto 0.75rem;
+}
+/* The "Update ready" card stands above the party's bar, not on it. */
+:root:has(.site-bars .party-bar) {
+	--site-note-bottom: 5.25rem;
+}
+[data-site-note] {
+	bottom: var(--site-note-bottom, 1.25rem);
 }
 /* A server is ready: that bar alone, as on the website. */
 .site-bars:has([data-notice-bar]) {

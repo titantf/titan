@@ -71,6 +71,15 @@ stock int Stuck_BossDecide(int seconds, bool keep, bool patient)
 }
 
 /**
+ * A robot that waits behind a shut door for a later room walks against it, and its bot says it is stuck
+ * (#5434). `level`: how far above or below the place of the boss a robot is still in its room, 0: anywhere.
+ */
+stock bool Stuck_LaterRoom(float height, float place, int level)
+{
+	return level > 0 && (height > place + level || height < place - level);
+}
+
+/**
  * Moves that count for a robot (#3209). `here`: how often it was moved away from the place it is at now;
  * `away`: it got far from where it was put, so its other moves are forgotten.
  */

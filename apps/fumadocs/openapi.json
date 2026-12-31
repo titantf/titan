@@ -77,7 +77,7 @@
 			"session": {"description":"Better Auth session cookie (`hype.session_token`), set by Steam sign-in.","in":"cookie","name":"hype.session_token","type":"apiKey"}
 		}
 	},
-	"info": {"description":"Hype REST API. Errors: `{ error: { code, message, details? } }`. Mutations accept an `Idempotency-Key` header. See docs/CONVENTIONS.md.","title":"Hype API","version":"1.0.0"},
+	"info": {"description":"Titan REST API. Errors: `{ error: { code, message, details? } }`. Mutations accept an `Idempotency-Key` header. See docs/CONVENTIONS.md.","title":"Titan API","version":"1.0.0"},
 	"openapi": "3.1.0",
 	"paths": {
 		"/api/admin/access": {
@@ -1264,13 +1264,14 @@
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"changedBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"enabled":{"type":"boolean"},"id":{"type":"string"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string"},"replacement":{"type":"string"},"updatedAt":{"type":"string"}},"required":["changedBy","enabled","id","mode","pattern","replacement","updatedAt"],"additionalProperties":false}}},"description":"Success"},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`; `CHAT_REPLACE_CHANGED`: Somebody else changed the rule since it was opened","x-error-codes":["CONFLICT","CHAT_REPLACE_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["admin"],
 				"summary": "Change a chat replacement, or switch it on or off",
+				"description": "Only what is sent changes. With `version` (the rule's `updatedAt`) a rule that somebody changed since is left alone.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string","minLength":1,"maxLength":64},"replacement":{"type":"string","minLength":1,"maxLength":128}},"required":["enabled","mode","pattern","replacement"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string","minLength":1,"maxLength":64},"replacement":{"type":"string","minLength":1,"maxLength":128},"version":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -1369,7 +1370,7 @@
 		"/api/admin/daily-quotes": {
 			"get": {
 				"operationId": "get_api_admin_daily_quotes",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"}},"required":["speaker","text","enabled","id","lastShownOn","today"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"},"version":{"type":["string","null"]}},"required":["speaker","text","enabled","id","lastShownOn","today","version"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"summary": "Every quote of the day, by speaker",
 				"security": [{"session":[]}],
@@ -1377,7 +1378,7 @@
 			},
 			"post": {
 				"operationId": "post_api_admin_daily_quotes",
-				"responses": {"201":{"content":{"application/json":{"schema":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"}},"required":["speaker","text","enabled","id","lastShownOn","today"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"201":{"content":{"application/json":{"schema":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"},"version":{"type":["string","null"]}},"required":["speaker","text","enabled","id","lastShownOn","today","version"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"summary": "Add a quote of the day",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
@@ -1399,15 +1400,33 @@
 			"put": {
 				"operationId": "put_api_admin_daily_quotes_id",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"}},"required":["speaker","text","enabled","id","lastShownOn","today"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"},"version":{"type":["string","null"]}},"required":["speaker","text","enabled","id","lastShownOn","today","version"],"additionalProperties":false}}},"description":"Success"},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["admin"],
 				"summary": "Change a quote of the day, or switch it on or off",
+				"description": "Only what is sent changes. With `version` a quote that somebody changed since is left alone.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"speaker":{"type":"string","minLength":1,"maxLength":24},"text":{"type":"string","minLength":1,"maxLength":64}},"required":["enabled","speaker","text"]}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"enabled": {"type":"boolean"},
+									"speaker": {"type":"string","minLength":1,"maxLength":24},
+									"text": {"type":"string","minLength":1,"maxLength":64},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
+								}
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -3725,7 +3744,17 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"items":{"type":"array","items":{"type":"object","properties":{"banner":{"type":"string"},"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},"links":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"label":{"type":"string"}},"required":["href","label"],"additionalProperties":false}},"rewards":{"type":"array","items":{"type":"string"}},"startsAt":{"type":"string"},"status":{"type":"string","enum":["current","upcoming","past"]},"summary":{"type":"string"},"title":{"type":"string"},"published":{"type":"boolean"}},"required":["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title","published"],"additionalProperties":false}}},
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"banner":{"type":"string"},"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},"links":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"label":{"type":"string"}},"required":["href","label"],"additionalProperties":false}},"rewards":{"type":"array","items":{"type":"string"}},"startsAt":{"type":"string"},"status":{"type":"string","enum":["current","upcoming","past"]},"summary":{"type":"string"},"title":{"type":"string"},"published":{"type":"boolean"},"version":{"type":["string","null"]}},
+												"required": ["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title","published","version"],
+												"additionalProperties": false
+											}
+										}
+									},
 									"required": ["items"],
 									"additionalProperties": false
 								}
@@ -3744,7 +3773,16 @@
 				"operationId": "post_api_admin_seasonal_events",
 				"responses": {
 					"201": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"banner":{"type":"string"},"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},"links":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"label":{"type":"string"}},"required":["href","label"],"additionalProperties":false}},"rewards":{"type":"array","items":{"type":"string"}},"startsAt":{"type":"string"},"status":{"type":"string","enum":["current","upcoming","past"]},"summary":{"type":"string"},"title":{"type":"string"},"published":{"type":"boolean"}},"required":["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title","published"],"additionalProperties":false}}},
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"banner":{"type":"string"},"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},"links":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"label":{"type":"string"}},"required":["href","label"],"additionalProperties":false}},"rewards":{"type":"array","items":{"type":"string"}},"startsAt":{"type":"string"},"status":{"type":"string","enum":["current","upcoming","past"]},"summary":{"type":"string"},"title":{"type":"string"},"published":{"type":"boolean"},"version":{"type":["string","null"]}},
+									"required": ["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title","published","version"],
+									"additionalProperties": false
+								}
+							}
+						},
 						"description": "Success"
 					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -3766,7 +3804,10 @@
 									"rewards": {"maxItems":12,"type":"array","items":{"type":"string","minLength":1,"maxLength":200}},
 									"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"summary": {"type":"string","minLength":1,"maxLength":600},
-									"title": {"type":"string","minLength":1,"maxLength":80}
+									"title": {"type":"string","minLength":1,"maxLength":80},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
 								},
 								"required": ["banner","endsAt","kind","links","published","rewards","startsAt","summary","title"]
 							}
@@ -3792,14 +3833,25 @@
 				"operationId": "put_api_admin_seasonal_events_id",
 				"responses": {
 					"200": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"banner":{"type":"string"},"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},"links":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"label":{"type":"string"}},"required":["href","label"],"additionalProperties":false}},"rewards":{"type":"array","items":{"type":"string"}},"startsAt":{"type":"string"},"status":{"type":"string","enum":["current","upcoming","past"]},"summary":{"type":"string"},"title":{"type":"string"},"published":{"type":"boolean"}},"required":["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title","published"],"additionalProperties":false}}},
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"banner":{"type":"string"},"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},"links":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"label":{"type":"string"}},"required":["href","label"],"additionalProperties":false}},"rewards":{"type":"array","items":{"type":"string"}},"startsAt":{"type":"string"},"status":{"type":"string","enum":["current","upcoming","past"]},"summary":{"type":"string"},"title":{"type":"string"},"published":{"type":"boolean"},"version":{"type":["string","null"]}},
+									"required": ["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title","published","version"],
+									"additionalProperties": false
+								}
+							}
+						},
 						"description": "Success"
 					},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["admin"],
 				"summary": "Change a seasonal event",
+				"description": "With `version` an event that somebody changed since is left alone.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -3815,7 +3867,10 @@
 									"rewards": {"maxItems":12,"type":"array","items":{"type":"string","minLength":1,"maxLength":200}},
 									"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"summary": {"type":"string","minLength":1,"maxLength":600},
-									"title": {"type":"string","minLength":1,"maxLength":80}
+									"title": {"type":"string","minLength":1,"maxLength":80},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
 								},
 								"required": ["banner","endsAt","kind","links","published","rewards","startsAt","summary","title"]
 							}
@@ -3879,6 +3934,7 @@
 									"href": {"type":"string","maxLength":72},
 									"note": {"type":"string","maxLength":500},
 									"price": {"type":"string","minLength":1,"maxLength":100},
+									"revision": {"type":"integer","minimum":1,"maximum":9007199254740991},
 									"sponsor": {"type":"string","minLength":1,"maxLength":32},
 									"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"surfaces": {"minItems":1,"maxItems":2,"type":"array","items":{"type":"string","enum":["game","site"]}},
@@ -3916,6 +3972,7 @@
 									"href": {"type":"string","maxLength":72},
 									"note": {"type":"string","maxLength":500},
 									"price": {"type":"string","minLength":1,"maxLength":100},
+									"revision": {"type":"integer","minimum":1,"maximum":9007199254740991},
 									"sponsor": {"type":"string","minLength":1,"maxLength":32},
 									"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"surfaces": {"minItems":1,"maxItems":2,"type":"array","items":{"type":"string","enum":["game","site"]}},
@@ -9838,7 +9895,7 @@
 				"tags": ["challenges"],
 				"summary": "Set the Overtime stages of the next community contracts (audited)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"stages":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"]}}},"required":["reason","stages"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"seen":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"]}},"stages":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"]}}},"required":["reason","stages"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -9914,7 +9971,7 @@
 				"tags": ["challenges"],
 				"summary": "Set a fixed goal or share for a community contract (audited)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"fixedGoal":{"anyOf":[{"type":"integer","minimum":1,"maximum":2000000000},{"type":"null"}]},"sharePercent":{"anyOf":[{"type":"number","minimum":0.1,"maximum":100},{"type":"null"}]}},"required":["reason","fixedGoal","sharePercent"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"fixedGoal":{"anyOf":[{"type":"integer","minimum":1,"maximum":2000000000},{"type":"null"}]},"seen":{"type":"object","properties":{"fixedGoal":{"type":["number","null"]},"sharePercent":{"type":["number","null"]}},"required":["fixedGoal","sharePercent"]},"sharePercent":{"anyOf":[{"type":"number","minimum":0.1,"maximum":100},{"type":"null"}]}},"required":["reason","fixedGoal","sharePercent"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -9990,7 +10047,12 @@
 				"tags": ["challenges"],
 				"summary": "Set the boost a community contract unlocks (audited)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"bonus":{"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"]},{"type":"null"}]}},"required":["reason","bonus"]}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"bonus":{"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"]},{"type":"null"}]},"seen":{"type":"object","properties":{"bonus":{"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"]},{"type":"null"}]}},"required":["bonus"]}},"required":["reason","bonus"]}}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -10066,7 +10128,7 @@
 				"tags": ["challenges"],
 				"summary": "Set the community goal of this week (audited)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"goal":{"anyOf":[{"type":"integer","minimum":1,"maximum":2000000000},{"type":"null"}]}},"required":["reason","goal"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"goal":{"anyOf":[{"type":"integer","minimum":1,"maximum":2000000000},{"type":"null"}]},"meetsNow":{"type":"boolean"},"seen":{"type":"object","properties":{"goal":{"type":"number"},"week":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["goal","week"]}},"required":["reason","goal"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -11393,12 +11455,31 @@
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BUNDLE_TOO_BIG`; `DUPLICATE_ITEM`; `NO_SAVING`; `NOT_PURCHASABLE`; `ONE_LOOK`","x-error-codes":["BUNDLE_TOO_BIG","DUPLICATE_ITEM","NO_SAVING","NOT_PURCHASABLE","ONE_LOOK"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`; `BUNDLE_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND","BUNDLE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHANGED_MEANWHILE`","x-error-codes":["CHANGED_MEANWHILE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Change a shop bundle, or switch it on or off",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"active":{"type":"boolean"},"description":{"type":"string","maxLength":300},"items":{"minItems":1,"maxItems":20,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"quantity":{"type":"integer","minimum":1,"maximum":100}},"required":["itemId","quantity"]}},"name":{"type":"string","minLength":3,"maxLength":60},"price":{"type":"integer","exclusiveMinimum":0,"maximum":100000000}},"additionalProperties":false}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"active": {"type":"boolean"},
+									"description": {"type":"string","maxLength":300},
+									"items": {"minItems":1,"maxItems":20,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"quantity":{"type":"integer","minimum":1,"maximum":100}},"required":["itemId","quantity"]}},
+									"name": {"type":"string","minLength":3,"maxLength":60},
+									"price": {"type":"integer","exclusiveMinimum":0,"maximum":100000000},
+									"seen": {"type":"object","properties":{"active":{"type":"boolean"},"description":{"type":"string"},"items":{"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["itemId","quantity"]}},"name":{"type":"string"},"price":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"additionalProperties":false}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -11877,12 +11958,13 @@
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAN_DAY_OUT_OF_RANGE`; `PIN_AND_SKIP`; `NOT_PINNABLE`","x-error-codes":["PLAN_DAY_OUT_OF_RANGE","PIN_AND_SKIP","NOT_PINNABLE"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHANGED_MEANWHILE`","x-error-codes":["CHANGED_MEANWHILE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Pin or skip items on one day of the daily shop deals",
 				"parameters": [{"in":"path","name":"day","required":true,"schema":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"pins":{"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"skips":{"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["pins","skips"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"pins":{"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"skips":{"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"seen":{"type":"object","properties":{"pins":{"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"skips":{"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["pins","skips"]}},"required":["pins","skips"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -12024,12 +12106,33 @@
 						"description": "Success"
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UNKNOWN_CATEGORY`","x-error-codes":["UNKNOWN_CATEGORY"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHANGED_MEANWHILE`","x-error-codes":["CHANGED_MEANWHILE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Change the daily shop deals or turn them off",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"count": {"type":"integer","minimum":1,"maximum":24},
+									"enabled": {"type":"boolean"},
+									"excludedQualities": {"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},
+									"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
+									"maxPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+									"minPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+									"seen": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false}
+								},
+								"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -12197,7 +12300,7 @@
 									"type": "object",
 									"properties": {
 										"counts": {"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"ended":{"type":"integer","minimum":0,"maximum":9007199254740991},"ending":{"type":"integer","minimum":0,"maximum":9007199254740991},"lifetime":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","ended","ending","lifetime"],"additionalProperties":false},
-										"items": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"daysLeft":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"id":{"type":"string"},"lifetime":{"type":"boolean"},"months":{"type":"number"},"name":{"type":"string"},"plusUntil":{"type":["string","null"]},"renews":{"type":"boolean"},"since":{"type":["string","null"]},"source":{"type":"string","enum":["paid","keys","granted","trial","coupon","unknown"]},"staffPerk":{"type":"boolean"},"steamId":{"type":"string"}},"required":["avatar","daysLeft","id","lifetime","months","name","plusUntil","renews","since","source","staffPerk","steamId"],"additionalProperties":false}},
+										"items": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"daysLeft":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"id":{"type":"string"},"lifetime":{"type":"boolean"},"months":{"type":"number"},"name":{"type":"string"},"plusUntil":{"type":["string","null"]},"renews":{"type":"boolean"},"since":{"type":["string","null"]},"source":{"type":"string","enum":["paid","keys","granted","trial","coupon","pass","unknown"]},"staffPerk":{"type":"boolean"},"steamId":{"type":"string"}},"required":["avatar","daysLeft","id","lifetime","months","name","plusUntil","renews","since","source","staffPerk","steamId"],"additionalProperties":false}},
 										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -12220,7 +12323,7 @@
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}},
 					{"in":"query","name":"renews","required":false,"schema":{"type":"string","enum":["0","1"]}},
 					{"in":"query","name":"sort","required":false,"schema":{"default":"ending","type":"string","enum":["ending","newest","longest","name"]}},
-					{"in":"query","name":"source","required":false,"schema":{"type":"string","enum":["paid","keys","granted","trial","coupon","unknown"]}},
+					{"in":"query","name":"source","required":false,"schema":{"type":"string","enum":["paid","keys","granted","trial","coupon","pass","unknown"]}},
 					{"in":"query","name":"status","required":false,"schema":{"default":"active","type":"string","enum":["active","ending","lifetime","ended","all"]}}
 				],
 				"security": [{"session":[]}],
@@ -12603,13 +12706,13 @@
 						"description": "Success"
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAN_DAY_OUT_OF_RANGE`; `NOT_PINNABLE`","x-error-codes":["PLAN_DAY_OUT_OF_RANGE","NOT_PINNABLE"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ROTATION_DONE`","x-error-codes":["ROTATION_DONE"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ROTATION_DONE`; `CHANGED_MEANWHILE`","x-error-codes":["ROTATION_DONE","CHANGED_MEANWHILE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Pin or skip items on one day of the daily rotation",
 				"parameters": [{"in":"path","name":"day","required":true,"schema":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"pins":{"maxItems":8,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"skips":{"maxItems":8,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["pins","skips"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"pins":{"maxItems":8,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"skips":{"maxItems":8,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"seen":{"type":"object","properties":{"pins":{"maxItems":8,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"skips":{"maxItems":8,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["pins","skips"]}},"required":["pins","skips"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -13229,6 +13332,7 @@
 						},
 						"description": "Success"
 					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHANGED_MEANWHILE`","x-error-codes":["CHANGED_MEANWHILE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
@@ -13268,6 +13372,42 @@
 											"Lost": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]}
 										},
 										"required": ["Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost"]
+									},
+									"seen": {
+										"type": "object",
+										"properties": {
+											"deals": {
+												"type": "object",
+												"properties": {"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"enabled":{"type":"boolean"},"highTierDeliveryDays":{"type":"integer","minimum":1,"maximum":7},"maxDiscount":{"type":"integer","minimum":5,"maximum":90},"maxCount":{"type":"integer","minimum":1,"maximum":8},"maxItemPrice":{"type":"integer","minimum":1,"maximum":100000000},"maxStock":{"type":"integer","minimum":1,"maximum":10000},"minDiscount":{"type":"integer","minimum":5,"maximum":90},"minCount":{"type":"integer","minimum":1,"maximum":8},"minStock":{"type":"integer","minimum":1,"maximum":10000},"perPlayerLimit":{"type":"integer","minimum":1,"maximum":100},"topPercent":{"type":"integer","minimum":1,"maximum":100}},
+												"required": ["deliveryDays","enabled","highTierDeliveryDays","maxDiscount","maxCount","maxItemPrice","maxStock","minDiscount","minCount","minStock","perPlayerLimit","topPercent"],
+												"additionalProperties": false
+											},
+											"enabled": {"type":"boolean"},
+											"markupPercent": {"type":"integer","minimum":100,"maximum":300},
+											"maxCount": {"type":"integer","minimum":1,"maximum":8},
+											"minCount": {"type":"integer","minimum":1,"maximum":8},
+											"perPlayerLimit": {"type":"integer","minimum":1,"maximum":100},
+											"rarities": {
+												"type": "object",
+												"properties": {
+													"Uncommon": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Rare": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Epic": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Legendary": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Mythic": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Holy": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Divine": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Grand": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Sacred": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Exotic": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Corrupted": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]},
+													"Lost": {"type":"object","properties":{"deliveryDays":{"type":"integer","minimum":1,"maximum":7},"floorPrice":{"type":"integer","minimum":1,"maximum":100000000},"gemFloor":{"anyOf":[{"type":"integer","minimum":1,"maximum":100000000},{"type":"null"}]},"stock":{"type":"integer","minimum":1,"maximum":10000},"weight":{"type":"integer","minimum":0,"maximum":1000}},"required":["deliveryDays","floorPrice","gemFloor","stock","weight"]}
+												},
+												"required": ["Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost"]
+											}
+										},
+										"required": ["deals","enabled","markupPercent","maxCount","minCount","perPlayerLimit","rarities"],
+										"additionalProperties": false
 									}
 								},
 								"required": ["deals","enabled","markupPercent","maxCount","minCount","perPlayerLimit","rarities"],
@@ -15337,13 +15477,13 @@
 					},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BUNDLE_NOT_FOUND`","x-error-codes":["BUNDLE_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `BUNDLE_OWNED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["PRICE_CHANGED","BUNDLE_OWNED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `BUNDLE_CHANGED`; `BUNDLE_OWNED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["PRICE_CHANGED","BUNDLE_CHANGED","BUNDLE_OWNED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Buy a bundle with credits, without the looks I own",
 				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","maxLength":80,"pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991},"expectedItems":{"maxItems":20,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["itemId","quantity"]}}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -16443,6 +16583,7 @@
 													"submissionsStartAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 													"title": {"type":"string"},
 													"type": {"type":"string","enum":["banner","avatarFrame"]},
+													"version": {"type":["string","null"]},
 													"votingEndsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 													"votingStartsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 													"winner": {
@@ -16466,7 +16607,7 @@
 														]
 													}
 												},
-												"required": ["description","entries","id","phase","submissionsStartAt","title","type","votingEndsAt","votingStartsAt","winner"],
+												"required": ["description","entries","id","phase","submissionsStartAt","title","type","version","votingEndsAt","votingStartsAt","winner"],
 												"additionalProperties": false
 											}
 										},
@@ -16507,6 +16648,7 @@
 										"submissionsStartAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["banner","avatarFrame"]},
+										"version": {"type":["string","null"]},
 										"votingEndsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"votingStartsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"winner": {
@@ -16532,7 +16674,7 @@
 										"myEntry": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"removedReason":{"type":["string","null"]},"title":{"type":"string"},"uploadId":{"type":"string"},"url":{"type":"string"}},"required":["id","removedReason","title","uploadId","url"],"additionalProperties":false},{"type":"null"}]},
 										"myVote": {"type":["string","null"]}
 									},
-									"required": ["description","entries","id","phase","submissionsStartAt","title","type","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
+									"required": ["description","entries","id","phase","submissionsStartAt","title","type","version","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
 									"additionalProperties": false
 								}
 							}
@@ -16677,6 +16819,7 @@
 										"submissionsStartAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["banner","avatarFrame"]},
+										"version": {"type":["string","null"]},
 										"votingEndsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"votingStartsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"winner": {
@@ -16702,7 +16845,7 @@
 										"myEntry": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"removedReason":{"type":["string","null"]},"title":{"type":"string"},"uploadId":{"type":"string"},"url":{"type":"string"}},"required":["id","removedReason","title","uploadId","url"],"additionalProperties":false},{"type":"null"}]},
 										"myVote": {"type":["string","null"]}
 									},
-									"required": ["description","entries","id","phase","submissionsStartAt","title","type","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
+									"required": ["description","entries","id","phase","submissionsStartAt","title","type","version","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
 									"additionalProperties": false
 								}
 							}
@@ -16726,6 +16869,9 @@
 									"submissionsStartAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"title": {"type":"string","minLength":1,"maxLength":100},
 									"type": {"type":"string","enum":["banner","avatarFrame"]},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									},
 									"votingEndsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"votingStartsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
 								},
@@ -16772,6 +16918,7 @@
 										"submissionsStartAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["banner","avatarFrame"]},
+										"version": {"type":["string","null"]},
 										"votingEndsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"votingStartsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"winner": {
@@ -16797,7 +16944,7 @@
 										"myEntry": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"removedReason":{"type":["string","null"]},"title":{"type":"string"},"uploadId":{"type":"string"},"url":{"type":"string"}},"required":["id","removedReason","title","uploadId","url"],"additionalProperties":false},{"type":"null"}]},
 										"myVote": {"type":["string","null"]}
 									},
-									"required": ["description","entries","id","phase","submissionsStartAt","title","type","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
+									"required": ["description","entries","id","phase","submissionsStartAt","title","type","version","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
 									"additionalProperties": false
 								}
 							}
@@ -16806,12 +16953,12 @@
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONTEST_NOT_FOUND`","x-error-codes":["CONTEST_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONTEST_HAS_ENTRIES`; `CONTEST_OVER`; `CONTEST_VOTING_STARTED`","x-error-codes":["CONTEST_HAS_ENTRIES","CONTEST_OVER","CONTEST_VOTING_STARTED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONTEST_HAS_ENTRIES`; `CONTEST_OVER`; `CONTEST_VOTING_STARTED`; `CONFLICT`","x-error-codes":["CONTEST_HAS_ENTRIES","CONTEST_OVER","CONTEST_VOTING_STARTED","CONFLICT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["contests"],
 				"summary": "Change an art contest that is not finished",
-				"description": "Once voting has started only its end and the texts can change. The type is fixed as soon as somebody entered. A finished contest stays as it is.",
+				"description": "Once voting has started only its end and the texts can change. The type is fixed as soon as somebody entered. A finished contest stays as it is. With `version` a contest that somebody changed since is left alone.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -16823,6 +16970,9 @@
 									"submissionsStartAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"title": {"type":"string","minLength":1,"maxLength":100},
 									"type": {"type":"string","enum":["banner","avatarFrame"]},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									},
 									"votingEndsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"votingStartsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
 								},
@@ -16854,6 +17004,7 @@
 										"submissionsStartAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["banner","avatarFrame"]},
+										"version": {"type":["string","null"]},
 										"votingEndsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"votingStartsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
 										"winner": {
@@ -16879,7 +17030,7 @@
 										"myEntry": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"removedReason":{"type":["string","null"]},"title":{"type":"string"},"uploadId":{"type":"string"},"url":{"type":"string"}},"required":["id","removedReason","title","uploadId","url"],"additionalProperties":false},{"type":"null"}]},
 										"myVote": {"type":["string","null"]}
 									},
-									"required": ["description","entries","id","phase","submissionsStartAt","title","type","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
+									"required": ["description","entries","id","phase","submissionsStartAt","title","type","version","votingEndsAt","votingStartsAt","winner","myEntry","myVote"],
 									"additionalProperties": false
 								}
 							}
@@ -17508,7 +17659,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"updated":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["updated"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["core"],
 				"summary": "Mark notifications read",
-				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"ids":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"read":{"type":"boolean"}},"required":["ids"]},{"type":"object","properties":{"all":{"type":"boolean","const":true}},"required":["all"]}]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"ids":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"read":{"type":"boolean"},"row":{"type":"boolean"}},"required":["ids"]},{"type":"object","properties":{"all":{"type":"boolean","const":true}},"required":["all"]}]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -20051,6 +20202,18 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/relays/release": {
+			"post": {
+				"operationId": "post_api_discord_bot_relays_release",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"released":{"type":"number"}},"required":["released"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["discord"],
+				"summary": "Give back staff messages that were not tried",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Gives back messages the caller fetched and did not try, for example after failures in a row: they can be fetched again at once and that fetch does not count. Only after a first fetch: an earlier try that was not reported may have arrived, so there it counts. released is how many wait again.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":20,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["ids"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/discord/bot/roles/due": {
 			"post": {
 				"operationId": "post_api_discord_bot_roles_due",
@@ -20118,8 +20281,8 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["discord"],
 				"summary": "Report one member's Discord role check",
-				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Reports one member: ok (roles are as they should be), absent (not in the server) or failed (Discord refused), and how many managed roles they hold now.",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"discordId":{"type":"string","pattern":"^\\d{15,22}$"},"held":{"type":"integer","minimum":0,"maximum":250},"outcome":{"type":"string","enum":["ok","absent","failed"]}},"required":["discordId","held","outcome"]}}},"required":true},
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Reports one member: ok (roles are as they should be), absent (not in the server) or failed (Discord refused), and how many managed roles they hold now. With their Discord name, the link takes it over.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"discordId":{"type":"string","pattern":"^\\d{15,22}$"},"held":{"type":"integer","minimum":0,"maximum":250},"outcome":{"type":"string","enum":["ok","absent","failed"]},"username":{"type":"string","minLength":1,"maxLength":64}},"required":["discordId","held","outcome"]}}},"required":true},
 				"security": [{"bearer":[]}],
 				"x-required-role": "discord-bot"
 			}
@@ -21346,6 +21509,7 @@
 										"newBest": {"type":"boolean"},
 										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"raid": {"anyOf":[{"type":"object","properties":{"added":{"type":"integer","minimum":0,"maximum":9007199254740991},"goal":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"held":{"type":"boolean"},"row":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"waves":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["added","goal","held","row","waves"],"additionalProperties":false},{"type":"null"}]},
+										"raidMissed": {"type":"boolean"},
 										"waves": {"type":"integer","minimum":0,"maximum":9007199254740991}
 									},
 									"required": ["allTime","daily","destroyed","goals","newBest","raid","waves"],
@@ -24026,7 +24190,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["forum"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","pattern":"^[0-9a-f]{3,8}$"},"description":{"type":"string","maxLength":2000},"icon":{"type":"string","maxLength":200},"name":{"type":"string","maxLength":120},"priority":{"type":"integer","minimum":-10000,"maximum":10000}},"required":["name"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","pattern":"^(?:[0-9a-f]{3,8})?$"},"description":{"type":"string","maxLength":2000},"icon":{"type":"string","maxLength":200},"name":{"type":"string","maxLength":120},"priority":{"type":"integer","minimum":-10000,"maximum":10000}},"required":["name"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -24039,7 +24203,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["forum"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","pattern":"^[0-9a-f]{3,8}$"},"description":{"type":"string","maxLength":2000},"icon":{"type":"string","maxLength":200},"name":{"type":"string","maxLength":120},"priority":{"type":"integer","minimum":-10000,"maximum":10000}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","pattern":"^(?:[0-9a-f]{3,8})?$"},"description":{"type":"string","maxLength":2000},"icon":{"type":"string","maxLength":200},"name":{"type":"string","maxLength":120},"priority":{"type":"integer","minimum":-10000,"maximum":10000}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -24617,7 +24781,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["forum"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"locked":{"type":"boolean"},"message":{"type":"string","maxLength":60000},"pinned":{"type":"boolean"},"tagIds":{"default":[],"maxItems":10,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"title":{"type":"string","maxLength":400}},"required":["message","title"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"locked":{"type":"boolean"},"message":{"type":"string","maxLength":60000},"pinned":{"type":"boolean"},"tagIds":{"maxItems":10,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"title":{"type":"string","maxLength":400}},"required":["message","title"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -24808,7 +24972,7 @@
 		"/api/forum/threads/{id}/view": {"post":{"operationId":"post_api_forum_threads_id_view","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"counted":{"type":"boolean"},"daily":{"type":"boolean"}},"required":["counted","daily"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["forum"],"summary":"Count a read of a thread (once a reader a day)","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}}]}},
 		"/api/forum/threads/latest": {"get":{"operationId":"get_api_forum_threads_latest","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["forum"]}},
 		"/api/forum/threads/new": {"get":{"operationId":"get_api_forum_threads_new","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["forum"],"parameters":[{"in":"query","name":"after","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"category","required":false,"schema":{"anyOf":[{"type":"string","const":"all"},{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}]}},{"in":"query","name":"feed","required":false,"schema":{"default":"new","type":"string","enum":["new","recent"]}}]}},
-		"/api/forum/threads/pinned": {"get":{"operationId":"get_api_forum_threads_pinned","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["forum"]}},
+		"/api/forum/threads/pinned": {"get":{"operationId":"get_api_forum_threads_pinned","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["forum"],"parameters":[{"in":"query","name":"category","required":false,"schema":{"anyOf":[{"type":"string","const":"all"},{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}]}}]}},
 		"/api/gallery/{set}": {
 			"get": {
 				"operationId": "get_api_gallery_set",
@@ -26633,6 +26797,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"boostRev": {"type":"string","maxLength":32},
 										"cursor": {"type":"string","pattern":"^[A-Za-z0-9._-]{1,64}$"},
 										"hot": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}}},
 										"notices": {"type":"array","items":{"type":"object","properties":{"data":{},"eventId":{"type":"string"},"kind":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["data","kind","steamId"],"additionalProperties":false}},
@@ -27650,6 +27815,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"boostRev": {"type":"string","maxLength":32},
 										"cursor": {"type":"string","pattern":"^[A-Za-z0-9._-]{1,64}$"},
 										"hot": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}}},
 										"notices": {"type":"array","items":{"type":"object","properties":{"data":{},"eventId":{"type":"string"},"kind":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["data","kind","steamId"],"additionalProperties":false}},
@@ -27693,7 +27859,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
 				"summary": "Report the plugins SourceMod loaded on the calling server",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"plugins":{"maxItems":150,"type":"array","items":{"type":"object","properties":{"error":{"type":"string","maxLength":800},"file":{"type":"string"},"name":{"type":"string","maxLength":256},"status":{"type":"string","enum":["running","failed","disabled"]},"version":{"type":"string","maxLength":128}},"required":["file","status"]}},"template":{"anyOf":[{"type":"object","properties":{"id":{"type":"string","maxLength":64},"revision":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["id","revision"]},{"type":"null"}]}},"required":["plugins"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"plugins":{"maxItems":250,"type":"array","items":{"type":"object","properties":{"error":{"type":"string","maxLength":800},"file":{"type":"string"},"name":{"type":"string","maxLength":256},"status":{"type":"string","enum":["running","failed","disabled"]},"version":{"type":"string","maxLength":128}},"required":["file","status"]}},"template":{"anyOf":[{"type":"object","properties":{"id":{"type":"string","maxLength":64},"revision":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["id","revision"]},{"type":"null"}]}},"required":["plugins"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -29301,7 +29467,13 @@
 		"/api/guilds/{tag}/transfer": {
 			"post": {
 				"operationId": "post_api_guilds_tag_transfer",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_OWNER`; `CANNOT_TRANSFER_TO_SELF`","x-error-codes":["ALREADY_OWNER","CANNOT_TRANSFER_TO_SELF"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MEMBER_NOT_FOUND`","x-error-codes":["MEMBER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_OWNER`; `CANNOT_TRANSFER_TO_SELF`","x-error-codes":["ALREADY_OWNER","CANNOT_TRANSFER_TO_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MEMBER_NOT_FOUND`","x-error-codes":["MEMBER_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MEMBER_BANNED`","x-error-codes":["MEMBER_BANNED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["guilds"],
 				"summary": "Hand the guild over (Guildmaster)",
 				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
@@ -30742,7 +30914,7 @@
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_FUNCTION_UNKNOWN`; `ITEM_KIND_UNKNOWN`; `ITEM_KIND_MISMATCH`; `ITEM_SLOT_UNKNOWN`; `ITEM_SLOT_TYPE_MISMATCH`; `ITEM_LEVELS_INVALID`; `ITEM_SALE_WINDOW_INVALID`; `ITEM_PRICE_INVALID`; `REASON_REQUIRED`","x-error-codes":["ITEM_FUNCTION_UNKNOWN","ITEM_KIND_UNKNOWN","ITEM_KIND_MISMATCH","ITEM_SLOT_UNKNOWN","ITEM_SLOT_TYPE_MISMATCH","ITEM_LEVELS_INVALID","ITEM_SALE_WINDOW_INVALID","ITEM_PRICE_INVALID","REASON_REQUIRED"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_FIELD_FORBIDDEN`","x-error-codes":["ITEM_FIELD_FORBIDDEN"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_CONFIRM_FREE`; `ITEM_CONFIRM_OWNED`","x-error-codes":["ITEM_CONFIRM_FREE","ITEM_CONFIRM_OWNED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_CONFIRM_FREE`; `ITEM_CONFIRM_OWNED`; `ITEM_CHANGED`","x-error-codes":["ITEM_CONFIRM_FREE","ITEM_CONFIRM_OWNED","ITEM_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
@@ -30780,7 +30952,36 @@
 									"confirmFree": {"type":"boolean"},
 									"confirmOwned": {"type":"boolean"},
 									"functionSpec": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"blu":{"type":"string","maxLength":7},"color":{"type":"string","maxLength":7},"kind":{"type":"string","minLength":1,"maxLength":32},"name":{"type":"string","maxLength":128},"red":{"type":"string","maxLength":7},"seconds":{"type":"number","minimum":0,"maximum":9999}},"required":["kind"],"additionalProperties":false},
-									"reason": {"type":"string","maxLength":500}
+									"reason": {"type":"string","maxLength":500},
+									"seen": {
+										"type": "object",
+										"properties": {
+											"name": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"type": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"typeCustom": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"quality": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"description": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"image": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"function": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"failChance": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"loadoutSlot": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"minLevel": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"maxLevel": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"price": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"currency": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"currencyPrice": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"sale": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"featured": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"plusOnly": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"saleStartsAt": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"saleEndsAt": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"shopLimit": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"isGiftable": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"isMarketable": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"isTradable": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]}
+										},
+										"additionalProperties": false
+									}
 								},
 								"additionalProperties": false
 							}
@@ -30863,7 +31064,7 @@
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_FUNCTION_UNKNOWN`; `ITEM_KIND_UNKNOWN`; `ITEM_KIND_MISMATCH`; `ITEM_SLOT_UNKNOWN`; `ITEM_SLOT_TYPE_MISMATCH`; `ITEM_LEVELS_INVALID`; `ITEM_SALE_WINDOW_INVALID`; `ITEM_PRICE_INVALID`; `REASON_REQUIRED`","x-error-codes":["ITEM_FUNCTION_UNKNOWN","ITEM_KIND_UNKNOWN","ITEM_KIND_MISMATCH","ITEM_SLOT_UNKNOWN","ITEM_SLOT_TYPE_MISMATCH","ITEM_LEVELS_INVALID","ITEM_SALE_WINDOW_INVALID","ITEM_PRICE_INVALID","REASON_REQUIRED"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_FIELD_FORBIDDEN`","x-error-codes":["ITEM_FIELD_FORBIDDEN"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`; `CHANGE_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND","CHANGE_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_CONFIRM_FREE`; `ITEM_CONFIRM_OWNED`; `CHANGE_NOT_REVERTABLE`; `NOTHING_TO_REVERT`","x-error-codes":["ITEM_CONFIRM_FREE","ITEM_CONFIRM_OWNED","CHANGE_NOT_REVERTABLE","NOTHING_TO_REVERT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_CONFIRM_FREE`; `ITEM_CONFIRM_OWNED`; `CHANGE_NOT_REVERTABLE`; `CHANGED_SINCE`; `NOTHING_TO_REVERT`","x-error-codes":["ITEM_CONFIRM_FREE","ITEM_CONFIRM_OWNED","CHANGE_NOT_REVERTABLE","CHANGED_SINCE","NOTHING_TO_REVERT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
@@ -31227,7 +31428,36 @@
 									"confirmFree": {"type":"boolean"},
 									"confirmOwned": {"type":"boolean"},
 									"functionSpec": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"blu":{"type":"string","maxLength":7},"color":{"type":"string","maxLength":7},"kind":{"type":"string","minLength":1,"maxLength":32},"name":{"type":"string","maxLength":128},"red":{"type":"string","maxLength":7},"seconds":{"type":"number","minimum":0,"maximum":9999}},"required":["kind"],"additionalProperties":false},
-									"reason": {"type":"string","maxLength":500}
+									"reason": {"type":"string","maxLength":500},
+									"seen": {
+										"type": "object",
+										"properties": {
+											"name": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"type": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"typeCustom": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"quality": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"description": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"image": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"function": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"failChance": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"loadoutSlot": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"minLevel": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"maxLevel": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"price": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"currency": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"currencyPrice": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"sale": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"featured": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"plusOnly": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"saleStartsAt": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"saleEndsAt": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"shopLimit": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"isGiftable": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"isMarketable": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]},
+											"isTradable": {"anyOf":[{"type":"boolean"},{"type":"number"},{"type":"string","maxLength":20000}]}
+										},
+										"additionalProperties": false
+									}
 								},
 								"additionalProperties": false
 							}
@@ -34000,6 +34230,7 @@
 													"season": {"type":["string","null"]},
 													"set": {"type":["string","null"]},
 													"slug": {"type":"string"},
+													"soldIn": {"anyOf":[{"type":"string","enum":["shop","giftShop"]},{"type":"null"}]},
 													"sources": {"type":"array","items":{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","staff","market","workshop"]}},
 													"status": {"type":"string","enum":["now","gone","unknown"]},
 													"tradable": {"type":"boolean"},
@@ -34007,7 +34238,7 @@
 													"typeExplanation": {"type":["string","null"]},
 													"market": {"type":"object","properties":{"listed":{"type":"number"},"lowest":{"type":["number","null"]}},"required":["listed","lowest"],"additionalProperties":false}
 												},
-												"required": ["currency","description","effect","featured","giftable","id","image","legacyId","levelRange","marketable","name","parentId","previewable","price","quality","retired","sale","salePrice","season","set","slug","sources","status","tradable","type","typeExplanation","market"],
+												"required": ["currency","description","effect","featured","giftable","id","image","legacyId","levelRange","marketable","name","parentId","previewable","price","quality","retired","sale","salePrice","season","set","slug","soldIn","sources","status","tradable","type","typeExplanation","market"],
 												"additionalProperties": false
 											}
 										},
@@ -34080,6 +34311,7 @@
 												"season": {"type":["string","null"]},
 												"set": {"type":["string","null"]},
 												"slug": {"type":"string"},
+												"soldIn": {"anyOf":[{"type":"string","enum":["shop","giftShop"]},{"type":"null"}]},
 												"sources": {"type":"array","items":{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","staff","market","workshop"]}},
 												"status": {"type":"string","enum":["now","gone","unknown"]},
 												"tradable": {"type":"boolean"},
@@ -34087,7 +34319,7 @@
 												"typeExplanation": {"type":["string","null"]},
 												"market": {"type":"object","properties":{"listed":{"type":"number"},"lowest":{"type":["number","null"]}},"required":["listed","lowest"],"additionalProperties":false}
 											},
-											"required": ["currency","description","effect","featured","giftable","id","image","legacyId","levelRange","marketable","name","parentId","previewable","price","quality","retired","sale","salePrice","season","set","slug","sources","status","tradable","type","typeExplanation","market"],
+											"required": ["currency","description","effect","featured","giftable","id","image","legacyId","levelRange","marketable","name","parentId","previewable","price","quality","retired","sale","salePrice","season","set","slug","soldIn","sources","status","tradable","type","typeExplanation","market"],
 											"additionalProperties": false
 										},
 										"sales": {"type":"object","properties":{"market":{"anyOf":[{"type":"object","properties":{"lastPrice":{"type":"number"},"lastSoldAt":{"type":"string"},"sold":{"type":"number"}},"required":["lastPrice","lastSoldAt","sold"],"additionalProperties":false},{"type":"null"}]},"shop":{"anyOf":[{"type":"object","properties":{"days":{"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"sold":{"type":"number"}},"required":["day","sold"],"additionalProperties":false}},"since":{"type":"string"},"total":{"type":"number"},"week":{"type":"number"}},"required":["days","since","total","week"],"additionalProperties":false},{"type":"null"}]}},"required":["market","shop"],"additionalProperties":false},
@@ -36638,9 +36870,10 @@
 										},
 										"owned": {"type":"number"},
 										"sellInventoryItemId": {"type":["string","null"]},
+										"sellMarks": {"anyOf":[{"type":"object","properties":{"shiny":{"type":"boolean"},"unusual":{"type":"boolean"}},"required":["shiny","unusual"],"additionalProperties":false},{"type":"null"}]},
 										"sellNow": {"type":["number","null"]}
 									},
-									"required": ["myOrder","owned","sellInventoryItemId","sellNow"],
+									"required": ["myOrder","owned","sellInventoryItemId","sellMarks","sellNow"],
 									"additionalProperties": false
 								}
 							}
@@ -38595,11 +38828,13 @@
 						},
 						"description": "Success"
 					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LISTING_CHANGED`; `SOLD`","x-error-codes":["LISTING_CHANGED","SOLD"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
 				"summary": "Buy a bundle: all its items for its price",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"wear":{"default":[],"maxItems":2000,"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["id","percent"]}}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -42711,6 +42946,7 @@
 													"expiresAt": {"type":"string"},
 													"gift": {"type":"boolean"},
 													"id": {"type":"string"},
+													"looks": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
 													"message": {"type":"string"},
 													"myRating": {"type":"object","properties":{"comment":{"type":"string"},"value":{"type":"string","enum":["positive","neutral","negative"]}},"required":["comment","value"],"additionalProperties":false},
 													"partner": {
@@ -42723,6 +42959,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"gone": {"type":"boolean"},
 																		"inventoryItemId": {"type":"string"},
 																		"item": {
 																			"anyOf": [
@@ -42838,6 +43075,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"gone": {"type":"boolean"},
 																		"inventoryItemId": {"type":"string"},
 																		"item": {
 																			"anyOf": [
@@ -43016,6 +43254,7 @@
 										"expiresAt": {"type":"string"},
 										"gift": {"type":"boolean"},
 										"id": {"type":"string"},
+										"looks": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
 										"message": {"type":"string"},
 										"myRating": {"type":"object","properties":{"comment":{"type":"string"},"value":{"type":"string","enum":["positive","neutral","negative"]}},"required":["comment","value"],"additionalProperties":false},
 										"partner": {
@@ -43028,6 +43267,7 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"gone": {"type":"boolean"},
 															"inventoryItemId": {"type":"string"},
 															"item": {
 																"anyOf": [
@@ -43143,6 +43383,7 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"gone": {"type":"boolean"},
 															"inventoryItemId": {"type":"string"},
 															"item": {
 																"anyOf": [
@@ -43268,12 +43509,17 @@
 		"/api/market/trades/{id}/accept": {
 			"post": {
 				"operationId": "post_api_market_trades_id_accept",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TRADE_TAX_CHANGED`","x-error-codes":["TRADE_TAX_CHANGED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OFFER_CHANGED`; `TRADE_TAX_CHANGED`","x-error-codes":["OFFER_CHANGED","TRADE_TAX_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["market"],
 				"summary": "Accept a trade offer (partner only)",
-				"description": "Send the `taxPercent` of the offer the player saw. When the trade tax is another one now, nothing moves and `message` has the new numbers.",
+				"description": "Send the `taxPercent` and `looks` of the offer the player saw. When the trade tax is another one now, nothing moves and `message` has the new numbers. When an item looks different now, nothing moves and the offer stays open.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"taxPercent":{"type":"integer","minimum":0,"maximum":50}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"looks":{"type":"object","propertyNames":{"type":"string","maxLength":24},"additionalProperties":{"type":"string","maxLength":60}},"taxPercent":{"type":"integer","minimum":0,"maximum":50}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -44601,6 +44847,7 @@
 												"commits": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"contractRanks": {"type":"array","items":{"type":"string","enum":["s","ss","sss","grand","year10","year100"]}},
 												"donatedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"granted": {"type":"array","items":{"type":"string"}},
 												"memberSince": {"type":["string","null"]},
 												"santa": {"type":"object","properties":{"gave":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"joined":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"opened":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},"required":["gave","joined","opened"],"additionalProperties":false}
 											},
@@ -44641,6 +44888,7 @@
 										"commits": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"contractRanks": {"type":"array","items":{"type":"string","enum":["s","ss","sss","grand","year10","year100"]}},
 										"donatedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"granted": {"type":"array","items":{"type":"string"}},
 										"memberSince": {"type":["string","null"]},
 										"santa": {"type":"object","properties":{"gave":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"joined":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"opened":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},"required":["gave","joined","opened"],"additionalProperties":false}
 									},
@@ -45868,6 +46116,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"eggFoundAt": {"type":["string","null"]},
 										"now": {"type":"string"},
 										"recent": {
 											"type": "array",
@@ -45938,7 +46187,7 @@
 											}
 										}
 									},
-									"required": ["now","recent","trips"],
+									"required": ["eggFoundAt","now","recent","trips"],
 									"additionalProperties": false
 								}
 							}
@@ -48608,7 +48857,10 @@
 											{"type":"null"}
 										]
 									},
-									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]}
+									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
 								},
 								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
@@ -48732,9 +48984,10 @@
 												{"type":"null"}
 											]
 										},
-										"timeLimitHours": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+										"timeLimitHours": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+										"version": {"type":["string","null"]}
 									},
-									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","plusOnly","rarity","scope","startsAt","task","timeLimitHours"],
+									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","plusOnly","rarity","scope","startsAt","task","timeLimitHours","version"],
 									"additionalProperties": false
 								}
 							}
@@ -48866,7 +49119,10 @@
 											{"type":"null"}
 										]
 									},
-									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]}
+									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
 								},
 								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
@@ -49009,7 +49265,10 @@
 											{"type":"null"}
 										]
 									},
-									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]}
+									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
 								},
 								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
@@ -53104,11 +53363,11 @@
 			},
 			"patch": {
 				"operationId": "patch_api_servers_admin_commands_id",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"alias":{"type":"string"},"category":{"type":"string"},"command":{"type":"string"},"description":{"type":"string"},"id":{"type":"string"}},"required":["alias","category","command","description","id"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`COMMAND_EXISTS`: Another command has this name (case is ignored)","x-error-codes":["COMMAND_EXISTS"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"alias":{"type":"string"},"category":{"type":"string"},"command":{"type":"string"},"description":{"type":"string"},"id":{"type":"string"}},"required":["alias","category","command","description","id"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`COMMAND_EXISTS`: Another command has this name (case is ignored); `COMMAND_CHANGED`: Somebody else changed the command since it was opened","x-error-codes":["COMMAND_EXISTS","COMMAND_CHANGED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["servers"],
 				"summary": "Edit a chat command",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"alias":{"type":"string","maxLength":256},"category":{"type":"string","maxLength":64},"command":{"type":"string","maxLength":128},"description":{"type":"string","maxLength":2000}},"required":["command"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"alias":{"type":"string","maxLength":256},"category":{"type":"string","maxLength":64},"command":{"type":"string","maxLength":128},"description":{"type":"string","maxLength":2000},"loaded":{"type":"object","properties":{"alias":{"type":"string"},"category":{"type":"string"},"command":{"type":"string"},"description":{"type":"string"}},"required":["alias","category","command","description"]}},"required":["command"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -57266,8 +57525,19 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"boosts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"placedAt":{"type":"string"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","level","name","nameColor","steamId"],"additionalProperties":{}}},"required":["id","placedAt","player"],"additionalProperties":false}},"map":{"type":"string"},"name":{"type":"string"},"players":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"region":{"type":"string"},"serverId":{"type":"string"},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xpEndsAt":{"type":["string","null"]}},
-												"required": ["boosts","map","name","players","region","serverId","slots","xpEndsAt"],
+												"properties": {
+													"boosts": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"placedAt":{"type":"string"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","level","name","nameColor","steamId"],"additionalProperties":{}}},"required":["id","placedAt","player"],"additionalProperties":false}},
+													"level": {"type":"integer","minimum":0,"maximum":3},
+													"map": {"type":"string"},
+													"mode": {"type":"string","enum":["dodgeball","idle","play"]},
+													"name": {"type":"string"},
+													"players": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"region": {"type":"string"},
+													"serverId": {"type":"string"},
+													"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"xpEndsAt": {"type":["string","null"]}
+												},
+												"required": ["boosts","level","map","mode","name","players","region","serverId","slots","xpEndsAt"],
 												"additionalProperties": false
 											}
 										},
@@ -62186,6 +62456,15 @@
 			}
 		},
 		"/api/social/profiles/{steamId}/analysis": {"get":{"operationId":"get_api_social_profiles_steamId_analysis","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["social"],"parameters":[{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"in":"query","name":"range","required":false,"schema":{"default":"week","type":"string","enum":["day","week","month","all"]}},{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}}]}},
+		"/api/social/profiles/{steamId}/background/{file}": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_background_file",
+				"responses": {"200":{"content":{"image/webp":{"schema":{"type":"string"}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "A small WebP copy (up to 1024 px wide) of a player's profile background that lives on another site. The site makes the file name from the background's address. Answers 302 to the original when it cannot be copied and the browser asks for a picture.",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"in":"path","name":"file","required":true,"schema":{"type":"string","pattern":"^[0-9a-z]{1,7}\\.webp$"}}]
+			}
+		},
 		"/api/social/profiles/{steamId}/bans": {
 			"get": {
 				"operationId": "get_api_social_profiles_steamId_bans",
@@ -65834,6 +66113,7 @@
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_ISSUE`","x-error-codes":["INVALID_ISSUE"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NEW_ANSWER`","x-error-codes":["NEW_ANSWER"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["support"],
@@ -65842,7 +66122,19 @@
 				"requestBody": {
 					"content": {
 						"application/json": {
-							"schema": {"type":"object","properties":{"area":{"anyOf":[{"type":"string","enum":["website","forum","discord","servers","gamemodes","mvm","items","quests","maps","exploits","map-exploits","other"]},{"type":"null"}]},"category":{"type":"string","enum":["Bug Report","General Bug","Website Bug","Forum Bug","Mann vs Machine Bug","Server Bug","Gamemode Bug","Item/Loot Bug","Quest Bug","Item Bug","Map Bug","Map Exploit","Gamebreaking Exploit","Website Exploit","Forum Exploit"]},"issue":{"type":"string","maxLength":200},"message":{"type":"string","minLength":1,"maxLength":8000},"severity":{"anyOf":[{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}
+							"schema": {
+								"type": "object",
+								"properties": {
+									"area": {"anyOf":[{"type":"string","enum":["website","forum","discord","servers","gamemodes","mvm","items","quests","maps","exploits","map-exploits","other"]},{"type":"null"}]},
+									"category": {"type":"string","enum":["Bug Report","General Bug","Website Bug","Forum Bug","Mann vs Machine Bug","Server Bug","Gamemode Bug","Item/Loot Bug","Quest Bug","Item Bug","Map Bug","Map Exploit","Gamebreaking Exploit","Website Exploit","Forum Exploit"]},
+									"issue": {"type":"string","maxLength":200},
+									"message": {"type":"string","minLength":1,"maxLength":8000},
+									"seen": {"type":"integer","minimum":0,"maximum":9007199254740991},
+									"severity": {"anyOf":[{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]},
+									"status": {"type":"string","enum":["open","waiting","closed"]},
+									"subject": {"type":"string","minLength":1,"maxLength":150}
+								}
+							}
 						}
 					},
 					"required": true
@@ -65972,6 +66264,7 @@
 																		"author": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"avatar":{"type":"string"},"role":{"type":"string","enum":["user","mod","admin","root"]},"steamId":{"type":"string"}},"required":["id","name","avatar","role","steamId"],"additionalProperties":false},{"type":"null"}]},
 																		"can": {"type":"object","properties":{"remove":{"type":"boolean"},"restore":{"type":"boolean"}},"required":["remove","restore"],"additionalProperties":false},
 																		"createdAt": {"type":"string"},
+																		"editedAt": {"type":"string"},
 																		"href": {"type":["string","null"]},
 																		"id": {"type":"string"},
 																		"picture": {"type":"object","properties":{"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"},"video":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["height","url","width"],"additionalProperties":false},
@@ -66060,6 +66353,7 @@
 																		"author": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"avatar":{"type":"string"},"role":{"type":"string","enum":["user","mod","admin","root"]},"steamId":{"type":"string"}},"required":["id","name","avatar","role","steamId"],"additionalProperties":false},{"type":"null"}]},
 																		"can": {"type":"object","properties":{"remove":{"type":"boolean"},"restore":{"type":"boolean"}},"required":["remove","restore"],"additionalProperties":false},
 																		"createdAt": {"type":"string"},
+																		"editedAt": {"type":"string"},
 																		"href": {"type":["string","null"]},
 																		"id": {"type":"string"},
 																		"picture": {"type":"object","properties":{"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"},"video":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["height","url","width"],"additionalProperties":false},
@@ -66098,12 +66392,13 @@
 						"description": "Success"
 					},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NEW_ANSWER`","x-error-codes":["NEW_ANSWER"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["support"],
 				"summary": "Edit a report: subject, text, category, status (staff log)",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message","Report Picture"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message","Report Picture"]},"message":{"type":"string","minLength":1,"maxLength":8000},"seen":{"type":"integer","minimum":0,"maximum":9007199254740991},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -66306,7 +66601,7 @@
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"acceptedAt":{"type":["string","null"]},"acceptedBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted"]}},"required":["acceptedAt","acceptedBy","id","status"],"additionalProperties":false}}},"description":"Success"},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_ACCEPTED`","x-error-codes":["ALREADY_ACCEPTED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_ACCEPTED`; `ALREADY_DECIDED`","x-error-codes":["ALREADY_ACCEPTED","ALREADY_DECIDED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["support"],
@@ -66316,7 +66611,16 @@
 				"x-required-role": "mod"
 			}
 		},
-		"/api/support/admin/tickets/{number}/close": {"post":{"operationId":"post_api_support_admin_tickets_number_close","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"],"parameters":[{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"security":[{"session":[]}],"x-required-role":"mod"}},
+		"/api/support/admin/tickets/{number}/close": {
+			"post": {
+				"operationId": "post_api_support_admin_tickets_number_close",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"in":"query","name":"seen","required":false,"schema":{"type":"integer","minimum":0,"maximum":9007199254740991}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/support/admin/tickets/{number}/github": {
 			"post": {
 				"operationId": "post_api_support_admin_tickets_number_github",
@@ -66335,7 +66639,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["support"],
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"close":{"type":"boolean"},"message":{"type":"string","maxLength":16000}},"required":["message"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"close":{"type":"boolean"},"message":{"type":"string","maxLength":16000},"seen":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["message"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -66497,7 +66801,12 @@
 								"oneOf": [
 									{
 										"type": "object",
-										"properties": {"action":{"type":"string","enum":["close","reopen","delete"]},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},
+										"properties": {
+											"action": {"type":"string","enum":["close","reopen","delete"]},
+											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},
+											"shown": {"description":"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player","type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}}
+										},
 										"required": ["action"]
 									},
 									{
@@ -66506,7 +66815,8 @@
 											"action": {"type":"string","const":"assign"},
 											"assigneeId": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}],"description":"null: nobody"},
 											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
-											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},
+											"shown": {"description":"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player","type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}}
 										},
 										"required": ["action","assigneeId"]
 									},
@@ -66516,7 +66826,8 @@
 											"action": {"type":"string","const":"priority"},
 											"priority": {"type":"string","enum":["low","normal","high","urgent"]},
 											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
-											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},
+											"shown": {"description":"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player","type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}}
 										},
 										"required": ["action","priority"]
 									},
@@ -66526,13 +66837,20 @@
 											"action": {"type":"string","const":"status"},
 											"status": {"type":"string","enum":["needs-reply","waiting"]},
 											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
-											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},
+											"shown": {"description":"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player","type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}}
 										},
 										"required": ["action","status"]
 									},
 									{
 										"type": "object",
-										"properties": {"action":{"type":"string","const":"tag"},"tag":{"type":"string","minLength":1,"maxLength":32},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},
+										"properties": {
+											"action": {"type":"string","const":"tag"},
+											"tag": {"type":"string","minLength":1,"maxLength":32},
+											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},
+											"shown": {"description":"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player","type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}}
+										},
 										"required": ["action","tag"]
 									}
 								]
@@ -73926,9 +74244,10 @@
 										},
 										"skipped": {"type":"number"},
 										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"version": {"type":"string"},
 										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","version","winner"],
 									"additionalProperties": false
 								}
 							}
@@ -74044,7 +74363,8 @@
 											"required": ["endsAt","keep","name","startsAt","task"],
 											"additionalProperties": false
 										}
-									}
+									},
+									"version": {"type":"string","maxLength":64}
 								},
 								"required": ["name","rewards","rounds"],
 								"additionalProperties": false
@@ -74183,9 +74503,10 @@
 										},
 										"skipped": {"type":"number"},
 										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"version": {"type":"string"},
 										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","version","winner"],
 									"additionalProperties": false
 								}
 							}
@@ -74194,12 +74515,12 @@
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_BODY`","x-error-codes":["INVALID_BODY"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_NOW`; `TOURNAMENT_OVERLAP`; `TOURNAMENT_START_PASSED`; `TOURNAMENT_ROUND_OPENED`","x-error-codes":["TOURNAMENT_NOT_NOW","TOURNAMENT_OVERLAP","TOURNAMENT_START_PASSED","TOURNAMENT_ROUND_OPENED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_NOW`; `TOURNAMENT_OVERLAP`; `TOURNAMENT_START_PASSED`; `TOURNAMENT_ROUND_OPENED`; `CONFLICT`","x-error-codes":["TOURNAMENT_NOT_NOW","TOURNAMENT_OVERLAP","TOURNAMENT_START_PASSED","TOURNAMENT_ROUND_OPENED","CONFLICT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["tournaments"],
 				"summary": "Change a tournament that is not over",
-				"description": "Rounds that opened stay as they are stored, whatever the body has for them. The rewards can change until the tournament ends.",
+				"description": "Rounds that opened stay as they are stored, whatever the body has for them. The rewards can change until the tournament ends. With `version` a tournament that somebody changed since is left alone.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -74303,7 +74624,8 @@
 											"required": ["endsAt","keep","name","startsAt","task"],
 											"additionalProperties": false
 										}
-									}
+									},
+									"version": {"type":"string","maxLength":64}
 								},
 								"required": ["name","rewards","rounds"],
 								"additionalProperties": false
@@ -74433,9 +74755,10 @@
 										},
 										"skipped": {"type":"number"},
 										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"version": {"type":"string"},
 										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","version","winner"],
 									"additionalProperties": false
 								}
 							}
@@ -74573,9 +74896,10 @@
 										},
 										"skipped": {"type":"number"},
 										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"version": {"type":"string"},
 										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","version","winner"],
 									"additionalProperties": false
 								}
 							}
@@ -74716,9 +75040,10 @@
 													},
 													"skipped": {"type":"number"},
 													"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+													"version": {"type":"string"},
 													"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
 												},
-												"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+												"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","version","winner"],
 												"additionalProperties": false
 											}
 										},
@@ -75510,6 +75835,18 @@
 				"x-required-role": "steam-chat"
 			}
 		},
+		"/api/tradebot/chat/relays/release": {
+			"post": {
+				"operationId": "post_api_tradebot_chat_relays_release",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"released":{"type":"number"}},"required":["released"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["tradebot"],
+				"summary": "Give back staff messages that were not tried",
+				"description": "Server-to-server (the Steam bot): the same bearer token and signed request as the trade bot's payment routes. Gives back messages the caller fetched and did not try, for example after failures in a row: they can be fetched again at once and that fetch does not count. Only after a first fetch: an earlier try that was not reported may have arrived, so there it counts. released is how many wait again.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":20,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["ids"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "steam-chat"
+			}
+		},
 		"/api/tradebot/chat/tickets": {
 			"post": {
 				"operationId": "post_api_tradebot_chat_tickets",
@@ -76226,9 +76563,10 @@
 													"state": {"type":"string","enum":["live","scheduled","hidden"]},
 													"summary": {"type":"string"},
 													"title": {"type":"string"},
-													"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+													"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},
+													"version": {"type":["string","null"]}
 												},
-												"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+												"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type","version"],
 												"additionalProperties": false
 											}
 										},
@@ -76280,9 +76618,10 @@
 										"state": {"type":"string","enum":["live","scheduled","hidden"]},
 										"summary": {"type":"string"},
 										"title": {"type":"string"},
-										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},
+										"version": {"type":["string","null"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type","version"],
 									"additionalProperties": false
 								}
 							}
@@ -76366,15 +76705,17 @@
 										"state": {"type":"string","enum":["live","scheduled","hidden"]},
 										"summary": {"type":"string"},
 										"title": {"type":"string"},
-										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},
+										"version": {"type":["string","null"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type","version"],
 									"additionalProperties": false
 								}
 							}
 						},
 						"description": "Success"
 					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UPDATE_CHANGED`: Somebody else changed the update since it was opened","x-error-codes":["UPDATE_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["updates"],
@@ -76402,7 +76743,10 @@
 									"site": {"default":true,"type":"boolean"},
 									"summary": {"type":"string","maxLength":200},
 									"title": {"type":"string","maxLength":256},
-									"type": {"type":"string","enum":["new","fix","promo","update"]}
+									"type": {"type":"string","enum":["new","fix","promo","update"]},
+									"version": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									}
 								},
 								"required": ["summary","title"]
 							}
@@ -76442,9 +76786,10 @@
 										"state": {"type":"string","enum":["live","scheduled","hidden"]},
 										"summary": {"type":"string"},
 										"title": {"type":"string"},
-										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},
+										"version": {"type":["string","null"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type","version"],
 									"additionalProperties": false
 								}
 							}
@@ -76489,9 +76834,10 @@
 										"state": {"type":"string","enum":["live","scheduled","hidden"]},
 										"summary": {"type":"string"},
 										"title": {"type":"string"},
-										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},
+										"version": {"type":["string","null"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type","version"],
 									"additionalProperties": false
 								}
 							}
@@ -77240,7 +77586,7 @@
 				"tags": ["workshop"],
 				"summary": "Edit your workshop collection",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cover":{"default":"","anyOf":[{"type":"string","const":""},{"type":"string","maxLength":2048,"format":"uri"}]},"description":{"type":"string","maxLength":10000},"title":{"type":"string","maxLength":80},"visibility":{"default":"public","type":"string","enum":["public","unlisted"]}},"required":["title"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cover":{"anyOf":[{"type":"string","const":""},{"type":"string","maxLength":2048,"format":"uri"}]},"description":{"type":"string","maxLength":10000},"title":{"type":"string","maxLength":80},"visibility":{"type":"string","enum":["public","unlisted"]}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -77661,7 +78007,8 @@
 									"weaponRarity": {"default":"","anyOf":[{"type":"string","const":""},{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Sacred","Exotic","Corrupted","Lost"]}]},
 									"weaponSlot": {"default":"","anyOf":[{"type":"string","const":""},{"type":"string","enum":["Primary","Secondary","Melee","PDA"]}]},
 									"weaponStats": {"maxItems":30,"type":"array","items":{"type":"object","properties":{"description":{"type":"string","maxLength":400},"type":{"type":"string","maxLength":128}},"required":["description"]}},
-									"changelog": {"type":"object","properties":{"description":{"type":"string","maxLength":4000},"title":{"type":"string","maxLength":240}},"required":["title"]}
+									"changelog": {"type":"object","properties":{"description":{"type":"string","maxLength":4000},"title":{"type":"string","maxLength":240}},"required":["title"]},
+									"lastChangeId": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]}
 								},
 								"required": ["title","type","changelog"]
 							}
@@ -77721,7 +78068,7 @@
 				"tags": ["workshop"],
 				"summary": "Change where this item goes and its price",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"currency":{"default":null,"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},"destination":{"type":"string","minLength":1,"maxLength":64},"price":{"default":0,"type":"integer","minimum":0,"maximum":100000000}},"required":["destination"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"currency":{"default":null,"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},"destination":{"type":"string","minLength":1,"maxLength":64},"price":{"default":0,"type":"integer","minimum":0,"maximum":100000000},"seen":{"type":"object","properties":{"currency":{"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},"destination":{"type":"string","maxLength":64},"price":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["currency","destination","price"]}},"required":["destination"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -77949,7 +78296,8 @@
 									"options": {"maxItems":100,"type":"array","items":{"type":"string","maxLength":400}},
 									"quiz": {"anyOf":[{"type":"object","properties":{"correctOption":{"type":"integer","minimum":0,"maximum":99},"reward":{"type":"integer","minimum":0,"maximum":10000000}}},{"type":"null"}]},
 									"tags": {"default":[],"maxItems":20,"type":"array","items":{"type":"string","maxLength":64}},
-									"title": {"type":"string","maxLength":400}
+									"title": {"type":"string","maxLength":400},
+									"editedAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"null"}]}
 								},
 								"required": ["title"]
 							}

@@ -201,7 +201,7 @@ function OwnerControls({
 	const hidden = hide.isPending ? hide.variables : saved;
 	return (
 		<div className="space-y-2">
-			<div className="flex gap-2">
+			<div className="flex flex-wrap gap-2">
 				<Button
 					className="flex-1"
 					onClick={onBackdrop}

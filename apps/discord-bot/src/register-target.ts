@@ -10,8 +10,7 @@ const SNOWFLAKE = /^\d{15,22}$/;
  * ever travels to discord.com.
  */
 export type RegisterAuth =
-	| { kind: "bot"; token: string }
-	| { kind: "client"; secret: string };
+	{ kind: "bot"; token: string } | { kind: "client"; secret: string };
 
 export type RegisterTarget =
 	| { mode: "dry-run" }

@@ -6,6 +6,7 @@ import {
 	type ShopCurrency,
 } from "@hype/contracts/shop-currency";
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
+import type { StaffItemRow } from "@hype/contracts/staff-items";
 
 import type { Tone } from "@/components/admin/kit/status-pill";
 import { formatCredits, formatNumber } from "@/lib/format";
@@ -72,15 +73,28 @@ export interface StateInfo {
 }
 
 /** The pill of an item: where it stands for players. */
-export function stateInfo(item: {
-	sale: number;
-	state: "shop" | "hidden" | "retired";
-}): StateInfo {
+export function stateInfo(
+	item: Pick<StaffItemRow, "sale" | "saleWindow" | "state">
+): StateInfo {
 	if (item.state === "retired") {
 		return {
 			hint: "Not sold and not dropped. Copies players own still work.",
 			label: "Retired",
 			tone: "bad",
+		};
+	}
+	if (item.saleWindow === "ended") {
+		return {
+			hint: "Its last day in the shop is over.",
+			label: "No longer sold",
+			tone: "neutral",
+		};
+	}
+	if (item.saleWindow === "soon") {
+		return {
+			hint: "Its first day in the shop has not come.",
+			label: "Not sold yet",
+			tone: "neutral",
 		};
 	}
 	if (item.state === "hidden") {

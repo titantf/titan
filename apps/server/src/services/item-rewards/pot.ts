@@ -16,9 +16,8 @@ import {
 	holdItems,
 	releaseHeldItems,
 } from "../inventory/holds";
-import { wornCopyIds } from "../inventory/worn-now";
 import { ItemRewardError } from "./errors";
-import { offerableCopies, offerableCounts, STACK_UNITS_MAX } from "./own";
+import { offerableCounts, rewardCopies, STACK_UNITS_MAX } from "./own";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -38,14 +37,17 @@ const potRows = (ref: HoldRef) => ({
 	"lockRef.refType": ref.refType,
 });
 
+const STAYS =
+	"Copies stay with you when they are equipped, a favourite, on hold, in an open trade, or have paint, a name or anything else of their own.";
+
 /** The author has too few copies to give. */
 export const shortError = (name: string, has: number, needs: number) =>
 	new ItemRewardError(
 		409,
 		"REWARD_ITEMS_SHORT",
 		has === 0
-			? `You have no ${name} you can give. Equipped and favourited copies stay with you.`
-			: `This needs ${needs} x ${name} and you can give ${has}. Equipped and favourited copies stay with you.`
+			? `You have no ${name} you can give. ${STAYS}`
+			: `This needs ${needs} x ${name} and you can give ${has}. ${STAYS}`
 	);
 
 /**
@@ -74,7 +76,7 @@ export async function holdPot(
 		}
 		missing.set(id, line.quantity);
 	}
-	const worn = await wornCopyIds(
+	const copies = await rewardCopies(
 		authorId,
 		lines.map((line) => line.itemId),
 		session
@@ -85,7 +87,7 @@ export async function holdPot(
 		for (const [itemId, needs] of missing) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, at most 5 items
 			const rows = await InventoryItemModel.find(
-				{ ...offerableCopies(authorId, worn), itemId: oid(itemId) },
+				{ ...copies, itemId: oid(itemId) },
 				{ _id: 1 },
 				{ session }
 			)

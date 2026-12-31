@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 
 import { ChannelList } from "../components/chat-channel-list";
 import { Conversation } from "../components/chat-conversation";
-import { RetryButton } from "../components/load-error";
+import { LoadError, RetryButton } from "../components/load-error";
 import { PageBody } from "../components/page";
 import { PrivateConversation } from "../components/private-chat";
 import { SignInPrompt } from "../components/sign-in-prompt";
@@ -26,7 +26,7 @@ import { goTo } from "../lib/nav-history";
 import { keys, useAccount } from "../lib/queries";
 import { saveChoice, savedText } from "../lib/saved-choice";
 import { SIDEBAR_ITEMS } from "../lib/sidebar-items";
-import { call, errorMessage } from "../lib/tauri";
+import { call } from "../lib/tauri";
 import { useNavMarks } from "../lib/use-nav-marks";
 
 const CHANNELS_POLL_MS = 15_000;
@@ -271,14 +271,11 @@ export function ChatPage({ item }: { item: string | null }) {
 		);
 	} else if (channels.isError && !channels.data) {
 		content = (
-			<div
-				className="flex flex-col items-center justify-center gap-3 py-16 text-center text-sm"
-				role="alert"
-			>
-				<p className="font-medium">Couldn't load this</p>
-				<p className="text-muted-foreground">{errorMessage(channels.error)}</p>
-				<RetryButton query={channels} />
-			</div>
+			<LoadError
+				error={channels.error}
+				query={channels}
+				title="Chat didn't load"
+			/>
 		);
 	} else if (channels.data) {
 		content = (

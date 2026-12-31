@@ -73,13 +73,7 @@ export const packFigures = (
 ) => `${MODS[pack.key]?.kind ?? packCount(pack)} · ${sizeText(packSize(pack))}`;
 
 export type StateKind =
-	| "failed"
-	| "installed"
-	| "none"
-	| "off"
-	| "running"
-	| "update"
-	| "waiting";
+	"failed" | "installed" | "none" | "off" | "running" | "update" | "waiting";
 
 export interface PackState {
 	kind: StateKind;

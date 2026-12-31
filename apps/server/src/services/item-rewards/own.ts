@@ -3,13 +3,17 @@
 // (`giftBlockReason`): medals, Flair and stand-ins for currency are out.
 // Equipped and favourited copies stay with the player, and so does a copy
 // that is one of a kind (wrapped, an unusual effect, Shiny, a kept weapon, a
-// pet): the author picks an item, not a copy, so it could not be told apart.
+// pet, or one with paint, a name, a style or a kill count): the author picks an
+// item, not a copy, so it could not be told apart. A copy in an open trade or on
+// hold (#483) cannot be given either.
 import type { RewardItemChoice } from "@hype/contracts/item-rewards";
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
 import { cleanItemText } from "../challenges/rules";
+import { tradedCopies } from "../inventory/auto-slot-rules";
+import { PLAIN_COPY } from "../inventory/upgrade-rules";
 import { wornCopyIds } from "../inventory/worn-now";
 import {
 	askBlockReason,
@@ -63,17 +67,36 @@ export const offerableCopies = (
 	wrap: null,
 });
 
+/**
+ * The copies of `userId` a reward may take: of the ones that may be offered,
+ * those with nothing of their own, in no open trade and not on hold. An old
+ * stack is one of them.
+ */
+export async function rewardCopies(
+	userId: Id | string,
+	itemIds?: readonly (Id | string)[],
+	session?: Session
+) {
+	const worn = await wornCopyIds(userId, itemIds, session);
+	const traded = await tradedCopies(userId, session ?? null);
+	return {
+		...PLAIN_COPY,
+		...offerableCopies(userId, new Set([...worn, ...traded])),
+		heldUntil: { $not: { $gt: new Date() } },
+	};
+}
+
 /** How many copies of each item `userId` can offer, by item id. */
 export async function offerableCounts(
 	userId: Id | string,
 	itemIds?: readonly (Id | string)[],
 	session?: Session
 ): Promise<Map<string, number>> {
-	const worn = await wornCopyIds(userId, itemIds, session);
+	const copies = await rewardCopies(userId, itemIds, session);
 	const rows = await InventoryItemModel.aggregate<{ _id: Id; n: number }>([
 		{
 			$match: {
-				...offerableCopies(userId, worn),
+				...copies,
 				...(itemIds ? { itemId: { $in: itemIds.map(oid) } } : {}),
 			},
 		},

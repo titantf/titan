@@ -14,7 +14,7 @@ import {
 
 type State =
 	| { kind: "reading" }
-	| { kind: "ready"; token: string }
+	| { kind: "ready"; error?: string; token: string }
 	| { kind: "signing-in"; token: string }
 	| { kind: "failed"; result: EmailLinkResult };
 
@@ -50,12 +50,18 @@ export function LinkSignIn() {
 		return <Failed result={state.result} returnTo={returnTo} />;
 	}
 	const busy = state.kind !== "ready";
+	const error = state.kind === "ready" ? state.error : undefined;
 	return (
 		<>
 			<AuthHeading title="Sign in with your link">
 				This signs this browser in to the Titan account the email was sent for.
 				You can sign it out any time in Settings → Sessions.
 			</AuthHeading>
+			{error ? (
+				<p className="text-destructive text-sm" role="alert">
+					{error}
+				</p>
+			) : null}
 			<Button
 				busy={busy}
 				className="w-full"
@@ -70,7 +76,16 @@ export function LinkSignIn() {
 						window.location.replace(returnTo ?? "/");
 						return;
 					}
-					setState({ kind: "failed", result });
+					setState(
+						// The link is still good: keep it, it is nowhere else.
+						result.tryAgain
+							? {
+									error: result.message ?? "Titan did not answer. Try again.",
+									kind: "ready",
+									token: state.token,
+								}
+							: { kind: "failed", result }
+					);
 				}}
 				size="lg"
 			>

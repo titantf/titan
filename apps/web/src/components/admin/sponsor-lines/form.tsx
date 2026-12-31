@@ -20,10 +20,11 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId } from "react";
 
 import { ZonedDateTimeField } from "@/components/admin/news/utc-field";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 
 import {
 	daysAfter,
@@ -90,7 +91,8 @@ export function SponsorLineForm({
 	busy: boolean;
 	line?: StaffSponsorLine;
 	onClose: () => void;
-	onSave: (input: SponsorLineInput) => void;
+	/** `saved` drops the draft. */
+	onSave: (input: SponsorLineInput, saved: () => void) => void;
 }) {
 	const id = useId();
 	const ids = {
@@ -103,7 +105,11 @@ export function SponsorLineForm({
 		surfaces: `${id}-surfaces`,
 		text: `${id}-text`,
 	};
-	const [draft, setDraft] = useState(() => sponsorDraftOf(line));
+	const { clearDraft, draft, setDraft } = useRecordDraft(
+		"staff-sponsor-line",
+		line?.id,
+		() => sponsorDraftOf(line)
+	);
 	const form = useFormErrors();
 	const set = (field: keyof typeof ids, patch: Partial<typeof draft>) => {
 		setDraft((d) => ({ ...d, ...patch }));
@@ -112,7 +118,7 @@ export function SponsorLineForm({
 	const send = () => {
 		const input = sponsorInputOf(draft, line);
 		if (input) {
-			onSave(input);
+			onSave(input, clearDraft);
 		}
 	};
 	const checks = () => {
@@ -238,7 +244,14 @@ export function SponsorLineForm({
 						</FieldDescription>
 					</Field>
 					<DialogFooter>
-						<Button onClick={onClose} type="button" variant="outline">
+						<Button
+							onClick={() => {
+								clearDraft();
+								onClose();
+							}}
+							type="button"
+							variant="outline"
+						>
 							Cancel
 						</Button>
 						<Button busy={busy} type="submit">

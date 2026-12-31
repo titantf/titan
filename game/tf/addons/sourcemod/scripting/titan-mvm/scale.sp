@@ -104,7 +104,7 @@ public void Scale_OnCvarChanged(ConVar convar, const char[] oldValue, const char
 	Scale_Update();
 }
 
-/** A config, staff or a mission (RobotLimit) changed tf_mvm_max_invaders: the server's value from now on, see Scale_OwnLimit. */
+/** A config, staff or a mission (RobotLimit) changed tf_mvm_max_invaders: the server's value until the map ends, see Scale_OwnLimit. */
 public void Scale_OnInvadersChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	if (g_bScaleSelf)
@@ -232,7 +232,7 @@ int Scale_PopLeast()
 	Mvm_PopPath(path, sizeof(path));
 	if (path[0] == '\0')
 	{
-		return 1000;
+		return SCALE_LEAST_UNKNOWN;
 	}
 	if (StrEqual(path, g_sScalePop))
 	{
@@ -241,7 +241,7 @@ int Scale_PopLeast()
 	strcopy(g_sScalePop, sizeof(g_sScalePop), path);
 	if (!PopLines_Open(path, NULL_STRING))
 	{
-		g_iScalePopLeast = 1000;
+		g_iScalePopLeast = SCALE_LEAST_UNKNOWN;
 		LogMessage("MvM scale: cannot read %s, robots alive at once stay at the server's limit", path);
 		return g_iScalePopLeast;
 	}
@@ -323,6 +323,31 @@ void Scale_Reset()
 	}
 	g_iScaleAliveCap = -1;
 	g_sScalePop[0] = '\0';
+}
+
+/**
+ * At a map end: Scale_Reset, and a limit that a mission raised (RobotLimit) ends with its map. The mission puts back
+ * the value it found, but the cvar can already have that value from here: then nothing changes, Scale_OnInvadersChanged
+ * never runs, and the raised limit stayed the server's own for every later map. On maps of Attack on Teufort 32 robots
+ * then took all 32 places (#5834). A server config that sets the limit sets it again on the next map.
+ */
+void Scale_EndMap()
+{
+	Scale_Reset();
+	if (g_cvMaxInvaders == null)
+	{
+		return;
+	}
+	char normal[12];
+	g_cvMaxInvaders.GetDefault(normal, sizeof(normal));
+	int limit = StringToInt(normal);
+	if (g_iScaleAliveBase != limit || g_cvMaxInvaders.IntValue != limit)
+	{
+		LogMessage("MvM scale: the map ends with a limit of %d robots alive at once (now %d), the next map starts with %d (#5834)", g_iScaleAliveBase, g_cvMaxInvaders.IntValue, limit);
+	}
+	g_iScaleAliveBase = limit;
+	Scale_SetAlive(limit);
+	g_iScaleAliveCap = -1;
 }
 
 /**

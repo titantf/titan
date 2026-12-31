@@ -43,6 +43,7 @@ import {
 } from "../admin-xp/hooks-bans";
 import { notify } from "../core/notifications";
 import {
+	APPEAL_ACCEPTED_OTHER_BAN_TEXT,
 	APPEAL_ACCEPTED_TEXT,
 	APPEAL_DENIED_TEXT,
 	type AppealMail,
@@ -125,10 +126,13 @@ interface CaseEnd {
 	override: boolean;
 }
 
-/** Answer the appeal the case is about, if there is one. */
+/**
+ * Answer the appeal the case is about, if there is one. `stillBanned`: a newer
+ * ban is left after the lift.
+ */
 async function answerAppeal(
 	doc: ReviewCase,
-	end: CaseEnd,
+	end: CaseEnd & { stillBanned: boolean },
 	now: Date,
 	session: Session
 ): Promise<Pick<AfterDecision, "appealXp" | "mail">> {
@@ -137,12 +141,15 @@ async function answerAppeal(
 	}
 	const lifted = end.outcome === "lifted";
 	const deciderId = end.override ? end.by.id : null;
+	const accepted = end.stillBanned
+		? APPEAL_ACCEPTED_OTHER_BAN_TEXT
+		: APPEAL_ACCEPTED_TEXT;
 	// The player reads this one: no vote count and no staff note (#1474).
 	const mail = await postAppealDecision(
 		{ number: doc.ticketNumber },
 		{
 			byId: deciderId,
-			message: lifted ? APPEAL_ACCEPTED_TEXT : APPEAL_DENIED_TEXT,
+			message: lifted ? accepted : APPEAL_DENIED_TEXT,
 			note: end.note,
 			outcome: lifted ? "accepted" : "denied",
 		},
@@ -216,10 +223,11 @@ export async function settleBanReview(
 		session,
 		end.by.id
 	);
-	if (lifted) {
-		const left = target.steamId
+	const left =
+		lifted && target.steamId
 			? await longestActiveBan(target.steamId, now, session)
 			: null;
+	if (lifted) {
 		await notify(
 			{
 				category: "system",
@@ -236,7 +244,12 @@ export async function settleBanReview(
 	}
 	const strikes =
 		lifted && end.falseBan ? await strikeForFalseBan(doc, now, session) : null;
-	const { appealXp, mail } = await answerAppeal(doc, end, now, session);
+	const { appealXp, mail } = await answerAppeal(
+		doc,
+		{ ...end, stillBanned: left !== null },
+		now,
+		session
+	);
 	return {
 		appealXp,
 		lifted,

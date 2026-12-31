@@ -122,6 +122,8 @@ export interface HeldAward {
 	found?: HeldAwardFound;
 	/** Only some of the held rows (a mystery box names its rows and seller). */
 	scope?: HoldScope;
+	/** `via` of the history entry instead of the hold's own. */
+	via?: string;
 }
 
 /**
@@ -137,6 +139,7 @@ export async function awardHeldItems(
 	const copies = await awardHeld(ref, winner, session, {
 		event: how.event ?? "won",
 		scope: how.scope,
+		via: how.via,
 	});
 	const won = copies.filter(
 		(copy) => String(copy.fromUserId) !== String(winner.userId)

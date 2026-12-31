@@ -361,7 +361,7 @@ export function FeaturedStatsPicker({
 			Loading your stats…
 		</p>
 	);
-	if (settings.isError) {
+	if (settings.isLoadingError) {
 		body = (
 			<div className="space-y-3 py-6 text-center">
 				<p className="text-muted-foreground text-sm">

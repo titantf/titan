@@ -20,12 +20,7 @@ const NAME_MAX = 80;
 
 /** Where a mentioned item's card leads. */
 export type ItemPlace =
-	| "catalog"
-	| "copy"
-	| "gifts"
-	| "market"
-	| "shop"
-	| "supply";
+	"catalog" | "copy" | "gifts" | "market" | "shop" | "supply";
 
 /** What a card opens: a page and the item, or the serial of one copy. */
 export interface ItemTarget {

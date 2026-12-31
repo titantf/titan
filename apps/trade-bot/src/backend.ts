@@ -41,11 +41,7 @@ export type MatchResult =
 	| { ok: false; orderId?: string; reason: string };
 
 export type OfferRecordState =
-	| "claimed"
-	| "fulfilled"
-	| "declined"
-	| "held"
-	| "released";
+	"claimed" | "fulfilled" | "declined" | "held" | "released";
 
 export interface OfferRecord {
 	orderId: string | null;

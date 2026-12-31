@@ -10,6 +10,7 @@ import {
 
 import { api, parseApiResponse } from "@/lib/api-client";
 import { siteFetch } from "@/lib/platform";
+import { sendForm } from "@/lib/send-form";
 
 import type { SavedPicture } from "./page-background-db";
 
@@ -45,7 +46,7 @@ export async function fetchAccountPicture(
 export function putAccountPicture(blob: Blob): Promise<PageBackgroundSaved> {
 	const form = new FormData();
 	form.append(PAGE_BACKGROUND_FIELD, blob, "background");
-	return api.put<PageBackgroundSaved>(PAGE_BACKGROUND_PATH, form);
+	return sendForm<PageBackgroundSaved>("PUT", PAGE_BACKGROUND_PATH, form);
 }
 
 export function deleteAccountPicture(): Promise<PageBackgroundRemoved> {

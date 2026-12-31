@@ -274,21 +274,13 @@ export function GiftDesk({
 			{shelf}
 			<Panel title={opening ? "What you gave" : "Your gift"}>
 				{editing && live.canChange ? (
-					<>
-						<GiftBuilder
-							actions={actions}
-							event={event}
-							onWrapped={wrapped}
-							outgoing={live}
-						/>
-						<Button
-							className="mt-4"
-							onClick={() => setEditing(false)}
-							variant="ghost"
-						>
-							Keep the gift as it is
-						</Button>
-					</>
+					<GiftBuilder
+						actions={actions}
+						event={event}
+						onCancel={() => setEditing(false)}
+						onWrapped={wrapped}
+						outgoing={live}
+					/>
 				) : (
 					<OutgoingParcel
 						actions={actions}

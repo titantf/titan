@@ -88,8 +88,7 @@ async function badgesOf(
 
 /** The player of one lookup: by name, or behind a Discord account. */
 export type ProfileOf =
-	| { query: string }
-	| { discordId: string; self: boolean };
+	{ query: string } | { discordId: string; self: boolean };
 
 export async function profileLookup(of: ProfileOf): Promise<ProfileLookup> {
 	const found =

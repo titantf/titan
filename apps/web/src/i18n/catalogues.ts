@@ -35,13 +35,7 @@ import type { Messages } from "./translate";
  * inventory, the market, the menus, the names of the player settings, the settings pages.
  */
 export type Area =
-	| "birthday"
-	| "home"
-	| "inventory"
-	| "market"
-	| "nav"
-	| "options"
-	| "settings";
+	"birthday" | "home" | "inventory" | "market" | "nav" | "options" | "settings";
 
 /** Every English text, by area. */
 export const ENGLISH: Readonly<Record<Area, readonly string[]>> = {

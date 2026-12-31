@@ -22,7 +22,7 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
-
+import { useSearchText } from "../content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
@@ -34,7 +34,6 @@ import { EmptyState, Panel } from "../kit/surface";
 import { ListSkeleton } from "./list-state";
 import { STAFF_UPDATES_KEY, type UpdateEditor } from "./update-dialog";
 import { UpdateRow } from "./update-row";
-import { useSearchText } from "./use-search";
 
 const LIMIT = 25;
 

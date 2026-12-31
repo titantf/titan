@@ -37,11 +37,15 @@ import { useTabRefresh } from "./use-tab-refresh";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
 // they are opened (a linked tab still renders on the server).
-/** A tab's place while its chunk downloads. */
+/**
+ * A tab's place while its chunk downloads. On a phone it is a whole screen
+ * high: the side column stands under it, and jumped into view and out again
+ * (a layout shift of 0.89, #5262).
+ */
 function TabLoading() {
 	return (
 		<LoadingPart label="Loading this tab" loading>
-			<div className="h-40 rounded-md" {...SKULLET_BLOCK} />
+			<div className="h-40 rounded-md max-lg:h-svh" {...SKULLET_BLOCK} />
 		</LoadingPart>
 	);
 }

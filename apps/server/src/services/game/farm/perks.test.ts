@@ -224,6 +224,19 @@ describe("farm time for targets", () => {
 		expect(state).toMatchObject({ earnedToday: 60, targetSeconds: 5 });
 	});
 
+	test("a boosted server pays more, up to the same hour a day (#6311)", () => {
+		const row = { earnDay: "", earnedSeconds: 0, targetSeconds: 0 };
+		const day = "2026-12-31";
+		expect(targetReward(row, targetSeconds, day, 2)).toEqual({
+			earnDay: day,
+			earnedSeconds: 120,
+			paid: 120,
+			targetSeconds: 0,
+		});
+		const nearly = { ...row, earnDay: day, earnedSeconds: earnPerDay - 60 };
+		expect(targetReward(nearly, targetSeconds, day, 2).paid).toBe(60);
+	});
+
 	test("at most an hour a day, and the next day starts again", () => {
 		const full = {
 			earnDay: "2026-12-23",

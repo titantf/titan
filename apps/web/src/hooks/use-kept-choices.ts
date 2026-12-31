@@ -2,25 +2,33 @@
 
 import { useEffect, useEffectEvent } from "react";
 
+import { useAccountKey } from "@/hooks/use-account-value";
 import { type Keep, keptIn, keptText } from "@/lib/kept-choices";
 
+/** Kept for one account: the next player in this tab gets none of it. */
 const KEY = "titan:kept-choices";
 
 /** Remembers what was picked, just before the player leaves for a moment. */
-export function keepChoices(keep: Keep) {
-	try {
-		sessionStorage.setItem(KEY, keptText(keep, Date.now()));
-	} catch {
-		// Storage full or blocked: the way back works, only without the choices.
-	}
+export function useKeepChoices(): (keep: Keep) => void {
+	const key = useAccountKey(KEY);
+	return (keep) => {
+		if (!key) {
+			return;
+		}
+		try {
+			sessionStorage.setItem(key, keptText(keep, Date.now()));
+		} catch {
+			// Storage full or blocked: the way back works, only without the choices.
+		}
+	};
 }
 
 /** The choices kept for `place`, once: a later visit starts fresh. */
-function takeChoices(place: string): object | null {
+function takeChoices(key: string, place: string): object | null {
 	try {
-		const kept = keptIn(sessionStorage.getItem(KEY), place, Date.now());
+		const kept = keptIn(sessionStorage.getItem(key), place, Date.now());
 		if (kept) {
-			sessionStorage.removeItem(KEY);
+			sessionStorage.removeItem(key);
 		}
 		return kept;
 	} catch {
@@ -38,11 +46,12 @@ export function useKeptChoices<T extends object>(
 	ready: boolean,
 	restore: (choices: Partial<T>) => void
 ) {
+	const key = useAccountKey(KEY);
 	const onRestore = useEffectEvent(restore);
 	useEffect(() => {
-		const kept = place && ready ? takeChoices(place) : null;
+		const kept = key && place && ready ? takeChoices(key, place) : null;
 		if (kept) {
 			onRestore(kept as Partial<T>);
 		}
-	}, [place, ready]);
+	}, [key, place, ready]);
 }

@@ -1,6 +1,9 @@
 use std::io::{Error, ErrorKind};
 
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
 use super::*;
+use crate::settings::{Settings, MAX_LAUNCH_OPTIONS};
 
 async fn found(ips: &[&str], port: u16) -> std::io::Result<Vec<SocketAddr>> {
     Ok(ips.iter().map(|ip| SocketAddr::new(ip.parse().expect("ip"), port)).collect())
@@ -49,13 +52,56 @@ async fn an_unknown_name_is_an_error_never_a_link() {
 
 #[test]
 fn play_after_a_join_keeps_the_server() {
-    assert_eq!(with_join("-novid", None), "-novid");
-    assert_eq!(with_join(" -novid ", Some("203.0.113.7:27015")), "-novid +connect 203.0.113.7:27015");
-    assert_eq!(with_join("", Some("203.0.113.7:27015")), "+connect 203.0.113.7:27015");
-    assert_eq!(
-        start(&with_join("", Some("203.0.113.7:27015"))).expect("start").steam_args(),
-        ["-applaunch", "440", "+connect", "203.0.113.7:27015"]
-    );
+    let ask = |options: &str, join| with_join(start(options).expect("start"), join);
+    let there = Some("203.0.113.7:27015");
+    assert_eq!(ask("-novid", None), Ask::Start("-novid".into()));
+    assert_eq!(ask("", None), start("").expect("start"));
+    assert_eq!(ask(" -novid ", there), Ask::Start("-novid +connect 203.0.113.7:27015".into()));
+    assert_eq!(ask("", there).steam_args(), ["-applaunch", "440", "+connect", "203.0.113.7:27015"]);
+}
+
+#[test]
+fn the_longest_launch_options_leave_room_for_the_server() {
+    let own = "x".repeat(MAX_LAUNCH_OPTIONS);
+    let ask = with_join(start(&own).expect("as long as Settings takes"), Some("203.0.113.7:27015"));
+    assert_eq!(ask.steam_args(), ["-applaunch", "440", own.as_str(), "+connect", "203.0.113.7:27015"]);
+    assert!(start(&format!("{own}x")).is_err(), "the player's own still have a limit");
+}
+
+/// Clicks during [`a_click_during_plays_lookups_replaces_it`], which counts
+/// its own: the other tests click too.
+static CLICKS: AtomicU32 = AtomicU32::new(1);
+
+#[tokio::test]
+async fn a_click_during_plays_lookups_replaces_it() {
+    const DOWN: &str = r#"{"statusKnown":true,"servers":[{"id":"a","serverId":"a","alias":"MvM","address":"203.0.113.7:27015","connectUrl":"steam://connect/203.0.113.7:27015","live":false,"state":null}]}"#;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let site_url = format!("http://{}", listener.local_addr().expect("address"));
+    // Each look at the server list takes as long as the player's next click.
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut request = [0u8; 2048];
+            let _ = socket.read(&mut request).await;
+            CLICKS.fetch_add(1, Ordering::SeqCst);
+            let head = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", DOWN.len());
+            let _ = socket.write_all(format!("{head}{DOWN}").as_bytes()).await;
+        }
+    });
+    let dir = tempfile::tempdir().expect("tempdir");
+    let settings = Settings { site_url, ..Settings::default() };
+    let state = AppState::new(settings, dir.path().join("settings.json")).expect("state");
+    let newest = || CLICKS.load(Ordering::SeqCst);
+    let join = |address: &str| Some((1, address.to_owned()));
+
+    // Click 2 comes while click 1 looks: no start, and no word about its server.
+    assert_eq!(carried(&state, 1, join("203.0.113.7:27015"), newest).await, Carried::Replaced);
+    // Clicks 3 and 4 are the newest once their looks are over.
+    assert_eq!(carried(&state, 3, join("203.0.113.7:27015"), newest).await, Carried::Offline);
+    let up = "203.0.113.8:27015";
+    assert_eq!(carried(&state, 4, join(up), newest).await, Carried::Server(up.into()));
+    // The same without a server to look up.
+    assert_eq!(carried(&state, 4, None, newest).await, Carried::Nothing);
+    assert_eq!(carried(&state, 3, None, newest).await, Carried::Replaced);
 }
 
 #[test]
@@ -68,9 +114,9 @@ fn only_the_players_own_click_ends_idle_mode_and_opens_tf2() {
 
 #[test]
 fn an_open_quote_does_not_swallow_the_join() {
-    let options = with_join(&close_quote("-novid +name \"My name".into()), Some("203.0.113.7:27015"));
+    let own = start(&close_quote("-novid +name \"My name".into())).expect("start");
     assert_eq!(
-        start(&options).expect("start").steam_args(),
+        with_join(own, Some("203.0.113.7:27015")).steam_args(),
         ["-applaunch", "440", "-novid", "+name", "My name", "+connect", "203.0.113.7:27015"]
     );
 }

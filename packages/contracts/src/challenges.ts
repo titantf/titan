@@ -15,11 +15,7 @@ import type { SeasonChestTier } from "./season-rewards";
 
 export type UserChallengeStatus = "active" | "completed" | "disabled";
 export type SetBucket =
-	| "available"
-	| "active"
-	| "disabled"
-	| "completed"
-	| "expired";
+	"available" | "active" | "disabled" | "completed" | "expired";
 
 /** When a challenge with several objectives is done: all of them, or any one. */
 export const CHALLENGE_COMPLETIONS = ["all", "any"] as const;

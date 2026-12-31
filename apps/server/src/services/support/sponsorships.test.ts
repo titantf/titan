@@ -13,6 +13,7 @@ import {
 import {
 	GamePlayerSocialModel,
 	mongoose,
+	RateLimitModel,
 	ServerLogModel,
 	SponsorshipRequestModel,
 	SponsorshipThreadModel,
@@ -80,6 +81,7 @@ beforeAll(async () => {
 			SponsorshipRequestModel,
 			SponsorshipThreadModel,
 			GamePlayerSocialModel,
+			RateLimitModel,
 		].map((m) => m.createIndexes())
 	);
 }, 120_000);
@@ -118,6 +120,21 @@ describe("sponsorship form", () => {
 				youtubeHandle: "otherchannel",
 			})
 		).rejects.toMatchObject({ code: "ALREADY_REQUESTED" });
+		expect(await SponsorshipRequestModel.countDocuments({ link })).toBe(1);
+	});
+
+	test("the same video sent twice at once is one request", async () => {
+		const link = nextLink();
+		const send = () =>
+			submitYoutubeSponsorship(player(), {
+				description: "my video",
+				link,
+				youtubeHandle: "@mychannel",
+			});
+		const results = await Promise.allSettled([send(), send()]);
+		const refused = results.filter((r) => r.status === "rejected");
+		expect(refused).toHaveLength(1);
+		expect(refused[0]?.reason).toMatchObject({ code: "ALREADY_REQUESTED" });
 		expect(await SponsorshipRequestModel.countDocuments({ link })).toBe(1);
 	});
 

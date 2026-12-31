@@ -291,7 +291,7 @@ function LegendCard({
 						className={PRIMARY}
 						disabled={connecting || Boolean(blocked)}
 						onClick={() => onJoin(join)}
-						title={blocked}
+						title={blocked ?? ""}
 						type="button"
 					>
 						Join
@@ -409,7 +409,7 @@ function RaidCard({
 						className={SECONDARY}
 						disabled={connecting || Boolean(blocked)}
 						onClick={() => onJoin(best)}
-						title={blocked}
+						title={blocked ?? ""}
 						type="button"
 					>
 						Join

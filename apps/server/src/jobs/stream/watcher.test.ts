@@ -163,6 +163,31 @@ describe("startJobStream (replica set)", () => {
 		expect(stream?.state()).toBe("unavailable");
 	});
 
+	test("delivers a write inside a watched field, set or removed", async () => {
+		const rec = recorder({ fields: ["look"], operations: ["update"] });
+		const stream = await startJobStream([rec.route]);
+		await stream?.ready();
+		const { insertedId } = await docs().insertOne({
+			look: { hat: "a", theme: "a" },
+			lookout: { hat: "a" },
+		});
+		const update = (change: Record<string, unknown>) =>
+			docs().updateOne({ _id: insertedId }, change);
+		await update({ $set: { "look.theme": "b" } });
+		await update({ $set: { "lookout.hat": "b" } });
+		await update({ $unset: { "look.hat": 1 } });
+		await update({ $set: { look: { theme: "c" } } });
+		await until(() => rec.seen.length >= 3);
+		await stream?.settled();
+		expect(rec.seen.map((c) => c.updateDescription?.updatedFields)).toEqual([
+			{ "look.theme": "b" },
+			{},
+			{ look: { theme: "c" } },
+		]);
+		expect(rec.seen[1]?.updateDescription?.removedFields).toEqual(["look.hat"]);
+		await stream?.close();
+	});
+
 	test("a restart resumes after the saved token: changes made while down arrive", async () => {
 		const first = recorder();
 		const stream = await startJobStream([first.route]);

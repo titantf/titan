@@ -51,9 +51,9 @@ const SERVER: Record<ServerStatus, [Tone, string]> = {
 	active: ["positive", "Active"],
 	cancelled: ["negative", "Cancelled"],
 	expired: ["muted", "Expired"],
-	pending_cancellation: ["warning", "Pending Cancellation"],
-	pending_payment: ["warning", "Pending Payment"],
-	pending_setup: ["info", "Pending Setup"],
+	pending_cancellation: ["warning", "Pending cancellation"],
+	pending_payment: ["warning", "Pending payment"],
+	pending_setup: ["info", "Pending setup"],
 };
 
 export function ServerStatusBadge({ status }: { status: ServerStatus }) {
@@ -65,9 +65,12 @@ const INVOICE: Record<InvoiceStatus, [Tone, string]> = {
 	cancelled: ["negative", "Cancelled"],
 	expired: ["muted", "Expired"],
 	paid: ["positive", "Paid"],
-	pending_payment: ["warning", "Pending Payment"],
-	pending_setup: ["info", "Pending Setup"],
+	pending_payment: ["warning", "Pending payment"],
+	pending_setup: ["info", "Pending setup"],
 };
+
+/** What an invoice's status is called, for the list to pick it from. */
+export const invoiceStatusLabel = (status: InvoiceStatus) => INVOICE[status][1];
 
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
 	const [tone, label] = INVOICE[status] ?? ["muted", status];

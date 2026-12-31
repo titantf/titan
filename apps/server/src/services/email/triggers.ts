@@ -17,6 +17,7 @@ import { inventoryCopies, withCopy } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 import { amountsFor } from "../market/trade-tax";
 import { type OfferLean, tradeRef } from "../market/trade-views";
+import { banThatHolds } from "./ban-that-holds";
 import { mailItem, type StoreItemLike } from "./mail-item";
 import { queueEmail } from "./queue";
 import type { EnqueueEmailInput } from "./types";
@@ -95,6 +96,7 @@ export function emailReceipt(order: {
 				paidAt: order.paidAt.toISOString(),
 				productArt: receiptArt(payment?.slug, payment?.fulfilment),
 				productName: order.productName || "Titan order",
+				waitsForStaff: payment?.slug === "exchange",
 			},
 			idempotencyKey: `receipt:${order.polarOrderId}`,
 			kind: "receipt",
@@ -404,14 +406,17 @@ export function emailBanNotice(ban: {
 	reason: string;
 	userId: Id;
 }): void {
-	send({
-		data: {
-			expiresAt: ban.expiresAt ? ban.expiresAt.toISOString() : null,
-			reason: ban.reason.slice(0, 500) || "No reason given",
-		},
-		idempotencyKey: `ban-notice:${String(ban.banId)}`,
-		kind: "ban-notice",
-		userId: String(ban.userId),
+	fire(async () => {
+		const { expiresAt, reason } = await banThatHolds(ban);
+		await queueEmail({
+			data: {
+				expiresAt: expiresAt ? expiresAt.toISOString() : null,
+				reason: reason.slice(0, 500) || "No reason given",
+			},
+			idempotencyKey: `ban-notice:${String(ban.banId)}`,
+			kind: "ban-notice",
+			userId: String(ban.userId),
+		});
 	});
 }
 

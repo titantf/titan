@@ -229,6 +229,7 @@ export * from "./servers/plugin-uploads";
 // Who gets the second download address, for all servers (titantf/titan#3421).
 export * from "./servers/second-addresses";
 // Boosts Titan+ members placed on servers (titantf/titan#429).
+export * from "./servers/server-boost-levels";
 export * from "./servers/server-boosts";
 export * from "./servers/server-console";
 export * from "./servers/server-files";

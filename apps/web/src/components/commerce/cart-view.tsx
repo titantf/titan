@@ -22,6 +22,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Separator } from "@hype/ui/components/separator";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { useMutation } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import Link from "next/link";
@@ -44,6 +45,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
+import { announce } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -162,9 +164,14 @@ export function CartView() {
 				stamp: res.recipient ? "Sent" : "Purchased",
 			});
 			setResult(res);
-			// The cart is empty after this: keep its items to equip them.
+			// The cart is empty after this: keep what was bought to equip it.
+			const got = new Set(res.items.map((item) => item.id));
 			setBought(
-				res.recipient ? [] : (cart?.lines ?? []).map((l) => toEquipItem(l.item))
+				res.recipient
+					? []
+					: (cart?.lines ?? [])
+							.filter((l) => got.has(l.item.id))
+							.map((l) => toEquipItem(l.item))
 			);
 			attempts.done("cart");
 			toast.success(
@@ -384,6 +391,7 @@ function CartLineRow({
 	/** 0 takes the line out. */
 	onChange: (quantity: number) => void;
 }) {
+	const name = plainText(line.item.name);
 	return (
 		<div className="flex flex-wrap items-center gap-3 p-3">
 			<PictureOrBlock className="aspect-square size-14 shrink-0 rounded-md">
@@ -400,7 +408,7 @@ function CartLineRow({
 			{/* A row of its own on a phone, under the item. */}
 			<AmountControl
 				className="max-sm:order-last max-sm:w-full sm:w-56"
-				label={`How many of ${plainText(line.item.name)}`}
+				label={`How many of ${name}`}
 				limit={limit}
 				most={most}
 				onChange={onChange}
@@ -417,8 +425,12 @@ function CartLineRow({
 				</p>
 			</div>
 			<Button
-				aria-label="Remove from cart"
-				onClick={() => onChange(0)}
+				aria-label={`Remove ${name} from cart`}
+				onClick={(event) => {
+					keepFocusNear(event);
+					onChange(0);
+					announce(`${name} removed from your cart`);
+				}}
 				size="icon-sm"
 				variant="ghost"
 			>

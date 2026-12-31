@@ -1689,7 +1689,7 @@ Server sections (bootstrap):
 | Section | Owner |
 |---|---|
 | `api` (tuning), `time` | foundation |
-| `boosts` (daily raid, event multipliers, twilight window, playtime reward rates, XP reasons, level curve for display) | economy (level curve from the kernel) |
+| `boosts` (daily raid, event multipliers, twilight window, playtime reward rates, XP reasons, level curve for display; `server`: the level its server boosts add up to and the perks of it, #6311) | economy (level curve from the kernel) |
 | `catalog{rev}` | store |
 | `cheats{shared{key, expiresAt, name, steamId}, cooldownUntil}` (the server's shared cheat code) | store |
 | `law{rev}`, `seasonal` | quests-law / presentation-gamemodes |

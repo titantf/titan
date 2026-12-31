@@ -90,7 +90,8 @@ async function survives(page: Page, box: Locator, words: string) {
 	await type(page, box, words);
 	await page.reload();
 	await expect(box).toBeVisible(SIGNED_IN);
-	await expect(box).toContainText(words);
+	// The account's answer brings them, not the page.
+	await expect(box).toContainText(words, SIGNED_IN);
 }
 
 for (const size of SIZES) {
@@ -116,6 +117,33 @@ for (const size of SIZES) {
 		await expect(homeBox(page)).not.toContainText(words);
 	});
 
+	test(`the Home box keeps words written before the page is ready (${size.width})`, async ({
+		browser,
+	}) => {
+		const { page } = await start(browser, size);
+		const words = `Quicker than the page ${runId()}`;
+		// The page is there and its code is still on its way (#5263).
+		const code = Promise.withResolvers<void>();
+		await page.route("**/_next/static/chunks/**/*.js*", async (route) => {
+			await code.promise;
+			await route.continue();
+		});
+		await page.goto("/", { waitUntil: "commit" });
+		const box = homeBox(page);
+		await expect(box).toBeVisible(SIGNED_IN);
+		await box.click();
+		await page.keyboard.type(words);
+		await expect(box).toHaveValue(words);
+		code.resolve();
+
+		// The editor takes the place of the plain box, with the words and the caret.
+		const editor = page.locator('[data-slot="rich-editor"][contenteditable]');
+		await expect(editor).toContainText(words, SIGNED_IN);
+		await expect(editor).toBeFocused();
+		await page.keyboard.type(" and on");
+		await expect(editor).toContainText(`${words} and on`);
+	});
+
 	test(`Home's text becomes a forum thread (${size.width})`, async ({
 		browser,
 	}) => {
@@ -139,7 +167,7 @@ for (const size of SIZES) {
 		await page.goto("/forum/new");
 		await expect(page.getByLabel("Title")).toHaveValue(title, SIGNED_IN);
 		await page.goto("/");
-		await form.getByRole("button", { name: "Create Thread" }).click();
+		await form.getByRole("button", { name: "Create thread" }).click();
 		await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/u);
 		await expect.poll(() => boxTexts(api)).not.toContain(words);
 		await page.goto("/");
@@ -245,7 +273,7 @@ for (const size of SIZES) {
 		await expect(content).toContainText(words);
 
 		// Created, it is no draft any more.
-		await page.getByRole("button", { name: "Create Thread" }).click();
+		await page.getByRole("button", { name: "Create thread" }).click();
 		await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/u);
 		await expect
 			.poll(async () =>

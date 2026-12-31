@@ -6,6 +6,8 @@
 // On gmodtech_hotel_v1 a push point in the supply cabinet of each spawn room moves everybody away who stands
 // next to it (#5089). An idle server switches those two off, also as a new round makes them again. The map's
 // other push points (the pull of three, the train, the bunker door) stay.
+// A spinning part of a map (func_rotating) stops for good at 360,000 degrees, which the engine refuses: on
+// ach_idle_superbox_v1 one hour after the map start (#6246). An idle map runs for many hours, so full turns are taken off.
 
 /** Free floor of the alley, with room for a player on each; they look to where BLU spawns. */
 static const float s_IdleAlleyRed[][3] =
@@ -20,9 +22,21 @@ static int s_IdleAlleyNext;
 /** The map's own ids of the push points in the cabinets of the RED and the BLU spawn room. */
 static const int s_IdleHotelPush[] = { 7615072, 7615104 };
 
+/** Seconds between two looks at the spinning parts, and the angle from which full turns are taken off. */
+#define IDLE_MAPS_SPIN_EVERY 60.0
+#define IDLE_MAPS_SPIN_MAX 90000.0
+
+static Handle s_hIdleSpin;
+static bool s_bIdleSpinLogged;   // on this map
+
 /** Called by idle.sp when the idle settings go on, before anybody spawns on the map. */
 void IdleMaps_Apply()
 {
+	s_bIdleSpinLogged = false;
+	if (s_hIdleSpin == null)
+	{
+		s_hIdleSpin = CreateTimer(IDLE_MAPS_SPIN_EVERY, Timer_IdleMapsSpin, _, TIMER_REPEAT);
+	}
 	int entity = -1;
 	if (IdleMaps_IsHotel())
 	{
@@ -60,6 +74,37 @@ void IdleMaps_OnEntityCreated(int entity, const char[] classname)
 	{
 		SDKHook(entity, SDKHook_SpawnPost, IdleMaps_OnPushSpawned);
 	}
+}
+
+/** Takes the full turns off every spinning part long before the engine refuses its angle: it looks the same way. */
+public Action Timer_IdleMapsSpin(Handle timer)
+{
+	if (!g_cvIdle.BoolValue)
+	{
+		s_hIdleSpin = null;
+		return Plugin_Stop;
+	}
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "func_rotating")) != -1)
+	{
+		float angles[3];
+		GetEntPropVector(entity, Prop_Data, "m_angRotation", angles);
+		if (FloatAbs(angles[0]) < IDLE_MAPS_SPIN_MAX && FloatAbs(angles[1]) < IDLE_MAPS_SPIN_MAX && FloatAbs(angles[2]) < IDLE_MAPS_SPIN_MAX)
+		{
+			continue;
+		}
+		if (!s_bIdleSpinLogged)
+		{
+			s_bIdleSpinLogged = true;
+			LogMessage("Idle server: full turns taken off a spinning part at %.0f %.0f %.0f degrees, so it does not stop (logged once per map, #6246)", angles[0], angles[1], angles[2]);
+		}
+		for (int i = 0; i < 3; i++)
+		{
+			angles[i] -= 360.0 * RoundToFloor(angles[i] / 360.0);
+		}
+		TeleportEntity(entity, NULL_VECTOR, angles, NULL_VECTOR);
+	}
+	return Plugin_Continue;
 }
 
 public void IdleMaps_OnPointSpawned(int entity)

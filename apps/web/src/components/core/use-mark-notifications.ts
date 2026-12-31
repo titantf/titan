@@ -10,6 +10,7 @@ import {
 } from "@/lib/instant-save";
 import { ME_QUERY_KEY, NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
 import type { CursorPage, Me, NotificationItem } from "@/lib/types";
+import { readParts } from "./notification-groups";
 
 /** Notifications to mark: these ones, or every one the player has. */
 export interface ReadMark {
@@ -53,10 +54,18 @@ export function useMarkNotifications(
 			invalidateMe();
 		},
 		save: ({ ids, read }) =>
-			api.post(
-				"/api/core/notifications/read",
-				ids === "all" ? { all: true } : { ids, read }
-			),
+			ids === "all"
+				? api.post("/api/core/notifications/read", { all: true })
+				: Promise.all(
+						readParts(ids).map((part) =>
+							api.post("/api/core/notifications/read", {
+								ids: part,
+								read,
+								// Also the likes of the row that this list did not load.
+								row: read,
+							})
+						)
+					),
 		scope: NOTIFICATIONS_KEY,
 		views: [...views, BELL],
 	});

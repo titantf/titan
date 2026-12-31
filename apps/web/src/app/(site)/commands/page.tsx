@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Every player and staff command on Titan's Team Fortress 2 servers in one searchable table: the command, its aliases and what it does, read from the server plugins at each release.",
+		"Every player and staff command on Titan's Team Fortress 2 servers in one table you can search: the command, its aliases and what it does.",
 	path: "/commands",
 	title: "Commands",
 });

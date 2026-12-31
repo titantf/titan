@@ -11,6 +11,7 @@ import {
 } from "bun:test";
 import { PET_FOOD_ITEM_TYPE, PET_SLOT_ID } from "@hype/contracts/pets";
 import { PET_FOODS, petFoodFunction } from "@hype/contracts/pets/care";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
 import {
 	InventoryItemModel,
 	MarketListingModel,
@@ -184,6 +185,28 @@ test("each pet is listed for its price; a favourite and the worn one stay", asyn
 	expect(await listed(owner)).toEqual([300, 400]);
 	expect(
 		await InventoryItemModel.countDocuments({ _id: { $in: [loved, worn] } })
+	).toBe(2);
+});
+
+test("a pet of one class, or of another loadout, stays too (#5937)", async () => {
+	const owner = await keeper();
+	const ids = await dearPets(owner, 3);
+	const [free = "", medic = "", other = ""] = ids;
+	await equipItem(owner, medic, loadoutLayer(0, 5), PET_SLOT_ID);
+	await equipItem(owner, other, 1, PET_SLOT_ID);
+	const { job } = await startSellPetsJob(owner, {
+		items: ids.map((id) => ({ id, priceCents: 300 })),
+		key: pressKey(),
+	});
+	await runBulkJobs();
+	const row = await jobRow(job.id);
+	expect(row).toMatchObject({ done: 1, status: "done", total: 3 });
+	expect(new Set(row.failed.map(({ code }) => code))).toEqual(
+		new Set(["PET_WORN"])
+	);
+	expect(await InventoryItemModel.exists({ _id: free })).toBeNull();
+	expect(
+		await InventoryItemModel.countDocuments({ _id: { $in: [medic, other] } })
 	).toBe(2);
 });
 

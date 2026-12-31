@@ -135,13 +135,17 @@ export async function settled(
 	return after;
 }
 
+/** Whether somebody has gone, or an invite or a request is over. */
+export const hasGone = (party: PartyRow, playing: Playing, now: Date) =>
+	differs(party, pruned(party, playing, now));
+
 /** Drops who has gone, if anybody has. */
 export async function settleParty(
 	party: PartyRow,
 	playing: Playing,
 	now: Date
 ): Promise<PartyRow | null> {
-	if (!differs(party, pruned(party, playing, now))) {
+	if (!hasGone(party, playing, now)) {
 		return party;
 	}
 	return await inTransaction(async (session) => {

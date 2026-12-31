@@ -34,11 +34,7 @@ export {
 } from "./mini-hat-type";
 
 export type MiniHatQuality =
-	| "Common"
-	| "Uncommon"
-	| "Rare"
-	| "Epic"
-	| "Legendary";
+	"Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 
 export interface MiniHat {
 	/** The lowest point of the model. */

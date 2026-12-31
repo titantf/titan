@@ -17,11 +17,19 @@ import {
 } from "./format";
 
 test("midnight is 00:00, not 24:00", () => {
-	expect(formatDateTime(new Date(2026, 11, 29, 0, 0))).toBe(
+	const now = new Date(2026, 11, 30).getTime();
+	expect(formatDateTime(new Date(2026, 11, 29, 0, 0), now)).toBe(
 		"Tue, Dec 29, 00:00"
 	);
-	expect(formatDateTime(new Date(2026, 11, 29, 18, 5))).toBe(
+	expect(formatDateTime(new Date(2026, 11, 29, 18, 5), now)).toBe(
 		"Tue, Dec 29, 18:05"
+	);
+});
+
+test("a date of another year says its year", () => {
+	const date = new Date(2026, 11, 29, 18, 5);
+	expect(formatDateTime(date, new Date(2027, 0, 1).getTime())).toBe(
+		"Tue, Dec 29, 2026, 18:05"
 	);
 });
 

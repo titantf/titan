@@ -82,8 +82,7 @@ export const BANNER_PATTERNS = [
 /** Patterns a guild level unlocks; these need the stored `pattern` field. */
 export const BANNER_PATTERNS_EARNED = ["quarter", "saltire"] as const;
 export type BannerPattern =
-	| (typeof BANNER_PATTERNS)[number]
-	| (typeof BANNER_PATTERNS_EARNED)[number];
+	(typeof BANNER_PATTERNS)[number] | (typeof BANNER_PATTERNS_EARNED)[number];
 
 export type UnlockKind = "pass" | "pattern" | "shelf" | "tag" | "trim";
 export interface Unlock {

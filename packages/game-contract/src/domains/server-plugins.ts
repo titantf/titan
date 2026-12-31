@@ -95,7 +95,7 @@ export const PLUGIN_NEEDED_BY: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Most plugins in one report (the whole body must also fit in 64 KB). */
-export const PLUGIN_REPORT_MAX = 150;
+export const PLUGIN_REPORT_MAX = 250;
 export const PLUGIN_FILE_MAX = 128;
 export const PLUGIN_NAME_MAX = 64;
 export const PLUGIN_VERSION_MAX = 32;

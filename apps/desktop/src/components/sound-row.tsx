@@ -98,7 +98,8 @@ export function SoundRow({
 					{[
 						author && `by ${author}`,
 						`${formatNumber(likes)} like${likes === 1 ? "" : "s"}`,
-						timeAgo(sound.added),
+						// One word to the line break: no lone "ago" on a second line.
+						timeAgo(sound.added).replace(" ", "\u00a0"),
 					]
 						.filter(Boolean)
 						.join(" · ")}

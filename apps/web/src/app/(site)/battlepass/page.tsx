@@ -159,7 +159,7 @@ function PassPoster({
 							{detail.maxLevel} tiers, {countRewards(detail.levels)} rewards
 						</span>
 					) : null}
-					{progress ? (
+					{progress && progress.level > 0 ? (
 						<span className="bp-chip bpc-chip-you">
 							You reached tier {Math.min(progress.level, detail?.maxLevel ?? 0)}
 						</span>

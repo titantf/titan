@@ -27,6 +27,7 @@ import { rewardViews } from "../challenges/views";
 import { taskWords } from "../events/campaign";
 import { authorOf, loadAuthors } from "../workshop/common";
 import {
+	contentVersion,
 	currentRoundOf,
 	notFound,
 	type ObjectId,
@@ -364,6 +365,7 @@ async function staffViews(
 			})),
 			skipped: count?.skipped ?? 0,
 			status: doc.status,
+			version: contentVersion(doc),
 			winner: doc.winnerId ? authorOf(authors, doc.winnerId) : null,
 		};
 	});

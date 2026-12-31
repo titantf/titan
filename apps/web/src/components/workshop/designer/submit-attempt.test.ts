@@ -2,9 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import { ApiError } from "@/lib/api-client";
 import { createAttemptKeys } from "@/lib/attempt-keys";
+import { attemptFor } from "@/lib/kept-attempt";
 
+import { INITIAL_DESIGN } from "./designer-state";
 import {
 	alreadySubmittedId,
+	attemptPayload,
 	createLastUpload,
 	sendSubmission,
 } from "./submit-attempt";
@@ -107,6 +110,29 @@ test("alreadySubmittedId reads only that refusal", () => {
 	expect(alreadySubmittedId(refused(409, "ALREADY_SUBMITTED"))).toBeNull();
 	expect(alreadySubmittedId(refused(409, "CONFLICT", { id: "a" }))).toBeNull();
 	expect(alreadySubmittedId(new Error("ALREADY_SUBMITTED"))).toBeNull();
+});
+
+describe("attemptPayload", () => {
+	const state = { ...INITIAL_DESIGN, kindId: "death-cry" as const };
+	const first = { id: "upload-1", sha256: "aa" };
+	const sent = attemptFor(null, attemptPayload(state, "Quack", first));
+
+	test("the same sound sent up again after a refresh is the same attempt", () => {
+		const again = { id: "upload-2", sha256: "aa" };
+		expect(attemptFor(sent, attemptPayload(state, "Quack", again)).key).toBe(
+			sent.key
+		);
+	});
+
+	test("another sound or another name is another attempt", () => {
+		const other = { id: "upload-1", sha256: "bb" };
+		for (const next of [
+			attemptPayload(state, "Quack", other),
+			attemptPayload(state, "Honk", first),
+		]) {
+			expect(attemptFor(sent, next).key).not.toBe(sent.key);
+		}
+	});
 });
 
 describe("createLastUpload", () => {

@@ -79,6 +79,7 @@ export function formatBytes(bytes: number): string {
 
 // Spans, not calendar days: 35 hours is "in 1 day". "Tomorrow" could be wrong.
 const rtf = new Intl.RelativeTimeFormat("en");
+const shortRtf = new Intl.RelativeTimeFormat("en", { style: "narrow" });
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	["year", 31_536_000],
 	["month", 2_592_000],
@@ -95,11 +96,12 @@ const JUST_NOW_SECONDS = 10;
 /**
  * "3 minutes ago", or "in 3 minutes" for a time to come. `past` is for things
  * that did happen: this device's clock can run behind the server's, and a
- * message just sent is "just now", never "in 1 second" (#249).
+ * message just sent is "just now", never "in 1 second" (#249). `short` is
+ * "3m ago", for a line where a name needs the room (#6004).
  */
 export function timeAgo(
 	date: DateInput,
-	{ past = false }: { past?: boolean } = {}
+	{ past = false, short = false }: { past?: boolean; short?: boolean } = {}
 ): string {
 	const at = validDate(date);
 	if (!at) {
@@ -118,7 +120,7 @@ export function timeAgo(
 			// Years that are over: 6 years and 8 months is "6 years ago".
 			const whole = unit === "year" && seconds < 0 ? Math.ceil : Math.round;
 			const count = whole(seconds / size);
-			return count ? rtf.format(count, unit) : "now";
+			return count ? (short ? shortRtf : rtf).format(count, unit) : "now";
 		}
 	}
 	return "";

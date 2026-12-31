@@ -15,8 +15,7 @@ import { uploadSrc } from "@/lib/art-src";
 import type { StackPhoto } from "./stack-geometry";
 
 export type PostPart =
-	| { html: string; kind: "html" }
-	| { kind: "pictures"; photos: StackPhoto[] };
+	{ html: string; kind: "html" } | { kind: "pictures"; photos: StackPhoto[] };
 
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g;
 const VOID = new Set([

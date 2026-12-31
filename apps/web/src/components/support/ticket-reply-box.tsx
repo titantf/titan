@@ -8,10 +8,13 @@ import { useDialogGuard } from "@/components/site/route-dialog/context";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import {
 	CloseTicketButton,
+	isNewAnswer,
 	type TicketMode,
 	ticketPath,
 } from "@/components/support/close-ticket";
+import { ticketChanged } from "@/components/support/ticket-lists";
 import { useSubmit } from "@/components/support/use-submit";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useMe } from "@/hooks/use-me";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
@@ -29,6 +32,8 @@ export function TicketReplyBox({
 	name = "ticket",
 	number,
 	onChanged,
+	onNewAnswer,
+	seen,
 	staleKey,
 	status,
 	mode,
@@ -38,6 +43,10 @@ export function TicketReplyBox({
 	number: number;
 	/** Reloads what the page itself does not, such as a card in a list. */
 	onChanged?: () => void;
+	/** Loads a conversation that the page itself does not. */
+	onNewAnswer?: () => void;
+	/** Staff: the player's answers on the page (`answersSeen`). */
+	seen?: number | undefined;
 	/** Client data on the same page that shows the old state after a change. */
 	staleKey?: readonly string[];
 	status: number;
@@ -52,19 +61,30 @@ export function TicketReplyBox({
 		`titan:ticket-reply:${userId}:${number}`,
 		EMPTY
 	);
+	// The same reply after a lost answer is posted once.
+	const attempt = useKeptAttempt(
+		`titan:ticket-reply-sent:${mode}:${userId}:${number}`
+	);
 	const changed = () => {
 		onChanged?.();
-		if (staleKey) {
-			queryClient.invalidateQueries({ queryKey: staleKey });
-		}
+		ticketChanged(queryClient, staleKey);
+		router.refresh();
+	};
+	// Closing was refused: show the new answer, the typed text stays.
+	const showNewAnswer = () => {
+		onNewAnswer?.();
 		router.refresh();
 	};
 	const reply = useSubmit(
-		(body: { close?: boolean }) =>
-			api.post(`${ticketPath(mode, number)}/replies`, {
+		({ close }: { close?: boolean }) => {
+			const body = {
 				message,
-				...(mode === "staff" && body.close ? { close: true } : {}),
-			}),
+				...(mode === "staff" && close ? { close: true, seen } : {}),
+			};
+			return attempt.send(body, (init) =>
+				api.post(`${ticketPath(mode, number)}/replies`, body, init)
+			);
+		},
 		{
 			onSuccess: () => {
 				// Both: the box may close now, before an empty draft is saved.
@@ -77,21 +97,32 @@ export function TicketReplyBox({
 	);
 	const box = useRef<HTMLDivElement>(null);
 	const post = (body: { close?: boolean }) =>
-		sendWithPictures(box.current, () => reply.mutate(body));
+		sendWithPictures(box.current, () =>
+			reply.mutate(body, {
+				onError: (error) => {
+					if (isNewAnswer(error)) {
+						showNewAnswer();
+					}
+				},
+			})
+		);
 	const empty = message.trim().length === 0;
 	useDialogGuard({ busy: reply.isPending, dirty: !empty });
 
 	return (
 		<div className="space-y-3" data-picture-box ref={box}>
-			<MarkdownEditor
-				maxLength={8000}
-				onChange={(next) => setDraft({ message: next })}
-				placeholder={
-					status === 0 ? `Reply to reopen this ${name}…` : "Leave a reply…"
-				}
-				rows={5}
-				value={message}
-			/>
+			{/* On its way: words typed now would be gone when the box empties. */}
+			<div inert={reply.isPending}>
+				<MarkdownEditor
+					maxLength={8000}
+					onChange={(next) => setDraft({ message: next })}
+					placeholder={
+						status === 0 ? `Reply to reopen this ${name}…` : "Leave a reply…"
+					}
+					rows={5}
+					value={message}
+				/>
+			</div>
 			<div className="flex flex-wrap items-center justify-end gap-2">
 				{status === 0 ? null : (
 					<CloseTicketButton
@@ -100,6 +131,8 @@ export function TicketReplyBox({
 						name={name}
 						number={number}
 						onClosed={changed}
+						onNewAnswer={showNewAnswer}
+						seen={seen}
 					/>
 				)}
 				{mode === "staff" ? (

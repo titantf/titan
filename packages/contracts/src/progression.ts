@@ -163,10 +163,7 @@ export interface BattleStreak {
  * profile hides its groups. "unavailable": Steam gave no answer.
  */
 export type SteamGroupState =
-	| "member"
-	| "not-member"
-	| "private"
-	| "unavailable";
+	"member" | "not-member" | "private" | "unavailable";
 
 export interface SteamGroupStatus {
 	state: SteamGroupState;
@@ -432,13 +429,7 @@ export interface SeasonCountriesResponse {
 
 /** Placement badges (global rank) and level milestones 5, 15, 30 and 50. */
 export type SeasonBadgeKind =
-	| "top1"
-	| "top10"
-	| "top100"
-	| "level5"
-	| "level15"
-	| "level30"
-	| "level50";
+	"top1" | "top10" | "top100" | "level5" | "level15" | "level30" | "level50";
 
 export interface SeasonBadgeDto {
 	awardedAt: string;

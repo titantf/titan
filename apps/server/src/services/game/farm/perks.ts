@@ -4,11 +4,16 @@
 //   idempotency key, so a purchase sent twice is paid once;
 // - `farm.perks.set` keeps the perks switched on and the rate of fire;
 // - the counter `farmtime` takes the seconds used off the time left, and pays
-//   an AFK player who stood as a target in farm time;
+//   an AFK player who stood as a target in farm time, more of it on a server
+//   at the highest boost level (#6311);
 // - the counter `farmkill` adds up kills of our own target (#1950). It is only
 //   a number, with a top 10: it pays nothing.
 // All of it counts on idle servers only. Farm time is not an item and not
 // money: nothing moves it to another player or pays it out.
+import {
+	SERVER_BOOST_DROPS_LEVEL,
+	SERVER_BOOST_TARGET_TIMES,
+} from "@hype/contracts/server-boosts-rules";
 import { FarmPerkTimeModel, ProfileModel } from "@hype/db";
 import { debit } from "@hype/db/lib/wallet";
 import {
@@ -34,6 +39,7 @@ import {
 	registerEvent,
 } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { serverBoostState } from "../economy/boosts";
 import { utcDay } from "../presentation-gamemodes/common";
 import { farmPerkCost, type TargetTime, targetReward } from "./perks-rules";
 
@@ -151,6 +157,12 @@ async function save(
 	);
 }
 
+/** How many times the farm time a target earns here: the Idle perk of Level 3. */
+async function targetTimes({ receivedAt, server }: EventCtx): Promise<number> {
+	const { boostLevel = 0 } = await serverBoostState(server, receivedAt);
+	return boostLevel >= SERVER_BOOST_DROPS_LEVEL ? SERVER_BOOST_TARGET_TIMES : 1;
+}
+
 async function onFarmTime(ctx: EventCtx, entries: CounterEntryInput[]) {
 	const known = entries.filter(
 		({ parts: [id = "", ...rest] }) =>
@@ -172,7 +184,12 @@ async function onFarmTime(ctx: EventCtx, entries: CounterEntryInput[]) {
 			seconds[id] = Math.max(0, (seconds[id] ?? 0) - delta);
 		}
 	}
-	const { paid, ...earned } = targetReward(row, stood, utcDay(ctx.receivedAt));
+	const { paid, ...earned } = targetReward(
+		row,
+		stood,
+		utcDay(ctx.receivedAt),
+		stood > 0 ? await targetTimes(ctx) : 1
+	);
 	seconds.all = (seconds.all ?? 0) + paid;
 	const next = { ...row, ...earned, seconds };
 	await save(ctx, player.userId, { ...earned, seconds });

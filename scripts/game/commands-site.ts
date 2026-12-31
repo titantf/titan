@@ -135,15 +135,20 @@ function staffRow(c: CommandSource, usage: Usage): SiteCommand {
 	};
 }
 
-const isPlus = (c: CommandSource) =>
+/** A perk behind the admin flag of Titan+ members, not a staff command. */
+export const isPlus = (c: CommandSource) =>
 	c.admin === PLUS_FLAG && (c.section ?? sectionOf(c.plugin)) === PLUS_CATEGORY;
+
+/** The description of a Titan+ perk: what it does and who can use it. */
+export function plusHelp(help: string): string {
+	const sentence = SENTENCE_END_RE.test(help) ? help : `${help}.`;
+	return `${sentence} Titan+ only.`;
+}
 
 /** A Titan+ perk behind an admin flag: members type it like a player command. */
 function plusRow(c: CommandSource, usage: Usage): SiteCommand {
 	const row = playerRow(c, usage);
-	const help = row.description;
-	const sentence = SENTENCE_END_RE.test(help) ? help : `${help}.`;
-	return { ...row, description: `${sentence} Titan+ only.` };
+	return { ...row, description: plusHelp(row.description) };
 }
 
 function siteRow(c: CommandSource, usage: Usage): SiteCommand {

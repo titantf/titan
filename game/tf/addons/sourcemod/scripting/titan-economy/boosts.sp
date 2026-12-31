@@ -71,6 +71,7 @@ void Boosts_Init()
 void Boosts_OnMapStart()
 {
 	g_bRaidAnnounced = false;
+	Boosts_ServerOnMapStart();
 }
 
 /** Re-read the bootstrap `boosts` section (on every bootstrap load). */
@@ -120,6 +121,7 @@ void Boosts_OnBootstrap()
 		TitanAPI_SanitizeRemoteText(g_Boost[i].name, sizeof(BoostFlag::name));
 	}
 	Boosts_AnnounceRaid();
+	Boosts_ServerOnBootstrap();
 }
 
 /** Legacy T_DailyRaid announcement, once per map. */
@@ -465,5 +467,6 @@ public Action Command_Boosts(int client, int args)
 		return Plugin_Handled;
 	}
 	Boosts_ShowHint(client);
+	Boosts_ServerPanel(client);
 	return Plugin_Handled;
 }

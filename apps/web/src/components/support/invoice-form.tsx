@@ -17,6 +17,9 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { gatewayName } from "@/components/support/format";
+import { itemOf, priceOf, withOrder } from "@/components/support/invoice-order";
+import { invoiceStatusLabel } from "@/components/support/status-badge";
 import { useSubmit } from "@/components/support/use-submit";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
@@ -32,10 +35,6 @@ const STATUSES: InvoiceStatus[] = [
 ];
 const GATEWAYS = ["-", "Steam", "Paypal"] as const;
 
-/** A server's own price: what it was ordered at (live Alchemy price, #672). */
-const priceOf = (order: SponsoredServer | undefined) =>
-	order ? (order.amountCents / 100).toFixed(2) : "";
-
 /** Issue (_new_invoice.php) or edit (_edit_invoice.php) a sponsored-server invoice. */
 export function InvoiceForm({
 	orders,
@@ -47,7 +46,7 @@ export function InvoiceForm({
 	const router = useRouter();
 	const [v, setV] = useState({
 		description: invoice?.description ?? "",
-		itemId: invoice?.itemId ?? "startup_monthly",
+		itemId: invoice?.itemId ?? itemOf(orders?.[0]),
 		orderNumber: String(orders?.[0]?.number ?? ""),
 		price: invoice
 			? (invoice.priceCents / 100).toFixed(2)
@@ -123,13 +122,7 @@ export function InvoiceForm({
 						<OptionSelect
 							id="i-order"
 							onValueChange={(orderNumber) =>
-								setV((s) => ({
-									...s,
-									orderNumber,
-									price: priceOf(
-										orders.find((o) => String(o.number) === orderNumber)
-									),
-								}))
+								setV((s) => withOrder(s, orders, orderNumber))
 							}
 							options={orders.map((o) => ({
 								label: `#${o.number} ${o.hostname || "—"} - ${o.gamemode} (${o.region})`,
@@ -150,6 +143,11 @@ export function InvoiceForm({
 							required
 							value={v.itemId}
 						/>
+						<FieldDescription>
+							Left unpaid for 10 days, an invoice with a plan item such as
+							startup_monthly ends the server, unless its next payment is later
+							than that.
+						</FieldDescription>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="i-price">Price (USD)</FieldLabel>
@@ -209,7 +207,10 @@ export function InvoiceForm({
 						<OptionSelect
 							id="i-gateway"
 							onValueChange={set("txGateway")}
-							options={GATEWAYS.map((g) => ({ label: g, value: g }))}
+							options={GATEWAYS.map((g) => ({
+								label: g === "-" ? "None" : gatewayName(g),
+								value: g,
+							}))}
 							value={v.txGateway}
 						/>
 					</Field>
@@ -238,7 +239,7 @@ export function InvoiceForm({
 						id="i-status"
 						onValueChange={set("status")}
 						options={STATUSES.map((s) => ({
-							label: s.replace("_", " "),
+							label: invoiceStatusLabel(s),
 							value: s,
 						}))}
 						value={v.status}

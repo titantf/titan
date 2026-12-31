@@ -18,10 +18,13 @@ const HALF_EMOJI_RE = /[\uD800-\uDBFF]$/;
 export const cutText = (text: string, max: number): string =>
 	text.length > max ? text.slice(0, max).replace(HALF_EMOJI_RE, "") : text;
 
+/** Text cut to `max` characters, with an ellipsis when it was longer. */
+export const clip = (text: string, max: number): string =>
+	text.length > max ? `${cutText(text, max - 1)}…` : text;
+
 /** Text on one line: no direction overrides or fillers, at most `max` characters. */
 export function cleanText(text: string, max: number): string {
-	const flat = text.replace(INVISIBLE_RE, "").replace(/\s+/g, " ").trim();
-	return flat.length > max ? `${cutText(flat, max - 1)}…` : flat;
+	return clip(text.replace(INVISIBLE_RE, "").replace(/\s+/g, " ").trim(), max);
 }
 
 const LINE_BREAK_RE = /\r\n|\r|\n/;

@@ -43,9 +43,11 @@ describe("AFK autoplay (#1417)", () => {
 		expect(convars.map((convar) => convar.name)).toEqual([
 			"titan_autoplay_enabled",
 			...modes.map((mode) => mode.name),
+			"titan_slender_bots_flee",
 		]);
-		for (const convar of convars) {
-			expect(convar.default).toBe("0");
+		for (const { name, default: value } of convars) {
+			// About TF2's own bots, not about AFK players (#6319).
+			expect(value).toBe(name === "titan_slender_bots_flee" ? "1" : "0");
 		}
 	});
 

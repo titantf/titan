@@ -49,3 +49,12 @@ stock bool TitanNoPay_CodeCounts(const char[] code)
 		|| StrEqual(code, "complete_quest") || StrEqual(code, "place_bounty")
 		|| StrEqual(code, "newyear_show") || StrEqual(code, "open_inventory") || StrEqual(code, "bowl_pin");
 }
+
+/**
+ * Pure: can a goal with this law code go up there (#5948)? Also the pet tasks, PET_TASK_CODES
+ * of the API: the website counts them, and no plugin sends them.
+ */
+stock bool TitanNoPay_GoalCounts(const char[] code)
+{
+	return TitanNoPay_CodeCounts(code) || strncmp(code, "pet_", 4) == 0;
+}

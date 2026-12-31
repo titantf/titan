@@ -12,10 +12,7 @@ import {
 } from "./item-text-rules";
 
 export type EffectTextProblem =
-	| PlainTextProblem
-	| "symbols"
-	| "missing-name"
-	| "missing-team";
+	PlainTextProblem | "symbols" | "missing-name" | "missing-team";
 
 const DIVIDER_SET = new Set<string>(DIVIDER_SYMBOLS);
 

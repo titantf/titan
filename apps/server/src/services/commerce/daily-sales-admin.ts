@@ -10,8 +10,11 @@ import {
 	type DailySalePlan,
 	type DailySalePlanInput,
 	type DailySaleSettings,
+	type DailySaleSettingsSave,
 	type DailySalesAdmin,
+	dailySaleSettingsSchema,
 } from "@hype/contracts/daily-sales";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	DAILY_SALE_SETTINGS_KEY,
 	itemSearchFilter,
@@ -22,6 +25,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { nowText } from "../../lib/unseen-changes";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { invalidateItemCaches } from "../inventory/staff-items/audit";
 import { medalItemIds } from "../medals/locked";
@@ -38,6 +42,8 @@ import {
 import { dayBounds, dayKey } from "./daily-sales-pick";
 import { CommerceError } from "./errors";
 import { cleanItemName, isShopItem, type StoreItemLean } from "./items";
+import { assertPlanSeen, type StoredPlan } from "./plan-conflict";
+import { mergeSettings } from "./settings-conflict";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
 
@@ -180,17 +186,41 @@ const describeChange = (before: DailySaleSettings, after: DailySaleSettings) =>
 		)
 		.join(", ");
 
+/** The settings as the form names them. */
+const SETTING_LABELS: Record<keyof DailySaleSettings, string> = {
+	count: "Deals a day",
+	enabled: "New deals every day",
+	excludedQualities: "The list of left out rarities",
+	excludedTypes: "The list of left out categories",
+	maxPercent: "Largest discount",
+	minPercent: "Smallest discount",
+};
+
+/** "Deals a day is now 10": what a refused save says of a setting. */
+function settingNow(path: string, value: unknown): string {
+	const key = path as keyof DailySaleSettings;
+	const say = (text: string) => nowText(SETTING_LABELS[key], text);
+	if (Array.isArray(value)) {
+		return say(value.map((name) => itemTypeName(name)).join(", ") || "none");
+	}
+	if (typeof value === "boolean") {
+		return say(value ? "on" : "off");
+	}
+	return say(key === "count" ? String(value) : `${value}% off`);
+}
+
 /**
  * PUT /admin/daily-sales/settings. Turning sales off takes today's discounts
  * off at once, turning them on rolls today's at once; a new count or range
- * applies from the next roll.
+ * applies from the next roll. With `seen` a setting that somebody else changed
+ * meanwhile refuses the save, and the others stay as they are stored (#5850).
  */
 export async function updateDailySaleSettings(
 	actor: StaffActor,
-	next: DailySaleSettings,
+	{ seen, ...sent }: DailySaleSettingsSave,
 	options: RotateOptions = {}
 ): Promise<DailySalesAdmin> {
-	const unknown = next.excludedTypes.filter(
+	const unknown = sent.excludedTypes.filter(
 		(t) => !(DAILY_SALE_CATEGORIES as readonly string[]).includes(t)
 	);
 	if (unknown.length) {
@@ -203,6 +233,13 @@ export async function updateDailySaleSettings(
 	const opts = withDefaults(options);
 	const result = await withTransaction(async (session) => {
 		const before = await getDailySaleSettings(session);
+		const next = mergeSettings<DailySaleSettings>({
+			contract: dailySaleSettingsSchema,
+			nowText: settingNow,
+			seen,
+			sent,
+			stored: before,
+		});
 		await ShopSaleSettingsModel.updateOne(
 			{ key: DAILY_SALE_SETTINGS_KEY },
 			{ $set: next, $setOnInsert: { key: DAILY_SALE_SETTINGS_KEY } },
@@ -300,6 +337,15 @@ export async function putSalePlan(
 		}
 	}
 	await withTransaction(async (session) => {
+		await assertPlanSeen({
+			day,
+			itemsById,
+			seen: input.seen,
+			sent: { pins, skips },
+			stored: await ShopDailySalePlanModel.findOne({ day })
+				.session(session)
+				.lean<StoredPlan>(),
+		});
 		if (pins.length + skips.length === 0) {
 			await ShopDailySalePlanModel.deleteOne({ day }, { session });
 		} else {

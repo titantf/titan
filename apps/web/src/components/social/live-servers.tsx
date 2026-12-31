@@ -17,6 +17,11 @@ export function liveTotals(data: BrowserResponse | null): {
 	return { players: all?.players ?? 0, servers: all?.servers ?? 0 };
 }
 
+/** The totals, or null while nobody knows them (the list did not load, or the
+ *  status check stopped): a 0 would be made up. */
+export const knownTotals = (data: BrowserResponse | null) =>
+	data === null || data.statusKnown === false ? null : liveTotals(data);
+
 /** What a live block says when it lists no server, and why. */
 export function noLiveText(data: BrowserResponse | null): string {
 	if (data === null) {
@@ -27,15 +32,16 @@ export function noLiveText(data: BrowserResponse | null): string {
 		: "No server is up right now.";
 }
 
-/** "12 playing now"; only a title when the list did not load. */
+/** "12 playing now"; only a title while the number is not known. */
 export function LiveTitle({ data }: { data: BrowserResponse | null }) {
-	return data === null ? (
-		"Game servers"
-	) : (
+	const totals = knownTotals(data);
+	return totals ? (
 		<>
 			<LiveDot />
-			<Num value={liveTotals(data).players} /> playing now
+			<Num value={totals.players} /> playing now
 		</>
+	) : (
+		"Game servers"
 	);
 }
 

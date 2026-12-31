@@ -35,6 +35,7 @@ await import("../game");
 const { dropsOf, jobRow, makeItem, ownedOf, pressKey } = await import(
 	"../../testing/bulk-job-fixtures"
 );
+const { listCardSeries } = await import("../inventory/card-list");
 const { craftSet } = await import("../inventory/chests");
 const { craftBatch } = await import("../inventory/craft-batch");
 const { grantItems } = await import("../inventory/testing");
@@ -105,6 +106,30 @@ describe("cards", () => {
 		expect(drops.copies - repeat).toBeGreaterThanOrEqual(10);
 		// At most 6, 4, 2 and 1 of a roll's item: one crate, not two.
 		expect(drops.copies - repeat).toBeLessThanOrEqual(37);
+	});
+
+	test("every unit of an old stack of cards makes a set", async () => {
+		const owner = await player();
+		const cards = await seedCards();
+		await InventoryItemModel.insertMany(
+			cards.map((itemId) => ({
+				itemId,
+				quantity: 3,
+				steamId: owner.steamId,
+				userId: owner.userId,
+			}))
+		);
+		const page = (await listCardSeries(owner.userId)).find(
+			({ id }) => id === 1
+		);
+		expect(page?.cards.map(({ count }) => count)).toEqual(cards.map(() => 3));
+		const batch = await craftBatch(owner, 1, 1);
+		expect(batch).toMatchObject({ crafted: 1, possible: 3 });
+		const { job } = await startCardsJob(owner, { key: pressKey(), series: 1 });
+		expect(job.total).toBe(2);
+		await runBulkJobs();
+		expect(await jobRow(job.id)).toMatchObject({ done: 2, status: "done" });
+		expect(await ownedOf(owner.userId, cards)).toBe(0);
 	});
 
 	test("a big set gives the same crate as a single craft", async () => {

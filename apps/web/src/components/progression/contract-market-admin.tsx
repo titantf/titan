@@ -9,6 +9,15 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useState } from "react";
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import type {
+	ListFilter,
+	ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
@@ -24,8 +33,26 @@ import { ContractRanksAdmin } from "./contract-ranks-admin";
 import { ContractTasksDialog } from "./contract-tasks";
 import { Section, SectionEmpty } from "./section";
 
-const nameOf = (c: AdminOverview["contracts"][number]) =>
+type MarketContract = AdminOverview["contracts"][number];
+
+const nameOf = (c: MarketContract) =>
 	c.name || `#${c.legacyId ?? c.id.slice(-6)}`;
+
+const FILTERS: readonly ListFilter<MarketContract>[] = [
+	{
+		label: "No tasks",
+		match: (c) => (c.taskCount ?? 0) === 0,
+		value: "no-tasks",
+	},
+	{ label: "Turned off", match: (c) => !c.enabled, value: "off" },
+];
+/** The server sends them by name. */
+const SORTS: readonly ListSort<MarketContract>[] = [
+	{ label: "Name", value: "name" },
+];
+
+/** How many rows show at once: a few hundred made a phone's page 50,000 px. */
+const PAGE = 25;
 
 /**
  * The contracts players are offered: their tasks, game settings (time limit,
@@ -40,6 +67,13 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 	const [playing, setPlaying] = useState<{ id: string; name: string } | null>(
 		null
 	);
+	const [limit, setLimit] = useState(PAGE);
+	const { shown, tools } = useListTools({
+		filters: FILTERS,
+		rows: data.contracts,
+		sorts: SORTS,
+		textOf: nameOf,
+	});
 	const toggleContract = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
 			api.patch(`${BASE}/contracts/${id}`, { enabled }),
@@ -57,7 +91,9 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 				<ReasonDialog
 					confirmLabel="Restock now"
 					description="Replaces every player's contract offer and announces it in game."
-					onConfirm={(reason) => restock.mutate({ onlyEmpty: false, reason })}
+					onConfirm={(reason) =>
+						restock.mutateAsync({ onlyEmpty: false, reason })
+					}
 					title="Restock all contracts?"
 					trigger={<Button busy={restock.isPending} size="sm" />}
 				>
@@ -66,7 +102,9 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 				<ReasonDialog
 					confirmLabel="Restock empty"
 					description="Fills only players whose contract board is empty."
-					onConfirm={(reason) => restock.mutate({ onlyEmpty: true, reason })}
+					onConfirm={(reason) =>
+						restock.mutateAsync({ onlyEmpty: true, reason })
+					}
 					title="Restock empty contract boards?"
 					trigger={
 						<Button busy={restock.isPending} size="sm" variant="outline" />
@@ -81,6 +119,18 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 				{data.contracts.length === 0 ? (
 					<SectionEmpty>No contracts.</SectionEmpty>
 				) : (
+					<div className="px-3 pb-3">
+						<ListTools
+							label="Search contracts"
+							placeholder="Contract name"
+							tools={tools}
+						/>
+						{shown.length === 0 ? (
+							<NoListMatch noun="contracts" tools={tools} />
+						) : null}
+					</div>
+				)}
+				{shown.length > 0 ? (
 					<StackTable stack="5xl">
 						<TableHeader>
 							<TableRow>
@@ -93,7 +143,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{data.contracts.map((c) => (
+							{shown.slice(0, limit).map((c) => (
 								<TableRow key={c.id}>
 									<StackCell lead>{nameOf(c)}</StackCell>
 									<StackCell className="text-right font-mono" label="Max">
@@ -113,6 +163,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 												<span className="font-mono">{c.taskCount}</span>
 											)}
 											<Button
+												aria-label={`Edit the tasks of ${nameOf(c)}`}
 												onClick={() =>
 													setEditing({
 														acceptSound: c.acceptSound,
@@ -126,6 +177,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 												Edit
 											</Button>
 											<Button
+												aria-label={`Game settings of ${nameOf(c)}`}
 												onClick={() =>
 													setPlaying({ id: c.id, name: nameOf(c) })
 												}
@@ -139,6 +191,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 									<StackCell label="Enabled">
 										<EnabledSwitch
 											enabled={c.enabled}
+											label={`${nameOf(c)} enabled`}
 											onSwitch={(enabled) =>
 												toggleContract.mutateAsync({ enabled, id: c.id })
 											}
@@ -148,7 +201,14 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 							))}
 						</TableBody>
 					</StackTable>
-				)}
+				) : null}
+				{shown.length > limit ? (
+					<div className="flex justify-center p-3">
+						<Button onClick={() => setLimit(limit + PAGE)} variant="outline">
+							Show more ({shown.length - limit} left)
+						</Button>
+					</div>
+				) : null}
 			</Section>
 			<p className="text-muted-foreground text-xs">
 				Contracts also restock every day by themselves. A contract without tasks

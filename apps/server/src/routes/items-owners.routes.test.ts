@@ -28,8 +28,10 @@ const { routeHarness } = await import("../testing/route-harness");
 const { giveCopy, makeStoreItem } = await import(
 	"../services/inventory/history-test-helpers"
 );
-const { OWNERS_CACHE_PREFIX } = await import("../services/item-catalog/owners");
-const { clearCache } = await import("../services/stats/cache");
+const { loadHolders, OWNERS_CACHE_PREFIX } = await import(
+	"../services/item-catalog/owners"
+);
+const { cached, clearCache } = await import("../services/stats/cache");
 const { get, makeUser } = await routeHarness();
 
 type User = Awaited<ReturnType<typeof makeUser>>;
@@ -159,6 +161,36 @@ describe("GET /api/items/catalog/:ref/owners", () => {
 		const { body } = await owners();
 		expect(body).toMatchObject({ copies: 15, owners: 5, total: 4 });
 		expect(listed(body)[0]).toEqual([hidden.name, 4]);
+	});
+
+	test("the kept count has no object for each owner (#5724)", async () => {
+		await owners();
+		const kept = await cached<unknown>(
+			`${OWNERS_CACHE_PREFIX}${itemId}`,
+			60_000,
+			() => Promise.reject(new Error("the count was not kept"))
+		);
+		expect(kept).toEqual({
+			copies: 10,
+			namedCopies: [4, 3, 2, 1],
+			namedIds: [hidden, three, two, one].map((user) => user.id).join(""),
+			owners: 4,
+		});
+	});
+
+	test("the count is the same when the owners are read in parts", async () => {
+		await setPrivate(three, "privateInventory", true);
+		const id = new mongoose.Types.ObjectId(itemId);
+		const whole = await loadHolders(id);
+		expect(whole).toMatchObject({
+			copies: 10,
+			namedCopies: [4, 2, 1],
+			owners: 4,
+		});
+		for (const part of [1, 2, 3, 4]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one size at a time keeps failures readable
+			expect(await loadHolders(id, part)).toEqual(whole);
+		}
 	});
 
 	test("an item nobody owns has an empty list", async () => {

@@ -16,12 +16,11 @@ import { payingText } from "./words";
 
 const STAKES = [RHYTHM_MIN_COINS, 5, 10, 25, RHYTHM_MAX_COINS];
 export const FIRST_STAKE = 5;
-const FIRST = "max-md:static max-md:order-first";
 
 /**
  * The bar under the stage: how many coins to put in, practice, and play. Before
- * the first round it is `first` on a phone, so it does not lie on what a round
- * pays.
+ * the first round it is `first`: it stands above the stage, so it does not lie on
+ * what a round pays.
  */
 export function RhythmStart({
 	busy,
@@ -46,7 +45,7 @@ export function RhythmStart({
 	const short = coins > balance;
 	if (!me.data) {
 		return (
-			<TableBar atEnd className={cn(first && FIRST)}>
+			<TableBar atEnd className={cn(first && "order-first")} still={first}>
 				<div className="flex min-h-10 items-center gap-2 pl-1.5">
 					<p className="min-w-0 flex-1 text-muted-foreground text-sm">
 						Sign in for free practice, or to play with lucky coins.
@@ -64,7 +63,7 @@ export function RhythmStart({
 		);
 	}
 	return (
-		<TableBar atEnd className={cn(first && FIRST)}>
+		<TableBar atEnd className={cn(first && "order-first")} still={first}>
 			<ToggleGroup
 				aria-label="Lucky coins to put in"
 				className="w-full"

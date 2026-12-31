@@ -84,7 +84,7 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	int bluff = Duels_RpsIndex(claimed);
 	if (coin)
 	{
-		Casino_ChatAll("%s has chose %s%s%s!", cName, CASINO_GREEN2, g_sCoinSideNames[choice], CASINO_WHITE);
+		Casino_ChatAll("%s has chosen %s%s%s!", cName, CASINO_GREEN2, g_sCoinSideNames[choice], CASINO_WHITE);
 	}
 	else if (bluff > 0)
 	{
@@ -115,7 +115,7 @@ static void Duels_ChallengeText(int opponent, int challenger, char[] out, int ma
 	Duels_StakeText(g_Duel[opponent].stakeCoins, amount, sizeof(amount));
 	if (g_Duel[opponent].game == Duel_Coinflip)
 	{
-		FormatEx(out, maxlen, "%N challenged you to a coinflip battle\nfor %s\n%N has chose %s!", challenger, amount, challenger, g_sCoinSideNames[told]);
+		FormatEx(out, maxlen, "%N challenged you to a coinflip battle\nfor %s\n%N has chosen %s!", challenger, amount, challenger, g_sCoinSideNames[told]);
 	}
 	else if (told > 0)
 	{

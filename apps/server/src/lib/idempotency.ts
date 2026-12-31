@@ -14,7 +14,7 @@
  * Failures that are safe to retry (thrown errors, 5xx, 408/409/423/425/429,
  * and staff who still have to pass two-step sign-in) release the key so the client can retry with the same key. A success whose
  * body is too large to store is replayed as 409 `IDEMPOTENT_REPLAY_UNAVAILABLE`
- * (the mutation is never run twice).
+ * (the mutation is never run twice). A refusal is replayed as that refusal.
  *
  * Exactly-once across crashes and lost acknowledgements: every transaction
  * the handler opens with `withTransaction` also marks the record `committed`
@@ -73,6 +73,9 @@ export interface IdempotentOptions {
 	/**
 	 * Bodies larger than this are not stored: a retry with the key gets 409
 	 * `IDEMPOTENT_REPLAY_UNAVAILABLE` (never a second run). Default 512 KiB.
+	 * 0 keeps a secret in the answer out of the database. A lower number than
+	 * the default counts for successes only: a refusal is stored as it is, or
+	 * the retry would hear that the refused request succeeded.
 	 */
 	maxStoredBytes?: number;
 	/** Reject mutations without a key (400 `IDEMPOTENCY_KEY_REQUIRED`). Default true. */
@@ -407,9 +410,10 @@ async function settle(
 		return;
 	}
 	const body = res.body ? await res.clone().text() : "";
-	if (
-		Buffer.byteLength(body) > (options.maxStoredBytes ?? DEFAULT_MAX_STORED)
-	) {
+	const maxStored = options.maxStoredBytes ?? DEFAULT_MAX_STORED;
+	const limit =
+		res.status < 400 ? maxStored : Math.max(maxStored, DEFAULT_MAX_STORED);
+	if (Buffer.byteLength(body) > limit) {
 		// The mutation succeeded: never release the key (a retry would run it
 		// again). Store a small marker instead, so a retry learns it is done.
 		c.get("log")?.warn?.(
@@ -443,7 +447,8 @@ async function settle(
 
 /**
  * Opt a mutation route into idempotency (see module docs). Place it after
- * `requireUser`/`requireRole`/`rateLimit` and before `validate`.
+ * `requireUser`/`requireRole`/`rateLimit` and before `successLimit` and
+ * `validate`.
  */
 export const idempotent = (
 	options: IdempotentOptions = {}

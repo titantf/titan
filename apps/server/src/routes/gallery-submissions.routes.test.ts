@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
+	galleryLastYear,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
 } from "@hype/contracts/gallery-submissions";
 import {
@@ -201,7 +202,8 @@ describe("refused", () => {
 
 	test("no year, two years, or a year TF2 did not exist in: 400", async () => {
 		const user = await makeUser();
-		const next = new Date().getUTCFullYear() + 1;
+		// The new year is open hours before it starts in UTC.
+		const next = galleryLastYear() + 1;
 		for (const years of [[], [2021, 2022], [2006], [next], ["2022a"], [""]]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after another
 			const res = await submit(user, newShot(), { years });

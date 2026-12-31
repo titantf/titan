@@ -16,7 +16,7 @@ import { syncActivityPosts } from "../social/activity-bridge";
 import { sendGlobalLine } from "../social/global-line-sender";
 import { ensureActiveSafe, tickSafe, tryCode, unlockedText } from "./safe";
 import { tryBatch } from "./safe-batch";
-import { safeLoot, setSafeBonus } from "./safe-bonus";
+import { safeLoot, safeReportText, setSafeBonus } from "./safe-bonus";
 import { currentSafeView } from "./safe-reads";
 import {
 	clearCollections,
@@ -186,6 +186,17 @@ describe("the bonus on the safe", () => {
 			outcomes.every((code) => code === "OK" || code === "SAFE_CHANGED")
 		).toBe(true);
 	});
+});
+
+test("the daily report in Discord counts one attempt as one", () => {
+	const safe = { bonus: 0, number: 3, pot: 100_000 };
+	const start = `The 3rd safe currently has ${safeLoot(safe)} with a total of`;
+	expect(safeReportText({ ...safe, attemptCount: 1 })).toBe(
+		`${start} 1 unlock attempt.`
+	);
+	expect(safeReportText({ ...safe, attemptCount: 1204 })).toBe(
+		`${start} 1,204 unlock attempts.`
+	);
 });
 
 test("the Discord line shows a player's name as it is written", () => {

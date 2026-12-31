@@ -33,7 +33,8 @@ export type PlayerContractEvent =
 	| ({ kind: "expired" } & Refund)
 	| ({ kind: "takenDown"; reason: string } & Refund)
 	| ({ completer: string; kind: "completed" } & Paid)
-	| ({ kind: "settled" } & Refund)
+	/** `slotsLeft`: places nobody was paid for. */
+	| ({ kind: "settled"; slotsLeft: number } & Refund)
 	| { kind: "runClosed" };
 
 const TYPES: Record<PlayerContractEvent["kind"], string> = {
@@ -72,6 +73,15 @@ export function givenText(cents: number, items = 0): string {
 const refundText = (event: Refund) =>
 	givenText(event.refundCents, event.refundItems);
 
+/** What went back; empty when nothing did (staff give catalogue items). */
+const unpaidText = (event: Refund) =>
+	event.refundCents > 0 || (event.refundItems ?? 0) > 0
+		? ` The unpaid ${refundText(event)} went back to you.`
+		: "";
+
+const slotsText = (slotsLeft: number) =>
+	slotsLeft > 0 ? " Not every slot was used." : " Every slot was paid out.";
+
 /** "$20.00", "2 x Name Tag" or "$20.00 and 2 x Name Tag". */
 const paidText = ({ cents, items = [] }: Paid) =>
 	listed([...(cents > 0 || items.length === 0 ? [usd(cents)] : []), ...items]);
@@ -100,7 +110,7 @@ export function playerContractCopy(
 			};
 		case "takenDown":
 			return {
-				message: `Staff took down your contract ${job}: ${sentence(event.reason)} The unpaid ${refundText(event)} went back to you. The listing fee is kept.`,
+				message: `Staff took down your contract ${job}: ${sentence(event.reason)}${unpaidText(event)} The listing fee is kept.`,
 				title: "Contract taken down",
 			};
 		case "autoClosed":
@@ -120,10 +130,7 @@ export function playerContractCopy(
 			};
 		case "settled":
 			return {
-				message:
-					event.refundCents > 0 || (event.refundItems ?? 0) > 0
-						? `Your contract ${job} has ended. The unpaid ${refundText(event)} went back to you.`
-						: `Your contract ${job} has ended. Every slot was paid out.`,
+				message: `Your contract ${job} has ended.${unpaidText(event) || slotsText(event.slotsLeft)}`,
 				title: "Contract ended",
 			};
 		default:

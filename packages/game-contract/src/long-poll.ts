@@ -70,6 +70,12 @@ export const RevsRequestSchema = z.object({
 export type RevsRequest = z.infer<typeof RevsRequestSchema>;
 
 export const RevsResponseSchema = z.object({
+	/**
+	 * State of the calling server's boosts (#6311), `boosts.server.rev` of the
+	 * bootstrap. A change wakes held calls; the plugin refetches the bootstrap
+	 * when it differs.
+	 */
+	boostRev: z.string().max(32).optional(),
 	/** Position to send back as `since` (changes covered by this answer). */
 	cursor: LongPollCursor.optional(),
 	/**

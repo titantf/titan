@@ -182,6 +182,21 @@ function TakesLine({ contract }: { contract: GuildPickedContract }) {
 	);
 }
 
+/** Finished, but 0 points: why, once the clock of a new member is gone. */
+function NoPointsLine({ contract }: { contract: GuildPickedContract }) {
+	const { mine, run } = contract;
+	const finished = run?.status === "complete" || run?.status === "rewarded";
+	if (!(finished && mine) || mine.raw > 0 || mine.countsFrom) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-xs">
+			You finished it in your first 24 hours in the guild, so it added no
+			points.
+		</p>
+	);
+}
+
 /** Without a button of its own yet: the tab where it is taken and claimed. */
 function OnContractsPage({ contract }: { contract: GuildPickedContract }) {
 	const status = contract.run?.status;
@@ -300,6 +315,7 @@ export function PickedContractCard({
 				{contract.mine?.countsFrom ? (
 					<MyCountdown countsFrom={contract.mine.countsFrom} />
 				) : null}
+				<NoPointsLine contract={contract} />
 				<ContractContributors contract={contract} members={members} />
 			</div>
 			<ContractDetails contract={contract} onOpenChange={setOpen} open={open} />

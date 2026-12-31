@@ -259,7 +259,7 @@ export function SeasonRailCard({
 			>
 				<div className="relative z-10 mt-4 space-y-3">
 					<MyRank
-						error={mine.isError}
+						error={mine.isLoadingError}
 						loaded={mine.isSuccess}
 						signedIn={signedIn}
 						standing={standing}
@@ -367,8 +367,9 @@ function SeasonStage({
 				</p>
 				<h2
 					className={cn(
-						"font-display font-extrabold uppercase leading-[0.9] [text-wrap:balance]",
-						compact ? "text-[22px]" : "text-[28px]"
+						"font-display font-extrabold uppercase [text-wrap:balance]",
+						// The line height comes after the size: `cn` drops one set before it.
+						compact ? "text-[22px] leading-[0.9]" : "text-[28px] leading-[0.9]"
 					)}
 					id={headingId}
 				>

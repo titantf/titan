@@ -28,11 +28,11 @@ function ElementButton({
 	const changed = Boolean(element.style);
 	return (
 		<Choice
-			className="flex h-9 items-center gap-1.5 px-2.5 text-left text-sm"
+			className="flex min-h-9 items-center gap-1.5 px-2.5 py-1.5 text-left text-sm leading-tight"
 			on={picked}
 			onClick={onPick}
 		>
-			<span className="min-w-0 flex-1 truncate">{element.def.name}</span>
+			<span className="wrap-break-word min-w-0 flex-1">{element.def.name}</span>
 			{element.shown ? null : (
 				<EyeOffIcon aria-label="Not drawn" className="size-3.5 shrink-0" />
 			)}

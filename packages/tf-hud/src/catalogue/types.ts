@@ -56,12 +56,7 @@ export interface PanelRef {
 }
 
 export type SettingType =
-	| "bool"
-	| "colour"
-	| "font"
-	| "int"
-	| "number"
-	| "text";
+	"bool" | "colour" | "font" | "int" | "number" | "text";
 
 /** An element specific key, like the killfeed's line count. */
 export interface SettingDef {

@@ -58,7 +58,13 @@ describe("errors", () => {
 	});
 
 	test("a sign-in code never shows", () => {
-		for (const code of ["unreachable", "exchange_failed", "toString", ""]) {
+		for (const code of [
+			"expired",
+			"unreachable",
+			"exchange_failed",
+			"toString",
+			"",
+		]) {
 			expect(signInErrorText(code)).toMatch(PLAIN_SENTENCE);
 		}
 	});

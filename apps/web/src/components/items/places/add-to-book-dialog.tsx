@@ -15,7 +15,10 @@ import {
 import { useMutation } from "@tanstack/react-query";
 
 import { withCurrency } from "@/components/core/currency-amount";
-import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
+import {
+	useActionError,
+	useInvalidateWithout,
+} from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -36,7 +39,7 @@ export function AddToBookDialog({
 	const add = useMutation({
 		mutationFn: () =>
 			api.post<{ reward: number }>(`/api/inventory/items/${copy.id}/slot`),
-		onError: toastError,
+		onError: useActionError(),
 		onSuccess: ({ reward }) => {
 			toast.success(
 				`${copy.name} is in your collection book${

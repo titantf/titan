@@ -1,15 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 
-import { qualityColor } from "@/lib/items";
+import type { RevealItem } from "./item-reveal-card";
 
-import {
-	ItemRevealCard,
-	type RevealItem,
-	wantsCalmMotion,
-} from "./item-reveal-card";
-import { RevealWindow } from "./reveal-window";
+/* A chunk of its own, loaded when the first item is bought. */
+const ItemRevealLayer = dynamic(
+	() => import("./item-reveal-layer").then((m) => m.ItemRevealLayer),
+	{ ssr: false }
+);
 
 export interface ItemRevealOptions {
 	/** A button before Done, e.g. Equip. Pressing it closes the card too. */
@@ -43,29 +43,11 @@ export function useItemReveal(): {
 		setShown({ ...opts, id: seq.current });
 	}, []);
 	const layer = shown ? (
-		<RevealLayer key={shown.id} onClose={() => setShown(null)} opts={shown} />
+		<ItemRevealLayer
+			key={shown.id}
+			onClose={() => setShown(null)}
+			opts={shown}
+		/>
 	) : null;
 	return { layer, reveal };
-}
-
-function RevealLayer({
-	opts,
-	onClose,
-}: {
-	opts: ItemRevealOptions;
-	onClose: () => void;
-}) {
-	const [calm] = useState(wantsCalmMotion);
-	return (
-		<RevealWindow
-			action={opts.action}
-			calm={calm}
-			line={opts.line}
-			onClose={onClose}
-			tint={qualityColor(opts.item.quality)}
-			title={opts.title}
-		>
-			<ItemRevealCard calm={calm} item={opts.item} />
-		</RevealWindow>
-	);
 }

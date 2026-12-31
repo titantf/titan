@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 import { EventDatesPanel } from "@/components/admin/event-dates-panel";
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Event and season dates" };
 
@@ -16,14 +16,13 @@ export const metadata: Metadata = { title: "Event and season dates" };
 export default async function AdminEventDatesPage() {
 	await requireAdminRole("admin", "/admin/event-dates");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="Move the end of an event, pass or season. The site and the game follow."
-				title="Event and season dates"
-			/>
+		<StaffPage
+			description="Move the end of an event, pass or season. The site and the game follow."
+			title="Event and season dates"
+		>
 			<AdminSettingsSearch>
 				<EventDatesPanel />
 			</AdminSettingsSearch>
-		</PageContainer>
+		</StaffPage>
 	);
 }

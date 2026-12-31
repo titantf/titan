@@ -135,7 +135,7 @@ for i in "${!MAPS[@]}"; do
 		new | grep -oE 'PW legs (cannot run|done|on).*'
 		send 'pw_calm 6'
 		wait_new 180 "PW calm (done $b|cannot run)" || die "the owners who walk on $map did not end"
-		new | grep -oE 'PW calm (cannot run|done|on).*'
+		new | grep -oE 'PW calm (cannot run|done|on|places).*'
 		new | grep -oE 'PW (trial|back|put|FAIL|why|leg|calm build[^ ]*) .*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
 	done
 done

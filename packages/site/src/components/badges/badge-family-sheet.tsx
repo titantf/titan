@@ -44,6 +44,9 @@ const FAMILY_NOTES: Record<BadgeFamily, string> = {
 
 const fmt = formatNumberFull;
 
+const levelsToGo = (left: number) =>
+	`${fmt(left)} ${left === 1 ? "level" : "levels"} to go`;
+
 /** One badge in 3D (#450) over its 2D drawing. */
 function StepBadge({
 	family,
@@ -121,7 +124,7 @@ function noStanding(family: BadgeFamily, holder: Holder): Standing {
 	const first = rebirthRule(1).level;
 	const left = first - holder.career;
 	return {
-		next: `The first rebirth needs career level ${fmt(first)}${left > 0 ? `: ${fmt(left)} levels to go` : ""}.`,
+		next: `The first rebirth needs career level ${fmt(first)}${left > 0 ? `: ${levelsToGo(left)}` : ""}.`,
 		percent: percentBetween(holder.career, 0, first),
 		standing: "no rebirth yet",
 		toGo: null,
@@ -132,7 +135,7 @@ function rebirthStanding(holder: Holder, place: BadgePlace): Standing {
 	const value = holder.rebirths;
 	const rule = rebirthRule(value + 1);
 	const left = rule.level - holder.career;
-	const when = left > 0 ? `: ${fmt(left)} levels to go.` : ", ready now.";
+	const when = left > 0 ? `: ${levelsToGo(left)}.` : ", ready now.";
 	return {
 		next: `${nextWords("rebirth", place, fmt)} Rebirth ${fmt(value + 1)} at career level ${fmt(rule.level)}${when}`,
 		percent: percentBetween(holder.career, 0, rule.level),
@@ -164,7 +167,7 @@ function levelStanding(
 			? percentBetween(value, current?.from ?? 0, after.from)
 			: null,
 		standing,
-		toGo: `${fmt(place.toNext)} ${place.toNext === 1 ? "level" : "levels"} to go`,
+		toGo: levelsToGo(place.toNext),
 	};
 }
 

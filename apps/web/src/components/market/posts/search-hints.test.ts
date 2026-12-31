@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 /** What fits beside the button on a 390 wide phone. */
 const PHONE_HINT = 22;
 
-const HINT = /placeholder: "([^"]+)"/;
+const HINT = /placeholder(?:: |=)"([^"]+)"/;
 
 /** The hint of the search box in a file of the components folder. */
 const hintOf = (path: string) => {
@@ -19,6 +19,7 @@ describe("a search hint fits its box on a phone", () => {
 	for (const path of [
 		"item-catalog/catalog-toolbar.tsx",
 		"market/posts/board-filters.tsx",
+		"servers/browser-toolbar.tsx",
 	]) {
 		test(path, () => {
 			const hint = hintOf(path);

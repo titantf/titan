@@ -86,7 +86,7 @@ const formatDay = (date: Date) =>
 export const discordNoticeText = (deletedAt: Date) =>
 	[
 		`Your Titan account (titan.tf) was deleted on ${formatDay(deletedAt)} (UTC), as you asked.`,
-		"Your profile, inventory, coins, trades, messages and settings are gone. Posts and items other players rely on stay, with your name removed. Payment and coin records, the record of your welcome boost and bans are kept, and so is a record that the deletion happened, for 5 years, with no name or SteamID.",
+		"Your profile, inventory, coins, trades, messages and settings are gone. Posts and items other players rely on stay, with your name removed. We keep payment and coin records, bans and the record of your welcome boost. We also keep a record that the deletion happened, for 5 years. That one holds no name or SteamID.",
 		"Signing in with Steam again starts a new, empty account.",
 	].join("\n\n");
 

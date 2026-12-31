@@ -168,6 +168,8 @@ export function PollBody({
 	/** Takes `{ optionId }` and answers the poll. */
 	voteUrl: string;
 }) {
+	const results = useRef<HTMLDivElement>(null);
+	const voted = useRef(false);
 	const vote = useMutation({
 		mutationFn: (optionId: string) => api.post<PollView>(voteUrl, { optionId }),
 		onError: (error) => {
@@ -176,9 +178,21 @@ export function PollBody({
 		},
 		onSuccess: (next) => {
 			toast.success("Vote recorded.");
+			voted.current = true;
 			onVoted(next);
 		},
 	});
+	// The form goes away with the vote, and the keyboard's place with it: go on
+	// from the results.
+	useEffect(() => {
+		if (poll.myVote === null || !voted.current) {
+			return;
+		}
+		voted.current = false;
+		if (document.activeElement === document.body) {
+			results.current?.focus();
+		}
+	}, [poll.myVote]);
 	const canVote = signedIn && poll.myVote === null && !poll.expired;
 	const closed = poll.resultsHidden ? (
 		<ReadOnlyOptions options={poll.options} />
@@ -214,7 +228,13 @@ export function PollBody({
 					poll={poll}
 				/>
 			) : (
-				closed
+				<div
+					className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					ref={results}
+					tabIndex={-1}
+				>
+					{closed}
+				</div>
 			)}
 			{signedIn || poll.expired ? null : (
 				<p className="text-muted-foreground text-xs">

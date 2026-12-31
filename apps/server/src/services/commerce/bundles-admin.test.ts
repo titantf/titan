@@ -112,6 +112,28 @@ describe("making one", () => {
 		expect(bundleSlug("帽子")).toBe("set-bundle");
 	});
 
+	test("only a name in use is refused; a taken address gets a number (#5323)", async () => {
+		const items = [{ itemId: await makeItem(), quantity: 2 }];
+		const [first] = await createBundle(actor, input(items));
+		await updateBundle(actor, first?.id ?? "", { name: "Better Pack" });
+		await expect(
+			createBundle(actor, input(items, { name: "better pack" }))
+		).rejects.toMatchObject({ code: "BUNDLE_EXISTS" });
+		await createBundle(actor, input(items));
+		await createBundle(actor, input(items, { name: "帽子" }));
+		await createBundle(actor, input(items, { name: "鞋子" }));
+		const made = (await listAdminBundles()).map(({ name, slug }) => [
+			name,
+			slug,
+		]);
+		expect(Object.fromEntries(made)).toEqual({
+			"Better Pack": "starter-pack",
+			"Starter Pack": "starter-pack-2",
+			帽子: "set-bundle",
+			鞋子: "set-bundle-2",
+		});
+	});
+
 	test("search finds only what the shop sells", async () => {
 		await makeItem({ name: "Quartz Sold" });
 		await makeItem({ name: "Quartz Hidden", price: 0 });
@@ -198,6 +220,46 @@ describe("changing one", () => {
 			updateBundle(actor, id, { active: true })
 		).rejects.toMatchObject({ code: "NO_SAVING" });
 		expect((await listAdminBundles())[0]?.active).toBe(false);
+	});
+
+	test("a field somebody else changed is refused until it was seen (#5850)", async () => {
+		const [hat, key] = [await makeItem(), await makeItem({ name: "Key" })];
+		const items = [{ itemId: hat, quantity: 2 }];
+		const [made] = await createBundle(actor, input(items));
+		const id = made?.id ?? "";
+		const seen = input(items);
+		await updateBundle(actor, id, { price: 900, seen });
+		// Another field than theirs: both stay.
+		const [named] = await updateBundle(actor, id, { name: "Best Pack", seen });
+		expect(named).toMatchObject({ name: "Best Pack", price: 900 });
+
+		await expect(
+			updateBundle(actor, id, { active: false, price: 700, seen })
+		).rejects.toMatchObject({
+			code: "CHANGED_MEANWHILE",
+			details: { stored: { price: 900 } },
+			message: expect.stringContaining("Price is now $9.00"),
+			status: 409,
+		});
+		expect((await listAdminBundles())[0]).toMatchObject({
+			active: true,
+			price: 900,
+		});
+		const [saved] = await updateBundle(actor, id, {
+			active: false,
+			price: 700,
+			seen: { active: true, price: 900 },
+		});
+		expect(saved).toMatchObject({ active: false, price: 700 });
+
+		const others = [{ itemId: key, quantity: 3 }];
+		await updateBundle(actor, id, { items: others, seen });
+		await expect(
+			updateBundle(actor, id, { items: [{ itemId: hat, quantity: 5 }], seen })
+		).rejects.toMatchObject({
+			code: "CHANGED_MEANWHILE",
+			details: { stored: { items: others } },
+		});
 	});
 
 	test("a theme's bundle takes a new price, never other items", async () => {

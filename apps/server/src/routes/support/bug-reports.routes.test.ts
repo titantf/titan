@@ -3,7 +3,7 @@
 // reporter, linked issue), cursor paging, create / edit / delete with their
 // staff log rows. They are records of their own (#1629), not in the Support
 // tickets queue, and the old ticket page points at the bug report's page.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
 	BUG_REPORT_CATEGORIES,
 	type BugReportDetail,
@@ -15,6 +15,7 @@ import type { AdminTicketList } from "@hype/contracts/support-queues";
 import {
 	BugReportMessageModel,
 	BugReportModel,
+	NotificationModel,
 	ServerLogModel,
 	SupportReportModel,
 	SupportTicketModel,
@@ -301,6 +302,11 @@ describe("bug reports (#1363)", () => {
 			status: TICKET_STATUS.supportReply,
 			subject: "Reply button",
 		});
+		// What the player reads under "My reports".
+		const mine = await SupportReportModel.findOne({
+			ticketId: stored?._id,
+		}).lean();
+		expect(mine?.type).toBe("Website Bug");
 		expect(
 			await ServerLogModel.countDocuments({
 				message: { $regex: `edited bug report #${number}:` },
@@ -339,6 +345,57 @@ describe("bug reports (#1363)", () => {
 		).toBe(1);
 		const again = await call("GET", `${BASE}/${number}`, { user: staff.mod });
 		expect(again.status).toBe(404);
+	});
+
+	test("an edit that cannot close the report changes and logs nothing", async () => {
+		const number = await ticket({ subject: "Before" });
+		const broken = spyOn(NotificationModel, "create").mockRejectedValueOnce(
+			new Error("the notice cannot be stored")
+		);
+		try {
+			const res = await call("PATCH", `${BASE}/${number}`, {
+				body: { status: "closed", subject: "After" },
+				user: staff.mod,
+			});
+			expect(res.status).toBe(500);
+		} finally {
+			broken.mockRestore();
+		}
+		expect(await BugReportModel.findOne({ number }).lean()).toMatchObject({
+			status: TICKET_STATUS.open,
+			subject: "Before",
+		});
+		expect(
+			await ServerLogModel.countDocuments({
+				message: { $regex: `edited bug report #${number}: subject "After"` },
+			})
+		).toBe(0);
+	});
+
+	test("an edit does not close over an answer the page did not show", async () => {
+		const number = await ticket({ subject: "Before" });
+		const doc = await BugReportModel.findOne({ number }).orFail().lean();
+		await BugReportMessageModel.create({
+			message: "One more thing",
+			ticketId: doc._id,
+			userId: doc.userId,
+		});
+		const save = (seen: number) =>
+			call("PATCH", `${BASE}/${number}`, {
+				body: { seen, status: "closed", subject: "After" },
+				user: staff.mod,
+			});
+		const refused = await save(0);
+		expect(refused.status).toBe(409);
+		expect(await codeOf(refused)).toBe("NEW_ANSWER");
+		expect(await BugReportModel.findOne({ number }).lean()).toMatchObject({
+			status: TICKET_STATUS.open,
+			subject: "Before",
+		});
+		expect((await save(1)).status).toBe(200);
+		expect((await BugReportModel.findOne({ number }).lean())?.status).toBe(
+			TICKET_STATUS.closed
+		);
 	});
 
 	test("deleting a copied bug report deletes its old ticket too", async () => {

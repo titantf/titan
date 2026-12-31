@@ -85,6 +85,15 @@ function clientOf(c: Context) {
 }
 
 /**
+ * The route of the log line. Better Auth answers its own paths behind one
+ * wildcard mount, which `routePattern` takes for middleware: without a name
+ * the sign-ins were the nameless requests of the slow list (#1459).
+ */
+const loggedRoute = (c: Context) =>
+	routePattern(c) ??
+	(c.req.path.startsWith("/api/auth/") ? "/api/auth/*" : undefined);
+
+/**
  * Error JSON bodies get the request id (`error.requestId`), so a user can
  * quote it. Only small JSON error bodies are rewritten.
  */
@@ -152,7 +161,7 @@ export function requestEvents(options: EvlogHonoOptions): MiddlewareHandler {
 							},
 						}
 					: {}),
-				route: routePattern(c) ?? undefined,
+				route: loggedRoute(c),
 			});
 			const rewritten = await withRequestIdInError(c.res, id);
 			if (rewritten) {

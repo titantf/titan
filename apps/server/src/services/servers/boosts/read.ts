@@ -11,6 +11,8 @@ import {
 	type ServerBoostList,
 	type ServerBoostMark,
 	type ServerBoostPlayer,
+	serverBoostLevel,
+	serverBoostMode,
 } from "@hype/contracts/server-boosts-rules";
 import {
 	GameServerModel,
@@ -45,6 +47,7 @@ interface NamedNode {
 	alias?: string | null;
 	countryId?: string | null;
 	region?: string | null;
+	tags?: string[] | null;
 }
 
 function byServer(
@@ -76,12 +79,27 @@ export async function listedServerBoosts(
 	now: Date
 ): Promise<Map<string, ServerBoostMark>> {
 	const boosts = await countingBoosts(serverIds, now);
-	const authors = await loadAuthors(boosts.map((boost) => boost.userId));
+	if (boosts.length === 0) {
+		return new Map();
+	}
+	const [authors, nodes, docs] = await Promise.all([
+		loadAuthors(boosts.map((boost) => boost.userId)),
+		GameServerModel.find({ _id: { $in: [...serverIds] } })
+			.select({ tags: 1 })
+			.lean(),
+		loadLive([...serverIds]),
+	]);
+	const tags = new Map(nodes.map((node) => [String(node._id), node.tags]));
 	const out = new Map<string, ServerBoostMark>();
 	for (const [serverId, list] of byServer(boosts)) {
 		const members = [...new Set(list.map((boost) => boost.userId))];
 		out.set(serverId, {
 			boosts: list.length,
+			level: serverBoostLevel(list.length),
+			mode: serverBoostMode(
+				docs.get(serverId)?.map ?? "",
+				tags.get(serverId) ?? []
+			),
 			players: members.map((userId) => playerOf(authors, userId)),
 			xpEndsAt: xpEndOf(list, now),
 		});
@@ -97,7 +115,7 @@ const nameOf = (node: NamedNode, live: LiveState | undefined): string =>
 
 const listedNodes = () =>
 	GameServerModel.find(LISTED_SERVERS)
-		.select({ address: 1, alias: 1, countryId: 1, region: 1 })
+		.select({ address: 1, alias: 1, countryId: 1, region: 1, tags: 1 })
 		.lean<NamedNode[]>();
 
 /** By name, then by place: two servers can share a name. */
@@ -153,7 +171,9 @@ export async function boostedServers(
 				placedAt: boost.placedAt.toISOString(),
 				player: playerOf(authors, boost.userId),
 			})),
+			level: serverBoostLevel(list.length),
 			map: live?.map ?? "",
+			mode: serverBoostMode(live?.map ?? "", node.tags ?? []),
 			name: nameOf(node, doc),
 			players: live?.players ?? null,
 			region: serverRegion(node),

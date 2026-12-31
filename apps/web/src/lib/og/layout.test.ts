@@ -35,8 +35,14 @@ describe("text size steps (mockup notes)", () => {
 	});
 
 	test("section title: smaller when one word is too wide for the card", () => {
-		expect(sectionTitleStep("Community feed").size).toBe(76);
-		expect(sectionTitleStep("Leaderboards")).toEqual({ lines: 3, size: 64 });
+		expect(sectionTitleStep("Community feed", 500).size).toBe(76);
+		expect(sectionTitleStep("Creator sponsorship", 540).size).toBe(76);
+		expect(sectionTitleStep("Leaderboards", 540)).toEqual({
+			lines: 3,
+			size: 64,
+		});
+		// Nine letters, but wide ones (#5404).
+		expect(sectionTitleStep("Weapondex", 500).size).toBe(64);
 	});
 
 	test("server name: 108 up to 6, 76 up to 12, 54 on two lines", () => {

@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { benchNote, setNote } from "./set-note";
+import { abandonNote, benchNote, setNote, shelfNote } from "./set-note";
 
 const SET = {
 	blocked: null,
@@ -33,4 +33,15 @@ describe("the line over the bench opened from a set", () => {
 		expect(benchNote("TOO_MANY_ACTIVE")).toContain("Complete or abandon one");
 		expect(benchNote(null)).toBe("There is room on your bench now.");
 	});
+});
+
+test("the Abandon question counts the copies in words that fit", () => {
+	expect(abandonNote(0)).toBe("The set itself is lost. Nothing is returned.");
+	expect(abandonNote(1)).toContain("The 1 copy you added");
+	expect(abandonNote(40)).toContain("The 40 copies you added");
+});
+
+test("the crafted sets say that they are the last ones", () => {
+	expect(shelfNote(1)).toBe("The last set you completed.");
+	expect(shelfNote(24)).toBe("Your last 24 sets.");
 });

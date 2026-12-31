@@ -18,7 +18,7 @@ export const pushDispatch = defineJob({
 	partFailed:
 		"Some messages to phones were not sent, because the push service did not take them. They are not tried again. Players still see them on the website.",
 	async run(ctx) {
-		const stats = await dispatchPendingPushes();
+		const stats = await dispatchPendingPushes({ signal: ctx.signal });
 		if (stats.claimed > 0 || stats.expired > 0) {
 			ctx.log("dispatched", { ...stats });
 		}

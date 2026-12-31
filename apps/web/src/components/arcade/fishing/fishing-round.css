@@ -243,6 +243,15 @@
 	font-size: clamp(1.4rem, 5.4cqh, 2.5rem);
 	line-height: 1;
 }
+/* The hint stands on the bright part of the sky. */
+.op-words-title + p {
+	width: fit-content;
+	padding: 0.3rem 0.85rem;
+	margin-inline: auto;
+	text-shadow: none;
+	background: rgb(8 26 30 / 0.65);
+	border-radius: 0.6rem;
+}
 .op-news[data-kind="bite"] .op-words-title {
 	color: #ffd66b;
 	/* Grows up, away from the line under it. */

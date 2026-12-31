@@ -30,7 +30,7 @@ export interface LostDisputesSummary {
 	reverted: string[];
 }
 
-/** Orders with a lost dispute that may still hold, or later get, a grant. */
+/** Orders with a lost dispute that are not recorded as refunded yet. */
 async function openLostOrders(
 	api: PolarDisputesApi,
 	signal?: AbortSignal
@@ -47,7 +47,7 @@ async function openLostOrders(
 	const settled = await PaymentOrderModel.find(
 		{
 			polarOrderId: { $in: [...lost] },
-			status: { $in: ["failed", "refunded"] },
+			status: "refunded",
 		},
 		{ polarOrderId: 1 }
 	).lean<{ polarOrderId: string }[]>();

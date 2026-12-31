@@ -1,6 +1,6 @@
 // Global chat in a Discord channel (src/chat-bridge.ts): what the bot posts
 // there, what it hands to the API and what it leaves alone. No network.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import {
 	chatConfig,
@@ -131,6 +131,17 @@ describe("global chat to Discord", () => {
 		expect(discord.posts().map(contentOf)).toEqual(["line a", "line b"]);
 	});
 
+	test("a listen call gets well over the 8 seconds the API holds it", async () => {
+		const { bridge } = setup([{ cursor: "c1", lines: [] }]);
+		const limit = spyOn(AbortSignal, "timeout");
+		try {
+			await bridge.pass();
+			expect(limit.mock.calls).toEqual([[20_000]]);
+		} finally {
+			limit.mockRestore();
+		}
+	});
+
 	test("messages stay within Discord's length", () => {
 		const long = "x".repeat(1200);
 		expect(messagesOf([line("a", long), line("b", long), line("c")])).toEqual([
@@ -225,6 +236,39 @@ describe("a restart", () => {
 		await stopped;
 		expect(sent.map((s) => s.body)).toEqual([{}, { cursor: "c1", done: true }]);
 		expect(lines).toEqual([]);
+	});
+
+	test("a line Discord does not take before a stop is left for the next start", async () => {
+		let answer: () => void = () => undefined;
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		const discord = fakeDiscord(() => ({ status: 503 }));
+		const slow = {
+			...discord,
+			send: async (call: DiscordCall) => {
+				await answered;
+				return await discord.send(call);
+			},
+		};
+		const first = "x".repeat(1500);
+		const lines = [line("a", first), line("b", "y".repeat(1500))];
+		const { bridge, sent } = setup(
+			[
+				{ cursor: "c1", lines: [] },
+				{ cursor: "c2", lines },
+			],
+			slow
+		);
+		await bridge.pass();
+		bridge.start();
+		await flush();
+		const stopped = bridge.drain();
+		answer();
+		await stopped;
+		expect(discord.posts().map(contentOf)).toEqual([first, first, first]);
+		// The API keeps "c1", the place before both lines.
+		expect(sent.map((s) => s.body)).toEqual([{}, { cursor: "c1" }]);
 	});
 
 	test("an open listen call does not hold a stop", async () => {

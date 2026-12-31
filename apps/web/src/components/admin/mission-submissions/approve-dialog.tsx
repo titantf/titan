@@ -31,7 +31,11 @@ import { useId, useState } from "react";
 
 import { fixesOf } from "@/components/mvm/mission-review-text";
 import { ReviewChecks } from "@/components/mvm/review-checks";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
 
@@ -133,7 +137,7 @@ export function ApproveDialog({
 									There are no servers to pick.
 								</p>
 							}
-							error={targets.error}
+							error={firstLoadError(targets)}
 							errorTitle="Couldn't load the servers"
 							isEmpty={rows.length === 0}
 							loading={targets.isPending}

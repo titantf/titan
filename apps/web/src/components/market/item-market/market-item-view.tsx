@@ -59,6 +59,8 @@ export interface ItemMarketProps {
 	/** Listings that ask for items instead of credits. */
 	trades: Block<Listing[]>;
 	tradesFooter?: ReactNode;
+	/** More listings that ask for items can load. */
+	tradesMore?: boolean;
 	viewerState: ViewerState | undefined;
 }
 
@@ -131,6 +133,7 @@ export function MarketItemView({
 					copy && sellNow ? () => market.onSellNow(copy, sellNow) : undefined
 				}
 				pending={buyPending || market.pending}
+				sellMarks={viewerState?.sellMarks}
 				sellNow={sellNow}
 				stopped={stopped}
 				viewer={viewer}
@@ -163,6 +166,7 @@ export function MarketItemView({
 					<ForTradeList
 						footer={market.tradesFooter}
 						listings={market.trades}
+						more={market.tradesMore}
 						onTrade={setTrading}
 						pending={market.pending}
 						viewer={viewer}

@@ -5,11 +5,7 @@
 // STOCK_ROWS_MAX per category. The Chat Bubbles are in chat-bubbles.ts.
 
 export type StockQuality =
-	| "Common"
-	| "Epic"
-	| "Legendary"
-	| "Rare"
-	| "Uncommon";
+	"Common" | "Epic" | "Legendary" | "Rare" | "Uncommon";
 
 export type StockRow = readonly [
 	quality: StockQuality,

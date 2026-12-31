@@ -8,7 +8,7 @@
 // and within JoinHelp_Window, is refused once with the steps that help. The
 // try after that always goes through: nobody is kept out by this.
 //
-// Players are told apart by their address, the only thing known this early. It
+// For that text players are told apart by their address. It
 // stays in memory until the map changes and is never written to the log.
 //
 // Some players have downloads on and still get no file: their game or home network
@@ -17,7 +17,7 @@
 // server's setting is changed while the engine writes their first message
 // (CBaseClient::SendServerInfo) and put back right after. It is kept for
 // two weeks after their last join, also over an update of this plugin: data/titan-used-mirror.txt holds a
-// number made from the address, not the address. The servers share these numbers through the website
+// number made from the address and one made from the account, as an address can change between two tries. The servers share these numbers through the website
 // (POST /server/second-address, #3421), so a player is dropped on one of them only. The lines of launcherlog.sp then say from=mirror.
 // The decisions and texts are in joinhelp-pure.sp.
 
@@ -96,7 +96,17 @@ static void JoinHelp_HookServerInfo()
 public MRESReturn Detour_JoinHelpInfo(Address baseClient, DHookReturn result)
 {
 	int client = SDKCall(s_hPlayerSlot, baseClient) + 1;
-	if (client >= 1 && client <= MaxClients && s_bFromMirror[client])
+	if (client < 1 || client > MaxClients)
+	{
+		return MRES_Ignored;
+	}
+	char key[16];
+	if (JoinHelp_ClientAccountKey(client, key, sizeof(key)) && (s_bFromMirror[client] || UsedLately(key, USED_LATELY_KEEP)))
+	{
+		s_bFromMirror[client] = true;
+		UsedLately_Mark(key);
+	}
+	if (s_bFromMirror[client])
 	{
 		s_cvDownloadUrl.GetString(s_sNormalUrl, sizeof(s_sNormalUrl));
 		JoinHelp_SetUrlQuietly(JOINHELP_MIRROR);
@@ -112,6 +122,13 @@ public MRESReturn Detour_JoinHelpInfoSent(Address baseClient, DHookReturn result
 		s_sNormalUrl[0] = '\0';
 	}
 	return MRES_Ignored;
+}
+
+/** False when the account is not known: then only the address counts. Steam has not confirmed it this early, which is enough to choose a download address. */
+static bool JoinHelp_ClientAccountKey(int client, char[] key, int maxlen)
+{
+	int account = IsClientConnected(client) && !IsFakeClient(client) ? GetSteamAccountID(client, false) : 0;
+	return JoinHelp_AccountKey(account, key, maxlen);
 }
 
 /** Without FCVAR_REPLICATED the engine does not send the change to everyone who plays. */
@@ -224,6 +241,10 @@ void JoinHelp_OnDrop(int client, JoinDrop why, int seconds)
 	{
 		JoinHelp_AddressKey(ip, key, sizeof(key));
 		UsedLately_Mark(key);
+		if (JoinHelp_ClientAccountKey(client, key, sizeof(key)))
+		{
+			UsedLately_Mark(key);
+		}
 		JoinHelp_Share(); // The next try can be on another server.
 		return;
 	}

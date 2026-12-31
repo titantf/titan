@@ -15,6 +15,7 @@ import { PlayerMenuActResponse, PlayerMenuScreen } from "@hype/game-contract";
 import type { App } from "../../../app";
 import { runBulkJobs } from "../../bulk-jobs/worker";
 import { ensureCardSeries } from "../../inventory/card-series";
+import { SERIES_4_CARDS } from "../../inventory/card-series-4";
 import { invalidateStoreCatalog } from "../../inventory/catalog-cache";
 import { grantItems } from "../../inventory/items";
 import {
@@ -202,6 +203,29 @@ describe("the pages", () => {
 		expect(all?.confirm).toEndWith(
 			"It costs no credits. Only items from the first crate can be sold to the shop."
 		);
+	});
+
+	test("a set too long for one menu has a second page, each card once (#5932)", async () => {
+		await giveCards([3873]);
+		const first = await read("s:4");
+		const second = await read("s:4:2");
+		expect(first.text).toContain("Page 1 of 2.");
+		expect(second.text).toContain("Page 2 of 2.");
+		expect(first.rows[0]?.text).toBe("Craft one set");
+		expect(first.rows.at(-1)).toMatchObject({
+			id: "s:4:2",
+			kind: "page",
+			text: "More",
+		});
+		const cards = [...first.rows, ...second.rows]
+			.map(({ id }) => id)
+			.filter((id) => id.startsWith("c:"));
+		expect(cards).toHaveLength(SERIES_4_CARDS.length);
+		expect(new Set(cards).size).toBe(SERIES_4_CARDS.length);
+		// The one card the player owns comes last.
+		expect(second.rows.at(-1)?.text).toStartWith("1x ");
+		expect(textsOf(second)).not.toContain("Craft one set");
+		expect((await getJson(sim, pathOf("s:4:3"))).status).toBe(404);
 	});
 
 	test("a page or a craft that does not exist is 404", async () => {

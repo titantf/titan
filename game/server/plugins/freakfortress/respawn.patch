@@ -1,3 +1,21 @@
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp b/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp
+index 5bb194e..2036bdc 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp
+@@ -382,0 +383,13 @@ static MRESReturn DHook_SetWinningTeam(DHookParam param)
++		// titan: the last player and the boss die in the same moment. The boss is dead, so the players win (titantf/titan#5360)
++		int reason = param.Get(2);
++		if((reason == WINREASON_OPPONENTS_DEAD || reason == WINREASON_STALEMATE) && !Cvar[BossVsBoss].BoolValue)
++		{
++			Events_CheckAlivePlayers();
++			if(TotalPlayersAlive() == 0)
++			{
++				param.Set(1, Gamemode_MercTeam());
++				param.Set(2, WINREASON_OPPONENTS_DEAD);
++				return MRES_ChangedOverride;
++			}
++		}
++
 diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp b/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp
 index c36c67b..2a6a061 100644
 --- a/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp
@@ -11,4 +29,35 @@ index c36c67b..2a6a061 100644
 +					// titan: who is on this team already, the game itself respawns later in this same call (titantf/titan#5209)
 +					if(GetClientTeam(players[i]) == MercTeam)
 +						continue;
++
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/music.sp b/addons/sourcemod/scripting/freak_fortress_2/core/music.sp
+index df91886..698e847 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/music.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/music.sp
+@@ -282,0 +283,6 @@
++			else
++			{
++				// titan: who turned the music off hears no song, so no "Now Playing" line names one (titantf/titan#6117)
++				name[0] = '\0';
++				artist[0] = '\0';
++			}
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp b/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp
+index 55ba7ea..ee5dbd8 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp
+@@ -226,0 +227,3 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float
++							// titan: our weapon list leaves a Spy with the Kunai 1 health, the 50% stays (titantf/titan#5934)
++							if(lowest < 0.5)
++								lowest = 0.5;
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/weapons.sp b/addons/sourcemod/scripting/freak_fortress_2/core/weapons.sp
+index 20465aa..7e1eac9 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/weapons.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/weapons.sp
+@@ -786,0 +787,7 @@ static Action Weapons_ChangeMenuCmd(int client, int args)
++		// titan: loadout.cfg is empty, the weapons are in our x10 list, so there is no menu to open (titantf/titan#5936)
++		if(!Client(client).IsBoss && !Weapons_ConfigEnabled())
++		{
++			FReplyToCommand(client, "What each weapon does here: titan.tf/docs/servers/ff2-x10");
++			return Plugin_Handled;
++		}
 +

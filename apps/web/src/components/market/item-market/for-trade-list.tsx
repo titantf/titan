@@ -140,12 +140,15 @@ export function ForTradeList({
 	pending,
 	onTrade,
 	footer,
+	more = false,
 }: {
 	listings: Block<Listing[]>;
 	viewer: MarketViewer | null;
 	pending: boolean;
 	onTrade: (listing: Listing) => void;
 	footer?: ReactNode;
+	/** More of them can load: the count reads "20+". */
+	more?: boolean;
 }) {
 	const t = useT();
 	const count = listings.data?.length ?? 0;
@@ -157,7 +160,9 @@ export function ForTradeList({
 		<Panel
 			aside={
 				count > 0
-					? t("{count} listed, instant, fixed price", { count })
+					? t("{count} listed, instant, fixed price", {
+							count: more ? `${count}+` : count,
+						})
 					: undefined
 			}
 			id="for-trade"

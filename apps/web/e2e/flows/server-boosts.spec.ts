@@ -1,7 +1,8 @@
-// Server boosts (#429) in the browser: a Titan+ member places a boost, its mark
-// is on the server list and the server's page, it comes off again and waits its
-// 7 days; on a phone the server is picked from the drawer; staff take one off
-// with a reason; a player without Titan+ sees the way to it.
+// Server boosts (#429) in the browser: a Titan+ member places a boost, the
+// server's level (#6311) is on the server list and the server's page, it comes
+// off again and waits its 7 days; on a phone the levels and the server to pick
+// open in the drawer; staff take one off with a reason; a player without Titan+
+// sees the way to it.
 import { expect, type Page, test } from "@playwright/test";
 
 import { quietNetwork } from "../quiet-network";
@@ -17,7 +18,7 @@ const MEMBER = "u04";
 const NO_BOOSTS = `
 	await db.ServerBoostModel.deleteMany({ userId: user._id });
 `;
-const BADGE = "Boosted +20% XP";
+const BADGE = "Level 1 +20% XP";
 const TOLD = { timeout: 15_000 };
 
 interface Mine {
@@ -86,6 +87,9 @@ test("a boost is placed, shows on the list and the server, and comes off", async
 	await expect(
 		page.locator(`section[aria-labelledby="boosted-title"] a[href$="${on}"]`)
 	).toBeVisible(TOLD);
+	await expect(
+		page.getByText("3 more boosts for Level 2").first()
+	).toBeVisible();
 
 	// Everyone sees it: the server list, and the server's own page.
 	await open(page, "/servers");
@@ -95,6 +99,10 @@ test("a boost is placed, shows on the list and the server, and comes off", async
 	await open(page, `/servers/${on}`);
 	await expect(page.getByText(BADGE).first()).toBeVisible(TOLD);
 	await expect(page.getByText("+20% XP for everyone here,")).toBeVisible();
+	// The levels are on the page itself where there is room, this one marked.
+	await expect(page.locator('li[aria-current="step"]')).toContainText(
+		"Level 1"
+	);
 
 	// Off again: the 7 days keep running.
 	await open(page, PAGE);
@@ -137,8 +145,20 @@ test("on a phone the server's link and the drawer both pick a server", async ({
 		throw new Error("the demo site lists fewer than two servers");
 	}
 
-	// "Boost this server" on the server's page: it is picked already.
+	// What the levels give opens in the drawer, at most half the screen high.
 	await open(page, `/servers/${first.id}`);
+	const levels = page.getByRole("dialog", { name: "Server levels" });
+	await clickUntil(
+		page.getByRole("button", { name: "What each level gives" }),
+		levels
+	);
+	await expect(levels.getByText("Level 3", { exact: true })).toBeAttached();
+	const drawer = await levels.boundingBox();
+	expect(drawer?.height).toBeLessThanOrEqual(PHONE.height / 2 + 1);
+	await page.keyboard.press("Escape");
+	await expect(levels).toHaveCount(0);
+
+	// "Boost this server" on the server's page: it is picked already.
 	await page.getByRole("button", { name: "Boost this server" }).tap();
 	await page.waitForURL(`**${PAGE}?server=${first.id}`);
 	await quietNetwork(page, 5000);

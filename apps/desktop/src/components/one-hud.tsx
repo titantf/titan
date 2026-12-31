@@ -23,20 +23,14 @@ export function useOneHud(
 	const [open, setOpen] = useState(false);
 
 	const turnOn = useMutation({
-		mutationFn: async (others: string[]) => {
-			if (isHud(key)) {
+		mutationFn: async () => {
+			const entry = `titan-${key}`;
+			if (isOneAtATime(key)) {
 				// All of it or nothing, also when the launcher stops halfway.
-				return call("use_hud", { enabled: false, name: `titan-${key}` });
+				return call("use_hud", { enabled: false, name: entry });
 			}
-			for (const other of others) {
-				// biome-ignore lint/performance/noAwaitInLoops: off first, one by one
-				await call("set_custom_entry_enabled", { enabled: false, name: other });
-			}
-			await call("set_custom_entry_enabled", {
-				enabled: true,
-				name: `titan-${key}`,
-			});
-			return others;
+			await call("set_custom_entry_enabled", { enabled: true, name: entry });
+			return [];
 		},
 		onError: (error) => toast.error(errorMessage(error)),
 		onSettled: () =>
@@ -95,7 +89,7 @@ export function useOneHud(
 		dialog: plan ? (
 			<HudWindow onOpenChange={setOpen} open={open} plan={plan} />
 		) : null,
-		turnOn: () => ask("Turn on", (others) => turnOn.mutate(others)),
+		turnOn: () => ask("Turn on", () => turnOn.mutate()),
 		turningOn: turnOn.isPending,
 	};
 }

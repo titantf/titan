@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("The next round: Dr. Trager", Test_NextTrager);
 	Tests_Run("The next round: a Special Round", Test_NextSpecial);
 	Tests_Run("The Escape Ticket of the last player", Test_EscapeLoses);
+	Tests_Run("The Escape Ticket of who is alone with bots", Test_AloneWaits);
 	Tests_End();
 }
 
@@ -119,4 +120,20 @@ public void Test_EscapeLoses()
 	AssertFalse("no exit, another one can find the pages", Slender_EscapeLoses(false, 1));
 	AssertFalse("an exit: out is a win", Slender_EscapeLoses(true, 0));
 	AssertFalse("an exit and others", Slender_EscapeLoses(true, 3));
+}
+
+static void Alone(const char[] text, int players, float seconds, int pages, bool found, SlenderAlone wanted)
+{
+	AssertEq(text, view_as<int>(Slender_AloneWaits(players, seconds, pages, found)), view_as<int>(wanted));
+}
+
+public void Test_AloneWaits()
+{
+	Alone("the round just began", 0, 0.0, 8, false, SlenderAlone_Both);
+	Alone("a page before the minute is over", 0, 59.9, 8, true, SlenderAlone_Time);
+	Alone("a minute without a page", 0, 60.0, 8, false, SlenderAlone_Page);
+	Alone("a minute and a page", 0, 60.0, 8, true, SlenderAlone_No);
+	Alone("no pages on this map: too early", 0, 59.9, 0, false, SlenderAlone_Time);
+	Alone("no pages on this map: a minute", 0, 60.0, 0, false, SlenderAlone_No);
+	Alone("a second real player, at once", 1, 0.0, 8, false, SlenderAlone_No);
 }

@@ -22,7 +22,9 @@ import {
 	ReportJobButton,
 } from "@/components/player-contracts/detail-actions";
 import {
+	boardEnd,
 	dollars,
+	openRunsText,
 	rewardText,
 	runLimitLabel,
 	STATUS_LABEL,
@@ -160,6 +162,8 @@ function TakePanel({ job }: { job: PlayerContractDetail }) {
 
 export default async function PlayerJobPage({ params }: Props) {
 	const job = await load((await params).id);
+	const leavesAt = boardEnd(job);
+	const openRuns = openRunsText(job);
 	return (
 		<PageContainer className="max-w-5xl">
 			<JsonLd
@@ -223,9 +227,9 @@ export default async function PlayerJobPage({ params }: Props) {
 								</ReadFlairName>
 							</PlayerLink>
 							.{" "}
-							{job.endsAt ? (
+							{leavesAt ? (
 								<>
-									Leaves the board <RelativeTime date={job.endsAt} />.
+									Leaves the board <RelativeTime date={leavesAt} />.
 								</>
 							) : null}
 						</p>
@@ -298,12 +302,8 @@ export default async function PlayerJobPage({ params }: Props) {
 										))
 									: null}
 							</dl>
-							{job.activeRuns > 0 ? (
-								<p className="text-muted-foreground text-xs">
-									{job.activeRuns} player
-									{job.activeRuns === 1 ? " is" : "s are"} working on it now, so
-									it cannot be cancelled.
-								</p>
+							{openRuns ? (
+								<p className="text-muted-foreground text-xs">{openRuns}</p>
 							) : null}
 						</Panel>
 					) : null}

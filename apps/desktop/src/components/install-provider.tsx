@@ -7,8 +7,13 @@ interface Installs {
 	/** A pack of the queue is being installed. */
 	busy: boolean;
 	drop: (keys?: string[]) => void;
-	enqueue: (keys: string[]) => void;
+	/** `fresh`: into new folders (lib/fresh-copy.ts). */
+	enqueue: (keys: string[], fresh?: boolean) => void;
+	/** The queue has told what ended while no page was loaded. */
+	loaded: boolean;
 	queued: string[];
+	/** The pack of the queue that is being installed. */
+	running: string | null;
 }
 
 const InstallsContext = createContext<Installs | null>(null);
@@ -19,10 +24,17 @@ const InstallsContext = createContext<Installs | null>(null);
  * going after the page changes, or while the window is gone (#1101).
  */
 export function InstallProvider({ children }: { children: ReactNode }) {
-	const { busy, drop, enqueue, queued } = useInstallQueue();
+	const { drop, enqueue, loaded, queued, running } = useInstallQueue();
 	const value = useMemo(
-		() => ({ busy, drop, enqueue, queued }),
-		[busy, drop, enqueue, queued]
+		() => ({
+			busy: running !== null,
+			drop,
+			enqueue,
+			loaded,
+			queued,
+			running,
+		}),
+		[drop, enqueue, loaded, queued, running]
 	);
 	return (
 		<InstallsContext.Provider value={value}>

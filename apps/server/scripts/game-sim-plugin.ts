@@ -25,12 +25,7 @@ interface Row {
 }
 
 export type Chaos =
-	| "none"
-	| "lostResponse"
-	| "duplicate"
-	| "concurrent"
-	| "reverse"
-	| "oddEven";
+	"none" | "lostResponse" | "duplicate" | "concurrent" | "reverse" | "oddEven";
 
 interface BoxStats {
 	batches: number;

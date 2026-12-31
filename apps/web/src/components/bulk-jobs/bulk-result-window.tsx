@@ -199,7 +199,7 @@ function SlottedDetail({
 					</p>
 					<ul
 						aria-label="Not slotted"
-						className="space-y-2 sm:max-h-[24vh] sm:overflow-y-auto"
+						className="space-y-2 md:max-h-[24vh] md:overflow-y-auto"
 					>
 						{skipped.map(({ item, reason }) => (
 							<li className="flex items-center gap-2" key={item.itemId}>

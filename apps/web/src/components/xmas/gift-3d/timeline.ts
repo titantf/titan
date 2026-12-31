@@ -11,12 +11,7 @@
  * opened with one tap (the advent door).
  */
 export type GiftPhase =
-	| "idle"
-	| "waiting"
-	| "shake"
-	| "untie"
-	| "open"
-	| "unwrap";
+	"idle" | "waiting" | "shake" | "untie" | "open" | "unwrap";
 
 export interface GiftPose {
 	/** 0 on the lid, 1 popped off and gone. */

@@ -55,7 +55,7 @@ function DeleteButton({ sponsorship }: { sponsorship: Detail }) {
 			confirmLabel="Delete sponsorship"
 			description="The sponsorship goes. Its conversation closes but stays under Tickets for the sponsor. A YouTuber tag it gave stays too (change it on the player's page). Logged in the staff log."
 			destructive
-			onConfirm={(reason) => remove.mutate({ reason })}
+			onConfirm={(reason) => remove.mutateAsync({ reason })}
 			title="Delete this sponsorship?"
 			trigger={<Button busy={remove.isPending} variant="destructive" />}
 		>

@@ -3,6 +3,7 @@ import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { requireAdminRole } from "@/components/admin/require-role";
 import { PlayerLedgerCheck } from "@/components/commerce/admin-ledger-check";
@@ -18,10 +19,13 @@ const OBJECT_ID = /^[a-f0-9]{24}$/i;
  * (`?currency&kind&from&to`): one player's ledger.
  */
 export async function PlayerLedgerRoute({
+	children,
 	params,
 	searchParams,
 	view,
 }: {
+	/** The rows of this view (HistoryView). */
+	children: ReactNode;
 	params: Promise<{ userId: string }>;
 	searchParams: Promise<PageSearchParams>;
 	view: LedgerView;
@@ -82,6 +86,8 @@ export async function PlayerLedgerRoute({
 			}}
 			title={`Ledger: ${name}`}
 			view={view}
-		/>
+		>
+			{children}
+		</HistoryView>
 	);
 }

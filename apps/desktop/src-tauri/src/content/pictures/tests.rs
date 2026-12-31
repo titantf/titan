@@ -247,4 +247,11 @@ async fn listed_without_tf2() {
     assert_eq!(pack.status, PackStatus::NotInstalled);
     assert_eq!(pack.folder.as_deref(), Some(display(&player.folder()).as_str()));
     assert!(!overview.tf2_found);
+    assert!(overview.offline_reason.is_none());
+
+    // titan.tf answers with an error: the pack stays on the list.
+    site.withhold_list();
+    let kept = list_content_packs_in(&player.state).await.expect("kept");
+    assert!(kept.offline_reason.is_some());
+    assert!(kept.packs.iter().any(|p| p.key == "weare-titan" && p.remote.is_some()));
 }

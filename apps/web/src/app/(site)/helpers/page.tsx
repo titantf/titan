@@ -5,14 +5,14 @@ import { redirect } from "next/navigation";
 import type { UserHit } from "@/components/core/types";
 import { HelpersView } from "@/components/helpers/helpers-view";
 import { apiGetOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	...NOINDEX,
+export const metadata: Metadata = privateMetadata({
 	description:
 		"Say who helped you when you were new, and see your own helper level.",
+	path: "/helpers",
 	title: "Helpers",
-};
+});
 
 export default async function HelpersPage() {
 	const data =

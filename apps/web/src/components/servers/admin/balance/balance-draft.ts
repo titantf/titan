@@ -15,7 +15,8 @@ export interface BalanceDraft {
 
 export const NO_DRAFT: BalanceDraft = { base: 0, edits: [] };
 
-export const draftKey = (list: BalanceListId) => `titan:balance-draft:${list}`;
+/** What the browser keeps a draft under, with whose it is after it. */
+export const draftName = (list: BalanceListId) => `titan:balance-draft:${list}`;
 
 const isAttribute = (value: unknown): value is BalanceAttribute => {
 	const row = value as BalanceAttribute | null;

@@ -1,6 +1,7 @@
 import type { HostChange } from "@hype/contracts/staff-server-hosts";
 
 import { api, withQuery } from "@/lib/api-client";
+import { sendForm } from "@/lib/send-form";
 
 import { hostApi } from "./host-queries";
 
@@ -32,7 +33,8 @@ export function sendFileChange(
 		for (const file of change.files) {
 			form.append("files", file);
 		}
-		return api.post<Answer>(
+		return sendForm<Answer>(
+			"POST",
 			withQuery(hostApi(id, "/files/upload"), {
 				path: dir,
 				replace: change.replace ? 1 : undefined,

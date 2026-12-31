@@ -84,6 +84,9 @@ function refusal(
 	return null;
 }
 
+const didNotLoad = (cls: TfClass): string =>
+	`${classTitle(cls)}'s items didn't load. Try again.`;
+
 const NAMES: Readonly<Record<LoadoutPart, string>> = {
 	class: "class",
 	cosmetics: "cosmetics",
@@ -116,8 +119,8 @@ export function LoadoutRandomizer({
 }: {
 	/** This loadout's address, for the way back from Steam sign-in. */
 	backTo: string;
-	/** Null while the class's items load. */
-	catalog: ClassCatalog | null;
+	/** Null while the class's items load. Without it they load on a press. */
+	catalog?: ClassCatalog | null;
 	className?: string;
 	/** What the merc wears: his picks, or what he walked in with. */
 	kit: Kit;
@@ -133,18 +136,28 @@ export function LoadoutRandomizer({
 	const [items, setItems] = useKeptChoice("loadout.items", ["all", "own"]);
 	const [colour, setColour] = useKeptChoice("loadout.colour", COLOUR_IDS);
 	const [theme, setTheme] = useKeptChoice("loadout.theme", THEME_IDS);
-	const { data: taunts } = useTauntsFile();
+	// Only another class puts the taunts on again.
+	const { data: taunts } = useTauntsFile(
+		offered.some(({ id }) => id === "class")
+	);
 	const own = items === "own" && Boolean(me);
 	const rolls = useRollUndo(
 		loadout,
 		(before) => open({ ...before, name: loadout.name, team: loadout.team }),
 		(a, b) => worn(a) === worn(b)
 	);
-	// A new class loads its items first; what was changed meanwhile stands.
-	const latest = useRef(loadout);
+	// Items may have to load first; what was changed meanwhile stands. Null
+	// once this class is no longer on show.
+	const latest = useRef<LoadoutLink | null>(loadout);
 	useEffect(() => {
 		latest.current = loadout;
 	});
+	useEffect(
+		() => () => {
+			latest.current = null;
+		},
+		[]
+	);
 
 	const readOwned = async (): Promise<readonly OwnedItem[]> => {
 		const backpack = await client.fetchQuery({
@@ -161,17 +174,21 @@ export function LoadoutRandomizer({
 		cls: TfClass,
 		owned: readonly OwnedItem[] | null
 	): string | null => {
+		const before = latest.current;
+		if (!before) {
+			return null;
+		}
+		const now = before.kit ?? kit;
 		const dice = makeDice();
 		const next = rollKit({
 			catalog: from,
 			colour,
 			dice,
-			kit,
+			kit: now,
 			owned,
 			parts,
 			theme,
 		});
-		const before = latest.current;
 		const { random: slots, ...shown } = before;
 		// A random slot stays random, with its normal item; not on a new class.
 		const random = cls === before.cls ? slots : undefined;
@@ -179,7 +196,7 @@ export function LoadoutRandomizer({
 			...shown,
 			cls,
 			effect: "",
-			kit: random ? withNormal(next, before.kit ?? kit, random) : next,
+			kit: random ? withNormal(next, now, random) : next,
 			...(random ? { random } : {}),
 		};
 		if (worn(before) === worn(after)) {
@@ -218,15 +235,16 @@ export function LoadoutRandomizer({
 				owned
 			);
 		} catch {
-			toast.error(`${classTitle(cls)}'s items didn't load. Try again.`);
+			toast.error(didNotLoad(cls));
 			return null;
 		}
 	};
 
-	const roll = (ids: readonly string[], locked: readonly string[]) => {
-		if (!catalog) {
-			return null;
-		}
+	const rollFrom = (
+		from: ClassCatalog,
+		ids: readonly string[],
+		locked: readonly string[]
+	) => {
 		const parts = new Set(ids as readonly LoadoutPart[]);
 		// Kept weapons and cosmetics belong to the class that wears them.
 		if (locked.includes("weapons") || locked.includes("cosmetics")) {
@@ -236,21 +254,42 @@ export function LoadoutRandomizer({
 			}
 			parts.delete("class");
 		}
-		const no = refusal(parts, catalog, kit, own);
+		const no = refusal(parts, from, latest.current?.kit ?? kit, own);
 		if (no) {
 			toast.info(no);
 			return null;
 		}
 		return own || parts.has("class")
-			? dealLater(parts, catalog)
-			: deal(parts, catalog, loadout.cls, null);
+			? dealLater(parts, from)
+			: deal(parts, from, loadout.cls, null);
+	};
+
+	const rollLate = async (
+		ids: readonly string[],
+		locked: readonly string[]
+	): Promise<string | null> => {
+		let from: ClassCatalog;
+		try {
+			from = await fetchCatalog(DEFAULT_ASSET_BASE, loadout.cls);
+		} catch {
+			toast.error(didNotLoad(loadout.cls));
+			return null;
+		}
+		return rollFrom(from, ids, locked);
+	};
+
+	const roll = (ids: readonly string[], locked: readonly string[]) => {
+		if (catalog === undefined) {
+			return rollLate(ids, locked);
+		}
+		return catalog && rollFrom(catalog, ids, locked);
 	};
 
 	return (
 		<RandomizeButton
 			canUndo={rolls.canUndo}
 			className={className}
-			disabled={!catalog}
+			disabled={catalog === null}
 			noKeys={noKeys}
 			onRoll={roll}
 			onUndo={rolls.undo}

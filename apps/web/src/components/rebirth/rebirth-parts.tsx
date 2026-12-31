@@ -116,7 +116,10 @@ export function RebirthBadges({
 					>
 						<BadgeTrigger
 							className="inline-flex"
-							request={{ family: "rebirth" }}
+							request={{
+								family: "rebirth",
+								selected: `rebirth:${b.rebirths}`,
+							}}
 						>
 							<RebirthBadgeArt
 								earned={!badges || b.earnedAt !== null}

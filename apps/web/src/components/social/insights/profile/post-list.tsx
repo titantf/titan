@@ -47,12 +47,7 @@ const SORT_LABEL: Record<InsightPostSort, string> = {
 };
 
 type PostNumber =
-	| "comments"
-	| "likes"
-	| "quotes"
-	| "reposts"
-	| "shares"
-	| "views";
+	"comments" | "likes" | "quotes" | "reposts" | "shares" | "views";
 
 /** A post's numbers in their order; the last two only once there are any. */
 export const POST_NUMBERS: {

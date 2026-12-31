@@ -16,16 +16,17 @@ import {
 } from "@tanstack/react-query";
 import { CrownIcon, GiftIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
 	InfiniteEnd,
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
 
+import { useSearchText } from "./content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
@@ -62,6 +63,13 @@ import { SimpleSelect } from "./simple-select";
 const SUBSCRIBERS_KEY = ["admin", "subscribers"] as const;
 const PAGE_SIZE = 25;
 const MIN_QUERY_LENGTH = 2;
+/** Only sets the size of the counters while they load. */
+const SAMPLE_COUNTS: SubscriberPage["counts"] = {
+	active: 100,
+	ended: 10,
+	ending: 10,
+	lifetime: 100,
+};
 
 type FilterPatch = Partial<Record<keyof typeof SUBSCRIBER_DEFAULTS, string>>;
 
@@ -158,21 +166,15 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 	const isRoot = hasRole(viewerRole, "root");
 	const queryClient = useQueryClient();
 	const [filters, setFilters] = useUrlFilters(SUBSCRIBER_DEFAULTS);
-	const [text, setText] = useState(filters.q);
+	const [text, setText] = useSearchText(
+		filters.q,
+		(q) => setFilters({ q }),
+		MIN_QUERY_LENGTH
+	);
 	const [ending, setEnding] = useState<{
 		open: boolean;
 		row: SubscriberRow | null;
 	}>({ open: false, row: null });
-	const typed = useDebouncedValue(text.trim(), 300);
-	const q = typed.length >= MIN_QUERY_LENGTH ? typed : "";
-	// Only a settled keystroke writes the address; the filters change
-	// identity on every navigation and must not re-run this.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
-	useEffect(() => {
-		if (q !== filters.q) {
-			setFilters({ q });
-		}
-	}, [q]);
 
 	const status = statusOf(filters.status);
 	const source = sourceOf(filters.source);
@@ -222,7 +224,15 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 			description="Who has Titan+, since when and until when. Staff who have it with their role are not listed."
 			title="Titan+ members"
 		>
-			{counts ? <SubscriberTiles counts={counts} /> : null}
+			{error && !data ? null : (
+				<SkeletonOf
+					data={counts}
+					label="Loading the counters"
+					sample={SAMPLE_COUNTS}
+				>
+					{(value) => <SubscriberTiles counts={value} />}
+				</SkeletonOf>
+			)}
 			<SubscriberFilterBar
 				counts={counts}
 				onText={setText}

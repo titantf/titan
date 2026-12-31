@@ -6,12 +6,12 @@ import { shinyName, shownCopyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
+import { CardPrice } from "./card-price";
 import { itemHref } from "./market-card";
 
 /**
@@ -69,7 +69,7 @@ export function ShelfCard({
 }: {
 	item: MarketItem;
 	/** The number the shelf is about: a price, "12 sold". */
-	value: ReactNode;
+	value: string;
 	/** The value is in credits: the coin goes before it. */
 	credits?: boolean;
 	note?: ReactNode;
@@ -103,11 +103,9 @@ export function ShelfCard({
 				</p>
 				<QualityTag quality={item.quality} />
 				{/* Level along the row, under one line of name or two. */}
-				<p className="mt-auto flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">
-					{credits ? <CreditsIcon className="size-4.5" /> : null}
-					<span className="truncate">{value}</span>
-					{credits ? <span className="sr-only"> credits</span> : null}
-				</p>
+				<div className="@container mt-auto pt-2">
+					<CardPrice credits={credits} size="shelf" value={value} />
+				</div>
 				{note ? (
 					<p className="line-clamp-2 pt-1 text-muted-foreground text-xs tabular-nums">
 						{note}

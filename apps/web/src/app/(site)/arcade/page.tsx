@@ -70,7 +70,7 @@ export default async function ArcadePage() {
 				<SectionVisit section="arcade">
 					<ArcadeOverviewProvider initial={overview}>
 						<GameGrid>
-							{overview?.sleigh ? <SleighCard /> : null}
+							<SleighCard />
 							<OpenGameCards flags={flags} />
 						</GameGrid>
 					</ArcadeOverviewProvider>
@@ -101,7 +101,7 @@ export default async function ArcadePage() {
 			<SectionVisit section="arcade">
 				<ArcadeOverviewProvider initial={overview}>
 					<GameGrid>
-						{overview?.sleigh ? <SleighCard /> : null}
+						<SleighCard />
 						<AllGameCards flags={flags} />
 					</GameGrid>
 				</ArcadeOverviewProvider>

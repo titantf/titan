@@ -12,11 +12,7 @@ import { BLANK, gems, PAYLOAD, resetTaskIds, task, xp } from "./sample-parts";
 import type { ContractsHub, HubContract } from "./types";
 
 export type SampleState =
-	| "busy"
-	| "empty"
-	| "signed-out"
-	| "loading"
-	| BoardState;
+	"busy" | "empty" | "signed-out" | "loading" | BoardState;
 
 const isBoardState = (state: SampleState): state is BoardState =>
 	(BOARD_STATES as readonly string[]).includes(state);

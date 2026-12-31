@@ -30,10 +30,12 @@ export function HuntLink({ hunt }: { hunt: HuntView }) {
 	) : (
 		nameless
 	);
-	const text =
-		hunt.state === "running"
-			? `Nine cards are hidden on our servers. ${hunt.found} of ${total} found so far.`
-			: last;
+	// All nine are out: nothing is hidden any more, as on the hunt's own page.
+	const running =
+		hunt.now.phase === "race"
+			? "All nine cards are found. The first player to hold them all wins."
+			: `Nine cards are hidden on our servers. ${hunt.found} of ${total} found so far.`;
+	const text = hunt.state === "running" ? running : last;
 	return (
 		<Link
 			className="hunt-panel mb-8 flex items-center gap-4 p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring sm:p-6"

@@ -12,7 +12,7 @@ import { readPresets } from "../presets/list";
 import { type WornCandidate, wornCopyOf } from "../worn-copy";
 import { NOT_WRAPPED } from "../wrapped";
 
-const EXACT_COPY_SLOT_IDS: readonly number[] = [
+export const EXACT_COPY_SLOT_IDS: readonly number[] = [
 	PET_SLOT_ID,
 	...MINI_HAT_SLOT_IDS,
 ];

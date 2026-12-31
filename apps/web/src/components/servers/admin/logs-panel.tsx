@@ -49,7 +49,7 @@ export function LogsPanel() {
 		queryKey: ["servers", "admin", "connects"],
 	});
 	return (
-		<div className="grid gap-4 xl:grid-cols-2">
+		<div className="grid items-start gap-4 xl:grid-cols-2">
 			<PanelCard contentClassName="px-0" title="Seed requests">
 				<ListState
 					emptyTitle="No seed requests"
@@ -63,7 +63,12 @@ export function LogsPanel() {
 					<SeedsTable seeds={seeds.data?.items ?? []} />
 				</ListState>
 			</PanelCard>
-			<PanelCard contentClassName="px-0" title="Recent connects">
+			{/* In one column it shows once the height of the list above is known, so it never jumps down. */}
+			<PanelCard
+				className={cn(seeds.isPending && "max-xl:invisible")}
+				contentClassName="px-0"
+				title="Recent connects"
+			>
 				<ListState
 					emptyTitle="No connects logged"
 					errorTitle="Couldn't load connects"

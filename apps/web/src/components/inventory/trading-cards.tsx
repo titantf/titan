@@ -42,7 +42,7 @@ import { CollectorPanel } from "@/components/progression/collector-panel";
 import { Highlight } from "@/components/site/highlight";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { useListUrl } from "@/components/site/list-url";
-import { QueryError } from "@/components/site/query-state";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
 import { CountStepper } from "@/components/steps/stepper";
 import { api } from "@/lib/api-client";
 import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
@@ -137,10 +137,13 @@ export function TradingCards({ query }: { query: string }) {
 	if (cardsQuery.isPending) {
 		return <ItemGridSkeleton count={9} />;
 	}
-	if (cardsQuery.error) {
+	// Only with nothing to show: the refresh after a craft may fail, and the
+	// crate it opened is still to be seen.
+	const failed = firstLoadError(cardsQuery);
+	if (failed) {
 		return (
 			<QueryError
-				error={cardsQuery.error}
+				error={failed}
 				onRetry={() => cardsQuery.refetch()}
 				title="Couldn't load your trading cards"
 			/>

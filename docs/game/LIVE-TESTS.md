@@ -132,13 +132,23 @@ tf2x1000 gives stats to people only, so the test builds it with bots counted as 
 
 ## Weapon hooks and a plugin update (throwaway server)
 
-`.github/workflows/hookkeep.yml` unloads titan-server's weapon hooks and then the last plugin with SourceMod's critical hit forward, as a plugin update does at a map change, and looks whether the server stays up ([#5181](https://github.com/titantf/titan/issues/5181)). It does so with the version before the fix too, which has to stop: else the test shows nothing. It runs when these hooks change, or by hand:
+`.github/workflows/hookkeep.yml` unloads titan-server's weapon hooks and then the last plugin with SourceMod's critical hit forward, as a plugin update does at a map change, and looks whether the server stays up ([#5181](https://github.com/titantf/titan/issues/5181)). It also swaps the plugin at two real map changes while another plugin keeps SourceMod's hook on. It does so with the version before the fix too, which has to stop: else the test shows nothing. It runs when these hooks change, or by hand:
 
 ```sh
 gh workflow run hookkeep.yml
 ```
 
 Steps: `game/tests/hookkeep.sh`.
+
+## The first Workshop map after a server start (throwaway server)
+
+`.github/workflows/workshop-first.yml` downloads Steam Workshop maps on a GitHub-hosted runner. The first download after a start makes Steam write reports of itself while the game waits ([#5205](https://github.com/titantf/titan/issues/5205)); without titan-mapfetch the test has to show that, else it shows nothing. With titan-mapfetch the reports come right after the start, and the next download writes none. It runs when `workshop.sp` changes, or by hand:
+
+```sh
+gh workflow run workshop-first.yml
+```
+
+Steps: `game/tests/workshop-first.sh`.
 
 ## Crits, clips and damage above TF2's own limits (throwaway server)
 

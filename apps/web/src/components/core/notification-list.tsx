@@ -7,6 +7,7 @@
 // unread toggles, the empty states and the skeleton.
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { cn } from "@hype/ui/lib/utils";
 import type {
 	InfiniteData,
@@ -84,7 +85,14 @@ export function NotificationList({
 				<EmptyState
 					action={
 						anyFilter ? (
-							<Button onClick={onClear} size="sm" variant="secondary">
+							<Button
+								onClick={(event) => {
+									keepFocusNear(event);
+									onClear();
+								}}
+								size="sm"
+								variant="secondary"
+							>
 								Show everything
 							</Button>
 						) : null

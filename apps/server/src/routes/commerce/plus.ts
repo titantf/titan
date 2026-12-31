@@ -35,7 +35,11 @@ import { isSteamGroupMember } from "../../services/commerce/steam-group";
 import { plusDiscord } from "../../services/discord-bot/plus-role";
 import { checkRolesOfUserNow } from "../../services/discord-bot/role-nudge";
 import { purchaseLimit } from "./common";
-import { createPolarCheckout, polarProductIds } from "./integrations";
+import {
+	createPolarCheckout,
+	getPolarCheckout,
+	polarProductIds,
+} from "./integrations";
 
 /** The success page asks every few seconds while a payment is on its way. */
 const checkoutStatusLimit = rateLimit({
@@ -141,7 +145,8 @@ export const plusRoutes = new Hono<AppEnv>()
 						userId: currentUser(c).id,
 					},
 					polarProductIds,
-					createPolarCheckout
+					createPolarCheckout,
+					getPolarCheckout
 				)
 			);
 		}

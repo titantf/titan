@@ -53,7 +53,15 @@ test("root in a guild of somebody else is never spoken to as a member", () => {
 	expect(card(false, rival(300, 200))).toContain("OURS leads by 100");
 	expect(card(false, rival(200, 300))).toContain("OURS is behind by 100");
 	expect(card(false, null)).toContain("The rival is being picked");
-	for (const against of [rival(300, 200), rival(200, 200), null]) {
+	const gone = { ...rival(300, 0), memberCount: 0 };
+	for (const against of [rival(300, 200), rival(200, 200), gone, null]) {
 		expect(card(false, against)).not.toMatch(YOU);
 	}
+});
+
+test("a rival that was disbanded this week is said to be gone", () => {
+	const gone = { ...rival(300, 0), memberCount: 0 };
+	expect(card(true, gone)).toContain("[THEM] was disbanded");
+	expect(card(false, gone)).toContain("[THEM] was disbanded");
+	expect(card(true, rival(300, 0))).not.toContain("disbanded");
 });

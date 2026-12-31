@@ -17,6 +17,8 @@ import { hasWeaponModel } from "@/components/inventory/weapon-merc-spec";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { WeaponPicture } from "@/components/weapons/weapon-picture";
 
+import { noStageText } from "./weapon-words";
+
 /** The slots the 3D player can hold a weapon of. */
 const STAGE_SLOTS = [0, 1, 2] as const;
 const STAGE = "h-72 w-full sm:h-96";
@@ -75,9 +77,7 @@ function OnClass({
 						<WeaponPicture className="size-full" id={id} name={name} />
 					</div>
 					<figcaption className="text-center text-muted-foreground text-xs">
-						{state === "loading"
-							? "Loading the 3D view"
-							: "This weapon can't be shown in 3D."}
+						{noStageText(state)}
 					</figcaption>
 				</>
 			) : (

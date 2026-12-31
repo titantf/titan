@@ -20,9 +20,13 @@ import { PlusIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+import { draftKey } from "@/lib/form-draft";
 
 import {
+	keptTournamentDraft,
 	movedRounds,
 	type RoundDraft,
 	rewardsProblem,
@@ -75,6 +79,7 @@ function formNote(rounds: readonly RoundDraft[], seen: boolean): string {
  * the fields start from `start` once.
  */
 export function TournamentForm({
+	about,
 	busy,
 	maxQuantity,
 	onClose,
@@ -83,11 +88,14 @@ export function TournamentForm({
 	start,
 	title,
 }: {
+	/** Names the draft of this form: a new tournament, or a version of one. */
+	about: string;
 	busy: boolean;
 	/** The most of one reward item the viewer may give. */
 	maxQuantity: number;
 	onClose: () => void;
-	onSave: (input: TournamentInput) => void;
+	/** `saved` drops the draft. */
+	onSave: (input: TournamentInput, saved: () => void) => void;
 	/** Players can already see it. */
 	seen: boolean;
 	start: TournamentDraft;
@@ -99,6 +107,13 @@ export function TournamentForm({
 	const rewardsId = `${id}-rewards`;
 	const roundId = (key: string) => `${id}-round-${key}`;
 	const [draft, setDraft] = useState(start);
+	// Escape, a click beside the dialog or a refresh keeps what was typed.
+	const { data: me } = useMe();
+	const clearDraft = useKeptDraft(
+		draftKey("staff-tournament", me?.user.id, about),
+		draft,
+		(kept) => setDraft(keptTournamentDraft(kept))
+	);
 	/** The round whose fields show; one at a time keeps the form short. */
 	const [openRound, setOpenRound] = useState<string | null>(null);
 	const form = useFormErrors();
@@ -121,7 +136,7 @@ export function TournamentForm({
 	const send = () => {
 		const input = tournamentInputOf(draft);
 		if (input) {
-			onSave(input);
+			onSave(input, clearDraft);
 		}
 	};
 	const checks = () => ({
@@ -272,7 +287,10 @@ export function TournamentForm({
 					<DialogFooter>
 						<Button
 							className="h-10 px-4"
-							onClick={onClose}
+							onClick={() => {
+								clearDraft();
+								onClose();
+							}}
 							type="button"
 							variant="outline"
 						>

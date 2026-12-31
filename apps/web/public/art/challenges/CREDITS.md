@@ -8,6 +8,9 @@
 | `aot/5cp-ad.webp` | titan.tf's own in-game picture of `cp_badlands` | cropped, 1280x720 webp |
 | `aot/payload.webp` | titan.tf's own in-game picture of `pl_hoodoo_final` | cropped, 1280x720 webp |
 | `aot/ctf.webp` | `ctf_2fort`: [the map picture of the Official TF2 Wiki](https://wiki.teamfortress.com/wiki/2Fort) | cropped, 1280x720 webp |
+| `aot/arena.webp` | titan.tf's own in-game picture of `arena_afterlife` | resized, 1280x720 webp |
+| `aot/player-destruction.webp` | titan.tf's own in-game picture of `pd_farmageddon` | resized, 1280x720 webp |
+| `aot/payload-race.webp` | titan.tf's own in-game picture of `plr_matterhorn` | resized, 1280x720 webp |
 | `aot/scout.webp` | TF2's menu character art (`hud/tf2/characters`) in front of titan.tf's own in-game picture of `cp_yukon_final` | map blurred and darkened, 1280x720 webp |
 | `aot/soldier.webp` | TF2's menu character art (`hud/tf2/characters`) in front of titan.tf's own in-game picture of `cp_granary` | map blurred and darkened, 1280x720 webp |
 | `aot/pyro.webp` | TF2's menu character art (`hud/tf2/characters`) in front of titan.tf's own in-game picture of `cp_foundry` | map blurred and darkened, 1280x720 webp |

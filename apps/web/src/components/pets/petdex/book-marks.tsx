@@ -108,11 +108,10 @@ export function BookMarks({
 							icon={
 								<span
 									aria-hidden="true"
-									className={cn(
-										"size-3 rounded-full border",
-										!found && "opacity-40"
-									)}
-									style={{ backgroundColor: `#${colour}` }}
+									className="size-3 rounded-full shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_30%,transparent)]"
+									// Not found is a faint fill; the edge stays, or white is
+									// gone on a light card.
+									style={{ backgroundColor: `#${colour}${found ? "" : "66"}` }}
 								/>
 							}
 							key={colour}

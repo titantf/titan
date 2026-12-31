@@ -1,7 +1,6 @@
 // Tests of titan-server's pure decisions (titan-server/pure.sp): when the
-// welcome window opens on join, and which weapons nobody holds; the server
-// name and sv_tags (titan-server/names.sp, #982); why a joining player was
-// dropped and what they are told (#1584); what outdated content does (#1442);
+// welcome window opens on join, and which weapons nobody holds; why a joining
+// player was dropped and what they are told (#1584); what outdated content does (#1442);
 // how long the process has run and how the last one ended (#412). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
@@ -13,7 +12,6 @@
 #include "../titan-server/pure.sp"
 #include "../titan-server/join-pure.sp"
 #include "../titan-server/reserved-pure.sp"
-#include "../titan-server/names.sp"
 
 public Plugin myinfo =
 {
@@ -43,9 +41,6 @@ public void OnPluginStart()
 	Tests_Run("PackWarn_Step an outdated join: warned once, off until updated", Test_PackWarnOutdated);
 	Tests_Run("PackWarn_Step current, no launcher or no recent report: nothing", Test_PackWarnQuiet);
 	Tests_Run("ContentOff_SoundPath the file of a sound", Test_ContentOffSoundPath);
-	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
-	Tests_Run("Names_Split region and mode", Test_NamesSplit);
-	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
 	Tests_Run("Tf2Update_RunHolds a run is not cut", Test_Tf2UpdateRun);
 	Tests_Run("NetLimits_FitVelocity 3000 per axis, same direction", Test_NetVelocity);
 	Tests_Run("NetLimits_FitRate, FitPitch and AmmoTooHigh", Test_NetRateAmmo);
@@ -420,58 +415,6 @@ void Test_ContentOffSoundPath()
 	AssertStrEq("play flags in front", path, "sound/mstr/horn.mp3");
 	ContentOff_SoundPath(")mstr\\horn.mp3", path, sizeof(path));
 	AssertStrEq("backslash", path, "sound/mstr/horn.mp3");
-}
-
-void Test_NamesFormat()
-{
-	char name[256];
-	Names_Format("titan.tf HK - Turbine x1000", "US", name, sizeof(name));
-	AssertStrEq("map config region swapped for the server's", name, "titan.tf US | Turbine x1000");
-	Names_Format("titan.tf US | x1000", "VA", name, sizeof(name));
-	AssertStrEq("place code (titan_place, #1138) over the region", name, "titan.tf VA | x1000");
-	Names_Format("titan.tf HK | Paint Can x1000", "", name, sizeof(name));
-	AssertStrEq("no region known: the name's own", name, "titan.tf HK | Paint Can x1000");
-	Names_Format("titan.tf EU | x1000", "EU", name, sizeof(name));
-	AssertStrEq("already right", name, "titan.tf EU | x1000");
-	Names_Format("titan.tf HK 2 - Machine Attacks", "HK 2", name, sizeof(name));
-	AssertStrEq("two-word region", name, "titan.tf HK 2 | Machine Attacks");
-	Names_Format("titan.tf | Test Server", "", name, sizeof(name));
-	AssertStrEq("no region at all", name, "titan.tf | Test Server");
-	Names_Format("titan.tf | Test Server", "SG", name, sizeof(name));
-	AssertStrEq("region added", name, "titan.tf SG | Test Server");
-	Names_Format("titan.tf | Idle", "HK", name, sizeof(name));
-	AssertStrEq("idle server (#1530)", name, "titan.tf HK | Idle");
-	Names_Format("titan.tf HK - Explore and Adventure - Day 2", "US", name, sizeof(name));
-	AssertStrEq("dash inside the mode stays", name, "titan.tf US | Explore and Adventure - Day 2");
-	Names_Format("Some other server", "US", name, sizeof(name));
-	AssertStrEq("not ours: untouched", name, "Some other server");
-}
-
-void Test_NamesSplit()
-{
-	char region[16], mode[192];
-	AssertTrue("titan.tf name", Names_Split("titan.tf US | x1000", region, sizeof(region), mode, sizeof(mode)));
-	AssertStrEq("region", region, "US");
-	AssertStrEq("mode", mode, "x1000");
-	Names_Split("titan.tf Experiment 042 - Upward", region, sizeof(region), mode, sizeof(mode));
-	AssertStrEq("long first part is no region", region, "");
-	AssertStrEq("whole rest is the mode", mode, "Experiment 042 - Upward");
-	AssertFalse("other brand", Names_Split("Other | x1000", region, sizeof(region), mode, sizeof(mode)));
-}
-
-void Test_NamesTags()
-{
-	char tags[256];
-	Names_CleanTags("increased_maxplayerstitan,24/7,fast", false, tags, sizeof(tags));
-	AssertStrEq("glued tags split", tags, "increased_maxplayers,titan,24/7,fast");
-	Names_CleanTags("titan,24/7,titan, fast,,TITAN", false, tags, sizeof(tags));
-	AssertStrEq("each tag once", tags, "titan,24/7,fast");
-	Names_CleanTags("titan,SandBox_Addons,fast", false, tags, sizeof(tags));
-	AssertStrEq("sandbox tag off a sandbox map", tags, "titan,fast");
-	Names_CleanTags("titan,SandBox_Addons,fast", true, tags, sizeof(tags));
-	AssertStrEq("sandbox tag on a sandbox map", tags, "titan,SandBox_Addons,fast");
-	Names_CleanTags("breakfast,titan", false, tags, sizeof(tags));
-	AssertStrEq("unknown tags stay whole", tags, "breakfast,titan");
 }
 
 void Test_DoorIsOn()

@@ -13,13 +13,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardListIcon } from "lucide-react";
@@ -51,7 +45,6 @@ function FillDialog({
 }) {
 	const queryClient = useQueryClient();
 	const [serverId, setServerId] = useState(servers[0]?.id ?? "");
-	const names = new Map(servers.map((s) => [s.id, s.name]));
 	const fill = useMutation({
 		mutationFn: () =>
 			queryClient.fetchQuery({
@@ -83,19 +76,16 @@ function FillDialog({
 						press Save changes.
 					</DialogDescription>
 				</DialogHeader>
-				<Select onValueChange={(v) => setServerId(String(v))} value={serverId}>
-					<SelectTrigger aria-label="Server" className="w-full">
-						<SelectValue>{(id: string) => names.get(id) ?? id}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{servers.map((s) => (
-							<SelectItem key={s.id} value={s.id}>
-								<Flag code={placeFlag(s)} />
-								{s.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				<OptionSelect
+					aria-label="Server"
+					onValueChange={setServerId}
+					options={servers.map((s) => ({
+						icon: <Flag code={placeFlag(s)} />,
+						label: s.name,
+						value: s.id,
+					}))}
+					value={serverId}
+				/>
 				{picked?.reportedAt ? (
 					<p className="text-muted-foreground text-sm">
 						Reported <RelativeTime date={picked.reportedAt} />

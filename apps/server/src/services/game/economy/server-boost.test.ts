@@ -1,4 +1,4 @@
-// A boosted server (#429) in the boost engine: +20% XP, one line of `!boosts`
+// A boosted server (#429) in the boost engine: the XP of its level, one line of `!boosts`
 // shared with an event. Pure, no database; the reads are tested in
 // routes/servers/boosts.routes.test.ts.
 import { describe, expect, test } from "bun:test";
@@ -19,7 +19,7 @@ const state: ServerBoostState = {
 	sponsor: null,
 	xpEvent: "",
 };
-const boosted = { ...state, serverBoost: { endsAt: 1 } };
+const boosted = { ...state, serverBoost: { endsAt: 1, pct: 20 } };
 
 const pct = (s: ServerBoostState) =>
 	xpBonusPct({
@@ -38,6 +38,16 @@ describe("server boost (#429)", () => {
 		expect(pct({ ...state, serverBoost: null })).toBe(0);
 		expect(pct(boosted)).toBe(20);
 		expect(pct({ ...boosted, xpEvent: "Summer", xpEventPct: 50 })).toBe(70);
+	});
+
+	test("a higher level gives its own percentage (#6311)", () => {
+		const level3 = { ...state, serverBoost: { endsAt: 1, pct: 30 } };
+		expect(pct(level3)).toBe(30);
+		expect(eventFlag(level3)).toEqual({
+			active: true,
+			bonusPct: 30,
+			name: "Server boost",
+		});
 	});
 
 	test("!boosts names it, alone or together with an event", () => {

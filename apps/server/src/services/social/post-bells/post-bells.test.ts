@@ -13,6 +13,7 @@ import {
 import { clearTestDatabase } from "../../../testing/db";
 import { setupTestDb } from "../../commerce/test-helpers";
 import { guildCrew, player } from "../../farm/test-helpers";
+import { failOnCall } from "../../market/testing/failpoint";
 import { setBlock } from "../blocks";
 import { addComment } from "../comments";
 import { setFollow } from "../follows";
@@ -256,6 +257,32 @@ describe("once only", () => {
 		expect(await runPostBells()).toMatchObject({ told: 1 });
 		expect(await toldTo(first)).toHaveLength(0);
 		expect(await toldTo(second)).toHaveLength(1);
+	});
+
+	test("a post that fails does not keep back a newer one (#6139)", async () => {
+		const first = await viewer("fa-first");
+		const second = await viewer("fa-second");
+		const fanOfFirst = await viewer("fa-fan-a");
+		const fanOfSecond = await viewer("fa-fan-b");
+		await ring(fanOfFirst, first);
+		await ring(fanOfSecond, second);
+		await createPost(first, "the older one");
+		await createPost(second, "the newer one");
+		const armed = failOnCall(NotificationModel, "insertMany");
+		try {
+			await expect(runPostBells()).rejects.toThrow(
+				"1 posts could not be told to followers"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await toldTo(fanOfFirst)).toHaveLength(0);
+		expect(await toldTo(fanOfSecond)).toHaveLength(1);
+
+		expect(await runPostBells()).toEqual({ told: 1, watched: 1 });
+		expect(await toldTo(fanOfFirst)).toHaveLength(1);
+		expect(await toldTo(fanOfSecond)).toHaveLength(1);
+		expect(await waiting()).toBe(0);
 	});
 
 	test("several posts in an hour give one notification, the next hour another", async () => {

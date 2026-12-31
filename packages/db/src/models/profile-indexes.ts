@@ -65,8 +65,13 @@ export function indexProfileSchema(schema: Schema): void {
 	// A removed picture upload takes back the "My loadout" avatar that wears
 	// it (#434, services/core/avatar-choice.ts forgetRemovedAvatar): only those
 	// few profiles are indexed, so each removal reads one entry, not them all.
+	// One that moves wears a second upload, its sheet: an $or needs both.
 	schema.index(
 		{ "avatarChoice.upload": 1 },
+		{ partialFilterExpression: { "avatarChoice.kind": "loadout" } }
+	);
+	schema.index(
+		{ "avatarChoice.motion.upload": 1 },
 		{ partialFilterExpression: { "avatarChoice.kind": "loadout" } }
 	);
 	// An item's owners (services/item-catalog/owners.ts): which of its holders,

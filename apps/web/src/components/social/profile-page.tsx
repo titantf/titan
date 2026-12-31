@@ -428,7 +428,7 @@ export async function ProfilePage({
 			) : null}
 			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-				<aside className="order-2 lg:order-1">
+				<aside className="order-2 min-w-0 lg:order-1">
 					<ProfileSidebar
 						profile={data}
 						side={side}

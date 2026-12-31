@@ -28,6 +28,7 @@ import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { otherCurrencyOf } from "../../commerce/items";
+import { saleStateOf } from "../../commerce/sale-window";
 import {
 	type CopiesHeld,
 	type ItemActor,
@@ -132,9 +133,7 @@ export async function duplicateStaffItem(
 }
 
 type BulkPlan =
-	| { skip: string }
-	| { retire: true }
-	| { set: Partial<StaffItemValues> };
+	{ skip: string } | { retire: true } | { set: Partial<StaffItemValues> };
 
 /** What a bulk action does to one item, or why it leaves it alone. */
 export function bulkPlan(
@@ -177,6 +176,9 @@ function salePlan(
 	}
 	if (values.price <= 0) {
 		return { skip: "not in the shop (price 0)" };
+	}
+	if (saleStateOf(values) === "ended") {
+		return { skip: "no longer sold" };
 	}
 	if (ignoresSale(values.function)) {
 		return { skip: "gift cards, Titan+ passes and cheat codes ignore sales" };

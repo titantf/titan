@@ -3,7 +3,7 @@
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useRef } from "react";
 
 import { useReached } from "@/components/worn-look/use-reached";
 import { api } from "@/lib/api-client";
@@ -12,6 +12,7 @@ import { optionalPart } from "@/lib/optional-part";
 import { loadMedals } from "./profile-medals-lazy";
 import { readSide } from "./profile-side";
 import type { LateSection, SidePlayer } from "./profile-side-cards";
+import { useScrolled } from "./use-scrolled";
 
 /**
  * The cards' place until the answers and their code are here. On a phone it is
@@ -44,17 +45,6 @@ const LateSectionList = dynamic(
 		),
 	{ loading: SectionsPlace }
 );
-
-/** True from the first scroll of the page on. */
-function useScrolled(): boolean {
-	const [scrolled, setScrolled] = useState(false);
-	useEffect(() => {
-		const onScroll = () => setScrolled(true);
-		window.addEventListener("scroll", onScroll, { once: true, passive: true });
-		return () => window.removeEventListener("scroll", onScroll);
-	}, []);
-	return scrolled;
-}
 
 /**
  * The lower part of a profile's left column on a signed-out first visit

@@ -12,7 +12,7 @@ export const FEED_PAGES: Record<FeedTab, FeedPageText> = {
 	following: {
 		about: "The newest posts from the players you follow.",
 		personal: true,
-		title: "Posts From Players You Follow",
+		title: "Posts from players you follow",
 	},
 	foryou: {
 		about: "Posts picked for you from the whole community.",
@@ -22,25 +22,25 @@ export const FEED_PAGES: Record<FeedTab, FeedPageText> = {
 	guild: {
 		about: "The newest posts from the players of your guild.",
 		personal: true,
-		title: "Guild Posts",
+		title: "Guild posts",
 	},
 	news: {
 		about:
 			"Headlines from around Team Fortress 2, collected in Titan's community feed.",
-		title: "News Feed",
+		title: "News feed",
 	},
 	players: {
 		about:
 			"The newest posts from Titan's players: screenshots, stories, questions and plans.",
-		title: "Player Posts",
+		title: "Player posts",
 	},
 	recent: {
 		about:
 			"Everything new in Titan's community feed, newest first: player posts, events and news.",
-		title: "Recent Posts",
+		title: "Recent posts",
 	},
 	trending: {
 		about: "The posts Titan's players like and answer the most right now.",
-		title: "Trending Posts",
+		title: "Trending posts",
 	},
 };

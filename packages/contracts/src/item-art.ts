@@ -19,11 +19,7 @@ import { fitTagText } from "./tag-fit";
 import { parseTitleGradient, type TitleGradient } from "./title-gradient-spec";
 
 export type GeneratedArtKind =
-	| "chat-dye"
-	| "music"
-	| "name-dye"
-	| "sound"
-	| "tag";
+	"chat-dye" | "music" | "name-dye" | "sound" | "tag";
 
 /** The legacy generic pictures, and what each one is drawn as. */
 const GENERIC_ART: Record<string, GeneratedArtKind> = {

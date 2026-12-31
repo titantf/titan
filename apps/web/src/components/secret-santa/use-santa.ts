@@ -4,7 +4,7 @@ import type { SantaGiftInput, SantaState } from "@hype/contracts/secret-santa";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { api } from "@/lib/api-client";
+import { api, outcomeUncertain } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { ECONOMY_QUERY_KEYS, livePoll } from "@/lib/query-policy";
 
@@ -57,6 +57,13 @@ export function useSantaActions() {
 		wrap: useMutation({
 			mutationFn: (input: SantaGiftInput) =>
 				api.put<SantaState>(`${BASE}/gift`, input),
+			// Refused: an item may be gone or favourited since the list was read,
+			// so the picker reads it again and says which one (#6164).
+			onError: (error) => {
+				if (!outcomeUncertain(error)) {
+					client.invalidateQueries({ queryKey: [...SANTA_KEY, "giftable"] });
+				}
+			},
 			onSuccess: moved,
 		}),
 	};

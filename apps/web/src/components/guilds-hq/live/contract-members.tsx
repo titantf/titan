@@ -38,8 +38,8 @@ const msUntil = (countsFrom: string | null | undefined, nowMs: number) =>
 	countsFrom ? Math.max(0, new Date(countsFrom).getTime() - nowMs) : 0;
 
 /**
- * The viewer's own wait as a new member, ticking each second. A pick they take
- * in their first 24 hours never adds points, also when they finish it later.
+ * The viewer's own wait as a new member, ticking each second. A pick they
+ * finish in their first 24 hours never adds points.
  */
 export function MyCountdown({ countsFrom }: { countsFrom: string }) {
 	const nowMs = useNow(1000);
@@ -56,13 +56,10 @@ export function MyCountdown({ countsFrom }: { countsFrom: string }) {
 					>
 						{clock(left)}
 					</time>{" "}
-					to take it: taken earlier, it adds no points for the guild.
+					to finish it: finished earlier, it adds no points for the guild.
 				</span>
 			) : (
-				<span>
-					Taken from now on, it counts for the guild. Taken earlier, it does
-					not: drop it and take it again.
-				</span>
+				<span>Finished from now on, it counts for the guild.</span>
 			)}
 		</p>
 	);
@@ -179,7 +176,7 @@ export function ContractMembersButton({
 						</DialogTitle>
 						<DialogDescription>
 							Each member adds up to {amount(contract.cap)} points. A new member
-							can add 24 hours after they join (the clock, then Ready): taken
+							can add 24 hours after they join (the clock, then Ready): finished
 							before that, the contract adds nothing. Nor does one finished
 							before the guild picked it.
 						</DialogDescription>

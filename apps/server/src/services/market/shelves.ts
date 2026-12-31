@@ -19,6 +19,7 @@ import { Effect } from "effect";
 import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { inventoryCopies } from "../inventory/item-copies";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import {
 	type Actor,
 	asCopy,
@@ -90,7 +91,8 @@ export const assertShelfFree = (actor: Actor, session: Session) =>
 
 /**
  * The caller's stall for the market pages: shelves, the Shelf Expanders they
- * own (smallest first), and the expander's market page (the Epic one).
+ * can use (smallest first; a wrapped present has to be opened before it can be
+ * used up), and the expander's market page (the Epic one).
  */
 export const marketShelvesEffect = Effect.fn("market.shelves")(function* (
 	userId: Id
@@ -111,6 +113,7 @@ export const marketShelvesEffect = Effect.fn("market.shelves")(function* (
 			: yield* fromPromise(() =>
 					InventoryItemModel.find(
 						{
+							...NOT_WRAPPED,
 							itemId: { $in: defs.map((d) => d._id) },
 							userId: toObjectId(userId),
 						},

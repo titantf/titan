@@ -52,6 +52,7 @@ import { playerSeasons } from "../progression/seasons/standing";
 import { playerLevelsFor } from "../social/player-levels";
 import { clearCache } from "../stats/cache";
 import { announceMedals } from "./announce";
+import { grantedMedalIds } from "./granted";
 import { medalProgress } from "./progress";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -177,15 +178,6 @@ export interface MedalSyncOptions {
 	now?: Date;
 	/** What gave it, kept on the grant. A backfill tells nobody. */
 	source?: "backfill" | "sync";
-}
-
-/** The medal ids `userId` has been given. */
-export async function grantedMedalIds(userId: Id): Promise<Set<string>> {
-	const rows = await MedalGrantModel.find(
-		{ userId: oid(userId) },
-		{ medal: 1 }
-	).lean<{ medal: string }[]>();
-	return new Set(rows.map((row) => row.medal));
 }
 
 interface Pending {

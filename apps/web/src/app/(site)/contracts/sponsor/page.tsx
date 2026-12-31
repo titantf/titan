@@ -18,6 +18,8 @@ const DESCRIPTION =
 
 export const metadata: Metadata = pageMetadata({
 	description: DESCRIPTION,
+	// Signed out it only asks for a sign-in.
+	noindex: true,
 	path: PATH,
 	title: "Sponsor a quest",
 });

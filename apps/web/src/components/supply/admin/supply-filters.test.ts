@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	noOrdersText,
 	OFFER_SORTS,
 	OFFER_STATES,
 	ORDER_SORTS,
@@ -55,6 +56,19 @@ describe("supply staff list filters", () => {
 			sort: "due",
 			status: "queued",
 		});
+	});
+
+	test("a search without a result names the state it looked in", () => {
+		expect(noOrdersText("scout", "queued", false)).toBe(
+			"No queued order of a player matching this search. Pick All to look in every state."
+		);
+		expect(noOrdersText("scout", "all", false)).toBe(
+			"No order of a player matching this search."
+		);
+		expect(noOrdersText(" ", "queued", false)).toBe("No order in this state.");
+		expect(noOrdersText("", "queued", true)).toBe(
+			"Nobody ordered this offer in this state."
+		);
 	});
 
 	test("an address bar value is kept only when it is a choice", () => {

@@ -11,6 +11,7 @@ import {
 	test,
 } from "bun:test";
 
+import { RANK_DEFAULTS } from "@hype/contracts/contract-ranks";
 import {
 	ContractModel,
 	ContractRunModel,
@@ -114,5 +115,43 @@ describe("game-contracts-overdue via the delayed job queue", () => {
 			await NotificationModel.countDocuments({ type: "contracts.overdue" })
 		).toBe(1);
 		expect(await queueRows(contractsOverdueJob.name)).toHaveLength(0);
+	});
+
+	test("a class contract is armed for the limit of its rank (#6288)", async () => {
+		const contract = await ContractModel.create({
+			description: "A long hunt",
+			enabled: true,
+			name: "The Long Hunt",
+		});
+		await GameContractMetaModel.create({
+			author: "Saxton Hale",
+			category: "class",
+			contractId: contract._id,
+			level: LEVEL,
+			tier: "s",
+			timeLimitSeconds: 0,
+		});
+		const acceptedAt = new Date();
+		const run = await ContractRunModel.create({
+			acceptedAt,
+			category: "class",
+			contractId: contract._id,
+			status: "active",
+			steamId: STEAM,
+			userId: new mongoose.Types.ObjectId(),
+		});
+		await armRecords(
+			armRuleFor(
+				contractsOverdueJob,
+				ContractRunModel.collection.collectionName
+			),
+			[run._id]
+		);
+		const limitSeconds = RANK_DEFAULTS.s.timeLimitDays * (DAY / 1000);
+		expect((await queueRows(contractsOverdueJob.name))[0]?.runAt).toEqual(
+			new Date(
+				contractOverdueAt(acceptedAt, limitSeconds).getTime() + DUE_MARGIN_MS
+			)
+		);
 	});
 });

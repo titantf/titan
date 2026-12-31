@@ -20,8 +20,6 @@ const SENDS_COPY = /\b(?:withCopy|copyMarks)\(/;
 
 /** They read copies, but what they answer is not one. */
 const NO_COPY_SENT = [
-	// How many of each card the player holds.
-	"services/inventory/card-list.ts",
 	// The cards a craft can make, and how many copies there are to use.
 	"services/inventory/craft-batch.ts",
 	// The words for a copy's details (its level, its paint), not a list.

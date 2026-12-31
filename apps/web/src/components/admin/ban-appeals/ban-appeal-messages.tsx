@@ -5,8 +5,8 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
 
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Fold } from "@/components/core/fold";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { PostBody } from "@/components/social/photo-stack/post-body";
 
 /** The last messages of a long conversation that always show. */
@@ -20,10 +20,11 @@ function Message({ message }: { message: BanAppealMessage }) {
 					<span className="truncate">{message.author}</span>
 					{message.staff ? <Badge variant="secondary">Staff</Badge> : null}
 				</p>
-				<ViewerDate
-					at={message.createdAt}
+				<StaffTime
 					className="text-muted-foreground text-xs"
-					format="time"
+					date={message.createdAt}
+					line
+					relative={false}
 				/>
 			</div>
 			<Fold>

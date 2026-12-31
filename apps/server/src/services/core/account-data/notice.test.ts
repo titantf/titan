@@ -122,6 +122,13 @@ describe("deletion notice", () => {
 		});
 		const at = new Date();
 		const pending = await request(user, at);
+		// A staff answer that still waits does not go out after the deletion.
+		await SupportRelayModel.create({
+			channel: "discord",
+			target: "123456789012345678",
+			text: "Staff replied",
+			ticketNumber: 1,
+		});
 		const outcome = await runDueDeletions(runCtx(due(at)));
 		expect(outcome.done).toBe(1);
 
@@ -184,7 +191,7 @@ describe("deletion notice", () => {
 	test("the Discord text names the day and what is kept", () => {
 		const text = discordNoticeText(new Date("2026-12-25T03:00:00Z"));
 		expect(text).toContain("25 December 2026 (UTC)");
-		expect(text).toContain("bans are kept");
+		expect(text).toContain("We keep payment and coin records, bans");
 		expect(text).not.toContain("**");
 	});
 });

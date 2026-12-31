@@ -1,12 +1,32 @@
 // What the Wardrobe shows for one item, from the API's catalogue entry, the
 // viewer's credits and what they own (pure, unit-tested in state.test.ts).
-import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
+import type { WardrobeEquip, WardrobeItemDto } from "@hype/contracts/wardrobe";
+import {
+	type WardrobeLoadout,
+	wardrobeKindsOff,
+} from "@hype/contracts/wardrobe-catalog";
 
 export type UnlockState =
 	| { kind: "signed-out" }
 	| { kind: "owned" }
 	| { kind: "ready" }
 	| { kind: "short"; missingCents: number };
+
+/**
+ * What is worn after a change, before the server has answered: a pose takes
+ * the pose of another kind off, as the server does (services/wardrobe/
+ * equip.ts).
+ */
+export function nowWorn(
+	equipped: WardrobeLoadout,
+	{ itemId, kind }: WardrobeEquip
+): WardrobeLoadout {
+	const next: WardrobeLoadout = { ...equipped, [kind]: itemId ?? undefined };
+	for (const off of itemId ? wardrobeKindsOff(kind) : []) {
+		next[off] = undefined;
+	}
+	return next;
+}
 
 /** How far the balance is toward an item, and what is missing. */
 export function progressOf(

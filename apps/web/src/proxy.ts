@@ -23,7 +23,11 @@ import {
 	sgtTime,
 	upcomingTime,
 } from "@/lib/api-down-copy";
-import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
+import {
+	API_WATCH_DEFAULTS,
+	API_WATCH_PROBE_TIMEOUT_MS,
+	createApiWatch,
+} from "@/lib/api-watch";
 import { cleanAddress } from "@/lib/clean-addresses";
 import {
 	CRAWL_RETRY_SECONDS,
@@ -127,9 +131,10 @@ function prefetched(request: NextRequest) {
  * detector.) One watch per web process.
  */
 const apiWatch = createApiWatch(
-	async () =>
-		(await checkApiReady(ENV.SERVER_URL, fetch, API_WATCH_PROBE_TIMEOUT_MS))
-			.ready
+	() => checkApiReady(ENV.SERVER_URL, fetch, API_WATCH_PROBE_TIMEOUT_MS),
+	Date.now,
+	API_WATCH_DEFAULTS,
+	(line) => console.warn(line)
 );
 
 /** Crawlers open pages at a fixed pace (#1467, #2032). */

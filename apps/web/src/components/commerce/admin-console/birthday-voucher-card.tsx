@@ -31,12 +31,16 @@ import { type FormEvent, useState } from "react";
 import { FilterChips } from "@/components/admin/kit/controls";
 import { AmountPicker } from "@/components/admin/pickers/amount-picker";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { changedFields } from "@/lib/changed-fields";
-import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { toastError } from "../use-api-error";
 import { discountText } from "../voucher-text";
@@ -196,7 +200,7 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 				<FieldDescription>
 					Stored in the staff audit log.{" "}
 					{data.updatedAt
-						? `Last changed ${formatDateTime(data.updatedAt)}.`
+						? `Last changed ${formatViewerDateTime(data.updatedAt)}.`
 						: "The default is in use."}
 				</FieldDescription>
 			</Field>
@@ -230,7 +234,7 @@ export function BirthdayVoucherCard() {
 			<CardContent>
 				<QueryState
 					empty={null}
-					error={query.error}
+					error={firstLoadError(query)}
 					errorTitle="Couldn't load the birthday gift"
 					isEmpty={false}
 					loading={query.isPending}

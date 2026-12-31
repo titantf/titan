@@ -24,6 +24,7 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import { TEST_VIA } from "../core/test-accounts";
 import { bannedUserIds } from "./drops-views";
 import { historyCopy, loadHistoryItems, UNKNOWN_ITEM } from "./history-items";
 import {
@@ -40,6 +41,9 @@ type ObjectId = mongoose.Types.ObjectId;
 export type Entry = ItemHistoryEntry & { _id: ObjectId };
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Only staff see a deal between the two test accounts (#535). */
+const NO_TESTS = { via: { $ne: TEST_VIA } };
 
 /** What holds a copy that is out of the bag, by the `via` of its entry. */
 const HELD_BY: Readonly<Record<string, ItemState>> = {
@@ -192,9 +196,11 @@ export async function getItemHistory(
 				event: { $in: [...STAFF_ONLY_EVENTS] },
 				via: { $ne: TITLE_MOVE_VIA },
 			},
+			{ via: TEST_VIA },
 		],
 	};
 	const visible = staff ? {} : noHolds;
+	const real = staff ? {} : NO_TESTS;
 	const first = await ItemHistoryModel.findOne({ serial })
 		.sort({ seq: 1 })
 		.lean<Entry>();
@@ -205,6 +211,7 @@ export async function getItemHistory(
 		// Holds count here: a copy a game holds is out of its owner's inventory.
 		ItemHistoryModel.findOne({ serial }).sort({ seq: -1 }).lean<Entry>(),
 		ItemHistoryModel.countDocuments({
+			...real,
 			event: { $in: [...OWNER_EVENTS] },
 			serial,
 		}),
@@ -212,6 +219,7 @@ export async function getItemHistory(
 		// twice that, because a title has an end and a start per holder.
 		ItemHistoryModel.find(
 			{
+				...real,
 				$or: [
 					{ event: { $in: [...OWNER_EVENTS] } },
 					{ location: "gone" },
@@ -320,7 +328,7 @@ export async function recentHistory(
 		return null;
 	}
 	const weekAgo = new Date(now.getTime() - WEEK_MS);
-	const moves = { event: { $in: [...MOVE_EVENTS] }, itemId };
+	const moves = { ...NO_TESTS, event: { $in: [...MOVE_EVENTS] }, itemId };
 	const banned = await bannedUserIds();
 	const [docs, movedThisWeek, dropped] = await Promise.all([
 		ItemHistoryModel.find(moves)

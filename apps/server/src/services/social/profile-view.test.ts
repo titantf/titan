@@ -259,6 +259,19 @@ describe("profile view aggregates", () => {
 	});
 });
 
+describe("profile wishlist (#5490)", () => {
+	test("open only when the player chose everyone", async () => {
+		const openTo = async (settings: Record<string, unknown>) => {
+			const { steamId } = await makeUser("Wisher", { settings });
+			return (await view(steamId, null)).wishlistOpen;
+		};
+		expect(await openTo({ wishlist: "everyone" })).toBe(true);
+		expect(await openTo({ wishlist: "friends" })).toBe(false);
+		expect(await openTo({ wishlist: "private" })).toBe(false);
+		expect(await openTo({})).toBe(false);
+	});
+});
+
 describe("profile name", () => {
 	test("chat colour tags in a Steam name are not part of it (#2380)", async () => {
 		const player = await makeUser("<#ef8141>Painter #1");

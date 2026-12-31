@@ -12,6 +12,8 @@ import {
 import { CLIMB_LIMITS } from "@hype/contracts/climb-replay";
 import { z } from "zod";
 
+import { serverDate } from "@/lib/server-date";
+
 const unsentSchema = z.object({
 	body: climbFinishSchema,
 	key: z.string().min(1),
@@ -54,7 +56,7 @@ function parsed(raw: string | null): unknown[] {
 /** The climbs still to send, oldest first. */
 export function readUnsent(
 	storage: UnsentStorage | null = browserStorage(),
-	now: number = Date.now()
+	now: number = serverDate().getTime()
 ): UnsentClimb[] {
 	let raw: string | null = null;
 	try {

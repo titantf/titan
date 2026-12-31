@@ -6,7 +6,11 @@
 // results for the same words.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { searchReady, searchResults } from "@/components/core/site-search";
+import {
+	missedSections,
+	searchReady,
+	searchResults,
+} from "@/components/core/site-search";
 import type { SearchSection } from "@/components/core/types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
@@ -14,7 +18,12 @@ import { api } from "@/lib/api-client";
 import { docsResults } from "@/lib/docs/found";
 import { docsSearchKey, searchDocs } from "@/lib/docs/search-client";
 import { normalizeSearchQuery } from "@/lib/docs/shared";
-import { type FoundGroup, foundGroups, localGroups } from "@/lib/site-results";
+import {
+	DOCS_TITLE,
+	type FoundGroup,
+	foundGroups,
+	localGroups,
+} from "@/lib/site-results";
 import { viewerOf } from "@/lib/staff-role";
 
 /** How long typing must pause before the server is asked (ms). */
@@ -38,8 +47,14 @@ export interface SiteSearch {
 	failed: boolean;
 	/** Every group with a result, the best match first. */
 	groups: FoundGroup[];
+	/** The parts that could not be searched, by the title of their group. */
+	missed: string[];
 	/** Everything has answered and there is nothing. */
 	nothing: boolean;
+	/** Asks again what did not answer. */
+	retry: () => void;
+	/** It is being asked again. */
+	retrying: boolean;
 	/** More may still come. */
 	searching: boolean;
 	/** The words once typing paused: what the address keeps. */
@@ -73,10 +88,30 @@ export function useSiteSearch(typed: string): SiteSearch {
 	const searching =
 		searchReady(trimmed) && !(current && !site.isPending && !docs.isPending);
 	const failed = current && site.isError;
+	const missed = current
+		? [
+				...missedSections(words, site.data?.sections),
+				...(docs.isError ? [DOCS_TITLE] : []),
+			]
+		: [];
+	const retry = () => {
+		if (site.isError || missedSections(words, site.data?.sections).length > 0) {
+			site.refetch();
+		}
+		if (docs.isError) {
+			docs.refetch();
+		}
+	};
 	const groups = foundGroups(
 		localGroups(
 			trimmed,
-			me ? { role: viewerOf(me)?.role, steamId: me.user.steamId } : null,
+			me
+				? {
+						role: viewerOf(me)?.role,
+						staff: Boolean(me.twoStep),
+						steamId: me.user.steamId,
+					}
+				: null,
 			flags
 		),
 		current ? searchResults(words, site.data?.sections).sections : [],
@@ -85,7 +120,14 @@ export function useSiteSearch(typed: string): SiteSearch {
 	return {
 		failed,
 		groups,
-		nothing: trimmed.length > 0 && !searching && !failed && groups.length === 0,
+		missed,
+		nothing:
+			trimmed.length > 0 &&
+			!(searching || failed) &&
+			missed.length === 0 &&
+			groups.length === 0,
+		retry,
+		retrying: current && (site.isFetching || docs.isFetching),
 		searching,
 		words,
 	};

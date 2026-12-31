@@ -168,6 +168,12 @@ describe("giveaways", () => {
 		});
 		expect(await inventoryOf(banned.userId)).toHaveLength(0);
 		expect(await inventoryOf(host.userId)).toHaveLength(1);
+		// Somebody did enter, so the host is not told that nobody did (#5938).
+		const note = await NotificationModel.findOne({
+			recipientId: host.id,
+			type: "casino.giveaway.returned",
+		}).lean();
+		expect(note?.message).toStartWith("Your giveaway had no winner, so we");
 	});
 
 	test("a ban or a deleted account after the entry takes it out of the draw", async () => {

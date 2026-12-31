@@ -180,13 +180,13 @@ export function RewardPicker({
 				defaultSort="name"
 				description={
 					own
-						? "Items from your inventory that can be given away. Equipped and favourited copies stay with you. Tap an item to add it or take it out."
+						? "Items from your inventory that can be given away. Copies stay with you when they are equipped, a favourite, on hold, in an open trade, or have paint, a name or anything else of their own. Tap an item to add it or take it out."
 						: "Search the reward items by name. Tap an item to add it or take it out."
 				}
 				empty={
 					<p className="text-muted-foreground text-sm">
 						{searchHint ??
-							"You have no items that can be a reward. Medals, gift cards, equipped and favourited items stay with you."}
+							"You have no items that can be a reward. Medals and gift cards stay with you, and so do copies that are equipped, a favourite, on hold, in an open trade, or have paint, a name or anything else of their own."}
 					</p>
 				}
 				error={search.error}

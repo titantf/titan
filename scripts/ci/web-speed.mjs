@@ -460,7 +460,7 @@ for (const device of DEVICES) {
 					console.log(`  ${stepsOf(result)}`);
 					console.log(`  Frames each second: ${framesLine(result.frames)}`);
 					for (const jump of result.jumps) {
-						console.log(`  Jump at ${jump}`);
+						console.log(`  ${jump}`);
 					}
 				}
 				lines.push(line);

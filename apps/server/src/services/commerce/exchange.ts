@@ -13,7 +13,7 @@ import {
 	StockModel,
 	type StockType,
 } from "@hype/db";
-import { createdAtOf } from "@hype/db/lib/created-at";
+import { createdAtOf, isoOrNull } from "@hype/db/lib/created-at";
 import { withdrawableGemsOf } from "@hype/db/lib/gem-parts";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -54,6 +54,8 @@ export interface ExchangeOrderLean {
 	gemsSpent?: number;
 	/** Withdrawals: gems of it from the withdrawable part; absent = not checked. */
 	gemsWithdrawable?: number | null;
+	/** When it was delivered, failed, given back or cancelled. */
+	handledAt?: Date | null;
 	/** Staff member who closed it (deliver / fail / refund). */
 	handledById?: ObjectId | null;
 	/** The picked TF2 items of a withdrawal (./item-withdraw). */
@@ -118,6 +120,9 @@ export const isCancellable = (o: ExchangeOrderLean): boolean =>
 	!o.payout &&
 	!o.handledById;
 
+/** How the note of a trade with the bot starts; what was given follows. */
+export const BOT_TRADE_NOTE = "Trade bot: ";
+
 export const serializeOrder = (o: ExchangeOrderLean) => ({
 	amount: o.amount,
 	/** The player may cancel it now (POST /exchange/orders/:id/cancel). */
@@ -126,6 +131,12 @@ export const serializeOrder = (o: ExchangeOrderLean) => ({
 	/** Withdrawals of picked TF2 items only: how far the delivery is. */
 	delivery: itemDelivery(o),
 	gemsSpent: o.gemsSpent ?? 0,
+	/** Trades with the bot only: what the player gave ("1 key"). */
+	given: o.note?.startsWith(BOT_TRADE_NOTE)
+		? o.note.slice(BOT_TRADE_NOTE.length)
+		: "",
+	/** When it was delivered, failed, given back or cancelled; else null. */
+	handledAt: isoOrNull(o.handledAt),
 	id: String(o._id),
 	invoice: typeof o.legacyId === "number" ? o.legacyId : null,
 	/** The picked TF2 items; empty on every other order. */

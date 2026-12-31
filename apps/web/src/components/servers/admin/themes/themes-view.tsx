@@ -131,7 +131,8 @@ export function ThemesView({ canAdmin }: { canAdmin: boolean }) {
 				title="Could not load the servers"
 			/>
 		) : (
-			<SkeletonRows className="h-20 rounded-xl" count={4} />
+			// As tall as the usual list, so the presets below stay put.
+			<SkeletonRows className="h-28 rounded-xl" count={8} />
 		);
 	}
 	if (data.items.length === 0) {

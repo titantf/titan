@@ -11,7 +11,8 @@ const SMOOTH_FPS = 50;
  * page was asked for, when low performance mode came on, and when the site
  * asked a worker what draws 3D (renderer-name.ts, the only one it makes of
  * its own text) and had its answer. And what moved in each jump of the layout
- * that a reader sees (a shift of 0.05 or more).
+ * that a reader sees (a shift of 0.05 or more), and what grew or shrank by
+ * 200 px or more while the page was scrolled.
  */
 export function recordFrames() {
 	const seen = {
@@ -19,7 +20,6 @@ export function recordFrames() {
 		asked: null,
 		counts: [],
 		jumps: [],
-		length: 0,
 		lite: null,
 	};
 	window.__frames = seen;
@@ -39,7 +39,7 @@ export function recordFrames() {
 					`${nameOf(node)} (top ${was.y.toFixed(0)} to ${now.y.toFixed(0)}, height ${was.height.toFixed(0)} to ${now.height.toFixed(0)})`
 			);
 			seen.jumps.push(
-				`${(entry.startTime / 1000).toFixed(1)} s, ${entry.value.toFixed(3)}, scrolled to about ${window.scrollY.toFixed(0)}, page ${seen.length} to ${document.documentElement.scrollHeight} px long: ${moved.join("; ")}`
+				`Jump at ${(entry.startTime / 1000).toFixed(1)} s, ${entry.value.toFixed(3)}, scrolled to about ${window.scrollY.toFixed(0)}: ${moved.join("; ")}`
 			);
 		}
 	}).observe({ buffered: true, type: "layout-shift" });
@@ -57,10 +57,44 @@ export function recordFrames() {
 			}
 		}
 	};
+	const last = { heights: null, length: 0, scrolled: 0 };
+	/** The innermost parts with another height than at the last look. */
+	const grownParts = () => {
+		const heights = new Map();
+		for (const el of document.body.querySelectorAll("*")) {
+			heights.set(el, el.getBoundingClientRect().height);
+		}
+		const was = last.heights;
+		last.heights = heights;
+		const changed = (el) =>
+			Math.abs((heights.get(el) ?? 0) - (was?.get(el) ?? 0)) >= 200;
+		return [...heights.keys()]
+			.filter((el) => changed(el) && ![...el.children].some(changed))
+			.slice(0, 8)
+			.map(
+				(el) =>
+					`${nameOf(el)} in ${nameOf(el.parentElement)} (${was?.get(el)?.toFixed(0) ?? "new"} to ${heights.get(el).toFixed(0)})`
+			);
+	};
+	/** From the first scroll on: a look at every part costs a slow phone time. */
+	const watchLength = (now) => {
+		const length = document.documentElement?.scrollHeight ?? 0;
+		const scrolled = window.scrollY;
+		if (scrolled > 0 && Math.abs(length - last.length) >= 200) {
+			const parts = grownParts();
+			seen.jumps.push(
+				`Grew at ${(now / 1000).toFixed(1)} s, page ${last.length} to ${length} px long, scrolled ${last.scrolled.toFixed(0)} to ${scrolled.toFixed(0)}: ${parts.join("; ")}`
+			);
+		} else if (scrolled > 0 && last.heights === null) {
+			grownParts();
+		}
+		last.length = length;
+		last.scrolled = scrolled;
+	};
 	const step = (now) => {
 		const second = Math.floor(now / 1000);
 		seen.counts[second] = (seen.counts[second] ?? 0) + 1;
-		seen.length = document.documentElement?.scrollHeight ?? 0;
+		watchLength(now);
 		if (
 			seen.lite === null &&
 			document.documentElement?.hasAttribute("data-lite")
@@ -84,7 +118,7 @@ export function framesUntilNow() {
 	};
 }
 
-/** In the page, at the end: a line per jump, for the log. */
+/** In the page, at the end: a line per jump and per change of length. */
 export const jumpsUntilNow = () => window.__frames.jumps;
 
 /**

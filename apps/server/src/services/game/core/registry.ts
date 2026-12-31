@@ -20,6 +20,7 @@ import {
 import type { z } from "zod";
 
 import type { TeamReports } from "./batch-teams";
+import type { EventParts } from "./batch-times";
 import type { PlayerState } from "./player-state";
 import type { RewardKernel } from "./rewards";
 import type {
@@ -62,6 +63,8 @@ export interface EventCtx {
 	 * (`runSiteAction`: no game server, no server-local boosts).
 	 */
 	readonly origin?: "game" | "site";
+	/** Told how long the parts of the event took (the batch's log line). */
+	readonly parts?: EventParts;
 	/** Profile of the acting player (non-null for player events). */
 	readonly profile: GameProfile | null;
 	readonly receivedAt: Date;

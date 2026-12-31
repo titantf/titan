@@ -43,9 +43,10 @@ function GameButton({
 }
 
 /** On a phone the bottom quarter is solid: the scene is slid up there
- * (climb-game.tsx), and its lower edge must not show. */
+ * (climb-game.tsx), and its lower edge must not show. On a tablet the words
+ * take two thirds of the frame and stand over the crates: darker there. */
 const SCRIM =
-	"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-25% from-[#0b1020] via-60% via-transparent to-transparent p-4 text-white sm:justify-center sm:bg-gradient-to-r sm:from-0% sm:from-black/70 sm:via-50% sm:via-black/30 sm:p-5 xl:p-10";
+	"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-25% from-[#0b1020] via-60% via-transparent to-transparent p-4 text-white sm:justify-center sm:bg-gradient-to-r sm:from-0% sm:from-black/70 sm:via-50% sm:via-black/30 sm:max-xl:from-black/85 sm:max-xl:via-55% sm:max-xl:via-black/60 sm:p-5 xl:p-10";
 
 const TITLE =
 	"font-display font-extrabold text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.88] sm:max-xl:text-6xl";
@@ -224,7 +225,7 @@ export function OverPanel({
 			{/* As on the start panel: on a phone the result stands at the top and
 			    the controls at the bottom, with the climber between them. */}
 			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none xl:gap-5">
-				<div className="-mx-4 -mt-4 mb-auto space-y-3 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-8 sm:m-0 sm:space-y-3 sm:bg-none xl:space-y-5 sm:p-0">
+				<div className="-mx-4 -mt-4 mb-auto space-y-3 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-8 sm:m-0 sm:space-y-3 sm:bg-none sm:p-0 xl:space-y-5">
 					<div className="space-y-2">
 						<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
 							{hud.death === "time" ? "Out of time" : "Wrong way"}

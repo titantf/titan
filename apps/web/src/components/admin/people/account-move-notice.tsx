@@ -7,8 +7,8 @@ import { useMutation } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { toastError } from "@/components/commerce/use-api-error";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -52,8 +52,8 @@ export function AccountMoveNotice({
 					: `Moved here from Steam account ${move.fromSteamId}`}
 			</p>
 			<p className="break-words text-muted-foreground">
-				<ViewerDate at={move.createdAt} format="time" />. Reason: {move.reason}{" "}
-				{STATUS_TEXT[move.status]}
+				<StaffTime date={move.createdAt} line relative={false} />. Reason:{" "}
+				{move.reason} {STATUS_TEXT[move.status]}
 			</p>
 			{rest.length > 0 ? (
 				<p className="break-words">

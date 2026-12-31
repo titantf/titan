@@ -29,7 +29,7 @@ async function openStore(url: string) {
 
 /**
  * Asks the user to update when this build is below the minimum the API
- * supports (`GET /api/client-versions`), with a button to the store listing.
+ * supports (`GET /api/client-versions`), with a button to the new version.
  * Renders nothing otherwise, including while loading or when the check fails.
  */
 export function UpdateNotice() {
@@ -46,13 +46,13 @@ export function UpdateNotice() {
 			<View className="flex-row items-center gap-3">
 				<Ionicons color={foreground} name="arrow-up-circle-outline" size={20} />
 				<Text className="flex-1 text-foreground text-sm">
-					This version of the app is no longer supported. Update it from the App
-					Store or Google Play to keep everything working.
+					This version of the app is no longer supported. Get the new version to
+					keep everything working.
 				</Text>
 			</View>
 			{STORE_URL ? (
 				<Button
-					accessibilityHint="Opens the store listing"
+					accessibilityHint="Opens the page with the new version"
 					onPress={() => {
 						openStore(STORE_URL).catch(() => undefined);
 					}}

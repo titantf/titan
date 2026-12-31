@@ -180,6 +180,28 @@ test("the leader leaves: the lead goes to somebody who is there", async () => {
 	expect((await read(other)).party?.leading).toBe(true);
 });
 
+test("back after a break: starting a party makes a new one", async () => {
+	const old = await start();
+	await silent(leader, PARTY_GONE_MS + 1000);
+	expect((await read(leader)).party).toBeNull();
+	const { id } = await start();
+	expect(id).not.toBe(old.id);
+	expect((await read(leader)).party?.id).toBe(id);
+	expect(await PartyModel.countDocuments()).toBe(1);
+});
+
+test("back after a break: a party that went on without them stays", async () => {
+	const old = await start();
+	await ok("/join", friend, { code: old.code });
+	await silent(leader, PARTY_GONE_MS + 1000);
+	const { id, members } = await start();
+	expect(id).not.toBe(old.id);
+	expect(members).toHaveLength(1);
+	const { party } = await read(friend);
+	expect(party).toMatchObject({ id: old.id, leading: true });
+	expect(party?.members).toHaveLength(1);
+});
+
 test("a server that stops puts nobody out who just played on it", async () => {
 	await serverWith(friend);
 	const { code } = await start();

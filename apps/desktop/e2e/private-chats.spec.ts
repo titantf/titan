@@ -58,6 +58,13 @@ test("the smallest window has whole server names and nothing too wide", async ({
 			.map((name) => name.textContent)
 	);
 	expect(cut).toEqual([]);
+	// The time is short, so a chat of twelve letters is whole beside it (#6004).
+	for (const chat of ["Copper Crows", "Upward crew", "Medic Main"]) {
+		const missing = await row(page, chat)
+			.getByText(chat, { exact: true })
+			.evaluate((name) => name.scrollWidth - name.clientWidth);
+		expect(missing, chat).toBeLessThanOrEqual(0);
+	}
 	const tooWide = await list
 		.locator(":scope > div")
 		.last()

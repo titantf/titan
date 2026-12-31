@@ -4,7 +4,6 @@ import type {
 } from "@hype/contracts/ban-appeal";
 import type { OwnStrikesResponse } from "@hype/contracts/strikes";
 import { buttonVariants } from "@hype/ui/components/button";
-import { GavelIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -72,9 +71,9 @@ export async function BannedScreen({
 		if (answer?.ban) {
 			return (
 				<StatusScreen
+					art="heavy"
 					content={conversation}
 					description={<ServerBanDetails ban={answer.ban} />}
-					icon={<GavelIcon />}
 					title="You are banned from some game servers"
 				/>
 			);
@@ -94,12 +93,12 @@ export async function BannedScreen({
 	const canAppeal = Boolean(token) || ownBan;
 	return (
 		<StatusScreen
+			art="heavy"
 			content={canAppeal ? conversation : null}
 			description={
 				<BanDetails ban={ban} canAppeal={canAppeal} locked={ownBan} />
 			}
-			icon={<GavelIcon />}
-			title="You Are Banned From this Website"
+			title="You are banned from this website"
 		>
 			{me ? <BanSignOut /> : null}
 			{canAppeal || me ? null : <SteamSignInButton callbackURL={here} />}
@@ -225,9 +224,9 @@ function NoBan({
 	const { description, title } = noBanText({ expired, known, otherPlayer });
 	return (
 		<StatusScreen
+			art="heavy"
 			content={children}
 			description={description}
-			icon={<GavelIcon />}
 			title={title}
 		>
 			{signedIn || otherPlayer ? null : (

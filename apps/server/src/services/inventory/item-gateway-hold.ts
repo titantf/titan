@@ -1,9 +1,7 @@
-// The item gateway for held copies (see ./item-gateway.ts). What a game,
-// a mystery box or a book (./item-gateway-book.ts) holds is a locked BankItem
-// row in nobody's inventory. Every move writes its history in its transaction.
-//
-// The players' bank was retired on 3 Dec 2026. The collection keeps the name
-// `bank`: finished rounds and the legacy import point at its rows.
+// The item gateway for held copies (see ./item-gateway.ts). What a game, a mystery box or a book
+// (./item-gateway-book.ts) holds is a locked BankItem row in nobody's inventory. Every move writes
+// its history in its transaction. The players' bank was retired on 3 Dec 2026, but the collection
+// keeps the name `bank`: finished rounds and the legacy import point at its rows.
 //   holdFromInventory   locked     (inventory row -> held row)
 //   reholdItems         locked     (another holder: lottery rollover)
 //   returnHeld          unlocked   (held row -> the owner's inventory)
@@ -439,7 +437,9 @@ export function awardHeld(
 	ref: HoldRef,
 	winner: Receiver,
 	session: ClientSession,
-	how: { event: "won" | "sold"; scope?: HoldScope } = { event: "won" }
+	how: { event: "won" | "sold"; scope?: HoldScope; via?: string } = {
+		event: "won",
+	}
 ): Promise<ReleasedCopy[]> {
 	return leaveHold(
 		{ ...holdFilter(ref), ...scopeFilter(how.scope) },
@@ -451,7 +451,7 @@ export function awardHeld(
 				...(same ? {} : { fromUserId: row.userId, toUserId: winner.userId }),
 				holderId: winner.userId,
 				ref: refOf(ref),
-				via: viaOf(ref),
+				via: how.via ?? viaOf(ref),
 			};
 		},
 		session,

@@ -38,6 +38,8 @@ const OPEN_PROFILE = {
 	"settings.privateInventory": { $ne: true },
 	"settings.privateProfile": { $ne: true },
 } as const;
+/** Characters of a user id. */
+const ID_LENGTH = 24;
 /** The cache keys of the counts (tests clear them). */
 export const OWNERS_CACHE_PREFIX = "items:catalog:owners:";
 
@@ -46,10 +48,18 @@ interface Holder {
 	n: number;
 }
 
-interface Holders {
+/**
+ * The count of an item that the cache keeps for minutes. The holders the list
+ * may name, most copies first, are one text and one list of numbers: an object
+ * and an id for each of hundreds of thousands of holders took several times
+ * the memory, for every item somebody looked at (#5724).
+ */
+export interface Holders {
 	copies: number;
-	/** The holders the list may name, most copies first. */
-	named: Holder[];
+	/** The copies of each named holder. */
+	namedCopies: number[];
+	/** The user ids of the named holders, one after the other. */
+	namedIds: string;
 	owners: number;
 }
 
@@ -87,21 +97,53 @@ export async function openHolders(
  * Everybody who holds the item. In parts (#1459): a common item has hundreds
  * of thousands of inventory rows, and reading every holder in one reply, then
  * every holder's profile in another, could take 5 s and hold up the process.
+ * Only `part` holders are in memory as objects at a time (#5724).
  */
-async function loadHolders(itemId: ObjectId): Promise<Holders> {
-	const all = await InventoryItemModel.aggregate<Holder>([
+export async function loadHolders(
+	itemId: ObjectId,
+	part = HOLDER_CHUNK * PROFILE_READS
+): Promise<Holders> {
+	const rows = InventoryItemModel.aggregate([
 		{ $match: { itemId } },
 		{ $group: { _id: "$userId", n: copies } },
 		{ $sort: { n: -1, _id: 1 } },
 	])
 		.allowDiskUse(true)
-		.option({ batchSize: HOLDER_CHUNK });
-	const open = await openHolders(all);
-	return {
-		copies: all.reduce((sum, holder) => sum + holder.n, 0),
-		named: all.filter((holder) => open.has(String(holder._id))),
-		owners: all.length,
+		// On the aggregate: on `.cursor()` it limits the first reply only (#2032).
+		.option({ batchSize: HOLDER_CHUNK })
+		.cursor<Holder>();
+	const ids: string[] = [];
+	const namedCopies: number[] = [];
+	let total = 0;
+	let owners = 0;
+	let held: Holder[] = [];
+	const nameHeld = async () => {
+		const open = await openHolders(held);
+		const named = held.filter((holder) => open.has(String(holder._id)));
+		ids.push(named.map((holder) => String(holder._id)).join(""));
+		for (const holder of named) {
+			namedCopies.push(holder.n);
+		}
+		held = [];
 	};
+	for await (const holder of rows) {
+		total += holder.n;
+		owners += 1;
+		held.push(holder);
+		if (held.length >= part) {
+			await nameHeld();
+		}
+	}
+	await nameHeld();
+	return { copies: total, namedCopies, namedIds: ids.join(""), owners };
+}
+
+/** The named holders from place `start` on, at most `limit` of them. */
+function namedPage(holders: Holders, start: number, limit: number) {
+	return holders.namedCopies.slice(start, start + limit).map((n, i) => {
+		const at = (start + i) * ID_LENGTH;
+		return { n, userId: holders.namedIds.slice(at, at + ID_LENGTH) };
+	});
 }
 
 /** One page of an item's owners by its id or legacy number, or null. */
@@ -125,18 +167,18 @@ export async function catalogOwners(
 		BRIEF_STALE_MS
 	);
 	const start = (query.page - 1) * query.limit;
-	const shown = holders.named.slice(start, start + query.limit);
+	const shown = namedPage(holders, start, query.limit);
 	// Read again for the page: whoever went private since the count is left out.
 	const players = await loadHistoryPlayers(
-		shown.map((holder) => holder._id),
+		shown.map((holder) => holder.userId),
 		null
 	);
 	const items = shown.flatMap((holder) => {
-		const player = players.get(holder._id);
+		const player = players.get(holder.userId);
 		return player?.steamId ? [{ copies: holder.n, player }] : [];
 	});
 	return {
-		...pageResult(items, holders.named.length, query),
+		...pageResult(items, holders.namedCopies.length, query),
 		copies: holders.copies,
 		owners: holders.owners,
 	};

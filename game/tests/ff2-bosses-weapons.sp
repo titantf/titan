@@ -4,6 +4,8 @@
 // With a normal weapon in hand he is hidden and wears his body as a tf_wearable, with his shield in hand he shows his own
 // model. FF2 leaves the wearable on him at each turn; titan-ff2-abilities takes it off (titantf/titan#4298).
 
+#include <tf2attributes>
+
 #define SHIELD_BOSS "Epic Scout"
 #define SHIELD_BODY "models/freak_fortress_2/epic/scout.mdl"
 #define SHIELD_OTHER "models/weapons/c_models/c_bat.mdl"
@@ -13,6 +15,7 @@
 
 native void TF2Util_EquipPlayerWearable(int client, int wearable);
 
+ConVar g_cvX10Bots;
 int g_iTurn;
 float g_flNotHeld; // when the weapon of this turn was last not in his hand
 bool g_bBodies;
@@ -33,6 +36,36 @@ int Held(int client)
 {
 	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 	return weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+}
+
+/** The lines for x10 in vsh_.cfg. */
+void X10_Config()
+{
+	ServerCommand("tf2x10_enabled 1");
+	ServerCommand("tf2x10_healthcap 2100");
+	ServerCommand("tf2x10_includebots %d", g_cvX10Bots.IntValue);
+	ServerCommand("sm_tf2x10_setmod vshff2");
+}
+
+/** Whether one of the weapons got this value from the x10 list, which writes it on the weapon itself. */
+bool X10_Has(int client, char[] name)
+{
+	for (int slot = 0; slot < 6; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		if (weapon != -1 && TF2Attrib_GetByName(weapon, name) != Address_Null)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The x10 list has the first value for the melee weapon of every class, the second one for rocket and grenade launchers. */
+void X10_Check(int boss, int player)
+{
+	Check(X10_Has(player, "weapon_allow_inspect"), "%s: the robot on the players' team has x10 weapons", g_sName);
+	Check(!X10_Has(boss, "minicrits become crits") && !X10_Has(boss, "weapon_allow_inspect"), "%s: the boss has no x10 weapons", g_sName);
 }
 
 /** Whether this boss has the shield. Puts one more wearable on him, made as FF2 makes the body but with another model. */

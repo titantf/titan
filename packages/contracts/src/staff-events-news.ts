@@ -11,19 +11,11 @@ import type { PageResult } from "./pagination";
 
 /** Filter of the events list (`?status=`). `auto` = pending when any, else upcoming. */
 export type StaffEventStatus =
-	| "pending"
-	| "upcoming"
-	| "past"
-	| "deleted"
-	| "all";
+	"pending" | "upcoming" | "past" | "deleted" | "all";
 
 /** What one row is right now (the state pill). `live` rows are in the upcoming list. */
 export type StaffEventState =
-	| "pending"
-	| "upcoming"
-	| "live"
-	| "past"
-	| "removed";
+	"pending" | "upcoming" | "live" | "past" | "removed";
 
 export interface StaffEventHost {
 	avatar: string;

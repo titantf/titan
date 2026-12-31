@@ -60,7 +60,7 @@ function TakeMeOff({ initial, meId }: { initial: EventForEdit; meId: string }) {
 	const leave = useMutation({
 		mutationFn: () =>
 			api.patch(`/api/events/${initial.id}`, {
-				...eventRequestBody(editEventValues(initial)),
+				...eventRequestBody(editEventValues(initial), undefined, initial),
 				coHostIds: initial.coHostIds.filter((id) => id !== meId),
 			}),
 		onError: (error) => {

@@ -4,8 +4,8 @@ import type { WorkshopReviewDetail } from "@hype/contracts/workshop-reviews";
 import { useQuery } from "@tanstack/react-query";
 
 import { Person } from "@/components/admin/kit/person";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel } from "@/components/admin/kit/surface";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { PageHeader } from "@/components/site/page-header";
 
 import { ReviewPills } from "./review-bits";
@@ -31,13 +31,27 @@ export function WorkshopReviewDetailView({
 				description={
 					review.status === "open" ? (
 						<>
-							Opened <ViewerDate at={review.createdAt} />. Goes to root if still
-							open after <ViewerDate at={review.dueAt} />; nothing goes live
-							meanwhile.
+							Opened{" "}
+							<StaffTime
+								date={review.createdAt}
+								dateOnly
+								line
+								relative={false}
+							/>
+							. Goes to root if still open after{" "}
+							<StaffTime date={review.dueAt} dateOnly line relative={false} />,
+							and nothing goes live meanwhile.
 						</>
 					) : (
 						<>
-							Decided <ViewerDate at={review.decidedAt ?? review.createdAt} />.
+							Decided{" "}
+							<StaffTime
+								date={review.decidedAt ?? review.createdAt}
+								dateOnly
+								line
+								relative={false}
+							/>
+							.
 						</>
 					)
 				}

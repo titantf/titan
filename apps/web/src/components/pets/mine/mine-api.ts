@@ -8,11 +8,10 @@ import type {
 	SellPetsJobRequest,
 } from "@hype/contracts/bulk-jobs";
 import type {
-	AwayPetsResponse,
 	FavouritePetsRequest,
 	FavouritePetsResponse,
 } from "@hype/contracts/pets/mine";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
 import { isAdultGateClosed } from "@/components/age/adult-check";
 import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
@@ -21,14 +20,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { PETS_KEY, usePetWrite } from "../pet-api";
-
-/** The pets on an expedition, in a stadium, for sale or in an auction. */
-export const useAwayPets = () =>
-	useQuery({
-		queryFn: () => api.get<AwayPetsResponse>("/api/pets/mine/away"),
-		queryKey: [...PETS_KEY, "away"],
-	});
+import { usePetWrite } from "../pet-api";
 
 const favouriteWords = ({ favourite, updated }: FavouritePetsResponse) => {
 	const pets =

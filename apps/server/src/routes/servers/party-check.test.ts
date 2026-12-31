@@ -11,9 +11,8 @@ import {
 	type TestUser,
 } from "../market/testing/posts-http";
 
-const { GameServerModel, PartyModel, ServerLiveModel } = await import(
-	"@hype/db"
-);
+const { GameServerModel, PartyModel, RateLimitModel, ServerLiveModel } =
+	await import("@hype/db");
 const { clearCache } = await import("../../services/stats/cache");
 const { seedLive } = await import("../../services/servers/live-state/testing");
 
@@ -67,7 +66,9 @@ test("reads the party and the live servers once and writes nothing", async () =>
 	await together();
 	const parties = spyOn(PartyModel, "findOne");
 	const live = spyOn(ServerLiveModel, "find");
+	const invites = spyOn(PartyModel, "exists");
 	const writes = spyOn(PartyModel, "updateOne");
+	const counted = spyOn(RateLimitModel, "findOneAndUpdate");
 	try {
 		const party = await ok("/check", leader);
 		const on = party?.members.map((one) => one.playingOn?.id);
@@ -77,11 +78,15 @@ test("reads the party and the live servers once and writes nothing", async () =>
 		);
 		expect(own).toHaveLength(1);
 		expect(live).toHaveBeenCalledTimes(1);
+		expect(invites).toHaveBeenCalledTimes(1);
 		expect(writes).not.toHaveBeenCalled();
+		expect(counted).not.toHaveBeenCalled();
 	} finally {
 		parties.mockRestore();
 		live.mockRestore();
+		invites.mockRestore();
 		writes.mockRestore();
+		counted.mockRestore();
 	}
 });
 
@@ -96,6 +101,17 @@ test("nobody waits while what the party plays is read again", async () => {
 	} finally {
 		setSystemTime();
 	}
+});
+
+test("who has gone is out, and whoever asks after a long silence stays", async () => {
+	await together();
+	const gone = new Date(Date.now() - PARTY_GONE_MS - 1000);
+	await PartyModel.updateOne({}, { $set: { "members.$[].seenAt": gone } });
+	const party = await ok("/check", leader);
+	expect(party?.members.map((one) => one.steamId)).toEqual([leader.steamId]);
+	const { members } = await PartyModel.findOne().orFail().lean();
+	expect(members.map((one) => one.steamId)).toEqual([leader.steamId]);
+	expect(members[0]?.seenAt.getTime()).toBeGreaterThan(Date.now() - 10_000);
 });
 
 test("back after a long silence: still in, and noted as seen", async () => {

@@ -22,8 +22,8 @@ import type { GameStatus } from "./types";
 export interface AutoRun {
 	/** The extra XP there, or null when that server gives none. */
 	boost: AutoSeedBoost | null;
-	/** titan.tf's reason, or the launcher's own when it got no answer. */
-	reason: AutoSeedReason | "offline" | "signedOut";
+	/** titan.tf's reason, or the launcher's own: no answer, or no move. */
+	reason: AutoSeedReason | "notMoved" | "offline" | "signedOut";
 	server: { id: string; name: string };
 }
 

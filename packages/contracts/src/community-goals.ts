@@ -147,9 +147,15 @@ export type CommunityGoalPoolRow = CommunityGoalAdmin["pool"][number];
 
 const goalInput = z.number().int().min(1).max(COMMUNITY_GOAL_MAX).nullable();
 
+// `seen` in each of these is what the form showed when it was opened: a save is
+// refused when that changed meanwhile (#6088). An older page leaves it out.
+
 /** PUT /api/challenges/community/admin/week: null = back to the formula. */
 export const communityWeekGoalInputSchema = staffReasonSchema.extend({
 	goal: goalInput,
+	/** False: the form did not say that this goal is met at once (#6086). */
+	meetsNow: z.boolean().optional(),
+	seen: z.object({ goal: z.number(), week: z.number().int() }).optional(),
 });
 export type CommunityWeekGoalInput = z.infer<
 	typeof communityWeekGoalInputSchema
@@ -157,6 +163,7 @@ export type CommunityWeekGoalInput = z.infer<
 
 /** PUT /api/challenges/community/admin/overtime: from the next week on. */
 export const communityOvertimeInputSchema = staffReasonSchema.extend({
+	seen: communityOvertimeStagesSchema.optional(),
 	stages: communityOvertimeStagesSchema,
 });
 export type CommunityOvertimeInput = z.infer<
@@ -166,6 +173,12 @@ export type CommunityOvertimeInput = z.infer<
 /** PUT /api/challenges/community/admin/pool/:id: null = by the formula. */
 export const communityPoolGoalInputSchema = staffReasonSchema.extend({
 	fixedGoal: goalInput,
+	seen: z
+		.object({
+			fixedGoal: z.number().nullable(),
+			sharePercent: z.number().nullable(),
+		})
+		.optional(),
 	sharePercent: z.number().min(0.1).max(100).nullable(),
 });
 export type CommunityPoolGoalInput = z.infer<
@@ -175,6 +188,7 @@ export type CommunityPoolGoalInput = z.infer<
 /** PUT /api/challenges/community/admin/pool/:id/bonus: null = no bonus. */
 export const communityPoolBonusInputSchema = staffReasonSchema.extend({
 	bonus: communityBonusSchema.nullable(),
+	seen: z.object({ bonus: communityBonusSchema.nullable() }).optional(),
 });
 export type CommunityPoolBonusInput = z.infer<
 	typeof communityPoolBonusInputSchema

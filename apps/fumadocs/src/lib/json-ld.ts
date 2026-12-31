@@ -1,13 +1,7 @@
 import { appName, docsRoute, docsUrl, siteUrl } from "./shared";
 
 export type JsonLdValue =
-	| string
-	| number
-	| boolean
-	| null
-	| undefined
-	| JsonLdData
-	| JsonLdValue[];
+	string | number | boolean | null | undefined | JsonLdData | JsonLdValue[];
 
 export interface JsonLdData {
 	[key: string]: JsonLdValue;

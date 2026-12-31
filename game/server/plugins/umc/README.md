@@ -21,10 +21,17 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
   `workshop/<id>`, and the running `workshop/<name>.ugc<id>` back. Upstream drops every Workshop map from the vote.
 - One vote no longer stops the server for one to two seconds (titantf/titan#2504): `include/umc_pass.inc` copies the map
   list once per pass, not once per map, and a whole vote makes 4 copies, not 2 per group and map (titantf/titan#2834). `UMC_<date>.log` has "The server took N ms to put the vote together" per vote.
+- The nomination menu and the admin menu copy the map list a few times per menu (titantf/titan#5833). Upstream copies it
+  twice for each map of the group, and the server stood still for 100 to 175 ms. `UMC_<date>.log` has "The server took N ms to put
+  the list of N maps together" per menu.
+- A menu row shows the map's name from the list (titantf/titan#5833). Upstream asks the game for the name of each row. For a map
+  that is not on the disk the game looks through all of its maps, and can answer with another map of a similar name.
 - Maps that are not on the server's disk can be voted, nominated and picked (titantf/titan#2544): `titan-mapfetch`
   downloads the winner. Upstream drops them.
 - What staff do with the map category of the admin menu and the `sm_` map commands goes to the staff log with `LogAction`
   (titantf/titan#2661), and the menu says when nothing changed and why (titantf/titan#2662). Upstream only writes its own log.
+- `umc-core.sp` keeps more than one nomination of a player on a server with a high boost level (titantf/titan#6311):
+  `titan_extra_nominations`, set by titan-server, says how many more. The oldest one goes when a player has them all. Upstream keeps one.
 - Built by `game/scripts/compile-umc.sh` (setup.sh on the server, the `game` CI job, and each plugin release since
   titantf/titan#3341: a changed file reaches the server like Titan's own plugins). The archive's
   copies in `plugins/disabled` are no longer used.

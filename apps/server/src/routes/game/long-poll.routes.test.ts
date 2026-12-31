@@ -11,7 +11,13 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import { mongoose, RconCommandModel } from "@hype/db";
+import {
+	GameServerModel,
+	mongoose,
+	ProfileModel,
+	RconCommandModel,
+	ServerBoostModel,
+} from "@hype/db";
 import {
 	LONG_POLL,
 	RconClaimResponseSchema,
@@ -203,6 +209,31 @@ describe("POST /players:revs", () => {
 		expect(answer.body.cursor).not.toBe(cursor as string);
 		expect(answer.body.version?.commit).toBe(VERSION.commit);
 		expect(answer.body.version).not.toHaveProperty("updatedAt");
+	});
+
+	test("a boost placed on the server answers a held call (#6311)", async () => {
+		const sim = await createSimServer(app);
+		const before = (await revsOf(sim, "", [])).body;
+		const userId = new mongoose.Types.ObjectId();
+		await ProfileModel.create({
+			name: "Booster",
+			plusUntil: new Date(Date.now() + 86_400_000),
+			steamId: "76561198000004399",
+			userId,
+		});
+		const held = revsOf(sim, `?wait=10&since=${before.cursor}`, []);
+		await sleep(200);
+		const node = await GameServerModel.findOne({}).sort({ _id: -1 }).lean();
+		await ServerBoostModel.create({
+			placedAt: new Date(),
+			serverId: node?._id,
+			slot: 1,
+			userId,
+		});
+		const answer = await held;
+		expect(answer.ms).toBeLessThan(3000);
+		expect(answer.body.boostRev).not.toBe(before.boostRev as string);
+		expect(answer.body.cursor).not.toBe(before.cursor as string);
 	});
 
 	test("a bad wait or cursor is a 400", async () => {

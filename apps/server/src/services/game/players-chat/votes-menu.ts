@@ -11,6 +11,7 @@ import {
 
 import { type Actor, forbiddenError } from "../../workshop/common";
 import { getVoteDetail, respondedVoteIds } from "../../workshop/vote-queries";
+import { voteText } from "../../workshop/vote-rules";
 import { castVote } from "../../workshop/votes";
 import { checkMotdAccount } from "../core/motd";
 import type { ObjectId } from "../core/types";
@@ -40,7 +41,7 @@ export async function playerVotes(
 	})
 		.sort({ official: -1, createdAt: -1, _id: -1 })
 		.limit(PLAYER_VOTES_MAX)
-		.select("official title")
+		.select("legacyId official title")
 		.lean();
 	const voted = await respondedVoteIds(
 		votes.map((vote) => vote._id),
@@ -50,7 +51,7 @@ export async function playerVotes(
 		items: votes.map((vote) => ({
 			featured: Boolean(vote.official),
 			id: String(vote._id),
-			title: stripGameMarkup(vote.title, 128),
+			title: stripGameMarkup(voteText(vote, vote.title), 128),
 			voted: voted.has(String(vote._id)),
 		})),
 	};

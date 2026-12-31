@@ -3,6 +3,8 @@
 // local on the 10th), nothing again from 17 Nov.
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { failOnCall } from "../market/testing/failpoint";
+
 process.env.JOBS_ENABLED = "false";
 process.env.USESEND_URL = "https://send.example.test/";
 process.env.USESEND_API_KEY = "us_test_key";
@@ -19,6 +21,7 @@ const {
 } = await import("@hype/db");
 const { makeUser, setupTestDb } = await import("../commerce/test-helpers");
 const { giveTitanHatNow } = await import("../flair/titan-birthday");
+const { dispatchEmails, enqueueEmail } = await import("./outbox");
 const { sendTitanBirthdayEmails, titanBirthdayDue } = await import(
 	"./titan-birthday"
 );
@@ -153,6 +156,49 @@ describe("Titan birthday email job", () => {
 		const later = at("2027-11-12T12:00:00Z");
 		expect(await sendTitanBirthdayEmails({ now: later })).toEqual(NONE);
 		expect(await mails()).toHaveLength(1);
+	});
+
+	test("a mail that fails does not keep back the others (#6140)", async () => {
+		const players = [await player(), await player()];
+		const armed = failOnCall(EmailOutboxModel, "create");
+		try {
+			await expect(sendTitanBirthdayEmails({ now: NINE_UTC })).rejects.toThrow(
+				"1 Titan birthday emails could not be queued"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await mails()).toHaveLength(1);
+		expect(await sendTitanBirthdayEmails({ now: NINE_UTC })).toMatchObject({
+			queued: 1,
+		});
+		expect((await mails()).map((mail) => String(mail.userId)).sort()).toEqual(
+			players.map(({ userId }) => userId).sort()
+		);
+	});
+
+	test("a code asked for while birthday mails wait goes out first", async () => {
+		const p = await player();
+		await sendTitanBirthdayEmails({ now: NINE_UTC });
+		await EmailOutboxModel.updateMany(
+			{},
+			{ $set: { nextAttemptAt: new Date(0) } }
+		);
+		await enqueueEmail({
+			data: { code: "482913", expiresInMinutes: 15 },
+			idempotencyKey: "verify-address:waits",
+			kind: "verify-address",
+			to: "code@example.test",
+			userId: p.userId,
+		});
+		const sentTo: unknown[] = [];
+		const fetchImpl = ((_url: string | URL, init?: RequestInit) => {
+			sentTo.push(JSON.parse(String(init?.body)).to);
+			return Promise.resolve(Response.json({ emailId: "x" }));
+		}) as typeof fetch;
+		await dispatchEmails({ fetchImpl });
+		const [birthday] = await mails();
+		expect(sentTo).toEqual(["code@example.test", birthday?.to]);
 	});
 
 	test("a banned player: no mail and no hat from the job", async () => {

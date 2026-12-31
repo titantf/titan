@@ -59,11 +59,7 @@ export function isCommitBuild(version: string): boolean {
  * build named after a commit other than the published one).
  */
 export type BuildStatus =
-	| "ahead"
-	| "behind"
-	| "current"
-	| "unpublished"
-	| "unreported";
+	"ahead" | "behind" | "current" | "unpublished" | "unreported";
 
 export function buildStatus(
 	published: string | null,

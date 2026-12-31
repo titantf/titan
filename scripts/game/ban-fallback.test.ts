@@ -1,7 +1,7 @@
 // titan-admin local ban fallback (#673): source pins. When the website
 // cannot be reached, a ban is written to SourceMod's own list instead; a
-// refusal (no right, RATE_LIMITED, BAD_IP) bans nothing, and an address is
-// banned for 7 days at most, never permanently. `bun run game:test`.
+// refusal (no right, RATE_LIMITED, BAD_IP) bans nothing, and an account or an
+// address is banned for 7 days at most, never permanently (#5086). `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,11 +23,11 @@ const SERVER_ADMIN = join(
 const read = (name: string) =>
 	readFileSync(join(ADMIN, name), "utf8").replaceAll("\r\n", "\n");
 
-const CAP_RE = /#define BAN_FALLBACK_IP_MAX_MINUTES (?<minutes>\d+)/u;
+const CAP_RE = /#define BAN_FALLBACK_MAX_MINUTES (?<minutes>\d+)/u;
 const REFUSAL_RE =
 	/if \(status == TitanEvent_Rejected \|\| identity\[0\] == '\\0'\)\n\t\{\n\t\treturn;/u;
-const IP_CAP_RE =
-	/if \(byIp && \(minutes <= 0 \|\| minutes > BAN_FALLBACK_IP_MAX_MINUTES\)\)\n\t\{\n\t\tminutes = BAN_FALLBACK_IP_MAX_MINUTES;/u;
+const BAN_CAP_RE =
+	/if \(minutes <= 0 \|\| minutes > BAN_FALLBACK_MAX_MINUTES\)\n\t\{\n\t\tminutes = BAN_FALLBACK_MAX_MINUTES;/u;
 const BAN_IDENTITY_RE = /\bBanIdentity\(/gu;
 
 /** Body of `header` up to the next top-level closing brace. */
@@ -41,12 +41,12 @@ describe("titan-admin local ban fallback", () => {
 	const bans = read("bans.sp");
 	const fallback = fn(bans, "void Bans_Fallback(");
 
-	test("a refusal bans nothing; an address is banned for 7 days at most", () => {
+	test("a refusal bans nothing; an account or an address is banned for 7 days at most", () => {
 		expect(Number(bans.match(CAP_RE)?.groups?.minutes)).toBe(
 			ADMIN_INGAME_BAN_MAX_MINUTES
 		);
 		expect(fallback).toMatch(REFUSAL_RE);
-		expect(fallback).toMatch(IP_CAP_RE);
+		expect(fallback).toMatch(BAN_CAP_RE);
 	});
 
 	test("every local ban goes through the fallback", () => {
@@ -109,7 +109,7 @@ describe("titan-admin local ban fallback", () => {
 		const failed = fn(words, "static void Bans_TellFailed(");
 		expect(failed).toContain('"NOT banned"');
 		expect(failed).toContain("To ban on every server, use %s.");
-		const texts = fn(words, "static void Bans_RefusalText(");
+		const texts = fn(words, "void Bans_RefusalText(");
 		const website = readdirSync(SERVER_ADMIN)
 			.filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
 			.map((f) => readFileSync(join(SERVER_ADMIN, f), "utf8"))

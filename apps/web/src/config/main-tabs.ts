@@ -39,14 +39,12 @@ const STATS: TabPage = {
 const MAIN_TAB_PAGES: {
 	href: Route;
 	icon: NavItem["icon"];
-	keywords: string[];
 	pages: readonly (NavChild | TabPage)[];
 	title: string;
 }[] = [
 	{
 		href: "/forum",
 		icon: MessagesSquareIcon,
-		keywords: ["forum", "community"],
 		pages: [
 			STATS,
 			"/maps",
@@ -73,14 +71,12 @@ const MAIN_TAB_PAGES: {
 	{
 		href: "/chat",
 		icon: MessageSquareIcon,
-		keywords: ["chat", "messages", "talk"],
 		pages: ["/messages"],
 		title: "Chat",
 	},
 	{
 		href: "/market",
 		icon: StoreIcon,
-		keywords: ["market", "trade posts"],
 		// The same list as the tabs on those pages (#1334).
 		pages: MARKET_PAGES.map(({ tab: _tab, ...page }) => page),
 		title: "Market",
@@ -106,7 +102,6 @@ function catalogPage(href: string): NavChild | undefined {
 		href: page.href,
 		icon: page.icon,
 		id: page.id,
-		keywords: page.keywords,
 		longTitle: page.longTitle,
 		minRole: page.minRole,
 		paletteOnly: "paletteOnly" in page ? page.paletteOnly : undefined,
@@ -159,7 +154,6 @@ export const MAIN_TABS: NavItem[] = MAIN_TAB_PAGES.map((tab) => ({
 	children: tab.pages.flatMap(tabChild),
 	href: tab.href,
 	icon: tab.icon,
-	keywords: tab.keywords,
 	title: tab.title,
 }));
 

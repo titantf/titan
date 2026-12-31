@@ -22,6 +22,14 @@ const SLIDE_MS = 7000;
 /** A picture starts to load this long before its turn. */
 const LOAD_AHEAD_MS = 2500;
 
+/**
+ * The keyboard is on the pictures. A click leaves the focus there too, which
+ * is no reason to hold them once the pointer is gone.
+ */
+const keyboardOn = (pictures: Element): boolean =>
+	pictures.matches(":focus-visible") ||
+	pictures.querySelector(":focus-visible") !== null;
+
 const TITLE =
 	"text-balance font-display font-extrabold text-[clamp(2rem,8.5vw,4.25rem)] text-white uppercase leading-[0.92] drop-shadow-sm";
 
@@ -135,13 +143,13 @@ export function MapHero({
 				)}
 				onBlur={(event) => {
 					if (!event.currentTarget.contains(event.relatedTarget)) {
-						setHeld(false);
+						setHeld(event.currentTarget.matches(":hover"));
 					}
 				}}
 				onFocus={() => setHeld(true)}
 				onKeyDown={onKeyDown}
 				onPointerEnter={() => setHeld(true)}
-				onPointerLeave={() => setHeld(false)}
+				onPointerLeave={(event) => setHeld(keyboardOn(event.currentTarget))}
 				style={tint ? { backgroundColor: tint } : undefined}
 				tabIndex={count > 1 ? 0 : undefined}
 			>

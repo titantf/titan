@@ -214,8 +214,8 @@ export const applicationRoutes = new Hono<AppEnv>()
 	.post(
 		"/moderator",
 		describe({ status: 201 }),
-		applyLimit,
 		idempotent(),
+		applyLimit,
 		validate("json", moderatorApplicationBody),
 		async (c) =>
 			c.json(
@@ -235,8 +235,8 @@ export const applicationRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Apply for admin (current moderators only)",
 		}),
-		applyLimit,
 		idempotent(),
+		applyLimit,
 		validate("json", adminApplicationBody),
 		async (c) =>
 			c.json(
@@ -252,8 +252,8 @@ export const applicationRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Apply for Hero (players who are not staff)",
 		}),
-		applyLimit,
 		idempotent(),
+		applyLimit,
 		validate("json", heroApplicationBody),
 		async (c) =>
 			c.json(
@@ -269,8 +269,8 @@ export const applicationRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Apply to draw a Series 7 trading card",
 		}),
-		applyLimit,
 		idempotent(),
+		applyLimit,
 		validate("json", cardDesignerApplicationBody),
 		async (c) =>
 			c.json(

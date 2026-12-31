@@ -88,9 +88,7 @@ export const slotKeyOfId = (id: number): string | null =>
 
 /** What of a profile says which preset is in use. */
 export type PresetProfile =
-	| { gameSettings?: unknown; serverPresets?: unknown }
-	| null
-	| undefined;
+	{ gameSettings?: unknown; serverPresets?: unknown } | null | undefined;
 
 /**
  * Active preset of a profile: on `server` the one the player tied to it

@@ -55,9 +55,14 @@ export const fileOf = (path: string): string | null =>
 export const workflowOf = (issue: Issue): string | null =>
 	MARK.exec(issue.body ?? "")?.[1] ?? null;
 
+/** desktop.yml publishes the launcher on a push of this tag. */
+const LAUNCHER_TAG = "desktop-v";
+
 /** A run of the published code: a release names its tag as the branch. */
 const isMain = ({ event, head_branch }: Run): boolean =>
-	head_branch === "main" || event === "release";
+	head_branch === "main" ||
+	event === "release" ||
+	(event === "push" && head_branch?.startsWith(LAUNCHER_TAG) === true);
 
 /** The files of the workflows that failed on main, each once. */
 export function failedFiles(runs: Run[]): string[] {

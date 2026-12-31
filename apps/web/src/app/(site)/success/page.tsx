@@ -3,10 +3,17 @@ import type { Metadata } from "next";
 
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { sectionImage } from "@/lib/og/sections";
+import { privateMetadata } from "@/lib/seo";
 import { CheckoutResult } from "./checkout-result";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Your payment" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"What became of your payment on titan.tf and what you got for it.",
+	image: sectionImage("shop"),
+	path: "/success",
+	title: "Your payment",
+});
 
 /**
  * Polar checkout return page (POLAR_SUCCESS_URL). The purchase is delivered

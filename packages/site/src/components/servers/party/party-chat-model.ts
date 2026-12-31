@@ -100,6 +100,15 @@ export function chatRows(lines: readonly PartyChatLine[]): PartyChatRow[] {
 	return rows;
 }
 
+/**
+ * Whether there is nothing to mark read up to the `newest` line. One of the
+ * player's own can stand below messages they have not seen: a pick, a new lead.
+ */
+export const isChatRead = (
+	{ last, unread }: { last: string | null; unread: number },
+	newest: Pick<PartyChatLine, "id" | "mine"> | undefined
+): boolean => !newest || (unread === 0 && (newest.mine || newest.id === last));
+
 /** The number on the Chat tab. */
 export const unreadLabel = (unread: number): string =>
 	unread > 9 ? "9+" : String(unread);

@@ -58,8 +58,8 @@ const rotation = read("server/rotations/mvm.txt")
 	.filter(Boolean);
 
 describe("Memes vs Machines missions (#962)", () => {
-	test("setup.sh sources the installer, which fills tf/custom/potato-memes", () => {
-		expect(read("server/setup.sh")).toContain(
+	test("setup-missions.sh sources the installer, which fills tf/custom/potato-memes", () => {
+		expect(read("server/setup-missions.sh")).toContain(
 			'. "$G/server/setup-potato-memes.sh"'
 		);
 		const install = read("server/setup-potato-memes.sh");

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { formatDuration } from "@/components/casino/format";
 import { Num } from "@/components/core/num";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 
 /** What a card shows of its game right now. */
 export interface GameStatus {
@@ -60,7 +60,7 @@ export function Until({
 	ended: string;
 	to: string;
 }) {
-	const left = Math.round((Date.parse(to) - useNow()) / 1000);
+	const left = Math.round((Date.parse(to) - useServerNow()) / 1000);
 	const shown = left >= HOUR ? left - (left % MINUTE) : left;
 	const time = left > 0 ? formatDuration(shown) : ended;
 	return (

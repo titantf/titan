@@ -14,9 +14,9 @@ import { BoostMark } from "@/components/servers/boosts/boost-badge";
 import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import {
+	knownTotals,
 	LiveDot,
 	liveServers,
-	liveTotals,
 	noLiveText,
 } from "@/components/social/live-servers";
 import { useT } from "@/i18n/provider";
@@ -118,7 +118,7 @@ export function ServersWidget() {
 		retry: false,
 	});
 	const rows = busiestByRegion(data);
-	const totals = liveTotals(data);
+	const totals = knownTotals(data);
 	let body: ReactNode;
 	if (rows.length > 0) {
 		body = (
@@ -139,7 +139,7 @@ export function ServersWidget() {
 				action={<WidgetLink href="/servers">{t("All servers")}</WidgetLink>}
 				title={t(HOME_WIDGET_TITLES.servers)}
 			>
-				{data ? (
+				{totals ? (
 					<p className="mb-2 flex items-center gap-2 text-sm">
 						<LiveDot />
 						<span>

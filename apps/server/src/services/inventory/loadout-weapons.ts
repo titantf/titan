@@ -1,7 +1,7 @@
 // Weapons in the titan loadout (#1349), Renown-style: per preset, each class's
 // primary, secondary and melee is the player's own TF2 weapon (no row) or one
 // custom weapon copy they own (@hype/contracts/weapon-loadout). A pick is a
-// store_loadout row of the class slot's weapon slot id (100-126) with the
+// store_loadout row of the class slot's weapon slot id (200-226) with the
 // item definition (`itemId`, so pruneLoadout drops it once no copy is left)
 // and the exact copy (`inventoryId`). A pick stands for that copy only: once
 // it is gone (broken #1599, deleted, wrapped) the class slot has the TF2
@@ -19,14 +19,11 @@ import {
 	GAME_WEAPON_WEAR_MAX,
 	type GameWeapon,
 	type GameWeaponWear,
-	WEAPON_SLOT_BASE,
-	WEAPON_SLOT_ID_MAX,
 	type WeaponCopy,
 	type WeaponLoadout,
 	type WeaponPick,
 	type WeaponRobot,
 	weaponClassOf,
-	weaponOfSlotId,
 	weaponSlotId,
 	weaponSlotLabel,
 } from "@hype/contracts/weapon-loadout";
@@ -51,6 +48,7 @@ import { RARITY_HIGH_FIRST } from "./queries";
 import { type StoredFrom, weaponsFrom } from "./weapon-from";
 import { heldStats, weaponBody } from "./weapon-held";
 import { weaponRarity } from "./weapon-rarity";
+import { moveWeaponPicks, WEAPON_ROWS, weaponPlaceOf } from "./weapon-slots";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -84,8 +82,6 @@ interface OwnedWeapon {
 const plainAttrs = (
 	attrs: readonly { id: number; value: number }[] | null | undefined
 ) => (attrs ?? []).map((a) => ({ id: Number(a.id), value: Number(a.value) }));
-
-const WEAPON_ROWS = { $gte: WEAPON_SLOT_BASE, $lte: WEAPON_SLOT_ID_MAX };
 
 /** A custom weapon copy: the filter of the partial index that holds them. */
 const IS_WEAPON = { "weapon.classType": { $exists: true } };
@@ -171,7 +167,7 @@ function resolvePick(
 	row: PickRow,
 	owned: readonly OwnedWeapon[]
 ): OwnedWeapon | null {
-	const where = weaponOfSlotId(row.slot);
+	const where = weaponPlaceOf(row.slot);
 	if (!(where && row.inventoryId)) {
 		return null;
 	}
@@ -305,6 +301,7 @@ export async function setWeapon(
 ): Promise<{ pick: WeaponPick | null }> {
 	assertWeaponSlot(preset, classType, slot);
 	const slotId = weaponSlotId(classType, slot);
+	await moveWeaponPicks(owner.userId, session ?? undefined);
 	if (inventoryId === null) {
 		await LoadoutSlotModel.deleteOne({
 			preset,

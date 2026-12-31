@@ -10,15 +10,24 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { RsvpButtons } from "./rsvp-buttons";
+import { eventAnswerKey } from "./use-event-answer";
 
 const REMINDER = "We will remind you 30 minutes before it starts.";
 
-const render = (initial: RsvpResponse, live: boolean) =>
+const ID = "65f000000000000000000001";
+
+const render = (
+	initial: RsvpResponse | null,
+	live: boolean,
+	client = new QueryClient(),
+	yes = 3
+) =>
 	renderToStaticMarkup(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<AppRouterContext.Provider value={{} as AppRouterInstance}>
 				<RsvpButtons
-					eventId="65f000000000000000000001"
+					counts={{ maybe: 0, no: 0, yes }}
+					eventId={ID}
 					initial={initial}
 					live={live}
 					signedIn
@@ -35,4 +44,15 @@ test("a reminder is promised only before the event starts (#4452)", () => {
 		expect(html).not.toContain(REMINDER);
 	}
 	expect(render("no", true)).toContain("Changed your mind?");
+});
+
+test("a page kept from before shows the answer given since, a new one its own", () => {
+	const client = new QueryClient();
+	client.setQueryData(eventAnswerKey(ID), {
+		seen: ["null:3:0:0"],
+		state: "yes",
+	});
+	expect(render(null, false, client)).toContain("You&#x27;re going");
+	// Read again after the answer was taken back somewhere else.
+	expect(render(null, false, client, 5)).not.toContain("You&#x27;re going");
 });

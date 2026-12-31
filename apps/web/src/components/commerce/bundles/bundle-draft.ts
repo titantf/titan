@@ -9,6 +9,7 @@ import {
 } from "@hype/contracts/shop-bundles";
 
 import { changedFields } from "@/lib/changed-fields";
+import { seenFields } from "@/lib/edit-conflict";
 
 import { parseCents, parseWhole } from "../admin-console/staff-fields";
 
@@ -78,7 +79,7 @@ export function draftProblems(draft: BundleDraft) {
 }
 
 /** The draft in the server's fields, not checked yet. */
-const fieldsOf = (draft: BundleDraft) => ({
+export const fieldsOf = (draft: BundleDraft): Partial<BundleInput> => ({
 	active: draft.active,
 	description: draft.description,
 	items: draft.items.map((item) => ({
@@ -95,11 +96,21 @@ export function bundleInputOf(draft: BundleDraft): BundleInput | null {
 	return input.success ? input.data : null;
 }
 
-/** What changed since the form opened with `opened`; null as above. */
+/**
+ * What changed since the form opened with the values `opened`, and those
+ * values as `seen`: the server refuses the save when somebody else changed one
+ * of them meanwhile (#5850). {} when nothing changed; null as above.
+ */
 export function bundleEditOf(
 	draft: BundleDraft,
-	opened: BundleDraft
+	opened: Partial<BundleInput>
 ): BundleEdit | null {
 	const input = bundleInputOf(draft);
-	return input && changedFields<BundleInput>(input, fieldsOf(opened));
+	if (!input) {
+		return null;
+	}
+	const changed = changedFields<BundleInput>(input, opened);
+	return Object.keys(changed).length === 0
+		? {}
+		: { ...changed, seen: seenFields<BundleInput>(changed, opened) };
 }

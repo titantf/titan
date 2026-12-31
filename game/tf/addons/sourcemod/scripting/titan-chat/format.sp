@@ -87,15 +87,16 @@ void Format_NameDye(int client, char[] out, int maxlen)
 }
 
 /**
- * Full display name: role icons (staff, Titan+, contributor: adminbadge.sp), symbols, front name tag,
+ * Full display name: role icons (staff, Titan+, contributor: adminbadge.sp), the mark of a booster of this
+ * server (boosters.sp, not with `booster` false: a line for the other servers), symbols, front name tag,
  * birthday badge, dyed name, back name tag, sponsor star.
  * No title: the worn title floats over the head (titan-hud), never in chat (#945, #1241).
  * When `maxlen` is short it loses colours before letters, never half a code (Titan_FitStyled, #1644).
  * `rainbow` marks the Titan+ rainbow parts, for a line Rainbow_Paint goes over.
  */
-void Format_Name(int client, char[] out, int maxlen, bool rainbow = false)
+void Format_Name(int client, char[] out, int maxlen, bool rainbow = false, bool booster = true)
 {
-	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX];
+	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX], mark[16];
 	char full[CHAT_MAX_FORMATTED];
 	Cache_Restore(client); // a map change: the kept icons and tags until titan-api has the player (#1311)
 	Format_NameDye(client, name, sizeof(name));
@@ -112,7 +113,11 @@ void Format_Name(int client, char[] out, int maxlen, bool rainbow = false)
 	CustomTag_Format(client, symbols, sizeof(symbols), rainbow && g_Cache[client].rainbowTag);
 	NameTags_Format(client, front, sizeof(front), back, sizeof(back));
 	AdminBadge_Icons(client, icons, sizeof(icons));
-	FormatEx(full, sizeof(full), "%s%s%s%s%s%s", Cache_IsSponsor(client) ? C_SPONSOR ... "★ Sponsor " : "", icons, symbols, front,
+	if (booster)
+	{
+		Boosters_Mark(client, mark, sizeof(mark));
+	}
+	FormatEx(full, sizeof(full), "%s%s%s%s%s%s%s", Cache_IsSponsor(client) ? C_SPONSOR ... "★ Sponsor " : "", icons, mark, symbols, front,
 		name, back);
 	Titan_FitStyled(full, maxlen);
 	strcopy(out, maxlen, full);
@@ -438,11 +443,11 @@ static bool Format_RoleShownByIcon(int client, int prefix)
 	return g_Cache[client].staffIcon[0] != '\0' || prefix == 23 || prefix == 24;
 }
 
-/** Prefix + name as the chat shows it (dodgeball servers show the skill rating instead). `rainbow`: see Format_Name. */
-void Format_ChatName(int client, char[] out, int maxlen, bool rainbow = false)
+/** Prefix + name as the chat shows it (dodgeball servers show the skill rating instead). `rainbow`, `booster`: see Format_Name. */
+void Format_ChatName(int client, char[] out, int maxlen, bool rainbow = false, bool booster = true)
 {
 	char name[CHAT_MAX_FORMATTED], prefix[128];
-	Format_Name(client, name, sizeof(name), rainbow);
+	Format_Name(client, name, sizeof(name), rainbow, booster);
 	int choice = g_Cache[client].prefix;
 	if (choice == CHAT_PREFIX_OFF)
 	{

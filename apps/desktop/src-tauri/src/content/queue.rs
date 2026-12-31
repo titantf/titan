@@ -7,7 +7,10 @@
 //! (`content://installed`). A result that ends while no page is loaded waits
 //! for the next one, which asks [`install_queue`] when it starts, with the
 //! progress of every running pack ([`content_progress`]). So does the result of
-//! a pack's own Install, Repair or Verify whose page went away meanwhile.
+//! a pack's own Install, Repair or Verify whose page went away meanwhile, and
+//! what a mod, a sound or a backup has to tell ([`late`]).
+
+pub mod late;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Mutex;
@@ -17,10 +20,12 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 pub use super::auto_update::spawn_auto_update;
+use self::late::Late;
 use super::manifest::{is_valid_key, InstallMode};
 use super::moved::MovedPack;
 pub use super::report::spawn_report;
-use super::{install_pack, InstallReport, PackPaths, Phase, ProgressEvent, VerifyReport, EVENT_PROGRESS};
+use super::{install_pack, job_key, InstallReport, PackPaths, Phase, ProgressEvent, VerifyReport, EVENT_PROGRESS};
+use crate::custom::backup::running::{self, BackupProgress};
 use crate::error::{AppError, AppResult};
 use crate::state::{AppState, JOB_BACKUP};
 
@@ -60,12 +65,21 @@ pub fn content_progress() -> Vec<ProgressEvent> {
 }
 
 /// A pack in the queue; `auto` holds its name when auto-update put it there.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Item {
     pub key: String,
     pub auto: Option<String>,
     /// Auto-update found it damaged, not older (`damage.rs`).
     pub repair: bool,
+    /// Downloaded into a new folder, with nothing of the old one: Titan content
+    /// after the old DLC was moved away (#5649).
+    pub fresh: bool,
+}
+
+impl Item {
+    pub fn new(key: impl Into<String>) -> Self {
+        Self { key: key.into(), ..Self::default() }
+    }
 }
 
 /// How a pack ended, for the page's toast.
@@ -76,6 +90,8 @@ pub struct Outcome {
     /// The pack's name when auto-update installed it (it says "updated").
     pub auto_name: Option<String>,
     pub ok: bool,
+    /// See [`Item::fresh`].
+    pub fresh: bool,
     pub moved: Vec<MovedPack>,
     /// See [`InstallReport::saved_edits`].
     pub saved_edits: u64,
@@ -91,6 +107,7 @@ impl Outcome {
         let report = result.as_ref().ok();
         Self {
             auto_name: item.auto.clone(),
+            fresh: item.fresh,
             moved: report.map(|report| report.moved.clone()).unwrap_or_default(),
             saved_edits: report.map_or(0, |report| report.saved_edits),
             ..Self::ended(&item.key, result.as_ref().err())
@@ -106,6 +123,7 @@ impl Outcome {
             key: key.to_owned(),
             auto_name: None,
             ok: error.is_none(),
+            fresh: false,
             moved: Vec::new(),
             saved_edits: 0,
             code: error.map(|e| e.code().to_owned()),
@@ -135,6 +153,7 @@ struct Lane {
     /// The pages loaded so far, so a command knows whether its own is there.
     pages: u64,
     missed: Vec<Outcome>,
+    late: Vec<Late>,
     /// Packs whose install the player stopped: auto-update leaves them alone
     /// until TF2 has closed once more or the player installs them.
     declined: BTreeSet<String>,
@@ -144,7 +163,8 @@ struct Lane {
 
 impl Lane {
     /// Adds the packs not already waiting or installing; true when a drain
-    /// must start.
+    /// must start. A fresh copy takes the place of the pack's waiting install,
+    /// and comes after one that has begun.
     fn push(&mut self, items: impl IntoIterator<Item = Item>) -> bool {
         for item in items {
             if item.auto.is_none() {
@@ -152,7 +172,11 @@ impl Lane {
             } else if self.declined.contains(&item.key) {
                 continue;
             }
-            if !self.has(&item.key) {
+            if let Some(there) = self.waiting.iter_mut().find(|there| there.key == item.key) {
+                if item.fresh {
+                    *there = item;
+                }
+            } else if !self.running.as_ref().is_some_and(|now| now.key == item.key && (now.fresh || !item.fresh)) {
                 self.waiting.push_back(item);
             }
         }
@@ -202,9 +226,13 @@ impl Lane {
 
     /// A backup or restore has the same files, so no pack installs beside it.
     /// Those the player asked for wait for it (#5282); auto-update's own come
-    /// again by themselves, and TF2 may be waiting for them.
+    /// again by themselves, and TF2 may be waiting for them. A fresh copy also
+    /// waits for the pack's own Install or Verify.
     fn waits_for(&self, jobs: &[String]) -> bool {
-        self.waiting.front().is_some_and(|item| item.auto.is_none()) && jobs.iter().any(|job| job == JOB_BACKUP)
+        self.waiting.front().filter(|item| item.auto.is_none()).is_some_and(|item| {
+            let own = item.fresh.then(|| job_key(&item.key));
+            jobs.iter().any(|job| job == JOB_BACKUP || Some(job) == own.as_ref())
+        })
     }
 
     /// The next pack to install; `None` ends the drain.
@@ -399,7 +427,8 @@ async fn drain<R: Runtime>(app: AppHandle<R>) {
             log::info!("content {}: not updated, the player uninstalled it", item.key);
             Err(AppError::Cancelled)
         } else {
-            install_pack(&app, &state, &item.key, InstallMode::Install).await
+            let mode = if item.fresh { InstallMode::Fresh } else { InstallMode::Install };
+            install_pack(&app, &state, &item.key, mode).await
         };
         let outcome = queue.lane().settle(Outcome::of(&item, &result));
         tell(&app, outcome);
@@ -407,12 +436,14 @@ async fn drain<R: Runtime>(app: AppHandle<R>) {
 }
 
 /// Install all / Update all: these packs, one at a time, after any queued.
+/// `fresh`: see [`Item::fresh`].
 #[tauri::command]
-pub fn enqueue_installs(app: AppHandle, keys: Vec<String>) -> AppResult<QueueView> {
+pub fn enqueue_installs(app: AppHandle, keys: Vec<String>, fresh: Option<bool>) -> AppResult<QueueView> {
     if keys.iter().any(|key| !is_valid_key(key)) {
         return Err(AppError::invalid("invalid pack key"));
     }
-    Ok(push(&app, keys.into_iter().map(|key| Item { key, auto: None, repair: false }).collect()))
+    let fresh = fresh.unwrap_or_default();
+    Ok(push(&app, keys.into_iter().map(|key| Item { fresh, ..Item::new(key) }).collect()))
 }
 
 /// Takes packs that have not started out of the queue (all of them without
@@ -429,6 +460,9 @@ pub struct QueueStart {
     #[serde(flatten)]
     pub view: QueueView,
     pub missed: Vec<Outcome>,
+    pub late: Vec<Late>,
+    /// The backup or restore that runs.
+    pub backup: Option<BackupProgress>,
 }
 
 /// Asked once by each page as it starts: from now on results go to it.
@@ -440,6 +474,8 @@ pub fn install_queue(queue: State<'_, Queue>) -> QueueStart {
     QueueStart {
         view: lane.view(),
         missed: std::mem::take(&mut lane.missed),
+        late: lane.take_late(),
+        backup: running::now(),
     }
 }
 

@@ -103,6 +103,8 @@ export interface AdminKeyPayment {
 		flaggedAt: string | null;
 		flaggedById: string | null;
 		note: string;
+		/** Gems or credits that were already spent, so not taken back. */
+		owedAmount: number;
 		reason: "CHARGEBACK" | "STEAM_ROLLBACK" | string;
 		/** Gems or credits actually taken back. */
 		revokedAmount: number;

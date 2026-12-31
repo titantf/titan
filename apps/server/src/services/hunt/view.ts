@@ -13,7 +13,7 @@ import {
 	type HuntView,
 } from "@hype/contracts/hunt";
 import type { PlayerRef } from "@hype/contracts/stats";
-import { HuntModel } from "@hype/db";
+import { HuntModel, MarketAuctionModel } from "@hype/db";
 
 import { cluesOf } from "./clues";
 import { type CardCopy, findCopies } from "./copy";
@@ -40,6 +40,28 @@ const personOf = (
 	people: People,
 	userId: Id | null | undefined
 ): PlayerRef | null => people.get(String(userId)) ?? null;
+
+/** A card in an auction of the two test accounts (#535) is just "elsewhere". */
+async function hideTests(
+	copies: (CardCopy | null)[]
+): Promise<(CardCopy | null)[]> {
+	const auctions = copies.flatMap((copy) =>
+		copy?.place === "auction" && copy.refId ? [copy.refId] : []
+	);
+	if (auctions.length === 0) {
+		return copies;
+	}
+	const rows = await MarketAuctionModel.find(
+		{ _id: { $in: auctions }, test: true },
+		{ _id: 1 }
+	).lean();
+	const tests = new Set(rows.map((row) => String(row._id)));
+	return copies.map((copy) =>
+		copy?.place === "auction" && tests.has(String(copy.refId))
+			? { ...copy, place: "elsewhere" }
+			: copy
+	);
+}
 
 function holderView(copy: CardCopy | null, people: People): HuntHolder | null {
 	const player = personOf(people, copy?.userId);
@@ -126,7 +148,7 @@ async function huntView(hunt: HuntDoc, now: Date): Promise<HuntView> {
 		itemsById([hunt.prizeItemId]),
 	]);
 	const running = hunt.state === "running";
-	const copies = await findCopies(cards);
+	const copies = await hideTests(await findCopies(cards));
 	const hands = running ? await rankedHands(cards, copies, now) : [];
 	const people = await huntPeople([
 		...cards.flatMap(({ foundBy, foundName, foundSteamId }) =>

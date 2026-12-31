@@ -47,7 +47,17 @@ describe("hints of a server open for a finger", () => {
 
 	test("who boosts a server", () => {
 		expect(
-			html(<BoostBadge boost={{ boosts: 1, players: [], xpEndsAt: null }} />)
+			html(
+				<BoostBadge
+					boost={{
+						boosts: 1,
+						level: 1,
+						mode: "play",
+						players: [],
+						xpEndsAt: null,
+					}}
+				/>
+			)
 		).toStartWith("<button");
 	});
 });

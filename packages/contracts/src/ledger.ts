@@ -160,11 +160,12 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		out: "Converted gems to credits",
 		text: "Credits from converting gems",
 	},
-	"exchange.staff-gems": { group: "exchange", text: "Gems added by staff" },
-	"exchange.withdraw": {
+	"exchange.staff-credits": {
 		group: "exchange",
-		text: "Withdrew gems",
+		text: "Credits added by staff",
 	},
+	"exchange.staff-gems": { group: "exchange", text: "Gems added by staff" },
+	"exchange.withdraw": { group: "exchange", text: "Withdrew gems" },
 	"fishing.sell": {
 		group: "rewards",
 		text: "Sold a catch from The Old Pond",

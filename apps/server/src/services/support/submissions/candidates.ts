@@ -6,6 +6,7 @@
 // with an optional public note, or raise a private concern that only staff
 // read. Staff still decide; support is a signal, not a vote count that wins.
 import {
+	APPLICATION_STATUSES,
 	type ApplicationStatus,
 	isDecidedApplicationStatus,
 } from "@hype/contracts/application-text";
@@ -39,6 +40,11 @@ import { accountAgeDays } from "./eligibility";
 
 const BOARD_LIMIT = 100;
 const SUPPORTER_LIST_LIMIT = 100;
+const CONCERN_LIST_LIMIT = 200;
+
+const DECIDED_STATUSES = APPLICATION_STATUSES.filter(
+	isDecidedApplicationStatus
+);
 
 type Oid = mongoose.Types.ObjectId;
 
@@ -136,7 +142,10 @@ async function supportBlock(actor: Actor): Promise<string | null> {
 	return null;
 }
 
-/** Open candidates the actor currently backs (window open, application open). */
+/**
+ * Open candidates the actor currently backs (window open, application open).
+ * One that staff took off the list is not counted: nobody can withdraw there.
+ */
 async function activeSupportCount(userId: string): Promise<number> {
 	const votes = await StaffApplicationVoteModel.find(
 		{ kind: "support", userId },
@@ -148,6 +157,7 @@ async function activeSupportCount(userId: string): Promise<number> {
 	const apps = await StaffApplicationModel.find(
 		{
 			_id: { $in: votes.map((v) => v.applicationId) },
+			listed: true,
 			supportClosesAt: { $gt: new Date() },
 		},
 		{ status: 1, ticketId: 1 }
@@ -221,21 +231,27 @@ async function summaries(
 	});
 }
 
-/** Open candidacies, most supported first. Decided or closed ones drop off. */
+/**
+ * Open candidacies, most supported first. Decided or closed ones drop off
+ * before the limit: they stay listed, and would take the places of open ones
+ * (#6197).
+ */
 export async function listCandidates(
 	viewer: Actor | null,
 	position?: StaffPosition
 ): Promise<CandidateBoard> {
 	const rows = (await StaffApplicationModel.find({
 		listed: true,
+		status: { $nin: DECIDED_STATUSES },
 		supportClosesAt: { $exists: true },
 		...(position ? { position } : {}),
 	})
 		.sort({ supportClosesAt: -1 })
-		.limit(BOARD_LIMIT)
 		.lean()) as CandidateRow[];
 	const open = await openThreads(rows);
-	const live = rows.filter((r) => open.has(String(r.ticketId)));
+	const live = rows
+		.filter((r) => open.has(String(r.ticketId)))
+		.slice(0, BOARD_LIMIT);
 	const [items, state] = await Promise.all([
 		summaries(live, viewer),
 		viewerState(viewer),
@@ -261,6 +277,17 @@ async function findCandidate(id: string): Promise<CandidateRow> {
 	return row;
 }
 
+/** The newest votes of one kind on an application. */
+const newestVotes = (
+	applicationId: Oid,
+	kind: StaffApplicationVoteKind,
+	limit: number
+) =>
+	StaffApplicationVoteModel.find({ applicationId, kind })
+		.sort({ _id: -1 })
+		.limit(limit)
+		.lean();
+
 export async function getCandidate(
 	viewer: Actor | null,
 	id: string
@@ -272,33 +299,25 @@ export async function getCandidate(
 	if (ticketNumber === null && !staff) {
 		throw supportNotFound("This application has been decided");
 	}
-	const votes = await StaffApplicationVoteModel.find({
-		applicationId: row._id,
-		...(staff ? {} : { kind: "support" }),
-	})
-		.sort({ _id: -1 })
-		.limit(SUPPORTER_LIST_LIMIT * 2)
-		.lean();
+	// Each kind has its own limit: many supporters must not push the concerns
+	// out of what staff read (#6198).
+	const [supports, concerns] = await Promise.all([
+		newestVotes(row._id, "support", SUPPORTER_LIST_LIMIT),
+		staff ? newestVotes(row._id, "concern", CONCERN_LIST_LIMIT) : [],
+	]);
 	const [[candidate], state, people] = await Promise.all([
 		summaries([row], viewer),
 		viewerState(viewer),
-		loadPeople(votes.map((v) => v.userId)),
+		loadPeople([...supports, ...concerns].map((v) => v.userId)),
 	]);
-	const entry = (v: (typeof votes)[number]) => ({
+	const entry = (v: (typeof supports)[number]) => ({
 		createdAt: (v.createdAt ?? new Date(0)).toISOString(),
 		person: toPerson(personOrUnknown(people, v.userId)),
 	});
 	return {
 		candidate: candidate as CandidateSummary,
-		concerns: staff
-			? votes
-					.filter((v) => v.kind === "concern")
-					.map((v) => ({ ...entry(v), reason: v.note ?? "" }))
-			: [],
-		supporterList: votes
-			.filter((v) => v.kind === "support")
-			.slice(0, SUPPORTER_LIST_LIMIT)
-			.map((v) => ({ ...entry(v), note: v.note ?? "" })),
+		concerns: concerns.map((v) => ({ ...entry(v), reason: v.note ?? "" })),
+		supporterList: supports.map((v) => ({ ...entry(v), note: v.note ?? "" })),
 		ticketNumber: staff ? ticketNumber : null,
 		viewer: state,
 	};

@@ -45,8 +45,8 @@ import {
 } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { CouponEditDialog } from "./admin-coupon-edit";
 import type { AdminCoupon, CouponState } from "./exchange/types";
@@ -168,7 +168,7 @@ function ToggleButton({ coupon }: { coupon: AdminCoupon }) {
 					: `Nobody can redeem ${coupon.code} until it is enabled again. What players already received from it stays with them.`
 			}
 			destructive={!off}
-			onConfirm={(reason) => toggle.mutate(reason)}
+			onConfirm={(reason) => toggle.mutateAsync(reason)}
 			title={off ? `Enable ${coupon.code}?` : `Disable ${coupon.code}?`}
 			trigger={<Button busy={toggle.isPending} size="sm" variant="outline" />}
 		>
@@ -226,7 +226,7 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap items-center gap-2">
 					<SearchField
 						label="Search codes"
 						onChange={setSearch}
@@ -320,7 +320,9 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 												{usesLabel(c)}
 											</StackCell>
 											<StackCell label="Expires">
-												{c.expiresAt ? formatDateTime(c.expiresAt) : "Never"}
+												{c.expiresAt
+													? formatViewerDateTime(c.expiresAt)
+													: "Never"}
 											</StackCell>
 											<StackCell>
 												<div className="flex justify-end gap-1.5">

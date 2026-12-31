@@ -6,6 +6,7 @@ import { moveRevolversOnce } from "../services/inventory/random-weapons/revolver
 import { fixItemLooksOnce } from "../services/inventory/staff-items/fix-item-looks";
 import { switchItemRulesOnce } from "../services/inventory/staff-items/switch-item-rules";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
+import { moveWeaponPicksOnce } from "../services/inventory/weapon-slots";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -126,6 +127,24 @@ const starredNameTagsJob = defineJob({
 	schedule: "31 * * * *", // hourly until it has run once
 });
 
+/**
+ * The picks of custom weapons move to slot ids of their own (#5878). Runs until
+ * a run finds nothing left (a marker in `data_migrations`); after that every
+ * run is a single read.
+ */
+const weaponSlotsJob = defineJob({
+	name: "weapon-slots",
+	async run(ctx) {
+		const report = await moveWeaponPicksOnce();
+		if (report) {
+			ctx.log("moved weapon picks to slots of their own", { ...report });
+		}
+		return report ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "*/5 * * * *", // every five minutes until nothing is left
+});
+
 export const inventoryOnceJobs: Job[] = [
 	switchItemRulesJob,
 	switchItemsOnJob,
@@ -133,4 +152,5 @@ export const inventoryOnceJobs: Job[] = [
 	playtimeLooksJob,
 	revolverSlotJob,
 	starredNameTagsJob,
+	weaponSlotsJob,
 ];

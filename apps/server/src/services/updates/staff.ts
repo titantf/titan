@@ -59,6 +59,8 @@ export interface StaffUpdateDoc {
 	} | null;
 	slug: string;
 	source: { kind: UpdateSourceKind };
+	/** The last staff write; jobs leave it alone. Null: staff never changed it. */
+	staffEditedAt?: Date | null;
 	summary: string;
 	title: string;
 	type: UpdateType;
@@ -79,8 +81,15 @@ export interface StaffUpdateWrite {
 	summary: string;
 	title: string;
 	type?: StaffUpdateType;
+	/** `staffEditedAt` when the form was opened; left out: nothing is checked. */
+	version?: Date | null;
 }
 
+export const UPDATE_CHANGED = {
+	code: "UPDATE_CHANGED",
+	description: "Somebody else changed the update since it was opened",
+	status: 409,
+} as const;
 export const UPDATE_NOT_IN_GAME = {
 	code: "UPDATE_NOT_IN_GAME",
 	description: "Only an update that shows in game can be taken out of it",
@@ -184,6 +193,7 @@ function toRow(
 		summary: doc.summary,
 		title: doc.title,
 		type: doc.type,
+		version: doc.staffEditedAt?.toISOString() ?? null,
 	};
 }
 
@@ -229,6 +239,13 @@ export async function staffUpdates(
 /* ---------------------------------- writing --------------------------------- */
 
 const missing = () => notFound("Update not found");
+
+const changed = () =>
+	new HttpError(
+		UPDATE_CHANGED.status,
+		UPDATE_CHANGED.code,
+		"Somebody changed this update while you had it open. Your text was not saved. Copy it, then open the update again."
+	);
 
 const findRow = (id: string) =>
 	UpdateEntryModel.findOne({ ...STAFF_ROWS, _id: id }).lean<StaffUpdateDoc>();
@@ -306,7 +323,25 @@ export interface StaffUpdateChange {
 	before: StaffUpdateDoc;
 }
 
-/** Write the whole form over an update; its address never changes. */
+/** Is it still as the form read it? A form that sends no version is not checked. */
+const asOpened = (
+	doc: StaffUpdateDoc,
+	version: StaffUpdateWrite["version"]
+): boolean =>
+	version === undefined || version?.getTime() === doc.staffEditedAt?.getTime();
+
+/** Why an edit wrote nothing: it changed in between, or it is gone. */
+async function notWritten(
+	id: string,
+	version: StaffUpdateWrite["version"]
+): Promise<HttpError> {
+	return version !== undefined && (await findRow(id)) ? changed() : missing();
+}
+
+/**
+ * Write the whole form over an update; its address never changes. With a
+ * `version` it saves only when no other staff write came since.
+ */
 export async function editUpdate(
 	id: string,
 	input: StaffUpdateWrite,
@@ -316,26 +351,39 @@ export async function editUpdate(
 	if (!before) {
 		throw missing();
 	}
+	const { version } = input;
+	if (!asOpened(before, version)) {
+		throw changed();
+	}
+	const seen = before.staffEditedAt ?? null;
 	const out = stateOf(before, now) === "live";
 	const date = input.date ?? (out ? before.date : now);
 	// The form does not show the command an old post holds, so it stays.
 	const command = webLink(before.link) ? null : before.link;
 	const after = await UpdateEntryModel.findOneAndUpdate(
-		{ ...STAFF_ROWS, _id: id },
+		{
+			...STAFF_ROWS,
+			_id: id,
+			// Null also finds a row that never had the field.
+			...(version === undefined ? {} : { staffEditedAt: seen }),
+		},
 		{
 			$set: {
 				...fieldsOf(input),
 				date,
 				game: gameWindow(input.gameUntil, date, before, now),
 				link: input.link || command || null,
-				staffEditedAt: now,
+				// Always later than the one it replaces, also within one millisecond.
+				staffEditedAt: new Date(
+					Math.max(now.getTime(), (seen?.getTime() ?? 0) + 1)
+				),
 				...(input.type ? { type: input.type } : {}),
 			},
 		},
 		{ returnDocument: "after", runValidators: true }
 	).lean<StaffUpdateDoc>();
 	if (!after) {
-		throw missing();
+		throw await notWritten(id, version);
 	}
 	return { after, before };
 }

@@ -18,11 +18,7 @@ import type { ObjectId } from "../core/types";
 
 /** Where a player's weapon can be: with them, held for them, listed, or in a wrapped present. */
 export type WeaponPlace =
-	| "bank"
-	| "birthday gift"
-	| "inventory"
-	| "market"
-	| "secret santa";
+	"bank" | "birthday gift" | "inventory" | "market" | "secret santa";
 
 type StoredWeapon = KeptWeapon & { robot?: KeptWeaponRobot | null };
 

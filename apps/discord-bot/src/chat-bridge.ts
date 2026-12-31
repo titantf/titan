@@ -35,6 +35,8 @@ const MESSAGE_MAX = 2000;
 const LINE_MAX = 500;
 /** Suppress embeds (4) and notifications (4096). */
 const QUIET_FLAGS = 4100;
+/** The API holds a listen call for up to 8 seconds, and may be busy after it. */
+const LISTEN_TIMEOUT_MS = 20_000;
 /** Between two calls that brought lines: a burst becomes one message. */
 const GAP_MS = 1000;
 const RETRY_MS = 5000;
@@ -180,6 +182,11 @@ export function messagesOf(lines: readonly Line[]): Line[] {
 export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	const { channelId, log } = deps;
 	const call: BackendPost = backendPost(deps.backend, deps.fetch ?? fetch);
+	const listen = backendPost(
+		deps.backend,
+		deps.fetch ?? fetch,
+		LISTEN_TIMEOUT_MS
+	);
 	const send =
 		deps.send ??
 		createDiscordQueue({ fetch: deps.fetch, log, token: deps.botToken });
@@ -240,7 +247,8 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		closing.signal.addEventListener("abort", () => resolve(), { once: true });
 	});
 
-	async function post({ id, line }: Line): Promise<void> {
+	/** Posts one message. False when the bot stops before Discord takes it. */
+	async function post({ id, line }: Line): Promise<boolean> {
 		for (let attempt = 1; ; attempt += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
 			const { status } = await send({
@@ -265,7 +273,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 			) {
 				const ok = status >= 200 && status < 300;
 				note("posting in Discord", ok ? "" : `Discord answered ${status}`);
-				return;
+				return !(lost && stopping);
 			}
 			await (stopping ? sleep(GAP_MS) : Promise.race([sleep(wait), stopped]));
 		}
@@ -274,7 +282,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	async function pass(): Promise<boolean> {
 		let answer: unknown;
 		try {
-			answer = await call(
+			answer = await listen(
 				"/chat/listen",
 				cursor ? { cursor } : {},
 				closing.signal
@@ -289,7 +297,12 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		cursor = textOf(field(answer, "cursor")) || undefined;
 		for (const message of messagesOf(fresh(linesOf(answer)))) {
 			// biome-ignore lint/performance/noAwaitInLoops: lines stay in order
-			await post(message);
+			if (!(await post(message))) {
+				// The API still has the place before these lines, and the next
+				// start goes on from there: this one must not be saved.
+				cursor = undefined;
+				break;
+			}
 		}
 		return true;
 	}
@@ -394,7 +407,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		await inbound;
 	}
 
-	/** The last lines are posted; the API hears that they are. */
+	/** The API hears that the last lines are posted, when they are. */
 	async function endOutbound(): Promise<void> {
 		await passing;
 		if (!cursor) {

@@ -3,10 +3,7 @@ import { keys } from "./query-keys";
 
 /** OS permission as the app models it (see lib/push.ts). */
 export type PushPermissionState =
-	| "granted"
-	| "denied"
-	| "undetermined"
-	| "unsupported";
+	"granted" | "denied" | "undetermined" | "unsupported";
 
 /**
  * Register this device's token with the API? Only with OS permission, and

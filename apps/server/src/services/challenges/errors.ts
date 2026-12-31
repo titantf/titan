@@ -19,6 +19,7 @@ export type ChallengeErrorCode =
 	| "EDIT_CONFLICT"
 	| "FORBIDDEN"
 	| "GEMS_NEEDED"
+	| "GOAL_MET_NOW"
 	| "INVALID_INPUT"
 	| "LIMIT_EXCEEDED"
 	| "NOT_ACCEPTED"
@@ -41,6 +42,7 @@ const STATUS: Record<ChallengeErrorCode, 400 | 403 | 404 | 409> = {
 	EDIT_CONFLICT: 409,
 	FORBIDDEN: 403,
 	GEMS_NEEDED: 403,
+	GOAL_MET_NOW: 409,
 	INVALID_INPUT: 400,
 	LIMIT_EXCEEDED: 409,
 	NOT_ACCEPTED: 409,
@@ -67,6 +69,8 @@ const MESSAGES: Record<ChallengeErrorCode, string> = {
 		"Somebody changed this campaign contract meanwhile. Open it again to see their changes.",
 	FORBIDDEN: "You are not allowed to do that.",
 	GEMS_NEEDED: "Unlock this campaign contract with gems first.",
+	GOAL_MET_NOW:
+		"Players already have this many points: the goal would be met at once.",
 	INVALID_INPUT: "Invalid input.",
 	LIMIT_EXCEEDED:
 		"When you accept this campaign contract, you will exceed the number of active goals limit. Please disable any unused campaign contracts before accepting this one.",

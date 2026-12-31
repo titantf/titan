@@ -112,7 +112,7 @@ export function AutoSlotCopies({
 }) {
 	const groups = useMemo(() => groupCopies(preview), [preview]);
 	return (
-		<div className="space-y-4 p-1 sm:max-h-[45vh] sm:overflow-y-auto">
+		<div className="space-y-4 p-1 md:max-h-[45vh] md:overflow-y-auto">
 			{groups.map((group) => (
 				<Group
 					disabled={disabled}

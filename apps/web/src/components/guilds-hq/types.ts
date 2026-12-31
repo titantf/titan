@@ -199,12 +199,7 @@ export interface Rival {
 }
 
 export type TrophyKind =
-	| "gold-contract"
-	| "rival-cup"
-	| "season"
-	| "week-1"
-	| "week-2"
-	| "week-3";
+	"gold-contract" | "rival-cup" | "season" | "week-1" | "week-2" | "week-3";
 
 export interface Trophy {
 	/** On its plate: "Week 47 · 2026". Without it the label is. */

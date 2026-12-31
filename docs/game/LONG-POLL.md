@@ -9,9 +9,10 @@ is served as before.
 ## `POST /players:revs?wait=<0..20>&since=<cursor>`
 
 The revs sweep of ARCHITECTURE.md §7.2. With `wait` and `since` the call answers when a rev of a
-listed player on the calling server changes, when the published build changes, or after `wait`
-seconds. Every answer carries all revs plus `cursor`, `version` (the bootstrap `version` section)
-and `wait`.
+listed player on the calling server changes, when the boosts on that server change (titantf/titan#6311),
+when the published build changes, or after `wait` seconds. Every answer carries all revs plus `cursor`,
+`version` (the bootstrap `version` section), `boostRev` and `wait`. `boostRev` is `boosts.server.rev` of
+the bootstrap: titan-api loads the bootstrap again when it differs from the one it has.
 
 It answers at once when `since` is missing, when `wait` is 0 or absent, or when the cursor is not
 the current one.
@@ -37,7 +38,7 @@ shows each `id` once. The contract is `packages/game-contract/src/domains/privat
 
 - Held calls are woken by the commit: the API replica's change stream runs the routes of
   `services/live/game-wake.ts`, which wake the calls the change concerns (a queued command by its
-  server, a rev and a private message by its player, the build for every server). The held call then reads again itself.
+  server, a rev and a private message by its player, the build and a boost for every server). The held call then reads again itself.
 - While that stream is down, a held call looks again every 5 s, so it is late, never deaf. A call
   that was already held when the stream went down is woken once and goes on the same way.
 - When the API instance shuts down (a deploy), every held call answers at once with what it has,

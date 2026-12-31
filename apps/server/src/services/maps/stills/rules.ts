@@ -38,6 +38,8 @@ export type StillPick =
 	| { kind: "shot"; shot: number }
 	/** That Workshop item (and screenshot, or the widest one). */
 	| { id: string; kind: "workshop"; shot: number | null }
+	/** The title picture of the map's Workshop item: its page has no screenshot. */
+	| { kind: "preview" }
 	/** A file of the TF2 Wiki, by its file name. */
 	| { file: string; kind: "wiki" }
 	/** A screenshot of the map's GameBanana page, by its file name. */
@@ -86,6 +88,9 @@ export function parsePick(
 	if (value === "capture") {
 		return { kind: "capture" };
 	}
+	if (value === "preview") {
+		return { kind: "preview" };
+	}
 	const workshop = WORKSHOP_PICK.exec(value);
 	if (workshop) {
 		const shot = workshop[2] ? Number(workshop[2]) : null;
@@ -116,7 +121,7 @@ export function parsePick(
 		return { file, kind: "wiki" };
 	}
 	throw new Error(
-		`${mapName}: a pick is a screenshot number, "workshop:<id>[#<n>]", "wiki:<file>", "gamebanana:<mod>#<file>[@<w>x<h>+<x>+<y>]", "capture" or "skip"`
+		`${mapName}: a pick is a screenshot number, "workshop:<id>[#<n>]", "wiki:<file>", "gamebanana:<mod>#<file>[@<w>x<h>+<x>+<y>]", "capture", "preview" or "skip"`
 	);
 }
 
@@ -294,6 +299,17 @@ export function bestShot(
 		}
 	}
 	return best && best.width >= minWidth ? best : null;
+}
+
+/**
+ * The screenshot to keep. One picked by hand is taken as it is: somebody looked
+ * at it, so a 4:3 or small one is fine when the page has none better (#5305).
+ */
+export function chosenShot(
+	shots: readonly MeasuredShot[],
+	byHand: boolean
+): MeasuredShot | null {
+	return byHand ? (shots[0] ?? null) : bestShot(shots);
 }
 
 /** One approved or hidden picture of a map, newest first in a list. */

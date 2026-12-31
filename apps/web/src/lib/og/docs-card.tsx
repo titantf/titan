@@ -55,7 +55,7 @@ export function DocsCard({
 }) {
 	const heading = text(model.title);
 	const section = model.section ? text(model.section) : "";
-	const description = text(clampText(model.description, 180));
+	const description = text(clampText(model.description, 165));
 	return (
 		<Frame
 			kind="Docs"
@@ -94,7 +94,7 @@ export function DocsCard({
 							display: "block",
 							fontSize: 28,
 							fontWeight: 500,
-							lineClamp: 3,
+							lineClamp: 4,
 							lineHeight: 1.35,
 							marginTop: 24,
 							overflow: "hidden",

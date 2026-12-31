@@ -86,7 +86,7 @@ export function StaffLevelShelfView({
 					{formatNumberFull(reached.length)}
 				</span>
 			</div>
-			<ul className="grid grid-cols-4 gap-1">
+			<ul className="grid grid-cols-4 gap-1 sm:grid-cols-8 lg:grid-cols-4">
 				{reached.map((step) => (
 					<li className="flex min-w-0" key={step.key} title={step.caption}>
 						<BadgeTrigger
@@ -95,8 +95,8 @@ export function StaffLevelShelfView({
 						>
 							<span className="flex w-full flex-col items-center gap-1 rounded-md px-0.5 py-1 text-center transition-colors hover:bg-muted/60">
 								<StaffLevelBadge {...step.target} decorative size={ART} />
-								<span className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
-									{step.caption}
+								<span className="line-clamp-3 text-[11px] text-muted-foreground leading-tight">
+									{step.caption.replace(" Lv ", " Lv\u00a0")}
 								</span>
 							</span>
 						</BadgeTrigger>

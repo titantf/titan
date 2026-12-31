@@ -97,11 +97,7 @@ export function GroupChats({
 							avatar={<GroupAvatar chat={row} />}
 							href={chatAddress(row.ref)}
 							key={row.id}
-							marks={
-								<span className="shrink-0 text-muted-foreground text-xs">
-									{row.kind === "guild" ? "Guild" : "Group"}
-								</span>
-							}
+							kind={row.kind === "guild" ? "Guild" : "Group"}
 							menu={{
 								rows: () => [
 									{

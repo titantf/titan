@@ -10,7 +10,7 @@ export default function ArcadeBoardLoading() {
 			description="The top 25 players by arcade wins: coinflips, jackpots, safes and lotteries."
 			id="arcade"
 			nav={<ArcadeGameNav />}
-			title="Arcade Leaderboards"
+			title="Arcade leaderboards"
 		>
 			<CasinoTable rows={LOADING_ARCADE} />
 		</ScopedBoardLoading>

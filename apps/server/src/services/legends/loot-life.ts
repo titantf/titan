@@ -8,6 +8,7 @@
 // No farming from respawns: one LegendLoot row per player and robot (unique
 // boss + life + player), and at most LEGEND_LIFE_DROPS_PER_DAY robot drops per
 // player, legend and UTC day (unique boss + player + `<day>#<n>`).
+import { legendAwakeFrom } from "@hype/contracts/legends-hunt";
 import {
 	LEGEND_LIFE_DROPS_PER_DAY,
 	legendLifeFloor,
@@ -96,17 +97,17 @@ async function lootableBoss(
 	).lean<LifeBoss>();
 	if (
 		!boss ||
-		boss.wakesAt > at ||
+		legendAwakeFrom(boss.wakesAt) > at ||
 		(boss.beatenAt && boss.beatenAt.getTime() < at.getTime() - BEATEN_GRACE_MS)
 	) {
 		return null;
 	}
 	const hunt = await LegendHuntModel.findById(
 		boss.hunt,
-		{ endsAt: 1 },
+		{ endsAt: 1, launchAt: 1 },
 		{ session: ctx.session }
-	).lean<{ endsAt: Date }>();
-	return hunt && hunt.endsAt > at ? boss : null;
+	).lean<{ endsAt: Date; launchAt: Date }>();
+	return hunt && hunt.launchAt <= at && hunt.endsAt > at ? boss : null;
 }
 
 /** The kernel reward of one resolved drop. */

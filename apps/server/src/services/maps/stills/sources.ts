@@ -105,6 +105,8 @@ const fetchJson = async <T>(
 
 export interface WorkshopItem {
 	id: string;
+	/** The item's title picture, for a page without screenshots (#5305). */
+	previewUrl: string | null;
 	/** Unix seconds of the item's last update: a new one fetches again. */
 	timeUpdated: number;
 	title: string;
@@ -119,6 +121,7 @@ interface DetailsReply {
 	response?: {
 		publishedfiledetails?: {
 			consumer_app_id?: number;
+			preview_url?: string;
 			publishedfileid: string;
 			result: number;
 			time_updated?: number;
@@ -145,6 +148,7 @@ export async function workshopItems(
 			if (item.result === 1 && item.consumer_app_id === TF2_APP_ID) {
 				out.set(item.publishedfileid, {
 					id: item.publishedfileid,
+					previewUrl: item.preview_url || null,
 					timeUpdated: item.time_updated ?? 0,
 					title: item.title?.trim() || item.publishedfileid,
 				});

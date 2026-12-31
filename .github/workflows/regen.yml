@@ -20,6 +20,9 @@ name: Regenerate
 # `patch` starts from a change that is not pushed yet (scripts/ci/apply-patch.sh);
 # regen.patch then holds only what was regenerated on top of it:
 #   -f patch=<base commit>:<blob>
+# `lock` makes the bun.lock for the package.json files of that change (versions
+# moved by hand, or a Dependabot pull request whose lock file does not match):
+#   -f patch=<base commit>:<blob> -f lock=true
 on:
   workflow_dispatch:
     inputs:
@@ -31,6 +34,10 @@ on:
         description: Packages to add as workspace=package@exact version (or root=...), space separated
         default: ""
         type: string
+      lock:
+        description: Make a new bun.lock for the package.json files of the change
+        default: false
+        type: boolean
       settings:
         description: Biome settings to try, as JSON merged over biome.json
         default: ""
@@ -83,8 +90,12 @@ jobs:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
       # The 14-day cooldown of bunfig.toml applies here as everywhere.
+      - name: Install, with a new lock file
+        if: ${{ inputs.lock }}
+        run: bun install
+      - if: ${{ !inputs.lock }}
+        run: bun install --frozen-lockfile
       - name: Add packages
         if: ${{ inputs.add != '' }}
         env:

@@ -17,10 +17,7 @@ const BYTES = 256 * 1024;
 const NO_FRAMES_MS = 1000;
 
 type AnyAttribute =
-	| Three.BufferAttribute
-	| Three.InterleavedBufferAttribute
-	| null
-	| undefined;
+	Three.BufferAttribute | Three.InterleavedBufferAttribute | null | undefined;
 
 export interface FirstDraws {
 	/** Puts the next few meshes in the frame about to be drawn; call the

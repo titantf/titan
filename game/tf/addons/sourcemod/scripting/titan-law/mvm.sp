@@ -14,6 +14,7 @@
 static float s_flMissionStart;    // GetEngineTime() of wave 1's start, 0.0 = unknown
 static int s_iMissionWave = -1;   // last wave started, from 0; -1 = none
 static bool s_bWaveWon;           // win_wave was sent for this wave
+static int s_iMoneySeen[MAXPLAYERS + 1] = { -1, ... }; // money TF2 had counted at the last look, -1 before the first
 
 void MvM_Init()
 {
@@ -29,7 +30,14 @@ void MvM_Init()
 	HookEvent("mvm_mission_complete", MvM_MissionComplete);
 	HookEvent("medigun_shield_blocked_damage", MvM_ShieldDamage);
 	HookEvent("mvm_sentrybuster_detonate", MvM_SentryBusterDetonate);
-	HookEvent("mvm_pickup_currency", MvM_Currency);
+	CreateTimer(1.0, Timer_MvMMoney, _, TIMER_REPEAT);
+	LogMessage("titan-law: collected money comes from TF2's own count (#6084)");
+}
+
+/** A player joins or leaves: the next look at their money is the first one. */
+void MvM_ResetClient(int client)
+{
+	s_iMoneySeen[client] = -1;
 }
 
 void MvM_OnMapStart()
@@ -175,7 +183,23 @@ public void MvM_SentryBusterDetonate(Event event, const char[] name, bool dontBr
 	Law_FireAll(LAW_SENTRYBUSTER_DETONATE);
 }
 
-public void MvM_Currency(Event event, const char[] name, bool dontBroadcast)
+/**
+ * Not from mvm_pickup_currency: x10 and x1000 change its amount to a third, and it names whoever walks
+ * over the red pack of a Sniper's kill, which is worth nothing (#6084, #4791).
+ */
+public Action Timer_MvMMoney(Handle timer)
 {
-	Law_Fire(event.GetInt("player"), 0, LAW_COLLECT_MONEY, event.GetInt("currency"));
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!QL_IsHuman(client))
+		{
+			continue;
+		}
+		int amount = Titan_MvmCashNew(client, s_iMoneySeen[client]); // 0 outside MvM
+		if (amount > 0)
+		{
+			Law_Fire(client, 0, LAW_COLLECT_MONEY, amount);
+		}
+	}
+	return Plugin_Continue;
 }

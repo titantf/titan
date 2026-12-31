@@ -3,7 +3,7 @@ import { groupChatRefSchema } from "@hype/contracts/group-chats";
 import { mongoose } from "@hype/db";
 import { z } from "zod";
 
-import { type AppContext, currentUser, HttpError } from "../../lib/http";
+import { type AppContext, currentUser, tooManyRequests } from "../../lib/http";
 import { hitMongo } from "../../lib/rate-limit";
 
 export const chatParam = z.object({ chat: groupChatRefSchema });
@@ -30,9 +30,9 @@ export async function countHourly(
 ): Promise<void> {
 	for (let used = 0; used < times; used += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: each counts on the same row
-		const { count } = await hitMongo(key, HOUR_MS);
+		const { count, resetAt } = await hitMongo(key, HOUR_MS);
 		if (count > max) {
-			throw new HttpError(429, "RATE_LIMITED", message);
+			throw tooManyRequests(message, resetAt);
 		}
 	}
 }

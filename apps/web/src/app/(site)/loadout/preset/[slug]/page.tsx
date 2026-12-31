@@ -1,7 +1,6 @@
 import type { SharedPreset as Shared } from "@hype/contracts/tf2-creations/index";
 import type { Metadata } from "next";
 
-import type { SearchParams } from "@/components/inventory/shared-loadout/asked-link";
 import { SharedGone } from "@/components/inventory/shared-loadout/shared-gone";
 import { SharedPreset } from "@/components/inventory/shared-loadout/shared-preset";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -13,7 +12,6 @@ import { PRESETS_API_PATH } from "@/lib/tf2/presets";
 
 interface Props {
 	params: Promise<{ slug: string }>;
-	searchParams: Promise<SearchParams>;
 }
 
 /** Null for one its player no longer shares. */
@@ -40,18 +38,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Every class of a preset in one link (#2031). */
-export default async function SharedPresetPage({
-	params,
-	searchParams,
-}: Props) {
-	const [{ slug }, { class: cls }] = await Promise.all([params, searchParams]);
+export default async function SharedPresetPage({ params }: Props) {
+	const { slug } = await params;
 	const preset = await presetOf(slug);
 	return (
 		<PageContainer>
 			{preset ? (
 				<>
 					<PageHeader description={lead(preset)} title={preset.name} />
-					<SharedPreset at={[cls].flat()[0]} key={slug} preset={preset} />
+					<SharedPreset key={slug} preset={preset} />
 				</>
 			) : (
 				<>

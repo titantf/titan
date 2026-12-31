@@ -22,6 +22,7 @@ void PMenu_Pick(int client, int index)
 	{
 		return;
 	}
+	PMenu_StopTyping(client); // a line typed for an earlier row is not for this one
 	PMenuRow row;
 	g_hPMenuRows[client].GetArray(index, row);
 	s_iPicked[client] = index;
@@ -147,7 +148,7 @@ public int Menu_PlayerMenuTyping(Menu menu, MenuAction action, int client, int i
 	return 0;
 }
 
-static void PMenu_StopTyping(int client)
+void PMenu_StopTyping(int client)
 {
 	if (s_bTyping[client])
 	{

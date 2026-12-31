@@ -94,9 +94,7 @@ function useSeen(ref: RefObject<Element | null>): boolean {
 }
 
 type Still =
-	| { state: "wait" }
-	| { state: "none" }
-	| { state: "shown"; url: string };
+	{ state: "wait" } | { state: "none" } | { state: "shown"; url: string };
 
 const WAIT: Still = { state: "wait" };
 const NONE: Still = { state: "none" };

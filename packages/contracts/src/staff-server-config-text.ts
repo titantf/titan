@@ -38,9 +38,7 @@ function withoutComment(raw: string): string {
 }
 
 type ConfigLine =
-	| { plugin: ConfigPlugin }
-	| { setting: ConfigSetting }
-	| { skipped: string };
+	{ plugin: ConfigPlugin } | { setting: ConfigSetting } | { skipped: string };
 
 function readLine(line: string): ConfigLine {
 	let words = [...line.matchAll(WORD_RE)].map((m) => m[1] ?? m[2] ?? "");

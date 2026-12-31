@@ -23,7 +23,7 @@ export async function BountyQueueRoute({
 	tab: PlayerContractQueue;
 }) {
 	const { path } = BOUNTY_QUEUE_PAGES[tab];
-	await requireAdminRole("mod", path);
+	const me = await requireAdminRole("mod", path);
 	const params = await searchParams;
 	const asked = paramOf(params, "page");
 	const page = PAGE_RE.test(asked) ? asked : "1";
@@ -40,7 +40,13 @@ export async function BountyQueueRoute({
 				description="Contracts players designed and paid for. Unreviewed ones are refunded after 72 hours."
 				title="Player bounties"
 			/>
-			<PlayerContractQueueView data={data} q={q} sort={sort} tab={tab} />
+			<PlayerContractQueueView
+				data={data}
+				q={q}
+				sort={sort}
+				tab={tab}
+				viewerSteamId={me.user.steamId ?? me.profile?.steamId ?? null}
+			/>
 		</PageContainer>
 	);
 }

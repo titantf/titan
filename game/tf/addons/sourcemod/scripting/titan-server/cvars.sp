@@ -222,8 +222,8 @@ static void Cvars_NameRegion(char[] region, int maxlen)
 
 /**
  * One name format, "titan.tf <region> | <mode>" (#982), with the region of this
- * server (Cvars_NameRegion) whatever region a map config wrote; "Experiment"
- * gets its number.
+ * server (Cvars_NameRegion) whatever region a map config wrote, and its boost
+ * level (boostlevel.sp); "Experiment" gets its number.
  */
 static void Cvars_FormatHostname()
 {
@@ -237,11 +237,11 @@ static void Cvars_FormatHostname()
 	Cvars_NameRegion(region, sizeof(region));
 	FormatEx(experiment, sizeof(experiment), "Experiment %03d", GetRandomInt(0, 999));
 	ReplaceString(hostname, sizeof(hostname), "Experiment", experiment);
-	Names_Format(hostname, region, formatted, sizeof(formatted));
+	Names_Format(hostname, region, BoostLevel_Now(), formatted, sizeof(formatted));
 	strcopy(g_sOriginalHostname, sizeof(g_sOriginalHostname), formatted);
 	hostnameCv.SetString(formatted, true, true);
 
-	// Heartbeat name: the mode only, without brand, region and decorations ("Turbine x1000").
+	// Heartbeat name: the mode only, without brand, region, level and decorations ("Turbine x1000").
 	Names_Split(formatted, region, sizeof(region), mode, sizeof(mode));
 	Cvars_StripDecorations(mode, sizeof(mode));
 	strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), mode);

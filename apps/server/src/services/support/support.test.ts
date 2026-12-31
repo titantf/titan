@@ -28,6 +28,7 @@ import {
 import { SupportError } from "./errors";
 import {
 	adminAdvanceBillingCycle,
+	adminSetNextPayment,
 	expireOverdueInvoices,
 	expiryOutcome,
 	getInvoice,
@@ -295,6 +296,44 @@ describe("billing jobs", () => {
 			await StartupInvoiceModel.countDocuments({ status: "expired" })
 		).toBe(3);
 		expect(await NotificationModel.countDocuments({})).toBe(3);
+	});
+
+	test("an unpaid invoice of a date staff moved on ends no server", async () => {
+		const root = actor("root", "Owner");
+		const paid = await activeOrder(9);
+		const delayed = await activeOrder(9);
+		const leaving = await activeOrder(9);
+		const late = await activeOrder(9);
+		await issueRenewalInvoices();
+		await adminAdvanceBillingCycle(paid.number, root, paid.nextPaymentAt);
+		await adminAdvanceBillingCycle(leaving.number, root, leaving.nextPaymentAt);
+		await StartupOrderModel.updateOne(
+			{ _id: leaving._id },
+			{ $set: { status: "pending_cancellation" } }
+		);
+		await adminSetNextPayment(
+			delayed.number,
+			root,
+			new Date(Date.now() + 14 * DAY)
+		);
+		const statusOf = async ({ _id }: typeof paid) =>
+			(await StartupOrderModel.findById(_id))?.status;
+		// Only the one whose date stands is asked to pay.
+		const reminded = await sendInvoiceReminders(new Date(Date.now() + 4 * DAY));
+		expect(reminded.sent).toBe(1);
+		const later = new Date(Date.now() + 11 * DAY);
+		expect(await expireOverdueInvoices(later)).toMatchObject({
+			cancelled: 1,
+			expired: 4,
+		});
+		expect(await statusOf(paid)).toBe("active");
+		expect(await statusOf(delayed)).toBe("active");
+		expect(await statusOf(leaving)).toBe("pending_cancellation");
+		expect(await statusOf(late)).toBe("cancelled");
+		// The delayed one lapses with the invoice of its new date.
+		expect((await issueRenewalInvoices(later)).issued).toBe(1);
+		await expireOverdueInvoices(new Date(Date.now() + 22 * DAY));
+		expect(await statusOf(delayed)).toBe("cancelled");
 	});
 
 	test("expiry outcome mirrors the legacy cron branches", () => {

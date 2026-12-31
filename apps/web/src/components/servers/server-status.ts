@@ -11,13 +11,7 @@ import type { Row } from "./browser-model";
 import type { ServerState, ServerView } from "./types";
 
 export type StatusKind =
-	| "down"
-	| "locked"
-	| "full"
-	| "almostFull"
-	| "seeding"
-	| "live"
-	| "empty";
+	"down" | "locked" | "full" | "almostFull" | "seeding" | "live" | "empty";
 
 export interface ServerStatus {
 	kind: StatusKind;

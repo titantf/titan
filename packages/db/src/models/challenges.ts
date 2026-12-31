@@ -67,6 +67,21 @@ const challengeSetSchema = new Schema(
 		/** null = system/root (legacy author '0'). */
 		authorId: { default: null, ref: "User", type: ObjectId }, // author (steam3 → User)
 		authorSteamId: { default: null, type: String }, // author (denormalized SteamID64)
+		/**
+		 * Staff made the pack shorter (#5271): players who had done enough by `at`
+		 * are owed the bonus, which took `need` steps until then. Cleared when they
+		 * are paid (services/challenges/bonus-recheck.ts).
+		 */
+		bonusRecheck: {
+			default: null,
+			type: new Schema(
+				{
+					at: { required: true, type: Date },
+					need: { required: true, type: Number },
+				},
+				{ _id: false }
+			),
+		},
 		categoryId: {
 			ref: "ChallengeCategory",
 			required: true,
@@ -87,6 +102,12 @@ const challengeSetSchema = new Schema(
 		expiresAt: { default: null, type: Date }, // set_date + set_unlock + set_expires
 		/** When a pack with a `gemPrice` becomes free. null: never. */
 		freeAt: { default: null, type: Date },
+		/**
+		 * Staff lowered the amount of a step then (#6286): players who have that
+		 * much already are owed the step. Cleared when it is finished for them
+		 * (services/challenges/full-steps.ts).
+		 */
+		fullRecheck: { default: null, type: Date },
 		/**
 		 * Gems to unlock the pack before `freeAt` (#190, #751): it starts for the
 		 * players who paid only. 0: free for everyone.

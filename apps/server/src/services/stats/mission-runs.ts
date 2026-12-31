@@ -16,7 +16,7 @@ import { mongoose, NovusMissionCompletionModel } from "@hype/db";
 
 import { cached } from "./cache";
 import { PLAYED } from "./mission-played";
-import { missionIn } from "./mission-records";
+import { missionId, missionIn } from "./mission-records";
 import {
 	missionOfRun,
 	type RunMission,
@@ -72,13 +72,16 @@ const playersNamed = (q: string): Promise<string[]> =>
 		q
 	);
 
-/** Whether a mission is on the picked map and is the picked one. */
+/**
+ * Whether a mission is on the picked map and is the picked one. An old link has
+ * the name from before a rename, as on the mission's own page.
+ */
 const isPicked = (
 	{ mission }: RunMission,
 	{ map, mission: id }: Pick<RunsWanted, "map" | "mission">
 ): boolean =>
 	(!map || mission.map === bareMap(map).toLowerCase()) &&
-	(!id || mission.id === id.toLowerCase());
+	(!id || mission.id === missionId({ map: "", popfile: id }));
 
 /** What the rows of the wanted runs have; `null` when there can be none. */
 async function matchOf(

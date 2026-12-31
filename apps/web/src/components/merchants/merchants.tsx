@@ -78,7 +78,8 @@ function MerchantBand({
 			)}
 			data-page=""
 		>
-			<div className={cn("sm:h-44", compact ? "h-24" : "h-36")}>{children}</div>
+			{/* On a phone his name and six lines fit, with a long item name. */}
+			<div className={cn("sm:h-44", compact ? "h-24" : "h-40")}>{children}</div>
 		</aside>
 	);
 }

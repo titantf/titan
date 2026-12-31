@@ -139,8 +139,8 @@ public void Actions_OnOffer(TitanEventStatus status, const char[] eventId, const
 	int client = Actions_Done(status, code, userId, ok);
 	if (client != 0 && ok)
 	{
-		Titan_PrintToChat(client, "Your offer is up: %s%d gems%s a minute. You get a message when someone takes it.",
-			TITAN_COLOR_GOLD, s_Sent[client].price, TITAN_COLOR_DEFAULT);
+		Titan_PrintToChat(client, "Your offer is up: %s%d %s%s a minute. You get a message when someone takes it.",
+			TITAN_COLOR_GOLD, s_Sent[client].price, s_Sent[client].price == 1 ? "gem" : "gems", TITAN_COLOR_DEFAULT);
 		g_Epoch++;
 		Board_Poll();
 	}

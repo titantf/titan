@@ -17,8 +17,10 @@ import type { ObjectId } from "./types";
 
 /** What this reads of Polar's order; `toPolarOrder` checks the rest. */
 export interface PolarOrderRow {
+	billing_reason?: string;
 	checkout_id: string | null;
 	id: string;
+	modified_at?: string | null;
 	status: string;
 	subscription: { checkout_id: string | null } | null;
 }
@@ -31,6 +33,7 @@ export interface PolarOrdersApi {
 			created_after: string;
 			created_before: string;
 			limit: number;
+			product_billing_type?: "recurring";
 			sorting: ["-created_at"];
 			status: "paid";
 		},
@@ -38,7 +41,7 @@ export interface PolarOrdersApi {
 	) => AsyncIterable<PolarOrderRow>;
 }
 
-/** Orders older than this are left to staff. */
+/** Orders older than this are left to staff (./late-renewals tells them). */
 export const RECOVER_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 /** Younger orders are the webhook's: it normally arrives in seconds. */
 export const WEBHOOK_HEAD_START_MS = 10 * 60 * 1000;
@@ -62,7 +65,7 @@ interface KnownPayment {
 	status: string;
 }
 
-const checkoutOf = (row: PolarOrderRow): string | null =>
+export const checkoutOf = (row: PolarOrderRow): string | null =>
 	row.checkout_id ?? row.subscription?.checkout_id ?? null;
 
 async function listPaid(
@@ -94,7 +97,9 @@ async function listPaid(
 }
 
 /** Who made each checkout: Polar checkout id → user id. */
-async function ownersOf(rows: PolarOrderRow[]): Promise<Map<string, string>> {
+export async function ownersOf(
+	rows: PolarOrderRow[]
+): Promise<Map<string, string>> {
 	const checkoutIds = rows.map(checkoutOf).filter((id) => id !== null);
 	const intents = await CheckoutIntentModel.find(
 		{ polarCheckoutId: { $in: checkoutIds } },

@@ -10,6 +10,9 @@
 //   lt_fire <event>          only the event, as titan-mvm does for a won Machine Attacks episode
 //   lt_kill <person>         they kill Dummy 1; 0: Dummy 2 kills themself
 //   lt_assist                Dummy 2, a bot, kills Dummy 1 with the help of Person 1 (only the event)
+//   lt_building              Dummy 2, a bot, destroys a building of Dummy 1 with the help of Person 1 (only the event)
+//   lt_stab <health>         Person 1 stabs Dummy 1, who has that health, in the back, and a boss mode makes it 500 damage;
+//                            logs "LT stab <health lost>"
 //   lt_infect                Zombie Mod: Person 2 hurts Dummy 1, then Person 1 infects them: RED now, and nobody died
 //   lt_points <person> <counter> <points>
 //   lt_leave <person> <counter> <points>   the points, and they leave in the same tick
@@ -45,6 +48,8 @@ bool g_bInfects;
 GlobalForward g_hInfected;
 LawCompiledFilter g_Rule; // RED against BLU: a zombie against a human
 
+#include "law-test-hits.inc"
+
 public Plugin myinfo =
 {
 	name = "Titan test: objectives count once",
@@ -65,6 +70,8 @@ public void OnPluginStart()
 	RegServerCmd("lt_fire", Command_Fire);
 	RegServerCmd("lt_kill", Command_Kill);
 	RegServerCmd("lt_assist", Command_Assist);
+	RegServerCmd("lt_building", Command_Building);
+	RegServerCmd("lt_stab", Command_Stab);
 	RegServerCmd("lt_infect", Command_Infect);
 	RegServerCmd("lt_points", Command_Points);
 	RegServerCmd("lt_leave", Command_Leave);

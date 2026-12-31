@@ -16,6 +16,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import { useState } from "react";
+import { Flag } from "@/components/core/flag";
+import { serverFlag, serverPlace } from "@/components/servers/server-place";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
@@ -60,12 +62,12 @@ function StatsCharts({ stats }: { stats: StatsResponse }) {
 }
 
 export function ServerStatsCharts({ address }: { address: string }) {
-	const { data, isPending, isError } = useQuery({
+	const { data, isPending, isLoadingError } = useQuery({
 		queryFn: () => api.get<StatsResponse>("/api/servers/stats", { address }),
 		queryKey: ["servers", "stats", address],
 		staleTime: 60_000,
 	});
-	if (isError) {
+	if (isLoadingError) {
 		return (
 			<p className="text-muted-foreground text-sm">Could not load stats.</p>
 		);
@@ -121,7 +123,12 @@ export function ServerInfoButton({ server }: { server: ServerView }) {
 				<DialogContent className="sm:max-w-2xl">
 					<DialogHeader>
 						<DialogTitle>
-							{server.countryId}: {serverName(server)}
+							<Flag
+								className="mr-2"
+								code={serverFlag(server)}
+								label={serverPlace(server)}
+							/>
+							{serverName(server)}
 						</DialogTitle>
 						<DialogDescription>
 							Players online (humans, bots excluded).

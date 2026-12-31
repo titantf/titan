@@ -6,11 +6,11 @@ import { CheckIcon, StarIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useSharedChoice } from "@/components/workshop/shared-choice";
 import { toast } from "@/lib/toast";
 
-import type { RsvpResponse } from "./types";
-import { useEventAnswer } from "./use-event-answer";
+import type { EventItem, RsvpResponse } from "./types";
+import { eventAnswerKey, useEventAnswer } from "./use-event-answer";
 import { RSVP_LABELS } from "./utils";
 
 const ANSWERED: Record<
@@ -49,11 +49,14 @@ const ORDER: RsvpResponse[] = ["yes", "maybe", "no"];
  * to switch to (or Cancel). Signed out, the button signs in first.
  */
 export function RsvpButtons({
+	counts,
 	eventId,
 	initial,
 	live,
 	signedIn,
 }: {
+	/** With the answer, what tells a new read of the page from an old one. */
+	counts: EventItem["counts"];
 	eventId: string;
 	initial: RsvpResponse | null;
 	/** The event has started. */
@@ -61,10 +64,13 @@ export function RsvpButtons({
 	signedIn: boolean;
 }) {
 	const router = useRouter();
-	const [saved, setSaved] = useState(initial);
+	const [saved] = useSharedChoice<RsvpResponse | null>({
+		initial,
+		mark: `${initial}:${counts.yes}:${counts.maybe}:${counts.no}`,
+		queryKey: eventAnswerKey(eventId),
+	});
 	// The lists of events the viewer goes back to change with it.
 	const mutation = useEventAnswer(eventId, (response) => {
-		setSaved(response);
 		toast.success(response ? RSVP_LABELS[response] : "Response removed");
 		router.refresh();
 	});

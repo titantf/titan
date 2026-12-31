@@ -149,7 +149,7 @@ impl AppError {
     pub fn is_unreachable(&self) -> bool {
         match self {
             Self::Offline => true,
-            Self::Http(e) => e.is_timeout() || e.is_connect() || e.is_request() || e.is_body(),
+            Self::Http(e) => e.is_timeout() || e.is_connect() || e.is_request() || is_cut_off(e),
             Self::Api { status, code, .. } => {
                 matches!(*status, 502..=504 | 520..=530) && !code.starts_with("GAMEBANANA_")
             }
@@ -166,8 +166,7 @@ impl AppError {
                 e.is_timeout()
                     || e.is_connect()
                     || e.is_request()
-                    || e.is_body()
-                    || e.is_decode()
+                    || is_cut_off(e)
                     || e.status().is_some_and(|s| s.is_server_error() || s.as_u16() == 429)
             }
             Self::Api { status, .. } => *status >= 500 || *status == 408 || *status == 429,
@@ -183,6 +182,13 @@ impl AppError {
             _ => false,
         }
     }
+}
+
+/// The connection dropped in the middle of an answer. reqwest calls that a
+/// decode error, not a body error; JSON is never read by reqwest here, so an
+/// answer that makes no sense is not among them.
+pub fn is_cut_off(e: &reqwest::Error) -> bool {
+    e.is_body() || e.is_decode()
 }
 
 #[derive(Serialize)]
@@ -239,6 +245,36 @@ mod tests {
         assert!(!api(500, "INTERNAL_ERROR").is_unreachable());
         assert!(!api(503, "GAMEBANANA_DOWN").is_unreachable());
         assert!(!api(404, "NOT_FOUND").is_unreachable());
+    }
+
+    /// The first answer comes whole; the second stops after a few bytes.
+    #[tokio::test]
+    async fn an_answer_cut_off_halfway_is_a_lost_connection() {
+        use crate::{api::get_kept, offline::Keep, settings::Settings, state::AppState};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let site_url = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            for (length, body) in [(8, r#"["core"]"#), (1000, r#"["co"#), (1000, r#"["co"#)] {
+                let (mut socket, _) = listener.accept().await.expect("accept");
+                let mut request = [0u8; 2048];
+                let _ = socket.read(&mut request).await;
+                let head = format!("HTTP/1.1 200 OK\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n");
+                let _ = socket.write_all(format!("{head}{body}").as_bytes()).await;
+            }
+        });
+        let dir = tempfile::tempdir().expect("tempdir");
+        let settings = Settings { site_url, ..Settings::default() };
+        let state = AppState::new(settings, dir.path().join("settings.json")).expect("state");
+        let read = |path: &'static str| get_kept::<Vec<String>>(&state, path, 4096, Keep::Public);
+        assert!(read("/servers").await.expect("live").stale.is_none());
+        let kept = read("/servers").await.expect("the saved copy");
+        assert_eq!(kept.value, ["core"]);
+        assert!(kept.stale.expect("why").is_unreachable());
+        let Err(error) = read("/other").await else { panic!("nothing is saved for it") };
+        assert!(matches!(&error, AppError::Http(_)), "{error}");
+        assert!(error.is_unreachable() && error.is_retryable(), "{error}");
+        assert_eq!(error.friendly(), "The connection was cut off. Try again.");
     }
 
     #[test]

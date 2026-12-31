@@ -166,7 +166,9 @@ export function EventsWidget() {
 	const signedIn = Boolean(useMe().data);
 	const now = useNow(1000);
 	const zone = useViewerZone();
-	const from = useMemo(() => startOfDay(new Date(), zone), [zone]);
+	// A page left open past midnight goes on to the new day.
+	const today = startOfDay(new Date(now), zone).getTime();
+	const from = useMemo(() => new Date(today), [today]);
 	const liveQuery = useQuery({
 		queryFn: () => api.get<LiveAndSoon>("/api/events"),
 		queryKey: EVENTS_LIVE_KEY,

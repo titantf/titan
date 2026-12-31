@@ -220,12 +220,12 @@ export const banAppealRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { message, number, token } = c.req.valid("json");
 			const steamId = callerSteamId(c, token);
-			const { count } = await hitMongo(
+			const { count, resetAt } = await hitMongo(
 				`core.ban-appeal-reply:account:${steamId}`,
 				TEN_MINUTES
 			);
 			if (count > REPLIES_PER_ACCOUNT) {
-				throw tooManyRequests();
+				throw tooManyRequests(undefined, resetAt);
 			}
 			const actor = await bannedAppellant(steamId);
 			return c.json(await replyToBanAppeal(actor, number, message), 201);

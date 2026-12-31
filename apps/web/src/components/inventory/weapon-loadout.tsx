@@ -98,6 +98,16 @@ interface Pressed {
 const pressedOn = (cls: WeaponClassId, pressed: Pressed | null) =>
 	pressed?.cls === cls ? pressed.slot : null;
 
+/** Whether the slots show items of the class's list, once the class that
+ * stays is known. */
+const needsList = (shown: {
+	arriving: boolean;
+	kit: object;
+	random: object;
+}): boolean =>
+	!shown.arriving &&
+	[shown.kit, shown.random].some((slots) => Object.keys(slots).length > 0);
+
 /** The slots once the preset's items are in; what went wrong when they can't
  * be. */
 function WhenLoaded({
@@ -126,6 +136,7 @@ function WhenLoaded({
 /** The player in 3D, and next to them their class and its slots. */
 function ClassItems({
 	activePreset,
+	arriving,
 	at,
 	backbling,
 	classRow,
@@ -134,6 +145,7 @@ function ClassItems({
 	preset,
 }: {
 	activePreset: number;
+	arriving: boolean;
 	/** The class to show, and the slot the filter found. */
 	at: { cls: WeaponClass; slot: SlotId | null };
 	backbling: LoadoutSlotView["item"];
@@ -156,7 +168,7 @@ function ClassItems({
 	const pickerMounted = useOpenedOnce(open);
 	const { catalog, state, taunts } = useKitCatalog(
 		cls.id,
-		open || Object.keys(kit).length > 0 || Object.keys(random).length > 0,
+		open || needsList({ arriving, kit, random }),
 		hasTaunt(kit) || randomTaunt(random) || (open && isTauntSlot(slot))
 	);
 	const row = worn.data?.loadouts.find((one) => one.class === cls.id);
@@ -320,6 +332,7 @@ const firstClass = (
 /** The TF2 items of a preset, or `none` when the filter leaves no slot. */
 export function WeaponLoadout({
 	activePreset,
+	arriving = false,
 	backbling,
 	classRow = true,
 	cls,
@@ -330,6 +343,9 @@ export function WeaponLoadout({
 }: {
 	/** The preset used in game. */
 	activePreset: number;
+	/** True until the class of the last visit is known: the items of the one
+	 * that shows until then, over 2 MB of them, are not loaded. */
+	arriving?: boolean;
 	/** The Backbling this preset wears, on every class. */
 	backbling: LoadoutSlotView["item"];
 	/** False when the page has a row of classes for it already. */
@@ -397,6 +413,7 @@ export function WeaponLoadout({
 			{data && at ? (
 				<ClassItems
 					activePreset={activePreset}
+					arriving={arriving}
 					at={at}
 					backbling={backbling}
 					classRow={classRow}

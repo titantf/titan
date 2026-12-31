@@ -156,6 +156,12 @@ server, with 62 maps.
   the vote.
 - Hit a page with your melee weapon to take it. Waiting for your turn? **`!slghost`** lets you watch.
 - **`!slhelp`** explains the mode in game.
+- An **Escape Ticket** gets you out of the round. When everybody else in it is a bot, it works after
+  **60 seconds** and once the first page is found. On a map without pages only the time counts.
+- **Flashlight without light?** Your game has dynamic lights turned off, as mastercomfig does with its
+  lighting on very low, low or medium. Type `r_dynamic 1; r_maxdlights 32` in the developer console, also
+  while you play. The game forgets it when you close it: with mastercomfig, put `lighting=high` in
+  `tf/cfg/overrides/modules.cfg` to keep it.
 - Bosses come in packs, such as SCP, Outlast, Cry of Fear and DOOM 3. The vote for the next
   pack runs before the map ends, and typing **`rtv`** on a Slender map starts it right away.
 - **`!slpack`** shows the pack you play now, and **`!slnextpack`** the one that won the vote.

@@ -91,7 +91,7 @@ export function ThreadMenu({
 				onConfirm={() => actions.remove.mutate()}
 				onOpenChange={setConfirm}
 				open={confirm}
-				title="Delete Thread"
+				title="Delete thread"
 			/>
 			<ReportContentDialog
 				onOpenChange={setReporting}

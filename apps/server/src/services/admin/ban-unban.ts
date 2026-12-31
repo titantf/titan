@@ -22,8 +22,7 @@ import { AdminError } from "./errors";
 import { logStaffAction, type StaffActor } from "./logs";
 
 export type UnbanResult =
-	| { pending: false; revoked: number }
-	| { pending: true; reviewId: string };
+	{ pending: false; revoked: number } | { pending: true; reviewId: string };
 
 type Plan =
 	| { kind: "direct"; othersBans: boolean }

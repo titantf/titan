@@ -2,7 +2,8 @@
 //
 //   GET  /api/workshop/destinations               live list + item categories
 //   GET  /api/workshop/submissions/:id/placement  the pick (Shop when none)
-//   PUT  /api/workshop/submissions/:id/placement  creator while pending, or mod
+//   PUT  /api/workshop/submissions/:id/placement  creator while pending, or mod;
+//                                                 409 when `seen` is outdated
 //
 // POST /api/workshop/submissions takes the same `placement` at creation.
 import { Hono } from "hono";
@@ -29,6 +30,18 @@ export const placementBody = z.object({
 	destination: z.string().min(1).max(64),
 	/** credits: cents; gems: whole gems. */
 	price: z.number().int().min(0).max(100_000_000).default(0),
+});
+
+/** A new pick, and the one the form was opened with (WorkshopPlacementChange). */
+const placementChangeBody = placementBody.extend({
+	seen: z
+		.object({
+			currency: z.enum(["credits", "gems"]).nullable(),
+			destination: z.string().max(64),
+			// Without the ceiling: an old item may have a higher price.
+			price: z.number().int().min(0),
+		})
+		.optional(),
 });
 
 const currencySchema = z.enum(["credits", "gems"]);
@@ -97,7 +110,7 @@ export const placementRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "workshop.placement", max: 30, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", placementBody),
+		validate("json", placementChangeBody),
 		async (c) =>
 			c.json(
 				await setPlacement(

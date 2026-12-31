@@ -290,7 +290,7 @@ function Saved({
 	const [ask, setAsk] = useState<Ask | null>(null);
 	const [asking, setAsking] = useState(false);
 	const list = saved.list.data;
-	if (saved.list.isError) {
+	if (saved.list.isLoadingError) {
 		return (
 			<div className="space-y-3">
 				<p className="text-sm">Your saved designs could not be loaded.</p>

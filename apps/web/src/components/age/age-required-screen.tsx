@@ -13,6 +13,7 @@ import { StatusScreen } from "@/components/core/status-screen";
 export function AgeRequiredScreen() {
 	return (
 		<StatusScreen
+			art="veterans"
 			description="Titan is for players aged 16 and older."
 			title="Confirm your age"
 		>

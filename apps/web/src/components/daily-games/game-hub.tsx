@@ -18,11 +18,7 @@ import { RewardWords } from "./reward-words";
 
 /** Why the Play button of a card is off, in the player's words. */
 export type HubBlock =
-	| "claim-first"
-	| "no-coin"
-	| "other-game-open"
-	| "signed-out"
-	| null;
+	"claim-first" | "no-coin" | "other-game-open" | "signed-out" | null;
 
 const BLOCK_TEXT: Record<Exclude<HubBlock, null>, string> = {
 	"claim-first": "Claim today's coin to play.",

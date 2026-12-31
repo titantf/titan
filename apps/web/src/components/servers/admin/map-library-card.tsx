@@ -124,14 +124,15 @@ export function MapLibraryCard({
 	return (
 		<li className="flex flex-col overflow-hidden rounded-xl bg-card">
 			<MapThumb map={item.map} url={item.thumbnailUrl} />
-			<div className="flex items-start justify-between gap-2 p-3 max-sm:flex-col">
-				<div className="min-w-0">
-					<Link
-						className="wrap-anywhere block font-semibold text-sm tabular-nums underline-offset-4 hover:underline"
-						href={`/maps/${encodeURIComponent(item.map)}` as Route}
-					>
-						{item.map}
-					</Link>
+			{/* The name has the whole width: beside the buttons it broke mid-word. */}
+			<div className="p-3">
+				<Link
+					className="wrap-anywhere block font-semibold text-sm tabular-nums underline-offset-4 hover:underline"
+					href={`/maps/${encodeURIComponent(item.map)}` as Route}
+				>
+					{item.map}
+				</Link>
+				<div className="flex pointer-coarse:flex-col pointer-coarse:items-start items-center justify-between gap-x-2 max-sm:flex-col max-sm:items-start">
 					<div className="flex items-baseline gap-1 text-muted-foreground text-xs">
 						<span>Added</span>
 						<StaffTime
@@ -141,29 +142,29 @@ export function MapLibraryCard({
 							relative={false}
 						/>
 					</div>
+					{canEdit ? (
+						<div className="-mr-1.5 pointer-coarse:-mb-2 pointer-coarse:-ml-3 flex shrink-0 gap-1 max-sm:-mb-2 max-sm:-ml-3">
+							<Button
+								aria-label={`Edit ${item.map}`}
+								className="pointer-coarse:size-11 max-sm:size-11"
+								onClick={onEdit}
+								size="icon-sm"
+								variant="ghost"
+							>
+								<PencilIcon />
+							</Button>
+							<Button
+								aria-label={`Delete ${item.map}`}
+								className="pointer-coarse:size-11 max-sm:size-11"
+								onClick={onDelete}
+								size="icon-sm"
+								variant="ghost"
+							>
+								<Trash2Icon />
+							</Button>
+						</div>
+					) : null}
 				</div>
-				{canEdit ? (
-					<div className="flex shrink-0 gap-1 max-sm:-my-2 max-sm:-ml-3">
-						<Button
-							aria-label={`Edit ${item.map}`}
-							className="pointer-coarse:size-11 max-sm:size-11"
-							onClick={onEdit}
-							size="icon-sm"
-							variant="ghost"
-						>
-							<PencilIcon />
-						</Button>
-						<Button
-							aria-label={`Delete ${item.map}`}
-							className="pointer-coarse:size-11 max-sm:size-11"
-							onClick={onDelete}
-							size="icon-sm"
-							variant="ghost"
-						>
-							<Trash2Icon />
-						</Button>
-					</div>
-				) : null}
 			</div>
 			{facts ? <Facts facts={facts} /> : null}
 		</li>

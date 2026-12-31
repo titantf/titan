@@ -16,9 +16,9 @@ import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { MapIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { QueryError } from "@/components/site/query-state";
+import { serverDate } from "@/lib/server-date";
 
 import { useEveryOwnPet } from "../pet-api";
 import {
@@ -26,8 +26,15 @@ import {
 	type PetChoice,
 	petChoices,
 	pickedLine,
+	togglePick,
 } from "../pet-choice";
-import { hoursText, staysHome, tripFacts, tripPlan } from "./expedition-words";
+import {
+	dayGaveEgg,
+	hoursText,
+	staysHome,
+	tripFacts,
+	tripPlan,
+} from "./expedition-words";
 import { useSendPets } from "./expeditions-api";
 import { MapPicker } from "./map-picker";
 import { TeamSlots } from "./team-slots";
@@ -79,10 +86,12 @@ const teamOf = (
 	ids.flatMap((id) => choices.find((one) => one.id === id)?.own ?? []);
 
 function Form({
+	eggFoundAt,
 	note,
 	petIds,
 	pets,
 }: {
+	eggFoundAt: string | null;
 	/** Which pets the list lacks. */
 	note: string | null;
 	/** The pets to start with; one that has to stay home is left out. */
@@ -91,7 +100,7 @@ function Form({
 }) {
 	const [placeKey, setPlaceKey] = useState<ExpeditionPlaceKey>("ctf_2fort");
 	const [hours, setHours] = useState<ExpeditionHours>(1);
-	const now = new Date();
+	const now = serverDate();
 	const choices = petChoices(pets).map((choice) => ({
 		...choice,
 		blocked: staysHome(choice.own, now),
@@ -103,18 +112,11 @@ function Form({
 	);
 	const [picking, setPicking] = useState(false);
 	const send = useSendPets(() => setIds([]));
-	const refresh = useInvalidateInventory();
 	const place = expeditionPlace(placeKey);
 	const team = teamOf(choices, ids);
-	const plan = tripPlan(place, hours, team);
+	const noEgg = dayGaveEgg(eggFoundAt, now, hours);
+	const plan = tripPlan(place, hours, team, noEgg);
 	const hungry = team.some(({ food }) => food < plan.need);
-	const toggle = (id: string) =>
-		setIds((before) => {
-			if (before.includes(id)) {
-				return before.filter((one) => one !== id);
-			}
-			return before.length < EXPEDITION_MAX_PETS ? [...before, id] : before;
-		});
 	return (
 		<section className="space-y-5 rounded-3xl bg-card p-3 sm:p-6">
 			<h2 className="font-semibold text-xl">Send your pets out</h2>
@@ -134,10 +136,11 @@ function Form({
 					className="max-sm:w-full"
 					disabled={team.length === 0 || hungry}
 					onClick={() =>
-						send.mutate(
-							{ hours, petIds: team.map(({ id }) => id), place: placeKey },
-							{ onError: refresh }
-						)
+						send.mutate({
+							hours,
+							petIds: team.map(({ id }) => id),
+							place: placeKey,
+						})
 					}
 				>
 					<MapIcon />
@@ -155,7 +158,7 @@ function Form({
 				loading={false}
 				meta={({ own }) => tripFacts(own)}
 				onOpenChange={setPicking}
-				onToggle={({ id }) => toggle(id)}
+				onToggle={({ id }) => setIds(togglePick(team, id, EXPEDITION_MAX_PETS))}
 				open={picking}
 				picked={team.map(({ id }) => id)}
 				title="Pick up to three pets"
@@ -164,7 +167,14 @@ function Form({
 	);
 }
 
-export function SendForm({ petIds }: { petIds: readonly string[] }) {
+export function SendForm({
+	eggFoundAt,
+	petIds,
+}: {
+	/** When the last trip with an egg was back. */
+	eggFoundAt: string | null;
+	petIds: readonly string[];
+}) {
 	const pets = useEveryOwnPet();
 	const choices = pets.data ? petChoices(pets.data) : [];
 	// The pets to start with can be on a page that is still on its way.
@@ -183,7 +193,12 @@ export function SendForm({ petIds }: { petIds: readonly string[] }) {
 		);
 	}
 	return choices.length > 0 ? (
-		<Form note={pets.note} petIds={petIds} pets={pets.data} />
+		<Form
+			eggFoundAt={eggFoundAt}
+			note={pets.note}
+			petIds={petIds}
+			pets={pets.data}
+		/>
 	) : (
 		<NoPetYet />
 	);

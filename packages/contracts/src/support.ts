@@ -203,11 +203,7 @@ export type ServerStatus =
 	| "expired";
 
 export type InvoiceStatus =
-	| "pending_payment"
-	| "paid"
-	| "pending_setup"
-	| "expired"
-	| "cancelled";
+	"pending_payment" | "paid" | "pending_setup" | "expired" | "cancelled";
 
 export interface PayOptions {
 	keys: number | null;

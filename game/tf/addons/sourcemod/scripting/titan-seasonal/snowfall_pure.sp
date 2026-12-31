@@ -34,7 +34,8 @@
 #define SNOWFLAKE_LEAD_MAX   250.0    // at most this far for it
 #define SNOWFLAKE_CLEAR      150.0    // no flake comes closer to the eyes of a player who stands still
 
-#define SNOWWATCH_SECONDS    60       // two drops this close together turn the snow off
+#define SNOWWATCH_SECONDS    60       // two games that go quiet this close together turn the snow off
+#define SNOWWATCH_DROPS      8        // drops that are remembered
 
 /** The place of a corner or a cell in its list. */
 int SnowBox_At(int x, int y)
@@ -216,10 +217,21 @@ bool SnowWatch_IsDrop(const char[] reason)
 	return StrContains(reason, "timed out", false) != -1 || StrContains(reason, "overflow", false) != -1;
 }
 
-/** A player dropped at `now` (seconds): true when another one did within SNOWWATCH_SECONDS. `last` is 0 before the first. */
-bool SnowWatch_Group(int &last, int now)
+/**
+ * The game of a player who dropped went quiet at `at` (seconds): true when another one did within SNOWWATCH_SECONDS,
+ * before or after it. Players leave up to minutes after that moment and in any order (#4268), so the last
+ * SNOWWATCH_DROPS moments are kept; 0 is an empty place.
+ */
+bool SnowWatch_Group(int quiet[SNOWWATCH_DROPS], int at)
 {
-	bool group = last > 0 && now - last <= SNOWWATCH_SECONDS;
-	last = now;
+	bool group = false;
+	int oldest = 0;
+	for (int i = 0; i < SNOWWATCH_DROPS; i++)
+	{
+		int apart = quiet[i] > at ? quiet[i] - at : at - quiet[i];
+		group = group || (quiet[i] > 0 && apart <= SNOWWATCH_SECONDS);
+		oldest = quiet[i] < quiet[oldest] ? i : oldest;
+	}
+	quiet[oldest] = at;
 	return group;
 }

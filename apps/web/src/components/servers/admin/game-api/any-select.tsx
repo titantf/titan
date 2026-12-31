@@ -1,12 +1,6 @@
 "use client";
 
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 
 /** The select value that means "no filter". */
 export const ANY = "any";
@@ -25,25 +19,19 @@ export function AnySelect({
 }: {
 	anyLabel: string;
 	className: string;
-	/** Accessible name of the trigger. */
+	/** Accessible name of the trigger, and the title of its drawer. */
 	label: string;
 	onChange: (value: string) => void;
 	options: readonly { label: string; value: string }[];
 	value: string;
 }) {
 	return (
-		<Select onValueChange={(v) => onChange(String(v))} value={value}>
-			<SelectTrigger aria-label={label} className={className}>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent>
-				<SelectItem value={ANY}>{anyLabel}</SelectItem>
-				{options.map((o) => (
-					<SelectItem key={o.value} value={o.value}>
-						{o.label}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+		<OptionSelect
+			aria-label={label}
+			className={className}
+			onValueChange={onChange}
+			options={[{ label: anyLabel, value: ANY }, ...options]}
+			value={value}
+		/>
 	);
 }

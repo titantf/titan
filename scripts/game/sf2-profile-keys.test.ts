@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { LOOPED_SONGS, SONGS } from "./sf2-songs";
 import { SLENDER } from "./slender-source";
 
 const PACKS = join(
@@ -104,7 +105,14 @@ const SHORT_MUSIC = new Set([
 	"slender/satori/search.mp3",
 	"slender/memphis/music_chase.mp3",
 	"slender/memphis/music_alert.mp3",
+	"slender/garg/gargsearch_adpcm.wav",
+	"slender/horror/choir_cluster_loop3_horror.wav",
+	"slender/cartooncat/search.wav",
+	"slender/merasmus/meraschasemusic.mp3",
+	"slender/cof/craig/chasetheme.mp3",
+	"slender/pyromeem/chase.mp3",
 ]);
+const OWN_SONG = /^sound_music(?=_[a-z]+$|$)/u;
 const READS_REPEAT = /\bkv\.GetNum\("repeat"/;
 
 type Value = string | Setting[];
@@ -312,7 +320,7 @@ describe("Slender Fortress boss settings the plugin reads (#43)", () => {
 				.filter((node) => MUSIC.has(node.key))
 				.flatMap((sound) => {
 					const files = inner(find(inner(sound), "paths"))
-						.map((node) => String(node.value))
+						.map((node) => String(node.value).replaceAll("\\", "/"))
 						.filter((file) => SHORT_MUSIC.has(file));
 					for (const file of files) {
 						found.add(file);
@@ -324,6 +332,30 @@ describe("Slender Fortress boss settings the plugin reads (#43)", () => {
 		);
 		expect(bad).toEqual([]);
 		expect(found).toEqual(SHORT_MUSIC);
+	});
+
+	test("the own song of a boss starts again when it ends (#5306)", () => {
+		const found = new Set<string>();
+		const bad = faults((nodes) =>
+			nodes
+				.filter((node) => OWN_SONG.test(node.key) && Array.isArray(node.value))
+				.flatMap((sound) => {
+					const loop = sound.key.replace(OWN_SONG, "sound_music_loop");
+					const time = Number(text(nodes, loop));
+					return inner(find(inner(sound), "paths"))
+						.map((node) => String(node.value))
+						.filter((file) => !LOOPED_SONGS.has(file))
+						.filter((file) => {
+							found.add(file);
+							const length = SONGS.get(file) ?? 0;
+							// Later than the end is silence, much earlier cuts the song.
+							return time > length || time < length - 1;
+						})
+						.map((file) => `${loop} ${time} for ${file}`);
+				})
+		);
+		expect(bad).toEqual([]);
+		expect(found).toEqual(new Set(SONGS.keys()));
 	});
 
 	test("the plugin reads repeat, and only music has it", () => {

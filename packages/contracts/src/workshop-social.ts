@@ -148,7 +148,7 @@ export interface SubmissionCollections {
 	}[];
 }
 
-/** `POST /collections`, `PATCH /collections/:id` body. */
+/** `POST /collections` body. */
 export interface CollectionBody {
 	/** http(s) image URL; "" uses the first item's thumbnail. */
 	cover?: string;
@@ -157,6 +157,9 @@ export interface CollectionBody {
 	title: string;
 	visibility?: CollectionVisibility;
 }
+
+/** `PATCH /collections/:id` body: what is left out stays as it is. */
+export type CollectionEditBody = Partial<CollectionBody>;
 
 /** `PUT /collections/:id/items/:submissionId`, `DELETE …`, `PUT …/order`. */
 export interface CollectionItemsResult {

@@ -22,7 +22,7 @@ import { toast } from "@/lib/toast";
 import { formatRefined, SCRAP_PER_REFINED } from "./format";
 import { MetalTradesField, openTrades } from "./metal-trades";
 import { MustConfirm } from "./must-confirm";
-import { previewReady } from "./order-preview";
+import { cardRefundNote, previewReady } from "./order-preview";
 import type { OrderStatus, OrderType } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -133,16 +133,18 @@ function previewText(
 	if (!data) {
 		return "Counting the affected orders…";
 	}
+	const cardNote = action === "refund" ? cardRefundNote(data.types) : null;
 	return (
 		<>
 			{data.count} order(s) ({data.types.join(", ") || "none"}) will change.
-			{action === "refund" ? (
+			{action === "refund" && (data.refundGems > 0 || !cardNote) ? (
 				<>
 					{" "}
 					<CurrencyAmount amount={data.refundGems} currency="gems" /> are
 					refunded.
 				</>
 			) : null}
+			{cardNote ? ` ${cardNote}` : null}
 			{action === "deliver"
 				? " Only confirm once the items were actually sent."
 				: null}

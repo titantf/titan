@@ -38,6 +38,8 @@ export const rconWakeKey = (serverId: string) => `rcon:${serverId}`;
 export const revWakeKey = (steamId: string) => `rev:${steamId}`;
 /** Key of private messages (#1967): any of them, each call looks for its own. */
 export const MESSAGE_WAKE_KEY = "messages";
+/** Key of the boosts on servers (#6311): any of them, each call looks at its own server. */
+export const BOOST_WAKE_KEY = "boosts";
 /** Key of the published plugin build. */
 export const VERSION_WAKE_KEY = "version";
 

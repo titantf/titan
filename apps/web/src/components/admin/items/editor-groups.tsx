@@ -10,9 +10,8 @@ import {
 } from "@hype/contracts/staff-item-registry";
 import type { StaffItemsMeta } from "@hype/contracts/staff-items";
 import { Input } from "@hype/ui/components/input";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
-
-import { SimpleSelect } from "@/components/admin/simple-select";
 
 import { EditorField, EditorGroup, fieldId, NumberBox } from "./editor-inputs";
 import { FunctionPicker } from "./function-picker";
@@ -69,9 +68,9 @@ export function IdentityGroup({ form, isRoot, meta }: GroupProps) {
 						value={itemTypeStaffName(values.type)}
 					/>
 				) : (
-					<SimpleSelect
+					<OptionSelect
 						id={fieldId("type")}
-						onChange={(next) => form.set("type", next)}
+						onValueChange={(next) => form.set("type", next)}
 						options={options(types, values.type, itemTypeStaffName)}
 						value={values.type}
 					/>
@@ -86,9 +85,9 @@ export function IdentityGroup({ form, isRoot, meta }: GroupProps) {
 						value={values.quality}
 					/>
 				) : (
-					<SimpleSelect
+					<OptionSelect
 						id={fieldId("quality")}
-						onChange={(next) => form.set("quality", next)}
+						onValueChange={(next) => form.set("quality", next)}
 						options={options(meta?.qualities ?? [], values.quality).map(
 							(option) => ({
 								...option,

@@ -15,6 +15,7 @@
 import { birthdayHatName } from "@hype/contracts/flair-birthday";
 import { EmailOutboxModel, ProfileModel } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { birthdayHatNotice, birthdayNotify } from "../birthday-gifts/notices";
 import {
 	BIRTHDAY_PROJECTION,
@@ -140,7 +141,10 @@ interface MailRun {
 	now: Date;
 }
 
-/** Give today's birthday hats and queue the birthday emails that are due. */
+/**
+ * Give today's birthday hats and queue the birthday emails that are due. A
+ * player who fails is passed over, and the next run tries them again (#6140).
+ */
 export async function sendBirthdayEmails(
 	options: BirthdayRunOptions = {}
 ): Promise<BirthdayRunStats> {
@@ -161,6 +165,7 @@ export async function sendBirthdayEmails(
 		})
 		.sort({ _id: 1 })
 		.lean<Candidate[]>();
+	const failures = new Failures();
 	for (const row of rows) {
 		if (options.signal?.aborted) {
 			break;
@@ -174,10 +179,14 @@ export async function sendBirthdayEmails(
 		}
 		stats.due += 1;
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the job light and lets the abort signal stop it between players
-		const { hat, mail } = await celebrate(row, run);
-		stats.hats += hat ? 1 : 0;
-		stats[mail ? "queued" : "skipped"] += 1;
+		const done = await failures.run(
+			{ action: "email.birthday_failed", userId: String(row.userId) },
+			() => celebrate(row, run)
+		);
+		stats.hats += done?.hat ? 1 : 0;
+		stats[done?.mail ? "queued" : "skipped"] += 1;
 	}
+	failures.throwIfAny("birthdays could not be celebrated");
 	return stats;
 }
 

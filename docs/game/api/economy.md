@@ -73,7 +73,7 @@ A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, f
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | no | – | player | 1 | 60/min per player, 600/min per server | 400 d | titan-supply, titan-economy |
+| `value` | no | – | player | 1 | 120/min per player, 600/min per server | 400 d | titan-supply, titan-economy |
 
 Payload:
 
@@ -531,7 +531,7 @@ Hot paths: `wallet.*`
 
 ### Server section `boosts`
 
-XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, breakthrough goals, XP reasons and the level curve (display only; every value is recomputed server-side).
+XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), its server boost level with the perks, time-reward rates, supercharge tiers, breakthrough goals, XP reasons and the level curve (display only; every value is recomputed server-side).
 
 ```json
 {
@@ -875,6 +875,87 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
         "gamemode"
       ]
     },
+    "server": {
+      "type": "object",
+      "properties": {
+        "boosts": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "chatMarks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dropsPerHour": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "nextLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "nextPerks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nominations": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "perks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rev": {
+          "type": "string"
+        },
+        "thanks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "xpEndsAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "boosts",
+        "chatMarks",
+        "dropsPerHour",
+        "level",
+        "missing",
+        "nextLevel",
+        "nextPerks",
+        "nominations",
+        "perks",
+        "rev",
+        "thanks",
+        "xpEndsAt"
+      ]
+    },
     "sponsorSteamId": {
       "type": "string"
     },
@@ -959,6 +1040,7 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
     "luckyMonday",
     "rates",
     "raid",
+    "server",
     "sponsorSteamId",
     "time",
     "xpReasons",

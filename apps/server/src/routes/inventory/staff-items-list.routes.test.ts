@@ -260,6 +260,53 @@ describe("GET /api/inventory/admin/items", () => {
 		await db.StoreItemModel.deleteOne({ _id: pose });
 	});
 
+	test("an item outside its first and last day is not in the shop", async () => {
+		const DAY_MS = 86_400_000;
+		const seasonal = { price: 500, sale: 0.25, type: "Name Tag" };
+		const ids = [
+			await seedItem({
+				...seasonal,
+				name: "Golf Over",
+				saleEndsAt: Date.now() - DAY_MS,
+			}),
+			await seedItem({
+				...seasonal,
+				name: "Hotel Golf Later",
+				saleStartsAt: Date.now() + DAY_MS,
+			}),
+			await seedItem({
+				...seasonal,
+				name: "India Golf Now",
+				saleEndsAt: Date.now() + DAY_MS,
+				saleStartsAt: Date.now() - DAY_MS,
+			}),
+		];
+		const page = await list("?q=golf");
+		expect(page.items.map((i) => [i.state, i.saleWindow])).toEqual([
+			["hidden", "ended"],
+			["hidden", "soon"],
+			["shop", "on"],
+		]);
+		expect(page.stats.shop).toBe(4);
+		expect(await names("?q=golf&state=shop")).toEqual(["India"]);
+		expect(await names("?q=golf&state=discounted")).toEqual(["India"]);
+		expect(await names("?q=golf&state=hidden")).toEqual(["Golf", "Hotel"]);
+		await db.StoreItemModel.deleteMany({ _id: { $in: ids } });
+	});
+
+	test("Common finds an item stored without a quality, as it is counted", async () => {
+		const plain = await seedItem({ name: "Golf Plain", price: 0 });
+		await db.StoreItemModel.collection.updateOne(
+			{ _id: new db.mongoose.Types.ObjectId(plain) },
+			{ $unset: { quality: "" } }
+		);
+		const page = await list("?q=golf&quality=Common");
+		expect(page.counts.quality).toEqual({ Common: 1 });
+		expect(page.items.map((i) => i.name)).toEqual(["Golf Plain"]);
+		expect(await names("?q=golf&quality=Rare")).toEqual([]);
+		await db.StoreItemModel.deleteOne({ _id: plain });
+	});
+
 	test("kind filter matches the kind every row reports", async () => {
 		const all = (await list()).items;
 		await eachInTurn(ITEM_KIND_GROUPS, async (group) => {

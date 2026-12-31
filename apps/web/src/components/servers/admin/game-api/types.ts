@@ -1,3 +1,5 @@
+import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
+
 // Response shapes of the staff game API (`/api/game/v1/admin/*`,
 // docs/game/ARCHITECTURE.md §8) as this panel reads them.
 
@@ -8,8 +10,14 @@ export type TrustTier = (typeof TRUST_TIERS)[number];
 export interface RegistryServer {
 	address: string;
 	id: string;
+	/** Its number ("3"), not its name. */
 	label: string;
+	place: StaffServerPlace;
 }
+
+/** "3 titan.tf HK 2 | MvM"; the address for a server without a name. */
+export const serverTitle = ({ label, place }: RegistryServer) =>
+	label ? `${label} ${place.name}` : place.name;
 
 export interface SyncInstall {
 	firstSeenAt: string;

@@ -288,24 +288,29 @@ export async function chooseAvatar(
 
 /**
  * A picture upload was removed (by its player or by staff): a profile that
- * shows it as "My loadout" goes back to its Steam picture.
+ * shows it as "My loadout", as the picture or as the sheet of one that moves,
+ * goes back to its Steam picture.
  */
 export async function forgetRemovedAvatar(uploadId: string): Promise<void> {
-	const profiles = await ProfileModel.find({
-		"avatarChoice.kind": "loadout",
-		"avatarChoice.upload": uploadId,
-	})
+	// Each branch names the kind, so each reads its own partial index.
+	const shown: Record<string, unknown> = {
+		$or: [
+			{ "avatarChoice.kind": "loadout", "avatarChoice.upload": uploadId },
+			{
+				"avatarChoice.kind": "loadout",
+				"avatarChoice.motion.upload": uploadId,
+			},
+		],
+	};
+	const profiles = await ProfileModel.find(shown)
 		.select({ avatar: 1, avatarChoice: 1, steamAvatar: 1, userId: 1 })
 		.lean<(AvatarFields & { userId?: mongoose.Types.ObjectId })[]>();
 	await Promise.all(
 		profiles.map(async (profile) => {
 			const avatar = steamPictureOf(profile);
-			await dropPictures(String(profile.userId), {
-				...profile.avatarChoice,
-				upload: null,
-			});
+			await dropPictures(String(profile.userId), profile.avatarChoice ?? {});
 			await ProfileModel.updateOne(
-				{ "avatarChoice.upload": uploadId, userId: profile.userId },
+				{ ...shown, userId: profile.userId },
 				{ $set: { avatar, avatarChoice: { at: new Date(), kind: "steam" } } }
 			);
 			if (profile.userId) {

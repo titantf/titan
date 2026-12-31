@@ -59,17 +59,17 @@ export function AuthorChip({
 
 const STATUS: Record<ReviewResult, { label: string; className: string }> = {
 	accepted: {
-		className: "border-success/40 text-success",
+		className: "bg-success/10 text-success",
 		label: "Accepted",
 	},
 	changes: {
-		className: "border-warning/40 text-warning",
+		className: "bg-warning/10 text-warning",
 		label: "Needs changes",
 	},
 	closed: { className: "text-muted-foreground", label: "Closed" },
 	closed_mod: {
-		className: "border-destructive/40 text-destructive",
-		label: "Closed by Mod",
+		className: "bg-destructive/10 text-destructive",
+		label: "Closed by mod",
 	},
 	pending: { className: "text-muted-foreground", label: "Pending" },
 };
@@ -151,7 +151,7 @@ export function VoteStatusBadge({
 	}
 	return (
 		<Badge
-			className={expired ? "text-muted-foreground" : "border-foreground/30"}
+			className={expired ? "text-muted-foreground" : undefined}
 			variant="outline"
 		>
 			{expired ? null : (
@@ -172,7 +172,11 @@ export function TagList({ tags }: { tags: string[] }) {
 	return (
 		<div className="flex flex-wrap gap-1">
 			{tags.map((tag) => (
-				<Badge key={tag} variant="secondary">
+				<Badge
+					className="wrap-anywhere h-auto max-w-full whitespace-normal"
+					key={tag}
+					variant="secondary"
+				>
 					{tag}
 				</Badge>
 			))}

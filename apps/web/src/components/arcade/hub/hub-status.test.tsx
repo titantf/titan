@@ -2,10 +2,13 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { SleighCard } from "./game-cards";
 import { gameStatus, StatusView } from "./hub-status";
 import { overviewPoll } from "./overview-poll";
+import { ArcadeOverviewProvider } from "./overview-provider";
 
 const NOW = Date.parse("2026-12-25T12:00:00.000Z");
 const at = (seconds: number) => new Date(NOW + seconds * 1000).toISOString();
@@ -129,6 +132,42 @@ describe("the live part of a game's card", () => {
 		expect(farm).toContain("ready to harvest");
 		expect(farm).toContain("2 growing");
 		expect(farm).toContain("water tank 7 of 24");
+	});
+});
+
+describe("the card of the Christmas game", () => {
+	/** A page made with `initial` that has read `live` since. */
+	const page = (initial: ArcadeOverview | null, live?: ArcadeOverview) => {
+		const client = new QueryClient();
+		if (live) {
+			client.setQueryData(["arcade", "overview"], live);
+		}
+		return renderToStaticMarkup(
+			<QueryClientProvider client={client}>
+				<ArcadeOverviewProvider initial={initial}>
+					<SleighCard />
+				</ArcadeOverviewProvider>
+			</QueryClientProvider>
+		);
+	};
+	const closed: ArcadeOverview = { ...QUIET, sleigh: null };
+
+	test("shows in December only", () => {
+		expect(page(QUIET)).toContain("Smissmas Sleigh Run");
+		expect(page(closed)).toBe("");
+		expect(page(null)).toBe("");
+	});
+
+	test("leaves a page that was open when the year ended", () => {
+		const closesAt = "2027-01-01T00:00:00.000Z";
+		const december: ArcadeOverview = {
+			...QUIET,
+			sleigh: { best: null, closesAt, mine: null },
+		};
+		const lastSeconds = Date.parse("2026-12-31T23:59:55.000Z");
+		expect(overviewPoll(december, lastSeconds)).toBe(6500);
+		expect(page(december, december)).toContain("Smissmas Sleigh Run");
+		expect(page(december, closed)).toBe("");
 	});
 });
 

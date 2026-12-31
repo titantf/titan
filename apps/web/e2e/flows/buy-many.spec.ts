@@ -9,6 +9,8 @@ import { type Api, me, openSession } from "./helpers";
 // measures: lost-ack.spec.ts and journeys.spec.ts run in parallel.
 test.describe.configure({ mode: "default" });
 
+const REMOVE = /^Remove .* from cart$/;
+
 interface Item {
 	id: string;
 	name: string;
@@ -144,7 +146,7 @@ test("cart: many presses of + are saved with a few requests", async ({
 	// Typing works too, and the bin empties the line with one request.
 	await amount.fill("40");
 	await expect(amount).toHaveValue("40");
-	await page.getByRole("button", { name: "Remove from cart" }).click();
+	await page.getByRole("button", { name: REMOVE }).click();
 	await expect(page.getByText("Your shopping cart is empty")).toBeVisible();
 	await expect
 		.poll(async () => {

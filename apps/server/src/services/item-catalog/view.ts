@@ -21,7 +21,7 @@ import {
 	marketBlockReason,
 	moveBlockReason,
 } from "../market/tradable";
-import { isGemItem } from "./item-ways";
+import { isGemItem, soldInOf } from "./item-ways";
 import { sourcesOf, statusOf } from "./ways";
 
 /** A lean StoreItem with the fields the catalog reads. */
@@ -106,6 +106,7 @@ export function toCatalogItem(
 		season,
 		set: cardSeriesOf(doc.legacyId)?.title ?? null,
 		slug: catalogSlug(base),
+		soldIn: soldInOf(doc),
 		sources: CATALOG_SOURCE_IDS.filter((id) => sources.has(id)),
 		status: statusOf(ways),
 		tradable: moveBlockReason(doc, "trade") === null,

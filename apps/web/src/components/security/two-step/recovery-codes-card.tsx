@@ -10,6 +10,7 @@ import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
+import { useLeaveWarning } from "@/hooks/use-leave-warning";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -49,6 +50,7 @@ export function RecoveryCodesCard({
 	const [saved, setSaved] = useState(false);
 	const [missing, setMissing] = useState(false);
 	const { copied, copy } = useCopied();
+	useLeaveWarning(!saved);
 	return (
 		<section
 			aria-labelledby="recovery-codes-title"

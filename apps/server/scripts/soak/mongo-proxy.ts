@@ -17,9 +17,7 @@ import { connect, listen, type Socket } from "bun";
 const [listenPort, targetHost, targetPort] = process.argv.slice(2);
 
 type Mode =
-	| { mode: "pass" }
-	| { mode: "delay"; ms: number }
-	| { mode: "partition" };
+	{ mode: "pass" } | { mode: "delay"; ms: number } | { mode: "partition" };
 let mode: Mode = { mode: "pass" };
 
 interface Pipe {

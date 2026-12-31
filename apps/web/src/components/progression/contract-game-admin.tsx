@@ -35,7 +35,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { TIERS } from "@/components/contracts-hub/kind-meta";
-import { QueryView } from "@/components/site/query-state";
+import { QueryError, QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -148,6 +148,16 @@ export function ContractsConfigCard() {
 		},
 	});
 	const filled = SETTINGS.filter(({ key }) => draft[key] !== "");
+	// The boxes show the numbers in use: without them they would look unset.
+	if (query.isError && !query.data) {
+		return (
+			<Section title="Contract limits">
+				<div className="p-3">
+					<QueryError error={query.error} onRetry={() => query.refetch()} />
+				</div>
+			</Section>
+		);
+	}
 	return (
 		<Section
 			description="How many contracts a player holds at once (Market, Side Hustle, Elite and guild picks together) and how many side contracts they can take a day. A lower number never takes a contract away. The daily count starts again at 00:00 UTC. Each new community week rolls one reward multiplier in this range, in steps of 0.5; a week that has started keeps its own."

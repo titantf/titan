@@ -4,6 +4,11 @@
 // the plugins and economy/titan-plus.mdx by scripts/game/docs-gen.test.ts.
 
 import { PLUS_HEART } from "@hype/contracts/role-marks";
+import {
+	SERVER_BOOST_LEVELS,
+	SERVER_BOOST_WAIT_DAYS,
+	SERVER_BOOST_XP_HOURS,
+} from "@hype/contracts/server-boosts-rules";
 
 export type PerkRarity = "rare" | "epic" | "legendary" | "mythic";
 
@@ -51,7 +56,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/description-tag.webp",
 		command: "!tag, !tcolor, !pcolor, !chatrainbow",
 		description:
-			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its color and the color of your chat prefix. Set another one for RED and for BLU if you like. Switch on rainbow colours for your tag, name or messages.",
+			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its colour and the colour of your chat prefix. Set another one for RED and for BLU if you like. Switch on rainbow colours for your tag, name or messages.",
 		rarity: "epic",
 		title: "Custom tag",
 	},
@@ -74,7 +79,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/paint-team-spirit.webp",
 		command: "!hudcolor",
 		description:
-			"Change the color of your info hud shown to other players when they look at you.",
+			"Change the colour of your info HUD shown to other players when they look at you.",
 		rarity: "epic",
 		title: "Target HUD",
 	},
@@ -82,7 +87,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/spell-footprints.webp",
 		command: "!ctrail, !ctc",
 		description:
-			"Make your very own unique trail where you decide what color it should be.",
+			"Make your very own unique trail where you decide what colour it should be.",
 		rarity: "epic",
 		title: "Trails+",
 	},
@@ -127,8 +132,7 @@ export const GAME_PERKS: Perk[] = [
 	},
 	{
 		art: "/art/tf2/skins/resupply-locker.webp",
-		description:
-			"Boost two servers, or one twice. Everyone on a server you boost earns 20% more XP for 48 hours. You can place each boost again after 7 days. If your Titan+ ends, they sleep until you have it again.",
+		description: `Boost two servers, or one twice. Everyone on a server you boost earns at least ${SERVER_BOOST_LEVELS[0].xpPct}% more XP for ${SERVER_BOOST_XP_HOURS} hours. Boosts of all members add up: they raise the server's level, up to Level ${SERVER_BOOST_LEVELS.length}, for more XP and perks. You can place each boost again after ${SERVER_BOOST_WAIT_DAYS} days. If your Titan+ ends, they sleep until you have it again.`,
 		rarity: "legendary",
 		title: "2 server boosts",
 	},
@@ -191,7 +195,7 @@ export const WEBSITE_PERKS: Perk[] = [
 	{
 		art: "/art/tf2/paint-australium-gold.webp",
 		description:
-			"Customize the color of your name that appears across the website.",
+			"Customize the colour of your name that appears across the website.",
 		rarity: "epic",
 		title: "Name color",
 	},

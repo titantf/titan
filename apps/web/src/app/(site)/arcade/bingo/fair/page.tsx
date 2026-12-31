@@ -19,7 +19,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Check a bingo draw after it is over: paste its hash to see the server seed, the public seed and all 75 numbers in their order, then rebuild the SHA-256 hash yourself.",
+		"Check a bingo draw after it is over: paste its hash to see both seeds and all 75 numbers in their order, then rebuild the hash yourself.",
 	path: "/arcade/bingo/fair",
 	title: "Bingo fairness",
 });

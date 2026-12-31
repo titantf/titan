@@ -31,6 +31,7 @@ on:
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale-pure.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale-support.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/scale-squad.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale-wave.sp
 
 permissions:

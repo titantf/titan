@@ -71,8 +71,7 @@ export interface CopyUses {
 
 /** What an item offers: the copy to use, or why there is none. */
 export type ItemPick =
-	| { copy: RuleCopy; owned: number }
-	| { reason: AutoSlotLeft };
+	{ copy: RuleCopy; owned: number } | { reason: AutoSlotLeft };
 
 /**
  * The player's copies of `itemIds` by item, the oldest first. A present that

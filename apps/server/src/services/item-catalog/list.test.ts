@@ -33,6 +33,7 @@ const item = (over: Partial<CatalogItem> & { id: string }): CatalogItem => {
 		season: null,
 		set: null,
 		slug: "",
+		soldIn: null,
 		sources: [],
 		status: "unknown",
 		tradable: true,

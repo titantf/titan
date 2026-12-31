@@ -277,6 +277,7 @@ async function voteView(vote: LeanVote, author: AuthorView) {
 		deleted: Boolean(vote.deleted),
 		description,
 		descriptionHtml: await descriptionHtml(vote, description),
+		editedAt: vote.editedAt ?? null,
 		endsAt: vote.endsAt ?? null,
 		id: String(vote._id),
 		maxReward: vote.maxReward ?? 0,

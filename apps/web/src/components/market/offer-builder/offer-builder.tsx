@@ -7,9 +7,10 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
-import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey } from "@/lib/form-draft";
 
 import { type OfferPost, sendOfferRequest } from "../offer-source";
 import type { MarketUser } from "../types";
@@ -53,9 +54,16 @@ export function OfferBuilder({
 	const router = useRouter();
 	const { data: me } = useMe();
 	const [tab, setTab] = useState<Side>("mine");
-	const [message, setMessage] = useState("");
-	const [asGift, setAsGift] = useState(false);
-	const { add, draft, remove, setAmount } = useOfferDraft(post?.items, mine);
+	const about = post ? `post:${post.id}` : partner.steamId;
+	// A page keeps the offer through a refresh and Back. A window (`onSent`)
+	// does not: it asks before it closes.
+	const { add, clear, draft, remove, setAmount, setAsGift, setMessage } =
+		useOfferDraft(
+			onSent ? null : draftKey("trade-offer", me?.user.id, about),
+			post?.items,
+			mine
+		);
+	const { asGift, message } = draft;
 	const {
 		byId,
 		mine: myInv,
@@ -69,18 +77,23 @@ export function OfferBuilder({
 	const giftRefused = entriesOf("mine").find((e) => e.refusals?.gift);
 	const gift = asGift && !giftRefused;
 
-	const attempt = useAttemptKey();
+	const attempt = useKeptAttempt(
+		draftKey("trade-offer-sent", me?.user.id, about)
+	);
 	const send = useMarketAction(
 		() => {
 			const body = {
 				...sendOfferBody(draft, message, partnerRef, secret, gift),
 				taxPercent,
 			};
-			return sendOfferRequest(body, attempt.keyFor(body), post);
+			// What the browser keeps of the attempt leaves out the trade URL's key.
+			return attempt.send({ ...body, secret: undefined }, (init) =>
+				sendOfferRequest(body, init.idempotencyKey, post)
+			);
 		},
 		{
 			onSuccess: () => {
-				attempt.reset();
+				clear();
 				if (onSent) {
 					onSent();
 				} else {
@@ -154,7 +167,9 @@ export function OfferBuilder({
 				<SendOfferButton
 					blocker={offerBlocker(draft, t)}
 					onSend={() => send.mutate(undefined)}
-					pending={send.isPending}
+					// Also once it is out, until the next page shows: a press then
+					// would send the same offer again.
+					pending={send.isPending || send.isSuccess}
 				/>
 			</div>
 			<OfferInventory

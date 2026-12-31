@@ -37,7 +37,8 @@ const canFocus = (el: HTMLElement) =>
  * Call first in the button's onClick. Only for a press with the keyboard (or a
  * screen reader): a mouse or a finger needs no focus, and on a phone a field
  * that takes it would open the keyboard. Leaves the focus alone where the
- * button stays, or where something else took it.
+ * button stays, or where something else took it. Where the rest went away with
+ * it (the last line of a cart), it goes to the first stop of what came instead.
  */
 export function keepFocusNear(event: {
 	currentTarget: HTMLElement;
@@ -64,7 +65,10 @@ export function keepFocusNear(event: {
 			return;
 		}
 		// A disabled button is still there: go on from it, not back.
-		nearestStop(stops, at, canFocus, button.isConnected)?.focus();
+		const next =
+			nearestStop(stops, at, canFocus, button.isConnected) ??
+			[...place.querySelectorAll<HTMLElement>(STOPS)].find(canFocus);
+		next?.focus();
 	};
 	requestAnimationFrame(look);
 }

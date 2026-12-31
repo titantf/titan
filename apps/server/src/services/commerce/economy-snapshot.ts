@@ -6,6 +6,7 @@ import { UNKNOWN_COUNTRY } from "@hype/contracts/economy";
 import { LEDGER_CURRENCIES, type LedgerCurrency } from "@hype/contracts/ledger";
 import { EconomySnapshotModel, type mongoose, ProfileModel } from "@hype/db";
 
+import { countryName, countryStoredValues } from "../stats/countries";
 import { BALANCE_FIELD } from "./ledger-opening";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -19,17 +20,20 @@ const SNAPSHOT_MAX_TIME_MS = 120_000;
 /** `Profile.country` values that mean "no country". */
 export const UNKNOWN_COUNTRY_VALUES = ["", "Unknown Country"];
 
-/** A stored `Profile.country` as the economy shows it. */
+/**
+ * A stored `Profile.country` as the economy shows it: one name per country,
+ * whatever spelling or code the profile has.
+ */
 export const countryOf = (stored: unknown): string =>
 	typeof stored === "string" && !UNKNOWN_COUNTRY_VALUES.includes(stored)
-		? stored
+		? countryName(stored) || stored
 		: UNKNOWN_COUNTRY;
 
 /** Profile filter of a country as the economy shows it. */
 export const countryMatch = (country: string) =>
 	country === UNKNOWN_COUNTRY
 		? { country: { $in: [...UNKNOWN_COUNTRY_VALUES, null] } }
-		: { country };
+		: { country: { $in: [country, ...countryStoredValues(country)] } };
 
 /** The same normalisation inside an aggregation (`$country` of a profile). */
 const COUNTRY_EXPR = {
@@ -102,6 +106,36 @@ export function takeEconomySnapshot(now = new Date()): Promise<Snapshot> {
 	return taking;
 }
 
+/** One row per country as shown: the spellings of a country added together. */
+function foldCountries(rows: SnapshotCountry[]): SnapshotCountry[] {
+	const out = new Map<string, SnapshotCountry>();
+	for (const row of rows) {
+		const country = countryOf(row.country);
+		const same = out.get(country);
+		if (!same) {
+			out.set(country, { ...row, country });
+			continue;
+		}
+		const each = <T>(value: (c: LedgerCurrency) => T) =>
+			Object.fromEntries(LEDGER_CURRENCIES.map((c) => [c, value(c)])) as Record<
+				LedgerCurrency,
+				T
+			>;
+		out.set(country, {
+			country,
+			holders: each((c) => (same.holders[c] ?? 0) + (row.holders[c] ?? 0)),
+			players: same.players + row.players,
+			top: each((c) =>
+				[...(same.top[c] ?? []), ...(row.top[c] ?? [])]
+					.sort((a, b) => b.balance - a.balance)
+					.slice(0, ECONOMY_TOP)
+			),
+			totals: each((c) => (same.totals[c] ?? 0) + (row.totals[c] ?? 0)),
+		});
+	}
+	return [...out.values()];
+}
+
 async function readSnapshot(now: Date): Promise<Snapshot> {
 	const started = Date.now();
 	const rows = await ProfileModel.aggregate<Record<string, unknown>>(
@@ -132,7 +166,7 @@ async function readSnapshot(now: Date): Promise<Snapshot> {
 		};
 	});
 	const snapshot: Snapshot = {
-		countries,
+		countries: foldCountries(countries),
 		takenAt: now,
 		tookMs: Date.now() - started,
 	};
@@ -149,5 +183,7 @@ export async function economySnapshot(): Promise<Snapshot> {
 	const kept = await EconomySnapshotModel.findOne({ key: SNAPSHOT_KEY })
 		.lean<Snapshot>()
 		.exec();
-	return kept ?? takeEconomySnapshot();
+	return kept
+		? { ...kept, countries: foldCountries(kept.countries) }
+		: takeEconomySnapshot();
 }

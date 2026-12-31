@@ -138,7 +138,7 @@ static bool Reanimate_CanTarget(int target)
 }
 
 /**
- * "Who to use Reanimator on?" — myself and dead team mates. With nobody else
+ * "Who to use Reanimator on?" — myself when dead, and dead team mates. With nobody else
  * to pick it is used on you at once (#2029).
  */
 void Reanimate_ChooseTarget(int client, int slot)
@@ -146,8 +146,12 @@ void Reanimate_ChooseTarget(int client, int slot)
 	Menu menu = new Menu(Reanimate_MenuHandler);
 	Titan_MenuTitle(menu, "Who to use Reanimator on?");
 	char info[32], name[MAX_NAME_LENGTH];
-	Format(info, sizeof(info), "%d_%d", GetClientUserId(client), slot);
-	menu.AddItem(info, "Myself");
+	bool myself = Reanimate_CanTarget(client);
+	if (myself)
+	{
+		Format(info, sizeof(info), "%d_%d", GetClientUserId(client), slot);
+		menu.AddItem(info, "Myself");
+	}
 	int team = GetClientTeam(client);
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -158,7 +162,13 @@ void Reanimate_ChooseTarget(int client, int slot)
 			menu.AddItem(info, name);
 		}
 	}
-	if (menu.ItemCount == 1 && Reanimate_CanTarget(client))
+	if (menu.ItemCount == 0)
+	{
+		delete menu;
+		Titan_PrintPlain(client, "\x07FF4040There is no dead team mate to reanimate right now. The item was not consumed.");
+		return;
+	}
+	if (menu.ItemCount == 1 && myself)
 	{
 		delete menu;
 		if (Slots_StillUsable(client, slot, "Item_Reanimate"))

@@ -3,9 +3,10 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import { useRef } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { currencyWords } from "@/components/core/currency-words";
 import { ItemTile } from "@/components/items/item-tile";
 import { PetBriefs } from "@/components/pets/pet-brief";
 
@@ -17,21 +18,30 @@ import { hasAmount, type SideDraft, sideCount } from "./offer-draft";
 
 /** Credits or gems on a side of the offer; a click takes the amount out. */
 function CurrencyChip({
-	children,
+	amount,
+	currency,
 	onRemove,
 }: {
-	children: ReactNode;
+	/** Credits in cents. */
+	amount: number;
+	currency: "credits" | "gems";
 	onRemove: () => void;
 }) {
 	const t = useT();
+	const label = t("Remove {name}", { name: currencyWords(currency, amount) });
 	return (
 		<button
+			aria-label={label}
 			className="inline-flex h-10 items-center rounded-md border px-2 text-xs hover:bg-muted"
 			onClick={onRemove}
-			title={t("Remove")}
+			title={label}
 			type="button"
 		>
-			{children}
+			<CurrencyAmount
+				amount={amount}
+				currency={currency}
+				iconClassName="size-3.5"
+			/>
 		</button>
 	);
 }
@@ -65,10 +75,10 @@ export function OfferSidePanel({
 }) {
 	const t = useT();
 	const listRef = useRef<HTMLDivElement>(null);
-	// Removing a tile unmounts the focused button: focus the next one (or the
-	// panel) instead of dropping to <body>.
-	const removeAt = (id: string, index: number) => {
-		onRemove(id);
+	// Removing something unmounts the focused button: focus the next one (or the
+	// panel) instead of dropping to <body>. `index` counts the amounts too.
+	const removeAt = (remove: () => void, index: number) => {
+		remove();
 		requestAnimationFrame(() => {
 			const tiles =
 				listRef.current?.querySelectorAll<HTMLElement>("button") ?? [];
@@ -77,6 +87,7 @@ export function OfferSidePanel({
 	};
 	const credits = hasAmount(side.credits);
 	const gems = hasAmount(side.gems);
+	const amounts = Number(credits) + Number(gems);
 	return (
 		<div className="min-w-0 flex-1 space-y-2 rounded-lg bg-tint p-3">
 			<div className="flex items-center justify-between gap-2 text-sm">
@@ -93,22 +104,18 @@ export function OfferSidePanel({
 				tabIndex={-1}
 			>
 				{credits ? (
-					<CurrencyChip onRemove={onClearCredits}>
-						<CurrencyAmount
-							amount={Math.round(Number(side.credits) * 100)}
-							currency="credits"
-							iconClassName="size-3.5"
-						/>
-					</CurrencyChip>
+					<CurrencyChip
+						amount={Math.round(Number(side.credits) * 100)}
+						currency="credits"
+						onRemove={() => removeAt(onClearCredits, 0)}
+					/>
 				) : null}
 				{gems ? (
-					<CurrencyChip onRemove={onClearGems}>
-						<CurrencyAmount
-							amount={Number(side.gems)}
-							currency="gems"
-							iconClassName="size-3.5"
-						/>
-					</CurrencyChip>
+					<CurrencyChip
+						amount={Number(side.gems)}
+						currency="gems"
+						onRemove={() => removeAt(onClearGems, amounts - 1)}
+					/>
 				) : null}
 				{entries.map((e, i) => (
 					<ItemTile
@@ -121,7 +128,9 @@ export function OfferSidePanel({
 						item={e.item}
 						key={e.inventoryItemId}
 						label={t("Remove {name}", { name: plainText(e.item.name) })}
-						onClick={() => removeAt(e.inventoryItemId, i)}
+						onClick={() =>
+							removeAt(() => onRemove(e.inventoryItemId), amounts + i)
+						}
 						size={40}
 					/>
 				))}

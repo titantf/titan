@@ -50,7 +50,8 @@ export const EMPTY_DRAFT: PostDraft = {
 	wantOffers: true,
 };
 
-const DIGITS_RE = /^\d+$/;
+/** The field keeps a typed point and drops what follows it: "12." is 12. */
+const DIGITS_RE = /^\d+\.?$/;
 
 const dollars = (cents: number): string =>
 	cents > 0 ? (cents / 100).toFixed(2) : "";
@@ -89,6 +90,27 @@ export function draftFromPost(post: TradePost): PostDraft {
 			w.kind === "item" && w.item ? [w.item] : []
 		),
 		wantOffers: post.wants.some((w) => w.kind === "offers"),
+	};
+}
+
+/**
+ * The draft without the items its player no longer owns. A post being edited
+ * says so itself for its own items: a very long inventory is not listed whole.
+ */
+export function withoutGone(
+	draft: PostDraft,
+	owned: { has: (inventoryItemId: string) => boolean },
+	post?: TradePost
+): PostDraft {
+	const posted = new Map(
+		post?.has.items.map((entry) => [
+			entry.inventoryItemId,
+			!(entry.gone || entry.stopped),
+		])
+	);
+	return {
+		...draft,
+		hasItems: draft.hasItems.filter((id) => posted.get(id) ?? owned.has(id)),
 	};
 }
 

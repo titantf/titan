@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { applyLook, readLook } from "@/hooks/use-look";
 import { DEFAULT_LOOK } from "@/lib/accent";
 import { startLiteWatch } from "@/lib/lite-watch";
+import { EARLY_LITE } from "@/lib/slow-device";
 
 const NAMES = ["document", "navigator", "window"] as const;
 const before = NAMES.map((name) =>
@@ -34,6 +35,7 @@ function pageOn(cores: number, webdriver = false) {
 					])
 				);
 			},
+			hasAttribute: (name: string) => attributes.has(name),
 			removeAttribute: (name: string) => attributes.delete(name),
 			setAttribute: (name: string, value: string) =>
 				attributes.set(name, value),
@@ -78,6 +80,20 @@ describe("low performance mode's Auto", () => {
 		});
 		expect(attributes.has("data-lite")).toBe(true);
 		expect(readLook()).toMatchObject({ lite: "auto", liteAuto: true });
+		expect(said).toBe(1);
+	});
+
+	test("writes down what the page's head found, and says so once", () => {
+		const attributes = pageOn(8);
+		attributes.set("data-lite", "");
+		attributes.set(EARLY_LITE, "");
+		let said = 0;
+		startLiteWatch(() => {
+			said += 1;
+		});
+		expect(attributes.has(EARLY_LITE)).toBe(false);
+		expect(readLook()).toMatchObject({ lite: "auto", liteAuto: true });
+		expect(decodeURIComponent(document.cookie)).toContain("liteauto=1");
 		expect(said).toBe(1);
 	});
 

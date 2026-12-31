@@ -39,17 +39,16 @@ export async function resolveActor(
 		);
 		return result.profile;
 	}
-	const reopened = await checkPresence(
-		b.install,
-		steamId,
-		env.sessionId,
-		occurredAt,
-		b.receivedAt
-	);
+	// Both are one read, and neither needs the other's answer (#1459).
+	const [reopened, found] = await Promise.all([
+		checkPresence(b.install, steamId, env.sessionId, occurredAt, b.receivedAt),
+		findGameProfile(steamId),
+	]);
+	let existing = found;
 	if (reopened) {
 		await restorePlayingOn(b.server, steamId, b.receivedAt);
+		existing = await findGameProfile(steamId);
 	}
-	const existing = await findGameProfile(steamId);
 	if (existing) {
 		return existing;
 	}

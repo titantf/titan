@@ -9,6 +9,7 @@ import type {
 	WithdrawStock,
 } from "@hype/contracts/item-withdrawals";
 import type { WithdrawalRequirementsResponse } from "@hype/contracts/withdrawal-requirements";
+import { Empty, EmptyHeader, EmptyTitle } from "@hype/ui/components/empty";
 import { cn } from "@hype/ui/lib/utils";
 import { useMemo, useState } from "react";
 
@@ -16,6 +17,7 @@ import { WinningsNote } from "@/components/arcade/winnings-note";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { FilterPill } from "@/components/items/picker/facet-select";
 import { ItemPicker } from "@/components/items/picker/item-picker";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
 import { useStoredValue } from "@/hooks/use-stored-value";
 
 import type { ExchangeOrder, ExchangeOverview } from "../types";
@@ -158,7 +160,13 @@ function StockPicker({
 	);
 	return (
 		<ItemPicker
-			empty={<p className="text-muted-foreground">{emptyText(stock)}</p>}
+			empty={
+				<Empty className="bg-card">
+					<EmptyHeader>
+						<EmptyTitle>{emptyText(stock)}</EmptyTitle>
+					</EmptyHeader>
+				</Empty>
+			}
 			error={query.error}
 			errorTitle="Couldn't load the items"
 			items={items}
@@ -195,7 +203,9 @@ export function WithdrawItems({
 	const withdrawal = useWithdrawal(data, requirements);
 	const { block, count, picks, query, stock, total } = withdrawal;
 	const { gemsWithdrawable: gems } = data.wallets;
-	const orders = useItemOrders().data?.items ?? NO_ORDERS;
+	const ordersQuery = useItemOrders();
+	const orders = ordersQuery.data?.items ?? NO_ORDERS;
+	const ordersFailed = firstLoadError(ordersQuery);
 	const itemOrders = shownItemOrders(orders, Date.now());
 	const metalOrders = openMetalOrders(orders);
 	const hasOrders = itemOrders.length + metalOrders.length > 0;
@@ -232,6 +242,15 @@ export function WithdrawItems({
 						metal={metalOrders}
 					/>
 				) : null}
+				{ordersFailed ? (
+					<div className="lg:col-start-2 lg:row-start-1">
+						<QueryError
+							error={ordersFailed}
+							onRetry={() => ordersQuery.refetch()}
+							title="Couldn't load your orders"
+						/>
+					</div>
+				) : null}
 				<div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
 					{notice ? (
 						<BlockNotice
@@ -252,7 +271,7 @@ export function WithdrawItems({
 				<aside
 					className={cn(
 						"hidden max-h-[calc(100dvh-var(--page-top)-1rem)] min-h-0 flex-col gap-3 lg:sticky lg:top-(--page-top) lg:col-start-2 lg:row-end-3 lg:flex",
-						hasOrders ? "lg:row-start-2" : "lg:row-start-1"
+						hasOrders || ordersFailed ? "lg:row-start-2" : "lg:row-start-1"
 					)}
 				>
 					{notOpen && closed ? (

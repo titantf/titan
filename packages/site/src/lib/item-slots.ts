@@ -33,6 +33,8 @@ export interface ItemCardProps extends ItemCopyView {
 
 /** The tile fills its box; `size` is about how wide that is, in CSS pixels. */
 export interface ItemTileProps extends ItemCardProps {
+	/** On the first screen: its picture loads before the others. */
+	priority?: boolean;
 	size: number;
 }
 

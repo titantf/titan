@@ -75,6 +75,45 @@ export const SECTIONS: DownloadSection[] = [
 			{
 				art: [
 					pic(
+						"android",
+						"play",
+						"Three pages of the phone app: Me, the server list and the forum"
+					),
+					pic(
+						"android",
+						"items",
+						"Three pages of the phone app: the lottery, the Market and the inventory"
+					),
+				],
+				description:
+					"titan.tf as an app for Android phones: see who is playing, trade, buy and sell on the Market, read the forum, and join giveaways and events. Sign in with Steam, like on the website. Free, for Android 7 or newer. It cannot send notifications yet, and there is no iPhone app.",
+				icon: "brand",
+				install: [
+					"Open this page on your phone and tap Download for Android.",
+					"Open the file. If Android asks, allow your browser to install apps.",
+					"Tap Install, open the app and sign in with Steam.",
+				],
+				links: [
+					[
+						"Download for Android",
+						"https://github.com/titantf/titan/releases/download/android-v1.0.1/titan-tf-1.0.1.apk",
+					],
+					[
+						"Release notes",
+						"https://github.com/titantf/titan/releases/tag/android-v1.0.1",
+					],
+				],
+				name: "titan.tf for Android",
+				released: "31 Dec 2026",
+			},
+		],
+		title: "Phone app",
+	},
+	{
+		items: [
+			{
+				art: [
+					pic(
 						"mvm-hud",
 						"enhanced",
 						"The Enhanced MvM Upgrade HUD open at an upgrade station"
@@ -160,7 +199,7 @@ export const SECTIONS: DownloadSection[] = [
 						"mysthud",
 						"colours",
 						"mysthud's number colours: health, overhealed, hurt, ammo and damage dealt",
-						{ height: 288 }
+						{ ground: { color: "#0b0d11" }, height: 288 }
 					),
 				],
 				artLayout: "stack",
@@ -187,8 +226,12 @@ export const SECTIONS: DownloadSection[] = [
 						"icon",
 						"The Titan app icon: the sword on a Titan blue tile"
 					),
-					pic("brand", "lockup-ink", "The Titan lockup in ink on Titan blue"),
-					pic("brand", "lockup-white", "The Titan lockup in white on black"),
+					pic("brand", "lockup-ink", "The Titan lockup in ink on Titan blue", {
+						ground: { color: "#4bdefe", middle: true },
+					}),
+					pic("brand", "lockup-white", "The Titan lockup in white on black", {
+						ground: { color: "#000", middle: true },
+					}),
 					pic(
 						"brand",
 						"wallpaper-blue",

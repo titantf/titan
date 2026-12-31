@@ -1,4 +1,5 @@
 import { applyLook, readLook, subscribeLook } from "@/hooks/use-look";
+import { EARLY_LITE } from "@/lib/slow-device";
 import { toast } from "@/lib/toast";
 import { watchSpeed } from "@/lib/watch-speed";
 import { deviceJudged, whenJudged } from "@/lib/when-judged";
@@ -28,6 +29,13 @@ function tell() {
  * (#5179).
  */
 export function startLiteWatch(onFound: () => void = tell): void {
+	const root = document.documentElement;
+	// The page's head was first (early-lite.ts): the look and the cookie follow.
+	if (root.hasAttribute(EARLY_LITE)) {
+		root.removeAttribute(EARLY_LITE);
+		applyLook(readLook());
+		onFound();
+	}
 	let watching: boolean | null = null;
 	let stop: (() => void) | undefined;
 	const follow = () => {
@@ -52,6 +60,6 @@ export function startLiteWatch(onFound: () => void = tell): void {
 	follow();
 	// What moves only on a device that keeps up starts now (judged.css).
 	whenJudged(() => {
-		document.documentElement.setAttribute("data-judged", "");
+		root.setAttribute("data-judged", "");
 	});
 }

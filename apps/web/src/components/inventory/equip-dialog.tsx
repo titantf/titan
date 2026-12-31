@@ -24,7 +24,7 @@ function EquipStep({ item, onDone }: { item: EquipItem; onDone: () => void }) {
 	const t = useT();
 	const loadout = useLoadout();
 	const owned = useOwnedWearables()?.items.get(item.itemId);
-	if (loadout.error) {
+	if (loadout.isLoadingError) {
 		return (
 			<QueryError
 				error={loadout.error}

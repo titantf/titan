@@ -6,16 +6,32 @@ import type { LivePlayer, ServerView } from "./types";
 
 const PLACE_CODE = /^[A-Z]{2,3}$/;
 
+/** US states that older rows carry as their country: VA is not Vatican City. */
+const US_STATES = new Set("AZ IA IL LA NY OR TX VA WA WY".split(" "));
+
+/** The flag of a two-letter place code: phones draw these two signs as one. */
+function flagOf(code: string): string {
+	const alias = code === "UK" ? "GB" : code;
+	const iso = US_STATES.has(code) ? "US" : alias;
+	return iso.length === 2
+		? String.fromCodePoint(
+				...[...iso].map((sign) => 0x1_f1_a5 + (sign.codePointAt(0) ?? 0))
+			)
+		: "";
+}
+
 /**
- * Where the server's machine runs ("VA", "DE", "HK"): its registry country
- * code, else its region. The rule of `serverPlaceCode`
+ * Where the server's machine runs ("🇺🇸 VA", "🇩🇪 DE"): its registry country
+ * code with its flag, else its region. The rule of `serverPlaceCode`
  * (@hype/game-contract/server-places), which this app does not depend on.
  */
 export function placeOf(
 	server: Pick<ServerView, "countryId" | "region">
 ): string {
 	const country = server.countryId.trim().toUpperCase();
-	return PLACE_CODE.test(country) ? country : server.region;
+	return PLACE_CODE.test(country)
+		? `${flagOf(country)} ${country}`.trim()
+		: server.region;
 }
 
 type State = NonNullable<ServerView["state"]>;

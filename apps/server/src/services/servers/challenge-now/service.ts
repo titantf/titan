@@ -118,6 +118,24 @@ export async function leaveChallenge({ userId }: Challenger): Promise<void> {
 	}
 }
 
+/**
+ * The party's leader picked `key` to play: a request for something else ends.
+ * A server that is ready for them already stays.
+ */
+export async function dropOldChallenge(
+	player: Challenger,
+	key: string | null
+): Promise<void> {
+	const old = await ChallengeNowModel.exists({
+		state: { $ne: "ready" },
+		userId: player.userId,
+		wants: { $ne: key },
+	});
+	if (old) {
+		await leaveChallenge(player);
+	}
+}
+
 const targetNow = (target: ChallengeTarget): ChallengeTarget =>
 	target.kind === "mission"
 		? { ...target, mission: missionNow(target.mission) }

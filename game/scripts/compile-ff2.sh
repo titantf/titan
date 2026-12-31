@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build Freak Fortress 2 (titantf/titan#5209) with the pinned SourceMod 1.12 compiler: upstream's source at the commit in
-# game/server/plugins/freakfortress/pin.env with titan's respawn.patch, so a round start respawns nobody twice. Only the
-# main plugin, freak_fortress_2.smx: the abilities stay the release's. Used by game/server/setup-addons.sh on the server,
+# game/server/plugins/freakfortress/pin.env with titan's respawn.patch, so a round start respawns nobody twice and
+# the players win when they and the boss die together (#5360). Only the main plugin, freak_fortress_2.smx: the abilities
+# stay the release's. Used by game/server/setup-addons.sh on the server,
 # plugin-release.sh, CI (.github/workflows/game.yml) and the tests (game/tests/ff2-server.sh).
 #
 #   game/scripts/compile-ff2.sh <spcomp64> <out.smx>
@@ -64,7 +65,10 @@ find "$TMP/ff2/addons" -type f -exec sed -i 's/\r$//' {} +
 tr -d '\r' < "$DIR/respawn.patch" | (cd "$TMP/ff2" && GIT_CEILING_DIRECTORIES=$TMP git -c core.autocrlf=false apply --unidiff-zero -) \
 	|| die "respawn.patch does not apply to $COMMIT"
 SP=$TMP/ff2/addons/sourcemod/scripting
-(( $(grep -c '== MercTeam)$' "$SP/freak_fortress_2/core/gamemode.sp") == 2 )) || die "respawn.patch changed nothing"
+(( $(grep -c '== MercTeam)$' "$SP/freak_fortress_2/core/gamemode.sp") == 2 )) && grep -q 'titan#5360' "$SP/freak_fortress_2/core/dhooks.sp" &&
+	grep -q 'titan#5934' "$SP/freak_fortress_2/core/sdkhooks.sp" && grep -q 'titan#5936' "$SP/freak_fortress_2/core/weapons.sp" &&
+	grep -q 'titan#6117' "$SP/freak_fortress_2/core/music.sp" ||
+	die "respawn.patch changed nothing"
 # The revision of the release for all that FF2 compares and shows, our build only in the plugin's own version.
 sed -i -e "s/^\(#define PLUGIN_VERSION_REVISION[[:space:]]*\)\".*\"/\1\"$REVISION\"/" \
 	-e "s/^\([[:space:]]*version[[:space:]]*=[[:space:]]*PLUGIN_VERSION \.\.\. \"\.\" \.\.\. \)PLUGIN_VERSION_REVISION,/\1\"$BUILD\",/" "$SP/freak_fortress_2.sp"

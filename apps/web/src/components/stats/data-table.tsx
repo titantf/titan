@@ -21,7 +21,7 @@ import { useListRestore } from "@/components/site/use-list-restore";
 import { formatNumber } from "@/lib/format";
 import { optionalPart } from "@/lib/optional-part";
 
-import { type FitColumn, fitColumns } from "./data-table-fit";
+import { drawnColumns, type FitColumn, fitColumns } from "./data-table-fit";
 import { LinkedRow } from "./linked-row";
 import { type SortState, useTableSort } from "./use-table-sort";
 
@@ -152,6 +152,7 @@ export function DataTable<T>({
 	);
 	const visible = filtered.slice(0, reveal.shown);
 	const fit = fitColumns(columns, sort?.id);
+	const drawn = drawnColumns(columns, fit);
 	// Back and Forward: as many rows as before, and the same spot.
 	useListRestore(
 		{
@@ -201,7 +202,7 @@ export function DataTable<T>({
 					<caption className="sr-only">{caption}</caption>
 					<TableHeader>
 						<TableRow className="hover:bg-transparent">
-							{columns.map((c) => {
+							{drawn.map((c) => {
 								const active = sort?.id === c.id;
 								return (
 									<TableHead
@@ -245,7 +246,7 @@ export function DataTable<T>({
 							<TableRow className="hover:bg-transparent">
 								<TableCell
 									className="p-0 text-muted-foreground"
-									colSpan={columns.length}
+									colSpan={drawn.length}
 								>
 									{/* A wide board scrolls sideways on a phone. The line stays
 									    in the part on screen and wraps there, instead of being
@@ -259,7 +260,7 @@ export function DataTable<T>({
 							visible.map((row, i) => {
 								const key = rowKey(row, i);
 								const className = rowClassName?.(row);
-								const cells = columns.map((c) => (
+								const cells = drawn.map((c) => (
 									<TableCell
 										className={cn(
 											"whitespace-nowrap px-2 py-1.5 tabular-nums",

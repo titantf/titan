@@ -134,6 +134,16 @@ describe("the workflows that choose", () => {
 		expect(files.length).toBeGreaterThan(5);
 	});
 
+	test("are all tests on a game server; one with a fixed line waits while others are empty", () => {
+		const fixed = readdirSync(folder)
+			.filter((file) => file.endsWith(".yml"))
+			.map((file) => [file, readFileSync(`${folder}/${file}`, "utf8")] as const)
+			.filter(([, text]) => inLines(text) && !asksFor(text))
+			.map(([file]) => file);
+		// Its seven parts of half an hour are spread over the lines in the file.
+		expect(fixed).toEqual(["slender-maps.yml"]);
+	});
+
 	test.each(files)(
 		"%s waits in its line and shows it in the job's name",
 		(_, text) => {

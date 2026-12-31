@@ -1,0 +1,71 @@
+# Pictures of every email titan.tf sends (#5575), drawn from the made-up
+# sample data of the templates at 760 and 390 wide, light and dark. No mail is
+# sent: the pages are written to files and opened in the CI browser. Started by
+# hand after a change to apps/server/src/services/email/templates:
+#   gh workflow run email-shots.yml --ref main -f kinds="receipt news"
+#   gh run download <run id> -n email-shots
+# No secrets, never pushes.
+name: Email shots
+
+on:
+  workflow_dispatch:
+    inputs:
+      kinds:
+        description: "Emails to draw, split by spaces (names in templates/index.ts); empty is all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email-shots
+  cancel-in-progress: false
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Same non-secret values as ci.yml, for the server's varlock schemas. The
+      # site is the live one, so that the pictures in the emails load.
+      NODE_ENV: test
+      BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+      BETTER_AUTH_URL: https://titan.tf
+      CORS_ORIGIN: https://titan.tf
+      DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+      POLAR_SUCCESS_URL: https://titan.tf/success
+      PUBLIC_SITE_URL: https://titan.tf
+      JOBS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - run: bun install --frozen-lockfile
+      - name: Write the emails to files
+        working-directory: apps/server
+        env:
+          MAIL_KINDS: ${{ inputs.kinds }}
+          MAIL_OUT: ${{ runner.temp }}/mail
+        run: bun ../../scripts/ci/email-pages.ts
+      - name: Take the pictures
+        env:
+          MAIL_IN: ${{ runner.temp }}/mail
+          SHOT_OUT: ${{ github.workspace }}/shots
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots-run" && cd "$RUNNER_TEMP/shots-run"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
+          npx playwright-core install --with-deps chromium > /dev/null
+          cp "$GITHUB_WORKSPACE/scripts/ci/email-shots.mjs" .
+          node email-shots.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: email-shots
+          path: shots/
+          if-no-files-found: error
+          retention-days: 7

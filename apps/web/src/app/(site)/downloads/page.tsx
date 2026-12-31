@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"The Titan Launcher and free extras for Team Fortress 2: game content, UI, branding, sprays and more, ready to download.",
+		"The Titan Launcher, the Android app and free extras for Team Fortress 2: game content, UI, branding, sprays and more, ready to download.",
 	path: "/downloads",
 	title: "Downloads",
 });
@@ -23,7 +23,7 @@ export default function DownloadsPage() {
 	return (
 		<PageContainer className="space-y-6">
 			<PageHeader
-				description="Titan content, the Titan Launcher, HUDs, branding, sprays and other community content."
+				description="Titan content, the Titan Launcher, the Android app, HUDs, branding, sprays and other community content."
 				title="Downloads"
 			/>
 			<LauncherPromo />

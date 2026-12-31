@@ -38,7 +38,11 @@ export function SfmReel({
 	backdrop: string;
 }) {
 	return (
-		<ol aria-label="Shots" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+		// From lg the reel is in the narrow side column: three cut the shot names.
+		<ol
+			aria-label="Shots"
+			className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2"
+		>
 			{reel.map((shot, index) => (
 				<li
 					className="relative"

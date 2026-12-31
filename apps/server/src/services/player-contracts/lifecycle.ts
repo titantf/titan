@@ -123,7 +123,12 @@ export async function settleIfDone(pcId: Id, now: Date): Promise<boolean> {
 		await notifyPlayerContract(
 			pc.authorId,
 			pc,
-			{ kind: "settled", refundCents: cents, refundItems: items },
+			{
+				kind: "settled",
+				refundCents: cents,
+				refundItems: items,
+				slotsLeft: pc.slots - pc.completions,
+			},
 			session
 		);
 		return true;

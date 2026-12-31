@@ -37,7 +37,11 @@ import {
 } from "@/components/market/use-market-action";
 import { UserChip } from "@/components/market/user-chip";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -75,7 +79,7 @@ export function HouseAuctions() {
 			</Panel>
 			<QueryState
 				empty={<EmptyState icon={GavelIcon} title="No Titan auctions yet" />}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={list?.auctions.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

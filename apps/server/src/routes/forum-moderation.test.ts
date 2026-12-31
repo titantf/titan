@@ -168,6 +168,27 @@ describe("PATCH /threads/:id (edit)", () => {
 		]);
 	});
 
+	test("an edit without categories keeps those staff set (#6141)", async () => {
+		const { author, id } = await makeThread();
+		const path = `/threads/${id}`;
+		const tagged = edit({ tagIds: [tags[0]] });
+		const first = await call("PATCH", path, author, tagged);
+		expect(first.status).toBe(200);
+		// Staff move it while the author's edit form is open.
+		const move = await call("PATCH", `/staff${path}`, admin, {
+			tagIds: [tags[1]],
+		});
+		expect(move.status).toBe(200);
+		const textOnly = { message: "edited body", title: "typo fixed" };
+		expect((await call("PATCH", path, author, textOnly)).status).toBe(200);
+
+		const doc = await threadOf(id);
+		expect(doc?.title).toBe("typo fixed");
+		expect(doc?.tagIds?.map(String)).toEqual([String(tags[1])]);
+		const rows = await ForumTagModel.find({ threadId: id }).lean();
+		expect(rows.map((r) => String(r.categoryId))).toEqual([String(tags[1])]);
+	});
+
 	test("an admin editing their own thread applies lock/pin", async () => {
 		const { id } = await makeThread(admin);
 		const res = await call(
@@ -237,6 +258,24 @@ describe("PATCH /threads/:id/moderation", () => {
 			pinned: false,
 		});
 		expect(await unpin.json()).toEqual({ locked: true, pinned: false });
+	});
+});
+
+describe("GET /threads/pinned", () => {
+	test("a category lists its own pinned threads (#6142)", async () => {
+		const { id } = await makeThread();
+		const fields = edit({ pinned: true, tagIds: [tags[0]] });
+		const pin = await call("PATCH", `/threads/${id}`, admin, fields);
+		expect(pin.status).toBe(200);
+		const pinnedIn = async (query: string) => {
+			const res = await call("GET", `/threads/pinned${query}`, admin);
+			expect(res.status).toBe(200);
+			const { items } = (await res.json()) as { items: { id: string }[] };
+			return items.map((t) => t.id);
+		};
+		expect(await pinnedIn(`?category=${tags[0]}`)).toEqual([id]);
+		expect(await pinnedIn(`?category=${tags[1]}`)).toEqual([]);
+		expect(await pinnedIn("")).toContain(id);
 	});
 });
 

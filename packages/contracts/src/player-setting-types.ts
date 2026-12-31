@@ -35,11 +35,7 @@ export type SettingSectionId =
  * has it (#814).
  */
 export type ChatPrefixNeed =
-	| "guild"
-	| "seasonBadge"
-	| "seasonHigh"
-	| "seasonRank"
-	| "title";
+	"guild" | "seasonBadge" | "seasonHigh" | "seasonRank" | "title";
 
 export interface SettingOption<V extends number | string = number | string> {
 	/** Left out when everyone may pick it. */

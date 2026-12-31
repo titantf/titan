@@ -258,6 +258,38 @@ describe("statistics overview", () => {
 		expect(sorted(servers.month)).toEqual(shown);
 	});
 
+	test("a server that got another name has the new one in every table", async () => {
+		const ip = "on:1";
+		const gone = "gone:1";
+		const { _id } = await GameServerModel.create({
+			address: ip,
+			alias: "MvM",
+			countryId: "HK",
+			region: "HK",
+		});
+		await seedLive(_id, { hostname: "titan.tf MY | MvM" });
+		const days = 86_400_000;
+		const rows = [
+			{ createdAt: ago(3 * days), ip, server: "titan.tf HK | MvM" },
+			{ createdAt: ago(2 * days), ip: gone, server: "titan.tf EU | Old" },
+			{ createdAt: ago(days), ip: gone, server: "titan.tf EU | New" },
+		].map((row) => ({ ...row, steamId: "1" }));
+		await seed(ServerConnectModel, rows);
+		await seed(
+			ServerDisconnectModel,
+			rows.map((row) => ({ ...row, sessionTime: 60 }))
+		);
+		const { servers } = await computeStatistics();
+		const names = { [gone]: "titan.tf EU | New", [ip]: "titan.tf MY | MvM" };
+		const usage = (list: { ip: string; server: string }[]) =>
+			Object.fromEntries(list.map((row) => [row.ip, row.server]));
+		expect(usage(servers.month)).toEqual(names);
+		expect(usage(servers.all)).toEqual(names);
+		expect(
+			Object.fromEntries(servers.table.map((row) => [row.ip, row.name]))
+		).toEqual(names);
+	});
+
 	test("mass-disconnect clusters carry ISO timestamps", async () => {
 		const base = Date.now() - 60_000;
 		await seed(ServerDisconnectModel, [
@@ -339,6 +371,34 @@ describe("statistics over time", () => {
 				point("2", "Tuesday", { sessions: 1 }),
 			],
 		});
+	});
+
+	test("charts by day have whole days only, not the one that runs now", async () => {
+		const DAY = 86_400_000;
+		const today = Math.floor(Date.now() / DAY) * DAY;
+		const midnight = (back: number) => new Date(today - back * DAY);
+		const day = (back: number) => midnight(back).toISOString().slice(0, 10);
+		const days = [8, 7, 1, 0].map(midnight);
+		const rows = days.map((createdAt) => ({ createdAt, steamId: "1" }));
+		await seed(ChatMessageModel, rows);
+		await seed(ServerConnectModel, rows);
+		await seed(
+			ServerDisconnectModel,
+			rows.map((row) => ({ ...row, sessionTime: 3600 }))
+		);
+		await seed(
+			ServerStatModel,
+			days.map((date) => ({ bots: 0, date, ip: "all", map: "-", players: 3 }))
+		);
+		const keys = (points?: SeriesPoint[]) => points?.map(({ key }) => key);
+		const week = [day(7), day(1)];
+		expect(keys((await chat())["1w"]?.byDay)).toEqual(week);
+		const games = (await gamesPlayed())["1w"]?.byDay;
+		expect(keys(games)).toEqual(week);
+		expect(games?.[1]?.values).toEqual({ playtimeHours: 1, sessions: 1 });
+		const counts = await players();
+		expect(keys(counts.windows["1w"]?.byDay)).toEqual(week);
+		expect(keys(counts.daily)).toEqual([day(8), ...week]);
 	});
 
 	test("player counts of the long windows are averages of their own hours", async () => {

@@ -13,7 +13,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { LoadMore } from "@/components/market/use-cursor-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { InvoiceTable } from "./invoice-table";
@@ -54,7 +58,7 @@ function CursorList<T>({
 	return (
 		<QueryState
 			empty={empty}
-			error={query.isFetchNextPageError ? null : query.error}
+			error={firstLoadError(query)}
 			isEmpty={items.length === 0}
 			loading={query.isPending}
 			onRetry={() => query.refetch()}

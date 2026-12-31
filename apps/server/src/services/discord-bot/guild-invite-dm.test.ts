@@ -163,6 +163,24 @@ describe("who gets a DM", () => {
 		expect(await claimRelays("discord", after(60))).toHaveLength(1);
 	});
 
+	test("a fetch without a try costs none, but a second one counts", async () => {
+		await allow(true);
+		await invite();
+		const release = async (id: string) =>
+			(await call("/relays/release", { body: { ids: [id] }, method: "POST" }))
+				.body as unknown;
+		for (let round = 0; round < 4; round += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one outage after another
+			const [dm] = await claim();
+			expect(await release(dm?.id ?? "")).toEqual({ released: 1 });
+		}
+		// Tried once and not reported: it may have arrived, so it counts from now.
+		const [tried] = await claim();
+		expect(await claimRelays("discord", after(1.5))).toHaveLength(1);
+		expect(await release(tried?.id ?? "")).toEqual({ released: 0 });
+		expect(await claim()).toEqual([]);
+	});
+
 	test("a player who blocks DMs is not tried again", async () => {
 		await allow(true);
 		await invite();
@@ -178,6 +196,12 @@ describe("who gets a DM", () => {
 		);
 		expect(text).not.toContain("](https://e.");
 		expect(text).toContain("/guilds/FIX>");
+	});
+
+	test("a name's colour tags stay out of the message", () => {
+		const guild = { name: "Fix", tag: "FIX" };
+		expect(inviteDmText(guild, "<#ef8141>Ann")).toStartWith("Ann invited you");
+		expect(inviteDmText(guild, "<#ef8141>")).toStartWith("A player invited");
 	});
 });
 

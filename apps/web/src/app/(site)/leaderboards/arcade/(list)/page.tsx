@@ -29,11 +29,11 @@ export async function generateMetadata({
 		description:
 			"The top 25 Titan players by arcade wins: coinflips, Super Jackpots, safes and lotteries won. Global, by region or country.",
 		path: "/leaderboards/arcade",
-		title: "Arcade Leaderboards",
+		title: "Arcade leaderboards",
 	});
 	// A region or country board keeps its scope in the tab title; the
 	// canonical stays the Global board.
-	return where ? { ...seo, title: `Arcade Leaderboards${where}` } : seo;
+	return where ? { ...seo, title: `Arcade leaderboards${where}` } : seo;
 }
 
 export default async function ArcadeLeaderboardPage({ searchParams }: Props) {
@@ -48,7 +48,7 @@ export default async function ArcadeLeaderboardPage({ searchParams }: Props) {
 			/>
 			<PageHeader
 				description={`The top 25 players by arcade wins${where}: coinflips, jackpots, safes and lotteries.`}
-				title="Arcade Leaderboards"
+				title="Arcade leaderboards"
 			/>
 			<ArcadeGameNav />
 			<RememberedList choices="region country" name="board-arcade">

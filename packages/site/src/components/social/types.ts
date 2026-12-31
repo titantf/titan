@@ -461,6 +461,8 @@ export interface ProfileView extends ProfileBirthday {
 	statusText: string;
 	user: AuthorSummary;
 	viewable?: true;
+	/** Everybody may see the wishlist; optional so older API answers type-check. */
+	wishlistOpen?: boolean;
 }
 
 export interface PrivateProfile {

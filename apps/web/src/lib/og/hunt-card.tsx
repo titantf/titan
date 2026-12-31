@@ -131,7 +131,7 @@ export async function drawHunt(model: HuntCardModel, text: Drawable) {
 			<div style={body(176, TEXT_WIDTH)}>
 				<Heading
 					lineHeight={1.06}
-					step={sectionTitleStep(model.title)}
+					step={sectionTitleStep(model.title, TEXT_WIDTH)}
 					text={text(model.title)}
 					width={TEXT_WIDTH}
 				/>

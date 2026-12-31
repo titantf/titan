@@ -396,10 +396,11 @@ public Action:OnPlayerChat(client, const String:command[], argc)
 public OnClientDisconnect(client)
 {
 	//Find this client in the array of clients who have entered RTV.
-	new index = FindClientNomination(client);
+	new index;
 
 	//Remove the client from the nomination pool if the client is in the pool to begin with.
-	if (index != -1)
+	//titan (#6311): all of the client's nominations, a boosted server lets a player make more than one.
+	while ((index = FindClientNomination(client)) != -1)
 	{
 		new Handle:nomination = GetArrayCell(nominations_arr, index);
 
@@ -508,8 +509,9 @@ public Native_UMCIsNewVoteAllowed(Handle:plugin, numParams)
 public Native_UMCFormatDisplay(Handle:plugin, numParams)
 {
 	new maxlen = GetNativeCell(2);
-	new Handle:kv = CreateKeyValues("umc_mapcycle");
-	KvCopySubkeys(Handle:GetNativeCell(3), kv);
+	//titan: a menu asks this for each of its maps, with a list it copied for this and that stands at its root. Upstream
+	//copies that list again each time, 1,400 maps for one line of text (titantf/titan#5833).
+	new Handle:kv = Handle:GetNativeCell(3);
 
 	new len;
 	GetNativeStringLength(4, len);
@@ -531,10 +533,10 @@ public Native_UMCFormatDisplay(Handle:plugin, numParams)
 	decl String:display[MAP_LENGTH], String:gDisp[MAP_LENGTH];
 	KvJumpToKey(kv, group);
 	KvGetString(kv, "display-template", gDisp, sizeof(gDisp), "{MAP}");
-	KvGoBack(kv);
+	KvRewind(kv);
 
 	GetMapDisplayString(kv, group, map, gDisp, display, sizeof(display));
-	CloseHandle(kv);
+	KvRewind(kv);
 
 	SetNativeString(1, display, maxlen);
 }
@@ -765,7 +767,11 @@ public Native_UMCCreateMapArray(Handle:plugin, numParams)
 	new bool:isNom = bool:GetNativeCell(4);
 	new bool:forMapChange = bool:GetNativeCell(5);
 
+	//titan: one copy of the map list for all of its maps (titantf/titan#5833)
+	KvRewind(mapcycle);
+	new bool:pass = UMC_PassOpen(mapcycle);
 	new Handle:result = CreateMapArray(kv, mapcycle, group, isNom, forMapChange);
+	UMC_PassClose(pass);
 
 	CloseHandle(kv);
 
@@ -869,7 +875,11 @@ public Native_UMCCreateGroupArray(Handle:plugin, numParams)
 	new bool:isNom = bool:GetNativeCell(3);
 	new bool:forMapChange = bool:GetNativeCell(4);
 
+	//titan: one copy of the map list for all of its maps (titantf/titan#5833)
+	KvRewind(mapcycle);
+	new bool:pass = UMC_PassOpen(mapcycle);
 	new Handle:result = CreateMapGroupArray(kv, mapcycle, isNom, forMapChange);
+	UMC_PassClose(pass);
 
 	CloseHandle(kv);
 
@@ -2668,16 +2678,15 @@ GetMapDisplayString(Handle:kv, const String:group[], const String:map[], const S
 //Replaces {MAP} and {NOMINATED} in template strings.
 public UMC_OnFormatTemplateString(String:template[], maxlen, Handle:kv, const String:map[], const String:group[])
 {
-	decl String:resolvedMap[MAP_LENGTH];
-	GetMapDisplayName(map, resolvedMap, sizeof(resolvedMap));
-
+	//titan: the name of the list, as it is. Upstream asks the game for it with GetMapDisplayName. For a map that is not
+	//on the disk the game looks through all of its maps, and it answers with one of a similar name (titantf/titan#5833).
 	if (strlen(template) == 0)
 	{
-		strcopy(template, maxlen, resolvedMap);
+		strcopy(template, maxlen, map);
 		return;
 	}
 
-	ReplaceString(template, maxlen, "{MAP}", resolvedMap, false);
+	ReplaceString(template, maxlen, "{MAP}", map, false);
 
 	decl String:nomString[16];
 	GetConVarString(cvar_nommsg_disp, nomString, sizeof(nomString));
@@ -4359,9 +4368,10 @@ bool:InternalNominateMap(Handle:kv, const String:map[], const String:group[], cl
 	SetTrieString(nomination, "nom_group", group);
 
 	//Remove the client's old nomination, if it exists.
+	//titan (#6311): the oldest one, when the client has as many as the server's boost level allows.
 	new index = FindClientNomination(client);
 
-	if (index != -1)
+	if (index != -1 && CountClientNominations(client) > ExtraNominations())
 	{
 		new Handle:oldNom = GetArrayCell(nominations_arr, index);
 		decl String:oldName[MAP_LENGTH];
@@ -4392,10 +4402,38 @@ bool:InternalNominateMap(Handle:kv, const String:map[], const String:group[], cl
 	return true;
 }
 
-//Returns the index of the given client in the nomination pool. -1 is returned if the client isn't in the pool.
+//Returns the index of the given client's oldest nomination in the pool. -1 is returned if the client isn't in the pool.
+//titan (#6311): the oldest one; the order of the pool depends on where nominations are displayed.
 FindClientNomination(client)
 {
 	new buffer;
+	new found = -1;
+	new arraySize = GetArraySize(nominations_arr);
+	new bool:oldestFirst = GetConVarBool(cvar_mapnom_display);
+
+	for (new i = 0; i < arraySize; i++)
+	{
+		GetTrieValue(GetArrayCell(nominations_arr, i), "client", buffer);
+
+		if (buffer == client)
+		{
+			found = i;
+
+			if (oldestFirst)
+			{
+				break;
+			}
+		}
+	}
+
+	return found;
+}
+
+//titan (#6311): how many maps the client has in the nomination pool.
+CountClientNominations(client)
+{
+	new buffer;
+	new count = 0;
 	new arraySize = GetArraySize(nominations_arr);
 
 	for (new i = 0; i < arraySize; i++)
@@ -4404,11 +4442,19 @@ FindClientNomination(client)
 
 		if (buffer == client)
 		{
-			return i;
+			count++;
 		}
 	}
 
-	return -1;
+	return count;
+}
+
+//titan (#6311): the nominations a player has on top of the one, from the server's boost level. titan-server
+//sets the convar; without it there are none.
+ExtraNominations()
+{
+	new Handle:cvar = FindConVar("titan_extra_nominations");
+	return cvar == INVALID_HANDLE ? 0 : GetConVarInt(cvar);
 }
 
 //Utility function to find the index of a map in the nomination pool.

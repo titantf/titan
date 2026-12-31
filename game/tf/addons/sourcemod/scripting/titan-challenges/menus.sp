@@ -464,6 +464,7 @@ void Menus_TogglePin(int client, const char[] id)
 	int pos = Cache_Find(client, id, slot);
 	if (pos == -1)
 	{
+		Titan_PrintToChat(client, "You do not have this contract any more.");
 		return;
 	}
 	if (!slot.pinned && g_bApi && TitanTracking_Count(client) >= TITAN_TRACK_MAX)

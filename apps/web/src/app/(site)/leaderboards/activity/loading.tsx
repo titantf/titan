@@ -9,7 +9,7 @@ export default function ActivityLoading() {
 			basePath="/leaderboards/activity"
 			description={activityAbout()}
 			id="activity"
-			title="Activity Leaderboards"
+			title="Activity leaderboards"
 		>
 			<ActivityTable rows={LOADING_ACTIVITY} />
 		</ScopedBoardLoading>

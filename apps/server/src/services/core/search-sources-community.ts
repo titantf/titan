@@ -25,6 +25,7 @@ import {
 	plainCredits,
 	wantsSummary,
 } from "../market/trade-post-text";
+import { voteText } from "../workshop/vote-rules";
 import { registerSearchProvider, type SearchResult } from "./search";
 import {
 	dayOf,
@@ -152,7 +153,7 @@ registerNameSource({
 	load: async () =>
 		(
 			await VoteModel.find(NOT_DELETED)
-				.select({ banner: 1, createdAt: 1, title: 1 })
+				.select({ banner: 1, createdAt: 1, legacyId: 1, title: 1 })
 				.sort({ createdAt: -1 })
 				.lean()
 		).map((vote) => ({
@@ -160,7 +161,7 @@ registerNameSource({
 			href: `/forum/votes/${String(vote._id)}`,
 			id: String(vote._id),
 			image: vote.banner,
-			name: plainText(vote.title),
+			name: plainText(voteText(vote, vote.title)),
 		})),
 	order: 58,
 	title: "Votes",

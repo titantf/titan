@@ -2,6 +2,8 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { readDraft } from "@/lib/form-draft";
+
 import type { InventoryEntry } from "../types";
 import {
 	autoAddEntries,
@@ -14,6 +16,7 @@ import {
 	offerBlocker,
 	sendOfferBody,
 	sideCount,
+	startOffer,
 	unlistedItems,
 	withItems,
 } from "./offer-draft";
@@ -201,5 +204,26 @@ describe("unlistedItems", () => {
 	test("says nothing while the inventory loads, or when all are there", () => {
 		expect(unlistedItems(["a"], undefined)).toEqual([]);
 		expect(unlistedItems(["a", "b"], listed)).toEqual([]);
+	});
+});
+
+describe("startOffer", () => {
+	test("starts with the items of a post or your own, and nothing else", () => {
+		const start = startOffer(["theirs-1"], ["mine-1"]);
+		expect(start.theirs.items).toEqual(["theirs-1"]);
+		expect(start.mine.items).toEqual(["mine-1"]);
+		expect(isOfferEmpty(startOffer())).toBe(true);
+	});
+
+	test("a refresh gives back both sides, the amounts and the message", () => {
+		const typed = {
+			...startOffer(["theirs-1"], ["mine-1", "mine-2"]),
+			asGift: true,
+			message: "For your hat",
+		};
+		typed.mine.gems = "40";
+		expect(readDraft(JSON.stringify(typed), startOffer(["other"]))).toEqual(
+			typed
+		);
 	});
 });

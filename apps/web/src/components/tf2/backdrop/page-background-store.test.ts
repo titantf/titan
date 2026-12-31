@@ -8,6 +8,7 @@ import {
 	pageBackgroundBlob,
 	savePictureToAccount,
 	setPageBackground,
+	showsTo,
 	syncPageBackground,
 } from "./page-background-store";
 
@@ -82,6 +83,23 @@ describe("what a browser shows after asking the account", () => {
 	});
 });
 
+describe("who sees the picture", () => {
+	test("one of an account shows to its player only", () => {
+		expect(showsTo(ME, ME)).toBe(true);
+		expect(showsTo(ME, OTHER)).toBe(false);
+		expect(showsTo(ME, null)).toBe(false);
+	});
+
+	test("one that is only here shows to anyone", () => {
+		expect(showsTo(null, ME)).toBe(true);
+		expect(showsTo(undefined, null)).toBe(true);
+	});
+
+	test("it stays until it is known who looks", () => {
+		expect(showsTo(ME, undefined)).toBe(true);
+	});
+});
+
 describe("asking the account", () => {
 	test("reads the picture, no picture and no change", async () => {
 		answer = () => new Response("abc", { headers: { etag: '"x"' } });
@@ -148,6 +166,10 @@ describe("the page background store", () => {
 		answer = () => new Response("theirs", { headers: { etag: '"x"' } });
 		await syncPageBackground(OTHER);
 		expect(await shown()).toBe("theirs");
+		// Not there for another player to put back after an undo.
+		expect(await pageBackgroundBlob(ME)).toBeNull();
+		expect(await pageBackgroundBlob(null)).toBeNull();
+		expect(await (await pageBackgroundBlob(OTHER))?.text()).toBe("theirs");
 		await syncPageBackground(OTHER);
 		expect(methods()).toEqual(["GET"]);
 	});

@@ -47,7 +47,7 @@ test("leaderboards open on Seasons, and Career is the all-time board", async ({
 		});
 
 		expect(await landsOn(page, CAREER)).toBe(CAREER);
-		await expect(title(page)).toHaveText("Career Leaderboards");
+		await expect(title(page)).toHaveText("Career leaderboards");
 		await expect(openTab(page)).toHaveText("Career", SLOW);
 		// The player's own neighbours have a table too, so find this one by name.
 		await expect(

@@ -70,8 +70,20 @@ export function wantAct({
 	return count > 0 ? "too" : "want";
 }
 
-/** "2 more needed", beside the faces. */
-export function needLine({ count, needed }: Counted): string {
+/**
+ * "2 more needed", beside the faces. Who is playing it already needs nobody:
+ * for them it says who else waits for a game.
+ */
+export function needLine({
+	count,
+	needed,
+	on = null,
+}: Counted & Partial<Pick<InterestedState, "on">>): string {
+	if (on === "playing") {
+		return count === 0
+			? "Nobody else is waiting"
+			: `${countLabel(count, "player")} waiting to play`;
+	}
 	if (count >= needed) {
 		return "Enough players";
 	}

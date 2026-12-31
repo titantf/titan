@@ -16,7 +16,8 @@ int Emote_Build(int client, const char[] sprite, int &spriteEnt)
 	{
 		return -1;
 	}
-	int anchor = CreateEntityByName("prop_physics_override");
+	// Not a physics prop: its model has no physics, and TF2 logs an error for each one.
+	int anchor = CreateEntityByName("prop_dynamic_override");
 	if (!Titan_IsValidEnt(anchor))
 	{
 		RemoveEntity(spriteEnt);
@@ -32,8 +33,8 @@ int Emote_Build(int client, const char[] sprite, int &spriteEnt)
 	char targetName[32];
 	Format(targetName, sizeof(targetName), "titan_anc%d", anchor);
 	DispatchKeyValue(anchor, "targetname", targetName);
-	SetEntityMoveType(anchor, MOVETYPE_NOCLIP);
-	SetEntityModel(anchor, EMOTE_DUMMY_MODEL);
+	DispatchKeyValue(anchor, "model", EMOTE_DUMMY_MODEL);
+	DispatchKeyValue(anchor, "solid", "0");
 	SetEntityRenderMode(anchor, RENDER_TRANSCOLOR);
 	SetEntityRenderColor(anchor, 0, 0, 0, 0);
 	DispatchSpawn(anchor);
@@ -51,7 +52,6 @@ int Emote_Build(int client, const char[] sprite, int &spriteEnt)
 	TeleportEntity(anchor, origin, NULL_VECTOR, NULL_VECTOR);
 	TeleportEntity(spriteEnt, origin, NULL_VECTOR, NULL_VECTOR);
 	Titan_SetParent(anchor, spriteEnt);
-	AcceptEntityInput(anchor, "DisableMotion");
 	AcceptEntityInput(anchor, "DisableShadow");
 
 	Titan_SetParent(client, anchor);

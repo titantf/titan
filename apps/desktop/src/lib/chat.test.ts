@@ -21,6 +21,7 @@ import {
 	unseenMaps,
 	uuidV4,
 	withEmotes,
+	withoutPlayers,
 } from "./chat";
 
 const HAPPY = "https://media.titan.tf/emotes/happy.webp";
@@ -54,6 +55,20 @@ const mapChange = (
 	mode: "Payload",
 	thumbnail: null,
 	...extra,
+});
+
+test("lines of blocked players are left out", () => {
+	const lines = [
+		msg("a", "1", "2026-12-12T10:01:00Z"),
+		msg("b", "2", "2026-12-12T10:02:00Z"),
+		msg("c", "1", "2026-12-12T10:03:00Z"),
+	];
+	const ids = (hidden: string[]) =>
+		withoutPlayers(lines, new Set(hidden)).map((line) => line.id);
+	expect(ids(["1"])).toEqual(["b"]);
+	expect(ids(["3"])).toEqual(["a", "b", "c"]);
+	// Nobody blocked: the same list, so nothing draws again.
+	expect(withoutPlayers(lines, new Set())).toBe(lines);
 });
 
 describe("map changes", () => {

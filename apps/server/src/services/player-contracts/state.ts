@@ -9,12 +9,7 @@ import { removeOffers, syncOffers } from "./slots";
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
 type Status =
-	| "pending"
-	| "live"
-	| "ended"
-	| "cancelled"
-	| "rejected"
-	| "taken_down";
+	"pending" | "live" | "ended" | "cancelled" | "rejected" | "taken_down";
 
 const DAY_MS = 86_400_000;
 

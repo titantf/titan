@@ -48,7 +48,7 @@ interface Saved {
 function start(
 	api: Map<string, Saved> | null | undefined,
 	search: (call: DiscordCall) => Page = () => EMPTY,
-	{ patch = 200, stars = 3 } = {}
+	{ patch = 200, source = 200, stars = 3 } = {}
 ) {
 	const logs: string[] = [];
 	const asked: unknown[] = [];
@@ -71,7 +71,7 @@ function start(
 					id: MESSAGE,
 					reactions: [{ count: stars, emoji: { id: null, name: STAR } }],
 				},
-				status: 200,
+				status: source,
 			}
 		);
 	});
@@ -118,27 +118,48 @@ function start(
 		}
 	);
 	features.onEvent("READY", { user: { id: BOT } });
+	const star = () =>
+		features.onEvent("MESSAGE_REACTION_ADD", {
+			channel_id: CHAT,
+			emoji: { id: null, name: STAR },
+			guild_id: GUILD,
+			message_id: MESSAGE,
+			user_id: USER,
+		});
+	/** Runs the waiting reads and their posts. */
+	const runTimers = async () => {
+		for (const fn of timers.splice(0)) {
+			fn();
+		}
+		await flush();
+		await features.settled();
+	};
 	return {
 		asked,
-		logs,
-		async react() {
-			features.onEvent("MESSAGE_REACTION_ADD", {
-				channel_id: CHAT,
-				emoji: { id: null, name: STAR },
-				guild_id: GUILD,
-				message_id: MESSAGE,
-				user_id: USER,
-			});
-			for (const fn of timers.splice(0)) {
-				fn();
+		deleted: () =>
+			discord.calls.filter((c) => c.method === "DELETE").map((c) => c.path),
+		/** Discord says that these messages of `channel` were deleted. */
+		async gone(ids: string[], channel = CHAT) {
+			const where = { channel_id: channel, guild_id: GUILD };
+			if (ids.length === 1) {
+				features.onEvent("MESSAGE_DELETE", { ...where, id: ids[0] });
+			} else {
+				features.onEvent("MESSAGE_DELETE_BULK", { ...where, ids });
 			}
 			await flush();
 			await features.settled();
 		},
+		logs,
+		async react() {
+			star();
+			await runTimers();
+		},
+		runTimers,
 		searches: () =>
 			discord.calls
 				.filter((c) => c.method === "GET" && c.path.includes("?after="))
 				.map((c) => c.path),
+		star,
 		writes: () =>
 			discord.calls.filter((c) => c.method !== "GET").map((c) => c.method),
 	};
@@ -195,6 +216,51 @@ describe("a starred message after a restart", () => {
 		expect(bot.searches()).toHaveLength(2);
 		expect(bot.writes()).toEqual(["PATCH"]);
 		expect(api.get(MESSAGE)).toEqual({ posted: true, postId: POST });
+	});
+});
+
+describe("the starred message is deleted", () => {
+	const kept = () =>
+		new Map<string, Saved>([[MESSAGE, { posted: true, postId: POST }]]);
+
+	test("its post goes, and never comes back", async () => {
+		const api = new Map<string, Saved>();
+		const bot = start(api);
+		await bot.react();
+		await bot.gone([MESSAGE]);
+		expect(bot.writes()).toEqual(["POST", "DELETE"]);
+		expect(bot.deleted()).toEqual([`/channels/${STARS}/messages/${POST}`]);
+		expect(api.get(MESSAGE)).toEqual({ posted: true, postId: null });
+		await bot.gone([MESSAGE]);
+		expect(bot.writes()).toEqual(["POST", "DELETE"]);
+	});
+
+	test("after a restart, in a clean-up of many: only its own post goes", async () => {
+		const bot = start(kept());
+		await bot.gone(["200000000000000002", MESSAGE, "200000000000000003"]);
+		expect(bot.deleted()).toEqual([`/channels/${STARS}/messages/${POST}`]);
+		expect(bot.searches()).toEqual([]);
+	});
+
+	test("deleted while the bot was away: its post goes at the next star event", async () => {
+		const bot = start(kept(), undefined, { source: 404 });
+		await bot.react();
+		expect(bot.writes()).toEqual(["DELETE"]);
+	});
+
+	test("deleted before its stars are read: nothing is posted", async () => {
+		const bot = start(new Map());
+		bot.star();
+		await bot.gone([MESSAGE]);
+		await bot.runTimers();
+		expect(bot.writes()).toEqual([]);
+	});
+
+	test("a post deleted from the starboard itself is left alone", async () => {
+		const bot = start(kept());
+		await bot.gone([POST], STARS);
+		expect(bot.asked).toEqual([]);
+		expect(bot.writes()).toEqual([]);
 	});
 });
 

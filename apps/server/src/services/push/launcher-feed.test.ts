@@ -64,6 +64,21 @@ describe("the launcher's notifications", () => {
 		expect((await feedOf(player, [], later)).items).toEqual([]);
 	});
 
+	test("many likes that are switched off do not push out a message", async () => {
+		const player = await makePlayer();
+		const message = await bell(player, {
+			category: "activity",
+			type: "social.message",
+		});
+		await Promise.all(
+			Array.from({ length: 30 }, () =>
+				bell(player, { category: "activity", type: "social.like" })
+			)
+		);
+		const feed = await feedOf(player);
+		expect(feed.items.map((item) => item.id)).toEqual([message]);
+	});
+
 	test("switched off: no items, but what was read is still told", async () => {
 		const player = await makePlayer();
 		await setPrefs(player, { launcher: false, launcherQuietInGame: false });

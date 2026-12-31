@@ -109,10 +109,36 @@ describe("PlayerName: chat colour codes in a Steam name (#745)", () => {
 		}
 	});
 
+	test("a nameplate around name tags never grows past its row", () => {
+		const flair: FlairLoadout = { nameplate: "plate-slate" };
+		const box = "inline-block max-w-full";
+		const draw = (worn?: typeof tags) =>
+			renderToStaticMarkup(
+				<PlayerName flair={flair} tags={worn}>
+					Poot Man
+				</PlayerName>
+			);
+		expect(draw(tags)).toContain(box);
+		expect(draw()).not.toContain(box);
+	});
+
 	test("a name that is only a code stays as written, never empty", () => {
 		expect(renderToStaticMarkup(<PlayerName>{"<#ef8141>"}</PlayerName>)).toBe(
 			"<span>&lt;#ef8141&gt;</span>"
 		);
+	});
+
+	test("a name of characters that draw nothing gets a stand-in", () => {
+		for (const name of ["\u3164", " \u200B ", "\u2800\u2800"]) {
+			expect(renderToStaticMarkup(<PlayerName>{name}</PlayerName>)).toBe(
+				"<span>No name</span>"
+			);
+			expect(
+				renderToStaticMarkup(
+					<PlayerName steamId="76561198000000000">{name}</PlayerName>
+				)
+			).toContain("76561198000000000");
+		}
 	});
 
 	test("a right-to-left name keeps to itself, also with name tags", () => {

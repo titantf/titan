@@ -38,11 +38,7 @@ import { PLACE_SORTS, placeText } from "./server-list-tools";
 import { ServerPlaceName } from "./server-place-name";
 
 type BuildStatus =
-	| "ahead"
-	| "behind"
-	| "current"
-	| "unpublished"
-	| "unreported";
+	"ahead" | "behind" | "current" | "unpublished" | "unreported";
 
 interface ServerBuild extends StaffServerPlace {
 	dev: boolean;
@@ -138,7 +134,8 @@ export function BuildsPanel() {
 		sorts: SORTS,
 		textOf: buildText,
 	});
-	if (error) {
+	// What is loaded stays when a later refresh fails.
+	if (error && !data) {
 		return (
 			<QueryError
 				error={error}
@@ -300,6 +297,8 @@ function BuildText({ server }: { server: ServerBuild }) {
 	);
 }
 
+const NOT_REPORTED = "Not reported yet";
+
 function BuildsTable({ servers }: { servers: ServerBuild[] }) {
 	return (
 		<div className="@container hidden md:block">
@@ -319,7 +318,7 @@ function BuildsTable({ servers }: { servers: ServerBuild[] }) {
 							<TableCell className="w-full min-w-0 max-w-0 @3xl:w-auto @3xl:max-w-72">
 								<ServerName server={s} />
 								<span className="block truncate text-muted-foreground text-xs @3xl:hidden">
-									SourceMod {s.smVersion ?? "-"}
+									SourceMod {s.smVersion ?? "not reported yet"}
 								</span>
 							</TableCell>
 							<TableCell className="text-sm">
@@ -328,8 +327,8 @@ function BuildsTable({ servers }: { servers: ServerBuild[] }) {
 							<TableCell>
 								<StatusBadge server={s} />
 							</TableCell>
-							<TableCell className="hidden font-mono text-xs @3xl:table-cell">
-								{s.smVersion ?? "-"}
+							<TableCell className="hidden text-sm tabular-nums @3xl:table-cell">
+								{s.smVersion ?? NOT_REPORTED}
 							</TableCell>
 							<TableCell className="text-sm">
 								<LastSeen server={s} />
@@ -353,7 +352,7 @@ function BuildCard({ server }: { server: ServerBuild }) {
 					<BuildText server={server} />
 				</dd>
 				<dt className="text-muted-foreground">SourceMod</dt>
-				<dd className="font-mono text-xs">{server.smVersion ?? "-"}</dd>
+				<dd className="tabular-nums">{server.smVersion ?? NOT_REPORTED}</dd>
 				<dt className="text-muted-foreground">Last seen</dt>
 				<dd>
 					<LastSeen server={server} />

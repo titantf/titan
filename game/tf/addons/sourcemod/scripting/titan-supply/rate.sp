@@ -9,6 +9,7 @@
 void Rate_Schedule()
 {
 	SupplyDrop_Schedule();
+	BoostDrop_OnMapStart();
 	SupplyChest_Schedule();
 	Containers_Schedule();
 	CreateTimer(RATE_TICK, Timer_SupplyRate, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -34,6 +35,7 @@ public Action Timer_SupplyRate(Handle timer)
 {
 	int percent = Rate_Effect("supply");
 	SupplyDrop_Wait(RATE_TICK, percent);
+	BoostDrop_Tick();
 	SupplyChest_Wait(RATE_TICK, percent);
 	Containers_Wait(RATE_TICK);
 	return Plugin_Continue;

@@ -19,12 +19,14 @@ import {
 	type Typist,
 } from "@/components/chat/chat-stream";
 import { withoutAuthors } from "@/components/chat/message-groups";
+import { accountKey } from "@/hooks/use-account-value";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-import { takeAccountReads } from "./chat-reads";
+import { CHAT_READS, takeAccountReads } from "./chat-reads";
 import { AWAY_LINES, keepNewest, READING_LINES } from "./feed-limit";
+import { createGapReader } from "./gap-reader";
 import {
 	byTime,
 	type Entry,
@@ -34,6 +36,7 @@ import {
 	unseenMaps,
 	unseenMessages,
 } from "./message-list";
+import { createSpanReader } from "./span-reader";
 import { catchUpAfter, deletedSince, mergeLines } from "./unread";
 import { type ChatStreamHandlers, useChatStream } from "./use-chat-stream";
 import { isAway, useUnread } from "./use-unread";
@@ -46,12 +49,6 @@ export const POLL_MS = 3000;
  * the tab reads the gap immediately.
  */
 export const HIDDEN_POLL_MS = 60_000;
-/**
- * Pages (of 50) one catch-up read follows. A gap longer than this is read
- * on by the next catch-up (the next return to the tab or reconnect).
- */
-export const CATCH_UP_MAX_PAGES = 20;
-
 export const pollInterval = (hidden: boolean): number =>
 	hidden ? HIDDEN_POLL_MS : POLL_MS;
 
@@ -108,8 +105,11 @@ export function useChannelFeed(
 	const readyRef = useRef<boolean>(false);
 	/** The lines the channel opened with: maybe those of an earlier visit. */
 	const openedWith = useRef<ChatMessage[]>([]);
-	/** The catch-up read in flight: a second request joins it. */
-	const catching = useRef<Promise<void> | null>(null);
+	/** Ids of the messages on the page, oldest first. */
+	const shownIds = useRef<string[]>([]);
+	useEffect(() => {
+		shownIds.current = entries.flatMap((e) => (e.kind === "msg" ? [e.id] : []));
+	}, [entries]);
 
 	// A channel left open keeps its newest lines only (#1819). Not while someone
 	// reads further up: what they look at stays.
@@ -152,7 +152,7 @@ export function useChannelFeed(
 				`/api/chat/channels/${encodeURIComponent(channelId)}`
 			);
 			// Before the lines are shown: the divider goes by these marks.
-			takeAccountReads(opening.reads);
+			takeAccountReads(accountKey(CHAT_READS, me), opening.reads);
 			return opening;
 		},
 		queryKey: ["chat", "open", channelId],
@@ -233,78 +233,72 @@ export function useChannelFeed(
 		[appendFresh, channelId]
 	);
 
-	const read = useCallback(
-		(after: string | null) =>
-			api.get<MessagesResponse>("/api/chat/messages", {
-				after,
-				channel: channelId,
-				eventsAfter: cursor.current.eventsAfter,
+	const applyRef = useRef(applyRead);
+	applyRef.current = applyRead;
+	/**
+	 * Reads every line since the newest one seen; lines already shown are
+	 * dropped by id. `catchUp` runs when the page is shown again, the network
+	 * comes back and the stream reconnects, and tries again until all is read.
+	 */
+	const {
+		catchUp,
+		open: openGap,
+		readGap,
+	} = useMemo(
+		() =>
+			createGapReader({
+				apply: (data) => applyRef.current(data),
+				newest: () =>
+					readyRef.current
+						? {
+								after: catchUpAfter(cursor.current.after),
+								eventsAfter: cursor.current.eventsAfter,
+							}
+						: null,
+				read: ({ after, eventsAfter }) =>
+					api.get<MessagesResponse>("/api/chat/messages", {
+						after,
+						channel: channelId,
+						eventsAfter,
+					}),
 			}),
 		[channelId]
 	);
+	useEffect(() => openGap(), [openGap]);
 
 	/**
-	 * Read every line since the newest one seen, page after page, oldest
-	 * first; lines already shown are dropped by id. Runs when the page is
-	 * shown again, the network comes back and the stream reconnects.
+	 * The loaded lines again: after a gap the stream could not replay, those
+	 * deleted meanwhile leave the page; after an unblock, the player's lines
+	 * come in (they were never sent). They are old, so none counts as unread.
 	 */
-	const readGap = useCallback((): Promise<void> => {
-		if (!readyRef.current) {
-			return Promise.resolve();
-		}
-		if (catching.current) {
-			return catching.current;
-		}
-		const run = async () => {
-			let from = catchUpAfter(cursor.current.after);
-			for (let page = 0; page < CATCH_UP_MAX_PAGES; page += 1) {
-				// biome-ignore lint/performance/noAwaitInLoops: each page starts where the last ended
-				const data = await read(from);
-				applyRead(data);
-				const next = data.cursor.after;
-				if (!(data.hasMore && next) || next === from) {
-					return;
-				}
-				from = next;
-			}
-		};
-		const running = run().finally(() => {
-			catching.current = null;
-		});
-		catching.current = running;
-		return running;
-	}, [applyRead, read]);
-
-	/**
-	 * The same for everybody but the poll. Offline or the API is away: the next
-	 * return, reconnect or `online` event reads again.
-	 */
-	const catchUp = useCallback(
-		(): Promise<void> => readGap().catch(() => undefined),
-		[readGap]
+	const { open: openSpan, reread } = useMemo(
+		() =>
+			createSpanReader({
+				apply: ({ emotes: newEmotes, gone, items }) => {
+					const lines = unseenMessages(items, seen.current);
+					if (lines.length > 0) {
+						setEmotes((prev) => ({ ...prev, ...newEmotes }));
+						setEntries((prev) => mergeLines(prev, lines));
+					}
+					if (gone.size > 0) {
+						// A blocked player's lines come back with an unblock.
+						for (const id of gone) {
+							seen.current.delete(id);
+						}
+						setEntries((prev) => prev.filter((e) => !gone.has(e.id)));
+					}
+				},
+				oldest: () => cursor.current.before ?? shownIds.current[0] ?? null,
+				read: (after) =>
+					api.get<MessagesResponse>("/api/chat/messages", {
+						after,
+						channel: channelId,
+					}),
+				shown: () => shownIds.current,
+			}),
+		[channelId]
 	);
-
-	/**
-	 * Read the loaded span again after a block or unblock: lines by a player
-	 * who is no longer blocked were never sent. They are old, so they do not
-	 * count as unread.
-	 */
-	const readSpan = useCallback(async (): Promise<void> => {
-		let from = cursor.current.before;
-		for (let page = 0; from && page < CATCH_UP_MAX_PAGES; page += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: each page starts where the last ended
-			const data = await api.get<MessagesResponse>("/api/chat/messages", {
-				after: from,
-				channel: channelId,
-			});
-			const lines = unseenMessages(data.items, seen.current);
-			if (lines.length > 0) {
-				setEmotes((prev) => ({ ...prev, ...data.emotes }));
-				setEntries((prev) => mergeLines(prev, lines));
-			}
-			from = data.hasMore ? data.cursor.after : null;
-		}
-	}, [channelId]);
+	useEffect(() => openSpan(), [openSpan]);
 
 	// Away and back: hidden or unfocused marks the user away; shown and
 	// focused again reads the gap (its lines count as unread).
@@ -332,8 +326,8 @@ export function useChannelFeed(
 				const gone = new Set(blocked);
 				setHidden(gone);
 				setTypists((list) => list.filter((t) => !gone.has(t.steamId)));
-				// Offline: the lines are there the next time the channel opens.
-				readSpan().catch(() => undefined);
+				// The list also comes after a gap the stream could not replay.
+				reread().catch(() => undefined);
 			},
 			onDelete: ({ id }) =>
 				setEntries((prev) => prev.filter((e) => e.id !== id)),
@@ -358,7 +352,7 @@ export function useChannelFeed(
 			onTyping: (data) =>
 				setTypists((list) => addTypist(list, data, Date.now(), selfSteamId)),
 		}),
-		[appendFresh, applyRead, catchUp, readSpan, selfSteamId]
+		[appendFresh, applyRead, catchUp, reread, selfSteamId]
 	);
 
 	const status = useChatStream({

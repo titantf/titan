@@ -24,13 +24,7 @@ export const LATE_FACTOR = 3;
 export const QUIET_DAYS = 14;
 
 export type FeedHealthState =
-	| "failing"
-	| "late"
-	| "ok"
-	| "paused"
-	| "quiet"
-	| "retrying"
-	| "waiting";
+	"failing" | "late" | "ok" | "paused" | "quiet" | "retrying" | "waiting";
 
 export interface FeedHealth {
 	/** One plain sentence: what is wrong, or when the next check is. */

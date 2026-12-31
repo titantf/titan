@@ -22,7 +22,10 @@ export const RETENTION_ROWS: string[][] = [
 		"Chat lines",
 		"The copy in the game event log: 14 days. The chat history: no automatic deletion today.",
 	],
-	["App logs", "Kept up to a fixed size and emptied at each release"],
+	[
+		"App logs and error reports",
+		"On our server: up to a fixed size, and about 2 more days once they are copied to our log storage. In that storage, at Microsoft Azure in Hong Kong: no automatic deletion today.",
+	],
 	["Web access log with your IP address", "14 days"],
 	[
 		"Analytics records",

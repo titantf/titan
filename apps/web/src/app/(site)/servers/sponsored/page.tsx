@@ -21,7 +21,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Crowd-funded community servers: any gamemode, anywhere, fully managed.",
+		"Crowd-funded community servers: any game mode, anywhere, fully managed.",
 	path: "/servers/sponsored",
 	title: "Sponsored servers",
 });
@@ -81,7 +81,7 @@ export default async function SponsoredServersPage() {
 						</Link>
 					</>
 				}
-				description="Any gamemode, anywhere. New gamemodes rarely get the light they deserve: hosting is expensive and new servers struggle to keep a stable population. This programme incubates new servers into our network using crowd funds."
+				description="Any game mode, anywhere. New game modes rarely get the light they deserve: hosting is expensive and new servers struggle to keep a stable population. This programme incubates new servers into our network using crowd funds."
 				title="Sponsored servers"
 			/>
 

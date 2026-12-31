@@ -107,10 +107,13 @@ function IssueText({ report }: { report: BugReportDetail }) {
 export function BugReportDetailView({
 	initial,
 	canDelete,
+	seen,
 }: {
 	initial: BugReportDetail;
 	/** Admins delete (the API checks the same). */
 	canDelete: boolean;
+	/** The player's answers on the page (`answersSeen`). */
+	seen?: number | undefined;
 }) {
 	const { data: b } = useBugReport(initial.number, initial);
 	return (
@@ -127,7 +130,7 @@ export function BugReportDetailView({
 					<StatusPill tone={statusTone(b.status)}>
 						{statusWords(b.status)}
 					</StatusPill>
-					<EditBugReportButton key={b.number} report={b} />
+					<EditBugReportButton key={b.number} report={b} seen={seen} />
 					{canDelete ? <DeleteButton number={b.number} /> : null}
 				</div>
 			</div>

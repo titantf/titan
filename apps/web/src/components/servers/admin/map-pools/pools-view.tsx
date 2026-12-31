@@ -126,8 +126,8 @@ function ServerRow({
 }) {
 	const state = serverState(server, pool);
 	return (
-		<li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5">
-			<div className="min-w-0">
+		<li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 max-md:flex-col max-md:flex-nowrap max-md:items-start">
+			<div className="min-w-0 max-w-full">
 				<ServerPlaceName
 					className="text-sm"
 					note={server.enabled ? null : "switched off"}

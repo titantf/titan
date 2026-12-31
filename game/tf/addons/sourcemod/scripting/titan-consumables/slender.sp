@@ -14,6 +14,28 @@
 /** Seconds after the Entry Ticket until the player must be in the round (a ghost is respawned first). */
 #define SLENDER_ENTRY_CHECK 1.0
 
+static float s_flSlenderBegan; // when this round began to run
+static bool s_bSlenderPage;    // somebody found a page in it
+
+void Slender_Init()
+{
+	LogMessage("Slender: who is alone with bots can escape with a ticket after %d seconds and the first page (#6317)", SLENDER_ALONE_SECONDS);
+}
+
+public void SF2_OnRoundStateChange(int oldState, int newState)
+{
+	if (TitanSlender_RoundRuns(view_as<TitanSlenderRound>(newState)) && !TitanSlender_RoundRuns(view_as<TitanSlenderRound>(oldState)))
+	{
+		s_flSlenderBegan = GetGameTime();
+		s_bSlenderPage = false;
+	}
+}
+
+public void SF2_OnClientCollectPage(int page, int client)
+{
+	s_bSlenderPage = true;
+}
+
 /** Refuses an item while no Slender round runs. False when this is not a Slender map. */
 bool Slender_RefuseRound(int client, const char[] fn)
 {
@@ -139,15 +161,17 @@ void Slender_KeepGravity(int client)
 	SetEntityGravity(client, held);
 }
 
-/** The other players who are still in the round and did not get out. */
-static int Slender_OthersInside(int client)
+/** The others who are still in the round and did not get out, bots too. `players`: how many of them are real players. */
+static int Slender_OthersInside(int client, int &players)
 {
 	int others;
+	players = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (i != client && IsClientInGame(i) && IsPlayerAlive(i) && TitanSlender_InRound(i) && !SF2_DidClientEscape(i))
 		{
 			others++;
+			players += Cons_IsHuman(i) ? 1 : 0;
 		}
 	}
 	return others;
@@ -196,11 +220,30 @@ bool Slender_CheckTicket(int client, const char[] fn)
 		Cons_Refuse(client, fn, false, "slender_deathcam", "The boss has you, so this item cannot help you now. The item was not consumed.");
 		return false;
 	}
-	int pages;
-	if (Slender_EscapeLoses(TitanSlender_MapGoals(pages), Slender_OthersInside(client)))
+	int pages, players;
+	if (Slender_EscapeLoses(TitanSlender_MapGoals(pages), Slender_OthersInside(client, players)))
 	{
 		Cons_Refuse(client, fn, false, "slender_last_no_exit", "This map has no exit and you are the last one in the round: if you leave, the round is lost. The item was not consumed.");
 		return false;
+	}
+	return !Slender_AloneRefuses(client, fn, players, pages);
+}
+
+/** Alone with bots: not at once (#6317). Says what the ticket waits for. */
+static bool Slender_AloneRefuses(int client, const char[] fn, int players, int pages)
+{
+	float seconds = GetGameTime() - s_flSlenderBegan;
+	int left = SLENDER_ALONE_SECONDS - RoundToFloor(seconds);
+	switch (Slender_AloneWaits(players, seconds, pages, s_bSlenderPage))
+	{
+		case SlenderAlone_Time:
+			Cons_Refuse(client, fn, false, "slender_alone", "You are the only real player in this round, so the ticket works in %d seconds. The item was not consumed.", left);
+		case SlenderAlone_Page:
+			Cons_Refuse(client, fn, false, "slender_alone", "You are the only real player in this round, so the ticket works once the first page is found. The item was not consumed.");
+		case SlenderAlone_Both:
+			Cons_Refuse(client, fn, false, "slender_alone", "You are the only real player in this round, so the ticket works in %d seconds, once the first page is found too. The item was not consumed.", left);
+		default:
+			return false;
 	}
 	return true;
 }

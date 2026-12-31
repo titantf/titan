@@ -158,6 +158,9 @@ describe("linkKind", () => {
 	test("another host or a huge file is the browser's", () => {
 		expect(linkKind("https://zeus.titan.tf/maps/a.bsp.bz2")).toBe("browser");
 		expect(linkKind("//example.com/a.zip")).toBe("browser");
+		expect(linkKind("https://example.com/v1/titan-tf-1.0.0.apk")).toBe(
+			"browser"
+		);
 		expect(
 			linkKind("/api/log", { file: true, size: IN_PAGE_MAX_BYTES + 1 })
 		).toBe("browser");

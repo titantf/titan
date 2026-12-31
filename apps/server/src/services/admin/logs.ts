@@ -19,6 +19,7 @@ import {
 	ServerLogModel,
 	type ServerLogStatus,
 } from "@hype/db";
+import { unescapeLegacyQuotes } from "@hype/db/lib/legacy-text";
 import { escapeRegex } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -180,11 +181,11 @@ export function toServerLogDto(r: ServerLogDoc): ServerLogRow {
 		...(r.actorId ? { actorId: String(r.actorId) } : {}),
 		createdAt: isoOrUndefined(r.createdAt) ?? "",
 		...(r.explainedAt ? { explainedAt: isoOrUndefined(r.explainedAt) } : {}),
-		explanation: r.explanation ?? "",
+		explanation: unescapeLegacyQuotes(r.explanation ?? ""),
 		hostname: r.hostname ?? "",
 		id,
 		...(typeof r.legacyId === "number" ? { legacyId: r.legacyId } : {}),
-		message: stripNameTags(r.message),
+		message: stripNameTags(unescapeLegacyQuotes(r.message ?? "")),
 		name: plainPlayerName(r.name),
 		...(r.reviewedAt ? { reviewedAt: isoOrUndefined(r.reviewedAt) } : {}),
 		status: (r.status ?? "none") as ServerLogStatus,
@@ -318,7 +319,7 @@ const REVIEW: Record<ReviewAction, ReviewStep> = {
 		conflict: "Only submitted follow ups can be rejected",
 		from: "submitted",
 		message:
-			"Your previous follow up submission was rejected. A subsequent follow up has been requested for an action you performed in the last 7 days. You must briefly describe what happened and why you took this action.",
+			"Your previous follow up submission was rejected. A subsequent follow up has been requested for an action you performed. You must briefly describe what happened and why you took this action.",
 		title: "Moderation Activity — Rejected",
 		to: "rejected",
 	},
@@ -326,7 +327,7 @@ const REVIEW: Record<ReviewAction, ReviewStep> = {
 		conflict: "A follow up was already requested for this log",
 		from: { $ne: "required" },
 		message:
-			"A follow up has been requested for an action you performed in the last 7 days. You must briefly describe what happened and why you took this action.",
+			"A follow up has been requested for an action you performed. You must briefly describe what happened and why you took this action.",
 		title: "Moderation Activity — Action Required",
 		to: "required",
 	},

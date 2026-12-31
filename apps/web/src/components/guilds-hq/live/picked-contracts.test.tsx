@@ -137,7 +137,7 @@ describe("PickedContractCard", () => {
 		expect(html).not.toContain('href="/contracts/guild"');
 	});
 
-	test("a new member reads to wait before they take it, not that it will count", () => {
+	test("a new member reads to wait before they finish it, not that it will count", () => {
 		const wait = (ms: number) =>
 			card({
 				mine: {
@@ -147,10 +147,28 @@ describe("PickedContractCard", () => {
 				},
 			});
 		expect(wait(3_600_000)).toContain(
-			"to take it: taken earlier, it adds no points for the guild."
+			"to finish it: finished earlier, it adds no points for the guild."
 		);
-		expect(wait(-3_600_000)).toContain("Taken from now on, it counts");
+		expect(wait(-3_600_000)).toContain("Finished from now on, it counts");
 		expect(card()).not.toContain("counts for the guild");
+	});
+
+	test("a finished run without points says why (#5445)", () => {
+		const why = "You finished it in your first 24 hours in the guild";
+		const done = run({ status: "rewarded" });
+		const none = { counted: 0, raw: 0 };
+		expect(card({ mine: none, run: done })).toContain(why);
+		expect(card({ mine: { counted: 43, raw: 100 }, run: done })).not.toContain(
+			why
+		);
+		expect(card({ mine: none, run: run({ status: "active" }) })).not.toContain(
+			why
+		);
+		// While they still wait, the clock says it.
+		const countsFrom = new Date(Date.now() + 3_600_000).toISOString();
+		expect(card({ mine: { ...none, countsFrom }, run: done })).not.toContain(
+			why
+		);
 	});
 
 	test("an answer without progress still lists the task texts", () => {

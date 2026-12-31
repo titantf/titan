@@ -15,6 +15,7 @@ import { forceTheme, routeDemoCdn } from "../fixtures";
 import { type Api, me, openSession } from "../flows/helpers";
 import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
+import { loseNextAnswer, UNKNOWN } from "../social-proof/lost-answer";
 
 const SHOTS = join(SCREENSHOT_DIR, "ban");
 const WALKS = [
@@ -36,9 +37,12 @@ const APPEAL =
 	"I was spectating the whole round and called what I saw. Please check the demo.";
 const QUESTION = "Which round was it? Please send the time in the demo.";
 const REPLY = "Round four, from about 12:30 to 14:00.";
+const SECOND_REPLY = "I can also send the demo of that evening.";
+const NEXT_REPLY = "One more thing: my friend watched the round with me.";
+const REPLIES = "/api/core/bans/appeal/replies";
 const STRANGER_APPEAL =
 	"My brother played on this account that evening, I was not at home.";
-const TITLE = "You Are Banned From this Website";
+const TITLE = "You are banned from this website";
 const APPEAL_TITLE = /^Your appeal #\d+$/;
 const BANNED_URL = /\/banned$/;
 /** Pages a banned player tries: each one has to end on the ban page. */
@@ -131,6 +135,23 @@ async function fillKept(page: Page, label: string, text: string) {
 		.toBe(true);
 	await page.reload();
 	await expect(box).toHaveValue(text, { timeout: 30_000 });
+}
+
+/** Holds the next reply on its way; answers how to let it go. */
+async function holdNextReply(page: Page): Promise<() => void> {
+	const letGo = Promise.withResolvers<void>();
+	let held = false;
+	await page.route(
+		(url) => url.pathname === REPLIES,
+		async (route) => {
+			if (!held) {
+				held = true;
+				await letGo.promise;
+			}
+			await route.fallback();
+		}
+	);
+	return letGo.resolve;
 }
 
 const same = (text: string) => REFUSED.map(() => text);
@@ -231,15 +252,41 @@ for (const { name, role, size, stranger } of WALKS) {
 		await expect(page.getByText(QUESTION)).toBeVisible({ timeout: 30_000 });
 		await fillKept(page, "Reply to staff", REPLY);
 		await shoot("05-reply-kept-after-a-refresh");
+		// The first answer is lost: once more sends the same reply (#5332).
+		await loseNextAnswer(page, REPLIES);
 		await press(page.getByRole("button", { name: "Send reply" }));
-		// The box empties, and the answer stands in the conversation.
+		await expect(page.getByText(UNKNOWN).first()).toBeVisible({
+			timeout: 30_000,
+		});
+		await press(page.getByRole("button", { name: "Send reply" }));
+		// The box empties, and the answer stands in the conversation, once.
+		await expect(page.getByLabel("Reply to staff")).toHaveValue("", {
+			timeout: 30_000,
+		});
 		const answered = page.getByRole("listitem").filter({ hasText: REPLY });
-		await expect(answered).toBeVisible({ timeout: 30_000 });
+		await expect(answered).toHaveCount(1, { timeout: 30_000 });
 		await answered.scrollIntoViewIfNeeded();
 		await shoot("05-player-answered");
 		await shootLight(page, `05-player-answered-${name}-light.png`, (tab) =>
 			tab.getByRole("listitem").filter({ hasText: REPLY })
 		);
+
+		// What is typed while a reply is on its way stays in the box (#5332).
+		const box = page.getByLabel("Reply to staff");
+		await box.fill(SECOND_REPLY);
+		const letGo = await holdNextReply(page);
+		const onItsWay = page.waitForRequest(
+			(req) => new URL(req.url()).pathname === REPLIES
+		);
+		await press(page.getByRole("button", { name: "Send reply" }));
+		await onItsWay;
+		await box.fill(NEXT_REPLY);
+		letGo();
+		await expect(
+			page.getByRole("listitem").filter({ hasText: SECOND_REPLY })
+		).toHaveCount(1, { timeout: 30_000 });
+		await expect(box).toHaveValue(NEXT_REPLY);
+		await shoot("05-typed-text-stays");
 
 		// 7. Somebody else's appeal: not to be read, and not to be answered.
 		const foreign = await appealOfSomebodyElse(
@@ -303,6 +350,26 @@ for (const { name, role, size, stranger } of WALKS) {
 			`08-staff-see-the-appeal-${name}-light.png`,
 			(tab) => tab.getByText(APPEAL).first()
 		);
+
+		// Closed while the player still has the reply box: sending shows the
+		// appeal as decided, without the box (#5332).
+		await page.goto(`/banned/${number}`);
+		await expect(box).toHaveValue(NEXT_REPLY, { timeout: 30_000 });
+		const root = await openSession(browser, "root");
+		const denied = await root.api.send(
+			"POST",
+			`/api/admin/ban-appeals/${number}/decide`,
+			{ outcome: "denied", reason: "The demo shows it clearly" }
+		);
+		expect(denied.status, JSON.stringify(denied.body)).toBe(200);
+		await root.context.close();
+		await press(page.getByRole("button", { name: "Send reply" }));
+		await expect(box).toBeHidden({ timeout: 30_000 });
+		await expect(page.getByText("You can still read it here.")).toBeVisible();
+		await expect(
+			page.getByRole("listitem").filter({ hasText: NEXT_REPLY })
+		).toHaveCount(0);
+		await shoot("09-closed-in-the-meantime");
 
 		// 9. The ban is lifted: the same session works again, no new sign-in.
 		const lift = await staff.api.send<{ pending: boolean }>(

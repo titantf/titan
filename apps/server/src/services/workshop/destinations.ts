@@ -6,12 +6,14 @@ import {
 	DEFAULT_DESTINATION,
 	destinationKindOf,
 	destinationRefOf,
+	samePlacement,
 	WORKSHOP_ITEM_CATEGORIES,
 	WORKSHOP_PRICE_MAX,
 	type WorkshopCurrency,
 	type WorkshopDestination,
 	type WorkshopDestinations,
 	type WorkshopPlacement,
+	type WorkshopPlacementChange,
 	type WorkshopPlacementView,
 } from "@hype/contracts/workshop-destinations";
 import {
@@ -292,12 +294,13 @@ export async function getPlacement(
 
 /**
  * PUT /submissions/:id/placement, and the pick sent with a new submission:
- * its creator while it is pending, or a moderator before accepting.
+ * its creator while it is pending, or a moderator before accepting. With
+ * `seen`, only while that still is the pick (#6151).
  */
 export async function setPlacement(
 	actor: Actor,
 	submissionId: string,
-	input: WorkshopPlacement
+	{ seen, ...input }: WorkshopPlacementChange
 ): Promise<WorkshopPlacementView> {
 	const doc = await loadSubmission(submissionId);
 	if (doc.type !== "Item") {
@@ -317,20 +320,48 @@ export async function setPlacement(
 		throw new WorkshopError(409, "ALREADY_PLACED", "This item was placed.");
 	}
 	await withTransaction(async (session) => {
-		await WorkshopPlacementModel.updateOne(
-			{ submissionId: doc._id },
-			{ $set: { ...placement, updatedById: toObjectId(actor.id) } },
-			{ session, upsert: true }
-		);
 		// The item's own card and the staff editor show the price in credits.
-		await WorkshopSubmissionModel.updateOne(
-			{ _id: doc._id },
+		// First of all: staff may accept or close it while the pick is saved.
+		const before = await WorkshopSubmissionModel.findOneAndUpdate(
+			{
+				_id: doc._id,
+				deleted: { $ne: true },
+				result: { $in: ["pending", null] },
+			},
 			{
 				$set: {
 					itemPrice: placement.currency === "credits" ? placement.price : 0,
 				},
 			},
-			{ session }
+			{ projection: { itemPrice: 1 }, returnDocument: "before", session }
+		).lean<Pick<SubmissionRow, "itemPrice">>();
+		if (!before) {
+			throw new WorkshopError(
+				409,
+				"SUBMISSION_CHANGED",
+				"Staff just decided on this one. Reload the page and try again."
+			);
+		}
+		if (seen) {
+			const now = await placementOf(doc._id, before.itemPrice, session);
+			// The same pick sent again, after a lost answer, is no conflict.
+			if (
+				!(
+					samePlacement(now.placement, seen) ||
+					samePlacement(now.placement, placement)
+				)
+			) {
+				throw new WorkshopError(
+					409,
+					"PLACEMENT_CHANGED",
+					"Somebody changed where this item goes while you had it open. Look at the new choice, then change it again."
+				);
+			}
+		}
+		await WorkshopPlacementModel.updateOne(
+			{ submissionId: doc._id },
+			{ $set: { ...placement, updatedById: toObjectId(actor.id) } },
+			{ session, upsert: true }
 		);
 		// Staff vote on where it goes and for how much, too.
 		await changeWorkshopReview(

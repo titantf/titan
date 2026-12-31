@@ -59,7 +59,7 @@ void Duels_OnCancelResult(int actor, TitanEventStatus status, const char[] code,
 	Duels_GameName(Duels_GameOf(game), gameName, sizeof(gameName));
 	if (StrEqual(reason, "withdraw"))
 	{
-		Casino_ChatAll("%s was not up for the %s and has ran away from %s in fear!", oName, gameName, cName);
+		Casino_ChatAll("%s was not up for the %s and has run away from %s in fear!", oName, gameName, cName);
 	}
 	else if (StrEqual(reason, "expired"))
 	{

@@ -170,7 +170,7 @@ bool UpExt_Fits(int client, int place, int slot, const char[] carried)
 	if (entry.group == AUTO_GROUP_ITEM)
 	{
 		char weapon[64];
-		int entity = slot < 0 || slot > 2 ? -1 : GetPlayerWeaponSlot(client, slot);
+		int entity = slot > 2 ? -1 : AutoUpgrade_WeaponIn(client, slot);
 		if (entity != -1)
 		{
 			GetEntityClassname(entity, weapon, sizeof(weapon));

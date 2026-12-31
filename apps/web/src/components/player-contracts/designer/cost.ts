@@ -131,7 +131,7 @@ export function receipt(
 		{
 			label: "Completions",
 			problem: slotsProblem,
-			value: `x ${slots ?? 0}`,
+			value: `× ${slots ?? 0}`,
 		},
 		...itemLines(draft.items, slots ?? 0, stock),
 		{

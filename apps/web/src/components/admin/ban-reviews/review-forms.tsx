@@ -13,6 +13,7 @@ import { useId, useState } from "react";
 import {
 	ChoiceForm,
 	type ChoiceText,
+	useReasonDraft,
 } from "@/components/admin/kit/answer-form";
 import { VoteChoice } from "@/components/admin/kit/staff-vote";
 
@@ -86,11 +87,13 @@ const VOTE_TEXT: ChoiceText = {
 /** Keep or lift, with the reason every staff member will read. */
 export function VoteForm({ review }: { review: BanReviewDetail }) {
 	const { ask, falseBan } = useLiftReason();
-	const vote = useReviewAnswer<BanReviewVoteInput>(review, "vote", (next) =>
-		next.status === "closed"
+	const why = useReasonDraft(`ban-review:${review.id}:vote`);
+	const vote = useReviewAnswer<BanReviewVoteInput>(review, "vote", (next) => {
+		why.clear();
+		return next.status === "closed"
 			? "Vote counted. Your vote decided the case."
-			: "Vote counted."
-	);
+			: "Vote counted.";
+	});
 	return (
 		<ChoiceForm<BanReviewVoteInput["choice"]>
 			choices={[
@@ -116,6 +119,7 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 				})
 			}
 			pending={vote.isPending}
+			reason={why}
 			text={VOTE_TEXT}
 		/>
 	);
@@ -134,13 +138,16 @@ const DECIDE_TEXT: ChoiceText = {
  */
 export function DecideForm({ review }: { review: BanReviewDetail }) {
 	const { ask, falseBan } = useLiftReason();
+	const why = useReasonDraft(`ban-review:${review.id}:decide`);
 	const decide = useReviewAnswer<BanReviewDecideInput>(
 		review,
 		"decide",
-		(next) =>
-			next.outcome === "lifted"
+		(next) => {
+			why.clear();
+			return next.outcome === "lifted"
 				? "Ban lifted. Staff were told."
-				: "Ban kept. Staff were told."
+				: "Ban kept. Staff were told.";
+		}
 	);
 	return (
 		<ChoiceForm<BanReviewDecideInput["outcome"]>
@@ -167,6 +174,7 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 				})
 			}
 			pending={decide.isPending}
+			reason={why}
 			text={DECIDE_TEXT}
 		/>
 	);

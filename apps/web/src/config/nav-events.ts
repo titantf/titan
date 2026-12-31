@@ -37,7 +37,6 @@ export const eventsNavItem: NavItem = {
 		{
 			href: "/events/seasonal",
 			icon: SnowflakeIcon,
-			keywords: ["halloween", "smissmas", "lunar new year"],
 			title: "Seasonal events",
 		},
 		// These have a row of their own in the main menu while they run
@@ -45,14 +44,12 @@ export const eventsNavItem: NavItem = {
 		{
 			href: "/advent",
 			icon: TreePineIcon,
-			keywords: ["advent", "christmas", "december", "doors"],
 			paletteOnly: true,
 			title: "Advent Calendar",
 		},
 		{
 			href: "/secret-santa",
 			icon: GiftIcon,
-			keywords: ["christmas", "gift exchange"],
 			paletteOnly: true,
 			title: "Secret Santa",
 		},
@@ -60,21 +57,18 @@ export const eventsNavItem: NavItem = {
 		{
 			href: "/black-vs-white",
 			icon: UnfoldHorizontalIcon,
-			keywords: ["tug of war", "rope", "side"],
 			paletteOnly: true,
 			title: "Black vs White",
 		},
 		{
 			href: "/hunt",
 			icon: WalletCardsIcon,
-			keywords: ["scavenger hunt", "hidden cards", "clues"],
 			paletteOnly: true,
 			title: "The Hunt",
 		},
 		{
 			href: "/thanks",
 			icon: HeartHandshakeIcon,
-			keywords: ["thank you"],
 			title: "2026 Gathering",
 		},
 		{

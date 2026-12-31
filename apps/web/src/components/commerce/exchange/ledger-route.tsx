@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { HistoryView } from "@/components/commerce/exchange/history-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
@@ -9,9 +11,12 @@ import { type PageSearchParams, paramOf } from "@/lib/search-query";
  * signed-in player's own ledger, under their leather wallet (#968).
  */
 export async function LedgerRoute({
+	children,
 	searchParams,
 	view,
 }: {
+	/** The rows of this view (HistoryView). */
+	children: ReactNode;
 	searchParams: Promise<PageSearchParams>;
 	view: LedgerView;
 }) {
@@ -45,7 +50,9 @@ export async function LedgerRoute({
 				}}
 				title={LEDGER_PAGES[view].title}
 				view={view}
-			/>
+			>
+				{children}
+			</HistoryView>
 		</RequireSignIn>
 	);
 }

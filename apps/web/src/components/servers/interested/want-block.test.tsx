@@ -126,6 +126,8 @@ describe("the button", () => {
 		});
 		expect(card).toContain("min-h-11");
 		expect(card).toContain("Playing now");
+		expect(card).toContain("1 player waiting to play");
+		expect(card).not.toContain("needed");
 	});
 
 	test("counts private profiles without a name", () => {

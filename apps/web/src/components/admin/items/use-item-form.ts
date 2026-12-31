@@ -24,6 +24,7 @@ import type {
 } from "@hype/contracts/staff-items";
 import { useCallback, useMemo, useState } from "react";
 
+import { seenValues } from "./item-conflict";
 import { editableItemValues } from "./items-format";
 
 export interface ItemFormState {
@@ -64,9 +65,14 @@ export interface ItemForm extends ItemFormState {
 	needsFreeConfirm: boolean;
 	/** A changed field needs a written reason. */
 	needsReason: boolean;
+	/**
+	 * The save was refused: these fields hold other values by now. What was
+	 * typed stays, measured against them, so the next save knows them.
+	 */
+	rebase: (stored: Partial<StaffItemValues>) => void;
 	/** Put the loaded values back. */
 	reset: (values?: StaffItemValues) => void;
-	/** The request body: only what changed, the function as kind and inputs. */
+	/** The request body: only what changed and what it replaces, the function as kind and inputs. */
 	saveBody: () => StaffItemSaveInput;
 	set: <K extends keyof StaffItemValues>(
 		key: K,
@@ -91,6 +97,7 @@ export function useItemForm(
 ): ItemForm {
 	const [base, setBase] = useState(() => editableItemValues(initial));
 	const [state, setState] = useState(() => startState(base));
+	const [loaded, setLoaded] = useState(initial);
 
 	const set = useCallback<ItemForm["set"]>(
 		(key, value) =>
@@ -171,11 +178,17 @@ export function useItemForm(
 
 	const reset = useCallback(
 		(values?: StaffItemValues) => {
-			const next = values ? editableItemValues(values) : base;
+			const next = editableItemValues(values ?? initial);
 			setBase(next);
 			setState(startState(next));
 		},
-		[base]
+		[initial]
+	);
+
+	const rebase = useCallback(
+		(stored: Partial<StaffItemValues>) =>
+			setBase((current) => ({ ...current, ...stored })),
+		[]
 	);
 
 	const compareTo = creating ? STAFF_ITEM_DEFAULTS : base;
@@ -200,8 +213,21 @@ export function useItemForm(
 			body.function = undefined;
 			body.functionSpec = { ...state.parts, kind: state.kind };
 		}
+		if (!creating) {
+			body.seen = seenValues(changes);
+		}
 		return body as StaffItemSaveInput;
-	}, [changes, state.kind, state.parts, state.raw]);
+	}, [changes, creating, state.kind, state.parts, state.raw]);
+
+	// The item was read again with other values (somebody else saved it). A
+	// form nobody typed in shows them; typed text stays, and its save is
+	// checked against the values it started from.
+	if (!creating && initial !== loaded) {
+		setLoaded(initial);
+		if (changes.length === 0) {
+			reset();
+		}
+	}
 
 	return {
 		...state,
@@ -213,6 +239,7 @@ export function useItemForm(
 			changes.some(
 				(change) => STAFF_ITEM_FIELD_BY_KEY[change.field].needsReason
 			),
+		rebase,
 		reset,
 		saveBody,
 		set,

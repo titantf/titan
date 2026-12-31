@@ -36,6 +36,13 @@
 			clip-path: polygon(-2rem 0, 100% 0, 100% 74%, -2rem 100%);
 		}
 	}
+	/* Beside the ticket the slab leans in under the name: a chip that would
+	   run into its stripe goes to the next line. */
+	@media (min-width: 40rem) {
+		.bpc-hero .bp-hero-meta {
+			max-width: 90%;
+		}
+	}
 	/* The name never breaks inside a word: it shrinks until its longest word
 	   fits the column (under 0.8em a letter in the display face). */
 	.bpc-hero .bp-hero-main {

@@ -252,6 +252,55 @@ describe("whoever made it", () => {
 	});
 });
 
+const onSubmission = (path: string, user: SessionUser, reason = WHY) =>
+	call("POST", `/api/workshop/submissions/${path}`, { body: { reason }, user });
+const staffMay = async (id: string) =>
+	(
+		await json<{ permissions: { canClose: boolean; canReview: boolean } }>(
+			await call("GET", `/api/workshop/submissions/${id}?view=0`, {
+				user: mod2,
+			})
+		)
+	).permissions;
+
+test("a removed submission gets no new vote and no take-down (#5927)", async () => {
+	const { id } = await submitted();
+	const set = (values: object) =>
+		WorkshopSubmissionModel.updateOne({ _id: id }, { $set: values });
+	await WorkshopReviewModel.deleteMany({ subjectId: id });
+	await set({ result: "closed_mod" });
+	expect((await staffMay(id)).canReview).toBe(true);
+	await set({ deleted: true });
+	expect((await staffMay(id)).canReview).toBe(false);
+	expect(await problem(await onSubmission(`${id}/review`, mod2))).toEqual([
+		409,
+		"SUBMISSION_REMOVED",
+	]);
+	expect(await WorkshopReviewModel.countDocuments({ subjectId: id })).toBe(0);
+	expect(await resultOf(id)).toBe("closed_mod");
+
+	await set({ result: "accepted" });
+	expect((await staffMay(id)).canClose).toBe(false);
+	expect((await onSubmission(`${id}/close`, mod2)).status).toBe(409);
+});
+
+test("a second take-down keeps the first reason and message (#5928)", async () => {
+	const { id, review } = await submitted();
+	await vote(review, staff.mod);
+	await vote(review, staff.admin);
+	expect(await resultOf(id)).toBe("accepted");
+	const before = await inbox(player, "workshop.closed");
+	expect((await onSubmission(`${id}/close`, mod2, "Stolen")).status).toBe(200);
+	expect(
+		await problem(await onSubmission(`${id}/close`, mod3, "Too big"))
+	).toEqual([409, "NOT_ACCEPTED"]);
+	expect(await WorkshopSubmissionModel.findById(id).lean()).toMatchObject({
+		remarks: "Stolen",
+		result: "closed_mod",
+	});
+	expect(await inbox(player, "workshop.closed")).toBe(before + 1);
+});
+
 test("other values clear the votes and say so", async () => {
 	const { id, name, review } = await submitted();
 	await vote(review, staff.mod);

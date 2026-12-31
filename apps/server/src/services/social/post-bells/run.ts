@@ -24,6 +24,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../../lib/failures";
 import { bannedAmong } from "../../core/bans";
 import { guildPostAudience, inAudience } from "../../guilds/post-access";
 import {
@@ -256,12 +257,25 @@ async function advance(
 	return next ? { ...row, cursor: next } : null;
 }
 
-/** Tell the followers with the bell on about the posts that wait. */
+/** Pages through the followers of one post, from where the last run stopped. */
+async function tellAll(row: PostNoticeRow, run: Run): Promise<void> {
+	let at: PostNoticeRow | null = row;
+	while (at && !run.signal?.aborted) {
+		// biome-ignore lint/performance/noAwaitInLoops: each page starts after the last one's cursor
+		at = await advance(at, run);
+	}
+}
+
+/**
+ * Tell the followers with the bell on about the posts that wait. A post that
+ * fails waits for the next run and does not keep back newer ones (#6139).
+ */
 export async function runPostBells(
 	options: { now?: Date; signal?: AbortSignal } = {}
 ): Promise<PostBellStats> {
 	const { now = new Date(), signal } = options;
 	const run: Run = { now, signal, stats: { told: 0, watched: 0 } };
+	const failures = new Failures();
 	let after: ObjectId | null = null;
 	while (!signal?.aborted) {
 		// biome-ignore lint/performance/noAwaitInLoops: each page starts after the last one's rows
@@ -272,11 +286,11 @@ export async function runPostBells(
 			.limit(ROWS)
 			.lean<PostNoticeRow[]>();
 		for (const row of rows) {
-			let at: PostNoticeRow | null = row;
-			while (at && !signal?.aborted) {
-				// biome-ignore lint/performance/noAwaitInLoops: each page starts after the last one's cursor
-				at = await advance(at, run);
-			}
+			// biome-ignore lint/performance/noAwaitInLoops: one post after the other
+			await failures.run(
+				{ action: "social.post_bell_failed", post: String(row.postId) },
+				() => tellAll(row, run)
+			);
 		}
 		run.stats.watched += rows.length;
 		after = rows.at(-1)?._id ?? null;
@@ -284,5 +298,6 @@ export async function runPostBells(
 			break;
 		}
 	}
+	failures.throwIfAny("posts could not be told to followers");
 	return run.stats;
 }

@@ -22,6 +22,8 @@ static float g_AsideFrom[MAXPLAYERS + 1];
 static float g_AsideTurn[MAXPLAYERS + 1]; // not the shortest way, as there is a wall: turned this far, degrees
 static float g_AsideWait[MAXPLAYERS + 1];
 static float g_AsideLook[MAXPLAYERS + 1];
+static bool g_AsideEnded[MAXPLAYERS + 1]; // there was no more room, or no more time
+static float g_AsideOwner[MAXPLAYERS + 1][3]; // and its owner was here
 static bool g_Turns[MAXPLAYERS + 1];      // it stands and turns to its owner
 
 /** How far it is from `goal`: along the floor, unless that is on another one. */
@@ -60,10 +62,26 @@ void Pace_Set(CBaseNPC npc, NextBotGroundLocomotion loco, float want, const floa
 	loco.SetVelocity(vel);
 }
 
+/** In the air a NextBot keeps its speed. On its way down it may go `want`, or it lands past its spot and turns back. */
+static void Pace_Fall(NextBotGroundLocomotion loco, float want)
+{
+	float vel[3];
+	loco.GetVelocity(vel);
+	float speed = Space_Length(vel[0], vel[1]), most = speed - PACE_SLOWS * GetTickInterval();
+	if (loco.IsOnGround() || loco.IsClimbingOrJumping() || vel[2] > 0.0 || speed <= want)
+		return;
+	if (most < want)
+		most = want;
+	vel[0] *= most / speed;
+	vel[1] *= most / speed;
+	loco.SetVelocity(vel);
+}
+
 /** Standing: its last steps end, and it turns to its owner when it looks well past them. */
 void Pace_Stand(int client, CBaseNPC npc, NextBotGroundLocomotion loco, int pet, const float pos[3], const float owner[3])
 {
 	Pace_Set(npc, loco, 0.0, pos, owner, false);
+	Pace_Fall(loco, 0.0);
 	float ang[3];
 	GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
 	float off = FloatAbs(Motion_Between(RadToDeg(ArcTangent2(owner[1] - pos[1], owner[0] - pos[0])), ang[1]));
@@ -77,13 +95,14 @@ void Pace_Stand(int client, CBaseNPC npc, NextBotGroundLocomotion loco, int pet,
 
 /**
  * The first of the way out and two ways beside it that has room and does not lead to the owner. One that is `going`
- * stays on its way while that has room, and never turns back to another.
+ * stays on its way while that has room, and never turns back to another. Round an owner who `stands` it would never get
+ * out, only along the next wall and back to them (#5491): there it goes straight out as soon as that has room.
  */
-static bool Pace_AsideRoom(int client, const float pos[3], const float owner[3], const float aside[3], bool going)
+static bool Pace_AsideRoom(int client, const float pos[3], const float owner[3], const float aside[3], bool going, bool stands)
 {
 	static const float turns[] = { 0.0, 75.0, -75.0 };
 	float from = Space_Length(pos[0] - owner[0], pos[1] - owner[1]), was = g_AsideTurn[client];
-	for (int i = going ? -1 : 0; i < sizeof turns; i++)
+	for (int i = going && !stands ? -1 : 0; i < sizeof turns; i++)
 	{
 		float to[3], turn = i < 0 ? was : turns[i];
 		if (going && FloatAbs(turn - was) > 90.0)
@@ -103,8 +122,11 @@ static bool Pace_AsideRoom(int client, const float pos[3], const float owner[3],
 bool Pace_Aside(int client, CBaseNPC npc, NextBotGroundLocomotion loco, const float pos[3], const float owner[3], const float ownerVel[3], float least)
 {
 	float aside[3], now = GetGameTime();
-	bool going = g_Aside[client];
+	bool going = g_Aside[client], stands = Space_Length(ownerVel[0], ownerVel[1]) <= WALK_LEAVES;
 	g_Aside[client] = false;
+	if (!going && stands && g_AsideEnded[client] && Space_Stays(Space_Length(pos[0] - owner[0], pos[1] - owner[1]), least,
+		Space_Length(owner[0] - g_AsideOwner[client][0], owner[1] - g_AsideOwner[client][1])))
+		return false;
 	if (now < g_AsideWait[client] || FloatAbs(owner[2] - pos[2]) >= PACE_LEVEL
 		|| !Space_Aside(pos, owner, ownerVel, least, going, client % 2 == 0 ? 1.0 : -1.0, aside))
 		return false;
@@ -114,12 +136,15 @@ bool Pace_Aside(int client, CBaseNPC npc, NextBotGroundLocomotion loco, const fl
 	bool looks = !going || now >= g_AsideLook[client];
 	if (looks)
 		g_AsideLook[client] = now + PACE_ASIDE_LOOK;
-	if (now - g_AsideFrom[client] > PACE_ASIDE_MOST || (looks && !Pace_AsideRoom(client, pos, owner, aside, going)))
+	if (now - g_AsideFrom[client] > PACE_ASIDE_MOST || (looks && !Pace_AsideRoom(client, pos, owner, aside, going, stands)))
 	{
+		g_AsideEnded[client] = true;
+		g_AsideOwner[client] = owner;
 		g_AsideWait[client] = now + PACE_ASIDE_WAIT; // they walk through it
 		return false;
 	}
 	g_Aside[client] = true;
+	g_AsideEnded[client] = false;
 	Space_Turn(pos, aside, DegToRad(g_AsideTurn[client]));
 	float speed = 1.5 * Walk_Brake(Space_Length(aside[0] - pos[0], aside[1] - pos[1]));
 	Pace_Set(npc, loco, speed < PACE_TOP ? speed : PACE_TOP, pos, aside, true);
@@ -172,19 +197,28 @@ void Pace_Go(int client, CBaseNPC npc, NextBotGroundLocomotion loco, const float
 	top = top < PACE_TOP ? PACE_TOP : (top > PACE_TOP_FAST ? PACE_TOP_FAST : top);
 	if (g_Straight[client])
 	{
-		Pace_Set(npc, loco, Walk_Speed(left, leaves, top), pos, goal, true);
+		float speed = Walk_Speed(left, leaves, top);
+		Pace_Set(npc, loco, speed, pos, goal, true);
 		loco.FaceTowards(goal);
-		loco.Approach(goal);
+		if (speed > 0.0) // else it only slows down: one more step takes it nearer, and then it has to go back
+			loco.Approach(goal);
 	}
 	else if (path.IsValid())
 	{
-		Pace_Set(npc, loco, Walk_Speed(left + Pace_Round(client, path, pos), leaves, top), pos, goal, false);
-		Npc_Follow(client, bot, loco, path);
+		float speed = Walk_Speed(left + Pace_Round(client, path, pos), leaves, top);
+		Pace_Set(npc, loco, speed, pos, goal, false);
+		if (speed > 0.0)
+			Npc_Follow(client, bot, loco, path);
 	}
 	if (loco.IsOnGround())
 		return;
 	float vel[3]; // down from a ledge: it looks where it falls, not where its path goes
 	loco.GetVelocity(vel);
+	if (pos[2] > goal[2])
+	{
+		left += Space_Length(goal[0] - pos[0], goal[1] - pos[1]) - Pace_Away(pos, goal);
+		Pace_Fall(loco, leaves + Walk_Fall(left, pos[2] - goal[2], -vel[2], NPC_GRAVITY, PACE_SLOWS));
+	}
 	if (Space_Length(vel[0], vel[1]) > 30.0)
 	{
 		vel[0] += pos[0];
@@ -199,6 +233,7 @@ void Pace_Fresh(int client)
 {
 	g_NextLook[client] = 0.0;
 	g_Aside[client] = false;
+	g_AsideEnded[client] = false;
 	g_AsideWait[client] = 0.0;
 	g_Turns[client] = false;
 }

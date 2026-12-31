@@ -52,6 +52,15 @@ function retryAfterMs(json: unknown): number {
 	return Math.min(MAX_WAIT_MS, Number.isFinite(after) ? after * 1000 : 1000);
 }
 
+/** An error's JSON; null when it is something else, like a proxy's HTML page. */
+function errorJson(text: string): unknown {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
+
 function apiError(
 	status: number,
 	json: unknown,
@@ -89,15 +98,15 @@ export async function createDiscordApi(
 			method,
 		});
 		const text = await res.text();
-		const json: unknown = text ? JSON.parse(text) : null;
+		if (res.ok) {
+			return text ? JSON.parse(text) : null;
+		}
+		const json = errorJson(text);
 		if (res.status === 429 && attempt < MAX_RETRIES) {
 			await sleep(retryAfterMs(json));
 			return call(method, path, body, attempt + 1);
 		}
-		if (!res.ok) {
-			throw apiError(res.status, json, text, `${method} ${path}`);
-		}
-		return json;
+		throw apiError(res.status, json, text, `${method} ${path}`);
 	}
 
 	return {

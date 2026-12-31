@@ -35,6 +35,13 @@ export interface OpenRun {
 	workflow?: string;
 }
 
+interface ListedRun {
+	head_sha: string;
+	id: number;
+	path: string;
+	status: string;
+}
+
 export interface Ask {
 	count: number;
 	kind: Kind;
@@ -128,17 +135,18 @@ async function workflowAt(
 
 /** The runs that have not ended of the workflows in these lines, with their jobs. */
 async function openRuns(workflows: Map<string, string>): Promise<OpenRun[]> {
+	// The lists by status show a new run seconds late: of two tests started together the
+	// second did not see the first and took its line (#2980). The newest runs come without.
 	const lists = await Promise.all(
-		OPEN.map((status) =>
-			api<{ workflow_runs: { head_sha: string; id: number; path: string }[] }>(
-				`runs?status=${status}&per_page=100`
-			)
+		[...OPEN.map((status) => `status=${status}&`), ""].map((filter) =>
+			api<{ workflow_runs: ListedRun[] }>(`runs?${filter}per_page=100`)
 		)
 	);
-	// A run that starts between two answers is in both lists.
+	// A run is in more than one list.
 	const files = new Map(
 		lists
 			.flatMap((list) => list.workflow_runs)
+			.filter(({ status }) => status !== "completed")
 			.map(({ head_sha, id, path }) => [
 				id,
 				{ commit: head_sha, file: path.split("/").at(-1)?.split("@")[0] ?? "" },

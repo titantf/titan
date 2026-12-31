@@ -76,6 +76,8 @@ export const receiptData = z.object({
 	/** A still in public/art/brand-cards ("titan-plus-pass", "gift-card-25"). */
 	productArt: z.string().regex(PRODUCT_ART).nullable().default(null),
 	productName: label200,
+	/** TF2 keys and metal: paid, but staff still have to send them. */
+	waitsForStaff: z.boolean().default(false),
 });
 
 function formatMoney(amount: number, currency: string, locale: string): string {
@@ -95,7 +97,9 @@ export const receipt: Template = (data, ctx) => {
 	return renderLayout({
 		blocks: [
 			rich(
-				"Thanks for backing Titan. Your {b} is delivered and ready to go.",
+				d.waitsForStaff
+					? "Thanks for backing Titan. We got your payment for {b}. Staff will now send you the items with a Steam trade offer."
+					: "Thanks for backing Titan. Your {b} is delivered and ready to go.",
 				d.productName
 			),
 			productRow({
@@ -110,7 +114,10 @@ export const receipt: Template = (data, ctx) => {
 				{ label: "Paid", value: formatDate(d.paidAt, ctx.locale) },
 				{ label: "Order", value: d.orderId },
 			]),
-			button("View your orders", "/orders"),
+			// /orders lists the gems exchange only; every card payment is on /billing.
+			d.waitsForStaff
+				? button("View your order", "/orders")
+				: button("View your payments", "/billing"),
 			note(
 				"Something off with this payment? Open a support ticket and quote the order number."
 			),

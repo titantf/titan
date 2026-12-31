@@ -1,18 +1,13 @@
 "use client";
 
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { titleCase } from "../../utils";
 import { TRUST_TIERS, type TrustTier } from "./types";
 
 /**
@@ -40,30 +35,25 @@ export function TrustSelect({
 	});
 	return (
 		<>
-			<Select
+			<OptionSelect
+				aria-label="Trust tier"
+				className="w-36"
 				disabled={setTrust.isPending}
-				onValueChange={(v) => setPendingTrust(v as TrustTier)}
+				onValueChange={setPendingTrust}
+				options={TRUST_TIERS.map((tier) => ({
+					label: titleCase(tier),
+					value: tier,
+				}))}
 				value={trust}
-			>
-				<SelectTrigger aria-label="Trust tier" className="w-36">
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					{TRUST_TIERS.map((t) => (
-						<SelectItem key={t} value={t}>
-							{t}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
 			<ReasonDialog
 				confirmLabel="Change trust"
 				description="Trust sets which events this server may send and its value budgets."
-				onConfirm={(reason) => {
-					if (pendingTrust) {
-						setTrust.mutate({ reason, trust: pendingTrust });
-					}
-				}}
+				onConfirm={(reason) =>
+					pendingTrust
+						? setTrust.mutateAsync({ reason, trust: pendingTrust })
+						: undefined
+				}
 				onOpenChange={(open) => {
 					if (!open) {
 						setPendingTrust(null);

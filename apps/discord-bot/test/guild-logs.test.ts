@@ -110,7 +110,7 @@ describe("settings", () => {
 		]);
 		expect(
 			featureIntents({ ...none, starboard: { channelId: STARS, min: 3 } })
-		).toEqual([Intent.GuildMessageReactions]);
+		).toEqual([Intent.GuildMessageReactions, Intent.GuildMessages]);
 		expect(featureIntents(allOn).sort((a, b) => a - b)).toEqual([
 			Intent.GuildMembers,
 			Intent.GuildModeration,

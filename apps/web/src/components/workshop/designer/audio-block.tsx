@@ -207,7 +207,7 @@ export function AudioBlock({
 							confirmLabel="Remove the sound"
 							description="The sound file is deleted for good. The submission, its votes and comments stay. The author is told, with your reason."
 							destructive
-							onConfirm={(reason) => remove.mutate(reason)}
+							onConfirm={(reason) => remove.mutateAsync(reason)}
 							title="Remove this sound?"
 							trigger={
 								<Button

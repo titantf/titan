@@ -44,6 +44,12 @@ export function challengeLaw(
 	return { description: told.text, filter: named.filter, name };
 }
 
+/**
+ * Half a goal line, stored with old challenges to be read after their name:
+ * "on Christmas and winter maps". The rule names its maps and modes itself.
+ */
+const HALF_LINE = /^on\s/u;
+
 /** A contract task: `text` is its goal line, "" when staff wrote none. */
 export function taskLaw(
 	task: { data?: unknown; description?: string | null; filter?: unknown },
@@ -54,9 +60,10 @@ export function taskLaw(
 		map?: string;
 		parameters?: string;
 	};
-	return botTask({
+	const told = botTask({
 		filter: filterOf({ filter: task.filter, ...data }),
 		module,
 		text: task.description ?? "",
 	});
+	return HALF_LINE.test(told.text) ? { ...told, text: "" } : told;
 }

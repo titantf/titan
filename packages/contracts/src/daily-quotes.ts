@@ -3,6 +3,7 @@
 // /dailies. Staff keep the list in the admin panel (/admin/daily-quotes).
 import { z } from "zod";
 
+import { editVersionSchema } from "./edit-version";
 import { byteLength, hasHiddenCharacter } from "./sponsor-lines";
 
 /**
@@ -48,6 +49,8 @@ export const staffDailyQuoteSchema = dailyQuoteSchema.extend({
 	lastShownOn: z.string().nullable(),
 	/** It is the quote of the current UTC day. */
 	today: z.boolean(),
+	/** Send it back with a change (`editVersionSchema`). */
+	version: z.string().nullable(),
 });
 export type StaffDailyQuote = z.infer<typeof staffDailyQuoteSchema>;
 
@@ -56,10 +59,24 @@ export const staffDailyQuotesSchema = z.object({
 });
 export type StaffDailyQuotes = z.infer<typeof staffDailyQuotesSchema>;
 
-/** What staff send: the whole quote, on create and on every change. */
+/** What staff send for a new quote. */
 export const dailyQuoteInputSchema = z.object({
 	enabled: z.boolean(),
 	speaker: plainLine(DAILY_QUOTE_LIMITS.speaker),
 	text: plainLine(DAILY_QUOTE_LIMITS.text),
 });
 export type DailyQuoteInput = z.infer<typeof dailyQuoteInputSchema>;
+
+/** A change: only what is sent. The switch sends `enabled` and no words. */
+export const dailyQuoteChangeSchema = dailyQuoteInputSchema
+	.partial()
+	.extend({ version: editVersionSchema })
+	.refine(
+		({ version: _version, ...change }) =>
+			Object.values(change).some((value) => value !== undefined),
+		"Send what to change."
+	);
+/** The JSON body (the version as ISO text). */
+export type DailyQuoteChange = z.input<typeof dailyQuoteChangeSchema>;
+/** The body after validation (the version as a `Date`). */
+export type DailyQuoteChangeValues = z.output<typeof dailyQuoteChangeSchema>;

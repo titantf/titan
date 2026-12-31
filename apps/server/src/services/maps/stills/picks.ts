@@ -2,7 +2,10 @@
 // tools/map-stills.json: for a map whose automatic choice shows a logo, text
 // or a wave chart, or picks the wrong Workshop item. Keys are lower-case BSP
 // names. A value is (rules.ts `parsePick`):
-// - a number: that screenshot of the map's Workshop page (1 is the first)
+// - a number: that screenshot of the map's Workshop page (1 is the first), also
+//   when it is 4:3 or small and the automatic choice passes it over (#5305)
+// - "preview": the title picture of the map's Workshop item, for a page without
+//   any screenshot (#5305)
 // - "workshop:<id>" or "workshop:<id>#<n>": that Workshop item (and screenshot)
 // - "wiki:<file>": that picture of the TF2 Wiki (.jpg or .png)
 // - "capture": titan's own in-game capture, scripts/game/mapshot/covers/<map>.webp
@@ -22,6 +25,8 @@
 import type { PickValue } from "./rules";
 
 export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
+	ctf_convoy_v2: 1,
+	dr_outrun_v1c: 3,
 	mvm_30wave_of_the_dead: [
 		"gamebanana:74397#50656a0ab8918.jpg",
 		"gamebanana:74397#506569ff13a5e.jpg",
@@ -193,4 +198,8 @@ export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
 	mvm_trainnco_final: "capture",
 	mvm_vindemine_a2: "capture",
 	mvm_warehouse_v2_03_d: "capture",
+	pd_bitconnect_a5: 1,
+	pl_rainbowride_b7e: "preview",
+	steamboat_race_v5e: 3,
+	szf_turtle_attack_v13: 2,
 };

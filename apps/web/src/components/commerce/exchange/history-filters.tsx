@@ -69,6 +69,19 @@ function toDayInput(iso: string): string {
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** A day with a whole year: while one is typed, the year is 0002, 0020, 0202. */
+const WHOLE_DAY = /^[1-9]\d{3}-\d{2}-\d{2}$/;
+
+/**
+ * What a date field says about its filter: that day, "" for no bound, or null
+ * while the year is still being typed (#5857).
+ */
+export const dayTyped = (
+	value: string,
+	edge: "start" | "end"
+): string | null =>
+	value === "" || WHOLE_DAY.test(value) ? toIso(value, edge) : null;
+
 export const readFilters = (initial: HistoryParams): HistoryFilters => ({
 	currency: isLedgerCurrency(initial.currency) ? initial.currency : "",
 	from: toIso(initial.from, "start"),
@@ -113,6 +126,50 @@ function CurrencyField({
 					})),
 				]}
 				value={value}
+			/>
+		</div>
+	);
+}
+
+/**
+ * One end of the range. What is typed stays in the field as it is until the
+ * player leaves it; the filter changes once the year is whole.
+ */
+function DayField({
+	edge,
+	error,
+	id,
+	label,
+	onChange,
+	value,
+}: {
+	edge: "start" | "end";
+	/** The id of the error about this field, while there is one. */
+	error?: string;
+	id: string;
+	label: string;
+	onChange: (iso: string) => void;
+	value: string;
+}) {
+	const [typed, setTyped] = useState<string | null>(null);
+	return (
+		<div className="space-y-1">
+			<Label htmlFor={id}>{label}</Label>
+			<Input
+				aria-describedby={error}
+				aria-invalid={error ? true : undefined}
+				id={id}
+				max="9999-12-31"
+				onBlur={() => setTyped(null)}
+				onChange={(e) => {
+					setTyped(e.target.value);
+					const day = dayTyped(e.target.value, edge);
+					if (day !== null) {
+						onChange(day);
+					}
+				}}
+				type="date"
+				value={typed ?? value}
 			/>
 		</div>
 	);
@@ -165,26 +222,21 @@ function Fields({
 					value={filters.kind}
 				/>
 			</div>
-			<div className="space-y-1">
-				<Label htmlFor={`${id}-from`}>From</Label>
-				<Input
-					id={`${id}-from`}
-					onChange={(e) => onChange({ from: toIso(e.target.value, "start") })}
-					type="date"
-					value={mounted ? toDayInput(filters.from) : ""}
-				/>
-			</div>
-			<div className="space-y-1">
-				<Label htmlFor={`${id}-to`}>To</Label>
-				<Input
-					aria-describedby={invalidRange ? `${id}-range-error` : undefined}
-					aria-invalid={invalidRange || undefined}
-					id={`${id}-to`}
-					onChange={(e) => onChange({ to: toIso(e.target.value, "end") })}
-					type="date"
-					value={mounted ? toDayInput(filters.to) : ""}
-				/>
-			</div>
+			<DayField
+				edge="start"
+				id={`${id}-from`}
+				label="From"
+				onChange={(from) => onChange({ from })}
+				value={mounted ? toDayInput(filters.from) : ""}
+			/>
+			<DayField
+				edge="end"
+				error={invalidRange ? `${id}-range-error` : undefined}
+				id={`${id}-to`}
+				label="To"
+				onChange={(to) => onChange({ to })}
+				value={mounted ? toDayInput(filters.to) : ""}
+			/>
 			{invalidRange ? (
 				<p
 					className="order-last col-span-full text-destructive text-sm"

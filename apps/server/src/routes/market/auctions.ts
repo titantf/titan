@@ -2,7 +2,8 @@
 // /api/market/auctions before /api/market. Behind two flags:
 // `auctions` for what players put up and `houseAuctions` for Titan's own. While
 // both are off every route here answers 404; while one is, its auctions are not
-// listed and answer 404 (auction-kinds.ts). Business logic lives in
+// listed and answer 404 (auction-kinds.ts), except for a test between the two
+// test accounts. Business logic lives in
 // ../../services/market: auctions.ts (writes), auction-close.ts (the end) and
 // auction-views.ts (reads). Everything that moves credits or items needs a
 // session, is rate limited and idempotent.
@@ -18,7 +19,7 @@ import {
 } from "@hype/contracts/auctions";
 import { Hono } from "hono";
 
-import { requireAnyFlag, requireFlag } from "../../lib/flags";
+import { requireFlagOrTester } from "../../lib/flags";
 import {
 	type AppEnv,
 	currentUser,
@@ -31,6 +32,7 @@ import { describe } from "../../lib/route-meta";
 import {
 	assertAuctionOpen,
 	openAuctionKinds,
+	startsTestAuction,
 } from "../../services/market/auction-kinds";
 import {
 	auctionDetail,
@@ -53,7 +55,7 @@ const auctionLimit = rateLimit({
 });
 
 export const marketAuctionRoutes = new Hono<AppEnv>()
-	.use("*", requireAnyFlag("auctions", "houseAuctions"))
+	.use("*", requireFlagOrTester("auctions", "houseAuctions"))
 	.get(
 		"/",
 		describe({
@@ -62,9 +64,10 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 				"Running auctions, the next to end first, the Titan auctions that start next, and the caller's own of the last 30 days",
 		}),
 		async (c) => {
+			const viewerId = c.get("user")?.id ?? null;
 			const body: AuctionList = await listAuctions(
-				c.get("user")?.id ?? null,
-				await openAuctionKinds()
+				viewerId,
+				await openAuctionKinds(viewerId)
 			);
 			return c.json(body);
 		}
@@ -78,11 +81,9 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			await assertAuctionOpen(id);
-			const body: AuctionDetail = await auctionDetail(
-				id,
-				c.get("user")?.id ?? null
-			);
+			const viewerId = c.get("user")?.id ?? null;
+			await assertAuctionOpen(id, viewerId);
+			const body: AuctionDetail = await auctionDetail(id, viewerId);
 			return c.json(body);
 		}
 	)
@@ -103,7 +104,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 			summary:
 				"Put an inventory item up for auction (prices in dollars); it is held until the end",
 		}),
-		requireFlag("auctions"),
+		requireFlagOrTester("auctions"),
 		requireUser,
 		auctionLimit,
 		idempotent(),
@@ -116,6 +117,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 				durationMs,
 				inventoryItemId,
 				startPrice: parseDollars(startPrice),
+				test: await startsTestAuction(currentUser(c).id),
 			});
 			const body: Auction = await auctionView(auction, currentUser(c).id);
 			return c.json(body, 201);
@@ -143,7 +145,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 		validate("json", placeBidSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			await assertAuctionOpen(id);
+			await assertAuctionOpen(id, currentUser(c).id);
 			const auction = await placeBid(
 				actorOf(c),
 				id,
@@ -163,13 +165,15 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 			response: auctionSchema,
 			summary: "Cancel own auction while nobody has bid (the item returns)",
 		}),
-		requireFlag("auctions"),
+		requireFlagOrTester("auctions"),
 		requireUser,
 		auctionLimit,
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {
-			const auction = await cancelAuction(actorOf(c), c.req.valid("param").id);
+			const { id } = c.req.valid("param");
+			await assertAuctionOpen(id, currentUser(c).id);
+			const auction = await cancelAuction(actorOf(c), id);
 			const body: Auction = await auctionView(auction, currentUser(c).id);
 			return c.json(body);
 		}

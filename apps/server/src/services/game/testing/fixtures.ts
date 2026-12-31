@@ -36,6 +36,16 @@ export const testImmediate = defineEvent({
 	type: "debug.testImmediate",
 });
 
+export const testDestroy = defineEvent({
+	class: "value",
+	description: "TEST: counts destroyed items against the server's budget.",
+	domain: "foundation",
+	emitters: ["tests"],
+	payload: z.object({ items: z.number().int().min(1) }),
+	result: z.object({ ok: z.boolean() }),
+	type: "debug.testDestroy",
+});
+
 export const testLimited = defineEvent({
 	class: "progress",
 	description: "TEST: at most 2 applied per player and minute.",
@@ -113,6 +123,10 @@ export function registerTestEvents(): void {
 	};
 	registerEvent(testGrant, (ctx, payload) => grant(ctx, payload.cents));
 	registerEvent(testImmediate, (ctx, payload) => grant(ctx, payload.cents));
+	registerEvent(testDestroy, (ctx, payload) => {
+		ctx.budget("itemsDestroyed", payload.items);
+		return Promise.resolve({ ok: true });
+	});
 	registerEvent(testLimited, (_ctx, payload) =>
 		Promise.resolve({ n: payload.n })
 	);

@@ -17,6 +17,7 @@
 //! loopback address instead (`loopback`), and the session is kept in its
 //! own folder (`store`).
 
+pub mod failed;
 mod forget;
 mod loopback;
 mod pending;
@@ -31,9 +32,10 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use self::failed::{link_refused, sign_in_failed};
 pub(crate) use self::forget::forget_session;
 use self::forget::{drop_session, forget_account};
-use self::pending::{cancel, cancels, take_pending, waiting_url, SIGN_IN_TTL};
+use self::pending::{cancel, cancels, take_pending, waiting_url};
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::offline::{check_now, Keep, Reach};
@@ -49,7 +51,6 @@ const EXCHANGE_PATH: &str = "/auth/steam/desktop/exchange";
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(20);
 
 pub const EVENT_AUTH_CHANGED: &str = "auth://changed";
-pub const EVENT_AUTH_ERROR: &str = "auth://error";
 
 /// Extracts `name=value` pairs of Better Auth session cookies from a
 /// (possibly comma-joined) `Set-Cookie` header value.
@@ -253,7 +254,7 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
         Err(e) => {
             log::warn!("sign-in exchange failed: {e}");
             let reason = if e.is_unreachable() { "unreachable" } else { "exchange_failed" };
-            let _ = app.emit(EVENT_AUTH_ERROR, reason);
+            sign_in_failed(app, reason);
             return;
         }
     };
@@ -273,13 +274,13 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
             let _ = app.emit(EVENT_AUTH_CHANGED, true);
             crate::favorite_sync::spawn(app, true);
             crate::account_settings::spawn(app, true);
+            crate::tray::show_main_window(app);
         }
         Err(e) => {
             log::error!("cannot store session: {e}");
-            let _ = app.emit(EVENT_AUTH_ERROR, "keyring");
+            sign_in_failed(app, "keyring");
         }
     }
-    crate::tray::show_main_window(app);
 }
 
 /// Handles deep links delivered at launch or via single-instance. Only
@@ -299,13 +300,13 @@ pub fn handle_deep_links(app: &AppHandle, urls: Vec<url::Url>) {
             DeepLinkAuth::Error { state, code } => (state, Err(code)),
         };
         let Some(pending) = take_pending(&app.state::<AppState>().pending_sign_in, &link_state) else {
-            log::warn!("ignoring a sign-in link this app did not start (or that expired)");
+            link_refused(app, &link_state);
             continue;
         };
         match outcome {
             Err(code) => {
                 log::warn!("sign-in failed: {code}");
-                let _ = app.emit(EVENT_AUTH_ERROR, code);
+                sign_in_failed(app, &code);
             }
             Ok(code) => {
                 let app = app.clone();
@@ -434,6 +435,7 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
             origin,
             url: url.clone(),
             started: Instant::now(),
+            over: false,
         });
     }
     if let Some(listener) = listener {

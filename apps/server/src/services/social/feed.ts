@@ -14,6 +14,7 @@ import {
 	cursorFilter,
 	cursorPage,
 	decodeCursor,
+	encodeCursor,
 } from "@hype/db/lib/pagination";
 import { closedGuestbooks } from "../guilds/post-access";
 import { type FeedFilter, feedFilter } from "./feed-filter";
@@ -23,7 +24,11 @@ import { listHomePins, showsHomePins } from "./home-pins";
 import { POST_FIELDS, type PostLean } from "./post-fields";
 import { displayablePostFilter } from "./post-visibility";
 import type { FeedPost } from "./posts";
-import { type ThreadCard, threadsInWindow } from "./profile-extras";
+import {
+	type ThreadCard,
+	threadsInWindow,
+	type WindowThreads,
+} from "./profile-extras";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -33,6 +38,9 @@ type ObjectIdT = mongoose.Types.ObjectId;
 const EMPTY_PAGES_MAX = 5;
 /** New posts in one answer to `?after=`. */
 const AFTER_MAX = 50;
+/** No id is higher: a cursor with it starts with every row of its moment. */
+const LAST_ID = "f".repeat(24);
+const NO_THREADS: WindowThreads = { cut: null, threads: [] };
 
 export interface FeedQuery {
 	/** Only posts by this user (profile timeline). */
@@ -142,6 +150,10 @@ async function pageRows(
 	return readRows(await feedFilter(q, viewer), q);
 }
 
+/** Whether the feed has the row (a repost: when it was reposted) after `time`. */
+const isNewer = (row: ShownRow | undefined, time: Date): boolean =>
+	row !== undefined && (row.repost ?? row.post).createdAt > time;
+
 /**
  * Newest-first page with an opaque (createdAt, _id) cursor. Trending and For
  * You come in their own order (./feed-ranked); a profile timeline never does.
@@ -161,7 +173,10 @@ async function listFeedPage(
 	// load_posts.php: interleave forum threads created in this page's time window
 	// (main feed only). The client merges both lists by date. A later page starts
 	// where the one before ended, or a thread made between the two is on neither.
-	const oldest = read.from;
+	// After the last post come all older threads. A filter can leave few posts or
+	// none, with many threads between them: the page then ends at the first
+	// thread it has no room for, and the next one starts with that thread.
+	const oldest = read.nextCursor ? read.from : undefined;
 	const before = decodeCursor(q.cursor)?.value;
 	const newest = before instanceof Date ? before : null;
 	const { from, off } = q.choice ?? NO_FILTER;
@@ -169,13 +184,19 @@ async function listFeedPage(
 		!q.authorId &&
 		(q.scope ?? "all") === "all" &&
 		from === "everyone" &&
-		!off.includes("thread_new") &&
-		oldest;
-	const [items, threads] = await Promise.all([
+		!off.includes("thread_new");
+	const [items, { cut, threads }] = await Promise.all([
 		serializeRows(read.rows, viewer),
-		withThreads ? threadsInWindow(oldest, newest, viewer) : Promise.resolve([]),
+		withThreads ? threadsInWindow(oldest, newest, viewer) : NO_THREADS,
 	]);
-	return { items, nextCursor: read.nextCursor, threads };
+	if (!cut) {
+		return { items, nextCursor: read.nextCursor, threads };
+	}
+	return {
+		items: items.filter((_, i) => isNewer(read.rows[i], cut)),
+		nextCursor: encodeCursor(cut, LAST_ID),
+		threads,
+	};
 }
 
 /**

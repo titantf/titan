@@ -108,8 +108,8 @@ const adminRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", legendsRosterInputSchema),
 		async (c) => {
-			await loadRoster(staffActorOf(c), c.req.valid("json"));
-			return c.json(await adminLegends());
+			const hunt = await loadRoster(staffActorOf(c), c.req.valid("json"));
+			return c.json(await adminLegends(new Date(), hunt));
 		}
 	)
 	.patch(

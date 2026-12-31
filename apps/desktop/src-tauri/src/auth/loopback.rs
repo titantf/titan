@@ -13,9 +13,9 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::time::Instant;
 
-use super::{handle_deep_links, parse_auth_deep_link, DeepLinkAuth, CALLBACK_URL, SIGN_IN_TTL};
+use super::pending::waits_for;
+use super::{handle_deep_links, parse_auth_deep_link, DeepLinkAuth, CALLBACK_URL};
 use crate::error::AppResult;
 use crate::state::AppState;
 
@@ -64,8 +64,7 @@ pub fn link_of(head: &str) -> Option<url::Url> {
 /// cancelled, replaced by another, or expires.
 pub fn spawn(app: AppHandle, listener: Listener, link_state: String) {
     tauri::async_runtime::spawn(async move {
-        let deadline = Instant::now() + SIGN_IN_TTL;
-        while Instant::now() < deadline && still_waiting(&app, &link_state) {
+        while waits_for(&app.state::<AppState>().pending_sign_in, &link_state) {
             match tokio::time::timeout(POLL, listener.listener.accept()).await {
                 Ok(Ok((stream, _))) => {
                     let app = app.clone();
@@ -77,13 +76,6 @@ pub fn spawn(app: AppHandle, listener: Listener, link_state: String) {
         }
         log::debug!("sign-in listener on port {} closed", listener.port);
     });
-}
-
-fn still_waiting(app: &AppHandle, link_state: &str) -> bool {
-    app.state::<AppState>()
-        .pending_sign_in
-        .lock()
-        .is_ok_and(|slot| slot.as_ref().is_some_and(|p| p.state == link_state))
 }
 
 async fn read_head(stream: &mut TcpStream) -> Option<String> {

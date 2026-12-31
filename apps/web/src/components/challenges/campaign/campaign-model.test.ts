@@ -343,16 +343,16 @@ test("a campaign that waits for another one is locked", () => {
 	expect(isWaiting(later)).toBe(true);
 });
 
-test("the quick filters: All first, and open campaigns are In Progress", () => {
+test("the quick filters: All first, and open campaigns are In progress", () => {
 	expect(SHOW_CHOICES.map((choice) => SHOW_LABELS[choice])).toEqual([
 		"All",
-		"In Progress",
+		"In progress",
 		"Completed",
 		"Expired",
 	]);
 });
 
-test("the quick filter of an address: In Progress unless it names another", () => {
+test("the quick filter of an address: In progress unless it names another", () => {
 	expect(showOf("live")).toBe("live");
 	expect(showOf("expired")).toBe("expired");
 	expect(showOf(null)).toBe("live");

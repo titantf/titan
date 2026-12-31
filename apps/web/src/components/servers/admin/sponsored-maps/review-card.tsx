@@ -147,7 +147,7 @@ function Decide({ item }: { item: SponsoredMapReview }) {
 				confirmLabel="Refuse"
 				description="The sponsor reads your reason. The uploaded files are deleted."
 				destructive
-				onConfirm={(reason) => refuse.mutate({ reason })}
+				onConfirm={(reason) => refuse.mutateAsync({ reason })}
 				title={`Refuse ${map}?`}
 				trigger={
 					<Button

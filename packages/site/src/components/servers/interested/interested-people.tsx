@@ -161,7 +161,7 @@ export function InterestedPeople({
 	state: InterestedState;
 }) {
 	const [open, setOpen] = useState(false);
-	const enough = isEnough(state);
+	const enough = isEnough(state) && state.on !== "playing";
 	const box = cn(
 		"flex min-h-9 items-center gap-2.5",
 		look === "list" &&

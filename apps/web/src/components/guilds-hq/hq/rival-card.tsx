@@ -163,6 +163,11 @@ export function RivalCard({
 			>
 				{leadLine(rival.ourScore, rival.theirScore, leader)}
 			</p>
+			{rival.memberCount === 0 ? (
+				<p className="mt-1 text-center text-sm">
+					{`[${rival.guild.tag}] was disbanded, so its score stays at ${formatNumber(rival.theirScore)}. Any higher score still wins.`}
+				</p>
+			) : null}
 			<p className="mt-1 text-center text-muted-foreground text-xs">
 				A score is the points of a guild's best {COUNTED_MEMBERS} members.
 			</p>

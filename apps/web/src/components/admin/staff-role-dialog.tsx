@@ -358,7 +358,7 @@ export function StaffRoleDialog({
 							confirmLabel="Remove role"
 							description={`${userName} stops being ${ROLE_PHRASE[current.role] ?? "staff"} on the website and on the game servers at once. The reason goes in the staff audit log.`}
 							destructive
-							onConfirm={(reason) => remove.mutate(reason)}
+							onConfirm={(reason) => remove.mutateAsync(reason)}
 							title={`Remove the staff role of ${userName}?`}
 							trigger={
 								<Button

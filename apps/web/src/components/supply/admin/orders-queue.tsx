@@ -21,11 +21,12 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { XIcon } from "lucide-react";
+import { PackageIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { staffPlayerHref } from "@/components/admin/kit/person";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
+import { EmptyState } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -42,7 +43,7 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { chargeLabel, linesLabel, ORDER_STATUS_LABEL } from "../format";
-import { supplyOrdersQuery } from "./supply-filters";
+import { noOrdersText, supplyOrdersQuery } from "./supply-filters";
 import { SupplyOrderFilters, useSupplyOrdersView } from "./supply-list-filters";
 
 const STATUS_TONE: Record<SupplyOrderStatus, string> = {
@@ -94,15 +95,6 @@ const ACTIONS: Record<
 		label: "Refund",
 	},
 };
-
-function emptyText(searching: boolean, oneOffer: boolean): string {
-	if (searching) {
-		return "No order of a player matching this search.";
-	}
-	return oneOffer
-		? "Nobody ordered this offer in this state."
-		: "No order in this state.";
-}
 
 function Player({ player }: { player: SupplyPlayer }) {
 	const href = staffPlayerHref(player.id);
@@ -213,9 +205,10 @@ export function OrdersQueue({ opened }: { opened: OrdersOfferFilter | null }) {
 				/>
 			) : null}
 			{data && rows.length === 0 ? (
-				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					{emptyText(Boolean(query.player), Boolean(offerId))}
-				</p>
+				<EmptyState
+					icon={PackageIcon}
+					title={noOrdersText(view.player, view.status, Boolean(offerId))}
+				/>
 			) : null}
 			{rows.length > 0 ? (
 				<div className="rounded-xl bg-card p-2">
@@ -287,7 +280,7 @@ export function OrdersQueue({ opened }: { opened: OrdersOfferFilter | null }) {
 														destructive={action !== "deliver"}
 														key={action}
 														onConfirm={(reason) =>
-															act.mutate({ action, order, reason })
+															act.mutateAsync({ action, order, reason })
 														}
 														title={`${ACTIONS[action].label}: ${order.title}`}
 														trigger={

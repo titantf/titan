@@ -196,6 +196,8 @@ async function execute(
 	job: Job,
 	trigger: JobTrigger,
 	timeoutMs: number,
+	/** The job worked at least once before this run. */
+	everWorked: boolean,
 	slot?: Date
 ): Promise<JobRunResult> {
 	const startedAt = new Date();
@@ -205,13 +207,15 @@ async function execute(
 		alert: async (
 			kind: string,
 			message: string,
-			data?: Record<string, unknown>
+			data?: Record<string, unknown>,
+			options?: { once?: boolean }
 		) => {
 			log.warn({ action: "job.alert", data, job: job.name, kind, message });
 			await sendJobAlert({
 				job: job.name,
 				kind,
 				lines: [message, `**Host:** ${INSTANCE_ID}`],
+				once: options?.once,
 				staff: message,
 				title: `Job alert: ${job.name}`,
 			}).catch(() => undefined);
@@ -227,8 +231,9 @@ async function execute(
 	const stopHeartbeat = startHeartbeat(job.name, timeoutMs);
 	try {
 		const result = await job.run(ctx);
-		if (job.resume || job.catchUp) {
-			// Many jobs just return early on their signal: cut off, not done.
+		if (job.resume || job.catchUp || trigger === "queue") {
+			// Many jobs just return early on their signal: cut off, not done. The
+			// queue deletes the rows of a run that is done (./queue/dispatcher.ts).
 			shutdown.signal.throwIfAborted();
 		}
 		if (!job.untilLimit) {
@@ -275,6 +280,7 @@ async function execute(
 		if (status === "error") {
 			alertJobFailure({
 				error: message,
+				everWorked,
 				host: INSTANCE_ID,
 				job: job.name,
 				schedule: job.schedule,
@@ -304,7 +310,13 @@ export async function runJob(
 	if (!lock) {
 		return { ran: false, reason: "locked" };
 	}
-	const run = execute(job, trigger, timeoutMs, options.slot);
+	const run = execute(
+		job,
+		trigger,
+		timeoutMs,
+		Boolean(lock.lastSuccessAt),
+		options.slot
+	);
 	running.add(run);
 	try {
 		return await run;

@@ -232,6 +232,60 @@ describe("taking yourself off", () => {
 	});
 });
 
+describe("a series whose first date is cancelled (#6097)", () => {
+	const weekly = { repeatEnd: at(15 * 24 * HOUR), repeatInterval: "week" };
+	let first: string;
+	let next: string;
+
+	const cancel = async (all: boolean) => {
+		const path = `/api/events/${first}/delete`;
+		const res = await call("POST", path, admin, { all, reason: "No host" });
+		expect(res.status).toBe(200);
+	};
+
+	beforeEach(async () => {
+		first = await created(admin, { ...weekly, coHostIds: [friend.id] });
+		const later = await EventModel.findOne({ parentId: first })
+			.sort({ startAt: 1 })
+			.lean();
+		next = String(later?._id);
+		await cancel(false);
+	});
+
+	test("a co-host edits it and lands on a date they may open", async () => {
+		const page = await call("GET", `/api/events/${next}`, friend);
+		const { permissions } = (await page.json()) as EventDetail;
+		expect(permissions.canEdit).toBe(true);
+		const form = await call("GET", `/api/events/${next}/edit`, friend);
+		expect(form.status).toBe(200);
+
+		const { id } = (await form.json()) as EventForEdit;
+		const res = await patch(friend, id, { title: "Renamed night" });
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ id: next, pending: true });
+		expect(await view(friend, next)).toBe(200);
+		const row = await EventModel.findById(next).lean();
+		expect(row?.title).toBe("Renamed night");
+		expect((await patch(stranger, id, {})).status).toBe(403);
+	});
+
+	test("a co-host finds it in My events and can leave it", async () => {
+		expect(await mine(friend)).toEqual([next]);
+		expect(await mine(admin)).toEqual([first]);
+		expect((await patch(friend, first, { coHostIds: [] })).status).toBe(200);
+		expect(await EventModel.countDocuments({ coHostIds: friend.id })).toBe(0);
+		expect(await mine(friend)).toEqual([]);
+	});
+
+	test("with no date left it is closed to them", async () => {
+		await cancel(true);
+		const form = await call("GET", `/api/events/${next}/edit`, friend);
+		expect(form.status).toBe(403);
+		expect((await patch(friend, next, {})).status).toBe(403);
+		expect(await mine(friend)).toEqual([]);
+	});
+});
+
 describe("the list", () => {
 	test("an edit without the field keeps it, an empty one clears it", async () => {
 		const id = await created(host, { coHostIds: [friend.id] });

@@ -43,13 +43,28 @@ export const threadTitleStep = (title: string): TextStep =>
 		[Number.POSITIVE_INFINITY, 46, 4],
 	]);
 
-/** The widest word of a section title that 76px still fits: "Community". */
-const WIDE_WORD = 11;
+/** About how wide a letter of the title font is, as a part of the text size. */
+function letterWidth(letter: string): number {
+	if ("mwMW".includes(letter)) {
+		return 1.1;
+	}
+	if ("ijlI".includes(letter)) {
+		return 0.3;
+	}
+	return "frt".includes(letter) ? 0.45 : 0.7;
+}
 
-/** Section title: a thread title's size, but a long word ("Leaderboards") gets 64px so it is not cut. */
-export function sectionTitleStep(title: string): TextStep {
+const wordWidth = (word: string): number =>
+	[...word].reduce((sum, letter) => sum + letterWidth(letter), 0);
+
+/**
+ * Section title: a thread title's size, but 64px when a word is wider than the
+ * text's `width` ("Leaderboards", or "Weapondex" beside a stage, #5404), so it
+ * does not break inside the word.
+ */
+export function sectionTitleStep(title: string, width: number): TextStep {
 	const { size } = threadTitleStep(title);
-	const long = title.split(" ").some((word) => length(word) > WIDE_WORD);
+	const long = title.split(" ").some((word) => wordWidth(word) * size > width);
 	return { lines: 3, size: long ? Math.min(size, 64) : size };
 }
 

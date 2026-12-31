@@ -663,6 +663,14 @@
 			"plugin": "titan-supply"
 		},
 		{
+			"default": "0",
+			"description": "Unix time of the next supply drop of the server's boost level, 0 = none. Set by the plugin.",
+			"max": null,
+			"min": null,
+			"name": "titan_supply_boost_next",
+			"plugin": "titan-supply"
+		},
+		{
 			"default": "50",
 			"description": "Chance in percent that a trash bag to search appears each time its interval is over; 0 turns them off",
 			"max": "100",
@@ -1604,6 +1612,14 @@
 			"max": null,
 			"min": null,
 			"name": "titan_server_web_url",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "Maps more that can be nominated per map vote, from the server's boost level. Set by the plugin.",
+			"max": null,
+			"min": null,
+			"name": "titan_extra_nominations",
 			"plugin": "titan-server"
 		},
 		{
@@ -3743,6 +3759,14 @@
 			"plugin": "titan-autoplay"
 		},
 		{
+			"default": "1",
+			"description": "The bots that fill Slender Fortress run from a boss that is near (#6319): 0 off, 1 on",
+			"max": "1",
+			"min": "0",
+			"name": "titan_slender_bots_flee",
+			"plugin": "titan-autoplay"
+		},
+		{
 			"default": null,
 			"description": "Partner key from titan.tf staff (tpk_...). Keep it secret",
 			"max": null,
@@ -3804,6 +3828,14 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_tf2loadout_random",
+			"plugin": "titan-tf2loadout"
+		},
+		{
+			"default": "0",
+			"description": "Custom weapons (#886): 1 lets players pick one per class and slot in !tf2loadout, 0 off; needs titan_tf2loadout_enabled",
+			"max": "1",
+			"min": "0",
+			"name": "titan_custom_weapons",
 			"plugin": "titan-tf2loadout"
 		},
 		{

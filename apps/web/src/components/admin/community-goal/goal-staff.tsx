@@ -23,9 +23,14 @@ import {
 	PanelTitle,
 	StatTile,
 } from "@/components/admin/kit/surface";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatDateTime, formatNumberFull } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { PoolBonusForm } from "./bonus-form";
 import { GOAL_KEY, GOAL_PATH, PoolGoalForm, WeekGoalForm } from "./goal-forms";
@@ -92,7 +97,7 @@ function ThisWeek({ week }: { week: Week }) {
 							</Button>
 						)
 					}
-					hint={`Week ${week.week}, ends ${formatDateTime(week.endsAt)}.${week.completed ? " The goal is met, so it stays as it is." : ""}`}
+					hint={`Week ${week.week}, ends ${formatViewerDateTime(week.endsAt)}.${week.completed ? " The goal is met, so it stays as it is." : ""}`}
 					title={week.name}
 				/>
 				<div className="mt-4 flex flex-wrap items-center gap-3">
@@ -107,11 +112,7 @@ function ThisWeek({ week }: { week: Week }) {
 					) : null}
 				</div>
 				{isOpen ? (
-					<WeekGoalForm
-						goal={week.source === "staff" ? week.goal : null}
-						onDone={() => setOpen(false)}
-						progress={week.progress}
-					/>
+					<WeekGoalForm onDone={() => setOpen(false)} week={week} />
 				) : null}
 			</Panel>
 			{week.numbers ? (
@@ -191,7 +192,7 @@ export function CommunityGoalStaff() {
 			empty={
 				<EmptyState icon={UsersIcon} title="No community contracts so far" />
 			}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={query.data?.pool.length === 0}
 			loading={query.isPending}
 			onRetry={query.refetch}

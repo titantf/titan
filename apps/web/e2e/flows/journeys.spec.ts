@@ -229,7 +229,7 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 	await page
 		.getByLabel("Content")
 		.fill("Created by the Playwright journey. **Markdown** works.");
-	await page.getByRole("button", { name: "Create Thread" }).click();
+	await page.getByRole("button", { name: "Create thread" }).click();
 	await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/);
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
 

@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { Flag } from "@/components/core/flag";
 import { GlobeMap, type GlobePin } from "@/components/maps/globe-map";
+import { countryName } from "@/lib/country-name";
 import { fmt } from "./format";
 import { statNum } from "./stat-num";
 
@@ -18,17 +19,6 @@ export type WorldMapView = "24h" | "all";
 
 export const parseWorldMapView = (v: unknown): WorldMapView =>
 	v === "24h" ? "24h" : "all";
-
-const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
-
-/** "SG" -> "Singapore"; an unknown code stays as it is. */
-export function countryName(code: string): string {
-	try {
-		return REGION_NAMES.of(code.toUpperCase()) ?? code;
-	} catch {
-		return code;
-	}
-}
 
 /** Game server locations as pins, sized by how many servers each has. */
 export function serverPins(markers: WorldMapData["markers"]): GlobePin[] {

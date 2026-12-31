@@ -415,6 +415,36 @@ export const BoostsSectionSchema = z.object({
 		timeXpSeconds: z.number().int(),
 	}),
 	raid: z.object({ active: z.boolean(), gamemode: z.string() }),
+	/**
+	 * The level the boosts on this server add up to (#6311): numbers and texts
+	 * come from here, the plugins hold none.
+	 */
+	server: z.object({
+		/** Boosts that count now. */
+		boosts: z.number().int(),
+		/** SteamID64s with the booster mark by their name in chat; empty below its level. */
+		chatMarks: z.array(z.string()),
+		/** Extra supply drops an hour. */
+		dropsPerHour: z.number().int(),
+		/** 0: none. */
+		level: z.number().int().min(0).max(3),
+		/** Boosts missing for `nextLevel`; 0 at the highest. */
+		missing: z.number().int(),
+		/** 0 at the highest level. */
+		nextLevel: z.number().int().min(0).max(3),
+		/** What the next level adds. */
+		nextPerks: z.array(z.string()),
+		/** More maps that can be nominated per map vote. */
+		nominations: z.number().int(),
+		/** All this level gives now. */
+		perks: z.array(z.string()),
+		/** Moves with every change; the same value as `boostRev` of a revs answer. */
+		rev: z.string(),
+		/** Names thanked when a map starts; empty below its level. */
+		thanks: z.array(z.string()),
+		/** Unix time the extra XP ends, 0 when it is over; seconds left would change every answer (ETag). */
+		xpEndsAt: z.number().int(),
+	}),
 	sponsorSteamId: z.string(),
 	/** Local time of the server's region used for twilight/weekday rules. */
 	time: z.object({
@@ -439,7 +469,7 @@ export type BoostsSection = z.infer<typeof BoostsSectionSchema>;
 
 export const boostsServerSection = defineServerSection({
 	description:
-		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, breakthrough goals, XP reasons and the level curve (display only; every value is recomputed server-side).",
+		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), its server boost level with the perks, time-reward rates, supercharge tiers, breakthrough goals, XP reasons and the level curve (display only; every value is recomputed server-side).",
 	domain: "economy",
 	name: "boosts",
 	schema: BoostsSectionSchema,

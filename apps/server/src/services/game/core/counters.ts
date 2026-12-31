@@ -296,7 +296,9 @@ async function dispatchPrefixes(
 			// biome-ignore lint/performance/noAwaitInLoops: prefix handlers run in order in one transaction
 			await window.state.save();
 		}
+		const began = performance.now();
 		const res = handler ? await handler(ctx, list, shared) : undefined;
+		ctx.parts?.add(prefix, began);
 		ignored.push(...(res?.ignored ?? []));
 	}
 	await window.state.save();
@@ -305,6 +307,7 @@ async function dispatchPrefixes(
 
 export function registerCounters(): void {
 	registerEvent(countersDelta, async (ctx, payload) => {
+		const began = performance.now();
 		const { entries, ignored } = splitEntries(payload.counters);
 		const { allowed, refused } = refuseIdleCounters(ctx, entries);
 		ignored.push(...refused);
@@ -318,6 +321,7 @@ export function registerCounters(): void {
 			kept,
 		} = await clampEntries(ctx, allowed, credit, state);
 		ignored.push(...unknownKeys);
+		ctx.parts?.add("caps", began);
 		// What the report adds to the season is one write (#4611).
 		holdSeasonStats(ctx);
 		ignored.push(
@@ -329,7 +333,9 @@ export function registerCounters(): void {
 				to: new Date(credit.to * 1000),
 			}))
 		);
+		const seasonBegan = performance.now();
 		await saveSeasonStats(ctx);
+		ctx.parts?.add("season", seasonBegan);
 		if (credit.presenceId) {
 			await GamePresenceModel.updateOne(
 				{ _id: credit.presenceId },

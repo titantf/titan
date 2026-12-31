@@ -6,9 +6,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { Flag } from "@/components/core/flag";
 import { MapPicture } from "@/components/servers/map-picture";
 import { coverOf } from "@/components/servers/modes";
 import { mapHref } from "@/components/servers/rotation-model";
+import { serverFlag, serverPlace } from "@/components/servers/server-place";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { BoostBadge } from "./boosts/boost-badge";
@@ -123,7 +125,7 @@ function Badges({ row }: { row: Row }) {
 				</Badge>
 			) : null}
 			{row.server.dailyRaid ? (
-				<TapHint tip="Today's daily raid gamemode: double gems and experience points.">
+				<TapHint tip="Today's daily raid: double gems and XP on this game mode.">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
 						Daily raid 2X
 					</Badge>
@@ -242,7 +244,7 @@ export function ServerRow({
 	const s = server.state;
 	const dead = !s;
 	const rotation = useRotations().get(server.serverId);
-	const place = row.location?.label ?? server.countryId;
+	const place = serverPlace(server);
 	return (
 		<li
 			className={cn(
@@ -276,15 +278,14 @@ export function ServerRow({
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 						<TapHint
+							label={`${place}, server ${server.id}`}
 							tip={
 								<>
 									{place} · server {server.id}
 								</>
 							}
 						>
-							<span className="rounded bg-tint-strong px-1.5 py-0.5 font-semibold text-[11px] leading-none">
-								{server.countryId}
-							</span>
+							<Flag className="h-3.5 w-[21px]" code={serverFlag(server)} />
 						</TapHint>
 						{s?.locked ? (
 							<TapHint

@@ -56,7 +56,10 @@ export function rewardText(reward: CouponReward): string {
 		case "gems":
 			return `${reward.amount.toLocaleString("en-US")} Gems`;
 		case "credits":
-			return `$${(reward.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 0 })}`;
+			return `$${(reward.amount / 100).toLocaleString("en-US", {
+				maximumFractionDigits: 2,
+				minimumFractionDigits: reward.amount % 100 === 0 ? 0 : 2,
+			})}`;
 		default:
 			return `${reward.amount} Month(s) Titan Plus`;
 	}

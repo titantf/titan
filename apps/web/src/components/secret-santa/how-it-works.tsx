@@ -2,6 +2,7 @@ import {
 	SANTA_GIFT_MAX_ITEMS,
 	SANTA_OPEN_DAYS,
 	type SantaEventView,
+	type SantaStage,
 } from "@hype/contracts/secret-santa";
 import type { Route } from "next";
 import Link from "next/link";
@@ -64,6 +65,13 @@ function Part({
 	);
 }
 
+/** Until when a player can join, or that it is too late. */
+export function joinLine(stage: SantaStage, closesAt: string): string {
+	return stage === "upcoming" || stage === "join"
+		? `You can join any time until ${closesAt}.`
+		: `Joining closed on ${closesAt}.`;
+}
+
 /**
  * The page explains itself in four parts: what it is, the gift rules,
  * matching and secrecy, opening day. Times are the real ones, on the
@@ -95,9 +103,7 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 						inventory. Any signed-in player can join: put a gift in and you are
 						in. No trade offers, nothing on Steam.
 					</p>
-					<p>
-						You can join any time until {stampText(s.signupClosesAt, zone)}.
-					</p>
+					<p>{joinLine(event.stage, stampText(s.signupClosesAt, zone))}</p>
 				</Part>
 				<Part glyph="tag" title="The gift">
 					<p>

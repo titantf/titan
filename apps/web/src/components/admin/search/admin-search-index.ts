@@ -458,9 +458,9 @@ export function settingEntries(
 		? FEATURE_FLAG_KEYS.map((key) => ({
 				href: `/admin/flags#${flagAnchor(key)}`,
 				icon: ToggleRightIcon,
-				keywords: `setting feature flag switch ${FEATURE_FLAGS[key].description}`,
+				keywords: `setting feature flag switch ${key} ${FEATURE_FLAGS[key].description}`,
 				sub: `Site feature · ${flagSummary(FEATURE_FLAGS[key].description)}`,
-				title: key,
+				title: FEATURE_FLAGS[key].name,
 			}))
 		: [];
 	return [...forms, ...flagRows];

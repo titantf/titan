@@ -10,13 +10,7 @@ import { useId } from "react";
  */
 
 export type PackTeam =
-	| "blu"
-	| "grn"
-	| "night"
-	| "red"
-	| "ylw"
-	| "ink"
-	| "titan";
+	"blu" | "grn" | "night" | "red" | "ylw" | "ink" | "titan";
 
 /** TF2 item-quality colours, used as tile fills. */
 const QUALITY = {

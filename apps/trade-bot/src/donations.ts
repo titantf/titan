@@ -33,11 +33,7 @@ import {
 } from "./validator";
 
 export type DonationOutcome =
-	| "donated"
-	| "error"
-	| "ignored"
-	| "pending"
-	| "released";
+	"donated" | "error" | "ignored" | "pending" | "released";
 
 /** Most items the backend takes for one offer. */
 const MAX_ITEMS = 1000;

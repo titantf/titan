@@ -9,12 +9,7 @@ import type { MiddlewareHandler } from "hono";
 import type { ZodType } from "zod";
 
 export type ValidationTarget =
-	| "json"
-	| "query"
-	| "param"
-	| "form"
-	| "header"
-	| "cookie";
+	"json" | "query" | "param" | "form" | "header" | "cookie";
 
 /** A documented error answer of a route (`{ error: { code } }`). */
 export interface RouteError {
@@ -60,12 +55,7 @@ export interface RouteDescription {
  * signature).
  */
 export type SecurityScheme =
-	| "app"
-	| "bearer"
-	| "gameServer"
-	| "github"
-	| "partner"
-	| "session";
+	"app" | "bearer" | "gameServer" | "github" | "partner" | "session";
 
 /** Never empty: an empty `security` list tells a reader "no sign-in needed". */
 export type SecuritySchemes = [SecurityScheme, ...SecurityScheme[]];

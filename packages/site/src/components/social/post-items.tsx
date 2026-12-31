@@ -13,12 +13,21 @@ import {
 	type ItemTileProps,
 	itemSlots,
 } from "@/lib/item-slots";
+import { useLeadPost } from "./lead-post";
 import type { SystemEvent } from "./types";
 
 const PostItemsDialog = dynamic(
 	() => import("./post-items-dialog").then((m) => m.PostItemsDialog),
 	{ ssr: false }
 );
+
+/**
+ * React sends the parts of a long page after its text, hidden until the page
+ * runs their scripts. What waits for them on the first screen is the tile
+ * itself there, so its picture shows with the text (#1459). A browser that
+ * still loads the tile's code draws the empty frame.
+ */
+const ON_SERVER = typeof window === "undefined";
 
 /**
  * An item of a feed post, as wide as its box: the site's own tile with its
@@ -30,8 +39,10 @@ export function ItemLink({
 	quiet = false,
 	size,
 }: Pick<ItemTileProps, "size"> & { item: ItemCardProps; quiet?: boolean }) {
+	const early = useLeadPost() !== "below";
 	const Tile = itemSlots()?.Tile;
 	const words = [itemLabel(item), itemFacts(item)];
+	const tile = Tile ? <Tile {...item} priority={early} size={size} /> : null;
 	return (
 		<Link
 			aria-hidden={quiet || undefined}
@@ -41,11 +52,17 @@ export function ItemLink({
 			prefetch={false}
 			tabIndex={quiet ? -1 : undefined}
 		>
-			{Tile ? (
+			{tile ? (
 				<Suspense
-					fallback={<PlainTile item={item} picture={false} size={size} />}
+					fallback={
+						early && ON_SERVER ? (
+							tile
+						) : (
+							<PlainTile item={item} picture={false} size={size} />
+						)
+					}
 				>
-					<Tile {...item} size={size} />
+					{tile}
 				</Suspense>
 			) : (
 				<PlainTile item={item} size={size} />

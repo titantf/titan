@@ -23,9 +23,11 @@ export type TradeTaxSettings = z.infer<typeof tradeTaxSettingsSchema>;
 
 /**
  * POST /api/market/trades/:id/accept. The percent the player saw on the offer;
- * nothing means they saw no tax.
+ * nothing means they saw no tax. `looks` is the one of the offer they saw;
+ * without it (an older app) it is the offer as they last got it.
  */
 export const acceptOfferSchema = z.object({
+	looks: z.record(z.string().max(24), z.string().max(60)).optional(),
 	taxPercent: tradeTaxPercentSchema.optional(),
 });
 export type AcceptOfferBody = z.infer<typeof acceptOfferSchema>;

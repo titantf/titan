@@ -21,9 +21,9 @@ import type {
 	HubTask,
 } from "@hype/contracts/contracts-hub";
 import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
-import { type mongoose, UserChallengeModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
 
-import { readHub as readChallengeHub } from "../../challenges/hub";
+import { readPacks } from "../../challenges/hub";
 import type { RewardView } from "../../challenges/views";
 import { isoOf, ruleOf } from "./hub-parts";
 
@@ -31,19 +31,6 @@ type Id = mongoose.Types.ObjectId;
 
 /** Finished packs on the page, newest first (like the 20 recent runs). */
 export const RECENT_PACKS = 20;
-
-/** When each pack of the player was finished: its last completed challenge. */
-async function finishedAt(userId: Id): Promise<Map<string, Date>> {
-	const rows = await UserChallengeModel.aggregate<{ _id: Id; at: Date | null }>(
-		[
-			{ $match: { status: "completed", userId } },
-			{ $group: { _id: "$setId", at: { $max: "$completedAt" } } },
-		]
-	);
-	return new Map(
-		rows.flatMap((r) => (r.at ? [[String(r._id), r.at] as const] : []))
-	);
-}
 
 /** Item rewards, one chip per item; Plus months last. */
 function itemRewards(views: RewardView[], plusMonths = 0): HubReward[] {
@@ -269,11 +256,8 @@ export async function heldChallenges(
 	userId: Id,
 	now: Date
 ): Promise<HubContract[]> {
-	const [{ content, hub }, done] = await Promise.all([
-		readChallengeHub(userId, now),
-		finishedAt(userId),
-	]);
-	const all = hub.categories.flatMap((category) =>
+	const { categories, content } = await readPacks(userId, now);
+	const all = categories.flatMap((category) =>
 		category.sets.flatMap((set) => {
 			const status = statusOf(set);
 			const steps = stepsOf(set);
@@ -281,7 +265,7 @@ export async function heldChallenges(
 			return status && open.length > 0
 				? [
 						{
-							doneAt: done.get(set.id) ?? null,
+							doneAt: content.finishedAt.get(set.id) ?? null,
 							group: category,
 							open,
 							set,

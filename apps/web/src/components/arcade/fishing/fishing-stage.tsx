@@ -8,7 +8,7 @@ import type { FishingReelResult, FishingState } from "@hype/contracts/fishing";
 import { FISHING_RULES } from "@hype/contracts/fishing-rules";
 import { Switch } from "@hype/ui/components/switch";
 import { useEffect, useRef } from "react";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { haptic } from "@/lib/haptics";
 import {
@@ -110,7 +110,7 @@ export function FishingStage({
 	const fighting = setup !== null;
 	const { flip, hold, view: fight } = useReel(setup, land, down);
 	useRoundSounds(phase, fighting && fight.running);
-	const light = pondLight(useNow(60_000));
+	const light = pondLight(useServerNow(60_000));
 	const full = state.basket.length >= FISHING_RULES.basket;
 	const over = ["idle", "landed", "missed", "out"].includes(phase.kind);
 	const stuck = over && full;

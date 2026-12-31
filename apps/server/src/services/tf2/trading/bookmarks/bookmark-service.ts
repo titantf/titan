@@ -96,9 +96,9 @@ export async function setBookmark(
 }
 
 /**
- * Takes over bookmarks a browser kept while signed out. Ids that name no post
- * the trader can see are skipped; ids already bookmarked count as neither.
- * Refused as a whole when it would pass the cap.
+ * Takes over bookmarks a browser kept while signed out, newest first. Ids that
+ * name no post the trader can see are skipped; ids already bookmarked count as
+ * neither. Refused as a whole when it would pass the cap.
  */
 export async function importBookmarks(
 	actor: TradingActor,
@@ -126,9 +126,13 @@ export async function importBookmarks(
 		throw limitError();
 	}
 	if (fresh.length > 0) {
-		// Later ids get later times, so the list keeps the browser's order.
-		const rows = fresh.map((post, index) => ({
-			createdAt: new Date(now.getTime() + index),
+		// The posts come in the database's order. Each id gets an earlier time
+		// than the one before it, so the list keeps the browser's order.
+		const place = new Map(ids.map((id, index) => [id, index]));
+		const rows = fresh.map((post) => ({
+			createdAt: new Date(
+				now.getTime() - (place.get(post._id.toString()) ?? 0)
+			),
 			kind: post.kind,
 			postId: post._id,
 			userId: actor.userId,

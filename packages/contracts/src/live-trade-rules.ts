@@ -175,8 +175,7 @@ export interface TradeContext {
 }
 
 export type TradeResult =
-	| { ok: true; state: TradeState }
-	| { error: TradeError; ok: false };
+	{ ok: true; state: TradeState } | { error: TradeError; ok: false };
 
 const side = (): SideState => ({
 	confirmed: false,

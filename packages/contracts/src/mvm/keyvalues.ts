@@ -37,8 +37,7 @@ export interface KvFile {
 }
 
 export type KvResult =
-	| { file: KvFile; ok: true }
-	| { error: string; ok: false };
+	{ file: KvFile; ok: true } | { error: string; ok: false };
 
 interface Token {
 	/** The line it ends on: a quoted word can run over several. */

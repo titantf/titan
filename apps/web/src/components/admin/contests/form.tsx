@@ -23,10 +23,11 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { ZonedDateTimeField } from "@/components/admin/news/utc-field";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 
 import {
 	contestDraftErrors,
@@ -64,7 +65,8 @@ export function ContestForm({
 	busy: boolean;
 	contest?: Contest;
 	onClose: () => void;
-	onSave: (input: ContestInput) => void;
+	/** `saved` drops the draft. */
+	onSave: (input: ContestInput, saved: () => void) => void;
 }) {
 	const id = useId();
 	const ids = {
@@ -75,7 +77,11 @@ export function ContestForm({
 		votingEndsAt: `${id}-ends`,
 		votingStartsAt: `${id}-voting`,
 	};
-	const [draft, setDraft] = useState(() => contestDraftOf(contest));
+	const { clearDraft, draft, setDraft } = useRecordDraft(
+		"staff-contest",
+		contest?.id,
+		() => contestDraftOf(contest)
+	);
 	const form = useFormErrors();
 	const voting = contest?.phase === "voting";
 	const entered = contest !== undefined && contest.entries > 0;
@@ -86,7 +92,7 @@ export function ContestForm({
 	const send = () => {
 		const input = contestInputOf(draft, contest);
 		if (input) {
-			onSave(input);
+			onSave(input, clearDraft);
 		}
 	};
 	const checks = () => {
@@ -210,7 +216,10 @@ export function ContestForm({
 					<DialogFooter>
 						<Button
 							className="h-10 px-4"
-							onClick={onClose}
+							onClick={() => {
+								clearDraft();
+								onClose();
+							}}
 							type="button"
 							variant="outline"
 						>

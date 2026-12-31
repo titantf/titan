@@ -11,8 +11,14 @@ import { type ClockHour, clockHours } from "./storm-draft";
 
 const PLAYERS = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
+/** "1 player", "1.4 players": the word goes with the number that is shown. */
+const playersText = (players: number): string => {
+	const shown = PLAYERS.format(players);
+	return `${shown} ${shown === "1" ? "player" : "players"}`;
+};
+
 const hourWords = ({ players, quiet, starts }: ClockHour): string =>
-	`${starts}: ${PLAYERS.format(players)} players${quiet ? ", quiet" : ""}`;
+	`${starts}: ${playersText(players)}${quiet ? ", quiet" : ""}`;
 
 function HourBars({
 	hours,
@@ -55,8 +61,7 @@ function HourBars({
 				))}
 			</ol>
 			<p className="text-muted-foreground text-xs">
-				Busiest hour:{" "}
-				{PLAYERS.format(Math.max(...rows.map((row) => row.players)))} players
+				Busiest hour: {playersText(Math.max(...rows.map((row) => row.players)))}
 			</p>
 		</section>
 	);

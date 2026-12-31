@@ -20,7 +20,10 @@ export interface OrderItemLean {
 	scrap: number;
 }
 
-type ItemOrder = Pick<ExchangeOrderLean, "items" | "payout" | "status">;
+type ItemOrder = Pick<
+	ExchangeOrderLean,
+	"handledById" | "items" | "payout" | "status"
+>;
 
 export const orderItems = (order: ItemOrder): OrderItemLean[] =>
 	order.items ?? [];
@@ -39,6 +42,7 @@ export const serializeOrderItems = (order: ItemOrder): ExchangeOrderItem[] =>
 	}));
 
 const OFFER_CLOSED = "The trade offer was declined or ran out.";
+const STAFF_GAVE_BACK = "Staff gave it back.";
 /** Why the bot gave an order back, in words for the player. */
 const RETURN_REASONS: ReadonlyMap<string, string> = new Map([
 	["CANNOT_TRADE", "Steam does not let your account trade right now."],
@@ -52,14 +56,17 @@ const RETURN_REASONS: ReadonlyMap<string, string> = new Map([
 	],
 ]);
 
-function returnReason({ payout, status }: ItemOrder): string {
+function returnReason({ handledById, payout, status }: ItemOrder): string {
 	if (status === "cancelled") {
 		return "You cancelled it.";
 	}
 	if (payout?.state !== "returned") {
-		return "Staff gave it back.";
+		return STAFF_GAVE_BACK;
 	}
-	return RETURN_REASONS.get(payout.reason ?? "") ?? OFFER_CLOSED;
+	// Staff who close one the bot gave up on leave "returned" too, often without
+	// any offer: only they are named on the order, the bot never is.
+	const closed = handledById ? STAFF_GAVE_BACK : OFFER_CLOSED;
+	return RETURN_REASONS.get(payout.reason ?? "") ?? closed;
 }
 
 /** How far an item withdrawal is; null for every other order. */

@@ -216,7 +216,7 @@
 	letter-spacing: 0.04em;
 }
 
-/* Strikes and sheriffs. */
+/* Strikes. */
 .t2-strikes {
 	display: flex;
 	gap: 0.6rem;
@@ -231,42 +231,6 @@
 	color: rgb(58 42 28 / 0.35);
 	border: 3px dashed rgb(58 42 28 / 0.35);
 	border-radius: 8px;
-}
-.t2-sheriffs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 1rem 1.5rem;
-}
-.t2-sheriffs li {
-	display: grid;
-	gap: 0.3rem;
-	justify-items: center;
-	font-family: var(--t2-label);
-	font-size: 0.9rem;
-	letter-spacing: 0.06em;
-}
-.t2-star {
-	--size: calc(2.6rem + var(--i) * 0.45rem);
-	display: grid;
-	place-items: center;
-	width: var(--size);
-	height: var(--size);
-	font-family: var(--t2-display);
-	font-size: 1.1rem;
-	color: #3a2600;
-	background: linear-gradient(160deg, #fff3b8, #f3c14b 45%, #c0861a);
-	clip-path: polygon(
-		50% 0,
-		61% 35%,
-		98% 35%,
-		68% 57%,
-		79% 91%,
-		50% 70%,
-		21% 91%,
-		32% 57%,
-		2% 35%,
-		39% 35%
-	);
 }
 
 /* Wardrobe strip. */

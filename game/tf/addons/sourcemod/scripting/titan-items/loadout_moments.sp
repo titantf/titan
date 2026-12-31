@@ -5,7 +5,8 @@
 // changed `loadout` section arrives like after any other change.
 //
 // Each moment is told as early as it is certain, so the loadout is there when
-// the player spawns: a class at the class menu, a life at the death before it,
+// the player spawns: a class at the class menu, or at the death when a living
+// player picked it for the next life, a life at the death before it,
 // a round at the end of the last one, a map when the player's data is in.
 
 /** Seconds between two lives or rounds told of one player (the server takes 12 moments a minute). */
@@ -14,6 +15,8 @@
 /** The class last told, 0 = none. */
 static int s_ToldClass[MAXPLAYERS + 1];
 static int s_NextMoment[MAXPLAYERS + 1];
+/** The same for rounds alone: a death just before the end does not hide the new round. */
+static int s_NextRound[MAXPLAYERS + 1];
 /** Players whose new map was told: a reconnect is not a new map. */
 static StringMap s_ToldMap;
 
@@ -38,6 +41,7 @@ void Moments_Reset(int client)
 {
 	s_ToldClass[client] = 0;
 	s_NextMoment[client] = 0;
+	s_NextRound[client] = 0;
 }
 
 /** The plugin was loaded with this player in game: their class is not a new one. */
@@ -71,6 +75,17 @@ public void Event_MomentClass(Event event, const char[] name, bool dontBroadcast
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	int classType = event.GetInt("class");
+	// A living player who picks a class for the next life still plays the old one: told at the death. A change in
+	// the spawn room is a new life at once, so player_spawn tells it.
+	if (Items_IsHuman(client) && IsPlayerAlive(client) && view_as<int>(TF2_GetPlayerClass(client)) != classType)
+	{
+		return;
+	}
+	Moments_TellClass(client, classType);
+}
+
+static void Moments_TellClass(int client, int classType)
+{
 	bool wanted;
 	if (!g_bApi || classType < 1 || classType > 9 || !Items_IsHuman(client) || s_ToldClass[client] == classType
 		|| !TitanAPI_GetBool(client, "loadout.moments.class", wanted) || !wanted)
@@ -84,17 +99,29 @@ public void Event_MomentClass(Event event, const char[] name, bool dontBroadcast
 	}
 }
 
+/** The class of the next life: the one picked in the menu, else the one now. */
+static int Moments_NextClass(int client)
+{
+	int picked = GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass");
+	return picked >= 1 && picked <= 9 ? picked : view_as<int>(TF2_GetPlayerClass(client));
+}
+
 /** Tell of a life or a round, not faster than the server takes them. */
 static void Moments_TellNext(int client, const char[] when)
 {
 	int now = GetTime();
-	if (now < s_NextMoment[client])
+	bool round = StrEqual(when, "round");
+	if (now < (round ? s_NextRound[client] : s_NextMoment[client]))
 	{
 		return;
 	}
-	if (Moments_Tell(client, when, view_as<int>(TF2_GetPlayerClass(client))))
+	if (Moments_Tell(client, when, Moments_NextClass(client)))
 	{
 		s_NextMoment[client] = now + MOMENT_SECONDS;
+		if (round)
+		{
+			s_NextRound[client] = now + MOMENT_SECONDS;
+		}
 		TitanAPI_RequestFlush();
 	}
 }
@@ -103,8 +130,12 @@ public void Event_MomentDeath(Event event, const char[] name, bool dontBroadcast
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	char when[8];
-	if ((event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) || !Moments_Wanted(client, when, sizeof(when))
-		|| !StrEqual(when, "spawn"))
+	if ((event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) || !Items_IsHuman(client))
+	{
+		return;
+	}
+	Moments_TellClass(client, Moments_NextClass(client));
+	if (!Moments_Wanted(client, when, sizeof(when)) || !StrEqual(when, "spawn"))
 	{
 		return;
 	}

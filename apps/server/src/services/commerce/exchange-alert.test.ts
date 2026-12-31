@@ -81,6 +81,9 @@ describe("exchange alert message", () => {
 		expect(exchangeAmountText({ amount: 5, id, type: "Buy Keys" })).toBe(
 			"5 keys"
 		);
+		expect(exchangeAmountText({ amount: 1, id, type: "Buy Keys" })).toBe(
+			"1 key"
+		);
 		expect(exchangeAmountText({ amount: 12, id, type: "Buy Refined" })).toBe(
 			"12 Refined Metal"
 		);

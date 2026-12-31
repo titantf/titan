@@ -24,19 +24,19 @@ export function VotingPeriod({
 	zone: string;
 }) {
 	return (
-		<FormSection step={4} title="Voting Period">
+		<FormSection step={4} title="Voting period">
 			<SwitchRow
 				checked={noEnd}
 				description="Keep the vote open until it is closed manually."
 				id="vote-noend"
-				label="No End"
+				label="No end"
 				onChange={(on) => onChange({ noEnd: on })}
 			/>
 			{noEnd ? null : (
 				<div className="flex flex-wrap items-end gap-2">
 					<div className="grid gap-2">
 						<Label htmlFor="vote-ends">
-							{hydrated ? `Ends On (${zonePlace(zone)})` : "Ends On"}
+							{hydrated ? `Ends on (${zonePlace(zone)})` : "Ends on"}
 						</Label>
 						<Input
 							disabled={!hydrated}

@@ -171,6 +171,8 @@ export function MapRequestForm() {
 								<FieldLabel htmlFor="map-type">Request type</FieldLabel>
 								<OptionSelect
 									className="w-full"
+									// Sent: what is chosen or typed now would be gone with it.
+									disabled={mutation.isPending}
 									id="map-type"
 									{...form.invalid("map-type")}
 									onValueChange={(v) => {
@@ -194,6 +196,7 @@ export function MapRequestForm() {
 									}}
 									{...form.invalid("map-name")}
 									placeholder="mvm_ghost_town"
+									readOnly={mutation.isPending}
 									required
 									value={mapName}
 								/>
@@ -212,6 +215,7 @@ export function MapRequestForm() {
 									}}
 									{...form.invalid("map-link")}
 									placeholder="https://gamebanana.com/maps/999999"
+									readOnly={mutation.isPending}
 									type="url"
 									value={link}
 								/>
@@ -232,6 +236,7 @@ export function MapRequestForm() {
 										form.clear("map-reason");
 									}}
 									{...form.invalid("map-reason")}
+									readOnly={mutation.isPending}
 									required
 									rows={4}
 									value={reason}

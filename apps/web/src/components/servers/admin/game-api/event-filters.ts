@@ -13,6 +13,10 @@ export interface EventFilterInput {
 	type: string;
 }
 
+/** The player box has text that is no full SteamID yet, so it filters nothing. */
+export const playerUnread = (text: string): boolean =>
+	text.trim() !== "" && !readPlayerQuery(text)?.steamId;
+
 /**
  * Query params of `/api/game/v1/admin/events` for the filter bar: only set
  * filters are sent, text is trimmed, and a SteamID is sent once it is a full

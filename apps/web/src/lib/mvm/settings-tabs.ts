@@ -9,11 +9,7 @@ import { isGroup, partsOf, type Single } from "./squad";
 
 /** "squad" is what is set around the robots: how many, where and when. */
 export type SettingsTab =
-	| "advanced"
-	| "cosmetics"
-	| "items"
-	| "robot"
-	| "squad";
+	"advanced" | "cosmetics" | "items" | "robot" | "squad";
 
 export interface TabInfo {
 	label: string;

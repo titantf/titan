@@ -8,6 +8,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { cssUrl } from "@/lib/css-url";
 import { formatViewerDate } from "@/lib/utc";
 
 import { Person } from "../kit/person";
@@ -33,9 +34,7 @@ function Thumb({ banner }: { banner: string }) {
 		<span
 			aria-hidden
 			className="h-9 w-12 shrink-0 rounded-md bg-center bg-cover bg-tint-strong md:h-10 md:w-16"
-			style={{
-				backgroundImage: `url("${encodeURI(banner).replaceAll('"', "%22")}")`,
-			}}
+			style={{ backgroundImage: cssUrl(banner) }}
 		/>
 	);
 }

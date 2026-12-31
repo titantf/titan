@@ -242,8 +242,7 @@ export function isQuietTime(
 }
 
 export type DeliveryDecision =
-	| { allowed: true }
-	| { allowed: false; reason: "category" | "quiet_hours" };
+	{ allowed: true } | { allowed: false; reason: "category" | "quiet_hours" };
 
 /** Whether `row` may be shown now in any place (category switch, quiet hours). */
 export function deliveryDecision(

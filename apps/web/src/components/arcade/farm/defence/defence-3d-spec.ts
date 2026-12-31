@@ -30,12 +30,7 @@ export const SOLID_PARTS = /urinejar_urine/i;
 
 /** What a robot fires at a crop. */
 export type RobotShot =
-	| "bullets"
-	| "flames"
-	| "grenade"
-	| "rocket"
-	| "sniper"
-	| "syringe";
+	"bullets" | "flames" | "grenade" | "rocket" | "sniper" | "syringe";
 
 export interface RobotLook {
 	/** The pieces it breaks into, under models/bots/gibs. */

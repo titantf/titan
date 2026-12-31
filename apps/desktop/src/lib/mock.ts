@@ -87,7 +87,7 @@ export function mockListen<E extends keyof Events>(
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
  * - `portable`: the portable launcher (#961): its data folder and the
  *   launcher-links switch in Settings.
- * More are in the file they belong to: mock-ban, mock-connection, mock-custom,
+ * More are in the file they belong to: mock-ban, mock-blocks, mock-connection, mock-custom,
  * mock-favorites, mock-game, mock-gamebanana, mock-legacy, mock-mods,
  * mock-notices, mock-packs, mock-settings, mock-shell, mock-site,
  * mock-sounds, mock-updates.
@@ -316,9 +316,9 @@ const servers = createFavoritesMock(scenarios, mockError, settings, emit);
 const queue = createQueueMock({
 	autoUpdate: () => settings.autoUpdateContent,
 	emit,
-	install: async (key) => await impl.install_content_pack({ key }),
-	missedDamage: scenarios.has("missed-damage"),
+	install: async (key, mode) => await impl.install_content_pack({ key, mode }),
 	packs,
+	scenarios,
 });
 
 const impl: Impl = {

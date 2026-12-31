@@ -8,25 +8,20 @@ import type {
 } from "@hype/contracts/seasonal-events";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { CalendarIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { seasonalDates } from "@/components/events/seasonal-dates";
 import { SeasonalArt } from "@/components/events/seasonal-events";
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
+import { EmptyState } from "../kit/surface";
 import { Section, TableSkeleton } from "../shared";
 import { SeasonalEventForm } from "./seasonal-form";
 
@@ -107,12 +102,17 @@ export function SeasonalEventsManager() {
 		toast.success(message);
 		queryClient.invalidateQueries({ queryKey: KEY });
 	};
+	const failed = (error: unknown) => {
+		toast.error(errorMessage(error));
+		// Other staff may have changed or deleted the event.
+		queryClient.invalidateQueries({ queryKey: KEY });
+	};
 	const save = useMutation({
 		mutationFn: ({ id, input }: { id?: string; input: SeasonalEventInput }) =>
 			id
 				? api.put<StaffSeasonalEvent>(`${PATH}/${id}`, input)
 				: api.post<StaffSeasonalEvent>(PATH, input),
-		onError: (e) => toast.error(errorMessage(e)),
+		onError: failed,
 		onSuccess: () => {
 			setOpen(null);
 			done("Saved. Players see it within a couple of minutes.");
@@ -120,7 +120,7 @@ export function SeasonalEventsManager() {
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete<{ ok: true }>(`${PATH}/${id}`),
-		onError: (e) => toast.error(errorMessage(e)),
+		onError: failed,
 		onSuccess: (_answer, id) => {
 			changeLists<StaffSeasonalEvent>(
 				queryClient,
@@ -145,16 +145,13 @@ export function SeasonalEventsManager() {
 		>
 			<QueryState
 				empty={
-					<Empty>
-						<EmptyHeader>
-							<EmptyTitle>No seasonal events</EmptyTitle>
-							<EmptyDescription>
-								Add the first one and it shows on the Seasonal events page.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<EmptyState
+						hint="Add the first one and it shows on the Seasonal events page."
+						icon={CalendarIcon}
+						title="No seasonal events"
+					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				errorTitle="Couldn't load the events"
 				isEmpty={items.length === 0}
 				loading={query.isPending}
@@ -178,7 +175,15 @@ export function SeasonalEventsManager() {
 					busy={save.isPending}
 					event={editing}
 					onClose={() => setOpen(null)}
-					onSave={(input) => save.mutate({ id: editing?.id, input })}
+					onSave={(input, saved) =>
+						save.mutate(
+							{
+								id: editing?.id,
+								input: { ...input, version: editing?.version },
+							},
+							{ onSuccess: saved }
+						)
+					}
 				/>
 			) : null}
 		</Section>

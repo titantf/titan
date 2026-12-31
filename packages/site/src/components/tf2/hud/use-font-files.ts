@@ -9,8 +9,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { FontUpload } from "@/lib/tf2/hud/api";
 import {
-	dropFontFile,
 	type FontFile,
+	fileOfFont,
 	keepFontFile,
 	keptFontFiles,
 } from "@/lib/tf2/hud/font-files";
@@ -27,7 +27,6 @@ export interface FontFiles {
 	files: ReadonlyMap<string, FontFile>;
 	/** Upload fonts of the layout whose file this browser does not have. */
 	missing: (layout: HudLayout) => FontSource[];
-	remove: (id: string) => void;
 	uploads: (layout: HudLayout) => FontUpload[];
 }
 
@@ -57,19 +56,10 @@ export function useFontFiles(): FontFiles {
 		setFiles((current) => new Map(current).set(id, file));
 	}, []);
 
-	const remove = useCallback((id: string) => {
-		dropFontFile(id);
-		setFiles((current) => {
-			const next = new Map(current);
-			next.delete(id);
-			return next;
-		});
-	}, []);
-
 	const missing = useCallback(
 		(layout: HudLayout) =>
 			layout.fonts.filter(
-				(font) => font.kind === "upload" && !files.has(font.id)
+				(font) => font.kind === "upload" && !fileOfFont(files, font)
 			),
 		[files]
 	);
@@ -77,7 +67,7 @@ export function useFontFiles(): FontFiles {
 	const uploads = useCallback(
 		(layout: HudLayout) =>
 			layout.fonts.flatMap((font) => {
-				const file = font.kind === "upload" ? files.get(font.id) : undefined;
+				const file = fileOfFont(files, font);
 				return file
 					? [{ file: new Blob([file.bytes]), id: font.id, name: file.name }]
 					: [];
@@ -85,5 +75,5 @@ export function useFontFiles(): FontFiles {
 		[files]
 	);
 
-	return { add, files, missing, remove, uploads };
+	return { add, files, missing, uploads };
 }

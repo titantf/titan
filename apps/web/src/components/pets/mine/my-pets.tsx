@@ -36,10 +36,10 @@ import { countLabel, formatNumberFull } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
 import { EggKinds } from "../egg-kinds";
-import { useEveryOwnPet } from "../pet-api";
+import { useAwayPets, useEveryOwnPet } from "../pet-api";
 import { petChoices } from "../pet-choice";
 import { DEX_RARITIES } from "../petdex/dex-list";
-import { useAwayPets, useFavouritePets, useFeedPets } from "./mine-api";
+import { useFavouritePets, useFeedPets } from "./mine-api";
 import {
 	everyPet,
 	isMineFiltered,
@@ -66,6 +66,7 @@ import {
 } from "./my-pets-actions";
 import { MyPetsSkeleton, PETS_GRID } from "./my-pets-skeleton";
 import type { PetWindow } from "./my-pets-windows";
+import { useMineFilters } from "./use-mine-filters";
 
 /* The windows are a chunk of their own, loaded on first open
    (scripts/webperf/bundle-budget.ts). */
@@ -199,13 +200,11 @@ function PetGrid({
 
 function PetList({
 	foods,
-	initialFilters,
 	minor,
 	note,
 	pets,
 }: {
 	foods: readonly PetFoodStock[];
-	initialFilters: MineFilters;
 	minor: boolean;
 	/** Which pets the list lacks. */
 	note: string | null;
@@ -213,7 +212,7 @@ function PetList({
 }) {
 	const router = useRouter();
 	const now = new Date(useServerNow(60_000));
-	const [filters, setFilters] = useState(initialFilters);
+	const [filters, setFilters] = useMineFilters();
 	const [open, setOpen] = useState<PetWindow | null>(null);
 
 	// The address waits for a pause in typing; the list does not.
@@ -383,7 +382,6 @@ function Loaded({
 	awayRead,
 	foods,
 	held,
-	initialFilters,
 	note,
 }: {
 	away: readonly AwayPet[];
@@ -391,7 +389,6 @@ function Loaded({
 	awayRead: boolean;
 	foods: readonly PetFoodStock[];
 	held: readonly OwnPet[];
-	initialFilters: MineFilters;
 	note: string | null;
 }) {
 	const minor = useIsMinor();
@@ -403,13 +400,7 @@ function Loaded({
 	return view === "none" ? (
 		<NoPets minor={minor} />
 	) : (
-		<PetList
-			foods={foods}
-			initialFilters={initialFilters}
-			minor={minor}
-			note={note}
-			pets={pets}
-		/>
+		<PetList foods={foods} minor={minor} note={note} pets={pets} />
 	);
 }
 
@@ -417,7 +408,7 @@ function Loaded({
  * My pets (#4585): the eggs to hatch, then every pet the player owns, at home
  * or away, with all that can be done with one or with several.
  */
-export function MyPets({ initialFilters }: { initialFilters: MineFilters }) {
+export function MyPets() {
 	const held = useEveryOwnPet();
 	const away = useAwayPets();
 	return (
@@ -443,7 +434,6 @@ export function MyPets({ initialFilters }: { initialFilters: MineFilters }) {
 					awayRead={away.data !== undefined}
 					foods={held.data.foods}
 					held={petChoices(held.data).map(({ own }) => own)}
-					initialFilters={initialFilters}
 					note={held.note}
 				/>
 			) : null}

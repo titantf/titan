@@ -3,13 +3,7 @@
 import type { FeedScope } from "./news/types";
 
 export type FeedTab =
-	| "following"
-	| "foryou"
-	| "guild"
-	| "news"
-	| "players"
-	| "recent"
-	| "trending";
+	"following" | "foryou" | "guild" | "news" | "players" | "recent" | "trending";
 
 export const TAB_LABEL: Record<FeedTab, string> = {
 	following: "Following",

@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { storedMeanwhile } from "@/lib/edit-conflict";
 import { toast } from "@/lib/toast";
 
 import { toastError } from "../use-api-error";
@@ -36,6 +37,9 @@ export function useSaveBundle(id: string | null) {
 		},
 		onError: (error) => {
 			attempt.settle(error);
+			if (storedMeanwhile(error)) {
+				queryClient.invalidateQueries({ queryKey: ADMIN_KEY });
+			}
 			toastError(error);
 		},
 		onSuccess: (view, { name }) => {

@@ -43,6 +43,7 @@ const recorder = () => {
 
 const failure = (job: string) => ({
 	error: "boom",
+	everWorked: true,
 	host: "api-1:42",
 	job,
 	schedule: "*/5 * * * *",
@@ -192,6 +193,13 @@ describe("in the staff tickets channel", () => {
 		expect(posts[0]?.body).toContain("has not worked for at least 9 hours");
 	});
 
+	test("a new job that fails does not say for how long (#6311)", async () => {
+		const { options, posts } = staffRecorder();
+		await alertJobFailure({ ...failure("draw-x"), everWorked: false }, options);
+		expect(posts[0]?.body).toContain("fails and has not worked once yet.");
+		expect(posts[0]?.body).not.toContain("minutes");
+	});
+
 	test("a job's own alert is posted at once, also when Discord takes it later", async () => {
 		const { claims, options, posts } = staffRecorder("queued");
 		const alert = {
@@ -229,6 +237,30 @@ describe("in the staff tickets channel", () => {
 		expect(await alertJobFailure(failure("draw-x"), opsOnly)).toBe(true);
 		expect(bodies).toHaveLength(2);
 		expect(posts).toHaveLength(1);
+	});
+
+	test("what a job says one time only is posted soon after another alert too", async () => {
+		const { bodies, fetchImpl } = recorder();
+		const { options, posts } = staffRecorder();
+		const alert = {
+			job: "news-feeds",
+			kind: "news-feed-failing",
+			lines: ["News feeds failing: B"],
+			staff: "News feeds failing: B",
+			title: "Job alert: news-feeds",
+		};
+		const claimedBefore = {
+			...options,
+			claim: () => Promise.resolve(false),
+			fetchImpl,
+			url: URL,
+		};
+		expect(await sendJobAlert(alert, claimedBefore)).toBe(false);
+		expect(await sendJobAlert({ ...alert, once: true }, claimedBefore)).toBe(
+			true
+		);
+		expect(posts).toHaveLength(1);
+		expect(bodies).toHaveLength(1);
 	});
 
 	test("says so when the post failed or was claimed before", async () => {

@@ -342,6 +342,52 @@ test("Challenge now: alone again, one seat is enough (#4952)", async () => {
 	expect(await challenge("/check")).toBe("ready");
 });
 
+test("Challenge now pressed alone: friends who join later come along", async () => {
+	await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
+	const id = await makeServer(strangers(10), "advanced2");
+	expect(await challenge("")).toBe("waiting");
+	await together(friend);
+	await live(id, strangers(9), "advanced2");
+	expect(await challenge("/check")).toBe("waiting");
+	await live(id, strangers(8), "advanced2");
+	expect(await challenge("/check")).toBe("ready");
+	expect(await serverOf(friend)).toBe(String(id));
+});
+
+describe("the leader picks something else while the party waits", () => {
+	const MISSION = "mission:mvm_decoy/mvm_decoy_advanced2";
+
+	test("nobody waits in the queue for the old one", async () => {
+		await makeServer([]);
+		await makeServer(strangers(10), "advanced2");
+		await together(friend);
+		const res = await call("POST", "/servers/queue", {
+			body: { target: "mode:dustbowl" },
+			user: leader,
+		});
+		expect(res.status).toBe(200);
+		expect((await check(friend)).state).toBe("waiting");
+		// Who may join has nothing to do with it.
+		await ok("/settings", leader, { joinMode: "invite" });
+		expect(await ServerQueueModel.countDocuments()).toBe(2);
+		await ok("/settings", leader, { target: MISSION });
+		expect((await check(leader)).state).toBe("idle");
+		expect((await check(friend)).state).toBe("idle");
+	});
+
+	test("Challenge now for the old one ends", async () => {
+		await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
+		await makeServer([]);
+		await makeServer(strangers(10), "advanced2");
+		await together(friend);
+		expect(await challenge("")).toBe("waiting");
+		await ok("/settings", leader, { joinMode: "invite", target: MISSION });
+		expect(await challenge("/check")).toBe("waiting");
+		await ok("/settings", leader, { target: "mode:dustbowl" });
+		expect(await challenge("/check")).toBe("idle");
+	});
+});
+
 describe("a member with no page open (#4953)", () => {
 	/** Three wait, the friend's page is closed, and now it can start. */
 	async function closedPage() {

@@ -13,8 +13,7 @@ export const EXCERPT_MAX = 180;
 export const GROUP_ROWS = 4;
 
 export type Grouped<T> =
-	| { kind: "single"; entry: T }
-	| { kind: "group"; entries: T[] };
+	{ kind: "single"; entry: T } | { kind: "group"; entries: T[] };
 
 /**
  * Folds every run of `min` or more news entries that follow each other into

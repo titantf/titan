@@ -2,7 +2,7 @@
 // server's budget is not lost. It is stored as `rejected` with code
 // `BUDGET_HELD` (so the plugin's chain moves on and a resend is answered from
 // the row) and the envelope in `extra.held`, and the `game-budget-replay` job
-// applies it once the budget has room.
+// (budget-replay.ts) applies it once the budget has room.
 //
 // Why on the server and not a plugin retry: the plugin chains all events of
 // a player, so a retry would stall the player's later events, and immediate
@@ -14,9 +14,11 @@
 // The row turns from held to applied inside the same transaction as the
 // effect (`status: "rejected", code: "BUDGET_HELD"` filter), so an event is
 // applied at most once, whoever replays it. On replay:
-// - still over the cap: stays held. A full budget stops that server's queue
-//   (events replay in the order they happened); an event bigger than the
-//   whole cap is skipped, it only fits once staff raise the cap;
+// - still over the cap: stays held. A full budget stops that server's events
+//   that wait for the same budget (they replay in the order they happened);
+//   the others go on, since a budget can be full all day, or set to 0. An
+//   event bigger than the whole cap is skipped, it only fits once staff raise
+//   the cap;
 // - any other rejection (the bounty was claimed meanwhile, the player no
 //   longer has the money): final, the row keeps that code and message;
 // - an unexpected error: tried again next run, given up after
@@ -28,7 +30,7 @@
 // notices of the event ("contract complete"), then `counters.settled` with
 // the final result of a counter batch. Without them the game took the held
 // points for refused ones and told the player to keep going (#1945).
-import { GameEventModel, GameServerModel } from "@hype/db";
+import { GameEventModel } from "@hype/db";
 import {
 	COUNTERS_SETTLED_NOTICE,
 	type CountersSettled,
@@ -56,7 +58,6 @@ import { storeTerminal } from "./event-rows";
 import { queuePlayerPush } from "./player-push";
 import { findGameProfile } from "./players";
 import { getEventHandler, storedPayload } from "./registry";
-import { type GameServerDoc, toServerCtx } from "./trust";
 import { runEventTransaction } from "./tx";
 import type {
 	BudgetField,
@@ -67,8 +68,6 @@ import type {
 
 /** Unexpected replay errors before a held event is given up (`INTERNAL`). */
 export const MAX_REPLAY_ATTEMPTS = 10;
-/** Held rows of one server a replay run looks at. */
-const REPLAY_BATCH = 500;
 /** Long enough for a map change: the plugin asks again once it is back. */
 const PUSH_TTL_MS = 10 * 60_000;
 
@@ -76,6 +75,7 @@ const PUSH_TTL_MS = 10 * 60_000;
 export interface HeldRecord {
 	attempts?: number;
 	env: EventEnvelope;
+	/** The budget it waits for. */
 	field: BudgetField;
 	heldAt: Date;
 	lastTriedAt?: Date;
@@ -111,7 +111,7 @@ export function holdEvent(
 }
 
 /** A held row as the replay reads it. */
-interface HeldRow {
+export interface HeldRow {
 	_id: ObjectId;
 	bootId?: string | null;
 	extra?: { held?: HeldRecord } | null;
@@ -120,15 +120,9 @@ interface HeldRow {
 	serverId: ObjectId;
 }
 
-/** Outcome of one replay. `full` stops the server's queue for this run. */
+/** Outcome of one replay. After `full`, the row's `field` is the full budget. */
 export type ReplayOutcome =
-	| "applied"
-	| "full"
-	| "gaveUp"
-	| "oversize"
-	| "rejected"
-	| "retry"
-	| "taken";
+	"applied" | "full" | "gaveUp" | "oversize" | "rejected" | "retry" | "taken";
 
 /** Thrown inside the transaction when the row is no longer held (replayed elsewhere). */
 class NoLongerHeld extends Error {}
@@ -227,9 +221,16 @@ async function replayFailed(
 		return "taken";
 	}
 	if (error instanceof BudgetExceeded) {
+		// It can have room in the first budget by now, and none in another.
+		held.field = error.field;
 		await GameEventModel.updateOne(
 			{ _id: row._id, code: HELD_CODE, status: "rejected" },
-			{ $set: { "extra.held.lastTriedAt": now } }
+			{
+				$set: {
+					"extra.held.field": error.field,
+					"extra.held.lastTriedAt": now,
+				},
+			}
 		);
 		return error.drain ? "full" : "oversize";
 	}
@@ -389,59 +390,4 @@ export async function replayHeld(
 	} catch (error) {
 		return await replayFailed(row, held, error, now, log);
 	}
-}
-
-/**
- * Job `game-budget-replay`: apply held events that fit now, oldest first per
- * server. Returns how each one ended.
- */
-export async function replayHeldEvents(
-	now = new Date(),
-	options: { log?: BatchState["log"]; signal?: AbortSignal } = {}
-): Promise<Partial<Record<ReplayOutcome, number>>> {
-	const held = {
-		code: HELD_CODE,
-		// A day of slack past the hold, so an overdue row is still given up.
-		receivedAt: {
-			$gte: new Date(now.getTime() - (BUDGET_HOLD_HOURS + 24) * 3_600_000),
-		},
-		status: "rejected" as const,
-	};
-	const counts: Partial<Record<ReplayOutcome, number>> = {};
-	// Each server has a batch of its own: with one for all, a full server with
-	// more held events than that kept the others from being paid (#5002).
-	const serverIds = await GameEventModel.distinct("serverId", held);
-	for (const serverId of serverIds) {
-		// biome-ignore lint/performance/noAwaitInLoops: one server at a time, in order
-		const doc = await GameServerModel.findById(serverId).lean<GameServerDoc>();
-		if (!doc) {
-			continue;
-		}
-		const server = toServerCtx(doc);
-		const rows = await GameEventModel.find({ ...held, serverId })
-			.sort({ occurredAt: 1, seq: 1 })
-			.limit(REPLAY_BATCH)
-			.select("_id bootId extra installId receivedAt serverId")
-			.lean<HeldRow[]>();
-		for (const row of rows) {
-			if (options.signal?.aborted) {
-				return counts;
-			}
-			// A suspended server's held events wait (and are given up after the hold).
-			const waits =
-				server.suspended &&
-				now.getTime() - row.receivedAt.getTime() <=
-					BUDGET_HOLD_HOURS * 3_600_000;
-			let outcome: ReplayOutcome = "full";
-			if (!waits) {
-				// biome-ignore lint/performance/noAwaitInLoops: in order, stops when full
-				outcome = await replayHeld(server, row, now, options.log);
-			}
-			counts[outcome] = (counts[outcome] ?? 0) + 1;
-			if (outcome === "full") {
-				break;
-			}
-		}
-	}
-	return counts;
 }

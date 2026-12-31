@@ -2,9 +2,15 @@ import type { Metadata } from "next";
 
 import { OrdersView } from "@/components/commerce/orders-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
-import { NOINDEX } from "@/lib/seo";
+import { sectionImage } from "@/lib/og/sections";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Orders" };
+export const metadata: Metadata = privateMetadata({
+	description: "Your gem orders on titan.tf and how far each of them is.",
+	image: sectionImage("shop"),
+	path: "/orders",
+	title: "Orders",
+});
 
 export default async function OrdersPage({
 	searchParams,

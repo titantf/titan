@@ -1,6 +1,8 @@
 // Browser mock of the titan.tf page inside the window (src-tauri/src/
 // site_view.rs): a plain box where the native view would be. Scenarios:
 // - `site-offline`: titan.tf can't be reached;
+// - `site-lost`: it opens, but titan.tf is gone from the first Reload until
+//   `window.siteBack()`. `data-mock-opens` counts how often it was opened;
 // - `site-redirect`: the page goes to another site before it shows;
 // - `site-sign-in`: the page asks to sign in;
 // - `site-join`, `site-join-other`: it asks to join a listed server, or one
@@ -36,6 +38,16 @@ export function createSiteMock(
 	reachable: () => boolean
 ) {
 	let box: HTMLElement | null = null;
+	let gone = false;
+	let back = false;
+	if (typeof window !== "undefined") {
+		Object.assign(window, {
+			siteBack: () => {
+				gone = false;
+				back = true;
+			},
+		});
+	}
 	const load = (path: string) => {
 		emit("site://loading", true);
 		setTimeout(() => {
@@ -70,7 +82,8 @@ export function createSiteMock(
 		}
 	};
 	const commands: SiteCommands = {
-		site_reachable: () => !scenarios.has("site-offline") && reachable(),
+		site_reachable: () =>
+			!(scenarios.has("site-offline") || gone) && reachable(),
 		site_view_back: () => false,
 		site_view_browser: () => null,
 		site_view_close: () => {
@@ -86,6 +99,7 @@ export function createSiteMock(
 				document.body.append(box);
 			}
 			box.dataset.mockSite = path;
+			box.dataset.mockOpens = String(Number(box.dataset.mockOpens ?? 0) + 1);
 			box.textContent = `titan.tf${path}`;
 			load(path);
 			return null;
@@ -95,6 +109,7 @@ export function createSiteMock(
 			return null;
 		},
 		site_view_reload: () => {
+			gone = scenarios.has("site-lost") && !back;
 			load(box?.dataset.mockSite ?? "");
 			return null;
 		},

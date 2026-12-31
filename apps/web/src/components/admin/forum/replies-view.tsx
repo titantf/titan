@@ -398,15 +398,15 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 				confirmLabel={words.confirmLabel}
 				description={words.description}
 				destructive={words.destructive}
-				onConfirm={(reason) => {
-					if (pending) {
-						actions.moderateReply({
-							action: pending.action,
-							id: pending.row.id,
-							reason,
-						});
-					}
-				}}
+				onConfirm={(reason) =>
+					pending
+						? actions.moderateReply({
+								action: pending.action,
+								id: pending.row.id,
+								reason,
+							})
+						: undefined
+				}
 				onOpenChange={setAsking}
 				open={asking}
 				title={words.title}

@@ -8,6 +8,7 @@ import {
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ClockIcon, TrophyIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -23,7 +24,6 @@ import { Stepper } from "@/components/steps/stepper";
 import { startsAt, waitsForEvent } from "../hub-search";
 import { formatDateTime } from "../utils";
 import { artOf, CampaignArt } from "./campaign-art";
-import { CampaignChallenge } from "./campaign-challenge";
 import { useCampaignLock } from "./campaign-lock-line";
 import {
 	bonusEarned,
@@ -38,6 +38,12 @@ import {
 import { LaterRewardTile, LaterUserChip } from "./later-pictures";
 import { STEP_INNER, STEP_MARK, STEP_ROW } from "./step-grid";
 import { UnlockBar } from "./unlock-bar";
+
+/* It waits for the server list anyway, so its code comes after the page's. */
+const CampaignChallenge = dynamic(
+	() => import("./campaign-challenge").then((m) => m.CampaignChallenge),
+	{ ssr: false }
+);
 
 /** A campaign has one colour everywhere: the brand's. */
 const ACCENT = { "--kind": "var(--brand)" } as CSSProperties;
@@ -240,7 +246,7 @@ export function CampaignHeader({
 					className="ml-auto"
 					onClick={onLeaderboard}
 					size="sm"
-					variant="ghost"
+					variant="outline"
 				>
 					<TrophyIcon aria-hidden="true" />
 					Leaderboard

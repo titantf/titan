@@ -59,6 +59,12 @@ describe("edict watchdog", () => {
 		expect(gamedata).toContain("@_Z22ED_AllowImmediateReusev");
 	});
 
+	test("a map that stays full is logged once, not every 30 seconds (#5303)", () => {
+		expect(read("titan-server/edicts.sp")).toContain(
+			"g_iEdUsed >= g_iEdLoggedUsed + EDICTS_LOG_STEP || g_iEdRefused > g_iEdLoggedRefused"
+		);
+	});
+
 	test("Titan_EntityRoom counts recently freed edicts as used", () => {
 		const entity = read("include/titan/common/entity.inc");
 		expect(entity).toContain('FindConVar("titan_edicts_locked")');

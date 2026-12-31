@@ -17,8 +17,9 @@ import { useNewDay } from "@/components/arcade/new-day";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { ApiError, api, outcomeUncertain } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
+import { putAnswer, seenAt } from "@/lib/page-answer";
 import { livePoll } from "@/lib/query-policy";
 import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { toast } from "@/lib/toast";
@@ -35,7 +36,7 @@ export function useFishing(initial: FishingState) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const put = useCallback(
-		(state: FishingState) => queryClient.setQueryData(FISHING_KEY, state),
+		(state: FishingState) => putAnswer(queryClient, FISHING_KEY, state),
 		[queryClient]
 	);
 	const refresh = useCallback(() => {
@@ -52,6 +53,7 @@ export function useFishing(initial: FishingState) {
 
 	const query = useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<FishingState>("/api/fishing"),
 		queryKey: FISHING_KEY,
 	});
@@ -73,9 +75,15 @@ export function useFishing(initial: FishingState) {
 		meta: { refreshed: true },
 		mutationFn: (order: BasketOrder) =>
 			api.post<FishingSellResult>("/api/fishing/sell", order),
-		onError: failed,
-		onSuccess: (result) => {
-			put(result.state);
+		onError: (error) => {
+			failed(error);
+			// It may have gone through and paid.
+			if (outcomeUncertain(error)) {
+				invalidateMe();
+			}
+		},
+		onSuccess: async (result) => {
+			await put(result.state);
 			invalidateMe();
 			playTf2Sound("coins");
 			toast.success(
@@ -90,8 +98,8 @@ export function useFishing(initial: FishingState) {
 		mutationFn: (order: BasketOrder) =>
 			api.post<FishingReleaseResult>("/api/fishing/release", order),
 		onError: failed,
-		onSuccess: (result) => {
-			put(result.state);
+		onSuccess: async (result) => {
+			await put(result.state);
 			playTf2Sound("jar-splash", { volume: 0.5 });
 		},
 	});

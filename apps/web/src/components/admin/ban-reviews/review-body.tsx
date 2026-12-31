@@ -4,6 +4,7 @@
 // about the player, and the vote. The list and the page of one case show the
 // same thing (#2002).
 import type { BanReviewDetail } from "@hype/contracts/ban-reviews";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
@@ -95,7 +96,7 @@ const REQUEST_TITLE = {
 /** Who asked to lift it and why; with an appeal, what the player wrote. */
 function TheRequest({ review }: { review: BanReviewDetail }) {
 	const { kind, requestedBy, requestReason, ticketNumber } = review;
-	const { data: appeal } = useQuery({
+	const { data: appeal, isLoading } = useQuery({
 		...banAppealQuery(ticketNumber ?? 0),
 		enabled: ticketNumber !== null,
 	});
@@ -103,7 +104,8 @@ function TheRequest({ review }: { review: BanReviewDetail }) {
 		return null;
 	}
 	// An appeal's own text is the first message of its conversation.
-	const reason = appeal && kind === "appeal" ? null : requestReason;
+	const reason =
+		(appeal || isLoading) && kind === "appeal" ? null : requestReason;
 	return (
 		<CaseSection
 			actions={
@@ -134,6 +136,11 @@ function TheRequest({ review }: { review: BanReviewDetail }) {
 			) : null}
 			{reason ? <Words>{reason}</Words> : null}
 			{appeal ? <AppealMessages messages={appeal.messages} /> : null}
+			{/* A conversation is long: without its place, what stands below the
+			    case came into view and was pushed out again (#5686). */}
+			{isLoading ? (
+				<Skeleton className="h-[50svh] min-h-96 rounded-lg" />
+			) : null}
 		</CaseSection>
 	);
 }

@@ -8,6 +8,7 @@ import { Num } from "@/components/core/num";
 import { GuildEmblem } from "@/components/guilds/emblem";
 import { GuildActions } from "@/components/guilds/guild-actions";
 import { GuildMembers } from "@/components/guilds/guild-members";
+import { GuildsNav } from "@/components/guilds-hq/guilds-nav";
 import { PlayerRole } from "@/components/player/player-level";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { BackLink } from "@/components/site/back-link";
@@ -65,17 +66,25 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
  */
 export default async function GuildManagePage({ params }: Props) {
 	const detail = await load((await params).tag);
-	const { guild } = detail;
+	const { guild, viewer } = detail;
+	const href = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
+	const own = viewer.guildTag ? href(viewer.guildTag) : null;
 	return (
 		<PageContainer className="space-y-8">
 			<div>
-				<BackLink
-					className="mb-3"
-					href={`/guilds/${encodeURIComponent(guild.tag)}` as Route}
-				>
+				<GuildsNav
+					current={viewer.rank === null ? null : "hq"}
+					links={{
+						board: "/guilds",
+						hq: own,
+						manage: `${href(guild.tag)}/manage`,
+						results: own ? `${own}/results` : null,
+					}}
+				/>
+				<BackLink className="mb-3" href={href(guild.tag) as Route}>
 					Guild HQ
 				</BackLink>
-				{detail.viewer.staff.manage && guild.owner ? (
+				{viewer.staff.manage && guild.owner ? (
 					<RootAccessBar owner={guild.owner} />
 				) : null}
 				<header className="flex flex-wrap items-end justify-between gap-4">

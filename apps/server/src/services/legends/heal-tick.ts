@@ -22,7 +22,6 @@ import {
 } from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
-	LegendHuntModel,
 	LegendLedgerModel,
 	LegendOrderModel,
 	type mongoose,
@@ -33,6 +32,7 @@ import { pendingLegendDeltas } from "./fold";
 import { afterLegendHeals, type HealRow, writeLegendHeal } from "./heal";
 import { counterattackPrevented, writeHealPrevented } from "./heal-prevented";
 import { legendTitle, postLegendNews } from "./news";
+import { huntAt } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -393,10 +393,8 @@ async function healLegend(
 export async function runLegendHeals(
 	now: Date = new Date()
 ): Promise<{ healed: number }> {
-	const hunt = await LegendHuntModel.findOne({}, { endsAt: 1, launchAt: 1 })
-		.sort({ season: -1 })
-		.lean<TickHunt>();
-	if (!hunt || hunt.endsAt <= now || hunt.launchAt > now) {
+	const hunt = await huntAt(now);
+	if (!hunt || hunt.endsAt <= now) {
 		return { healed: 0 };
 	}
 	const bosses = await LegendBossModel.find(

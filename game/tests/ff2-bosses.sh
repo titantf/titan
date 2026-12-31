@@ -62,6 +62,11 @@ cp "$own"/gamedata/tf2.titan.txt $SM/gamedata/
 [[ $WHAT == maps ]] || sed '/"limit"/d' "$own/data/freak_fortress_2/characters.cfg" >$SM/data/freak_fortress_2/characters.cfg
 BOSSES=$(tr -d '\r' <$SM/data/freak_fortress_2/characters.cfg | grep -cE '^\s\s"[a-z_]+"(\s+""|$)') # a name with settings has them on the next lines
 [[ $WHAT == maps ]] || ((BOSSES >= 5)) || die "characters.cfg has $BOSSES bosses"
+# How many robots, how good, and whether they change class where they spawn (#5358): as the live config has it.
+BOTS=$(tr -d '\r' <"$ROOT/game/custom/hub/map-cfg/freakfortress/vsh_.cfg" | sed -nE 's/^(sm_cvar )?(tf_bot_[a-z_]+[[:space:]]+"[a-z0-9]+").*/\2/p')
+grep -q '^tf_bot_quota[[:space:]]' <<<"$BOTS" || die "vsh_.cfg has no tf_bot_quota"
+X10BOTS=$(tr -d '\r' <"$ROOT/game/custom/hub/map-cfg/freakfortress/vsh_.cfg" | sed -nE 's/^tf2x10_includebots[[:space:]]+"([01])".*/\1/p')
+[[ -n $X10BOTS ]] || die "vsh_.cfg has no tf2x10_includebots"
 cat >$TF/cfg/server.cfg <<CFG
 hostname "every boss"
 sv_lan 1
@@ -77,13 +82,11 @@ mp_autoteambalance 0
 mp_teams_unbalance_limit 0
 sv_hibernate_when_empty 0
 tf_allow_server_hibernation 0
-tf_bot_quota 2
-tf_bot_quota_mode fill
-tf_bot_difficulty 3
-tf_bot_reevaluate_class_in_spawnroom 0
+$BOTS
 log on
 sv_logecho 1
 bo_maps $([[ $WHAT == maps ]] && echo 1 || echo 0)
+bo_x10_bots $X10BOTS
 CFG
 
 fetch_map() { # FastDL serves game clients only

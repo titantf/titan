@@ -321,6 +321,25 @@ describe("sale window (UTC instants, start inclusive, end exclusive)", () => {
 			"sold_out"
 		);
 	});
+
+	test("ended before it opened: over at once, and players never see it (#5320)", async () => {
+		const early = at("2027-03-01T11:00:00Z");
+		const [ended, planned] = [
+			await makeOffer({ endsAt: early, startsAt }),
+			await makeOffer({ endsAt, startsAt }),
+		];
+		const offer = (await offerOf(ended)) as unknown as Parameters<
+			typeof offerState
+		>[0];
+		for (const now of [early, startsAt]) {
+			expect(offerState(offer, now)).toBe("ended");
+			// biome-ignore lint/performance/noAwaitInLoops: one moment at a time
+			const { offers } = await supplyPage(null, now);
+			const ids = offers.map(({ id }) => id);
+			expect(ids).toContain(planned);
+			expect(ids).not.toContain(ended);
+		}
+	});
 });
 
 describe("sale rules of the items in an offer (#5185)", () => {

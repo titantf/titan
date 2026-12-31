@@ -21,11 +21,22 @@ const rect = ({ left = 0, top = 0, width }: Box) => ({
 });
 
 /** A TaggedName box: the name and its tags, each with its own place. */
-const box = (whole: Box, name: Box | null, tags: Box[] = []) =>
+const box = (
+	whole: Box,
+	name: Box | null,
+	tags: Box[] = [],
+	inner: HTMLElement | null = null
+) =>
 	({
+		contains: () => false,
 		getBoundingClientRect: () => rect(whole),
 		querySelector: () =>
-			name ? { getBoundingClientRect: () => rect(name) } : null,
+			name
+				? {
+						getBoundingClientRect: () => rect(name),
+						querySelector: () => inner,
+					}
+				: null,
 		querySelectorAll: () =>
 			tags.map((tag) => ({ getBoundingClientRect: () => rect(tag) })),
 	}) as unknown as HTMLElement;
@@ -107,6 +118,23 @@ describe("shownWidth: a nameplate ends at the name (#698)", () => {
 				box({ width: 150 }, { width: 100 }, [{ left: 100, width: 50 }])
 			)
 		).toBeNull();
+	});
+
+	describe("a name with a title after it, its own tag wrapped away", () => {
+		const row = { left: 10, width: 200 };
+		const name = box(row, { left: 10, width: 120 }, [
+			{ left: 10, top: 20, width: 90 },
+		]);
+
+		test("a title that does not fit leaves no gap after the name", () => {
+			const title = { left: 10, top: 20, width: 110 };
+			expect(shownWidth(box(row, row, [title], name))).toBe(120);
+		});
+
+		test("a title that fits once the name is held still counts", () => {
+			const title = { left: 10, top: 20, width: 50 };
+			expect(shownWidth(box(row, row, [title], name))).toBe(170);
+		});
 	});
 
 	test("no name, or a box not laid out: nothing to hold", () => {

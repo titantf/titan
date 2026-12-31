@@ -18,7 +18,11 @@ import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { TradeBanDetails } from "./trade-ban-details";
@@ -84,7 +88,7 @@ export function TradeBanList() {
 			</FilterBar>
 			<QueryState
 				empty={<EmptyState icon={HandshakeIcon} {...EMPTY[list]} />}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={
 					query.isPending || (query.isPlaceholderData && items.length === 0)

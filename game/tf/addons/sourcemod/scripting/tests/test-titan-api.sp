@@ -39,6 +39,7 @@ public void OnPluginStart()
 	Tests_Run("MissingWait", Test_MissingWait);
 	Tests_Run("ListAppend, ListFind, ListRemove", Test_Lists);
 	Tests_Run("BootstrapWait", Test_BootstrapWait);
+	Tests_Run("Revs_IsNews (#6311)", Test_RevsIsNews);
 	Tests_Run("Sync_IsBenignRetry", Test_BenignRetry);
 	Tests_Run("SeqFromEventIdOf", Test_SeqFromEventId);
 	Tests_Run("Outbox_ChainKey", Test_ChainKey);
@@ -255,6 +256,17 @@ void Test_BootstrapWait()
 	AssertEq("the week ends now", BootstrapWait(0, 20, 300), 20);
 	AssertEq("the end and the spread are past the usual time", BootstrapWait(290, 20, 300), 300);
 	AssertEq("the week is over, or there is none", BootstrapWait(-1, 20, 300), 300);
+}
+
+void Test_RevsIsNews()
+{
+	AssertFalse("the bootstrap in hand has it", Revs_IsNews("a1", "a1", ""));
+	AssertTrue("a boost was placed", Revs_IsNews("b2", "a1", ""));
+	AssertFalse("asked for already", Revs_IsNews("b2", "a1", "b2"));
+	AssertTrue("the next change", Revs_IsNews("c3", "a1", "b2"));
+	AssertTrue("back to the boosts from before", Revs_IsNews("a1", "b2", "b2"));
+	AssertTrue("a bootstrap from before the update", Revs_IsNews("a1", "", ""));
+	AssertFalse("an older API sends none", Revs_IsNews("", "a1", ""));
 }
 
 void Test_BenignRetry()

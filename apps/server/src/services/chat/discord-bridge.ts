@@ -47,7 +47,7 @@ import {
 	globalLineServer,
 } from "./server-names";
 
-/** An open listen call answers after this long at the latest (the bot waits 10 s). */
+/** An open listen call answers after this long at the latest (the bot waits 20 s). */
 const LISTEN_MS = 8000;
 /** Lines one listen call returns. */
 const LISTEN_LIMIT = 30;
@@ -55,7 +55,7 @@ const LISTEN_LIMIT = 30;
 const CATCH_UP_MS = 2 * 60_000;
 /** A Discord message handed in later than this is dropped. */
 const LATE_MS = CATCH_UP_MS;
-/** Lines one member may send, and all members together, per window. */
+/** Lines one member may send, and all members together, in one window. */
 const WINDOW_MS = 10_000;
 const MEMBER_MAX = 5;
 const CHANNEL_MAX = 20;
@@ -294,13 +294,20 @@ async function silenced(steamId: string): Promise<boolean> {
 	return ban !== null || gagged;
 }
 
-/** Counts the line; true when the member or the whole channel sent too many. */
-async function tooMany(member: string): Promise<boolean> {
-	const own = await hitMongo(`chat.discord.${member}`, WINDOW_MS);
+/**
+ * Counts the line; true when the member or the whole channel sent too many. It
+ * counts in the ten seconds it was written in: after a restart the bot hands in the
+ * lines of two minutes at once, and those are no flood.
+ */
+async function tooMany(member: string, messageId: string): Promise<boolean> {
+	const slot = Math.floor(sentAt(messageId) / WINDOW_MS);
+	// Kept until every line of that time is too late to be handed in.
+	const keptMs = WINDOW_MS + LATE_MS;
+	const own = await hitMongo(`chat.discord.${member}.${slot}`, keptMs);
 	if (own.count > MEMBER_MAX) {
 		return true;
 	}
-	const all = await hitMongo("chat.discord", WINDOW_MS);
+	const all = await hitMongo(`chat.discord.${slot}`, keptMs);
 	return all.count > CHANNEL_MAX;
 }
 
@@ -338,7 +345,7 @@ export async function postDiscordLine(input: {
 		return "duplicate";
 	}
 	const hash = sha256(input.discordId).slice(0, 16);
-	if (await tooMany(hash)) {
+	if (await tooMany(hash, input.messageId)) {
 		return "limited";
 	}
 	const { linked, player } = await memberOf(input.discordId);

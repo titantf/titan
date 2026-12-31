@@ -72,10 +72,7 @@ export type WorldDrawing =
 	| "thirdPerson";
 
 export type PreviewDrawing =
-	| ChatDrawing
-	| HudDrawing
-	| SiteDrawing
-	| WorldDrawing;
+	ChatDrawing | HudDrawing | SiteDrawing | WorldDrawing;
 
 /** What a preview shows: where a switch stands, or the value of a choice. */
 export type PreviewValue = boolean | number | string;
@@ -261,6 +258,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	"user-id": FACT,
 	username: TYPED,
 	"vote-results": MESSAGES,
+	"What's new": "Picks which numbers the menu shows, not how they look.",
 	"wishlist-back": MESSAGES,
 	"wishlist-sale": MESSAGES,
 	// Privacy

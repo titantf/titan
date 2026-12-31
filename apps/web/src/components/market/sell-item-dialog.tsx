@@ -16,6 +16,7 @@ import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
+import { copyRefusal } from "./copy-refusal";
 import { entryPickerItem, shopPrice } from "./market-picker";
 import {
 	ListButton,
@@ -39,11 +40,9 @@ import type {
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
 import { useShelves } from "./use-shelves";
 
-const FAVOURITE = "Favourited items cannot be listed. Unfavourite it first.";
-
 /** Why a copy cannot be listed, or null. */
 const listRefusal = (entry: InventoryEntry): string | null =>
-	entry.favourite ? FAVOURITE : (entry.refusals?.market ?? null);
+	copyRefusal(entry, "listed");
 
 function NothingToSell() {
 	const t = useT();
@@ -162,7 +161,7 @@ export function SellItemDialog({
 	// What the market says about the picked item (read only), for the
 	// numbers above the price and the suggested prices under it.
 	const quote = useItemQuote(selected?.item.id, open && !forItems);
-	const limit = priceLimit(selected, price, forItems, t);
+	const limit = priceLimit(selected, price, t);
 	const setPriceTo = (next: string) => {
 		setPrice(next);
 		extras.setOffer(null);

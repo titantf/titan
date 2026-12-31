@@ -24,11 +24,7 @@ export const SAY_SOUND_NAME_PREFIX = "Say Sound: ";
 export const SAY_SOUND_FOLDER = 84;
 
 export type SaySoundQuality =
-	| "Common"
-	| "Uncommon"
-	| "Rare"
-	| "Epic"
-	| "Legendary";
+	"Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 
 export interface SaySound {
 	/** Game files, relative to `sound/`; one of them plays each time. */

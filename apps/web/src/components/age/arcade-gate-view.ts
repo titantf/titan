@@ -2,9 +2,7 @@ import { type AgeBracket, isAdult, isMinor } from "@hype/contracts/age";
 
 /** The viewer: `null` is signed out, `undefined` is still loading (useMe). */
 type Viewer =
-	| { age?: { bracket?: AgeBracket | null } | null }
-	| null
-	| undefined;
+	{ age?: { bracket?: AgeBracket | null } | null } | null | undefined;
 
 /**
  * What the 18+ gate shows on a game of chance and on the inventory's Chests

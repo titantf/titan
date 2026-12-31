@@ -13,8 +13,7 @@ import { tagRoute } from "./route-meta";
 
 /** The env flags that hold a restored feature off (see apps/server/.env.schema). */
 export type FeatureFlag =
-	| "FACTIONS_API_ENABLED"
-	| "PLAYER_JOBS_COMMUNITY_ENABLED";
+	"FACTIONS_API_ENABLED" | "PLAYER_JOBS_COMMUNITY_ENABLED";
 
 /** True only when the flag is set to true; read on every call so tests can flip it. */
 export const featureOn = (flag: FeatureFlag): boolean => ENV[flag] === true;

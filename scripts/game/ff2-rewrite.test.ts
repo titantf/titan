@@ -11,6 +11,7 @@ const CFG_EXT = /\.cfg$/u;
 const REWRITE_ABILITIES = /"plugin_name"\s+"ff2r_default_abilities"/u;
 const OLD_ABILITIES = /ff2_dynamic_defaults|ffbat_defaults/u;
 const LINE_COMMENT = /\/\/.*/gu;
+const BLANKS = /\s+/gu;
 const SLOW_MOTION = /"rage_(?:matrix_attack|dodge_hitscan)|"timescale"/iu;
 const OWN_ABILITY =
 	/^\t"(?<ability>\w+)"\s*\n\t\{[^}]*"plugin_name"\s+"titan-ff2-abilities"/gmu;
@@ -71,10 +72,8 @@ const STANDARD: Record<string, string> = {
 	health_formula: "((800*n)^1.035)+1000",
 	ragedamage: "(40*n)+1800",
 };
-// old titan's ff2_times_ten "5.0": every boss's health and rage damage x5 (Refs #1160)
-const TIMES_TEN = 5;
-// Epic Scout's rage comes sooner than that (#4710)
-const TIMES: Record<string, number> = { "epicscout ragedamage": 3 };
+// every boss has three times the health of titan's curve and needs twice its damage for a rage (#5319)
+const TIMES: Record<string, number> = { health_formula: 3, ragedamage: 2 };
 const topValue = (cfg: string, key: string) =>
 	new RegExp(`^\\t"${key}"\\s+"([^"]+)"`, "mu").exec(cfg)?.[1] ?? "";
 
@@ -273,13 +272,11 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 					continue;
 				}
 				expect(cfg).toContain(`// titan, upstream "${old}"`);
-				const times = TIMES[`${boss} ${key}`] ?? TIMES_TEN;
+				const times = TIMES[key] ?? 1;
 				for (let n = 1; n <= 32; n += 1) {
 					const want =
-						(((formula(topValue(standard, key), n) * formula(old, n)) /
-							formula(STANDARD[key] ?? "", n)) *
-							times) /
-						TIMES_TEN;
+						(formula(topValue(standard, key), n) * formula(old, n)) /
+						formula(STANDARD[key] ?? "", n);
 					expect(formula(titan, n)).toBeCloseTo(want, 6);
 					expect(formula(titan, n) / formula(old, n)).toBeWithin(
 						0.5 * times,
@@ -297,6 +294,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			expect(cfg).toMatch(REWRITE_ABILITIES);
 			expect(cfg).not.toMatch(OLD_ABILITIES);
 			expect(cfg).toContain("// titan");
+			for (const [key, times] of Object.entries(TIMES)) {
+				expect(topValue(cfg, key)).toEndWith(`*${times}`);
+			}
 		}
 		const saxton = read(`${SM}/configs/freak_fortress_2/saxtonhale.cfg`);
 		expect(saxton).toMatch(TEN_LIVES);
@@ -350,11 +350,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 				'tf2_install "$p"/plugins/*.smx "$d/freakfortress/"'
 			);
 		}
-		for (const plugin of [
-			"afkff2bossslayer",
-			"vshbots_logic",
-			"vshbots_move",
-		]) {
+		// It failed when an AFK boss left; titan-ff2-abilities does its work (#5304).
+		expect(vsh).not.toContain("afkff2bossslayer");
+		for (const plugin of ["vshbots_logic", "vshbots_move"]) {
 			expect(loads.indexOf(`disabled/freakfortress/${plugin}`)).toBeGreaterThan(
 				ff2
 			);
@@ -423,6 +421,24 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			"FF2_SetBossCharge",
 		]) {
 			expect(inc).toContain(` ${native}(`);
+		}
+	});
+
+	test("a Genuine weapon has the values of the normal one (#3534)", () => {
+		const list = read(`${SM}/configs/x10.vshff2.txt`);
+		const values = (id: string) =>
+			new RegExp(`^\\t"${id}"[^\\n]*\\n\\t\\{([^}]*)\\}`, "mu")
+				.exec(list)?.[1]
+				?.replaceAll(LINE_COMMENT, "")
+				.replaceAll(BLANKS, " ");
+		// Huo Long Heater, Flying Guillotine, Neon Annihilator
+		for (const [genuine, normal] of [
+			["832", "811"],
+			["833", "812"],
+			["834", "813"],
+		] as const) {
+			expect(values(normal)).toContain('"');
+			expect(values(genuine)).toBe(values(normal));
 		}
 	});
 

@@ -76,17 +76,24 @@ site(){ # SITE_LOOKS checks in a row without an answer are 10 minutes: a release
 		: > "$SITE_TOLD"
 }
 
+helper_error(){ # UNIT SINCE: a Python error in its log
+	[ -n "$(journalctl -q -u "$1" --since "$2" --no-pager -o cat -n 1 -g '^Traceback' 2>/dev/null)" ]
+}
+
 helper(){ # UNIT WHAT. HELPER_LOOKS bad looks in a row are 10 minutes: one failed download is no news
-	local sub result bad=
+	local sub result first bad=
 	sub=$(systemctl show "$1" -p SubState --value); result=$(systemctl show "$1" -p Result --value)
 	case "$sub" in start|start-pre|start-post) return ;; esac   # at work now: the next look tells
 	[ "${result:-success}" = success ] || bad=1
 	# one that runs on after an error, as the map helper did for 18 hours (titantf/titan#2941)
-	[ -n "$(journalctl -q -u "$1" --since -15min --no-pager -o cat -n 1 -g '^Traceback' 2>/dev/null)" ] && bad=1
+	helper_error "$1" -15min && bad=1
 	[ -n "$bad" ] || { rm -f "$HELPER_BAD-$1" "$HELPER_TOLD-$1"; return; }
-	echo bad >> "$HELPER_BAD-$1"
+	echo "bad $(date +%s)" >> "$HELPER_BAD-$1"
 	[ "$(grep -c bad "$HELPER_BAD-$1")" -ge $HELPER_LOOKS ] || return
 	[ -n "$(find "$HELPER_TOLD-$1" -mmin -1440 2>/dev/null)" ] && return
+	# Three looks see the same error, 15 minutes back: one that runs on needs a second error, after the first look.
+	first=$(sed -n '1s/^bad //p' "$HELPER_BAD-$1")
+	[ "${result:-success}" != success ] || helper_error "$1" "@${first:-0}" || return
 	log "helper $1 keeps failing ($sub, $result)"
 	journalctl -q -u "$1" --since -15min --no-pager -o cat -n 8 2>/dev/null |
 		timeout 60 python3 -I "$R/bin/staff-alert.py" helperFailed "A job of this server has failed for 10 minutes or longer: $2 ($1). The game itself runs on. The log of the job says why. You get this once a day while it lasts." > /dev/null 2>&1 &&

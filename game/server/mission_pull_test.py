@@ -3,11 +3,11 @@
 
     python3 game/server/mission_pull_test.py
 """
-import json, os, shutil, subprocess, tempfile, unittest
+import json, os, shutil, subprocess, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARTS = ("setup-missions.sh", "setup-mission-renames.sh", "setup-potato-memes.sh", "setup-mvm-additions.sh",
-         "mission_archive.py")
+         "mission_archive.py", "plugin_load.py")
 MVM = "game/custom/mvm/"
 FILES = {
     "population/mvm_ma_ep1.pop": "ep1",
@@ -164,22 +164,69 @@ class MissionPull(unittest.TestCase):
         os.remove(self.path("version.json"))
         self.run_it(code=75)
 
-    def test_the_map_loads_again_once_and_only_on_an_empty_server(self):
+    def map_starts(self, name, ago):
+        """A map start in SourceMod's log, `ago` seconds before now."""
+        when = time.strftime("%m/%d/%Y - %H:%M:%S", time.localtime(time.time() - ago))
+        os.makedirs(self.path("tf/addons/sourcemod/logs"), exist_ok=True)
+        with open(self.path("tf/addons/sourcemod/logs/L20261230.log"), "a", encoding="utf-8") as f:
+            f.write(f"L {when}: -------- Mapchange to {name} --------\n")
+
+    def console(self):
         os.mkfifo(self.path("console"))
         console = os.open(self.path("console"), os.O_RDWR | os.O_NONBLOCK)
         self.addCleanup(os.close, console)
+
+        def sent():
+            try:
+                return os.read(console, 4096).decode()
+            except BlockingIOError:
+                return ""
+        return sent
+
+    def test_the_map_loads_again_only_on_an_empty_server(self):
+        sent = self.console()
+        self.map_starts("mvm_ma_ep1", 600)
         self.run_it("load")
+        self.assertEqual(sent(), "")
         self.run_it()
-        self.write("bin/humans", "1")
-        self.run_it("load")
-        self.assertTrue(self.there("missions/reload"))
+        for humans in ("1", ""):  # nothing: the server does not answer
+            self.write("bin/humans", humans)
+            self.run_it("load")
+            self.assertEqual(sent(), "")
+            self.assertTrue(self.there("missions/reload"))
         self.write("bin/humans", "0")
-        self.write("bin/map", "a; quit")
         self.run_it("load")
-        self.write("bin/map", "mvm_ma_ep1")
+        self.assertEqual(sent(), "changelevel mvm_ma_ep1\n")
+
+    def test_the_map_loads_again_by_its_own_name_until_it_started(self):
+        sent = self.console()
+        self.write("bin/map", "mvm_chase_a5_nor_beginner")  # what the public query says on an MvM server
+        self.map_starts("mvm_chase_a5", 600)
+        self.run_it()
+        for _ in range(2):  # no map started after the first one: again
+            self.assertIn("mvm_chase_a5 loads again", self.run_it("load"))
+            self.assertEqual(sent(), "changelevel mvm_chase_a5\n")
+            self.assertTrue(self.there("missions/reload"))
+        files = time.time() - 300
+        os.utime(self.path("missions/reload"), (files, files))
+        self.map_starts("mvm_chase_a5", 200)
+        self.assertIn("mvm_chase_a5 started with the new files", self.run_it("load"))
+        self.assertFalse(self.there("missions/reload"))
+        self.assertEqual(self.run_it("load"), "")
+        self.assertEqual(sent(), "")
+
+    def test_no_reload_of_a_new_map_a_bad_name_or_without_a_log(self):
+        sent = self.console()
+        self.run_it()
         self.run_it("load")
+        self.map_starts("a; quit", 600)
         self.run_it("load")
-        self.assertEqual(os.read(console, 4096).decode(), "changelevel mvm_ma_ep1\n")
+        self.map_starts("mvm_chase_a5", 5)
+        soon = time.time() + 60
+        os.utime(self.path("missions/reload"), (soon, soon))
+        self.run_it("load")
+        self.assertEqual(sent(), "")
+        self.assertTrue(self.there("missions/reload"))
 
     def test_a_server_with_the_list_of_the_missions_own_files_keeps_it_current(self):
         self.write("tf/addons/sourcemod/configs/map-downloads.txt", "old list\n")
@@ -195,6 +242,18 @@ class MissionPull(unittest.TestCase):
         self.assertEqual(self.read("tf/addons/sourcemod/configs/map-downloads.txt"), "mvm_meme\tmap\tmodels/x.mdl\n")
         self.assertTrue(self.there("tf/custom/titan-mvm-additions/materials/y.vtf"))
         self.assertFalse(self.there("tf/custom/titan-mvm-additions/materials/left_the_list.vtf"))
+
+    def test_an_idle_server_gets_no_models_and_keeps_its_map(self):
+        self.write("server.env", "TITAN_IDLE=1\n")
+        self.write("tf/addons/sourcemod/configs/map-downloads.txt", "old list\n")
+        self.live(self.commit({"potato-memes/content.txt": "\t".join(
+            ("mvm_meme", "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "0", "x", "models/x.mdl")) + "\n"}))
+        self.assertNotIn("Memes vs Machines files", self.run_it())
+        self.assertEqual(self.pop("mvm_new_adv_one"), "one")
+        self.assertEqual(self.read("tf/addons/sourcemod/configs/map-downloads.txt"), "old list\n")
+        self.assertTrue(self.there("missions/reload"))
+        self.assertEqual(self.run_it("load"), "")
+        self.assertFalse(self.there("missions/reload"))
 
 
 if __name__ == "__main__":

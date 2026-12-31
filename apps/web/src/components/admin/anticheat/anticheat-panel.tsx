@@ -8,7 +8,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 /** What the anti-cheat saw the player do (#2911), on their staff page. */
@@ -34,7 +38,7 @@ export function AnticheatPanel({ userId }: { userId: string }) {
 						No detections in the last 12 months.
 					</p>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={data?.items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

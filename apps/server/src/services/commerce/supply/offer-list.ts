@@ -50,14 +50,18 @@ export function stateFilter(
 	state: SupplyOfferState,
 	now: Date
 ): Record<string, unknown> {
+	// Ended before it opened (`neverOpened`): over, whatever its start says.
 	if (state === "scheduled") {
-		return { startsAt: { $gt: now } };
+		return {
+			$or: [{ endsAt: null }, { endsAt: { $gt: now } }],
+			startsAt: { $gt: now },
+		};
 	}
 	if (state === "sold_out") {
 		return { ...soldOut, startsAt: { $lte: now } };
 	}
 	if (state === "ended") {
-		return { ...hasStock, endsAt: { $lte: now }, startsAt: { $lte: now } };
+		return { ...hasStock, endsAt: { $lte: now, $ne: null } };
 	}
 	return {
 		$and: [hasStock, { $or: [{ endsAt: null }, { endsAt: { $gt: now } }] }],

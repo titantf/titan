@@ -22,6 +22,7 @@ const nameIn = (design: HudDesign) =>
 	(JSON.parse(design.layout) as { name: string }).name;
 
 export function createHudsMock({
+	conflicts,
 	custom,
 	enable,
 	fail,
@@ -29,6 +30,7 @@ export function createHudsMock({
 	packs,
 	scenarios,
 }: {
+	conflicts: (key: string) => string[];
 	custom: { get: () => CustomEntry[]; set: (next: CustomEntry[]) => void };
 	enable: (name: string, enabled: boolean) => void;
 	fail: (code: string, message: string) => Error;
@@ -159,12 +161,17 @@ export function createHudsMock({
 		tf2_running: () => running,
 		use_hud: ({ name }) => {
 			needsClosed();
-			const others = list().filter((h) => h.enabled && h.name !== name);
+			// An upgrade station makes room for another one, not for a HUD.
+			const others = name.startsWith("titan-mvm-upgrades")
+				? conflicts(name.replace("titan-", ""))
+				: list()
+						.filter((h) => h.enabled && h.name !== name)
+						.map((h) => h.name);
 			for (const other of others) {
-				enable(other.name, false);
+				enable(other, false);
 			}
 			enable(name, true);
-			return others.map((h) => h.name);
+			return others;
 		},
 	};
 }

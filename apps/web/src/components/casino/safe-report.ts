@@ -1,3 +1,4 @@
+import { isUnauthorized, outcomeUncertain } from "@/lib/api-client";
 import { formatCreditsFull } from "@/lib/format";
 import { countLabel } from "./format";
 import type { SafeOutcome } from "./safe-3d/safe-3d";
@@ -55,4 +56,26 @@ export function attemptReport(
 		title: "Wrong code",
 		tone: "wrong",
 	};
+}
+
+/** A try without a result: refused, or no answer came and it may have counted. */
+export function failedReport(code: number, error: Error): AttemptReport {
+	if (isUnauthorized(error)) {
+		return {
+			code,
+			detail: null,
+			title: "Sign in to try a code.",
+			tone: "muted",
+		};
+	}
+	if (outcomeUncertain(error)) {
+		return {
+			code,
+			detail:
+				"Your code may have counted. Look for it under Past codes before you try again.",
+			title: "The safe did not answer",
+			tone: "muted",
+		};
+	}
+	return { code, detail: null, title: error.message, tone: "muted" };
 }

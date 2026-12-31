@@ -17,6 +17,7 @@ import {
 	fakeDiscord,
 	flush,
 	GUILD,
+	MEMBERS,
 	MOD,
 	openServer,
 	STARS,
@@ -92,6 +93,31 @@ test("the community part hands in the activity of the running slot", async () =>
 	expect(sent).toHaveLength(1);
 	expect(sent[0]?.url).toBe("https://api.test/api/discord/bot/activity");
 	expect(sent[0]?.body.users).toEqual([USER, MOD]);
+});
+
+test("a log post Discord did not take yet is tried again first", async () => {
+	const statuses = [503, 200];
+	const discord = fakeDiscord(() => ({
+		json: { id: "200000000000000099" },
+		status: statuses.shift() ?? 200,
+	}));
+	const features = createGuildFeatures(
+		{
+			guildId: GUILD,
+			honeypot: null,
+			members: MEMBERS,
+			messages: null,
+			moderation: null,
+			starboard: null,
+		},
+		{ log: () => undefined, send: discord.send, token: "unused" }
+	);
+	features.onEvent("GUILD_MEMBER_ADD", {
+		guild_id: GUILD,
+		user: { id: USER, username: "pyro" },
+	});
+	await features.drain();
+	expect(discord.posts()).toHaveLength(2);
 });
 
 test("a starred message that still waits is read and posted", async () => {

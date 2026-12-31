@@ -13,7 +13,7 @@ import {
 	placeText,
 } from "@hype/game-contract";
 
-import { logEvent } from "../../../lib/request-log";
+import { Failures } from "../../../lib/failures";
 import { notify } from "../../core/notifications";
 import {
 	missionId,
@@ -141,7 +141,11 @@ async function payPlace(due: Due, userId: ObjectId): Promise<boolean> {
 	});
 }
 
-/** Pays the places of the last whole week that were not paid yet. */
+/**
+ * Pays the places of the last whole week that were not paid yet. One that fails
+ * is passed over and fails the job after the others, so staff hear of it before
+ * the week is over; the next run tries it again (#6137).
+ */
 export async function payWeeklyRanks(
 	now = new Date(),
 	signal?: AbortSignal
@@ -178,28 +182,21 @@ export async function payWeeklyRanks(
 		"steamId",
 		now
 	);
+	const failures = new Failures();
 	let weeklyRanks = 0;
 	for (const place of due) {
 		const profile = profiles.get(place.steamId);
 		if (!profile || signal?.aborted) {
 			continue;
 		}
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one payment at a time, off the request path
-			weeklyRanks += (await payPlace(place, profile.userId)) ? 1 : 0;
-		} catch (error) {
-			// The next run of the job tries again.
-			logEvent(
-				"warn",
-				{
-					action: "mvm.weekly_rank_failed",
-					board: place.board,
-					steamId: place.steamId,
-					week,
-				},
-				error
-			);
-		}
+		const { board, steamId } = place;
+		// biome-ignore lint/performance/noAwaitInLoops: one payment at a time, off the request path
+		const given = await failures.run(
+			{ action: "mvm.weekly_rank_failed", board, steamId, week },
+			() => payPlace(place, profile.userId)
+		);
+		weeklyRanks += given ? 1 : 0;
 	}
+	failures.throwIfAny("places of the week could not be paid");
 	return { weeklyRanks };
 }

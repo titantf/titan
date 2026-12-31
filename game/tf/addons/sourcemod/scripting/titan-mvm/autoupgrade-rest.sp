@@ -99,7 +99,7 @@ bool AutoRest_Fits(int client, AutoStep step, char[] reason, int size)
 static bool AutoRest_Weapon(int client, int slot, char[] weapon, int size)
 {
 	weapon[0] = '\0';
-	int entity = slot < 0 ? -1 : GetPlayerWeaponSlot(client, slot);
+	int entity = AutoUpgrade_WeaponIn(client, slot);
 	if (entity == -1)
 	{
 		return false;

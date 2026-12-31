@@ -121,8 +121,11 @@ describe("event times", () => {
 				endAt: midnight,
 				startAt: midnight,
 			});
-			expect(eventTimes(allDay)).toEqual([
+			expect(eventTimes(allDay, Date.parse(start))).toEqual([
 				{ label: "All day", value: "Fri, Dec 25" },
+			]);
+			expect(eventTimes(allDay, Date.parse("2027-01-05T12:00:00Z"))).toEqual([
+				{ label: "All day", value: "Fri, Dec 25, 2026" },
 			]);
 			expect(eventWhen(allDay, Date.parse(midnight) - 86_400_000)).toBe(
 				"Fri, Dec 25, all day · in 1d"

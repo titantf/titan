@@ -138,7 +138,7 @@ export function SubmitStep({
 		return (
 			<div className="flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-8 text-center">
 				<GemIcon aria-hidden className="size-8 text-muted-foreground" />
-				<p className="font-medium">No Gems</p>
+				<p className="font-medium">No gems</p>
 				<p className="text-muted-foreground text-sm">
 					You need <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> to
 					submit a workshop item.

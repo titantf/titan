@@ -1,5 +1,6 @@
 // titan-server: when did a player's game stop answering, and what was going on
-// (AttackonTeufort/AOT#94, #1453)? Log only: nobody is kicked or slowed down.
+// (AttackonTeufort/AOT#94, #1453)? Log only: nobody who is in the game is kicked or slowed down (droploading.sp
+// gives back the seat of a game that stopped while it joined).
 //
 // A TF2 client that crashes says nothing. Its connection just goes quiet, and
 // the player leaves with "timed out" once Steam reports that the game is gone,

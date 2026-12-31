@@ -27,6 +27,7 @@ use tokio_util::sync::CancellationToken;
 pub use self::catalog::find;
 use self::catalog::{Contents, Group, Mod, MODS};
 pub use self::unpack::join;
+use super::download::size_of;
 use super::manifest::{
     self, pack_dir_name, InstallMode, LocalFile, LocalPack, ManifestFile, PackSummary, PackTarget,
 };
@@ -321,7 +322,8 @@ async fn install_when<R: Runtime>(
     let needed = offer
         .size
         .saturating_add(unpacked_size)
-        .saturating_add(DISK_MARGIN);
+        .saturating_add(DISK_MARGIN)
+        .saturating_sub(bytes_here(&paths.staging.join("archive"), offer.size).await);
     let available = available_space(&paths.staging)?;
     if available < needed {
         return Err(AppError::DiskSpace { needed, available });
@@ -382,6 +384,17 @@ async fn install_when<R: Runtime>(
         log::warn!("could not remove {}: {e}", paths.staging.display());
     }
     Ok(report)
+}
+
+/// Bytes of the download at `archive` that an earlier try left on the drive:
+/// all `size` of them, or its start in the `.part` file next to it.
+async fn bytes_here(archive: &Path, size: u64) -> u64 {
+    if size_of(archive).await == size {
+        return size;
+    }
+    let part = size_of(&archive.with_extension("part")).await;
+    // A longer one starts over.
+    if part <= size { part } else { 0 }
 }
 
 /// Downloads the archive, unless an earlier try already did.

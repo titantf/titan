@@ -113,7 +113,7 @@ function ActionMenu({
 					<Button
 						aria-label={`Actions for ${name}`}
 						busy={busy}
-						className="shrink-0"
+						className="-my-1 shrink-0"
 						size="icon-sm"
 						variant="ghost"
 					/>
@@ -121,7 +121,7 @@ function ActionMenu({
 			>
 				<EllipsisIcon aria-hidden />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-40">
+			<DropdownMenuContent align="end" className="w-40" phoneTitle="Actions">
 				{actions.map(({ destructive, Icon, label, run }) => (
 					<DropdownMenuItem
 						key={label}

@@ -77,7 +77,7 @@ const previewOf = (item: CatalogRow): PreviewItem => ({
 
 /** Where the shop sells the item, opened there (#1619). */
 function shopHref(item: CatalogRow): string {
-	if (item.sources.includes("giftShop") && !item.sources.includes("shop")) {
+	if (item.soldIn === "giftShop") {
 		return `/gifts?item=${item.id}`;
 	}
 	return `/shop?item=${item.id}`;
@@ -164,7 +164,7 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 					href={shopHref(item) as Route}
 				>
 					<ShoppingBagIcon />
-					{item.sources.includes("shop") ? "Buy in the Shop" : "Gift shop"}
+					{item.soldIn === "shop" ? "Buy in the Shop" : "Gift shop"}
 				</Link>
 			) : null}
 			{item.marketable ? (

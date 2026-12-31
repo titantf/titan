@@ -116,8 +116,7 @@ export async function startDefence(
 }
 
 type Verdict =
-	| Extract<DefenceReplay, { ok: true }>
-	| { ok: false; reason: string };
+	Extract<DefenceReplay, { ok: true }> | { ok: false; reason: string };
 
 /**
  * Why the orders cannot stand, or what they held: an expired run, a fight
@@ -335,5 +334,6 @@ export async function finishDefence(
 		bestOn(run.userId, ALL_TIME),
 		day === null ? null : bestOn(run.userId, day),
 	]);
-	return { ...result, ...paid, allTime, daily };
+	const raidMissed = Boolean(raidId) && paid.raid === null;
+	return { ...result, ...paid, allTime, daily, raidMissed };
 }

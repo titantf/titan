@@ -49,6 +49,7 @@ import { actorOf, idParam, optionalActor } from "./schemas";
 import {
 	collectionBody,
 	collectionDetailResponse,
+	collectionEditBody,
 	collectionItemParam,
 	collectionListQuery,
 	collectionPageResponse,
@@ -148,7 +149,7 @@ export const collectionRoutes = new Hono<AppEnv>()
 		}),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", collectionBody),
+		validate("json", collectionEditBody),
 		async (c) =>
 			c.json(
 				await updateCollection(

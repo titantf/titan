@@ -239,6 +239,24 @@ describe("server.heartbeat (reconcile snapshot)", () => {
 		expect(await liveOf(fresh)).toBeNull();
 	});
 
+	test("a score of millions (x1000 damage) refuses neither the snapshot nor the player's row (#6249)", async () => {
+		const sim = await createSimServer(app);
+		joinRow(sim, PLAYER, { score: 2_039_655 });
+		sim.emit("server.heartbeat", null, {
+			map: "mvm_mannworks",
+			playerList: [{ class: 1, score: 2_039_655, steamId: PLAYER, team: 2 }],
+			players: 1,
+		});
+		const flush = await sim.flush();
+		expect([...flush.results.values()].map((r) => r.status)).toEqual([
+			"applied",
+			"applied",
+		]);
+		const live = await liveOf(sim);
+		expect(live?.plugin.snapshotAt).not.toBeNull();
+		expect(live?.playerList[0]?.score).toBe(2_039_655);
+	});
+
 	test("reports the outbox health and alerts on dead-lettered rows", async () => {
 		// Regression (observability-game-api-unattributed-outbox-blind).
 		const sim = await createSimServer(app);

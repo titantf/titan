@@ -6,12 +6,7 @@
  */
 
 export type KitMetal =
-	| "steel"
-	| "silver"
-	| "gold"
-	| "platinum"
-	| "diamond"
-	| "titan";
+	"steel" | "silver" | "gold" | "platinum" | "diamond" | "titan";
 
 /** A struck piece of the face: metal (raised) or an enamel colour. */
 export interface KitPart {
@@ -91,8 +86,7 @@ export const disc = (r = KIT_R) =>
 	`M${pt(KIT_CX - r, KIT_CY)}A${r} ${r} 0 1 0 ${pt(KIT_CX + r, KIT_CY)}A${r} ${r} 0 1 0 ${pt(KIT_CX - r, KIT_CY)}Z`;
 
 export type Seg =
-	| ["M" | "L", number, number]
-	| ["A", number, 0 | 1, 0 | 1, number, number];
+	["M" | "L", number, number] | ["A", number, 0 | 1, 0 | 1, number, number];
 
 /** Segments drawn round (0, 0), turned by `deg` and moved to (x, y). */
 export function place(

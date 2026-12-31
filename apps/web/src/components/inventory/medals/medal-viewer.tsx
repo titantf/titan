@@ -6,7 +6,7 @@ import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon, Maximize2Icon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { StageViewer } from "@/components/media-viewer/stage-viewer";
 
@@ -51,6 +51,13 @@ export function MedalViewer({
 }) {
 	const phone = useIsMobile();
 	const [full, setFull] = useState(false);
+	const closed = medal === null;
+	// Back closes the full screen too: the next medal starts in the sheet.
+	useEffect(() => {
+		if (closed) {
+			setFull(false);
+		}
+	}, [closed]);
 	const fullOpen = Boolean(medal) && (!phone || full);
 	return (
 		<>

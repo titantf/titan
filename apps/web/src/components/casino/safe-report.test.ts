@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import { attemptReport, safeOutcome } from "./safe-report";
+import { ApiError } from "@/lib/api-client";
+import { attemptReport, failedReport, safeOutcome } from "./safe-report";
 
 describe("what a try answers", () => {
 	test("a wrong code: the new prize and the coins left, no hint", () => {
@@ -52,5 +53,18 @@ describe("what a try answers", () => {
 		expect(safeOutcome({ result: "unlocked" })).toBe("unlocked");
 		expect(safeOutcome({ exploded: true, result: "failed" })).toBe("exploded");
 		expect(safeOutcome({ exploded: false, result: "failed" })).toBe("locked");
+	});
+
+	test("no answer says that the code may have counted, a refusal does not", () => {
+		const lost = failedReport(42, new TypeError("Failed to fetch"));
+		expect(lost.title).toBe("The safe did not answer");
+		expect(lost.detail).toContain("may have counted");
+		const refused = new ApiError(400, "NOT_ENOUGH_COINS", "Not enough coins");
+		expect(failedReport(42, refused)).toEqual({
+			code: 42,
+			detail: null,
+			title: "Not enough coins",
+			tone: "muted",
+		});
 	});
 });

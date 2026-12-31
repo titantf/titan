@@ -1,12 +1,13 @@
 // Player jobs on the contract board of the contracts hub. A job is listed
 // only while the accept can hold it (live, not ended); a job the viewer may
 // not take is listed locked with the accept's own words (./take-rules.ts).
-// Loaded in a few queries for the whole board, not per card.
-import { ContractRunModel, type mongoose, PlayerContractModel } from "@hype/db";
+// Loaded in a few queries for the whole board, not per card or author (#3182).
+import { ContractRunModel, type mongoose } from "@hype/db";
 
 import { transferBlocked } from "../market/transfer-guard";
-import { payoutsAndHeld } from "./game";
+import { payoutsAndHeld } from "./author-payouts";
 import { completerReasons, standingOf } from "./gates";
+import { type PlayerJobRow, playerJobRows } from "./job-rows";
 import {
 	jobIsOpen,
 	NO_PROFILE,
@@ -15,14 +16,6 @@ import {
 } from "./take-rules";
 
 type Id = mongoose.Types.ObjectId;
-
-interface JobRow {
-	authorId: Id;
-	authorSteamId: string;
-	contractId: Id;
-	endsAt?: Date | null;
-	status?: string | null;
-}
 
 interface Viewer {
 	/** Authors nothing may move from right now (user ids). */
@@ -34,9 +27,10 @@ interface Viewer {
 }
 
 async function viewerOf(
-	jobs: readonly JobRow[],
+	jobs: readonly PlayerJobRow[],
 	userId: Id,
-	now: Date
+	now: Date,
+	steamId?: string | null
 ): Promise<Viewer> {
 	const authors = new Map(
 		jobs.map((j) => [
@@ -45,29 +39,31 @@ async function viewerOf(
 		])
 	);
 	const keys = [...authors.keys()];
-	const paying = [...authors.values()].map((author) =>
-		payoutsAndHeld(author.userId, userId, now)
-	);
-	const [standing, taken, paid, blocked] = await Promise.all([
-		standingOf(userId, now),
+	const parties = [...authors.values()];
+	const [standing, taken, paidBy, blocked] = await Promise.all([
+		standingOf(userId, now, undefined, steamId),
 		ContractRunModel.distinct("contractId", {
 			contractId: { $in: jobs.map((j) => j.contractId) },
 			userId,
 		}),
-		Promise.all(paying),
-		transferBlocked([...authors.values()], now),
+		payoutsAndHeld(
+			parties.map((author) => author.userId),
+			userId,
+			now
+		),
+		transferBlocked(parties, now),
 	]);
 	return {
 		blockedAuthors: new Set(keys.filter((_, i) => blocked[i])),
 		gates: standing ? completerReasons(standing) : [NO_PROFILE],
-		paidBy: new Map(keys.map((key, i) => [key, paid[i] ?? 0])),
+		paidBy,
 		player: { steamId: standing?.steamId ?? "", userId },
 		taken: new Set(taken.map(String)),
 	};
 }
 
 /** Why the viewer may not take the job, in the accept's words (null: may). */
-function lockFor(job: JobRow, viewer: Viewer | null): string | null {
+function lockFor(job: PlayerJobRow, viewer: Viewer | null): string | null {
 	if (!viewer) {
 		return null;
 	}
@@ -83,24 +79,25 @@ function lockFor(job: JobRow, viewer: Viewer | null): string | null {
 /**
  * The player jobs among `contractIds` the board may list, by contract id,
  * each with why `viewerId` may not take it (null: they may, or a visitor). A
- * job that left `live` or ended is missing: nobody can take it.
+ * job that left `live` or ended is missing: nobody can take it. `known`: what
+ * the caller has already, their jobs on the way and the SteamID of the viewer.
  */
 export async function boardJobLocks(
 	contractIds: readonly Id[],
 	viewerId: Id | null,
-	now: Date
+	now: Date,
+	known: { jobs?: Promise<PlayerJobRow[]>; steamId?: string | null } = {}
 ): Promise<Map<string, string | null>> {
 	const locks = new Map<string, string | null>();
 	if (contractIds.length === 0) {
 		return locks;
 	}
-	const rows = await PlayerContractModel.find(
-		{ contractId: { $in: [...contractIds] } },
-		{ authorId: 1, authorSteamId: 1, contractId: 1, endsAt: 1, status: 1 }
-	).lean<JobRow[]>();
+	const rows = await (known.jobs ?? playerJobRows(contractIds));
 	const jobs = rows.filter((j) => jobIsOpen(j, now));
 	const viewer =
-		viewerId && jobs.length > 0 ? await viewerOf(jobs, viewerId, now) : null;
+		viewerId && jobs.length > 0
+			? await viewerOf(jobs, viewerId, now, known.steamId)
+			: null;
 	for (const job of jobs) {
 		locks.set(String(job.contractId), lockFor(job, viewer));
 	}

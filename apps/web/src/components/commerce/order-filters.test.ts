@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { choicesOf, filterOrders, matchesPlayer } from "./order-filters";
+import {
+	choicesOf,
+	filterOrders,
+	hidesEveryOrder,
+	matchesPlayer,
+	showsOrderFilters,
+} from "./order-filters";
 
 const row = (
 	id: string,
@@ -59,6 +65,24 @@ describe("filterOrders", () => {
 		const copy = [...ROWS];
 		filterOrders(ROWS, { ...ALL, sort: "oldest" });
 		expect(ROWS).toEqual(copy);
+	});
+});
+
+describe("filters that hide orders", () => {
+	const failed = { ...ALL, status: "failed" };
+	test("only when there are orders and none passes", () => {
+		expect(hidesEveryOrder(ROWS.slice(0, 1), failed)).toBe(true);
+		expect(hidesEveryOrder(ROWS, failed)).toBe(false);
+		expect(hidesEveryOrder([], failed)).toBe(false);
+		expect(hidesEveryOrder(undefined, failed)).toBe(false);
+	});
+
+	test("one order shows the filters only while one is on", () => {
+		expect(showsOrderFilters(2, ALL)).toBe(true);
+		expect(showsOrderFilters(1, ALL)).toBe(false);
+		expect(showsOrderFilters(1, failed)).toBe(true);
+		expect(showsOrderFilters(1, { ...ALL, type: "Buy Keys" })).toBe(true);
+		expect(showsOrderFilters(0, failed)).toBe(false);
 	});
 });
 

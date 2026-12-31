@@ -209,15 +209,20 @@ function EntryRow({
 			accessibilityState={{ checked: selected, disabled: !listable }}
 			className={cn(
 				"flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60",
-				selected && "bg-surface",
-				!listable && "opacity-50"
+				selected && "bg-surface"
 			)}
 			disabled={!listable}
 			onPress={onSelect}
 		>
-			<ItemThumb item={entry.item} size={40} />
+			{/* Only the picture and the circle fade: the reason must stay readable. */}
+			<View className={cn(!listable && "opacity-50")}>
+				<ItemThumb item={entry.item} size={40} />
+			</View>
 			<View className="flex-1">
-				<Text className="text-foreground text-sm" numberOfLines={1}>
+				<Text
+					className={cn("text-sm", listable ? "text-foreground" : "text-muted")}
+					numberOfLines={1}
+				>
 					{entry.favourite ? "★ " : ""}
 					{name}
 				</Text>
@@ -228,7 +233,8 @@ function EntryRow({
 			<View
 				className={cn(
 					"h-4 w-4 rounded-full border border-foreground",
-					selected && "bg-foreground"
+					selected && "bg-foreground",
+					!listable && "opacity-50"
 				)}
 			/>
 		</Pressable>

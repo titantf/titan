@@ -50,6 +50,19 @@ describe("Join on a row", () => {
 	});
 });
 
+describe("the place of a server", () => {
+	test("is a flag, with the place in words for its hint", () => {
+		const row = html({ code: "MY" });
+		expect(row).toContain('src="/flags/my.svg"');
+		expect(row).toContain('aria-label="Kuala Lumpur, Malaysia, server ');
+		expect(row).not.toContain(">MY<");
+	});
+
+	test("in Virginia is the US flag", () => {
+		expect(html({ code: "VA" })).toContain('src="/flags/us.svg"');
+	});
+});
+
 describe("the round status", () => {
 	const inSetup = (tags: string[]) => {
 		const { state } = server(1);

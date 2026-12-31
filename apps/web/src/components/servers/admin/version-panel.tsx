@@ -55,7 +55,8 @@ export function VersionPanel() {
 			queryClient.setQueryData(KEY, v);
 		},
 	});
-	if (error) {
+	// What is loaded stays when a later refresh fails.
+	if (error && !data) {
 		return (
 			<QueryError
 				error={error}

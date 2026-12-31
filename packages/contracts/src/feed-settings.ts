@@ -52,10 +52,7 @@ export type MomentKind = (typeof MOMENT_KINDS)[number];
 
 /** Every kind with a switch: the moments, and the older posts about a player. */
 export type FeedKind =
-	| MomentKind
-	| "guild_founded"
-	| "marriage"
-	| "plus_donation";
+	MomentKind | "guild_founded" | "marriage" | "plus_donation";
 
 const post = <K extends string>(
 	key: K,

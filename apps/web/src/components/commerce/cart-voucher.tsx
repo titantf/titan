@@ -6,8 +6,9 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDateTime } from "@/lib/format";
 
@@ -69,7 +70,7 @@ const ownedText = ({ count, gift }: MyVouchers["items"][number]): string =>
 function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
 	const form = useFormErrors();
 	const [code, setCode] = useState("");
-	const { data } = useQuery({
+	const { data, error, isFetching, refetch } = useQuery({
 		queryFn: () => api.get<MyVouchers>("/api/commerce/vouchers"),
 		queryKey: VOUCHERS_KEY,
 	});
@@ -112,6 +113,23 @@ function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
 				</div>
 				{form.error(CODE_ID)}
 			</form>
+			{!data && error ? (
+				<div
+					className="flex flex-wrap items-center justify-between gap-3 text-sm"
+					role="alert"
+				>
+					<p>Couldn't load your vouchers.</p>
+					<Button
+						busy={isFetching}
+						className="h-11"
+						onClick={() => refetch()}
+						type="button"
+						variant="outline"
+					>
+						Try again
+					</Button>
+				</div>
+			) : null}
 			{data && data.items.length > 0 ? (
 				<div className="space-y-1.5">
 					<p className="font-medium text-xs">Your vouchers</p>
@@ -153,14 +171,26 @@ function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
  */
 export function CartVoucherBox({ voucher }: { voucher?: CartVoucher }) {
 	const { isPending, set } = useSetVoucher();
-	if (voucher) {
-		return (
-			<InCart
-				busy={isPending}
-				onRemove={() => set({ remove: true })}
-				voucher={voucher}
-			/>
-		);
-	}
-	return <AddVoucher busy={isPending} set={set} />;
+	const box = useRef<HTMLElement>(null);
+	// The pressed button makes way for the voucher, or for the form. The box and
+	// not its field: that would open the keyboard of a phone.
+	useRefocusOnChange(voucher?.id ?? null, box);
+	return (
+		<section
+			aria-label="Voucher"
+			className="space-y-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			ref={box}
+			tabIndex={-1}
+		>
+			{voucher ? (
+				<InCart
+					busy={isPending}
+					onRemove={() => set({ remove: true })}
+					voucher={voucher}
+				/>
+			) : (
+				<AddVoucher busy={isPending} set={set} />
+			)}
+		</section>
+	);
 }

@@ -7,26 +7,23 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GemIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { PictureField } from "@/components/core/picture-field";
 import { SendError } from "@/components/core/send-error";
-import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api, newIdempotencyKey } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 import { youtubeIdOfLink } from "@/lib/video-embeds";
-import { errorMessage, TagsInput } from "./client";
+import { errorMessage } from "./client";
 import { alreadySubmittedId } from "./designer/submit-attempt";
 import {
 	DEFAULT_PLACEMENT_DRAFT,
@@ -39,13 +36,13 @@ import {
 	itemTypeOptions,
 } from "./item-type-help";
 import { FormSection } from "./shared";
-import { StudioButton } from "./studio/studio-button";
+import { DESCRIPTION_ID, DetailsSections } from "./submission-details";
 import {
 	Field,
 	MultiCheck,
-	RowsEditor,
 	type SectionProps,
 	TextField,
+	TypesError,
 } from "./submission-fields";
 import {
 	descriptionProblem,
@@ -53,6 +50,7 @@ import {
 	type SetField,
 	SUBMISSION_LIMITS,
 	toBody,
+	toEditBody,
 } from "./submission-form-state";
 import {
 	AcceptedNote,
@@ -84,111 +82,8 @@ const WeaponSections = dynamic(
 );
 
 const GEMS_REQUIRED = 10;
-const DESCRIPTION_ID = "ws-desc";
 
 /* -------------------------------- sections -------------------------------- */
-
-function DetailsSections({
-	form,
-	set,
-	edited,
-	designed,
-	pageOnly,
-}: SectionProps & { designed: boolean; edited: boolean; pageOnly: boolean }) {
-	// A row nobody filled in makes way for a clip.
-	const shots = form.screenshots.filter((row) =>
-		Object.values(row).some((value) => value.trim())
-	);
-	return (
-		<>
-			<FormSection step={1} title="Workshop Details">
-				<TypeField designed={designed} edited={edited} form={form} set={set} />
-				<Field htmlFor="ws-title" label="Title *">
-					<TextField
-						id="ws-title"
-						maxLength={SUBMISSION_LIMITS.title}
-						onChange={(v) => set("title", v)}
-						required
-						value={form.title}
-					/>
-				</Field>
-				<Field hint="Ideally 200×200." htmlFor="ws-thumb" label="Thumbnail">
-					<PictureField
-						id="ws-thumb"
-						onChange={(v) => set("thumbnail", v)}
-						value={form.thumbnail}
-					/>
-				</Field>
-				<Field label="Description">
-					<MarkdownEditor
-						aria-label="Description"
-						id={DESCRIPTION_ID}
-						maxLength={SUBMISSION_LIMITS.description}
-						onChange={(v) => set("description", v)}
-						value={form.description}
-					/>
-				</Field>
-			</FormSection>
-			<FormSection step={2} title="Additional Details">
-				<Field label="Tags">
-					<TagsInput onChange={(v) => set("tags", v)} value={form.tags} />
-				</Field>
-				{pageOnly ? null : (
-					<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
-						<div className="space-y-0.5">
-							<Label htmlFor="ws-creator">I am the creator</Label>
-							<p className="text-muted-foreground text-xs">
-								Turn off if you are reuploading or suggesting someone else's
-								work.
-							</p>
-						</div>
-						<Switch
-							checked={form.creator}
-							id="ws-creator"
-							onCheckedChange={(v) => set("creator", v)}
-						/>
-					</div>
-				)}
-			</FormSection>
-			<FormSection step={3} title="Screenshots">
-				<RowsEditor
-					addLabel="Add screenshot"
-					blank={{ description: "", title: "", url: "" }}
-					columns={[
-						{
-							key: "title",
-							maxLength: SUBMISSION_LIMITS.screenshotTitle,
-							placeholder: "Title",
-						},
-						{
-							key: "description",
-							maxLength: SUBMISSION_LIMITS.screenshotDescription,
-							placeholder: "Description",
-						},
-						{ key: "url", picture: true, placeholder: "Image" },
-					]}
-					gridClass="sm:grid-cols-[1fr_1.5fr_1.5fr_auto]"
-					max={SUBMISSION_LIMITS.screenshots}
-					onChange={(v) => set("screenshots", v)}
-					rows={form.screenshots}
-				/>
-				{shots.length < SUBMISSION_LIMITS.screenshots ? (
-					<StudioButton
-						hint="Have a video of it? Cut the best seconds into a small moving picture. It has no sound."
-						label="Cut a clip"
-						onDone={({ image }) =>
-							set("screenshots", [
-								...shots,
-								{ description: "", title: "", url: image },
-							])
-						}
-						tool="clip"
-					/>
-				) : null}
-			</FormSection>
-		</>
-	);
-}
 
 const names = (rows: { name: string }[] | undefined) =>
 	(rows ?? []).map((r) => r.name);
@@ -232,10 +127,10 @@ function TypeSections({
 			);
 		case "Map":
 			return (
-				<FormSection step={4} title="Map Details">
-					<Field label="Map Types">
+				<FormSection step={4} title="Map details">
+					<Field label="Map types">
 						<MultiCheck
-							empty="No map types configured."
+							empty={filters ? "No map types configured." : ""}
 							onChange={(v) => set("mapTypes", v)}
 							options={names(filters?.map)}
 							value={form.mapTypes}
@@ -380,16 +275,18 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 		router.push(`/workshop/${id}`);
 		router.refresh();
 	};
+	// The same edit after a lost answer is one line in the changelog.
+	const edits = useAttemptKeys();
+	const sendEdit = (id: string) => {
+		const body = toEditBody(form, initial);
+		return sendAttempt(edits, body, (init) =>
+			api.patch<{ id: string }>(`/api/workshop/submissions/${id}`, body, init)
+		);
+	};
 	const save = useMutation({
 		mutationFn: () =>
 			editId
-				? api.patch<{ id: string }>(`/api/workshop/submissions/${editId}`, {
-						...toBody(form),
-						changelog: {
-							description: form.changeDescription,
-							title: form.changeTitle,
-						},
-					})
+				? sendEdit(editId)
 				: api.post<{ id: string }>("/api/workshop/submissions", {
 						...toBody(form),
 						attemptId,
@@ -419,7 +316,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 			<Empty className="border">
 				<EmptyHeader>
 					<GemIcon className="mx-auto size-8 text-muted-foreground" />
-					<EmptyTitle>No Gems</EmptyTitle>
+					<EmptyTitle>No gems</EmptyTitle>
 					<EmptyDescription>
 						You need <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" />{" "}
 						to submit a workshop item.
@@ -432,7 +329,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	if (!editId && form.type === "Mission") {
 		return (
 			<>
-				<FormSection step={1} title="Submission Type">
+				<FormSection step={1} title="Submission type">
 					<TypeField designed={false} edited={false} form={form} set={set} />
 				</FormSection>
 				<MissionPicker />
@@ -455,6 +352,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 				pageOnly={pageOnly}
 				set={set}
 			/>
+			<TypesError filters={filters} type={form.type} />
 			<TypeSections
 				accepted={accepted}
 				designed={designed}

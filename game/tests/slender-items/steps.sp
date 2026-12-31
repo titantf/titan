@@ -183,6 +183,10 @@ static void Steps_Next()
 	S("2.5 stand 2");
 	S("4 use 2 Item_Anomaly use gravity:0.1 2 0"); // the one of the last round does not count as active
 	// Somebody of the round is AFK and goes to spectator without a death: with the last one the round is over.
+	// The others in the round are bots for a moment: in its first minute the ticket waits (#6317).
+	S("12 cmd ct_only 2");
+	S("12.5 use 2 Item_EscapeTicket no:slender_alone - 0 0");
+	S("13.5 cmd ct_only 0");
 	S("14 cmd sf2_ignore_round_win_conditions 0");
 	for (int who = 1; who <= PEOPLE; who++)
 	{
@@ -193,10 +197,11 @@ static void Steps_Next()
 			S(line);
 		}
 	}
+	S("16 use 2 Item_EscapeTicket no:slender_last_no_exit - 0 0"); // the map has no exit
 	S("16.5 probe 0 outro 0");
 	S("17 role 2 away");
 	S("18.5 probe 0 outro 1");
-	S("19 count");
+	S("21 count");
 }
 
 static void Everybody(int at, const char[] probe)

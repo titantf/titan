@@ -186,6 +186,10 @@ describe("feed posts", () => {
 			socialPostingNode({ ...post, author: null }, "Hi", "/activity/x")
 		).toBeNull();
 	});
+	test("a post's title has no colour codes of its author's name", () => {
+		const author = { ...user, name: "<#ef8141>Heavy" };
+		expect(postTitle({ ...post, author })).toBe("Post by Heavy");
+	});
 	test("a system post is titled by its event", () => {
 		expect(
 			postTitle({

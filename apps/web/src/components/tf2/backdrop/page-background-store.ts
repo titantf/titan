@@ -3,12 +3,15 @@
 // The player's own page background: a still they rendered in Easy SFM,
 // shown behind every page of the site. Signed in, it is saved to the account
 // (page-background-account.ts) and follows the player to every device. This
-// browser keeps a copy (page-background-db.ts) that shows at once, and that
-// is all there is while signed out or when the account could not be reached.
+// browser keeps a copy (page-background-db.ts) that shows at once, also when
+// the account could not be reached. The copy of an account shows only to its
+// player; a picture made while signed out is this browser's, for anyone.
 // How dim it sits is this browser's alone. Every open tab hears of a change
 // at once.
 
 import { useSyncExternalStore } from "react";
+
+import { useMe } from "@/hooks/use-me";
 
 import {
 	afterSync,
@@ -131,13 +134,30 @@ function subscribe(listener: () => void) {
 	};
 }
 
-/** The page background set in this browser; none on the server. */
+/**
+ * Whether `viewer` may see the picture of `account`: a user id, null while
+ * signed out, undefined while it is not known who looks.
+ */
+export const showsTo = (
+	account: string | null | undefined,
+	viewer: string | null | undefined
+): boolean => !account || viewer === undefined || account === viewer;
+
+/**
+ * The page background of who looks, in this browser; none on the server, and
+ * none while the copy here is another player's.
+ */
 export function usePageBackground(): PageBackground {
-	return useSyncExternalStore(
+	const { data: me } = useMe();
+	const set = useSyncExternalStore(
 		subscribe,
 		() => current,
 		() => NONE
 	);
+	const viewer = me === undefined ? undefined : (me?.user.id ?? null);
+	return showsTo(set.account, viewer)
+		? set
+		: { ...set, account: null, url: null };
 }
 
 function inOrder<T>(act: () => Promise<T>): Promise<T> {
@@ -236,10 +256,15 @@ export async function clearPageBackground(
 	});
 }
 
-/** The picture now set, to put back after an undo; null with none. */
-export async function pageBackgroundBlob(): Promise<Blob | null> {
+/**
+ * The picture `viewer` has now, to put back after an undo; null with none.
+ * Another player's is not theirs to put back.
+ */
+export async function pageBackgroundBlob(
+	viewer?: string | null
+): Promise<Blob | null> {
 	await start();
-	return picture?.blob ?? null;
+	return picture && showsTo(picture.account, viewer) ? picture.blob : null;
 }
 
 export function setPageBackgroundDim(dim: Dim) {

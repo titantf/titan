@@ -5,8 +5,9 @@
 // yet) the layout stays local, with no error. The account it belongs to is
 // kept beside it, so it never goes to another player's account.
 import type { NavLayout } from "@hype/contracts/nav-layout";
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
+import { useBackOnline } from "./connection";
 import type { SavedNav } from "./nav-layout";
 import { parseNavLayout, parseSavedNav, settleNav } from "./nav-layout";
 import { useAccount } from "./queries";
@@ -77,7 +78,7 @@ const sendLayout = latestOnly(async ({ layout, owner }: SavedNav) => {
 			store({ layout, owner });
 		}
 	} catch {
-		// Offline: the local copy is newer, so the next sign-in or start pushes it.
+		// Offline: the local copy is newer, so the next pull pushes it (sign-in, start, back online).
 	}
 });
 
@@ -130,11 +131,14 @@ async function pull(owner: string) {
 			store({ layout: saved.layout, owner });
 		}
 	} catch {
-		// Offline or signed out meanwhile: stay local, try again next time.
+		// Offline or signed out meanwhile: stay local, try again once back online.
 	}
 }
 
-/** Mount once: syncs with the account whenever a player signs in. */
+/**
+ * Mount once: syncs with the account whenever a player signs in, and again once
+ * titan.tf is back, as a start or an edit without it left the two apart.
+ */
 export function useNavLayoutSync() {
 	const owner = useAccount().data?.user.id ?? null;
 	useEffect(() => {
@@ -146,6 +150,12 @@ export function useNavLayoutSync() {
 			pull(owner);
 		}
 	}, [owner]);
+	const again = useCallback(() => {
+		if (owner && remote !== "absent") {
+			pull(owner);
+		}
+	}, [owner]);
+	useBackOnline(again);
 }
 
 const subscribe = (listener: () => void) => {

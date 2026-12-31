@@ -14,6 +14,8 @@ import {
 } from "./player-settings";
 import { DEVICE_ROWS } from "./settings-device-rows";
 import {
+	EMAIL_ROWS,
+	NEWS_ROWS,
 	NOTIFICATION_ROWS,
 	type SettingsRow,
 } from "./settings-notification-rows";
@@ -25,6 +27,7 @@ export type SettingsTabId =
 	| "game"
 	| "general"
 	| "privacy"
+	| "security"
 	| "sessions";
 
 /** The tabs as the settings menu names them, in its order. */
@@ -33,6 +36,7 @@ export const SETTINGS_TAB_TITLES: Record<SettingsTabId, string> = {
 	privacy: "Privacy",
 	customization: "Customization",
 	game: "Game",
+	security: "Security",
 	sessions: "Sessions",
 	connections: "Connections",
 	data: "Your data",
@@ -155,41 +159,9 @@ function build(): SettingsEntry[] {
 				label: "Stats on your profile",
 			},
 		]),
-		...card("general", "Email", "email-settings", [
-			{
-				description: "Receipts, account activity and recaps from us.",
-				label: "Address",
-			},
-			{
-				anchor: "setting-email-account",
-				description:
-					"Gifts, trade offers and completed trades, market sales and support replies.",
-				label: "Account activity",
-			},
-			{
-				anchor: "setting-email-recap",
-				description: "Your monthly recap, season results and birthday mail.",
-				label: "Recaps",
-			},
-			{
-				anchor: "setting-email-news",
-				description: "Site news and major updates.",
-				label: "News",
-			},
-			{
-				anchor: "setting-email-digest",
-				description:
-					"One email a day with the notifications you have not read.",
-				label: "Daily digest",
-			},
-			{
-				anchor: "email-types",
-				description:
-					"Turn off email for one kind of notification: trading, market, forum, support and more.",
-				label: "Email by notification type",
-			},
-		]),
+		...card("general", "Email", "email-settings", EMAIL_ROWS),
 		...card("general", "Notifications", "notifications", NOTIFICATION_ROWS),
+		...card("general", "What's new", "whats-new", NEWS_ROWS),
 		...card("general", "Birthday", "birthday", [
 			{
 				anchor: "setting-birthday",
@@ -317,6 +289,30 @@ function build(): SettingsEntry[] {
 			listed("game", section.title, section.id, section.settings)
 		),
 		...listed("game", "Launcher", "launcher", settingsIn("launcher")),
+		...card("security", "Security", undefined, [
+			{
+				description: "A second step after Steam for staff accounts.",
+				label: "Two-step sign-in",
+			},
+		]),
+		...card("security", "Authenticator app", "authenticator-app", [
+			{
+				description: "The app on your phone that shows your codes.",
+				label: "Authenticator app",
+			},
+		]),
+		...card("security", "Passkeys", "passkeys", [
+			{
+				description: "Your fingerprint, face or device PIN, or a security key.",
+				label: "Passkeys",
+			},
+		]),
+		...card("security", "Recovery codes", "recovery-codes", [
+			{
+				description: "For when you lose your phone and your passkeys.",
+				label: "Recovery codes",
+			},
+		]),
 		...card("sessions", "Sessions", undefined, [
 			{
 				description: "Devices signed in to your account. Sign out the others.",
@@ -367,12 +363,17 @@ function build(): SettingsEntry[] {
 	];
 }
 
-let entries: SettingsEntry[] | null = null;
+let all: SettingsEntry[] | null = null;
+let forPlayers: SettingsEntry[] | null = null;
 
-/** Every entry, in page order (built on first use). */
-export const settingsEntries = (): SettingsEntry[] => {
-	entries ??= build();
-	return entries;
+/**
+ * Every entry the viewer can open, in page order (built on first use). Only
+ * staff accounts have the Security tab.
+ */
+export const settingsEntries = (staff = false): SettingsEntry[] => {
+	all ??= build();
+	forPlayers ??= all.filter(({ tab }) => tab !== "security");
+	return staff ? all : forPlayers;
 };
 
 /** Where an entry is: its tab, and the row (or card) on it. */

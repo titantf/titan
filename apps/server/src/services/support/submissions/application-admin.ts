@@ -10,6 +10,7 @@ import {
 	APPLICATION_STATUSES,
 	type ApplicationCreateInput,
 	type ApplicationDetail,
+	type ApplicationStatus,
 	type ApplicationUpdateInput,
 	isDecidedApplicationStatus,
 } from "@hype/contracts/admin-applications";
@@ -18,6 +19,7 @@ import {
 	isCandidatePosition,
 	STAFF_POSITION_TITLES,
 	type StaffPosition,
+	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import {
 	StaffApplicationModel,
@@ -160,6 +162,47 @@ export async function createApplication(
 	return await getApplication(id);
 }
 
+/** Fields that only follow another change, so an edit does not name them. */
+const FOLLOWING_FIELDS = [
+	"acceptedAt",
+	"acceptedBy",
+	"decidedAt",
+	"supportClosesAt",
+	"type",
+];
+
+/**
+ * The candidate page shows nobody without an end date. One added by staff, or
+ * from before that page, has none until it is listed; one that has a date
+ * keeps it, so listing it again does not make the time longer.
+ */
+const supportWindow = (current: ApplicationDoc, listed: boolean) =>
+	!listed || current.supportClosesAt
+		? {}
+		: {
+				supportClosesAt: new Date(
+					Date.now() + SUPPORT_RULES.windowDays * 86_400_000
+				),
+			};
+
+/** A new decision starts its retention period; an undone one ends it. */
+function decisionDate(current: ApplicationDoc, status: ApplicationStatus) {
+	if (isDecidedApplicationStatus(status)) {
+		return { decidedAt: new Date() };
+	}
+	return current.decidedAt ? { decidedAt: null } : {};
+}
+
+/**
+ * Any other status than accepted takes back the accept of a card designer
+ * (./card-designer-review.ts), so its panel follows and they can be accepted
+ * again. The title stays: staff take it on the player's page.
+ */
+const acceptTakenBack = (current: ApplicationDoc, status: ApplicationStatus) =>
+	current.acceptedAt && status !== "accepted"
+		? { acceptedAt: null, acceptedBy: null }
+		: {};
+
 /** The `$set` of an edit and the names of the fields it changes. */
 export function applicationChanges(
 	current: ApplicationDoc,
@@ -169,12 +212,11 @@ export function applicationChanges(
 	const position = input.position ?? positionOf(current);
 	if (input.status !== undefined && input.status !== current.status) {
 		set.status = input.status;
-		// A new decision starts its retention period; an undone one ends it.
-		if (isDecidedApplicationStatus(input.status)) {
-			set.decidedAt = new Date();
-		} else if (current.decidedAt) {
-			set.decidedAt = null;
-		}
+		Object.assign(
+			set,
+			decisionDate(current, input.status),
+			acceptTakenBack(current, input.status)
+		);
 	}
 	if (input.position !== undefined && input.position !== positionOf(current)) {
 		set.position = input.position;
@@ -199,9 +241,10 @@ export function applicationChanges(
 		set.listed = false;
 	} else if (input.listed !== undefined && listed !== Boolean(current.listed)) {
 		set.listed = listed;
+		Object.assign(set, supportWindow(current, listed));
 	}
 	const changed = Object.keys(set).filter(
-		(key) => key !== "type" && key !== "decidedAt"
+		(key) => !FOLLOWING_FIELDS.includes(key)
 	);
 	return { changed, set };
 }

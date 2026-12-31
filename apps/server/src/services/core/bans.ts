@@ -7,6 +7,7 @@ import {
 	userMirrorBanned,
 } from "@hype/db/lib/bans";
 import { ALL_SERVERS, normalizeServers } from "@hype/db/lib/server-scope";
+import { ambientSession } from "@hype/db/lib/tx";
 
 type Id = string | mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -99,11 +100,35 @@ export class BanRefusal extends DomainError {
 	}
 }
 
+/** Those of `steamIds` with an active `Ban` row. */
+async function withBanRow(
+	steamIds: string[],
+	now: Date,
+	session?: Session | null
+): Promise<string[]> {
+	if (steamIds.length === 0) {
+		return [];
+	}
+	const rows = await BanModel.find(
+		activeBanFilter({ $in: steamIds }, now),
+		{ steamId: 1 },
+		session ? { session } : {}
+	).lean<{ steamId: string }[]>();
+	return rows.map((r) => r.steamId);
+}
+
+const idsIn = (steamIds: readonly (string | null | undefined)[]): string[] => [
+	...new Set(
+		steamIds.filter((id): id is string => typeof id === "string" && id !== "")
+	),
+];
+
 /**
  * Which of `parties` have an active ban: a `Ban` row for their SteamID64 (the
  * one stored on the user, and the one the caller knows) or the Better Auth
  * mirror on the user. Read inside the caller's transaction when `session` is
- * given, with the server's clock.
+ * given, with the server's clock. Outside of one, the bans of the SteamIDs the
+ * caller knows do not wait for the users (#3182).
  */
 export async function bannedAmong(
 	parties: BanParty[],
@@ -113,35 +138,37 @@ export async function bannedAmong(
 	if (parties.length === 0) {
 		return [];
 	}
-	const opts = session ? { session } : {};
-	const users = await UserModel.find(
-		{ _id: { $in: parties.map((p) => p.userId) } },
-		{ banExpires: 1, banned: 1, movedAt: 1, steamId: 1 },
-		opts
-	).lean<
-		{
-			_id: mongoose.Types.ObjectId;
-			banExpires?: Date | null;
-			banned?: boolean | null;
-			movedAt?: Date | null;
-			steamId?: string | null;
-		}[]
-	>();
+	const readUsers = async () =>
+		await UserModel.find(
+			{ _id: { $in: parties.map((p) => p.userId) } },
+			{ banExpires: 1, banned: 1, movedAt: 1, steamId: 1 },
+			session ? { session } : {}
+		).lean<
+			{
+				_id: mongoose.Types.ObjectId;
+				banExpires?: Date | null;
+				banned?: boolean | null;
+				movedAt?: Date | null;
+				steamId?: string | null;
+			}[]
+		>();
+	// A transaction takes one read at a time, so there all SteamIDs go last.
+	const inTransaction = Boolean(session ?? ambientSession());
+	const known = inTransaction ? [] : idsIn(parties.map((p) => p.steamId));
+	const [users, early] = inTransaction
+		? [await readUsers(), []]
+		: await Promise.all([readUsers(), withBanRow(known, now)]);
 	const byId = new Map(users.map((u) => [String(u._id), u]));
 	const steamIdsOf = (party: BanParty): string[] =>
-		[party.steamId, byId.get(String(party.userId))?.steamId].filter(
-			(id): id is string => typeof id === "string" && id !== ""
-		);
-	const steamIds = [...new Set(parties.flatMap(steamIdsOf))];
-	const rows =
-		steamIds.length > 0
-			? await BanModel.find(
-					activeBanFilter({ $in: steamIds }, now),
-					{ steamId: 1 },
-					opts
-				).lean<{ steamId: string }[]>()
-			: [];
-	const withRow = new Set(rows.map((r) => r.steamId));
+		idsIn([party.steamId, byId.get(String(party.userId))?.steamId]);
+	const asked = new Set(known);
+	const rest = idsIn(parties.flatMap(steamIdsOf)).filter(
+		(id) => !asked.has(id)
+	);
+	const withRow = new Set([
+		...early,
+		...(await withBanRow(rest, now, session)),
+	]);
 	return parties.map((party) => {
 		const user = byId.get(String(party.userId));
 		return (

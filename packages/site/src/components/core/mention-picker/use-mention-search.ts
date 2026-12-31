@@ -38,11 +38,7 @@ const PICK_LIMIT = 6;
 const DEBOUNCE_MS = 150;
 
 export type MentionSearchState =
-	| "error"
-	| "found"
-	| "hint"
-	| "none"
-	| "searching";
+	"error" | "found" | "hint" | "none" | "searching";
 
 /**
  * The players for what is typed after `@`, from the first letter: by name

@@ -4,6 +4,7 @@ import { compactNumber } from "@hype/contracts/number-format";
 
 import { formatNumberFull } from "@/lib/format";
 import { safeDateFormat } from "@/lib/utc";
+import { zonedFormat } from "@/lib/zone";
 
 const dec2 = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
@@ -72,12 +73,18 @@ export function formatSession(seconds: number): string {
 		: `${dec1.format(seconds / 60)}m`;
 }
 
-const dateTime = safeDateFormat(
-	new Intl.DateTimeFormat("en-GB", {
-		dateStyle: "medium",
-		timeStyle: "short",
-	})
+const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
+const dateTime = safeDateFormat(zonedFormat("en-GB", DATE_TIME));
+const dateTimeUtc = safeDateFormat(
+	new Intl.DateTimeFormat("en-GB", { ...DATE_TIME, timeZone: "UTC" })
 );
 
-export const formatDateTime = (iso: string | number | Date): string =>
-	dateTime.format(new Date(iso));
+/**
+ * "29 Dec 2026, 08:20" on the viewer's clock. Text the server renders too
+ * passes `useShownZone()`, or the two print different hours (#5424).
+ */
+export const formatDateTime = (
+	iso: string | number | Date,
+	shownZone?: string
+): string =>
+	(shownZone === "UTC" ? dateTimeUtc : dateTime).format(new Date(iso));

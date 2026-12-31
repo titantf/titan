@@ -4,7 +4,7 @@ import { casinoGameJobs } from "../services/game/casino/jobs";
 import { challengesContractsGameJobs } from "../services/game/challenges-contracts/jobs";
 import { compactEvents } from "../services/game/core/audit";
 import { bumpBirthdayFlips } from "../services/game/core/birthday-revs";
-import { replayHeldEvents } from "../services/game/core/budget-hold";
+import { replayHeldEvents } from "../services/game/core/budget-replay";
 import { clearOldSpendLimitOnce } from "../services/game/core/old-spend-limit";
 import { bumpPlusEnds } from "../services/game/core/plus-end-revs";
 import { sweepPresence } from "../services/game/core/presence";

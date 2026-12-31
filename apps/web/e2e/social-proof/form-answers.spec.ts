@@ -5,29 +5,22 @@
 //
 // A lost answer is a request the real API did, and whose answer the page never
 // gets: what the player sees next must not make the same thing a second time.
-import {
-	expect,
-	type Locator,
-	type Page,
-	type Route,
-	test,
-} from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { ROLE_USERS } from "../env";
 import { type Api, openSession, runId } from "../flows/helpers";
 import { quietNetwork, watchNetwork } from "../quiet-network";
 import { inDatabase } from "../two-step/kit";
 import { centre, pressAbove } from "./forum-kit";
+import { onlyLocal, openScreen, pressToOpen, SLOW, WIDTHS, write } from "./kit";
 import {
-	onlyLocal,
-	openScreen,
-	pressToOpen,
-	type Screen,
-	SLOW,
-	WIDTHS,
-	type Width,
-	write,
-} from "./kit";
+	countMine,
+	loseNextAnswer,
+	noAnswer,
+	shootAt,
+	UNKNOWN,
+	walk,
+} from "./lost-answer";
 
 const CREATE = /^Create \(1 \/ \d+ tickets?\)$/;
 const VOTE_PAGE = /\/forum\/votes\/[a-f0-9]{24}$/;
@@ -37,7 +30,6 @@ const COLLECTION_ITEM =
 	/\/api\/workshop\/collections\/[a-f0-9]{24}\/items\/[a-f0-9]{24}$/;
 const DRAFTS = "/api/social/blog-drafts";
 const TRADE_POSTS = "/api/market/posts";
-const UNKNOWN = "We could not confirm whether this went through.";
 
 const MAKE_WRITER = `
 	await db.BlogWriterModel.updateOne(
@@ -49,42 +41,6 @@ const MAKE_WRITER = `
 
 // The same players write in several of these tests.
 test.describe.configure({ mode: "default" });
-
-const noAnswer = (route: Route) =>
-	route.fulfill({
-		json: { error: { code: "OUTCOME_UNKNOWN", message: UNKNOWN } },
-		status: 503,
-	});
-
-/** The next POST to exactly this path is done, but its answer is lost. */
-async function loseNextAnswer(page: Page, path: string): Promise<void> {
-	let lost = false;
-	await page.route(
-		(url) => url.pathname === path,
-		async (route) => {
-			if (lost || route.request().method() !== "POST") {
-				await route.fallback();
-				return;
-			}
-			lost = true;
-			const done = await route.fetch();
-			expect(done.ok(), `${path}: ${done.status()}`).toBe(true);
-			await noAnswer(route);
-		}
-	);
-}
-
-/** How many rows of a list of one's own hold these words. */
-async function countMine(
-	api: Api,
-	path: string,
-	words: string
-): Promise<number> {
-	const res = await api.get<{ items: unknown[] }>(path);
-	expect(res.status).toBe(200);
-	return res.body.items.filter((row) => JSON.stringify(row).includes(words))
-		.length;
-}
 
 /** Every vote costs its author one Voting Ticket; the shop sells them. */
 async function buyTicket(api: Api): Promise<void> {
@@ -98,30 +54,6 @@ async function buyTicket(api: Api): Promise<void> {
 
 const ticketsOf = async (api: Api) =>
 	(await api.get<{ count: number }>(`${VOTES}/tickets`)).body.count;
-
-const shootAt = async ({ shoot }: Screen, on: Locator, name: string) => {
-	await centre(on);
-	await shoot(name);
-};
-
-/** One walk per width, each with its own player's screen. */
-function walk(
-	title: string,
-	role: Parameters<typeof openScreen>[1],
-	go: (screen: Screen, width: Width) => Promise<void>
-) {
-	for (const width of WIDTHS) {
-		test(`${title} (${width})`, async ({ browser }) => {
-			test.setTimeout(240_000);
-			onlyLocal();
-			const screen = await openScreen(browser, role, width);
-			// "Leave site?", which some forms ask: yes.
-			screen.page.on("dialog", (dialog) => dialog.accept());
-			await go(screen, width);
-			await screen.context.close();
-		});
-	}
-}
 
 walk(
 	"a vote says what is wrong, and a lost answer never makes a second one",

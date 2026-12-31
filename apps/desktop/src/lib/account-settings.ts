@@ -69,7 +69,13 @@ export function useChooseTheme() {
 						);
 					}
 				})
-				.catch((error: unknown) => toast.error(errorMessage(error)));
+				.catch((error: unknown) => {
+					toast.error(errorMessage(error));
+					// Not saved: show the theme that is, so the same pick works again.
+					if (pick === picks) {
+						client.invalidateQueries({ queryKey: keys.settings });
+					}
+				});
 		},
 		[client]
 	);

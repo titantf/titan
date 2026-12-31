@@ -17,7 +17,7 @@ export function idempotentMutations() {
 		await signIn(context, "u20");
 		await visit(page, "/progress");
 		const claim = page.getByRole("button", {
-			name: /^Claim \d+ gems for Visit Website/,
+			name: /^Claim \d+ gems for Visit the website/,
 		});
 		await expect(claim).toBeVisible();
 		const req = await requestDuring(

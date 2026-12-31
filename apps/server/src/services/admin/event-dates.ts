@@ -18,14 +18,13 @@ import {
 	AdventCalendarModel,
 	ChallengeSetModel,
 	EventModel,
-	LegendHuntModel,
 	type mongoose,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../lib/errors";
 import { refreshPlayers, syncEventPack } from "../events/campaign-dates";
-import { setHuntEnd } from "../legends/roster";
+import { latestHunt, setHuntEnd } from "../legends/roster";
 import { setSeasonEnd } from "../progression/seasons/end";
 import { seasonAtTime } from "../progression/seasons/seasons";
 import { logStaffAction, type StaffActor } from "./logs";
@@ -46,17 +45,7 @@ const notFound = () =>
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 async function huntRow(now: Date): Promise<EventDate | null> {
-	const hunt = await LegendHuntModel.findOne(
-		{},
-		{ endsAt: 1, launchAt: 1, season: 1, settledAt: 1 }
-	)
-		.sort({ season: -1 })
-		.lean<{
-			endsAt: Date;
-			launchAt: Date;
-			season: number;
-			settledAt?: Date | null;
-		}>();
+	const hunt = await latestHunt(now);
 	if (!hunt) {
 		return null;
 	}

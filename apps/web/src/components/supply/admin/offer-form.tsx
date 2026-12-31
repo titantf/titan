@@ -28,10 +28,11 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
@@ -55,13 +56,17 @@ const LIMIT_PERIODS: { label: string; value: SupplyLimitPeriod }[] = [
 function Row({
 	label,
 	hint,
+	id: given,
 	children,
 }: {
 	label: string;
 	hint?: string;
+	/** For a field the form checks itself; else the row makes its own. */
+	id?: string;
 	children: (id: string) => ReactNode;
 }) {
-	const id = useId();
+	const own = useId();
+	const id = given ?? own;
 	return (
 		<div className="space-y-1">
 			<Label htmlFor={id}>{label}</Label>
@@ -92,13 +97,25 @@ export function OfferForm({
 	const priceId = `${ids}-price`;
 	const itemsId = `${ids}-items`;
 	const endsId = `${ids}-ends`;
-	const [draft, setDraft] = useState<OfferDraft>(() => draftOf(offer));
+	const startsId = `${ids}-starts`;
+	const stockId = `${ids}-stock`;
+	const limitId = `${ids}-limit`;
+	const hoursId = `${ids}-hours`;
+	const { clearDraft, draft, setDraft } = useRecordDraft<OfferDraft>(
+		"supply-offer",
+		offer?.id,
+		() => draftOf(offer)
+	);
 	const set = <K extends keyof OfferDraft>(key: K, value: OfferDraft[K]) =>
 		setDraft((d) => ({ ...d, [key]: value }));
 	const form = useFormErrors();
 	const attempt = useAttemptKey();
 	const editing = offer !== null;
 	const limit = whole(draft.limit);
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 
 	const save = useMutation({
 		mutationFn: () => {
@@ -126,7 +143,7 @@ export function OfferForm({
 				editing ? `${saved.title} updated` : `${saved.title} created`
 			);
 			onSaved();
-			onClose();
+			drop();
 		},
 	});
 
@@ -134,7 +151,7 @@ export function OfferForm({
 		const body = offerBody(draft, editing, offer ?? undefined);
 		if (Object.keys(body).length === 0) {
 			// Nothing was changed: there is nothing to save.
-			onClose();
+			drop();
 			return;
 		}
 		save.mutate();
@@ -144,8 +161,12 @@ export function OfferForm({
 		const errors = draftErrors(draft, editing, Date.now());
 		return {
 			[endsId]: errors.ends,
+			[hoursId]: errors.hours,
 			[itemsId]: errors.items,
+			[limitId]: errors.limit,
 			[priceId]: errors.price,
+			[startsId]: errors.starts,
+			[stockId]: errors.stock,
 		};
 	};
 
@@ -265,6 +286,7 @@ export function OfferForm({
 						{editing ? null : (
 							<Row
 								hint="Leave empty for unlimited. Restock adds units later."
+								id={stockId}
 								label="Stock"
 							>
 								{(id) => (
@@ -273,23 +295,35 @@ export function OfferForm({
 										id={id}
 										max={SUPPLY_MAX_STOCK}
 										min={1}
-										onChange={(e) => set("stock", e.target.value)}
+										onChange={(e) => {
+											set("stock", e.target.value);
+											form.clear(id);
+										}}
 										type="number"
 										value={draft.stock}
+										{...form.invalid(id)}
 									/>
 								)}
 							</Row>
 						)}
-						<Row hint="Leave empty for no limit." label="Limit per player">
+						<Row
+							hint="Leave empty for no limit."
+							id={limitId}
+							label="Limit per player"
+						>
 							{(id) => (
 								<Input
 									className="tabular-nums"
 									id={id}
 									max={SUPPLY_MAX_PER_PLAYER}
 									min={1}
-									onChange={(e) => set("limit", e.target.value)}
+									onChange={(e) => {
+										set("limit", e.target.value);
+										form.clear(id);
+									}}
 									type="number"
 									value={draft.limit}
+									{...form.invalid(id)}
 								/>
 							)}
 						</Row>
@@ -319,19 +353,25 @@ export function OfferForm({
 								</p>
 							</fieldset>
 						) : null}
-						<Row
-							hint={editing ? undefined : "Leave empty to open at once."}
-							label={`Opens (${zonePlace(draft.zone)})`}
-						>
-							{(id) => (
-								<Input
-									id={id}
-									onChange={(e) => set("startsAt", e.target.value)}
-									type="datetime-local"
-									value={draft.startsAt}
-								/>
-							)}
-						</Row>
+						<div className="space-y-1">
+							<Label htmlFor={startsId}>Opens ({zonePlace(draft.zone)})</Label>
+							<Input
+								id={startsId}
+								onChange={(e) => {
+									set("startsAt", e.target.value);
+									form.clear(startsId);
+								}}
+								type="datetime-local"
+								value={draft.startsAt}
+								{...form.invalid(startsId)}
+							/>
+							{form.error(startsId) ??
+								(editing ? null : (
+									<p className="text-muted-foreground text-xs">
+										Leave empty to open at once.
+									</p>
+								))}
+						</div>
 						<div className="space-y-1">
 							<Label htmlFor={endsId}>Ends ({zonePlace(draft.zone)})</Label>
 							<Input
@@ -352,6 +392,7 @@ export function OfferForm({
 						</div>
 						<Row
 							hint="At least 24 (1 day). An item the shop does not sell takes as long as its rarity does in the daily drop (rotation settings)."
+							id={hoursId}
 							label="Delivery time in hours"
 						>
 							{(id) => (
@@ -360,10 +401,14 @@ export function OfferForm({
 									id={id}
 									max={SUPPLY_MAX_DELIVERY_HOURS}
 									min={SUPPLY_MIN_DELIVERY_HOURS}
-									onChange={(e) => set("hours", e.target.value)}
+									onChange={(e) => {
+										set("hours", e.target.value);
+										form.clear(id);
+									}}
 									required
 									type="number"
 									value={draft.hours}
+									{...form.invalid(id)}
 								/>
 							)}
 						</Row>
@@ -392,7 +437,7 @@ export function OfferForm({
 					</Row>
 					{form.summary()}
 					<DialogFooter>
-						<Button onClick={onClose} type="button" variant="outline">
+						<Button onClick={drop} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button busy={save.isPending} type="submit">

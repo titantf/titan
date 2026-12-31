@@ -37,6 +37,21 @@
 	text-shadow: calc(1 * var(--u)) calc(1 * var(--u)) 0 rgb(0 0 0 / 0.9);
 }
 
+/* The target HUD: centred, at 0.57 of the height. */
+.tf2-screen-target {
+	top: calc(273.6 * var(--u));
+	right: 0;
+	left: 0;
+	text-align: center;
+}
+/* A narrow frame has the chat box across its middle: the text stands on it. */
+@container (max-width: 725px) {
+	.tf2-screen-target {
+		top: auto;
+		bottom: calc(211 * var(--u));
+	}
+}
+
 /* HudChat: x 10, y 275, 320 by 120; lines stack up from the bottom. */
 .tf2-screen-chat {
 	position: absolute;

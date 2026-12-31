@@ -15,7 +15,8 @@
 // notices) is display only, read from the snapshot and the bootstrap `boosts`.
 //
 // Modules (titan-economy/*.sp): globals, gamemode, display,
-// boosts (display mirror, sm_boosts, daily raid), boosts_cheat (the Double XP code, #264), awards, natives,
+// boosts (display mirror, sm_boosts, daily raid), boosts_cheat (the Double XP code, #264),
+// boosts-server (the boost level of the server, #6311), awards, natives,
 // progression (kills/rounds/waves), multikill (double, triple and quad kills, #348), stats (season board stats: damage,
 // healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
 // rebirth notice), levels (who reached a new level, #5080), rebirth (!rebirth), breakthroughs (#150: streaks that pay XP),
@@ -67,6 +68,8 @@
 #include "titan-economy/boosts_cheat.sp"
 #include "titan-economy/boosts.sp"
 #include "titan-economy/boosts-join.sp"
+#include "titan-economy/boosts-server-pure.sp"
+#include "titan-economy/boosts-server.sp"
 #include "titan-economy/awards.sp"
 #include "titan-economy/natives.sp"
 #include "titan-economy/multikill.sp"

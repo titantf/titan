@@ -8,7 +8,7 @@ import { eventEffectOf, eventEffects } from "@hype/contracts/event-effects";
 import type { EventItem, RsvpResponse } from "@hype/contracts/events";
 import { wholeDayNoon } from "@hype/contracts/utc-day";
 
-import { formatCountdown, formatDateTime } from "./format";
+import { formatCountdown, formatDateTime, otherYear } from "./format";
 
 const DAY_MS = 86_400_000;
 
@@ -41,31 +41,37 @@ export function eventPhase(event: EventTimes, now: number): EventPhase {
 
 /**
  * "Fri, Dec 25": an all-day event has a date, no hours. It is the date its
- * maker picked, in every zone (#4255).
+ * maker picked, in every zone (#4255), with its year when that is another one.
  */
-function formatDay(startAt: string): string {
+function formatDay(startAt: string, now: number): string {
 	const noon = wholeDayNoon(startAt);
-	return new Date(
+	const day = new Date(
 		noon.getUTCFullYear(),
 		noon.getUTCMonth(),
 		noon.getUTCDate()
-	).toLocaleDateString("en-US", {
+	);
+	return day.toLocaleDateString("en-US", {
 		day: "numeric",
 		month: "short",
 		weekday: "short",
+		...otherYear(day, now),
 	});
 }
 
 /** The time rows of an event's page. */
 export function eventTimes(
-	event: EventTimes
+	event: EventTimes,
+	now: number = Date.now()
 ): { label: string; value: string }[] {
 	if (event.allDay) {
-		return [{ label: "All day", value: formatDay(event.startAt) }];
+		return [{ label: "All day", value: formatDay(event.startAt, now) }];
 	}
-	const start = { label: "Starts", value: formatDateTime(event.startAt) };
+	const start = {
+		label: "Starts",
+		value: formatDateTime(event.startAt, now),
+	};
 	return event.endAt
-		? [start, { label: "Ends", value: formatDateTime(event.endAt) }]
+		? [start, { label: "Ends", value: formatDateTime(event.endAt, now) }]
 		: [start];
 }
 
@@ -76,8 +82,8 @@ export function eventWhen(event: EventTimes, now: number): string {
 		return phase === "live" ? "Live now" : "Ended";
 	}
 	const at = event.allDay
-		? `${formatDay(event.startAt)}, all day`
-		: formatDateTime(event.startAt);
+		? `${formatDay(event.startAt, now)}, all day`
+		: formatDateTime(event.startAt, now);
 	return `${at} · in ${formatCountdown(event.startAt, now)}`;
 }
 

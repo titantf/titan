@@ -35,6 +35,8 @@ export function useGuildAction<V = void>(
 		mutationFn: fn,
 		onError: (error) => {
 			toast.error(errorMessage(error, "Something went wrong. Try again."));
+			// Refused because of a change the page has not seen yet.
+			queryClient.invalidateQueries({ queryKey: ["guilds"] });
 			router.refresh();
 		},
 		onMutate: () => {

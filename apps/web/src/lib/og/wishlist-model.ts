@@ -77,7 +77,8 @@ export async function loadWishlist(
 				PRIVACY_REVALIDATE
 			)
 		: null;
-	if (!profile || profile.isPrivate) {
+	// Most lists are not for everyone: the API would only refuse them (#5490).
+	if (!profile || profile.isPrivate || profile.wishlistOpen === false) {
 		return null;
 	}
 	const { steamId } = profile.user;

@@ -31,7 +31,7 @@ const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 const { clearCache } = await import("../../services/stats/cache");
 
-export { MarketListingModel };
+export { MarketListingModel, StoreItemModel };
 
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;

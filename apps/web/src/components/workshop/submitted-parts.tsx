@@ -81,7 +81,7 @@ function statClass(type: string): string {
 		return "text-destructive";
 	}
 	if (color === "blue") {
-		return "text-sky-500";
+		return "text-sky-700 dark:text-sky-500";
 	}
 	return "text-foreground";
 }

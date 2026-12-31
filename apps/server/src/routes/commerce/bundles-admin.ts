@@ -69,7 +69,11 @@ export const bundlesAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/:id",
 		describe({
-			errors: [...INPUT_ERRORS, { code: "BUNDLE_NOT_FOUND", status: 404 }],
+			errors: [
+				...INPUT_ERRORS,
+				{ code: "BUNDLE_NOT_FOUND", status: 404 },
+				{ code: "CHANGED_MEANWHILE", status: 409 },
+			],
 			response: adminBundlesSchema,
 			summary: "Change a shop bundle, or switch it on or off",
 			tags: TAGS,

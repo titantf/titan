@@ -16,6 +16,7 @@ import {
 	CloseTicketButton,
 	ticketPath,
 } from "@/components/support/close-ticket";
+import { answersSeen } from "@/components/support/format";
 import { TicketThreadView } from "@/components/support/ticket-thread";
 import { api } from "@/lib/api-client";
 
@@ -50,9 +51,12 @@ export function CardConversation({
 		queryFn: () => api.get<TicketThread>(ticketPath("staff", number)),
 		queryKey: threadKey(number),
 	});
+	const reload = () => {
+		client.invalidateQueries({ queryKey: threadKey(number) });
+	};
 	const changed = () => {
 		setReplying(false);
-		client.invalidateQueries({ queryKey: threadKey(number) });
+		reload();
 		onChanged();
 	};
 	if (thread.isLoadingError) {
@@ -68,6 +72,7 @@ export function CardConversation({
 		return <Skeleton className="h-48 rounded-xl" />;
 	}
 	const { status } = thread.data.ticket;
+	const seen = answersSeen(thread.data);
 	return (
 		<div className="grid min-w-0 gap-3">
 			<Fold>
@@ -79,6 +84,8 @@ export function CardConversation({
 					name={name}
 					number={number}
 					onChanged={changed}
+					onNewAnswer={reload}
+					seen={seen}
 					status={status}
 				/>
 			) : (
@@ -97,6 +104,8 @@ export function CardConversation({
 							name={name}
 							number={number}
 							onClosed={changed}
+							onNewAnswer={reload}
+							seen={seen}
 							variant="outline"
 						/>
 					)}

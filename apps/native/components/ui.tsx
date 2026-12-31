@@ -25,7 +25,13 @@ import { LightImage } from "@/components/light-image";
 import { NewHere, RowMark, RowPill } from "@/components/new-mark";
 import { SteamSignInButton } from "@/components/steam-sign-in";
 import { useSessionStatus } from "@/hooks/use-me";
-import { avatarArt, isNotFound, isUnauthorized, itemArt } from "@/lib/api";
+import {
+	avatarArt,
+	failureText,
+	isNotFound,
+	isUnauthorized,
+	itemArt,
+} from "@/lib/api";
 import { progressRatio } from "@/lib/format";
 import { type NewIn, withNews } from "@/lib/new-marks";
 import {
@@ -65,15 +71,17 @@ export function Refresh({
  * screens. A read that waits for the network with nothing cached arrives as
  * an `OfflineError` from `useApi` (or pass `offline`): it resumes by itself
  * on reconnect, so there is no retry button; nor is there one for something
- * that was deleted.
+ * that was deleted. `compact` is for one section among others.
  */
 export function StateView({
+	compact,
 	empty,
 	error,
 	loading,
 	offline: offlineProp,
 	onRetry,
 }: {
+	compact?: boolean;
 	empty?: { description?: string; icon?: IconName; title: string };
 	error?: Error | null;
 	loading?: boolean;
@@ -81,6 +89,7 @@ export function StateView({
 	onRetry?: () => void;
 }) {
 	const muted = useThemeColor("muted");
+	const space = compact ? "py-6" : "py-16";
 	let icon: IconName = empty?.icon ?? "file-tray-outline";
 	let title = empty?.title ?? "Nothing here yet";
 	let description = empty?.description;
@@ -98,7 +107,7 @@ export function StateView({
 		title = isUnauthorized(error) ? "Sign in required" : "Something went wrong";
 		description = isUnauthorized(error)
 			? "Sign in with Steam on the Me tab."
-			: error.message;
+			: failureText(error);
 	}
 	const announcement =
 		!loading && (error || offline)
@@ -117,7 +126,7 @@ export function StateView({
 				accessibilityLabel="Loading"
 				accessibilityRole="progressbar"
 				accessible
-				className="items-center justify-center py-16"
+				className={cn("items-center justify-center", space)}
 			>
 				<Spinner />
 			</View>
@@ -126,7 +135,7 @@ export function StateView({
 	return (
 		<View
 			accessibilityLiveRegion="polite"
-			className="items-center justify-center gap-2 px-6 py-16"
+			className={cn("items-center justify-center gap-2 px-6", space)}
 		>
 			<Ionicons color={muted} name={icon} size={28} />
 			<Text className="text-center font-semibold text-foreground">{title}</Text>

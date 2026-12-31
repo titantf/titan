@@ -37,6 +37,11 @@ export default async function DiscoverGuildsPage() {
 		redirect(`/guilds/${encodeURIComponent(own.tag)}` as Route);
 	}
 	const { rows } = boardFromList(list.items, null);
+	const invites = mine?.invites ?? [];
+	const invited = boardFromList(
+		invites.map(({ guild }) => guild),
+		null
+	).rows;
 	return (
 		<JoinView
 			leaders={rows.slice(0, LEADERS).map((row) => row.guild)}
@@ -46,9 +51,9 @@ export default async function DiscoverGuildsPage() {
 				join: "/guilds/discover",
 				manage: "/guilds",
 			}}
-			pending={[...(mine?.invites ?? []), ...(mine?.requests ?? [])]}
+			pending={[...invites, ...(mine?.requests ?? [])]}
 			signedIn={Boolean(me)}
-			suggestions={openGuilds(rows)}
+			suggestions={openGuilds(rows, invited)}
 		/>
 	);
 }

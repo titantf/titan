@@ -11,7 +11,7 @@ import { usePathname } from "next/navigation";
 import { type ComponentProps, useSyncExternalStore } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { keepChoices } from "@/hooks/use-kept-choices";
+import { useKeepChoices } from "@/hooks/use-kept-choices";
 import type { Keep } from "@/lib/kept-choices";
 
 import { type NeedCurrency, needHref } from "./pairs";
@@ -49,6 +49,7 @@ export function GetCurrencyLink({
 	...props
 }: Missing & Omit<ComponentProps<"a">, "href">) {
 	const here = useHere();
+	const keepChoices = useKeepChoices();
 	return (
 		<Link
 			{...props}

@@ -28,8 +28,7 @@ export function parseMultiplier(text: string): number | null {
 
 /** What the player asks for, or why it cannot be placed. */
 export type BetForm =
-	| { auto: number | null; coins: number; error: null }
-	| { error: string };
+	{ auto: number | null; coins: number; error: null } | { error: string };
 
 /** Reads the two fields. An empty automatic cash-out means: only by hand. */
 export function readBet({

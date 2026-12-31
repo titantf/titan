@@ -44,7 +44,7 @@ const count = (n: number, one: string, many: string) =>
 
 /** Width of a bar, as a share of the biggest one. */
 const share = (value: number, max: number) =>
-	`${max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0}%`;
+	`${max > 0 && value > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0}%`;
 
 /** Three amounts side by side: "+$9,999.99" has to fit in a third of the panel. */
 const FLOW_SIZE = "text-lg @2xl:text-xl";
@@ -127,9 +127,17 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 								/>
 							</span>
 							<span className="col-start-2 text-muted-foreground text-xs tabular-nums">
-								<CurrencyAmount amount={g.in} currency={currency} sign="+" />
+								<CurrencyAmount
+									amount={g.in}
+									currency={currency}
+									sign={g.in > 0 ? "+" : ""}
+								/>
 								{" / "}
-								<CurrencyAmount amount={g.out} currency={currency} sign="-" />
+								<CurrencyAmount
+									amount={g.out}
+									currency={currency}
+									sign={g.out > 0 ? "-" : ""}
+								/>
 							</span>
 						</li>
 					))}

@@ -6,6 +6,7 @@ import {
 	CLIMB_LIMITS,
 	type ClimbStep,
 	checkStepTimes,
+	earliestNextStep,
 	replayClimb,
 	runSeed,
 } from "./climb-replay";
@@ -105,6 +106,20 @@ describe("climb replay", () => {
 		const gap = Math.ceil(CLIMB_LIMITS.rateWindowMs / CLIMB_LIMITS.rateWindow);
 		expect(checkStepTimes(paced(sides, gap))).toBeNull();
 		expect(checkStepTimes(paced(sides, gap - 5))).toBe("too-fast");
+	});
+
+	test("the earliest next step is the first one the check lets through", () => {
+		const steps: ClimbStep[] = [];
+		for (let i = 0; i < CLIMB_LIMITS.rateWindow; i += 1) {
+			expect(earliestNextStep(steps)).toBe(0);
+			steps.push({ at: i, side: 1 });
+		}
+		const at = earliestNextStep(steps);
+		expect(at).toBe(CLIMB_LIMITS.rateWindowMs);
+		expect(checkStepTimes([...steps, { at, side: 1 }])).toBeNull();
+		expect(checkStepTimes([...steps, { at: at - 1, side: 1 }])).toBe(
+			"too-fast"
+		);
 	});
 
 	test("times must start at 0 and never go back", () => {

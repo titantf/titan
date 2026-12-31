@@ -81,7 +81,7 @@ export interface ServerView {
 	address: string;
 	alias: string;
 	/**
-	 * Who boosts this server (#429); null when nobody does. Only on the full
+	 * Who boosts this server (#429) and its level; null when nobody does. Only on the full
 	 * server list and the server page.
 	 */
 	boost?: ServerBoostMark | null;

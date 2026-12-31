@@ -17,6 +17,8 @@ const THEMES: readonly Theme[] = ["light", "dark"];
 const PATH = "/contracts/campaign?show=all";
 /** Draws the 3D merchant without a graphics card first, which takes seconds. */
 const OPEN = { timeout: 25_000 };
+/** The first drawing of the 3D merchant can hold the page for this long. */
+const DRAWN = { timeout: 40_000 };
 
 /**
  * In `main`: while the page still loads, the server's copy of the campaigns can
@@ -64,8 +66,7 @@ async function wheelTo(
 		await page.mouse.wheel(0, await off());
 		await page.waitForTimeout(250);
 		expect(Math.abs(await off())).toBeLessThanOrEqual(3);
-		// The first drawing of the 3D merchant can hold the page for this long.
-	}).toPass({ timeout: 40_000 });
+	}).toPass(DRAWN);
 }
 
 /** Where a campaign's top has to be for its full head to be gone. */
@@ -78,7 +79,11 @@ const pastHead = (page: Page, id: string) =>
 
 /** The bar is at the very top of the screen, and only this one. */
 async function expectPinned(page: Page, id: string) {
-	await expect(bar(page, id)).toHaveAttribute("data-campaign-bar", "shown");
+	await expect(bar(page, id)).toHaveAttribute(
+		"data-campaign-bar",
+		"shown",
+		DRAWN
+	);
 	const pinned = onPhone(page) ? phoneBar(page) : bar(page, id);
 	if (onPhone(page)) {
 		await expect(pinned).toHaveAttribute("data-campaign-switch", "shown");

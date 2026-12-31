@@ -98,7 +98,7 @@ export function ForumMobileNav({
 				</div>
 			)}
 			<Link
-				aria-label="New Thread"
+				aria-label="New thread"
 				className={`${TAP_TALL} inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 font-medium text-primary-foreground text-sm`}
 				href={"/forum/new" as Route}
 			>

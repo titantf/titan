@@ -7,6 +7,7 @@ import { SafeModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { count } from "../social/post-words";
 import { dollars, ordinal, queueInGameBroadcast } from "./common";
 import { CasinoError } from "./errors";
 import type { SafeDoc } from "./safe";
@@ -20,6 +21,12 @@ export function safeLoot(safe: { bonus?: number | null; pot: number }): string {
 	const bonus = bonusOf(safe);
 	return `$${dollars(safe.pot)}${bonus > 0 ? ` and a bonus of $${dollars(bonus)}` : ""}`;
 }
+
+/** The text of the daily Safe Report in Discord. */
+export const safeReportText = (
+	safe: Pick<SafeDoc, "attemptCount" | "bonus" | "number" | "pot">
+): string =>
+	`The ${ordinal(safe.number)} safe currently has ${safeLoot(safe)} with a total of ${count(safe.attemptCount, "unlock attempt")}.`;
 
 /** What every game server says about a new, changed or removed bonus. */
 function bonusLines(safe: SafeDoc, bonus: number) {

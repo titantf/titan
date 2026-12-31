@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
+import { serverDate } from "@/lib/server-date";
 import { readBest, writeBest } from "./climb-storage";
 import { OverPanel, ReadyPanel } from "./panels";
 import { CLIMB_TEAM_COLOR } from "./team-colors";
@@ -51,7 +52,7 @@ function stageLabel(stage: Stage): string {
 export function ClimbGame() {
 	/** The day of the climb on now: past midnight it stays on its own tower. */
 	const [climbDay, setClimbDay] = useState<number | null>(null);
-	const day = climbDay ?? dailyNumber();
+	const day = climbDay ?? dailyNumber(serverDate());
 	const clockRef = useRef<HTMLDivElement | null>(null);
 	const signedIn = Boolean(useMe().data);
 	const { look, pick } = useClimbLook(signedIn);
@@ -129,7 +130,7 @@ export function ClimbGame() {
 			if (starting) {
 				return;
 			}
-			const today = dailyNumber();
+			const today = dailyNumber(serverDate());
 			const go = (seed: number) => {
 				climbing.current = { cls: look.cls, seed };
 				setClimbDay(today);

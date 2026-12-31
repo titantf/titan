@@ -21,7 +21,12 @@ import {
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { formatBytes, formatNumber } from "../lib/format";
-import { emptyText, filterEntries, type InstallFilter } from "../lib/installs";
+import {
+	type CustomOverview,
+	emptyText,
+	filterEntries,
+	type InstallFilter,
+} from "../lib/installs";
 import { rowId, setInstallsView, useInstallsView } from "../lib/installs-view";
 import { useCommand, useCustom } from "../lib/queries";
 
@@ -33,6 +38,69 @@ const FILTERS: [InstallFilter, string][] = [
 ];
 
 const HEAD = "pt-3.5 pr-3 pb-1 font-semibold";
+
+/** The counters, then the filters and the search of the list. */
+function Overview({ data }: { data: CustomOverview | undefined }) {
+	const { filter, query } = useInstallsView();
+	return (
+		<>
+			<div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+				<Stat
+					label="Entries"
+					value={data ? formatNumber(data.entries.length) : "-"}
+				/>
+				<Stat
+					label="Enabled"
+					value={
+						data
+							? formatNumber(data.entries.filter((e) => e.enabled).length)
+							: "-"
+					}
+				/>
+				<Stat
+					label="Total size"
+					value={data ? formatBytes(data.totalSize) : "-"}
+				/>
+				<Stat
+					label="Conflicting files"
+					value={data ? formatNumber(data.conflictCount) : "-"}
+				/>
+			</div>
+			<div className="flex items-center justify-between gap-3">
+				<fieldset className="flex flex-wrap gap-1.5">
+					<legend className="sr-only">Show</legend>
+					{FILTERS.map(([value, label]) => (
+						<button
+							aria-pressed={filter === value}
+							className={cn(
+								"h-8 rounded-full px-3.5 font-semibold text-sm transition-colors",
+								filter === value
+									? "bg-foreground text-background"
+									: "bg-card text-foreground hover:bg-tint-strong"
+							)}
+							key={value}
+							onClick={() => setInstallsView({ filter: value })}
+							type="button"
+						>
+							{label}
+						</button>
+					))}
+				</fieldset>
+				<InputGroup className="max-w-56 rounded-full bg-card">
+					<InputGroupAddon>
+						<SearchIcon aria-hidden="true" />
+					</InputGroupAddon>
+					<InputGroupInput
+						aria-label="Filter entries"
+						onChange={(e) => setInstallsView({ query: e.target.value })}
+						placeholder="Search by name"
+						value={query}
+					/>
+				</InputGroup>
+			</div>
+		</>
+	);
+}
 
 export function CustomPage() {
 	const custom = useCustom();
@@ -109,60 +177,7 @@ export function CustomPage() {
 						title="Installations unavailable"
 					/>
 				) : null}
-				<div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-					<Stat
-						label="Entries"
-						value={data ? formatNumber(data.entries.length) : "-"}
-					/>
-					<Stat
-						label="Enabled"
-						value={
-							data
-								? formatNumber(data.entries.filter((e) => e.enabled).length)
-								: "-"
-						}
-					/>
-					<Stat
-						label="Total size"
-						value={data ? formatBytes(data.totalSize) : "-"}
-					/>
-					<Stat
-						label="Conflicting files"
-						value={data ? formatNumber(data.conflictCount) : "-"}
-					/>
-				</div>
-				<div className="flex items-center justify-between gap-3">
-					<fieldset className="flex flex-wrap gap-1.5">
-						<legend className="sr-only">Show</legend>
-						{FILTERS.map(([value, label]) => (
-							<button
-								aria-pressed={filter === value}
-								className={cn(
-									"h-8 rounded-full px-3.5 font-semibold text-sm transition-colors",
-									filter === value
-										? "bg-foreground text-background"
-										: "bg-card text-foreground hover:bg-tint-strong"
-								)}
-								key={value}
-								onClick={() => setInstallsView({ filter: value })}
-								type="button"
-							>
-								{label}
-							</button>
-						))}
-					</fieldset>
-					<InputGroup className="max-w-56 rounded-full bg-card">
-						<InputGroupAddon>
-							<SearchIcon aria-hidden="true" />
-						</InputGroupAddon>
-						<InputGroupInput
-							aria-label="Filter entries"
-							onChange={(e) => setInstallsView({ query: e.target.value })}
-							placeholder="Search by name"
-							value={query}
-						/>
-					</InputGroup>
-				</div>
+				{unavailable ? null : <Overview data={data} />}
 				{custom.isPending ? <Skeleton className="h-64" /> : null}
 				{custom.isPending || unavailable ? null : (
 					<div className="@container overflow-hidden rounded-2xl bg-card">

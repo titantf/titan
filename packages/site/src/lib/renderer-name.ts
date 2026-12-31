@@ -5,7 +5,7 @@
 // goes on.
 
 /** Answers a name, or null for "ask on the page" (Safari before 17 has no 3D here). */
-const ASK = `let name = null;
+export const ASK_RENDERER = `let name = null;
 try {
 	const canvas = new OffscreenCanvas(1, 1);
 	const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
@@ -16,6 +16,11 @@ try {
 	}
 } catch {}
 postMessage(name);`;
+
+/** The page's head asked already, on a first visit (early-lite.ts). */
+type Asked = typeof globalThis & {
+	__titanRenderer?: Promise<string | null>;
+};
 
 /** Asked by the page itself: null without any 3D, "" when the browser won't say. */
 function askOnPage(): string | null {
@@ -41,7 +46,7 @@ const askInWorker = () =>
 			return;
 		}
 		const address = URL.createObjectURL(
-			new Blob([ASK], { type: "text/javascript" })
+			new Blob([ASK_RENDERER], { type: "text/javascript" })
 		);
 		const worker = new Worker(address);
 		const answer = (name: string | null) => {
@@ -60,7 +65,8 @@ const askInWorker = () =>
 export async function rendererName(
 	calm: () => Promise<void>
 ): Promise<string | null> {
-	const name = await askInWorker().catch(() => null);
+	const asked = (globalThis as Asked).__titanRenderer ?? askInWorker();
+	const name = await asked.catch(() => null);
 	if (name !== null) {
 		return name;
 	}

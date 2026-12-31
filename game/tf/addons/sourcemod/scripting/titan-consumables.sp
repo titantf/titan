@@ -242,7 +242,7 @@ public void OnPluginStart()
 	Summon_Init();
 	Spells_Init();
 	PlayerBoss_Init();
-
+	Slender_Init();
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
 	g_bChat = LibraryExists("titan-chat");

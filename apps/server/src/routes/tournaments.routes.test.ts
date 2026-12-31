@@ -164,6 +164,21 @@ describe("staff", () => {
 		);
 	});
 
+	test("a form opened before someone else's change does not undo it", async () => {
+		const staff = await makeUser("admin");
+		const { id, version } = await draft(staff, 1);
+		// Starting it changes nothing the form has, so the form still saves.
+		await call(staff, "POST", `/admin/${id}/start`);
+		const save = (name: string) =>
+			call(staff, "PUT", `/admin/${id}`, { ...inputOf(1, name), version });
+		expect((await save("First")).status).toBe(200);
+		await expectError(await save("Second"), 409, "CONFLICT");
+		const shown = tournamentSchema.parse(
+			await (await call(null, "GET", `/${id}`)).json()
+		);
+		expect(shown.name).toBe("First");
+	});
+
 	test("a started one is cancelled with a reason, never deleted", async () => {
 		const staff = await makeUser("admin");
 		const { id } = await draft(staff, 1);

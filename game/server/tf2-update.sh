@@ -84,6 +84,8 @@ if [ "${1:-}" = "--boot" ]; then
 fi
 now=$(date +%s)
 restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
+# Staff keep a stopped server down with this file (HEALTH-CHECK.md): no update starts it (#5396).
+[ -e "$R/health-hold" ] && ! systemctl is-active -q titan-tf2 && exit 0
 n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
 # TF2 keeps 20 to 30 MB on most map changes and never gives it back: about 900 MB after a start, 2.4 GB a day and a
 # half later. The game is 32-bit and dies near 4 GB (#691), so a big one restarts while the server is empty.

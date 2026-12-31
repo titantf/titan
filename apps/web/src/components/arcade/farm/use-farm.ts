@@ -40,6 +40,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { NEWS_KEY } from "@/lib/live/query-keys";
+import { putAnswer, seenAt } from "@/lib/page-answer";
 import { toast } from "@/lib/toast";
 import {
 	askFarmAgainIn,
@@ -58,6 +59,7 @@ export const FARM_VISIT_KEY = ["farm", "visit"] as const;
 export function useFarmState(initial: FarmState) {
 	return useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<FarmState>("/api/farm"),
 		queryKey: FARM_KEY,
 	});
@@ -95,6 +97,7 @@ export function useFarmVisit(initial: FarmVisit) {
 	const { steamId } = initial.player;
 	return useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<FarmVisit>(`/api/farm/world/${steamId}`),
 		queryKey: [...FARM_VISIT_KEY, steamId],
 	});
@@ -119,8 +122,8 @@ function useFarmAction<
 			toast.error(failureText(error));
 			queryClient.invalidateQueries({ queryKey: FARM_KEY });
 		},
-		onSuccess: (result, vars) => {
-			queryClient.setQueryData(FARM_KEY, result.state);
+		onSuccess: async (result, vars) => {
+			await putAnswer(queryClient, FARM_KEY, result.state);
 			// The farm's "!" in the menu goes with what it was there for.
 			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			invalidateMe();

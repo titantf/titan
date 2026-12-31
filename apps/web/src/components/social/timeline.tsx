@@ -187,11 +187,11 @@ export async function Timeline({
 							>
 								<span>
 									<span className="block font-bold text-[15px]">
-										{t("Welcome to the new site")}
+										{t("Welcome to Titan")}
 									</span>
 									<span className="block text-muted-foreground text-sm">
 										{t(
-											"Take a quick tour of what changed and set up your profile."
+											"Set up your profile: your avatar, your username and your status."
 										)}
 									</span>
 								</span>

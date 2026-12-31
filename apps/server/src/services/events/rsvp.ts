@@ -114,6 +114,33 @@ export async function setRsvp(
 	}
 }
 
+/**
+ * Delete every answer of a player whose account goes, and take it off the
+ * counters of its event in the same transaction (#6099). One answer at a time:
+ * a run that stops half-way goes on with the ones that are left. Returns how
+ * many went.
+ */
+export async function eraseRsvps(userId: ObjectIdT): Promise<number> {
+	const ids = await EventRegistrationModel.distinct("_id", { userId });
+	for (const _id of ids) {
+		// biome-ignore lint/performance/noAwaitInLoops: one small transaction after another
+		await withTransaction(async (session) => {
+			const removed = await EventRegistrationModel.findOneAndDelete(
+				{ _id },
+				{ session }
+			).lean<{ eventId: ObjectIdT; response: EventRsvpResponse }>();
+			if (removed) {
+				await EventModel.updateOne(
+					{ _id: removed.eventId },
+					{ $inc: counterDelta(removed.response, null) },
+					{ session, timestamps: false }
+				);
+			}
+		}, RSVP_TX);
+	}
+	return ids.length;
+}
+
 /** Viewer RSVPs for many events → Map(eventId → response). */
 export async function rsvpMap(
 	userId: string | null,

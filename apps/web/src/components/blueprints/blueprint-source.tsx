@@ -21,7 +21,8 @@ export function BlueprintSource({
 				href={`/market/${item.itemId}` as Route}
 			>
 				Find it on the Market
-			</Link>{" "}
+			</Link>
+			{" · "}
 			<Link
 				className="font-medium text-foreground underline underline-offset-2"
 				href={docsUrl("economy/inventory#blueprints") as Route}

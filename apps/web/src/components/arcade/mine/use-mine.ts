@@ -3,8 +3,8 @@
 /**
  * Australium Mine data on the client. Hits show at once and go to the server
  * in small bundles; every answer is the mine after it and replaces what the
- * page counted. Everything goes out one after the other, so an answer never
- * comes in before the hits it should count.
+ * page counted. Everything goes out one after the other (./send-line.ts), so an
+ * answer never comes in before the hits it should count.
  */
 import type {
 	MineBlastResult,
@@ -20,9 +20,13 @@ import { useNewDay } from "@/components/arcade/new-day";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { ApiError, api, outcomeUncertain } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
+import { seenAt } from "@/lib/page-answer";
 import { toast } from "@/lib/toast";
+
+import { type ReplayOptions, withReplay } from "../fortune/fortune-replay";
+import { sendLine } from "./send-line";
 
 export const MINE_KEY = ["mine"] as const;
 /** Hits wait this long for more of them. */
@@ -33,10 +37,30 @@ const failureText = (error: unknown) =>
 		? error.message
 		: "The mine could not do that. Try again.";
 
+/**
+ * Sends a bundle of hits, and once more when no answer comes. Its own key: two
+ * bundles of as many hits are not one request, and one bundle counts once.
+ * `leaving`: the page may be gone before there is time for a second try.
+ */
+export const sendHits = (
+	hits: number,
+	leaving = false,
+	options?: ReplayOptions
+): Promise<MineDigResult> =>
+	withReplay(
+		(idempotencyKey) =>
+			api.post<MineDigResult>(
+				"/api/mine/dig",
+				{ hits },
+				{ idempotencyKey, keepalive: leaving }
+			),
+		{ retries: leaving ? 0 : 1, ...options }
+	);
+
 export function useMine(initial: MineState) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
-	const line = useRef<Promise<unknown>>(Promise.resolve());
+	const [line] = useState(sendLine);
 	const timer = useRef<number | null>(null);
 	/** Hits that wait for the next bundle. */
 	const waiting = useRef(0);
@@ -45,12 +69,6 @@ export function useMine(initial: MineState) {
 	/** Hits the last answer does not know yet. */
 	const [unseen, setUnseen] = useState(0);
 
-	/** Runs one request after the ones before it. */
-	const inLine = useCallback(<T>(run: () => Promise<T>): Promise<T> => {
-		const next = line.current.then(run);
-		line.current = next.catch(() => undefined);
-		return next;
-	}, []);
 	const put = useCallback(
 		(state: MineState) => queryClient.setQueryData(MINE_KEY, state),
 		[queryClient]
@@ -68,26 +86,37 @@ export function useMine(initial: MineState) {
 
 	const query = useQuery({
 		initialData: initial,
-		queryFn: () => inLine(() => api.get<MineState>("/api/mine")),
+		initialDataUpdatedAt: seenAt(initial),
+		queryFn: () => line.after(() => api.get<MineState>("/api/mine")),
 		queryKey: MINE_KEY,
 	});
 	useNewDay(query.data.now, query.dataUpdatedAt, refresh);
 
-	/** Sends the hits that wait. */
-	const flush = useCallback(() => {
-		if (timer.current !== null) {
-			window.clearTimeout(timer.current);
-			timer.current = null;
-		}
-		const hits = waiting.current;
-		if (hits === 0) {
-			return;
-		}
-		waiting.current = 0;
-		inLine(() => api.post<MineDigResult>("/api/mine/dig", { hits }))
-			.then((result) => put(result.state), failed)
-			.finally(() => setUnseen((count) => count - hits));
-	}, [failed, inLine, put]);
+	/**
+	 * Sends the hits that wait. `leaving`: the page may be gone before the
+	 * answer, so they go at once and outlive it.
+	 */
+	const flush = useCallback(
+		(leaving = false) => {
+			if (timer.current !== null) {
+				window.clearTimeout(timer.current);
+				timer.current = null;
+			}
+			const hits = waiting.current;
+			if (hits === 0) {
+				return;
+			}
+			waiting.current = 0;
+			const sent = leaving
+				? // Another answer may come in later than this one: read the mine again.
+					line.now(() => sendHits(hits, true)).then(refresh, failed)
+				: line
+						.after(() => sendHits(hits))
+						.then((result) => put(result.state), failed);
+			sent.finally(() => setUnseen((count) => count - hits));
+		},
+		[failed, line, put, refresh]
+	);
 
 	/** One hit on the rock; false when it is one too many for this second. */
 	const hit = useCallback((): boolean => {
@@ -98,7 +127,7 @@ export function useMine(initial: MineState) {
 		}
 		waiting.current += 1;
 		setUnseen((count) => count + 1);
-		timer.current ??= window.setTimeout(flush, BUNDLE_MS);
+		timer.current ??= window.setTimeout(() => flush(), BUNDLE_MS);
 		return true;
 	}, [flush]);
 
@@ -106,7 +135,7 @@ export function useMine(initial: MineState) {
 	useEffect(() => {
 		const onHide = () => {
 			if (document.hidden) {
-				flush();
+				flush(true);
 			}
 		};
 		document.addEventListener("visibilitychange", onHide);
@@ -119,7 +148,7 @@ export function useMine(initial: MineState) {
 	/** An action comes after the hits before it, so their ore counts. */
 	const act = <T>(path: string, body: unknown): Promise<T> => {
 		flush();
-		return inLine(() => api.post<T>(path, body));
+		return line.after(() => api.post<T>(path, body));
 	};
 
 	const buy = useMutation({
@@ -136,7 +165,13 @@ export function useMine(initial: MineState) {
 		meta: { refreshed: true },
 		mutationFn: (order: { bars: number; from: number }) =>
 			act<MineSmeltResult>("/api/mine/smelt", order),
-		onError: failed,
+		onError: (error) => {
+			failed(error);
+			// It may have gone through and paid.
+			if (outcomeUncertain(error)) {
+				invalidateMe();
+			}
+		},
 		onSuccess: (result) => {
 			put(result.state);
 			invalidateMe();

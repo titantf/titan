@@ -10,7 +10,8 @@
 //  - staff: Titan+ comes with the role;
 //  - lifetime Titan+: there is nothing to add;
 //  - a date before the current end: ending early is the other action;
-//  - for life while a subscription renews: the player would keep paying.
+//  - for life while a subscription renews, or tries a refused payment again:
+//    the player would keep paying.
 import { hasRole } from "@hype/auth";
 import {
 	DonationModel,
@@ -28,7 +29,7 @@ import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { CommerceError } from "./errors";
 import { extendPlus, isLifetime, notifyPlusGift } from "./plus";
-import { renewingUserIds } from "./staff-perk";
+import { hasChargingPlus } from "./staff-perk";
 import type { ClientSession, ObjectId } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -82,7 +83,7 @@ async function loadTarget(
 			{ steamId: target.steamId },
 			{ expiresAt: 1, flags: 1 }
 		).lean<{ expiresAt?: Date | null; flags: string }>(),
-		renewingUserIds([userId]),
+		hasChargingPlus(userId),
 	]);
 	const staffGrant =
 		grant && isGrantActive(grant, now) && roleFromFlags(grant.flags) !== "user";
@@ -96,7 +97,7 @@ async function loadTarget(
 			"This player already has Titan+ for life."
 		);
 	}
-	if (gift.kind === "lifetime" && renewing.size > 0) {
+	if (gift.kind === "lifetime" && renewing) {
 		throw conflict(
 			"PLUS_SUBSCRIPTION_RENEWS",
 			"This player pays for a subscription that renews. Cancel it at the payment provider first, or they keep paying."

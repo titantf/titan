@@ -16,7 +16,7 @@ export interface HeldMap {
 }
 
 export const HELD_MAPS: HeldMap[] = [
-	{ map: "mvm_ma_ep7_3_v3", reason: "it crashes the server" },
+	{ map: "mvm_ma_ep7_3_v3", reason: "it crashes players' games" },
 	// titantf/titan#3419, a Workshop map: its name in a vote list, then the map's own name.
 	{
 		map: "workshop_2940990507",

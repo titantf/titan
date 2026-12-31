@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { CARD_ONLY } from "@/components/items/preview/hover-press";
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
-import { BookGrid, BookTile } from "./collection-panels";
+import { BookGrid, BookTile, WeaponsPanel } from "./collection-panels";
 import type { CollectionItem } from "./types";
 
 const noop = () => undefined;
@@ -60,4 +60,14 @@ test("a long section starts with its first tiles, a link's item among them", () 
 	expect(tilesOf()).toBe(60);
 	expect(tilesOf("tag-9")).toBe(60);
 	expect(tilesOf("tag-199")).toBe(200);
+});
+
+test("the weapons of a book are not called the visitor's own", () => {
+	const weapons = many.slice(0, 1);
+	const html = renderWithSwitches(
+		<WeaponsPanel items={weapons} weapons={weapons} />,
+		null
+	);
+	expect(html).toContain("Weapons from the Titan inventory.");
+	expect(html).not.toContain("your Titan");
 });

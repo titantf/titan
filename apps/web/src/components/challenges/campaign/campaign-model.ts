@@ -34,7 +34,7 @@ export const SHOW_LABELS: Record<ShowChoice, string> = {
 	all: "All",
 	completed: "Completed",
 	expired: "Expired",
-	live: "In Progress",
+	live: "In progress",
 };
 
 export const showOf = (value: string | null): ShowChoice =>

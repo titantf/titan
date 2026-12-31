@@ -78,7 +78,7 @@ const sponsorNote = ({ sponsor }: QuestSummary): string =>
 		? `Sponsored by ${sponsor.name}, ${formatCreditsFull(sponsor.cents)}`
 		: "";
 
-/** "January 05, 2026 to February 05, 2026 (UTC)"; nothing without dates. */
+/** "5 Jan 2026 to 5 Feb 2026 (UTC)"; nothing without dates. */
 function dropDates({ endsAt, startsAt }: QuestSummary): string {
 	const dates = formatDateRange(startsAt ?? "", endsAt ?? "");
 	return dates && `${dates} (UTC)`;

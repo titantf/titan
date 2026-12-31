@@ -17,6 +17,7 @@ import {
 	SERVERS_CONFIG_KEY,
 	ServerConnectModel,
 	ServersConfigModel,
+	WelcomeBoostModel,
 } from "@hype/db";
 
 import {
@@ -110,6 +111,36 @@ describe("the time to say who invited you", () => {
 		expect(await claim(eightDays, friend.steamId)).toBe("waiting");
 	});
 
+	test("is over for an account that was deleted and came back", async () => {
+		const friend = await player();
+		/** What a deletion leaves: the boost row, with the old account's id. */
+		const boosted = (
+			steamId: string,
+			at: Date,
+			kind: "new" | "returning" = "new"
+		) =>
+			WelcomeBoostModel.create({
+				endsAt: new Date(at.getTime() + 7 * DAY),
+				kind,
+				pct: 50,
+				startsAt: at,
+				steamId,
+				userId: new mongoose.Types.ObjectId(),
+			});
+		const back = await player();
+		await boosted(back.steamId, daysAgo(60));
+		expect(await claim(back, friend.steamId)).toBe("NOT_NEW_ACCOUNT");
+
+		// Back after a long break: the join gave the row a new start.
+		const later = await player();
+		await boosted(later.steamId, new Date(), "returning");
+		expect(await claim(later, friend.steamId)).toBe("NOT_NEW_ACCOUNT");
+
+		const newPlayer = await player();
+		await boosted(newPlayer.steamId, daysAgo(2));
+		expect(await claim(newPlayer, friend.steamId)).toBe("waiting");
+	});
+
 	test("two new players can not invite each other", async () => {
 		const [one, two] = [await player(), await player()];
 		expect(await claim(one, two.steamId)).toBe("waiting");
@@ -118,6 +149,11 @@ describe("the time to say who invited you", () => {
 });
 
 describe("the page behind an invite link", () => {
+	test("names who invites without the colour codes of their Steam name", async () => {
+		const friend = await player({ name: "<#ef8141>Heavy" });
+		expect((await referralInvite(friend.steamId)).player.name).toBe("Heavy");
+	});
+
 	test("has no server when the player left or theirs is not listed", async () => {
 		const friend = await player();
 		const server = await GameServerModel.create({

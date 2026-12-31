@@ -12,12 +12,7 @@ import type { CSSProperties } from "react";
  * the lid has popped off and light comes out of the box.
  */
 export type ParcelPhase =
-	| "still"
-	| "landed"
-	| "waiting"
-	| "shake"
-	| "untie"
-	| "open";
+	"still" | "landed" | "waiting" | "shake" | "untie" | "open";
 
 const FACES = ["front", "back", "left", "right", "top"] as const;
 

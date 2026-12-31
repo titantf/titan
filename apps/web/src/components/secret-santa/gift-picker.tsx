@@ -15,13 +15,15 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Credits } from "@/components/core/num";
 import {
 	ItemPicker,
 	ItemPickerDialog,
 } from "@/components/items/picker/item-picker";
+import { lostPicks } from "@/components/items/picker/lost-picks";
+import { LostPicksNote } from "@/components/items/picker/lost-picks-note";
 import { api } from "@/lib/api-client";
 
 import { GiftItem } from "./gift-item";
@@ -119,6 +121,7 @@ export function GiftPicker({
 	minimum: number;
 }) {
 	const mobile = useIsMobile();
+	const box = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
 	const [hint, setHint] = useState("");
 	const list = useQuery({
@@ -130,6 +133,8 @@ export function GiftPicker({
 		[inParcel, list.data]
 	);
 	const ids = useMemo(() => picked.map((p) => p.id), [picked]);
+	// The picks are kept while the player is elsewhere on the site (#6164).
+	const lost = useMemo(() => lostPicks(picked, items), [picked, items]);
 	const full = picked.length >= SANTA_GIFT_MAX_ITEMS;
 	const toggle = (item: SantaGiftableItem) => {
 		setHint("");
@@ -143,33 +148,49 @@ export function GiftPicker({
 	};
 	const remove = (item: SantaGiftableItem) =>
 		onChange(picked.filter((p) => p.id !== item.id));
+	const takeOut = (gone: string[]) => {
+		setHint("");
+		onChange(picked.filter((p) => !gone.includes(p.id)));
+		box.current?.focus();
+	};
 	const common = {
 		empty: <NothingToGive minimum={minimum} />,
 		error: list.error,
 		items,
 		loading: list.isPending,
-		meta: (item: SantaGiftableItem) => <Credits cents={item.valueCents} />,
+		// A present somebody else wrapped has no item id, and no value to show.
+		meta: (item: SantaGiftableItem) =>
+			item.itemId ? <Credits cents={item.valueCents} /> : null,
 		onRetry: () => list.refetch(),
 		onToggle: toggle,
 		picked: ids,
 	};
 	const count = `${picked.length} of ${SANTA_GIFT_MAX_ITEMS} picked`;
 	return (
-		<div>
+		<div
+			className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			ref={box}
+			tabIndex={-1}
+		>
 			<div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
 				<h3 className="font-semibold">1. Pick the items</h3>
 				<p className="text-muted-foreground text-sm tabular-nums">{count}</p>
 			</div>
 			<p className="mb-3 text-muted-foreground text-sm">
 				Each item must be worth more than <Credits cents={minimum} />. Gift Shop
-				items count too. Favourited items and refund tickets cannot be given;
-				they show greyed out with the reason.
+				items count too. Favourited items, items on hold and refund tickets
+				cannot be given; they show greyed out with the reason.
 			</p>
 			<Tray
 				onAdd={mobile ? () => setOpen(true) : undefined}
 				onRemove={remove}
 				picked={picked}
 			/>
+			{lost.length > 0 ? (
+				<div className="mt-3">
+					<LostPicksNote lost={lost} onTakeOut={takeOut} />
+				</div>
+			) : null}
 			{mobile ? (
 				<>
 					<Button

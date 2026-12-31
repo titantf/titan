@@ -129,7 +129,7 @@ export function PlayerActionsMenu({
 				Actions
 				<ChevronDownIcon />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-60">
+			<DropdownMenuContent align="end" className="w-60" phoneTitle="Actions">
 				{ids.map((id) => (
 					<DropdownMenuItem
 						key={id}

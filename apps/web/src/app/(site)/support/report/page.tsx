@@ -18,9 +18,14 @@ import { SubmissionList } from "@/components/support/cursor-list";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { REPORT_PAGES } from "@/config/report-pages";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Reports" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Report a cheater or a player who breaks the rules on a Titan server or on the website.",
+	path: "/support/report",
+	title: "Reports",
+});
 
 export default async function ReportPage() {
 	const mine = await load<CursorPage<SubmissionRow>>("/api/support/reports");

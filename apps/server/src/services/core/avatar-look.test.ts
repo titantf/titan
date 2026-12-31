@@ -23,6 +23,7 @@ import {
 	objects,
 	PUBLIC_URL,
 	registerMediaUploadSuite,
+	remove,
 	type SessionUser,
 	uploaded,
 } from "../media/testing/kit";
@@ -238,6 +239,27 @@ describe("the picture of a Titan 3D avatar", () => {
 			expect(drawnKeys()).toEqual([]);
 			expect(objects.has(keyOf(cut))).toBe(false);
 			expect(objects.has(keyOf(sheet))).toBe(false);
+		});
+
+		test("goes back to Steam when staff remove its sheet", async () => {
+			const { user } = await withLook();
+			await wear(user, { taunt: TAUNT });
+			const [cut, sheet] = [await square(user), await sheetOf(user, 2)];
+			const { steamAvatar } = await chooseAvatar(user.id, {
+				...loadout(cut.id),
+				act: ACT,
+				motion: { frames: 16, ms: 1300, upload: sheet.id },
+			});
+			expect(objects.has(smallSheetKey(cut.id, sheet.id))).toBe(true);
+
+			const res = await remove(await makeUser("mod"), sheet.id);
+			expect(res.status).toBe(200);
+			const profile = await ProfileModel.findOne({ userId: user.id }).lean();
+			expect(profile?.avatar ?? "").toBe(steamAvatar);
+			expect(profile?.avatarChoice?.kind).toBe("steam");
+			// The small copy that lists play goes too, and so does the still picture.
+			expect(drawnKeys()).toEqual([]);
+			expect(objects.has(keyOf(cut))).toBe(false);
 		});
 
 		test("a sheet that is no full grid, or not the player's, is refused", async () => {

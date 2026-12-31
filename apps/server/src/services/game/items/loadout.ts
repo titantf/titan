@@ -45,7 +45,7 @@ import { rollsOf } from "../../inventory/presets/undo";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
-import { entryOf, readAutoShuffle } from "./auto-shuffle";
+import { entryOf } from "./auto-shuffle";
 import {
 	activePreset,
 	EMPTY_ITEM_FIELDS,
@@ -57,6 +57,7 @@ import {
 } from "./common";
 import {
 	dropRoll,
+	dropShuffled,
 	rerollPartnerOnClash,
 	rollPreset,
 	rollRandomSlots,
@@ -164,26 +165,10 @@ async function layerFor(
 }
 
 /**
- * A shuffled slot goes before the pick of a class, so a change saved for that
- * class ends the roll: the player sees it until the next shuffle (#4287).
+ * When the player last chose a preset, for "last write wins". In whole seconds,
+ * as the game stamps its events: a choice on the website is not newer than a
+ * switch in game within the same second (#1166).
  */
-async function dropShuffled(
-	userId: ObjectId,
-	preset: number,
-	layer: number,
-	key: string,
-	session: ClientSession
-): Promise<void> {
-	if (layer === preset) {
-		return;
-	}
-	const auto = await readAutoShuffle(userId, preset, session);
-	if (auto?.keys.has(key)) {
-		await dropRoll(userId, preset, key, session);
-	}
-}
-
-/** When the player last chose a preset, for "last write wins". */
 export function presetStamp(
 	profile: { gameSettingsUpdatedAt?: unknown } | null | undefined
 ): Date | null {
@@ -193,7 +178,9 @@ export function presetStamp(
 		| undefined;
 	const at =
 		stamps instanceof Map ? stamps.get("loadoutPreset") : stamps?.loadoutPreset;
-	return at instanceof Date ? at : null;
+	return at instanceof Date
+		? new Date(Math.floor(at.getTime() / 1000) * 1000)
+		: null;
 }
 
 /**

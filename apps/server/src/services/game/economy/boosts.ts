@@ -7,7 +7,14 @@
 // with the reward kernel (`registerXpBoostProvider`). Legacy boosts are ADDITIVE:
 // total = base × (1 + Σ bonuses).
 import { COMMUNITY_BONUS_LIMITS } from "@hype/contracts/community-bonus";
-import { SERVER_BOOST_XP_PCT } from "@hype/contracts/server-boosts-rules";
+import {
+	SERVER_BOOST_LEVELS,
+	type ServerBoostLevel,
+	type ServerBoostMode,
+	serverBoostLevel,
+	serverBoostMode,
+	serverBoostXpPct,
+} from "@hype/contracts/server-boosts-rules";
 import { playsMvm } from "@hype/contracts/servers-limits";
 import {
 	GamePresenceModel,
@@ -25,11 +32,14 @@ import {
 
 import { LEVEL_CURVE } from "../../core/level";
 import { currentRaid } from "../../events/reports";
-import { serverBoostXp } from "../../servers/boosts/active";
+import {
+	type ServerBoostNow,
+	serverBoostNow,
+} from "../../servers/boosts/active";
+import { serverBoostSection } from "../../servers/boosts/game";
 import { findServerSponsor } from "../../servers/sponsored/lookup";
 import { activeWelcomeBoost } from "../../welcome-boost/active";
 import type { XpBoostInput } from "../core/rewards";
-import { sessionRowOf } from "../core/session-row";
 import type { GameServerCtx, ObjectId } from "../core/types";
 import { BUDDY_BOND_PCT, buddyBondPct } from "../store/buddy-active";
 import {
@@ -48,6 +58,7 @@ import {
 	mvmFull,
 	mvmSlots,
 } from "./mvm-boost";
+import { sessionSeconds } from "./session-seconds";
 
 /** Additive XP bonuses (×100), legacy values. */
 export const XP_BONUS_PCT = {
@@ -60,8 +71,8 @@ export const XP_BONUS_PCT = {
 	lowPlayers: 50,
 	/** A Party Pack used on the server (#1065), for everyone there; small for the hourly xpOut budget. */
 	partyPack: 20,
-	/** A Titan+ member boosted the server (#429), for everyone there; more boosts never add up. */
-	serverBoost: SERVER_BOOST_XP_PCT,
+	/** Titan+ members boosted the server (#429), for everyone there: Level 1; a higher level gives more (#6311). */
+	serverBoost: SERVER_BOOST_LEVELS[0].xpPct,
 	sponsor: 500,
 	twilight: 400,
 } as const;
@@ -101,6 +112,10 @@ export const TIME_RATES = {
 
 export interface ServerBoostState {
 	at: number;
+	/** Level of the server's boosts (#6311), also after their extra XP; absent = 0. */
+	boostLevel?: ServerBoostLevel;
+	/** What the server plays, where that changes a perk of its level. */
+	boostMode?: ServerBoostMode;
 	/** Name of the event with a gem boost in force ("" = none). */
 	gemsEvent: string;
 	/** Its extra gems a drop; absent = 1. */
@@ -113,8 +128,8 @@ export interface ServerBoostState {
 	/** Party Pack live on the server (#1065); null or absent = none. */
 	partyPack?: { expiresAt: number; name: string; steamId: string } | null;
 	raid: { active: boolean; gamemode: string };
-	/** Extra XP of a boosted server (#429); null or absent = none. */
-	serverBoost?: { endsAt: number } | null;
+	/** Extra XP of a boosted server (#429), by its level; null or absent = none. */
+	serverBoost?: { endsAt: number; pct: number } | null;
 	sponsor: { steamId: string; userId: string } | null;
 	/** Name of the event with an XP boost in force ("" = none). */
 	xpEvent: string;
@@ -151,6 +166,21 @@ export function raidMatches(gamemode: string, hostname: string): boolean {
 	);
 }
 
+/** The part of the state that comes from the boosts on the server. */
+function boostStateOf(
+	{ boosts, xpEndsAt }: ServerBoostNow,
+	mode: ServerBoostMode
+): Pick<ServerBoostState, "boostLevel" | "boostMode" | "serverBoost"> {
+	const level = serverBoostLevel(boosts.length);
+	return {
+		boostLevel: level,
+		boostMode: mode,
+		serverBoost: xpEndsAt
+			? { endsAt: xpEndsAt, pct: serverBoostXpPct(level, mode) }
+			: null,
+	};
+}
+
 /** An MvM server: on an `mvm_` map (any case) or tagged `mvm`. */
 export const isMvmServer = playsMvm;
 
@@ -180,13 +210,14 @@ async function loadServerState(
 		.select("expiresAt name steamId")
 		.sort({ expiresAt: -1 })
 		.lean();
-	const serverBoost = await serverBoostXp(server._id, now);
+	const boosts = await serverBoostNow(server._id, now);
 	const hostname = ping?.hostname || server.name;
 	const map = ping?.map ?? "";
 	const gamemode = raid?.gamemode ?? "";
 	const isMvM = isMvmServer(map, server.tags);
 	const mvm = isMvM ? await loadMvmFill(server._id, ping) : null;
 	return {
+		...boostStateOf(boosts, serverBoostMode(map, server.tags)),
 		at: now.getTime(),
 		gemsEvent: gems.title,
 		gemsEventExtra: gems.strength,
@@ -201,7 +232,6 @@ async function loadServerState(
 				}
 			: null,
 		raid: { active: raidMatches(gamemode, hostname), gamemode },
-		serverBoost,
 		sponsor,
 		xpEvent: xp.title,
 		xpEventPct: xp.strength,
@@ -269,7 +299,7 @@ export function xpBonusPct(input: {
 		pct += XP_BONUS_PCT.partyPack;
 	}
 	if (state.serverBoost) {
-		pct += XP_BONUS_PCT.serverBoost;
+		pct += state.serverBoost.pct;
 	}
 	if (state.raid.active) {
 		pct += XP_BONUS_PCT.dailyRaid;
@@ -288,39 +318,6 @@ export function xpBonusPct(input: {
 	}
 	pct += mvmBoostPct(state);
 	return pct + superchargePct(input.sessionSeconds);
-}
-
-/**
- * Seconds the REWARD RECIPIENT has been playing without a longer break, on
- * this server and the official ones before it (#319, core/play-run.ts): the event's own session when the recipient is the actor,
- * else the recipient's open session on the calling server (server-scoped
- * team missions and boss rewards have no session of their own).
- */
-async function sessionSeconds(input: XpBoostInput): Promise<number> {
-	const { ctx } = input;
-	const isActor =
-		ctx.sessionId !== null &&
-		ctx.userId !== null &&
-		String(ctx.userId) === String(input.userId);
-	const presence = isActor
-		? await sessionRowOf(ctx)
-		: await GamePresenceModel.findOne(
-				{
-					endedAt: null,
-					serverId: ctx.server._id,
-					startedAt: { $lte: ctx.occurredAt },
-					userId: input.userId,
-				},
-				{ carriedSeconds: 1, startedAt: 1 },
-				{ session: ctx.session }
-			)
-				.sort({ startedAt: -1 })
-				.lean();
-	if (!presence) {
-		return 0;
-	}
-	const here = ctx.occurredAt.getTime() - presence.startedAt.getTime();
-	return (presence.carriedSeconds ?? 0) + Math.max(0, Math.floor(here / 1000));
 }
 
 /** The kernel boost provider: multiplier = 1 + Σ bonuses (legacy additive boosts). */
@@ -410,7 +407,7 @@ export function eventFlag(
 	>
 ): { active: boolean; bonusPct: number; name: string } {
 	const running = [
-		{ name: "Server boost", on: s.serverBoost, pct: XP_BONUS_PCT.serverBoost },
+		{ name: "Server boost", on: s.serverBoost, pct: s.serverBoost?.pct ?? 0 },
 		{ name: "Party Pack", on: s.partyPack, pct: XP_BONUS_PCT.partyPack },
 		{ name: `Event: ${s.xpEvent}`, on: s.xpEvent, pct: xpEventPct(s) },
 	].filter(({ on }) => on);
@@ -426,7 +423,12 @@ export async function buildBoostsSection(
 	server: GameServerCtx,
 	now = new Date()
 ): Promise<BoostsSection> {
-	const state = await serverBoostState(server, now);
+	const cachedState = await serverBoostState(server, now);
+	// Read again: a held call that saw a new boost sends the game here at once,
+	// and this may be another API process than the one that placed it.
+	const boosts = await serverBoostNow(server._id, now);
+	const mode = cachedState.boostMode ?? "play";
+	const state = { ...cachedState, ...boostStateOf(boosts, mode) };
 	const local = localTime(now, server.region);
 	const flag = (active: boolean, bonusPct: number, name: string) => ({
 		active,
@@ -458,6 +460,7 @@ export async function buildBoostsSection(
 		luckyMonday: local.weekday === "Monday",
 		raid: state.raid,
 		rates: TIME_RATES,
+		server: await serverBoostSection(boosts, mode),
 		sponsorSteamId: state.sponsor?.steamId ?? "",
 		supercharge: [...SUPERCHARGE_TIERS].reverse(),
 		time: regionClock(now, server.region),

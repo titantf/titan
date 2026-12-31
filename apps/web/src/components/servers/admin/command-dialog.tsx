@@ -21,6 +21,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import type { CommandItem } from "../types";
@@ -65,19 +66,35 @@ export function CommandDialog({
 				description: description.trim(),
 			};
 			return command
-				? api.patch<StaffCommand>(
-						`/api/servers/admin/commands/${command.id}`,
-						body
-					)
+				? api.patch<StaffCommand>(`/api/servers/admin/commands/${command.id}`, {
+						...body,
+						// As the form read it: refused when somebody changed it since.
+						loaded: {
+							alias: command.alias,
+							category: command.category,
+							command: command.command,
+							description: command.description,
+						},
+					})
 				: api.post<StaffCommand>("/api/servers/admin/commands", body);
 		},
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not save the command")),
+		onError: (error) => {
+			toast.error(errorMessage(error, "Could not save the command"));
+			// Somebody else may have changed it: the list then shows theirs.
+			queryClient.invalidateQueries({ queryKey: COMMANDS_KEY });
+		},
 		onSuccess: (saved) => {
 			toast.success(
 				command ? `Saved ${saved.command}` : `Added ${saved.command}`
 			);
 			onOpenChange(false);
+			// Opened again before the list is back, it has the saved text.
+			changeLists<CommandItem>(
+				queryClient,
+				COMMANDS_KEY,
+				(item) => item.id === saved.id,
+				() => saved
+			);
 			queryClient.invalidateQueries({ queryKey: COMMANDS_KEY });
 		},
 	});

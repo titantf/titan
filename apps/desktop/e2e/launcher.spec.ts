@@ -330,7 +330,7 @@ test.describe("chat", () => {
 		page,
 	}) => {
 		await open(page, "chat", ["signed-in", "chat-error"]);
-		await expect(page.getByRole("alert")).toContainText("Couldn't load this", {
+		await expect(page.getByRole("alert")).toContainText("Chat didn't load", {
 			timeout: 15_000,
 		});
 		await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();

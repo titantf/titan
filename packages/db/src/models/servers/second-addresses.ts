@@ -1,6 +1,6 @@
 // Players whose game cannot reach our download host and gets the files from the
-// second address (titantf/titan#3421): the number titan-server makes from their
-// address, never the address or the player. The game servers share it here.
+// second address (titantf/titan#3421): a number titan-server makes from their
+// address, and one from their account. The game servers share them here.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";

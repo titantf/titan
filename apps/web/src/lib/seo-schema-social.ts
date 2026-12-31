@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FollowCounts } from "@hype/contracts/follows";
 import type { GuildDetail } from "@hype/contracts/guilds";
 import type {
@@ -139,7 +140,8 @@ export function postTitle(post: FeedPost): string {
 	if (post.event) {
 		return post.event.title;
 	}
-	return post.author ? `Post by ${post.author.name}` : "Post";
+	const name = plainPlayerName(post.author?.name);
+	return name ? `Post by ${name}` : "Post";
 }
 
 /**

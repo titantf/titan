@@ -27,13 +27,16 @@ const RIGHT = { failures: 0, lockedUntil: null } as const;
 export const wrongCode = (message = "That code is not right. Try again.") =>
 	new HttpError(400, WRONG_CODE, message);
 
-const locked = (until: Date) =>
-	new HttpError(
+/** Codes are paused: says how long is left, not the whole pause. */
+const locked = (until: Date, now: Date) => {
+	const left = Math.ceil((until.getTime() - now.getTime()) / 60_000);
+	return new HttpError(
 		429,
 		TWO_STEP_LOCKED,
-		`Too many wrong codes. Try again in ${LOCK_MINUTES} minutes, or use a passkey.`,
+		`Too many wrong codes. Try again in ${left} ${left === 1 ? "minute" : "minutes"}, or use a passkey.`,
 		{ lockedUntil: until.toISOString() }
 	);
+};
 
 /** Count this try; 429 while the codes are paused. True on the last one. */
 async function countTry(userId: string, now: Date): Promise<boolean> {
@@ -68,7 +71,7 @@ async function countTry(userId: string, now: Date): Promise<boolean> {
 		return row.lockedUntil !== null;
 	}
 	const current = await loadTwoStep(userId);
-	throw current?.lockedUntil ? locked(current.lockedUntil) : wrongCode();
+	throw current?.lockedUntil ? locked(current.lockedUntil, now) : wrongCode();
 }
 
 async function acceptAppCode(

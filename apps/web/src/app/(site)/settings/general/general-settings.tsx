@@ -10,6 +10,7 @@ import {
 	OptionSelect,
 	SettingRow,
 	SettingsCard,
+	SettingsSkeleton,
 } from "@/components/core/setting-controls";
 import type { SettingsResponse } from "@/components/core/types";
 import {
@@ -23,7 +24,6 @@ import {
 	AvatarChange,
 	AvatarChangePicture,
 } from "@/components/flair/avatar-change";
-import { PlusProfileSettings } from "@/components/loadout/plus-profile-card";
 import { QueryView } from "@/components/site/query-state";
 import { ProfileForm } from "@/components/social/profile-form";
 import { useProfileDraft } from "@/components/social/use-profile-draft";
@@ -45,6 +45,16 @@ import { BirthdayCard } from "./birthday-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
 import { LanguageSelect } from "./language-select";
+
+// It waits for its own settings behind this same placeholder, so its code can
+// come after the page.
+const PlusProfileSettings = dynamic(
+	() =>
+		import("@/components/loadout/plus-profile-card").then(
+			(module) => module.PlusProfileSettings
+		),
+	{ loading: () => <SettingsSkeleton rows={2} /> }
+);
 
 // These three show nothing until their own data is here, so their code comes
 // after the page too (#966).

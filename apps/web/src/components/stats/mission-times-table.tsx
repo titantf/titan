@@ -44,16 +44,13 @@ function RunWaves({
 	versions?: MissionRunVersions;
 	waves: MissionRunWave[];
 }) {
-	if (waves.length === 0) {
-		return null;
-	}
 	const files = versions ? filesText(versions) : "";
 	return (
-		<details className="mt-1">
-			<summary className="w-fit cursor-pointer rounded-sm py-1 pointer-coarse:py-3.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+		<details>
+			<summary className="w-fit cursor-pointer whitespace-nowrap rounded-sm py-1.5 pointer-coarse:py-3.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 				{countLabel(waves.length, "wave")}
 			</summary>
-			<ol className="mt-1 mb-2 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+			<ol className="mt-1 mb-2 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1 text-foreground text-xs sm:grid-cols-2 lg:grid-cols-3">
 				{waves.map(({ exact, seconds, stars, wave }) => (
 					<li className="flex items-center gap-3" key={wave}>
 						<span className="text-muted-foreground">Wave {wave}</span>
@@ -246,8 +243,11 @@ export function MissionTimesTable({
 			cell: (r) => (
 				<>
 					<Team me={me} players={r.players} waves={r.waves} />
-					<RunNotes run={r} x1000={x1000} />
-					<RunWaves versions={r.versions} waves={r.waveTimes} />
+					<RunNotes run={r} x1000={x1000}>
+						{r.waveTimes.length > 0 ? (
+							<RunWaves versions={r.versions} waves={r.waveTimes} />
+						) : null}
+					</RunNotes>
 				</>
 			),
 			className: TEAM_CELL,

@@ -22,7 +22,12 @@ export function MissingScreen({
 	title: string;
 }) {
 	return (
-		<StatusScreen code="404" description={description} title={title}>
+		<StatusScreen
+			art="kitchen"
+			code="404"
+			description={description}
+			title={title}
+		>
 			<BackButton />
 			<Link className={buttonVariants({ size: "sm" })} href={href}>
 				{label}

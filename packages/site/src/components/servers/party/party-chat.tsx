@@ -12,7 +12,6 @@ import { MessageGroup } from "@/components/chat/message-bubbles";
 import { QueryError } from "@/components/site/query-state";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { useOnScreen } from "@/hooks/use-on-screen";
-import { useAttemptKey } from "@/lib/attempt-keys";
 
 import {
 	chatRows,
@@ -89,7 +88,6 @@ export function PartyChat({
 	const lines = useRef<HTMLElement>(null);
 	const { data, error, refetch } = usePartyChat(party.id, onScreen);
 	const send = useWriteToParty(party.id);
-	const attempt = useAttemptKey();
 	useReadPartyChat(party, data, onScreen);
 
 	const inside = () => {
@@ -148,18 +146,10 @@ export function PartyChat({
 					label="Message to your party"
 					maxLength={PARTY_CHAT_MAX}
 					mentions={false}
-					onSend={(text) => {
+					onSend={(text, _mentions, key) => {
 						// Your own message is always in view.
 						lines.current?.scrollTo({ top: 0 });
-						return send.mutateAsync(
-							{ key: attempt.keyFor({ party: party.id, text }), text },
-							{
-								// Sent again, the text keeps this attempt's key, so a message
-								// that did arrive is not sent twice.
-								onError: (failed) => attempt.settle(failed),
-								onSuccess: () => attempt.reset(),
-							}
-						);
+						return send.mutateAsync({ key, text });
 					}}
 					placeholder="Message your party"
 					size="compact"

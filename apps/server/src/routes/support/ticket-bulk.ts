@@ -50,6 +50,12 @@ const target = {
 		.max(TICKET_BULK_MAX)
 		.optional()
 		.describe("Ticket numbers"),
+	shown: z
+		.record(z.string(), z.iso.datetime())
+		.optional()
+		.describe(
+			"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player"
+		),
 };
 
 const ACTION_ONLY = TICKET_BULK_ACTIONS.filter(

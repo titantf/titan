@@ -13,6 +13,12 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import type { Part } from "./event-text";
 
 /**
+ * For a player inside a sentence: the name on the line of the words around it,
+ * and room for a hat or a frame, which stands out past the picture (#5348).
+ */
+export const IN_SENTENCE = "ml-1 align-[-0.5em]";
+
+/**
  * A player in a history or feed row. A private profile or inventory the
  * viewer may not see has no name, picture or link; one the viewer may see
  * (their own, or any for staff) keeps its name and says that others do not
@@ -30,7 +36,7 @@ export function HistoryPlayerChip({
 		return (
 			<span
 				className={cn(
-					"inline-flex items-center gap-1 align-bottom text-muted-foreground",
+					"inline-flex h-6 items-center gap-1 align-bottom text-muted-foreground",
 					className
 				)}
 			>
@@ -97,7 +103,13 @@ export function Sentence({ parts }: { parts: readonly Part[] }) {
 					return <span key={key}>{part}</span>;
 				}
 				if ("player" in part) {
-					return <HistoryPlayerChip key={key} player={part.player} />;
+					return (
+						<HistoryPlayerChip
+							className={IN_SENTENCE}
+							key={key}
+							player={part.player}
+						/>
+					);
 				}
 				if ("item" in part) {
 					return <HistoryItemName item={part.item} key={key} />;

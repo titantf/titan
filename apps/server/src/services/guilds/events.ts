@@ -20,7 +20,10 @@ import {
 	GuildXpModel,
 	mongoose,
 	PostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
+
+import { dropNoticesOfPosts } from "../social/post-notices";
 
 type Id = string | mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -152,7 +155,8 @@ export async function dropInvitesOf(
 
 /**
  * Disband: the log, the guild XP and the invite links go with the guild. Its guild-only
- * posts are removed (kept hidden, for staff only, like every removed post);
+ * posts are removed (kept hidden, for staff only, like every removed post)
+ * with the notifications about them;
  * the public ones stay in the feed as their authors' own posts.
  */
 export async function deleteGuildSocial(
@@ -161,8 +165,14 @@ export async function deleteGuildSocial(
 	session: Session
 ): Promise<void> {
 	const id = toId(guildId);
+	const inside = { deleted: DELETED.visible, guildId: id, guildOnly: true };
+	const posts = await PostModel.find(inside, "_id", {
+		session,
+		...WITH_GUILD_ONLY,
+	}).lean();
+	await dropNoticesOfPosts(posts, session);
 	await PostModel.updateMany(
-		{ deleted: DELETED.visible, guildId: id, guildOnly: true },
+		inside,
 		{
 			$set: {
 				deleted: DELETED.admin,

@@ -243,6 +243,9 @@ export async function itemViewerState(
 		myOrder: order ? toOrderView(order, item) : null,
 		owned: copies.length,
 		sellInventoryItemId: pick ? String(pick._id) : null,
+		sellMarks: pick
+			? { shiny: Boolean(pick.shiny), unusual: Boolean(pick.unusual) }
+			: null,
 		sellNow: best?.price ?? null,
 	};
 }

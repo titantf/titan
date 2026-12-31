@@ -41,10 +41,17 @@ describe("server names in Global (#1353)", () => {
 		expect(isServerAddress("titan.tf HK | x1000")).toBe(false);
 	});
 
+	test("a boost level is not part of the name (#6311)", () => {
+		const boosted = { ...hk, hostname: "titan.tf HK Level 3 | x1000" };
+		expect(serverLabel(boosted)).toBe(serverLabel(hk));
+		expect(serverLabel(undefined, boosted.hostname)).toBe("[HK] x1000");
+	});
+
 	test("place code from a hostname", () => {
 		expect(hostnamePlace("titan.tf HK | x1000")).toBe("HK");
 		expect(hostnamePlace("Titan.TF [SG] | Payload")).toBe("SG");
 		expect(hostnamePlace("titan.tf HK 2 | MvM")).toBe("HK");
+		expect(hostnamePlace("titan.tf MY Level 3 | x1000")).toBe("MY");
 		expect(hostnamePlace("titan.tf MvM | x")).toBe("");
 		expect(hostnamePlace("x1000")).toBe("");
 	});

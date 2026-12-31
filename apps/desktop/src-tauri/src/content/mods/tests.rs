@@ -449,3 +449,19 @@ async fn real_mods_install_from_their_sources() {
         println!("{}: {} files, turned off {:?}", m.key, after.len(), report.turned_off);
     }
 }
+
+/// A download that is there already takes no new room (titan#5418).
+#[tokio::test]
+async fn what_a_stopped_or_finished_download_left_counts_as_here() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    for (archive, part) in [("5.archive", "5.part"), ("archive", "archive.part")] {
+        let archive = dir.path().join(archive);
+        assert_eq!(bytes_here(&archive, 10).await, 0, "nothing yet");
+        std::fs::write(dir.path().join(part), [0u8; 4]).expect("part");
+        assert_eq!(bytes_here(&archive, 10).await, 4, "stopped halfway");
+        assert_eq!(bytes_here(&archive, 3).await, 0, "too long, it starts over");
+        std::fs::write(&archive, [0u8; 10]).expect("archive");
+        assert_eq!(bytes_here(&archive, 10).await, 10, "finished");
+        assert_eq!(bytes_here(&archive, 12).await, 4, "another version's file");
+    }
+}

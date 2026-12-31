@@ -1,31 +1,25 @@
 //! Zip backup / restore of `tf/custom` (+ `tf/custom_disabled`). The restore itself: [`restore`].
 
 mod restore;
+pub mod running;
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, State};
 
 use self::restore::{restore_blocking, MAX_ENTRIES};
+use self::running::Run;
 use super::archive;
 use crate::content::manifest::{is_valid_key, PACK_PREFIX, STATE_FILE};
+use crate::content::queue::late::{self, Ended, Late};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
-use crate::steam::running;
+use crate::steam::running::{check_closed, tf2_running};
 use crate::tf2::{is_plain_name, Tf2Install, CUSTOM_DIR, DISABLED_DIR};
 
-pub const EVENT_BACKUP: &str = "custom://backup";
 const MARKER: &str = "titan-backup.json";
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BackupProgress {
-    pub files_done: u64,
-    pub files_total: u64,
-    pub restoring: bool,
-}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -169,31 +163,27 @@ pub async fn backup_custom_folder(
     dest: Option<PathBuf>,
     include_titan_packs: Option<bool>,
 ) -> AppResult<BackupInfo> {
+    let page = late::begin(&app, late::BACKUP);
+    let result = back_up(&app, &state, dest, include_titan_packs.unwrap_or(false)).await;
+    late::tell(&app, page, Late::Backup(Ended::of(&result)));
+    result
+}
+
+async fn back_up(app: &AppHandle, state: &AppState, dest: Option<PathBuf>, include: bool) -> AppResult<BackupInfo> {
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(crate::state::JOB_BACKUP)?;
     let dest = match dest {
         Some(path) => archive::check_dest(&path).map(|()| path)?,
-        None => backups_dir(&app)?.join(format!("custom-{}.zip", now_secs())),
+        None => backups_dir(app)?.join(format!("custom-{}.zip", now_secs())),
     };
     if let Some(parent) = dest.parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
-    let include = include_titan_packs.unwrap_or(false);
-    let emitter = app.clone();
+    let run = Run::start(app, false);
     let path = dest.clone();
-    let (_, left_out) = tokio::task::spawn_blocking(move || {
-        write_zip(&tf2, &path, include, |files_done, files_total| {
-            let _ = emitter.emit(
-                EVENT_BACKUP,
-                BackupProgress {
-                    files_done,
-                    files_total,
-                    restoring: false,
-                },
-            );
-        })
-    })
-    .await??;
+    let (_, left_out) =
+        tokio::task::spawn_blocking(move || write_zip(&tf2, &path, include, |done, total| run.step(done, total)))
+            .await??;
     let size = tokio::fs::metadata(&dest).await?.len();
     log::info!("backup written to {}", dest.display());
     Ok(BackupInfo {
@@ -240,22 +230,20 @@ pub async fn list_backups(app: AppHandle) -> AppResult<Vec<BackupInfo>> {
 
 #[tauri::command]
 pub async fn restore_custom_backup(app: AppHandle, state: State<'_, AppState>, path: PathBuf) -> AppResult<RestoreReport> {
+    let page = late::begin(&app, late::BACKUP);
+    let result = put_back(&app, &state, path).await;
+    late::tell(&app, page, Late::Restore(Ended::of(&result)));
+    result
+}
+
+async fn put_back(app: &AppHandle, state: &AppState, path: PathBuf) -> AppResult<RestoreReport> {
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(crate::state::JOB_BACKUP)?;
-    let emitter = app.clone();
+    let run = Run::start(app, true);
     let report = tokio::task::spawn_blocking(move || {
         // It brings back the HUDs of the backup.
-        running::check_closed(running::tf2_running)?;
-        restore_blocking(&tf2, &path, |files_done, files_total| {
-            let _ = emitter.emit(
-                EVENT_BACKUP,
-                BackupProgress {
-                    files_done,
-                    files_total,
-                    restoring: true,
-                },
-            );
-        })
+        check_closed(tf2_running)?;
+        restore_blocking(&tf2, &path, |done, total| run.step(done, total))
     })
     .await??;
     log::info!("restored {} files", report.files);

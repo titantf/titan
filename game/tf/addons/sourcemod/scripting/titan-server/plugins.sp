@@ -20,7 +20,7 @@
 #define PLUGINS_INTERVAL 300.0
 /** The files moved here: "<file>\t<name>\t<version>" per line, below addons/sourcemod/. */
 #define PLUGINS_MOVED "data/titan_plugins_moved.txt"
-#define PLUGINS_MAX_REPORT 150
+#define PLUGINS_MAX_REPORT 250
 
 static ArrayList s_PluginsOff;    // files staff want off (from the last answer)
 static ArrayList s_PluginsMoved;  // lines of PLUGINS_MOVED

@@ -467,7 +467,7 @@ static void UpgradeMenu_RefusedKey(int client, int slot, int index, char[] key, 
 	int item = -1;
 	if (slot >= 0 && slot <= 2)
 	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
+		int weapon = AutoUpgrade_WeaponIn(client, slot);
 		if (weapon != -1)
 		{
 			item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");

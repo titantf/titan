@@ -53,6 +53,7 @@
 #define EDICTS_SWEEP_FREE 640
 #define EDICTS_SWEEP_MAX 16
 #define EDICTS_LOG_EVERY 300
+#define EDICTS_LOG_STEP 64
 #define EDICTS_WORLD_LOGS 10
 
 int g_iEdFreed[EDICTS_LOCK_TICKS];
@@ -79,6 +80,8 @@ int g_iEdBeatUsed;
 int g_iEdSwept;
 int g_iEdRefused;
 int g_iEdTightTicks;
+int g_iEdLoggedUsed;
+int g_iEdLoggedRefused;
 int g_iEdReuses;
 Handle g_hEdReuse;
 ConVar g_cvEdLocked;
@@ -219,7 +222,7 @@ void Edicts_OnMapStart()
 		g_iEdFreed[i] = 0;
 	}
 	g_iEdPeak = g_iEdPeakUsed = g_iEdPeakLocked = g_iEdMaxUsed = g_iEdSwept = g_iEdRefused = g_iEdTightTicks = g_iEdReuses = 0;
-	g_iEdLockedNow = g_iEdMissed = 0;
+	g_iEdLockedNow = g_iEdMissed = g_iEdLoggedUsed = g_iEdLoggedRefused = 0;
 	Edicts_Publish(0);
 	g_bEdLive = true;
 	CreateTimer(EDICTS_TICK, Timer_Edicts, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -317,8 +320,12 @@ public Action Timer_Edicts(Handle timer)
 	{
 		g_iEdTightTicks++;
 		g_iEdSwept += Edicts_Sweep(EDICTS_SWEEP_MAX);
-		if (g_iEdTightTicks % EDICTS_LOG_EVERY == 1)
+		// Some maps are this full all the time: only a change for the worse is news (#5303).
+		if (g_iEdTightTicks % EDICTS_LOG_EVERY == 1
+			&& (g_iEdUsed >= g_iEdLoggedUsed + EDICTS_LOG_STEP || g_iEdRefused > g_iEdLoggedRefused))
 		{
+			g_iEdLoggedUsed = g_iEdUsed;
+			g_iEdLoggedRefused = g_iEdRefused;
 			LogMessage("Edicts near the limit: %d in use, %d recently freed, %d free; %d spawns refused so far",
 				g_iEdUsed, locked, room, g_iEdRefused);
 		}

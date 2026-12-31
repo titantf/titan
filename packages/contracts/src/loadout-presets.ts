@@ -61,8 +61,7 @@ const REFUSED_RE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}"\\{}]/u;
 const SPACES_RE = /\s+/g;
 
 export type PresetNameCheck =
-	| { name: string; ok: true }
-	| { ok: false; reason: "blocked" | "invalid" };
+	{ name: string; ok: true } | { ok: false; reason: "blocked" | "invalid" };
 
 /** The name as it is saved, through the filter of all player text. */
 export function checkPresetName(raw: string): PresetNameCheck {

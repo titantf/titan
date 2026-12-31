@@ -19,7 +19,6 @@ import { EmptyState, StaffPage } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { api, errorMessage } from "@/lib/api-client";
-import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import type { CommandItem } from "../types";
@@ -204,11 +203,7 @@ export function CommandsAdmin({ canEdit }: { canEdit: boolean }) {
 					</>
 				) : null
 			}
-			description={
-				all
-					? `${COMMANDS_INTRO} ${countLabel(all.length, "command")} in ${countLabel(categories.length, "category", "categories")}.`
-					: COMMANDS_INTRO
-			}
+			description={COMMANDS_INTRO}
 			title="Chat commands"
 		>
 			<FilterBar>
@@ -219,7 +214,9 @@ export function CommandsAdmin({ canEdit }: { canEdit: boolean }) {
 					placeholder="Search commands"
 					value={search}
 				/>
+				{/* A row of its own from the start: the categories come with the list. */}
 				<FilterChips
+					className="basis-full"
 					label="Category"
 					onChange={(next) => setFilters({ cat: next })}
 					options={[

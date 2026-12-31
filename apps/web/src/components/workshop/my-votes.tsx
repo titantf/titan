@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRole } from "@hype/auth/role-rank";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
@@ -23,19 +24,16 @@ import { PencilIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { zonedFormat } from "@/lib/zone";
+import { roleOf } from "@/lib/staff-role";
 
 import { TagList, VoteStatusBadge } from "./shared";
 import type { MyVote, MyVotesPage } from "./types";
-
-const DATE_FORMAT = zonedFormat("en-US", {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
 
 const SAMPLE_TITLES = [
 	"Should payload servers run 32 players on weekends?",
@@ -64,12 +62,38 @@ const hasEnded = (endsAt: string | null): boolean =>
 
 /** The end of a vote; one without an end date says so. */
 export function VoteEnd({ endsAt }: Pick<MyVote, "endsAt">) {
-	return endsAt ? DATE_FORMAT.format(new Date(endsAt)) : "Never";
+	return endsAt ? <ViewerDate at={endsAt} format="time" /> : "Never";
 }
 
 function VoteStatus({ vote }: { vote: MyVote }) {
 	return (
 		<VoteStatusBadge expired={hasEnded(vote.endsAt)} result={vote.result} />
+	);
+}
+
+/** The page of a deleted vote is for staff: nobody else gets a link to it. */
+const opensFor = (vote: MyVote, staff: boolean): boolean =>
+	staff || !vote.deleted;
+
+/** The vote's title: a link to its page where the player can open it. */
+function VoteTitle({
+	vote,
+	staff,
+	className,
+}: {
+	vote: MyVote;
+	staff: boolean;
+	className: string;
+}) {
+	return opensFor(vote, staff) ? (
+		<Link
+			className={cn("font-medium hover:underline", className)}
+			href={`/forum/votes/${vote.id}`}
+		>
+			{vote.title}
+		</Link>
+	) : (
+		<span className={cn("font-medium", className)}>{vote.title}</span>
 	);
 }
 
@@ -85,8 +109,14 @@ function EditVote({ id }: Pick<MyVote, "id">) {
 	);
 }
 
+interface VoteListProps {
+	/** The viewer is staff, who can open a deleted vote. */
+	staff: boolean;
+	votes: readonly MyVote[];
+}
+
 /** Wide lists: the table. */
-function VoteTable({ votes }: { votes: readonly MyVote[] }) {
+function VoteTable({ votes, staff }: VoteListProps) {
 	return (
 		<div className="@4xl:block hidden rounded-lg bg-tint">
 			<Table>
@@ -105,12 +135,7 @@ function VoteTable({ votes }: { votes: readonly MyVote[] }) {
 					{votes.map((v) => (
 						<TableRow key={v.id}>
 							<TableCell className="max-w-64">
-								<Link
-									className="block truncate font-medium hover:underline"
-									href={`/forum/votes/${v.id}`}
-								>
-									{v.title}
-								</Link>
+								<VoteTitle className="block truncate" staff={staff} vote={v} />
 								{v.deleted ? (
 									<Badge variant="destructive">Deleted</Badge>
 								) : null}
@@ -131,7 +156,7 @@ function VoteTable({ votes }: { votes: readonly MyVote[] }) {
 								<TagList tags={v.tags} />
 							</TableCell>
 							<TableCell>
-								<EditVote id={v.id} />
+								{opensFor(v, staff) ? <EditVote id={v.id} /> : null}
 							</TableCell>
 						</TableRow>
 					))}
@@ -152,19 +177,18 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Phones and tablets: one card per vote. */
-function VoteCards({ votes }: { votes: readonly MyVote[] }) {
+function VoteCards({ votes, staff }: VoteListProps) {
 	return (
 		<ul className="@4xl:hidden space-y-2">
 			{votes.map((v) => (
 				<li className="space-y-2 rounded-lg bg-tint p-3" key={v.id}>
 					<div className="flex items-start justify-between gap-2">
-						<Link
-							className="min-w-0 break-words font-medium text-sm hover:underline"
-							href={`/forum/votes/${v.id}`}
-						>
-							{v.title}
-						</Link>
-						<EditVote id={v.id} />
+						<VoteTitle
+							className="min-w-0 break-words text-sm"
+							staff={staff}
+							vote={v}
+						/>
+						{opensFor(v, staff) ? <EditVote id={v.id} /> : null}
 					</div>
 					<div className="flex flex-wrap items-center gap-1.5">
 						<VoteStatus vote={v} />
@@ -189,17 +213,18 @@ function VoteCards({ votes }: { votes: readonly MyVote[] }) {
 }
 
 /** The votes: a table where all of it fits, cards where it does not. */
-function VoteRows({ votes }: { votes: readonly MyVote[] }) {
+export function VoteRows({ votes, staff }: VoteListProps) {
 	return (
 		<div className="@container">
-			<VoteTable votes={votes} />
-			<VoteCards votes={votes} />
+			<VoteTable staff={staff} votes={votes} />
+			<VoteCards staff={staff} votes={votes} />
 		</div>
 	);
 }
 
 /** "My Votes", newest first, endless (cursor pages). */
 export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
+	const staff = hasRole(roleOf(useMe().data), "mod");
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: MyVotesPage) => last.nextCursor ?? undefined,
 		initialData: initial
@@ -229,7 +254,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 						</EmptyHeader>
 						<EmptyContent>
 							<Link className={cn(buttonVariants())} href="/forum/votes/new">
-								New Vote
+								New vote
 							</Link>
 						</EmptyContent>
 					</Empty>
@@ -242,7 +267,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 				onRetry={() => query.refetch()}
 				sample={SAMPLE_VOTES}
 			>
-				{(rows) => <VoteRows votes={rows} />}
+				{(rows) => <VoteRows staff={staff} votes={rows} />}
 			</QueryView>
 			<InfiniteEnd
 				count={votes?.length}

@@ -16,8 +16,7 @@ import { type CatalogListState, catalogApiQuery } from "./url-state";
 export const CATALOG_REVALIDATE = 60;
 
 export type CatalogPageData =
-	| { ok: true; page: CatalogPage }
-	| { ok: false; message: string };
+	{ ok: true; page: CatalogPage } | { ok: false; message: string };
 
 /** One page of the catalog for the URL state; never throws. */
 export async function loadCatalogPage(

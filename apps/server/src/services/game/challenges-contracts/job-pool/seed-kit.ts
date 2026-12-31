@@ -30,7 +30,8 @@ export const JOB_LEVELS = {
 
 /** Map rules: any map whose name contains the text. */
 export const ORANGE = "*orange*";
-export const BOSS_MAPS = "*vsh_*";
+/** Boss fights: `vsh_dr_` maps play Deathrun, which has no boss (#5949). */
+export const BOSS_MAPS = "*vsh_*,*ff2_*,!NOT*vsh_dr_*";
 export const MVM = "*mvm_*";
 export const MACHINE_ATTACKS = "mvm_ma_ep*";
 

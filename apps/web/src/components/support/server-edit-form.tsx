@@ -25,9 +25,9 @@ import { zonePlace } from "@/lib/zone";
 
 const STATUSES: [ServerStatus, string][] = [
 	["active", "Active"],
-	["pending_setup", "Pending Setup"],
-	["pending_payment", "Pending Payment"],
-	["pending_cancellation", "Pending Cancellation"],
+	["pending_setup", "Pending setup"],
+	["pending_payment", "Pending payment"],
+	["pending_cancellation", "Pending cancellation"],
 	["expired", "Expired"],
 	["cancelled", "Cancelled"],
 ];
@@ -233,7 +233,7 @@ export function ServerEditForm({
 						<ReasonDialog
 							confirmLabel="Advance"
 							description="Pushes the next payment by one billing period. Note the payment this covers."
-							onConfirm={(reason) => advance.mutate(reason)}
+							onConfirm={(reason) => advance.mutateAsync(reason)}
 							title="Advance to the next billing cycle?"
 							trigger={
 								<Button

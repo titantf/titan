@@ -199,7 +199,7 @@ function SellForm({
 		const price = prices[own.id] ?? "";
 		return {
 			field: `${id}-${own.id}`,
-			limit: priceLimit(entry ?? null, price, false, t),
+			limit: priceLimit(entry ?? null, price, t),
 			own,
 			price,
 			refusal: entry

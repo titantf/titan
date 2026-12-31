@@ -200,6 +200,17 @@ li a {
 	border-radius: 8px;
 }
 
+.server {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.server .muted {
+	font-size: 13px;
+	font-weight: 400;
+}
+
 li a:hover {
 	background: var(--raised);
 }

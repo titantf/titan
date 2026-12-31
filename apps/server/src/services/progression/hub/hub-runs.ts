@@ -37,14 +37,15 @@ import {
 	rankClears,
 	rankLockFor,
 	rankNeedsFor,
-	rankRules,
 } from "../../game/challenges-contracts/ranks";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
-import { guildPicksOf, guildPicksTaken } from "../../guilds/guild-picks";
+import { guildPicksTaken } from "../../guilds/guild-picks";
 import { boardJobLocks } from "../../player-contracts/board";
+import { playerJobRows } from "../../player-contracts/job-rows";
 import { cardData, type Lookups } from "./hub-card-data";
 import { dropFeesOf, entryFeeParts, lateFeeOf } from "./hub-fees";
 import { hubRewardsOf } from "./hub-parts";
+import { type HubShared, hubShared } from "./hub-shared";
 import { hubTaskOf } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
@@ -121,6 +122,8 @@ interface RunRow {
 	/** The entry fee paid for it (#214). */
 	entryFee?: { refundedAt?: Date | null } | null;
 	lastProgressAt?: Date | null;
+	/** What was taken when it ended late (#5944). */
+	lateFeeCents?: number | null;
 	pinned?: boolean | null;
 	playedSeconds?: number | null;
 	rewardedAt?: Date | null;
@@ -165,11 +168,13 @@ function runCard(
 		completedAt: isoOrNull(run.completedAt),
 		deadline: isoOrNull(clock.deadline),
 		dropFeeCents: active ? dropFeeCents(run.acceptedAt, info, now) : null,
+		// The time limit can pass on an open page: it has the fee after it too.
+		dropFees: active ? dropFeesOf(info) : undefined,
 		...entryFeeParts(run.entryFee),
 		graceEndsAt: active ? isoOrNull(clock.graceEndsAt) : null,
 		id: String(run._id),
 		lastProgressAt: isoOrNull(run.lastProgressAt),
-		lateFeeCents: lateFeeOf(info),
+		lateFeeCents: run.lateFeeCents ?? lateFeeOf(info),
 		lockedReason: null,
 		offerEndsAt: null,
 		pinned: run.pinned === true,
@@ -205,6 +210,7 @@ const runsOf = (userId: Id, statuses: readonly RunStatus[], limit?: number) => {
 			contractId: 1,
 			entryFee: 1,
 			lastProgressAt: 1,
+			lateFeeCents: 1,
 			pinned: 1,
 			playedSeconds: 1,
 			rewardedAt: 1,
@@ -219,12 +225,14 @@ const runsOf = (userId: Id, statuses: readonly RunStatus[], limit?: number) => {
 /**
  * The runs of a player: every open one, then the most recent finished ones,
  * with the contracts the open ones are of. Legacy rows without a status or
- * accept time are skipped. `ended`: which finished ones.
+ * accept time are skipped. `ended`: which finished ones. `shared`: what the
+ * board reads of this player too.
  */
 export async function heldContracts(
 	userId: Id,
 	now: Date,
-	ended: readonly RunStatus[] = ENDED_STATUSES
+	ended: readonly RunStatus[] = ENDED_STATUSES,
+	shared: HubShared = hubShared(userId, now)
 ): Promise<{
 	cards: HubContract[];
 	contractIds: ReadonlySet<string>;
@@ -236,15 +244,12 @@ export async function heldContracts(
 	]);
 	const runs = [...open, ...over];
 	const ids = runs.map((r) => r.contractId);
-	const { infos, look, tasks } = await cardData(
-		ids,
-		{
-			infos: contractInfos(ids),
-			picks: guildPicksOf(userId, now),
-			tasks: tasksByOwner({ runId: { $in: runs.map((r) => r._id) } }),
-		},
-		userId
-	);
+	const { infos, look, tasks } = await cardData(ids, {
+		guildAuthor: shared.guildAuthor(),
+		infos: contractInfos(ids, undefined, false, shared.rules),
+		picks: shared.picks(),
+		tasks: tasksByOwner({ runId: { $in: runs.map((r) => r._id) } }),
+	});
 	let lastProgressAt: Date | null = null;
 	const cards = runs.flatMap((run) => {
 		const info = infos.get(String(run.contractId));
@@ -271,6 +276,8 @@ export async function heldContracts(
 
 export interface BoardViewer {
 	level: number;
+	/** When it is known, their bans do not wait for their profile (#3182). */
+	steamId?: string | null;
 	userId: Id;
 }
 
@@ -330,25 +337,30 @@ function needsOf(
  * for a visitor.
  */
 async function boardRankViewer(
-	viewer: BoardViewer | null
+	viewer: BoardViewer | null,
+	readRules: HubShared["rules"]
 ): Promise<RankViewer | null> {
 	if (!viewer) {
 		return null;
 	}
 	const [rules, clears] = await Promise.all([
-		rankRules(),
+		readRules(),
 		rankClears(viewer.userId),
 	]);
 	return { clears, level: viewer.level, rules };
 }
 
 /** The first reads of the board: of the player they need only the id. */
-export const boardReads = (userId: Id | null, now: Date) =>
+export const boardReads = (
+	userId: Id | null,
+	now: Date,
+	shared = hubShared(userId, now)
+) =>
 	Promise.all([
 		liveOfferGroups(now),
 		contractsConfig(),
 		userId ? sideStartedToday(userId, now) : Promise.resolve(0),
-		userId ? guildPicksTaken(userId, now) : Promise.resolve([]),
+		userId ? guildPicksTaken(userId, now, shared.picks()) : Promise.resolve([]),
 	]);
 
 /**
@@ -356,11 +368,13 @@ export const boardReads = (userId: Id | null, now: Date) =>
  * locked with the accept's reason when they cannot (yet). A player job no
  * accept would hold (ended, taken down) is left out (#1270).
  * `reads`: its first reads, of this viewer, when they are on their way.
+ * `shared`: what other parts of the hub read of this viewer too.
  */
 export async function boardContracts(
 	viewer: BoardViewer | null,
 	now: Date,
-	reads = boardReads(viewer?.userId ?? null, now)
+	shared: HubShared = hubShared(viewer?.userId ?? null, now),
+	reads = boardReads(viewer?.userId ?? null, now, shared)
 ): Promise<Board> {
 	const [groups, config, today, picks] = await timedPart("boardStart", reads);
 	// The viewer's guild picks are always on their board until the week ends (#797).
@@ -383,18 +397,30 @@ export async function boardContracts(
 	);
 	const side = { perDay: config.sidePerDay, today };
 	const ids = [...groups.values()].map((g) => g.contractId);
-	const read = contractInfos(ids, undefined, true);
-	const tasks = tasksByOwner({ contractId: { $in: ids }, runId: null });
+	// The rewards and the locks of the player jobs come from the same rows.
+	const jobRows = playerJobRows(ids);
 	// The locks need only the ids and the viewer: none waits for the contracts
 	// (#3182). The website always takes player jobs (site ctx is official,
 	// #1174), so only the job's own state and the viewer decide.
 	const [{ infos, look, tasks: templates }, rank, jobs] = await Promise.all([
 		timedPart(
 			"boardCards",
-			cardData(ids, { infos: read, picks, tasks }, viewer?.userId)
+			cardData(ids, {
+				guildAuthor: shared.guildAuthor(),
+				infos: contractInfos(ids, undefined, true, shared.rules),
+				jobs: jobRows,
+				picks,
+				tasks: tasksByOwner({ contractId: { $in: ids }, runId: null }),
+			})
 		),
-		timedPart("boardRank", boardRankViewer(viewer)),
-		timedPart("boardJobs", boardJobLocks(ids, viewer?.userId ?? null, now)),
+		timedPart("boardRank", boardRankViewer(viewer, shared.rules)),
+		timedPart(
+			"boardJobs",
+			boardJobLocks(ids, viewer?.userId ?? null, now, {
+				jobs: jobRows,
+				steamId: viewer?.steamId,
+			})
+		),
 	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {
 		const info = infos.get(String(group.contractId));

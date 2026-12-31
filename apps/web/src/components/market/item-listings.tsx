@@ -204,13 +204,14 @@ export function ItemListings({
 					sales: market.sales,
 					summary: market.summary,
 					trades: {
-						data: trades.query.isSuccess ? trades.items : undefined,
+						data: trades.loaded,
 						error: trades.query.error,
 						retry: () => {
 							trades.query.refetch();
 						},
 					},
 					tradesFooter: <LoadMore noun="listings" query={trades.query} />,
+					tradesMore: trades.query.hasNextPage,
 					viewerState: market.viewer.data,
 				}}
 				onBuy={(listing) =>

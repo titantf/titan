@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { cloneElement, useState } from "react";
 
+import { emoteSrc } from "@/components/chat/emote-text";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
@@ -106,7 +107,7 @@ function Section({
 									className="size-6 object-contain"
 									height={24}
 									onError={() => onBroken(e.id)}
-									src={e.image}
+									src={emoteSrc(e.image)}
 									width={24}
 								/>
 							) : (

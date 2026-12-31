@@ -7,8 +7,7 @@ import type { Step, StepResult, StepStatus } from "./step";
 
 /** What an executor reports: the exit code, plus a status for test steps. */
 export type ExecResult =
-	| number
-	| { exitCode: number; quarantined?: TestCase[]; status?: StepStatus };
+	number | { exitCode: number; quarantined?: TestCase[]; status?: StepStatus };
 export type Executor = (step: Step) => Promise<ExecResult> | ExecResult;
 
 /** Runs the steps in order; with `bail`, the rest are `skipped` after a failure. */

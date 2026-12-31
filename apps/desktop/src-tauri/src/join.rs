@@ -225,12 +225,46 @@ fn reopens_for_auto(from: Place, running: Option<bool>) -> bool {
     matches!(from, Place::Auto) && running == Some(false)
 }
 
-/// The player's launch options, plus the server a join is starting TF2 for.
-fn with_join(options: &str, join: Option<&str>) -> String {
-    match join {
-        Some(address) => format!("{} +connect {address}", options.trim()).trim_start().to_owned(),
-        None => options.to_owned(),
+/// PLAY's start, plus the server a join is starting TF2 for. Added after
+/// [`start`] has checked the length: that limit is for the player's options,
+/// so the longest ones still leave room for the server.
+fn with_join(ask: Ask, join: Option<&str>) -> Ask {
+    match (ask, join) {
+        (Ask::Start(options), Some(address)) => Ask::Start(format!("{options} +connect {address}")),
+        (Ask::Link(_), Some(address)) => Ask::Start(format!("+connect {address}")),
+        (ask, None) => ask,
     }
+}
+
+/// The server a PLAY joins, after the lookups.
+#[derive(Debug, PartialEq, Eq)]
+enum Carried {
+    Nothing,
+    Server(String),
+    /// TF2 starts without the server.
+    Offline,
+    /// A newer click came during the lookups: this one is over.
+    Replaced,
+}
+
+/// Looks up the server that PLAY's `click` takes over from a join.
+async fn carried(state: &AppState, click: u32, waiting: Option<(u32, String)>, newest: fn() -> u32) -> Carried {
+    let found = match waiting {
+        // A join that waited for updates still has the server's name.
+        Some((join, address)) => {
+            log::info!("play #{click}: carries join #{join} to {address}");
+            let (is_gone, target) = tokio::join!(gone::is_gone(state, &address), numeric(&address, dns));
+            if is_gone {
+                log::warn!("play #{click}: {address} is offline");
+                Carried::Offline
+            } else {
+                Carried::Server(target.unwrap_or(address))
+            }
+        }
+        None => Carried::Nothing,
+    };
+    // As for a join: Steam is only asked for the newest click.
+    if newest() == click { found } else { Carried::Replaced }
 }
 
 /// Joins `address` through Steam.
@@ -363,26 +397,23 @@ async fn play(app: &AppHandle, state: &AppState, click: u32, from: Place) -> App
         Some(false) => locked(&WAITING).clone(),
         _ => None,
     };
-    if let Some((join, address)) = &waiting {
-        log::info!("play #{click}: carries join #{join} to {address}");
-    }
-    let join = match waiting {
-        // A join that waited for updates still has the server's name.
-        Some((_, address)) => {
-            let (is_gone, target) = tokio::join!(gone::is_gone(state, &address), numeric(&address, dns));
-            if is_gone {
-                log::warn!("play #{click}: {address} is offline, starting TF2 without it");
-                tell(app, gone::WITHOUT);
-            }
-            (!is_gone).then(|| target.unwrap_or(address))
+    let join = match carried(state, click, waiting, newest).await {
+        Carried::Nothing => None,
+        Carried::Server(address) => Some(address),
+        Carried::Offline => {
+            tell(app, gone::WITHOUT);
+            None
         }
-        None => None,
+        Carried::Replaced => {
+            log::info!("play #{click}: click #{} replaced it", newest());
+            end_join(click);
+            return Ok(());
+        }
     };
     let own = close_quote(state.settings.read().await.launch_options.clone());
     // The game settings from Downloads go in before the server (#844).
     let with = crate::game_settings::play_options(state, &own, running).await;
-    let options = with_join(with.as_deref().unwrap_or(&own), join.as_deref());
-    let ask = start(&options)?;
+    let ask = with_join(start(with.as_deref().unwrap_or(&own))?, join.as_deref());
     crate::idle::borrow::before_play(state, running).await;
     // A TF2 started by PLAY is not Idle mode's, whatever ran before.
     crate::idle::forget();

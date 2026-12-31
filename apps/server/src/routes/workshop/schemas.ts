@@ -189,6 +189,8 @@ export const submissionEditBody = submissionBody
 			description: text(2000).default(""),
 			title: text(120).pipe(z.string().min(1, "Changelog title required")),
 		}),
+		/** The last changelog entry the form was opened with, null for none. */
+		lastChangeId: objectId.nullable().optional(),
 	});
 
 export const submissionListQuery = z.object({

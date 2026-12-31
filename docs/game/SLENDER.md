@@ -16,6 +16,11 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
   archive's `sf2bots` and `sf-botslay`) on `slender_` maps; `unload_gamemodes.cfg` unloads them on every
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
+- Bots: TF2's own bots fill the rounds and `sf2bots` leads them to the pages, but neither sees a boss (`sf2bots` looks for
+  `monster_generic`, the bosses are `base_npc`). So `titan-autoplay` walks for a bot while a boss is near
+  (`titan_slender_bots_flee`, on by default, #6319). A bot that
+  gets no route, or hangs on the way, runs to the open spot nearby that is furthest from the boss. Test:
+  `game/tests/slender-maps.sh flee`.
 - Bosses: `game/tf/addons/sourcemod/configs/sf2` (237 boss profiles, 163 different bosses, in 43 packs: Titan's old Slender
   Fortress server, and the Easter Bunny ("Bunny Man" in game) of the older wiki, `bunny` in `pack4`). A boss pack vote runs once on each `slender_` map: when a player types `rtv`, else 6 minutes before the map ends.
   Without a voted pack a map plays the `core` pack only (`sf2_boss_profile_pack_default ""`): a new player waits for each boss file (#3447). `titan-server` runs after the map's config, so it must not set this one.
@@ -46,6 +51,9 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   launcher gets only what the boss file lists, so list every texture the materials name too, `shared` folders included
   (#3710). Titan Launcher has two packs:
   `mode-sf2` holds every file the plugin and the boss profiles name, `maps-slender` the `slender_` maps.
+- Large boss sounds are MS ADPCM `.wav` files, a quarter of the size of plain ones, with `_adpcm` in the name (release
+  `content-20261230-slender-sounds-small`, #5840). A loop needs a `cue ` mark in the file, and it must be at the start:
+  TF2 reads a later one wrongly in ADPCM. So sounds that loop from a later point stay plain `.wav`.
 - Tinky Winky and Slendytubbie came with models that take their movements from files that never came with them, so both slid
   over the map with stiff legs (#4300). Their copies in `models/titan/sf2` (release `content-20261228-slendytubbies-walk`)
   take them from TF2's own `models/humans/male_shared.mdl`; nothing else in the models differs.
@@ -54,6 +62,15 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   Five maps name seven more materials that nobody ever shipped (small text files by titan.tf that point to textures of the
   game or of the map, release `content-20261228-slender-maps`), and Egypt Mansion names a sky that does not exist (#4200).
   Atomics has no target for the exit pads of its arena; `mapprops.sp` adds it (#4344).
+  Atomics and Toy Fort name a sound and a picture that other maps pack (release `content-20261229-slender-sounds`). The
+  wall pictures of Zombie Mall and the flowers of Krusty Krab that nobody has go, and two sounds that nobody has become
+  one of the game (`titan-server/mapsounds.sp`, #5370).
+- The same lists serve the Zombie Mod and Super Zombie Fortress maps (#5377, #5378): the props of `zm_goneship` and the
+  textures of ten maps come as files that other maps pack, or as small stand-ins by titan.tf (release
+  `content-20261229-zombie-maps`). Two pistols, coloured packs, one sky and twelve sounds become ones of the game or the map.
+- And the trade, deathrun, prop hunt, jailbreak, orange and deathmatch maps (#5401, #5402, #5403): 192 files for 48 maps (release
+  `content-20261230-other-maps`), hats and tools that the game renamed get their name of today, and sprites and wall
+  stickers that nobody has go.
 
 ## Credits
 

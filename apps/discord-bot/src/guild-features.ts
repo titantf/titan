@@ -6,7 +6,7 @@
 //   DISCORD_LOG_MESSAGES_CHANNEL    edits and deletes       GUILD_MESSAGES, MESSAGE_CONTENT (privileged)
 //   DISCORD_LOG_MODERATION_CHANNEL  bans, unbans, kicks,    GUILD_MODERATION
 //                                   timeouts
-//   DISCORD_STARBOARD_CHANNEL       the starboard           GUILD_MESSAGE_REACTIONS
+//   DISCORD_STARBOARD_CHANNEL       the starboard           GUILD_MESSAGE_REACTIONS, GUILD_MESSAGES
 //   DISCORD_STARBOARD_MIN           stars needed, default 3
 //   DISCORD_HONEYPOT_CHANNEL        ban who writes there    GUILD_MESSAGES
 //
@@ -23,7 +23,7 @@ import {
 } from "./discord-queue";
 import type { RelayConfig } from "./dm-relay";
 import { field, snowflake } from "./dm-reply";
-import { createGuildLogs, createPoster } from "./guild-logs";
+import { createGuildLogs, createPoster, type Post } from "./guild-logs";
 import { createHoneypot, HONEYPOT_REASON } from "./honeypot";
 import { Intent } from "./intents";
 import {
@@ -115,7 +115,7 @@ export function featureIntents(config: GuildFeaturesConfig): number[] {
 		bits.push(Intent.GuildModeration);
 	}
 	if (config.starboard) {
-		bits.push(Intent.GuildMessageReactions);
+		bits.push(Intent.GuildMessageReactions, Intent.GuildMessages);
 	}
 	if (config.honeypot) {
 		bits.push(Intent.GuildMessages);
@@ -199,7 +199,16 @@ export function createGuildFeatures(
 				token: deps.token,
 			})
 	);
-	const post = createPoster(send, deps.log);
+	const deliver = createPoster(send, deps.log);
+	/** Posts under way, also one that waits for its next try. */
+	const posting = new Set<Promise<string | null>>();
+	const post: Post = (...args) => {
+		const posted: Promise<string | null> = deliver(...args).finally(() => {
+			posting.delete(posted);
+		});
+		posting.add(posted);
+		return posted;
+	};
 	let botId: string | null = null;
 	const exclude = new Set(
 		[
@@ -256,6 +265,7 @@ export function createGuildFeatures(
 		async drain() {
 			starboard?.readNow();
 			await settled();
+			await Promise.allSettled([...posting]);
 			await idle();
 		},
 		intents: featureIntents(config),

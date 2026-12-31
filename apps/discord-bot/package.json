@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2",
-    "satori": "0.64.3",
+    "satori": "0.66.1",
     "zod": "catalog:"
   },
   "devDependencies": {

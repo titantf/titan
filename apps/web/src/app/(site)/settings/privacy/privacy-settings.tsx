@@ -119,6 +119,11 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 		mutationFn: () =>
 			api.post<{ tradeSecret: string }>("/api/core/settings/trade-secret"),
 		onError: (error) => toast.error(errorMessage(error)),
+		// Also after an error: the answer can be lost and the old link gone.
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: TRADE_URL_KEY });
+		},
 		onSuccess: ({ tradeSecret }) => {
 			toast.success(t("New trade URL generated. The old one no longer works."));
 			// The old link must not stay on screen to be copied.
@@ -126,8 +131,6 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 				TRADE_URL_KEY,
 				(old) => old && { ...old, secret: tradeSecret }
 			);
-			queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
-			queryClient.invalidateQueries({ queryKey: TRADE_URL_KEY });
 		},
 	});
 	const origin = typeof window === "undefined" ? "" : window.location.origin;

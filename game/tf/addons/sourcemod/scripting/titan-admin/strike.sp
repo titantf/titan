@@ -277,6 +277,31 @@ static void Strike_Give(int actor, int target, const char[] reason)
 	LogMessage("\"%L\" sent a strike for \"%L\" (reason \"%s\")", actor, target, text);
 }
 
+/** Why the website has no strike, in plain words. */
+static void Strike_RefusalText(TitanEventStatus status, const char[] code, char[] text, int maxlen)
+{
+	if (status != TitanEvent_Rejected)
+	{
+		strcopy(text, maxlen, "the website can not be reached");
+	}
+	else if (StrEqual(code, "STRIKE_TOO_SOON"))
+	{
+		strcopy(text, maxlen, "they got one less than 10 minutes ago, and one incident is one strike");
+	}
+	else if (StrEqual(code, "RATE_LIMITED"))
+	{
+		strcopy(text, maxlen, "you gave too many strikes in game this hour");
+	}
+	else if (StrEqual(code, "NO_ACCOUNT"))
+	{
+		strcopy(text, maxlen, "they have no account on the website");
+	}
+	else
+	{
+		Bans_RefusalText(code, text, maxlen); // the other rules are the ones of a ban
+	}
+}
+
 /** titan-api calls this once per strike, also when it only says "still queued". */
 public void Strike_OnResult(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
 {
@@ -301,11 +326,9 @@ public void Strike_OnResult(TitanEventStatus status, const char[] eventId, const
 	{
 		if (actorHere)
 		{
-			PrintToChat(actor, "%s%s got no strike (%s).", TITAN_CHAT_TAG, targetName, code[0] != '\0' ? code : "offline");
-			if (StrEqual(code, "STRIKE_TOO_SOON"))
-			{
-				PrintToChat(actor, "%sThis player got a strike less than 10 minutes ago. One incident is one strike.", TITAN_CHAT_TAG);
-			}
+			char why[128];
+			Strike_RefusalText(status, code, why, sizeof(why));
+			PrintToChat(actor, "%s%s got no strike: %s.", TITAN_CHAT_TAG, targetName, why);
 		}
 		return;
 	}

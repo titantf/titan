@@ -63,7 +63,6 @@ const childOf = ({ children, ...page }: NavEntry): NavChild => ({
 	href: page.href as Route,
 	icon: page.icon,
 	id: page.id,
-	keywords: page.keywords,
 	minRole: page.minRole,
 	pages: children,
 	shortcut: page.shortcut,

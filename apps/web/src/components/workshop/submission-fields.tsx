@@ -6,10 +6,13 @@ import { Checkbox } from "@hype/ui/components/checkbox";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
 import type { FormState, SetField } from "./submission-form-state";
+import type { WorkshopFilters, WorkshopType } from "./types";
 
 export interface SectionProps {
 	form: FormState;
@@ -102,6 +105,28 @@ export function Choice({
 			placeholder={placeholder}
 			required={required}
 			value={value}
+		/>
+	);
+}
+
+/** Says that the item and map types to pick from did not load, with a Retry. */
+export function TypesError({
+	filters,
+	type,
+}: {
+	filters: UseQueryResult<WorkshopFilters>;
+	type: WorkshopType;
+}) {
+	const error = firstLoadError(filters);
+	if (!error || (type !== "Item" && type !== "Map")) {
+		return null;
+	}
+	return (
+		<QueryError
+			className="bg-tint"
+			error={error}
+			onRetry={filters.refetch}
+			title={`Couldn't load the ${type.toLowerCase()} types`}
 		/>
 	);
 }

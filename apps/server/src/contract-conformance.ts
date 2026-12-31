@@ -140,17 +140,7 @@ import type { ApiRoutes } from "./routes";
 type Schema = ExtractSchema<ApiRoutes>;
 
 type ErrorStatus =
-	| 400
-	| 401
-	| 402
-	| 403
-	| 404
-	| 409
-	| 410
-	| 422
-	| 429
-	| 500
-	| 503;
+	400 | 401 | 402 | 403 | 404 | 409 | 410 | 422 | 429 | 500 | 503;
 
 /** JSON body of a route's non-error responses (Hono's serialised output). */
 type SuccessJson<R> = R extends {

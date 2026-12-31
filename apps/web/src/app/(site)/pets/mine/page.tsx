@@ -5,16 +5,16 @@ import { MyPets } from "@/components/pets/mine/my-pets";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import type { PageSearchParams } from "@/lib/search-query";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 import { MY_PETS_ABOUT } from "./about";
 
-export const metadata: Metadata = {
-	...NOINDEX,
+export const metadata: Metadata = privateMetadata({
 	description: MY_PETS_ABOUT,
+	path: "/pets/mine",
 	title: "My pets",
-};
+});
 
 /** Every pet of the player who looks (#4585), a tab of the Petdex (#3608). */
 export default async function MyPetsPage({
@@ -23,15 +23,14 @@ export default async function MyPetsPage({
 	searchParams: Promise<PageSearchParams>;
 }) {
 	const [params, me] = await Promise.all([searchParams, getMe()]);
-	const filters = parseMineFilters(params);
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader description={MY_PETS_ABOUT} title="My pets" />
 			{me ? (
-				<MyPets initialFilters={filters} />
+				<MyPets />
 			) : (
 				<SignInRequired
-					callbackURL={mineHref(filters)}
+					callbackURL={mineHref(parseMineFilters(params))}
 					description="Sign in to see your pets."
 				/>
 			)}

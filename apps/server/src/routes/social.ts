@@ -25,6 +25,7 @@ import { pageMentionRoutes } from "./social/page-mentions";
 import { playerCardRoutes } from "./social/players";
 import { postAwardRoutes } from "./social/post-awards";
 import { postExtraRoutes } from "./social/post-extras";
+import { profileBackgroundRoutes } from "./social/profile-background";
 import { profileBanRoutes } from "./social/profile-bans";
 import { profileContractRoutes } from "./social/profile-contracts";
 import { profileInsightRoutes } from "./social/profile-insights";
@@ -70,6 +71,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/drafts", draftRoutes)
 	// The GIF picker of the composers (#239).
 	.route("/gifs", gifRoutes)
+	// A phone's copy of a profile background on another site (#1459).
+	.route("/profiles", profileBackgroundRoutes)
 	// A player's public ban history (#433), the profile's "Ban history" card.
 	.route("/profiles", profileBanRoutes)
 	// The Contracts tab of a profile (#3638).

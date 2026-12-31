@@ -53,7 +53,7 @@ import {
 import { preventedOrderHeal } from "./heal-prevented";
 import { legendTitle, postLegendNews } from "./news";
 import { foldLegendOrderTicks, LEGEND_TICK_BATCH } from "./order-ticks";
-import { legendsNotFound } from "./roster";
+import { huntAt, legendsNotFound } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -76,12 +76,6 @@ interface HuntLite {
 }
 
 /* --------------------------------- orders --------------------------------- */
-
-async function latestHunt(): Promise<HuntLite | null> {
-	return await LegendHuntModel.findOne({}, { endsAt: 1, launchAt: 1 })
-		.sort({ season: -1 })
-		.lean<HuntLite>();
-}
 
 export const BOSS_LITE = {
 	beatenAt: 1,
@@ -109,7 +103,7 @@ async function frontNow(hunt: HuntLite, now: Date): Promise<BossLite | null> {
 export async function ensureLegendOrders(
 	now: Date = new Date()
 ): Promise<number> {
-	const hunt = await latestHunt();
+	const hunt = await huntAt(now);
 	const front = hunt ? await frontNow(hunt, now) : null;
 	if (!(hunt && front)) {
 		return 0;
@@ -337,7 +331,7 @@ export async function legendVoteCounts(
 export async function settleLegendVotes(
 	now: Date = new Date()
 ): Promise<number> {
-	const hunt = await latestHunt();
+	const hunt = await huntAt(now);
 	if (!hunt) {
 		return 0;
 	}
@@ -394,7 +388,7 @@ export async function voteOnLegend(
 	input: LegendVoteInput,
 	now: Date = new Date()
 ): Promise<void> {
-	const hunt = await latestHunt();
+	const hunt = await huntAt(now);
 	const boss = hunt
 		? await LegendBossModel.findOne(
 				{ hunt: hunt._id, slot: input.slot },

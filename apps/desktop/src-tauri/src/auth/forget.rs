@@ -26,6 +26,14 @@ pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResu
 /// The rest of `forget_session`, once the session is out of memory.
 pub(super) async fn forget_account(app: &AppHandle, state: &AppState) -> AppResult<()> {
     state.offline.forget_account().await;
+    {
+        let mut settings = state.settings.write().await;
+        if crate::favorite_sync::leave_behind(&mut settings) {
+            if let Err(e) = settings.save(&state.settings_path).await {
+                log::warn!("cannot save whose favourites wait: {e}");
+            }
+        }
+    }
     let origin = state.settings.read().await.site_origin();
     crate::site_view::signed_out(app, &origin);
     let deleted = store::delete().await;

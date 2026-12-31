@@ -4,9 +4,13 @@ import { EventForm } from "@/components/events/event-form";
 import { EventsNav } from "@/components/events/events-nav";
 import { RequireSignIn } from "@/components/events/require-sign-in";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "New Event" };
+export const metadata: Metadata = privateMetadata({
+	description: "Host an event for the Titan community.",
+	path: "/events/new",
+	title: "New event",
+});
 
 export default function NewEventPage() {
 	return (
@@ -14,7 +18,7 @@ export default function NewEventPage() {
 			<EventsNav />
 			<PageHeader
 				description="Host an event for the community."
-				title="New Event"
+				title="New event"
 			/>
 			<RequireSignIn
 				callbackURL="/events/new"

@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	BattlepassProgressModel,
 	CampaignModel,
+	ContractModel,
 	ContractRunModel,
 	FlairUnlockModel,
 	LedgerEntryModel,
@@ -194,6 +195,23 @@ describe("earned", () => {
 		expect(mine.progress.contracts).toBe(1);
 		expect(mine.owned).toContain("name-glow");
 		expect(mine.owned).not.toContain("hat-pith-helmet");
+	});
+
+	test("a finished workshop contract gives no flair", async () => {
+		const { steamId, userId } = await player();
+		const workshop = await ContractModel.create({
+			enabled: false,
+			kind: "player",
+			name: "Workshop",
+		});
+		await ContractRunModel.create({
+			contractId: workshop._id,
+			status: "rewarded",
+			userId,
+		});
+		const mine = await getMyFlair(steamId, NOW);
+		expect(mine.progress.contracts).toBe(0);
+		expect(mine.owned).not.toContain("name-glow");
 	});
 
 	test("battle pass levels count only in a pass that is running", async () => {

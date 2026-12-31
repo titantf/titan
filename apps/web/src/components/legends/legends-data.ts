@@ -13,13 +13,7 @@ export const UPDATE_NAME = "Return of the Legends";
 export const UPDATE_SLUG = "return-of-the-legends";
 
 export type LegendGlyph =
-	| "sun"
-	| "safe"
-	| "compass"
-	| "ticket"
-	| "tent"
-	| "fuse"
-	| "heart";
+	"sun" | "safe" | "compass" | "ticket" | "tent" | "fuse" | "heart";
 
 export interface Legend {
 	glyph: LegendGlyph;
@@ -92,12 +86,7 @@ export const STATUS_LABEL: Record<ChapterStatus, string> = {
 };
 
 export type ChapterScene =
-	| "launcher"
-	| "loadout"
-	| "servers"
-	| "bounties"
-	| "taunts"
-	| "winter";
+	"launcher" | "loadout" | "servers" | "bounties" | "taunts" | "winter";
 
 export type ChapterTone = "dusk" | "ember" | "teal" | "frost";
 

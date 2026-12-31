@@ -124,8 +124,8 @@ describe("map scripts that missions start (#3991)", () => {
 		expect(missing).toEqual([]);
 	});
 
-	test("setup.sh installs them beside the missions", () => {
-		expect(read("server/setup.sh")).toContain(
+	test("setup-missions.sh installs them beside the missions", () => {
+		expect(read("server/setup-missions.sh")).toContain(
 			'tf2_install "$G"/custom/mvm/mission-vscripts/*.nut "$TF/scripts/vscripts/"'
 		);
 	});

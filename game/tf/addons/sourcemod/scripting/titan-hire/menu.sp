@@ -226,9 +226,9 @@ static void Menu_ShowOffer(int client, const char[] offerId)
 	TitanMenu_Fit(name, sizeof(name), g_Offers[offer].name, 17);
 	Menu_NoteText(offer, note, sizeof(note));
 	Menu menu = new Menu(Menu_OfferHandler);
-	Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d gems a minute, reputation %d%s\nFor how long?",
+	Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d %s a minute, reputation %d%s\nFor how long?",
 		name, g_Offers[offer].standsAsTarget ? "Stands as a target" : "Needs a target",
-		g_Offers[offer].price, g_Offers[offer].reputation, note);
+		g_Offers[offer].price, g_Offers[offer].price == 1 ? "gem" : "gems", g_Offers[offer].reputation, note);
 	int shortest = g_Offers[offer].minMinutes;
 	int longest = g_Offers[offer].maxMinutes;
 	Menu_AddTime(menu, shortest);
@@ -250,7 +250,7 @@ static void Menu_AddTime(Menu menu, int minutes)
 {
 	char info[8], label[32];
 	IntToString(minutes, info, sizeof(info));
-	FormatEx(label, sizeof(label), "%d minutes", minutes);
+	FormatEx(label, sizeof(label), "%d %s", minutes, minutes == 1 ? "minute" : "minutes");
 	menu.AddItem(info, label);
 }
 

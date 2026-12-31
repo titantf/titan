@@ -109,4 +109,11 @@ test("loading and a failed load show in the Open card, without a count", () => {
 	expect(failed.headers).toEqual(["Open"]);
 	expect(failed.html).toContain("load the coinflips");
 	expect(failed.html).not.toContain("No open coinflips");
+	// Loaded before: a failed refresh leaves the empty lobby as it was (#5588).
+	const stale = cards(
+		{ latest: 9, open: [], recent: CLOSED },
+		{ error: new Error("down") }
+	);
+	expect(stale.html).toContain("No open coinflips");
+	expect(stale.html).not.toContain("load the coinflips");
 });

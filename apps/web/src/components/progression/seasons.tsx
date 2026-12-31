@@ -67,7 +67,6 @@ export function SeasonPicker({
 				label: `${s.name}${STATE_MARK[seasonState(s)]}`,
 				value: String(s.number),
 			}))}
-			size="sm"
 			value={String(value)}
 		/>
 	);
@@ -101,7 +100,6 @@ export function ScopeSwitch({
 						go({ country: country ?? fallback });
 					}
 				}}
-				size="sm"
 				value={[country ? "country" : "global"]}
 				variant="outline"
 			>
@@ -119,7 +117,6 @@ export function ScopeSwitch({
 						label: c.name,
 						value: c.code,
 					}))}
-					size="sm"
 					value={country}
 				/>
 			) : null}

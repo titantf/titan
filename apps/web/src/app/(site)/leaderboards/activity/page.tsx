@@ -30,11 +30,11 @@ export async function generateMetadata({
 		description:
 			"The most active members of the Titan community: the top 25 by posts, threads, comments, subscriptions and likes, and how many points each one gives. By region too.",
 		path: "/leaderboards/activity",
-		title: "Activity Leaderboards",
+		title: "Activity leaderboards",
 	});
 	// A region or country board keeps its scope in the tab title; the
 	// canonical stays the Global board.
-	return where ? { ...seo, title: `Activity Leaderboards${where}` } : seo;
+	return where ? { ...seo, title: `Activity leaderboards${where}` } : seo;
 }
 
 export default async function ActivityLeaderboardPage({ searchParams }: Props) {
@@ -52,7 +52,7 @@ export default async function ActivityLeaderboardPage({ searchParams }: Props) {
 			/>
 			<PageHeader
 				description={activityAbout(where)}
-				title="Activity Leaderboards"
+				title="Activity leaderboards"
 			/>
 			<RememberedList choices="region country" name="board-activity">
 				<BoardScopeBar basePath={BASE} scope={data.scope} />

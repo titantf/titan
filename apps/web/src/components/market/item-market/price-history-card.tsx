@@ -66,14 +66,12 @@ export function PriceHistoryCard({
 		<section
 			aria-busy={loading || undefined}
 			aria-labelledby={headingId}
-			className="rounded-2xl bg-card p-4 sm:p-5"
+			className="rounded-2xl bg-card px-4 pt-4.5 pb-4"
 		>
 			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-4">
 				<div className="min-w-0">
-					<h2
-						className="font-medium text-muted-foreground text-sm"
-						id={headingId}
-					>
+					{/* The title of the Panels beside it (#5405). */}
+					<h2 className="font-semibold text-sm" id={headingId}>
 						{t("Price history")}
 					</h2>
 					{summary ? (
@@ -117,6 +115,7 @@ export function PriceHistoryCard({
 				</div>
 				<ToggleGroup
 					aria-label={t("Range")}
+					className="-mt-1"
 					onValueChange={(value) => {
 						if (isRange(value[0])) {
 							setActive(null);

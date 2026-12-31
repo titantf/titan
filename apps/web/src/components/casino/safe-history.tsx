@@ -152,7 +152,12 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					)}
 				</span>
 				{/* On a phone an opener has a line of their own. */}
-				<span className={cn("ml-auto text-sm", unlocked && "max-sm:order-2")}>
+				<span
+					className={cn(
+						"text-sm",
+						unlocked ? "max-sm:order-2 sm:ml-auto" : "ml-auto"
+					)}
+				>
 					{unlocked ? (
 						<span className="flex items-center gap-1.5">
 							<span className="text-muted-foreground">Opened by</span>

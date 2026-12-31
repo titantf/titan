@@ -40,6 +40,7 @@ const FILES: Record<SettingsTabId, string[]> = {
 		`${PAGES}/general/age-card.tsx`,
 		`${PAGES}/general/notifications-card.tsx`,
 		`${PAGES}/general/browser-push-row.tsx`,
+		`${PAGES}/general/news-card.tsx`,
 		`${PAGES}/general/featured-stats-card.tsx`,
 		"components/loadout/plus-profile-card.tsx",
 		"components/social/profile-form.tsx",
@@ -54,6 +55,11 @@ const FILES: Record<SettingsTabId, string[]> = {
 		"components/site/navbar-picker.tsx",
 	],
 	game: [`${PAGES}/game/game-settings.tsx`],
+	security: [
+		"components/security/two-step/security-settings.tsx",
+		"components/security/two-step/passkeys-card.tsx",
+		"components/security/two-step/status-card.tsx",
+	],
 	sessions: [`${PAGES}/sessions/sessions-settings.tsx`],
 	connections: [
 		`${PAGES}/connections/connections-settings.tsx`,
@@ -84,7 +90,7 @@ describe("settings index", () => {
 	});
 
 	test("rows a page draws itself are still on that page", () => {
-		for (const entry of settingsEntries()) {
+		for (const entry of settingsEntries(true)) {
 			if (entry.anchor && LISTED.has(entry.anchor)) {
 				continue;
 			}
@@ -165,6 +171,20 @@ describe("settings search", () => {
 		expect(labels("pure black OLED")).toHaveLength(1);
 		const sounds = searchSettings("game sounds");
 		expect(sounds.map(({ title }) => title)).toContain("Game · Sounds");
+	});
+
+	test("finds what the menu counts as new", () => {
+		for (const query of ["what's new", "weapon votes", "contracts"]) {
+			expect(labels(query)).toContain("What's new");
+		}
+	});
+
+	test("finds the Security tab for staff accounts only", () => {
+		for (const query of ["two-step", "authenticator", "passkey", "recovery"]) {
+			expect(labels(query)).toEqual([]);
+			const [group] = searchSettings(query, settingsEntries(true));
+			expect(group?.title).toStartWith("Security");
+		}
 	});
 
 	test("names that match come first in their card", () => {

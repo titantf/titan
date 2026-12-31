@@ -9,13 +9,7 @@ import type { HubContract } from "./contracts-hub";
  * grace time ends). ended: closed without rewards.
  */
 export type DisplayState =
-	| "offered"
-	| "locked"
-	| "active"
-	| "late"
-	| "ready"
-	| "claimed"
-	| "ended";
+	"offered" | "locked" | "active" | "late" | "ready" | "claimed" | "ended";
 
 export const msOf = (iso: string | null): number | null =>
 	iso === null ? null : new Date(iso).getTime();

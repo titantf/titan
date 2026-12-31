@@ -49,6 +49,8 @@ changes by itself: there is no time limit, and an empty server, the daily restar
   people away, so an idle server switches that off: `Idle server: 2 push points in supply cabinets switched off`.
 - `trade_what_fix` and `trade_houseofchaos2` come with a `.nav` that was made for an older build of the map, on FastDL and
   inside `trade_houseofchaos2.bsp`. An idle server does not use such a mesh, and the log says so.
+- A spinning part of a map stops for good at 360,000 degrees, on `ach_idle_superbox_v1` after one hour. An idle server
+  takes the full turns off once a minute (titantf/titan#6246): `Idle server: full turns taken off a spinning part at ...`.
 - No code is tied to one map: farm perks, `!farmspot` and strange farming learn each team's spawn on every map start.
 
 To add a map: put it on FastDL, give it a mesh (see Bots), add it to `rotations/idle.txt`, to the map pool of the site's
@@ -187,8 +189,14 @@ for another build of the map, the map has no bots, and the log says so. Make one
    of other modes give one or more names, `-f map="<map> <map>" -f play=false`: no bots play then, but both teams must be
    able to walk from their spawn to at least half of each mesh. The mesh of a map that fails is in the folder
    `failed` of the artifact, to find out why: never publish it.
+   Where the mesh misses a way that players can go, such as a deep drop, add a line to `game/tests/nav-mesh/links.txt`:
+   every run puts that link in the new mesh.
 2. Put `maps/<map>.nav` on FastDL with a content release (`.github/workflows/fastdl-content.yml`).
 3. A server fetches it when it next asks for the map (`game/server/mapfetch.py`), and uses it from the next map start.
+
+Both steps skip a mesh that is there already: a content release never replaces a file on FastDL, and a server keeps the
+`.nav` it has. A changed mesh needs `scripts/game/fastdl-sync.ts --apply --overwrite` with the FastDL key, and then the old
+file deleted on the server before `mapfetch.py ensure <map>`.
 
 Only publish a mesh from a run that passed. With a bad one the bots stand still, which is worse than no bots. The runs of
 24 Dec 2026 for `bowl_alley_rc1` and `gmodtech_hotel_v1` failed: their teams start in rooms
@@ -242,7 +250,8 @@ so nobody is the target and `!farmshop` says that there is none.
    `/etc/plugin-pull` next to it.
 2. Change these lines of `/etc/titan/server.env`. Leave out the x1000 and MvM plugins
    (`titan-mvm titan-mvm-challenges titan-revives titan-robotweapons titan-legends`) and the ones that need
-   fights (`titan-bounty titan-missions`) from `TITAN_PLUGINS`:
+   fights (`titan-bounty titan-missions`) from `TITAN_PLUGINS`. Setup adds `titan-hire`, and `titan-tf2loadout`
+   with the `tf_econ_data` it needs, by itself:
 
    ```bash
    TITAN_HOSTNAME="titan.tf HK | Idle"

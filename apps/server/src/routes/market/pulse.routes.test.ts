@@ -10,6 +10,7 @@ import {
 	get,
 	MarketListingModel,
 	names,
+	StoreItemModel,
 	setupMarketFixture,
 } from "./browse-fixture";
 
@@ -97,6 +98,23 @@ describe("GET /pulse", () => {
 			wanted: 2,
 		});
 		expect(wanted[0]?.item.name).toBe("Beta Tag");
+	});
+
+	test("an item switched off for the Market is not just listed or wanted", async () => {
+		const setMarketable = async (isMarketable: boolean) => {
+			await StoreItemModel.updateOne({ _id: fx().beta }, { isMarketable });
+			dropMarketCache();
+		};
+		await setMarketable(false);
+		try {
+			const body = await pulse();
+			expect(body.justListed.map((l) => l.item.name)).not.toContain("Beta Tag");
+			// Its order stays open until it ends, but nobody can sell into it.
+			expect(body.facts.openOrders).toBe(1);
+			expect(body.wanted).toEqual([]);
+		} finally {
+			await setMarketable(true);
+		}
 	});
 });
 

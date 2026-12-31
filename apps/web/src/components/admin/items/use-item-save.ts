@@ -4,13 +4,14 @@ import type {
 	StaffItemSaveInput,
 	StaffItemSaveResult,
 } from "@hype/contracts/staff-items";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { confirmationOf, proposeItem, saveItem } from "./items-api";
+import { storedMeanwhile } from "./item-conflict";
+import { confirmationOf, itemKey, proposeItem, saveItem } from "./items-api";
 import type { ReviewAnswer, ReviewCopies } from "./review-dialog";
 import type { ItemForm } from "./use-item-form";
 
@@ -66,6 +67,7 @@ export function useItemSave({
 	onSaved: (result: StaffItemSaveResult) => void;
 }) {
 	const creating = id === null;
+	const queryClient = useQueryClient();
 	const [review, setReview] = useState<ReviewState | null>(null);
 	/** Open the review (a fresh mount) or update the open one. */
 	const open = (forced: ReviewState["forced"], notice: string | null) =>
@@ -107,6 +109,12 @@ export function useItemSave({
 					notice
 				);
 				return;
+			}
+			const stored = storedMeanwhile(error);
+			if (stored && id) {
+				// Somebody else was faster: show their value, keep what was typed.
+				form.rebase(stored);
+				queryClient.invalidateQueries({ queryKey: itemKey(id) });
 			}
 			if (review) {
 				setReview({ ...review, notice });

@@ -24,6 +24,7 @@ import {
 } from "@/components/site/infinite-list";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { api } from "@/lib/api-client";
+import { seenAt } from "@/lib/page-answer";
 import { listHref } from "@/lib/search-query";
 
 import { FruitArt } from "./farm-art-items";
@@ -105,6 +106,7 @@ export function FarmWorldList({
 			pageParams: [cursor as string | number],
 			pages: [first],
 		},
+		initialDataUpdatedAt: seenAt(first),
 		initialPageParam: cursor as string | number,
 		queryFn: ({ pageParam }) =>
 			api.get<FarmWorldPage>("/api/farm/world", {

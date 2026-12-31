@@ -131,7 +131,7 @@ export async function saveDrops(
 	if (drops.length === 0) {
 		return;
 	}
-	// Moved on with every group, so no row leaves before its job does.
+	// The end of the job sets it again on every row, to the day the job goes.
 	const expiresAt = new Date(Date.now() + BULK_JOB_KEEP_MS);
 	await BulkJobDropModel.bulkWrite(
 		drops.map((drop) => ({

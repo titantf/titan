@@ -28,7 +28,9 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	BanModel,
+	BattlepassProgressModel,
 	BlockModel,
+	CampaignModel,
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
@@ -38,6 +40,9 @@ const {
 	ProfileModel,
 	UserChallengeModel,
 } = await import("@hype/db");
+const { allStepsDuring, timesOf } = await import(
+	"../../services/game/testing/steps"
+);
 const { forgetBanLockouts } = await import("../../lib/ban-gate");
 const { routeHarness } = await import("../../testing/route-harness");
 const { get, makeUser } = await routeHarness();
@@ -264,6 +269,29 @@ describe("what everybody may read", () => {
 		expect(text).not.toContain("Untouched Tour");
 		// A campaign behind a code: its name would give it away.
 		expect(text).not.toContain("Coded Tour");
+	});
+
+	test("reads the campaigns only for a player who got somewhere in one, and the pass once", async () => {
+		await CampaignModel.create({
+			enabled: true,
+			endsAt: new Date(Date.now() + DAY),
+			name: "Pass",
+			slug: "pass",
+			startsAt: new Date(Date.now() - DAY),
+		});
+		const steps = async (user: User) => {
+			await read(user);
+			const made = await allStepsDuring(() => read(user));
+			return {
+				campaigns: timesOf(made, `${ChallengeModel.collection.name}.find`) > 0,
+				pass: timesOf(
+					made,
+					`${BattlepassProgressModel.collection.name}.findOne`
+				),
+			};
+		};
+		expect(await steps(owner)).toEqual({ campaigns: true, pass: 1 });
+		expect(await steps(stranger)).toEqual({ campaigns: false, pass: 1 });
 	});
 });
 

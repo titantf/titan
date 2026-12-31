@@ -1,5 +1,11 @@
+import { Flag } from "@hype/site/components/core/flag";
+import {
+	serverFlag,
+	serverPlace,
+} from "@hype/site/components/servers/server-place";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { flagFile } from "@hype/ui/lib/flags";
 import { cn } from "cn";
 import { LockIcon, StarIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -42,6 +48,20 @@ const placeOf = (server: Server) => {
 	const country = server.countryId.trim().toUpperCase();
 	return PLACE_CODE.test(country) ? country : server.region;
 };
+
+/** Its flag, with the place in words on hover; letters where none is known. */
+function ServerPlace({ server }: { server: Server }) {
+	const flag = serverFlag(server);
+	if (!flagFile(flag)) {
+		return <span className="shrink-0">{placeOf(server)}</span>;
+	}
+	const place = serverPlace(server);
+	return (
+		<span className="shrink-0" title={place}>
+			<Flag code={flag} label={place} />
+		</span>
+	);
+}
 
 /**
  * The map's picture. One that does not load (offline, or taken down) gives
@@ -149,7 +169,8 @@ function ServerRow({
 					<span className="truncate" title={map}>
 						{map}
 					</span>
-					<span className="shrink-0">· {placeOf(server)}</span>
+					<span aria-hidden="true">·</span>
+					<ServerPlace server={server} />
 					<span className="@xl:hidden shrink-0 tabular-nums">
 						· {players}/{slots}
 					</span>
@@ -195,7 +216,7 @@ function ServerRow({
 				)}
 				disabled={pending || Boolean(blocked)}
 				onClick={() => connect(connectTarget(server))}
-				title={blocked}
+				title={blocked ?? ""}
 				variant={full || players === 0 ? "secondary" : "default"}
 			>
 				{full ? "Full" : "Connect"}

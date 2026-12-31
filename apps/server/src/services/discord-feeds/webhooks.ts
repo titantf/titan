@@ -17,11 +17,7 @@ const PAIR_SEPARATOR_RE = /[\s,]+/;
 
 /** A feed, the staff log, or a channel of the staff announcement page. */
 export type DiscordPlace =
-	| DiscordFeed
-	| "news"
-	| "rules"
-	| "staff-log"
-	| "updates";
+	DiscordFeed | "news" | "rules" | "staff-log" | "updates";
 
 /** Where a feed's posts go: as the bot into a channel, or a webhook. */
 export type FeedTarget =

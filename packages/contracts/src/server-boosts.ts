@@ -1,6 +1,7 @@
 // Server boosts (titantf/titan#429): an active Titan+ member has 2 boosts to
-// put on servers. Each one placed gives everyone on that server +20% XP for
-// 48 hours, counted from the newest. The numbers and types: ./server-boosts-rules.
+// put on servers. They add up to a level of the server (#6311) with extra XP for
+// 48 hours, counted from the newest, and more perks. The numbers and types:
+// ./server-boosts-rules.
 //
 // GET  /api/servers/boosts              -> ServerBoostList (public)
 // GET  /api/servers/boosts/me           -> MyServerBoosts
@@ -42,7 +43,9 @@ export const serverBoostListSchema = z.object({
 					player: playerSchema,
 				})
 			),
+			level: z.number().int().min(0).max(3),
 			map: z.string(),
+			mode: z.enum(["dodgeball", "idle", "play"]),
 			name: z.string(),
 			players: z.number().int().nullable(),
 			region: z.string(),

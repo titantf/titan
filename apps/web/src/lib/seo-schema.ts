@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import { ORGANIZATION_ID } from "@/components/seo/json-ld";
@@ -83,12 +84,12 @@ export interface PersonRef {
 	steamId?: string | null;
 }
 
-/** A Person node linking to the player's profile. */
+/** A Person node linking to the player's profile, by their plain name. */
 export function personNode(person: PersonRef): SchemaNode {
 	return compact({
 		"@type": "Person",
 		image: person.avatar ? absoluteUrl(person.avatar) : undefined,
-		name: person.name,
+		name: plainPlayerName(person.name) || person.name,
 		url: person.steamId ? absoluteUrl(profilePath(person.steamId)) : undefined,
 	});
 }
@@ -312,10 +313,7 @@ export function eventNode(event: EventInput): SchemaNode {
 }
 
 export type ArticleType =
-	| "Article"
-	| "BlogPosting"
-	| "NewsArticle"
-	| "TechArticle";
+	"Article" | "BlogPosting" | "NewsArticle" | "TechArticle";
 
 export interface ArticleInput {
 	/** The writer; the site itself when unknown. */

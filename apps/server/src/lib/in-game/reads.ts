@@ -367,6 +367,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/social/profiles/:steamId",
 	"GET /api/social/profiles/:steamId/activity",
 	"GET /api/social/profiles/:steamId/analysis",
+	"GET /api/social/profiles/:steamId/background/:file",
 	"GET /api/social/profiles/:steamId/comments",
 	"GET /api/social/profiles/:steamId/contracts",
 	"GET /api/social/profiles/:steamId/deathrun",

@@ -64,6 +64,8 @@ const storeItemSchema = new Schema(
 		isTradable: { default: true, type: Boolean }, // is_tradable
 		/** Copies sold while `shopLimit` is set, counted in the purchase itself (commerce/sale-rules.ts). */
 		limitSold: { default: 0, type: Number },
+		/** When staff last started a limit and `limitSold` went back to 0: an older order gives it no copies back. */
+		limitStartedAt: { type: Date },
 		loadoutSlot: { default: 0, type: Number }, // loadoutid (in-game slot id)
 		/** Level range rolled at grant (0 and 0: no level; see itemLevelRange). */
 		maxLevel: { default: 0, type: Number }, // item_maxlevel
@@ -449,7 +451,7 @@ const loadoutSlotSchema = new Schema(
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id
 		/** The preset, or the layer of one class of it (#2024). */
 		preset: { default: 0, max: LAYER_MAX, min: 0, type: Number }, // preset
-		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 100-126 = weapons, @hype/contracts/weapon-loadout)
+		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 200-226 = weapons, @hype/contracts/weapon-loadout)
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

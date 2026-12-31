@@ -28,6 +28,7 @@
 // idle-name.sp gives one of them the name of the titan Steam bot while that is idle (#1332). dropwatch.sp
 // logs the moment a player's game goes silent before a "timed out" (#1453), dropgroup.sp the scene when three or more do together,
 // droploading.sp when three or more do while they load a map.
+// boostlevel.sp puts the boost level of the server in its name, nominations.sp gives a high level more nominated maps (#6311).
 // reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 // door.sp lets only signed-up players in for the first minutes of an event (#385).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
@@ -40,11 +41,14 @@
 // navlookouts.sp spreads a slow step of TF2's navigation data over many frames, else each door can freeze the server (#3443).
 // navspawns.sp has TF2 look at each spawn room once at a round start, not once for every spawn point in it (#2834).
 // navguns.sp has a Spy bot that looks for a way ask once a frame where a sentry gun stands, else it can freeze the server (#5172).
+// resized.sp has TF2 build the shape of a resized prop once, else a map with many of them freezes at each round start (#5312).
 // hookkeep.sp keeps hooks on weapons in place between rounds, else each round start freezes the server (#2632).
 // freezes.sp logs each frame of 100 ms or more while people play (#2505).
 // hitloop.sp stops hits that cause each other without end, which fill the stack and crash the server (#2837).
+// arrows.sp empties the list of arrows that a bow keeps like a stickybomb launcher, else a fast bow crashes the server (#6316).
 // mapslots.sp keeps the "force melee" zones of maps from closing menus (#2585).
 // mapprops.sp mends props, pickups and skies of maps that nobody ever shipped, and offers files that are missing (#3709, #3887, #4200).
+// mapsounds.sp gives sounds of maps that nobody has a sound of the game, and old voice lines their mp3 (#5370, #5371).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
@@ -97,6 +101,9 @@
 #include "titan-server/names.sp"
 #include "titan-server/globals.sp"
 #include "titan-server/util.sp"
+#include "titan-server/boostlevel.sp"
+#include "titan-server/nominations_pure.sp"
+#include "titan-server/nominations.sp"
 #include "titan-server/cvars.sp"
 #include "titan-server/idle.sp"
 #include "titan-server/idle-maps.sp"
@@ -155,11 +162,16 @@
 #include "titan-server/navlookouts.sp"
 #include "titan-server/navspawns.sp"
 #include "titan-server/navguns.sp"
+#include "titan-server/resized.sp"
 #include "titan-server/hookkeep.sp"
+#include "titan-server/arrows.sp"
 #include "titan-server/mapslots-pure.sp"
 #include "titan-server/mapslots.sp"
 #include "titan-server/mapprops-pure.sp"
+#include "titan-server/mapfiles-pure.sp"
 #include "titan-server/mapprops.sp"
+#include "titan-server/mapsounds-pure.sp"
+#include "titan-server/mapsounds.sp"
 #include "titan-server/freezes-pure.sp"
 #include "titan-server/freezes.sp"
 #include "titan-server/hitloop-pure.sp"
@@ -241,7 +253,9 @@ public void OnPluginStart()
 	NavLookouts_Init();
 	NavSpawns_Init();
 	NavGuns_Init();
+	Resized_Init();
 	HookKeep_Init();
+	Arrows_Init();
 	Freezes_Init();
 	HitLoop_Init();
 	AfkVotes_Init();
@@ -252,6 +266,7 @@ public void OnPluginStart()
 	NetLimits_Init();
 	Challenge_Init();
 	VoiceChat_Init();
+	Nominations_Init();
 	AutoExecConfig(true, "titan-server");
 	LogMessage("titan-server: menu sweep, news stays open after Read it");
 }
@@ -264,6 +279,8 @@ public void OnPluginEnd()
 	BotQuota_OnPluginEnd();
 	LauncherLog_OnPluginEnd();
 	NetLimits_RestoreEyes();
+	Resized_OnPluginEnd();
+	Nominations_OnPluginEnd();
 }
 
 public void OnAllPluginsLoaded()
@@ -292,6 +309,7 @@ public void OnMapInit(const char[] mapName)
 {
 	MapSlots_OnMapInit(mapName);
 	MapProps_OnMapInit(mapName);
+	MapSounds_OnMapInit(mapName);
 }
 
 public void OnMapStart()
@@ -365,6 +383,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	NetLimits_OnEntityCreated(entity, classname);
 	IdleMaps_OnEntityCreated(entity, classname);
 	HookKeep_OnEntityCreated(entity, classname);
+	Arrows_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
@@ -379,6 +398,7 @@ public void OnConfigsExecuted()
 	Template_OnConfigsExecuted();
 	AfkVotes_OnConfigsExecuted();
 	VoteTally_OnConfigsExecuted();
+	Nominations_OnConfigsExecuted();
 }
 
 public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
@@ -451,6 +471,8 @@ public void TitanAPI_OnBootstrap()
 	Sponsor_OnBootstrap();
 	Content_OnBootstrap();
 	Version_OnBootstrap();
+	BoostLevel_OnBootstrap();
+	Nominations_OnBootstrap();
 }
 
 public void TitanAPI_OnStateChanged(TitanApiState oldState, TitanApiState newState)

@@ -15,7 +15,7 @@ import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatCredits } from "@/lib/format";
 import { ReviewActions } from "./review-actions";
-import { ReviewResultAlert } from "./review-result-alert";
+import { isDecidedResult, ReviewResultAlert } from "./review-result-alert";
 import { StatChip, VoteCategoryBadge, VoteStatusBadge } from "./shared";
 import type { VoteDetail } from "./types";
 import { VoteBetsSwitch } from "./vote-bets-switch";
@@ -33,6 +33,19 @@ export function VoteHeader({
 }) {
 	const { vote } = detail;
 	const { id } = vote;
+	// Accepted or closed before its end date: that date no longer says when it ends.
+	const closedEarly = isDecidedResult(vote.result) && !detail.expired;
+	let end: ReactNode = "No end date";
+	if (closedEarly) {
+		end = "Voting closed";
+	} else if (vote.endsAt) {
+		end = (
+			<RelativeTime
+				date={vote.endsAt}
+				prefix={detail.expired ? "Ended" : "Ends"}
+			/>
+		);
+	}
 	return (
 		<>
 			<div className="flex flex-wrap items-end justify-between gap-3">
@@ -47,15 +60,7 @@ export function VoteHeader({
 						{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
 					</div>
 					<p className="text-[15px] text-muted-foreground">
-						{vote.endsAt ? (
-							<RelativeTime
-								date={vote.endsAt}
-								prefix={detail.expired ? "Ended" : "Ends"}
-							/>
-						) : (
-							"No end date"
-						)}{" "}
-						· created <RelativeTime date={vote.createdAt} />
+						{end} · created <RelativeTime date={vote.createdAt} />
 					</p>
 				</div>
 				<ReviewActions

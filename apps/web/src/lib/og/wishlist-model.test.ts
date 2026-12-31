@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 
-import { describe, expect, mock, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import type { PlayerBanHistory } from "@hype/contracts/public-bans";
 import type { PlayerWishlist } from "@hype/contracts/wishlist";
 
@@ -10,7 +10,17 @@ mock.module("@/env", () => ({
 	ENV: {
 		NEXT_PUBLIC_APP_URL: "https://titan.tf",
 		SERVER_URL: "http://localhost",
+		TRUSTED_PROXY_HOPS: 1,
 	},
+}));
+mock.module("next/headers", () => ({
+	cookies: () =>
+		Promise.resolve({
+			get: () => undefined,
+			has: () => false,
+			toString: () => "",
+		}),
+	headers: () => Promise.resolve(new Headers()),
 }));
 
 const { loadWishlist, wishlistCard } = await import("./wishlist-model");
@@ -85,4 +95,48 @@ describe("wishlistCard", () => {
 		expect(await loadWishlist(undefined)).toBeNull();
 		expect(await loadWishlist("me")).toBeNull();
 	});
+});
+
+describe("loadWishlist", () => {
+	const ID = "76561198000000001";
+	const LIST = `/api/commerce/wishlist/players/${ID}`;
+	const realFetch = globalThis.fetch;
+	afterAll(() => {
+		globalThis.fetch = realFetch;
+	});
+
+	/** The card of a player with one wish, and the addresses it asked for. */
+	const load = async (wishlistOpen?: boolean) => {
+		const asked: string[] = [];
+		globalThis.fetch = ((input: RequestInfo | URL) => {
+			const { pathname } = new URL(
+				input instanceof Request ? input.url : input
+			);
+			asked.push(pathname);
+			if (pathname === LIST) {
+				return Promise.resolve(Response.json(list("Pan")));
+			}
+			return Promise.resolve(
+				Response.json(
+					pathname.endsWith("/bans") ? NO_BANS : { ...player(), wishlistOpen }
+				)
+			);
+		}) as typeof fetch;
+		return { asked, card: await loadWishlist(ID) };
+	};
+
+	test("a list that is not for everyone is never asked for (#5490)", async () => {
+		const { asked, card } = await load(false);
+		expect(card).toBeNull();
+		expect(asked).toEqual([`/api/social/profiles/${ID}`]);
+	});
+
+	test.each([true, undefined])(
+		"wishlistOpen %p: it is asked for",
+		async (open) => {
+			const { asked, card } = await load(open);
+			expect(card).toMatchObject({ text: "Pan" });
+			expect(asked).toContain(LIST);
+		}
+	);
 });

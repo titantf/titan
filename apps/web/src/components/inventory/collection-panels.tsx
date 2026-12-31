@@ -306,7 +306,7 @@ export function WeaponsPanel({
 				</span>
 			}
 			open={open}
-			subtitle="Weapons from your Titan inventory. They don't count toward the percentage."
+			subtitle="Weapons from the Titan inventory. They don't count toward the percentage."
 			title="Titan Weapons"
 		>
 			<BookGrid items={items} />

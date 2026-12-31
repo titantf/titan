@@ -278,6 +278,19 @@ function readBody(
 			);
 		});
 		stream.on("end", () => resolve(Buffer.concat(chunks)));
+		// pipe() passes on only a whole body. One that stops halfway (the source
+		// hangs up, or the deadline ends a stalled one) just closes: without
+		// this the read would never end, and a job that waits for it neither.
+		res.on("close", () => {
+			if (!(res.complete || res.readableEnded || state.capped)) {
+				stream.destroy(
+					new FeedFetchError(
+						"UNREACHABLE",
+						"The source closed the connection early."
+					)
+				);
+			}
+		});
 	});
 }
 

@@ -73,12 +73,16 @@ export function TripOutlook({
 						good={chanceText(good.food)}
 						label={PET_FOODS[place.food].name}
 					/>
-					<Row failed="None" good={chanceText(egg)} label="Pet Egg" />
+					<Row
+						failed="None"
+						good={egg > 0 ? chanceText(egg) : "None"}
+						label="Pet Egg"
+					/>
 				</tbody>
 			</table>
 			<p className="text-muted-foreground text-xs">
 				{EXPEDITION_LEVEL_RULES[place.level].name} map. You can find one egg a
-				day this way.
+				day this way{egg > 0 ? "" : ", and you have the one of that day"}.
 			</p>
 		</div>
 	);

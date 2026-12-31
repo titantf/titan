@@ -17,6 +17,12 @@ export function VerifyHashForm({
 }) {
 	const router = useRouter();
 	const [hash, setHash] = useState(defaultHash ?? "");
+	// Back and Forward keep this form and only change the hash of the page.
+	const [checked, setChecked] = useState(defaultHash);
+	if (checked !== defaultHash) {
+		setChecked(defaultHash);
+		setHash(defaultHash ?? "");
+	}
 	return (
 		<form
 			className="flex gap-2"

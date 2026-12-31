@@ -23,13 +23,12 @@ import {
 import { donorTitleKey } from "@hype/contracts/title-keys";
 import {
 	DonationModel,
-	FxRateModel,
 	mongoose,
 	ProfileModel,
 	TradeBotDonationModel,
 } from "@hype/db";
 
-import { dayOf } from "../commerce/fx-rates";
+import { type PaymentRow, paymentCents, rateTable } from "../commerce/paid-usd";
 import type { TitleDefinitionInput } from "./grants";
 import {
 	handSetLevels,
@@ -63,86 +62,13 @@ export const DONOR_LEVEL_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] =
 /** `data_migrations` marker of the donor titles' one-time backfill. */
 export const DONOR_LEVEL_TITLE_BACKFILL_ID = "titles-donor-level-backfill";
 
-interface PaymentRow {
-	amountCents?: number;
-	createdAt?: Date;
-	currency?: string;
-	date?: Date | null;
+interface DonationRow extends PaymentRow {
 	userId: ObjectId;
 }
-
-/** Units per USD by currency, each day's rates in day order. */
-type RateTable = Map<string, { day: string; rate: number }[]>;
 
 interface ProfileRow {
 	steamId?: string;
 	userId: ObjectId;
-}
-
-/** Past days' rates do not change: one read an hour is plenty. */
-const RATE_CACHE_MS = 60 * 60_000;
-let cached: { at: number; table: RateTable } | null = null;
-
-/** Every stored day's rate of the currencies these payments were made in. */
-async function rateTable(payments: PaymentRow[]): Promise<RateTable> {
-	const codes = new Set(
-		payments.map((p) => (p.currency ?? "SGD").toUpperCase())
-	);
-	codes.delete("USD");
-	if (codes.size === 0) {
-		return new Map();
-	}
-	const now = Date.now();
-	if (
-		cached &&
-		now - cached.at < RATE_CACHE_MS &&
-		[...codes].every((code) => cached?.table.has(code))
-	) {
-		return cached.table;
-	}
-	const rows = await FxRateModel.find({}, { day: 1, perUsd: 1 })
-		.sort({ day: 1 })
-		.lean<{ day: string; perUsd?: Record<string, number> }[]>();
-	const table: RateTable = new Map();
-	for (const row of rows) {
-		for (const [code, rate] of Object.entries(row.perUsd ?? {})) {
-			if (rate > 0) {
-				const list = table.get(code) ?? [];
-				list.push({ day: row.day, rate });
-				table.set(code, list);
-			}
-		}
-	}
-	cached = { at: now, table };
-	return table;
-}
-
-/**
- * The rate on the stored day nearest `day`: the last on or before it, else
- * the first after it (as the medals' donor total reads it).
- */
-function rateOn(table: RateTable, code: string, day: string): number | null {
-	const rates = table.get(code) ?? [];
-	let found: number | null = null;
-	for (const row of rates) {
-		if (row.day > day) {
-			return found ?? row.rate;
-		}
-		found = row.rate;
-	}
-	return found;
-}
-
-function paymentCents(row: PaymentRow, table: RateTable): number {
-	const cents = row.amountCents ?? 0;
-	const code = (row.currency ?? "SGD").toUpperCase();
-	if (cents <= 0 || code === "USD") {
-		return Math.max(0, cents);
-	}
-	// Legacy rows kept no date: their import day stands in.
-	const day = dayOf(row.date ?? row.createdAt ?? new Date());
-	const rate = rateOn(table, code, day);
-	return rate ? Math.round(cents / rate) : 0;
 }
 
 /**
@@ -172,7 +98,7 @@ export async function donorTotals(
 			currency: 1,
 			date: 1,
 			userId: 1,
-		}).lean<PaymentRow[]>(),
+		}).lean<DonationRow[]>(),
 		TradeBotDonationModel.aggregate<{ _id: string; cents: number }>([
 			{ $match: { state: "received", ...gifted } },
 			{ $group: { _id: "$steamId", cents: { $sum: "$valueCents" } } },

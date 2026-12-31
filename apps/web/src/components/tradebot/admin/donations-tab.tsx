@@ -15,6 +15,7 @@ import {
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
 import { donationItems } from "../panel/view";
 import type { AdminDonation, Paged } from "../types";
@@ -40,6 +41,8 @@ export function DonationsTab() {
 				page: pageParam,
 			}),
 		queryKey: [...ADMIN_KEY, "donations"],
+		// The bot adds and reverses donations while staff watch.
+		refetchInterval: livePoll(20_000),
 	});
 	if (donations.isPending) {
 		return <Skeleton className="h-64 w-full" />;

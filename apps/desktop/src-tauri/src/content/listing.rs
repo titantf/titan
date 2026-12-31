@@ -44,7 +44,7 @@ pub struct ContentOverview {
     /// The packs of one game mode on one card (#1542).
     pub collections: Vec<collections::Collection>,
     pub tf2_found: bool,
-    /// Set when the server could not be reached (local data still listed).
+    /// Set when the server did not give its list (the last known one is shown).
     pub offline_reason: Option<String>,
     pub free_space: Option<u64>,
 }
@@ -98,10 +98,14 @@ pub(super) async fn list_content_packs_in(state: &AppState) -> AppResult<Content
 /// only: Play and Join need no word from GitHub (#2475).
 pub(super) async fn list_titan_packs_in(state: &AppState) -> AppResult<ContentOverview> {
     let listed = api::get_kept::<PacksResponse>(state, LIST_PATH, api::MAX_JSON_BYTES, Keep::Public).await;
-    // While titan.tf can't be reached: the last known list (#1380).
+    // While titan.tf doesn't give the list: the last known one (#1380).
     let (remote, collections, missing) = match listed {
         Ok(kept) => (kept.value.packs, collections::valid(kept.value.collections), kept.stale),
-        Err(e) => (Vec::new(), Vec::new(), Some(e)),
+        // It answered, only not with the list (too many requests, an error).
+        Err(e) => match api::saved::<PacksResponse>(state, LIST_PATH).await {
+            Some(saved) => (saved.packs, collections::valid(saved.collections), Some(e)),
+            None => (Vec::new(), Vec::new(), Some(e)),
+        },
     };
     let origin = state.settings.read().await.site_origin();
     match &missing {

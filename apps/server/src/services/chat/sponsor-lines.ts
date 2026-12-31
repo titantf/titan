@@ -18,6 +18,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { changedMeanwhile } from "../../lib/edit-version";
 import { conflict, notFound } from "../../lib/errors";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { isPlusActive } from "../core/badges";
@@ -75,7 +76,7 @@ export async function listSponsorLines(
 /** Book a line. Nobody sees it before an admin approves it. */
 export async function createSponsorLine(
 	actor: StaffActor,
-	input: SponsorLineValues
+	{ revision: _revision, ...input }: SponsorLineValues
 ): Promise<StaffSponsorLine> {
 	const doc = await SponsorLineModel.create({
 		...input,
@@ -88,22 +89,32 @@ export async function createSponsorLine(
 	return toStaffLine(doc.toObject() as unknown as SponsorLineDoc, new Date());
 }
 
-/** A removed line stays as it was; any other is there or it is not. */
+/** Why a change found no line: gone, removed, or changed by someone else. */
 async function missing(id: string): Promise<Error> {
 	const doc = await SponsorLineModel.findById(id, { status: 1 }).lean();
-	return doc?.status === "removed"
+	if (!doc) {
+		return notFound("Sponsor line not found");
+	}
+	return doc.status === "removed"
 		? conflict("This sponsor line was removed. Book a new one.")
-		: notFound("Sponsor line not found");
+		: changedMeanwhile("sponsor line");
 }
 
-/** Change a line. It waits for approval again, so no unread text goes out. */
+/**
+ * Change a line; with a `revision`, only while it still has that one. It waits
+ * for approval again, so no unread text goes out.
+ */
 export async function updateSponsorLine(
 	actor: StaffActor,
 	id: string,
-	input: SponsorLineValues
+	{ revision, ...input }: SponsorLineValues
 ): Promise<StaffSponsorLine> {
 	const doc = await SponsorLineModel.findOneAndUpdate(
-		{ _id: id, status: { $ne: "removed" } },
+		{
+			_id: id,
+			status: { $ne: "removed" },
+			...(revision === undefined ? {} : { revision }),
+		},
 		{
 			$inc: { revision: 1 },
 			$set: {

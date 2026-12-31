@@ -10,11 +10,7 @@ import { WRAPS, type Wrap } from "../advent/present-wraps";
 
 /** The prints of the advent papers, plus the Secret Santa ones. */
 export type GiftPrint =
-	| Wrap["print"]
-	| "candy"
-	| "kraft"
-	| "sprinkle"
-	| "tartan";
+	Wrap["print"] | "candy" | "kraft" | "sprinkle" | "tartan";
 
 export interface GiftWrap {
 	/** A second print colour (the red dots of pine, the green of candy). */

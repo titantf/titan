@@ -31,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("Rate_Percent", Test_Percent);
 	Tests_Run("Rate_ItemBoxOdds", Test_ItemBoxOdds);
 	Tests_Run("Rate_Advance", Test_Advance);
+	Tests_Run("Rate_BoostNext", Test_BoostNext);
 	Tests_Run("Container_Comes", Test_ContainerComes);
 	Tests_Run("Container_FindText", Test_FindText);
 	Tests_Run("Outline_InReach", Test_OutlineInReach);
@@ -80,6 +81,15 @@ void Test_Advance()
 	AssertEq("an event that starts halfway", Ticks(1800.0, 200, 90, 1000), 135);
 	AssertEq("an event that ends after a quarter of the map", Ticks(1800.0, 200, 0, 45), 135);
 	AssertEq("half as often", Ticks(1800.0, 50, 0, 1000), 360);
+}
+
+void Test_BoostNext()
+{
+	AssertEq("no boost level, no drop", Rate_BoostNext(5000, 1000, 0), 0);
+	AssertEq("a new level waits a whole hour", Rate_BoostNext(0, 1000, 1), 4600);
+	AssertEq("the wait goes on", Rate_BoostNext(4600, 3000, 1), 4600);
+	AssertEq("a drop that is due stays due", Rate_BoostNext(4600, 9000, 1), 4600);
+	AssertEq("more drops an hour shorten the wait", Rate_BoostNext(4600, 1000, 2), 2800);
 }
 
 void Test_ContainerComes()

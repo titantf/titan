@@ -27,12 +27,7 @@ import { SHOP_CURRENCY_PRICE_MAX } from "./shop-currency";
 export * from "./staff-item-kinds";
 
 export type StaffItemFieldGroup =
-	| "identity"
-	| "looks"
-	| "function"
-	| "slot"
-	| "shop"
-	| "trading";
+	"identity" | "looks" | "function" | "slot" | "shop" | "trading";
 
 export type StaffItemFieldType =
 	| "text"

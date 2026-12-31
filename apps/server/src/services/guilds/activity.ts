@@ -2,7 +2,8 @@
 // time (cursor on the row id). Everyone sees joins, leaves, kicks, ranks and
 // hand-overs; contract lines (the public page shows no contracts either) and
 // removed posts are for members only. A rare drop is left out while its finder keeps their
-// profile or inventory private, as in the public drops feed.
+// profile or inventory private, as in the public drops feed; the query leaves
+// those lines out, so a page is never short or empty with older lines below it.
 //
 // Members who joined before the log existed have no "joined" line. The first
 // page writes one for each from their member row (`joinedAt`, the real join
@@ -142,23 +143,29 @@ async function foundCopies(
 	);
 }
 
-/** The items of a page's drop lines, less those of players who hide theirs. */
+/** The finders in the guild's drop lines who keep their items private. */
+async function hiddenFinders(guildId: ObjectId): Promise<ObjectId[]> {
+	const finders = await GuildEventModel.distinct("userId", {
+		guildId,
+		kind: "drop",
+	});
+	const players = await loadHistoryPlayers(finders, null);
+	return finders.flatMap((id) => (id && players.isPrivate(id) ? [id] : []));
+}
+
+/** The items of a page's drop lines. */
 async function dropsOf(
 	rows: EventLean[]
 ): Promise<Map<string, NonNullable<GuildEvent["drop"]>>> {
 	const drops = rows.filter((r) => r.kind === "drop");
-	const [items, copies, players] = await Promise.all([
+	const [items, copies] = await Promise.all([
 		loadHistoryItems(drops.map((r) => r.itemId)),
 		foundCopies(drops),
-		loadHistoryPlayers(
-			drops.map((r) => r.userId),
-			null
-		),
 	]);
 	return new Map(
 		drops.flatMap((r) => {
 			const found = items.get(String(r.itemId));
-			if (!found || players.isPrivate(r.userId)) {
+			if (!found) {
 				return [];
 			}
 			const { description: _description, ...item } = found;
@@ -177,11 +184,13 @@ export async function guildActivity(
 	{ cursor, limit }: { cursor?: string; limit: number }
 ): Promise<GuildActivity> {
 	const guild = await loadGuildByTag(tag);
-	const [all] = await Promise.all([
+	const [all, hidden] = await Promise.all([
 		readsAll(guild, viewer),
+		hiddenFinders(guild._id),
 		cursor ? undefined : backfillJoins(guild),
 	]);
 	const rows = await GuildEventModel.find({
+		$nor: [{ kind: "drop", userId: { $in: hidden } }],
 		guildId: guild._id,
 		...(cursor ? { _id: { $lt: oid(cursor) } } : {}),
 		...(all ? {} : { kind: { $nin: [...GUILD_MEMBER_EVENT_KINDS] } }),

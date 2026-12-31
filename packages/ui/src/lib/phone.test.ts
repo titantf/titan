@@ -130,6 +130,15 @@ describe("a drawer on a phone on its side", () => {
 	});
 });
 
+// The farm's Seed shop scrolled on into an empty box: the hidden words of its
+// list were not held by the list, so they made the drawer itself longer.
+test("a list that scrolls in a drawer holds what is placed in it", () => {
+	const css = read("packages/ui/src/styles/drawer-phone.css");
+	expect(css).toContain(
+		".drawer-on-phone .overflow-y-auto:not(.absolute, .fixed, .sticky) {\n\t\t\tposition: relative;"
+	);
+});
+
 // Tab, or Next on the keyboard, went to a field behind the pinned footer.
 test("a drawer stops the focused field clear of its pinned parts", () => {
 	const css = read("packages/ui/src/styles/drawer-phone.css");

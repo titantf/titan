@@ -13,7 +13,11 @@ import { type FormEvent, useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { changedFields } from "@/lib/changed-fields";
@@ -144,7 +148,7 @@ function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 				}
 				title="Requirements and daily limit"
 			/>
-			<form className="grid gap-4" onSubmit={submit}>
+			<form className="mt-3 grid gap-4" onSubmit={submit}>
 				<div className="grid gap-4 sm:grid-cols-2">
 					{FIELDS.map((f) => (
 						<Field key={f.key}>
@@ -199,7 +203,7 @@ export function WithdrawalSettingsForm() {
 	return (
 		<QueryState
 			empty={null}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={false}
 			loading={query.isPending}
 			onRetry={query.refetch}

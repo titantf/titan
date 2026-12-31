@@ -12,7 +12,6 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import {
 	type Actor,
-	canEdit,
 	EventError,
 	type EventLean,
 	isAdmin,
@@ -28,7 +27,7 @@ import { chargeEventFee } from "./fee";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
 import { moveSeries } from "./series";
-import { dateInReview } from "./series-review";
+import { canEditSeries, dateInReview } from "./series-review";
 import { logCreatedForHost, logStaffEdit } from "./staff-log";
 import type { ObjectIdT, Session } from "./types";
 import type { BoostInput, EventInput } from "./validation";
@@ -54,11 +53,14 @@ interface HostFields {
 
 /**
  * The host a staff member picked (`input.hostId`), or null when they picked
- * none or are not staff. A user id that is not a player is refused.
+ * none or are not staff. A user id that is not a player is refused, but the
+ * form sends the host of an edited event (`current`) back: they stay whatever
+ * became of their account (#6098).
  */
 async function pickedHost(
 	actor: Actor,
 	input: EventInput,
+	current?: ObjectIdT | null,
 	session?: Session
 ): Promise<HostFields | null> {
 	if (!(input.hostId && isStaff(actor))) {
@@ -68,6 +70,9 @@ async function pickedHost(
 		.session(session ?? null)
 		.lean<{ _id: ObjectIdT; steamId?: string | null }>();
 	if (!user) {
+		if (input.hostId.toLowerCase() === String(current)) {
+			return null;
+		}
 		throw new EventError("NOT_FOUND", "That host is not a player here");
 	}
 	return { hostId: user._id, hostSteamId: user.steamId ?? null };
@@ -344,7 +349,7 @@ export async function updateEvent(
 	const prepared = await prepareCampaign(actor, input.campaign, input);
 	return await withTransaction(async (session) => {
 		const root = await mustLoadRoot(id, session);
-		if (!canEdit(actor, root)) {
+		if (!(await canEditSeries(actor, root, session))) {
 			throw new EventError("FORBIDDEN", "You cannot edit this event");
 		}
 		if (takesSelfOff(actor, root, input.coHostIds)) {
@@ -352,7 +357,7 @@ export async function updateEvent(
 		}
 		mustKeepHost(actor, root, input);
 		const staff = isStaff(actor);
-		const picked = await pickedHost(actor, input, session);
+		const picked = await pickedHost(actor, input, root.hostId, session);
 		const { hostId, hostSteamId, repeatEnd, repeatInterval, ...privileged } =
 			privilegedFields(actor, root, input, picked);
 		const contractIds = await linkedContractIds(
@@ -416,7 +421,7 @@ export async function updateEvent(
 		);
 
 		if (!sameSchedule(root, schedule)) {
-			await moveSeries(updated, root.repeatInterval, session);
+			await moveSeries(updated, root, session);
 		}
 
 		if (staff) {
@@ -445,7 +450,7 @@ export async function updateEvent(
 			);
 		}
 		await syncEventPack(root._id, { session });
-		return updated;
+		return await mustLoad(String(root._id), session);
 	});
 }
 

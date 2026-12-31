@@ -43,7 +43,7 @@ function LotteryOutcome({ lottery }: { lottery: LotteryHistoryItem }) {
 		);
 	}
 	return (
-		<span className="ml-auto flex items-center gap-2 text-sm max-sm:order-2">
+		<span className="flex items-center gap-2 text-sm max-sm:order-2 sm:ml-auto">
 			<RoundPlayer player={lottery.winner} />
 			{lottery.winningTicket ? (
 				<Badge className="tabular-nums" variant="outline">

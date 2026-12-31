@@ -26,6 +26,7 @@ import { contentsSummary, type GiftDraft } from "../gift-rules";
 import { GiftWrapArt } from "../gift-wrap-art";
 import { useBirthdayFriends } from "../use-birthday-friends";
 import { FriendPicker, FriendSummary } from "./friend-picker";
+import { loadDraft, saveDraft } from "./gift-draft-store";
 import { GiftForm } from "./gift-form";
 import { GiftReview } from "./gift-review";
 
@@ -37,38 +38,6 @@ const EMPTY_DRAFT: GiftDraft = {
 
 /** `?step=review` marks the review step, so Back and Forward move between steps. */
 const REVIEW_STEP = "review";
-
-interface SavedDraft {
-	draft: GiftDraft;
-	picked: BirthdayGiftableItem[];
-}
-
-const draftKey = (to: string) => `birthday-gift-draft:${to}`;
-
-/** The draft for `to` kept in this tab, so a Back or Forward visit finds it. */
-function loadDraft(to: string): SavedDraft | null {
-	try {
-		const raw = window.sessionStorage.getItem(draftKey(to));
-		const saved = raw ? (JSON.parse(raw) as Partial<SavedDraft> | null) : null;
-		return saved?.draft && Array.isArray(saved.draft.items) && saved.picked
-			? { draft: saved.draft, picked: saved.picked }
-			: null;
-	} catch {
-		return null;
-	}
-}
-
-function saveDraft(to: string, saved: SavedDraft | null): void {
-	try {
-		if (saved) {
-			window.sessionStorage.setItem(draftKey(to), JSON.stringify(saved));
-		} else {
-			window.sessionStorage.removeItem(draftKey(to));
-		}
-	} catch {
-		// Storage off (private mode): the draft lives in this page view only.
-	}
-}
 
 /** The current URL with `step` set or removed, for the history entry. */
 function stepUrl(step: string | null): string {
@@ -161,9 +130,12 @@ function Unavailable({
 export function GiftSendView({
 	to,
 	initialFriends,
+	viewer,
 }: {
 	to: string | null;
 	initialFriends?: BirthdayFriendList;
+	/** The user id of who sends: a draft is theirs alone. */
+	viewer: string;
 }) {
 	const friends = useBirthdayFriends({ initialData: initialFriends });
 	// The friend the review opened with (null while composing).
@@ -179,20 +151,20 @@ export function GiftSendView({
 	// After hydration: the draft this tab kept for this friend.
 	useEffect(() => {
 		if (to) {
-			const saved = loadDraft(to);
+			const saved = loadDraft(viewer, to);
 			if (saved) {
 				setDraft(saved.draft);
 				setPicked(saved.picked);
 			}
 		}
 		setRestored(true);
-	}, [to]);
+	}, [to, viewer]);
 
 	useEffect(() => {
 		if (to && restored && !sent) {
-			saveDraft(to, { draft, picked });
+			saveDraft(viewer, to, { draft, picked });
 		}
-	}, [to, restored, sent, draft, picked]);
+	}, [to, viewer, restored, sent, draft, picked]);
 
 	const current = to
 		? friends.data?.items.find((f) => f.steamId === to)
@@ -271,7 +243,7 @@ export function GiftSendView({
 						setSent(gift);
 						setDraft(EMPTY_DRAFT);
 						setPicked([]);
-						saveDraft(friend.steamId, null);
+						saveDraft(viewer, friend.steamId, null);
 						window.history.replaceState(null, "", stepUrl(null));
 					}}
 					picked={picked}

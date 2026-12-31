@@ -20,6 +20,7 @@ process.env.DISCORD_ACTIVITY_CREDITS = "";
 const { call, linkDiscord, userIds } = await bootBotApi();
 const { DiscordRoleStateModel, ProfileModel } = await import("@hype/db");
 const { extendPlus, shortenPlus } = await import("../commerce/plus");
+const { savePlayerSettings } = await import("../core/player-settings");
 const { parseRoleRules } = await import("./community-settings");
 const { checkRolesOfUserNow } = await import("./role-nudge");
 const { dueMembers, recordRoleCheck } = await import("./role-sync");
@@ -70,6 +71,19 @@ async function dueAtOnce(discordId: string): Promise<boolean> {
 		await new Promise((r) => setTimeout(r, 20));
 	}
 	return false;
+}
+
+/** The headers of a website request of this player. */
+async function signedIn(name: keyof typeof userIds) {
+	const ctx = await auth.$context;
+	const session = await ctx.internalAdapter.createSession(userIds[name]);
+	const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
+		.update(session.token)
+		.digest("base64");
+	return {
+		cookie: `hype.session_token=${encodeURIComponent(`${session.token}.${signature}`)}`,
+		origin: new URL(ENV.BETTER_AUTH_URL).origin,
+	};
 }
 
 describe("the Titan+ role", () => {
@@ -133,20 +147,9 @@ describe("the Titan+ role", () => {
 	});
 
 	test("an unlink on the website takes it back, a new link brings it", async () => {
-		const ctx = await auth.$context;
-		const session = await ctx.internalAdapter.createSession(userIds.Hidden);
-		const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
-			.update(session.token)
-			.digest("base64");
 		const res = await createApp().request(
 			"/api/core/settings/connections/discord",
-			{
-				headers: {
-					cookie: `hype.session_token=${encodeURIComponent(`${session.token}.${signature}`)}`,
-					origin: new URL(ENV.BETTER_AUTH_URL).origin,
-				},
-				method: "DELETE",
-			}
+			{ headers: await signedIn("Hidden"), method: "DELETE" }
 		);
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({ removed: true });
@@ -160,5 +163,37 @@ describe("the Titan+ role", () => {
 		await checkRolesOfUserNow(userIds.Hidden);
 		expect(await nextAt(ID.hidden)).toBe(0);
 		expect(await rolesOf(ID.hidden)).toEqual([ROLE.plus]);
+	});
+});
+
+describe("the roles only an open profile has", () => {
+	test("go at once when it is made private, and come back when it is public", async () => {
+		const bravo = await ProfileModel.findOne({
+			userId: userIds.Bravo,
+		}).lean();
+		if (!bravo) {
+			throw new Error("Bravo has no profile");
+		}
+		await due();
+		await report(ID.bravo, 1);
+		expect(await rolesOf(ID.bravo)).toBeUndefined();
+
+		await savePlayerSettings(bravo._id, { privateProfile: true });
+		expect(await rolesOf(ID.bravo)).toEqual([]);
+		await report(ID.bravo, 0);
+		// Another setting changes no role.
+		await savePlayerSettings(bravo._id, { privateContracts: true });
+		expect(await rolesOf(ID.bravo)).toBeUndefined();
+
+		const res = await createApp().request("/api/core/settings/privacy", {
+			body: JSON.stringify({ privateProfile: false }),
+			headers: {
+				...(await signedIn("Bravo")),
+				"content-type": "application/json",
+			},
+			method: "PATCH",
+		});
+		expect(res.status).toBe(200);
+		expect(await rolesOf(ID.bravo)).toEqual([ROLE.five]);
 	});
 });

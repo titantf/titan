@@ -33,6 +33,7 @@ import { type PolarProductIds, slugFor, userIdOf } from "./polar-product";
 import { emailOrderReceipt } from "./polar-receipt";
 import { handleOrderRefunded } from "./polar-refund";
 import { applySubscriptionEvent } from "./polar-subscription";
+import { alertSecondSubscription } from "./second-subscription";
 
 export { grantPlusPurchase, type PlusPurchaseGrant } from "./plus-purchase";
 export { amountProblem, type Fulfilled } from "./polar-fulfil";
@@ -113,7 +114,8 @@ export async function handleOrderPaid(
 
 /**
  * subscription.active / canceled / revoked → PlusSubscription state, moving
- * forward only (./polar-subscription).
+ * forward only (./polar-subscription). Staff hear of a second one that runs
+ * next to it (./second-subscription).
  */
 export async function handleSubscription(
 	sub: PolarSubscription,
@@ -128,6 +130,7 @@ export async function handleSubscription(
 		return;
 	}
 	await applySubscriptionEvent(sub, event, userId);
+	alertSecondSubscription(userId);
 }
 
 /**

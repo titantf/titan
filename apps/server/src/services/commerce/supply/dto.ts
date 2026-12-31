@@ -87,12 +87,23 @@ export interface OrderLean {
 export const isLimited = (offer: Pick<OfferLean, "stockTotal">): boolean =>
 	typeof offer.stockTotal === "number";
 
+/** Staff ended the offer before it opened (#5320): it was never on sale. */
+export const neverOpened = ({
+	endsAt,
+	startsAt,
+}: Pick<OfferLean, "endsAt" | "startsAt">): boolean =>
+	Boolean(endsAt) &&
+	new Date(endsAt as Date).getTime() <= new Date(startsAt).getTime();
+
 /**
  * Where an offer stands at `now`. The window is half open: on sale from
  * `startsAt` (inclusive) until `endsAt` (exclusive). Sold out wins over ended,
  * so a drop that sold through keeps saying so after its window closes.
  */
 export function offerState(offer: OfferLean, now: Date): SupplyOfferState {
+	if (neverOpened(offer)) {
+		return "ended";
+	}
 	if (now.getTime() < new Date(offer.startsAt).getTime()) {
 		return "scheduled";
 	}

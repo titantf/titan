@@ -36,7 +36,7 @@ function EntryRow({
 }: {
 	busy: boolean;
 	entry: ContestEntry;
-	onRemove: (reason: string) => void;
+	onRemove: (reason: string) => unknown;
 	wide: boolean;
 }) {
 	const { author, picture, title, votes } = entry;
@@ -161,7 +161,7 @@ export function ContestEntries({
 							entry={entry}
 							key={entry.id}
 							onRemove={(reason) =>
-								remove.mutate({ entryId: entry.id, reason })
+								remove.mutateAsync({ entryId: entry.id, reason })
 							}
 							wide={type === "banner"}
 						/>

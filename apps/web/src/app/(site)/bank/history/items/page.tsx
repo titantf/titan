@@ -1,3 +1,4 @@
+import { ItemLedger } from "@/components/commerce/exchange/item-ledger";
 import { LedgerRoute } from "@/components/commerce/exchange/ledger-route";
 import { LEDGER_PAGES } from "@/config/ledger-pages";
 import type { PageSearchParams } from "@/lib/search-query";
@@ -10,5 +11,9 @@ export default function ItemHistoryPage({
 }: {
 	searchParams: Promise<PageSearchParams>;
 }) {
-	return <LedgerRoute searchParams={searchParams} view="items" />;
+	return (
+		<LedgerRoute searchParams={searchParams} view="items">
+			<ItemLedger />
+		</LedgerRoute>
+	);
 }

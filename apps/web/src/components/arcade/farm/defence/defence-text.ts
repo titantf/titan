@@ -134,10 +134,13 @@ export function goalsText({
 /** What a raid run did for its row, or null on other runs. */
 export function raidText({
 	raid,
+	raidMissed,
 	waves,
-}: Pick<DefenceFinishResult, "raid" | "waves">): string | null {
+}: Pick<DefenceFinishResult, "raid" | "raidMissed" | "waves">): string | null {
 	if (!raid) {
-		return null;
+		return raidMissed
+			? "It did not count for the raid: the raid was over, or you defended another row that day."
+			: null;
 	}
 	const { added, goal, held, row, waves: total } = raid;
 	const part =

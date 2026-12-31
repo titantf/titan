@@ -3,27 +3,39 @@ import { describe, expect, test } from "bun:test";
 
 import { API_WATCH_DEFAULTS, createApiWatch } from "./api-watch";
 
-const OPTIONS = { failuresToDown: 3, suspectEveryMs: 5000, upEveryMs: 15_000 };
+const OPTIONS = {
+	failuresToDown: 3,
+	slowToDown: 6,
+	suspectEveryMs: 5000,
+	upEveryMs: 15_000,
+};
 
-/** A watch on a scripted probe and a hand-moved clock. */
-function setup(answers: boolean[]) {
+/** A watch on a scripted probe ("slow" ran out of time) and a hand-moved clock. */
+function setup(answers: (boolean | "slow")[]) {
 	let clock = 0;
 	let probes = 0;
+	const lines: string[] = [];
 	const watch = createApiWatch(
 		() => {
 			probes += 1;
 			const ready = answers.shift();
 			return ready === undefined
 				? Promise.reject(new Error("no answer scripted"))
-				: Promise.resolve(ready);
+				: Promise.resolve({
+						detail: ready === "slow" ? "timeout" : "refused",
+						ready: ready === true,
+						slow: ready === "slow",
+					});
 		},
 		() => clock,
-		OPTIONS
+		OPTIONS,
+		(line) => lines.push(line)
 	);
 	return {
 		advance: (ms: number) => {
 			clock += ms;
 		},
+		lines,
 		probes: () => probes,
 		/** isDown(), then let a background probe settle. */
 		ask: async () => {
@@ -70,6 +82,33 @@ describe("createApiWatch", () => {
 		// While down, the request waits for the probe: served normally at once.
 		expect(await w.watch.isDown()).toBe(false);
 		expect(w.probes()).toBe(4);
+		expect(w.lines).toEqual([
+			"[api-watch] the API counts as down after 3 failed checks: refused",
+			"[api-watch] the API answers again after 5 s",
+		]);
+	});
+
+	test("a busy API that pauses for five checks is not down (#5382)", async () => {
+		const w = setup(["slow", "slow", "slow", "slow", "slow", true]);
+		for (let probe = 1; probe <= 6; probe += 1) {
+			// Sequential on purpose: each check follows the one before.
+			// biome-ignore lint/performance/noAwaitInLoops: the clock steps between probes
+			expect(await w.ask()).toBe(false);
+			w.advance(5000);
+		}
+		expect(w.probes()).toBe(6);
+		expect(w.lines).toEqual([]);
+	});
+
+	test("an API that never answers in time is down after six checks", async () => {
+		const w = setup(["slow", "slow", "slow", "slow", "slow", "slow"]);
+		for (let probe = 1; probe <= 5; probe += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: the clock steps between probes
+			expect(await w.ask()).toBe(false);
+			w.advance(5000);
+		}
+		expect(await w.watch.isDown()).toBe(true);
+		expect(w.lines).toHaveLength(1);
 	});
 
 	test("a probe that throws counts as a failure", async () => {
@@ -92,7 +131,7 @@ describe("createApiWatch", () => {
 		let clock = 0;
 		let apiUp = true;
 		const watch = createApiWatch(
-			() => Promise.resolve(apiUp),
+			() => Promise.resolve({ detail: "refused", ready: apiUp }),
 			() => clock,
 			API_WATCH_DEFAULTS
 		);

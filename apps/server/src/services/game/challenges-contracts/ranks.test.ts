@@ -191,6 +191,27 @@ describe("rank clears", () => {
 	});
 });
 
+describe("rank clears of workshop contracts", () => {
+	test("a contract that a player wrote never counts for a rank", async () => {
+		const userId = await join(A, LEVEL_25_XP);
+		const job = await contract({ category: "job" });
+		const workshop = await contract({ category: "job" });
+		await ContractModel.updateOne(
+			{ _id: workshop.contractId },
+			{ $set: { kind: "player" } }
+		);
+		await finished(userId, job.contractId, 9, "job");
+		await finished(userId, workshop.contractId, 5, "job");
+		await finished(userId, workshop.contractId, 1, null);
+		expect((await rankClears(userId)).job).toBe(9);
+
+		const s = await contract({ category: "class", tier: "s" });
+		expect((await accept(A, s.offerId))?.message).toBe(
+			"Finish 10 market contracts first. You have 9."
+		);
+	});
+});
+
 describe("contracts.accept on a ranked contract", () => {
 	test("needs the rank's level, then the clears of the rank below", async () => {
 		const userId = await join(A, 1000);

@@ -42,7 +42,7 @@ export function EmotesManager({
 						search={
 							<ListSearch
 								label="Search emotes"
-								placeholder="Search emotes by name, description or submitter"
+								placeholder="Name, description or submitter"
 							/>
 						}
 					>

@@ -12,14 +12,15 @@ It also tells staff in the tickets channel when the disk is 92% full, once a day
 It looks at the jobs around the game as well: map downloads, plugin updates, the x1000 weapon values, the live console,
 the anti-cheat watch, the log copy, TF2 updates and the daily look at the files. When one is failing at 3 checks in a row
 (10 minutes or longer), staff read its name and the end of its log in the tickets channel, once a day while it lasts
-(titantf/titan#4169). A job that runs on but writes a Python error counts too. Nothing is restarted for it.
+(titantf/titan#4169). A job that runs on but writes a Python error counts too, from its second error on. Nothing is restarted for it.
 
 One server also looks at the website, which cannot say itself that it is down (titantf/titan#2428). After 3 checks in a
 row without an answer (10 minutes) staff read it in the tickets channel, by the staff webhook (`/srv/titan/secrets/staff-webhook`, root, mode 600, one line), and once more when it
 works again. Choose that server with `sudo touch /srv/titan/site-watch`. Only one, or staff get every message twice.
 
 - What it decided: `journalctl -t titan-health`.
-- Keep a stopped server down: `sudo touch /srv/titan/health-hold`, and remove the file afterwards.
+- Keep a stopped server down: `sudo touch /srv/titan/health-hold`, and remove the file afterwards. A TF2 update
+  leaves it down too (`tf2-update.sh`).
 - Install or update it alone, without a restart: `sudo sh game/server/health-check-install.sh`.
 
 Do not go back to the query alone: a server that bans its own address (failed rcon logins) stops answering it for an
@@ -46,7 +47,10 @@ A file that left main and is still on a server is not reported.
 `mission-pull.sh` (`titan-mission-pull.timer`, every 5 minutes, titantf/titan#5310) takes `game/custom/mvm` at the commit
 titan.tf runs and installs it with `setup-missions.sh`, the same steps as `setup.sh`: old mission names first, then the
 popfiles, their scripts and lists, upgrade stations, soundscapes, and on MvM servers the models and sounds of the missions.
-It waits until nobody plays, then loads the map again.
+It waits until nobody plays, then loads the map again. The map's name comes from SourceMod's log: the public query says the
+mission's name on an MvM server. `/srv/titan/missions/reload` is there until a map started with the new files; until then every
+run on an empty server tries again. An idle server (`TITAN_IDLE=1`) gets the same files without the models and sounds, and
+its map is not loaded again.
 
 - Install or update it alone, without a restart: `sudo sh game/server/mission-pull-install.sh`. Needed again when one of its
   scripts changes: it takes only files from main, never scripts.

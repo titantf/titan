@@ -55,6 +55,7 @@ import {
 	toPerson,
 } from "../staff-content/shared";
 import type { ObjectIdType } from "./mongo";
+import { withLastEdit } from "./reported-edits";
 import { pictureItem } from "./reported-picture";
 
 type Read = (id: string, actor: StaffModerator) => Promise<ReportedItem | null>;
@@ -484,5 +485,5 @@ export async function reportedContent(
 		current ? READ[type](current, actor) : null,
 		countOthers(number, type, { current, reported: about.id }),
 	]);
-	return { item, otherOpenReports, type };
+	return { item: item && (await withLastEdit(item)), otherOpenReports, type };
 }

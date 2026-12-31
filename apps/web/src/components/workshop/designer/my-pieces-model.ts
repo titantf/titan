@@ -18,8 +18,7 @@ export const pieceName = (name: string): string =>
 
 /** What has to be done before the design on the page can be worn. */
 export type KeepPlan =
-	| { id: string; step: "save" | "wear" }
-	| { step: "create" | "full" };
+	{ id: string; step: "save" | "wear" } | { step: "create" | "full" };
 
 /** The saved design that is open on the page, if it is still there. */
 export const openPiece = (

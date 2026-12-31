@@ -140,7 +140,7 @@ export function StaffThreadMenu({
 				onConfirm={() => actions.remove.mutate()}
 				onOpenChange={(next) => setDialog(next ? "delete" : null)}
 				open={dialog === "delete"}
-				title="Delete Thread"
+				title="Delete thread"
 			/>
 		</>
 	);

@@ -9,7 +9,9 @@ import type {
 	MissionPlayedOn,
 	MissionTimeRow,
 } from "@hype/contracts/mission-times";
+import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
@@ -29,9 +31,12 @@ const MarkRun = dynamic(() => import("./mark-run").then((m) => m.MarkRun), {
 });
 
 export function RunNotes({
+	children,
 	run,
 	x1000,
 }: {
+	/** The waves of the run, on the line of the staff button. */
+	children?: ReactNode;
 	run: MissionPlayedOn & Pick<BoardRun, "id" | "invalid">;
 	x1000: boolean;
 }) {
@@ -39,15 +44,22 @@ export function RunNotes({
 	const staff = Boolean(me && hasRole(roleOf(me), "mod"));
 	const { id, invalid } = run;
 	const facts = [modsText(run), versionText(run, x1000)].filter(Boolean);
-	if (!(invalid || staff) && facts.length === 0) {
+	const noted = Boolean(invalid) || facts.length > 0;
+	if (!(noted || staff || children)) {
 		return null;
 	}
 	return (
-		<div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-normal text-muted-foreground text-xs">
-			{invalid || facts.length > 0 ? (
-				<div className="min-w-0 flex-1 space-y-1 max-sm:basis-full">
+		<div className="mt-1.5 flex flex-wrap items-start gap-2 whitespace-normal text-muted-foreground text-xs sm:gap-x-4">
+			{noted || children ? (
+				<div
+					className={cn(
+						"min-w-16 flex-1 space-y-1",
+						noted && "max-sm:basis-full"
+					)}
+				>
 					{invalid ? <RunInvalid invalid={invalid} /> : null}
 					{facts.length > 0 ? <p>{facts.join(", ")}</p> : null}
+					{children}
 				</div>
 			) : null}
 			{staff ? (

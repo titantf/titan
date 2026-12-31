@@ -27,7 +27,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { legendTitle } from "../legends/news";
 import { bossesOf } from "../legends/read";
-import { latestHunt } from "../legends/roster";
+import { huntAt } from "../legends/roster";
 import {
 	ensureTitleDefinition,
 	type TitleDefinitionInput,
@@ -88,7 +88,7 @@ const legendStep = (season: number, boss: RosterLegend): TitleStep => ({
 
 /** The pack of the loaded roster, with the Legends that have been awake; null without one. */
 async function legendPack(now: Date): Promise<TitlePack | null> {
-	const hunt = await latestHunt();
+	const hunt = await huntAt(now);
 	if (!hunt) {
 		return null;
 	}

@@ -11,6 +11,7 @@ import {
 import { useSyncExternalStore } from "react";
 
 import { type Season, type SeasonId, seasonById, seasonOn } from "./season";
+import { watchTime } from "./use-now";
 
 const STORAGE_KEY = "seasonal-effects";
 export const PREVIEW_MS = 5000;
@@ -61,29 +62,39 @@ export function previewSeason(id: SeasonId) {
 
 function subscribe(fn: () => void) {
 	subscribers.add(fn);
-	const stop = subscribeReducedMotion(fn);
+	const stops = [subscribeReducedMotion(fn), watchTime(fn)];
 	return () => {
 		subscribers.delete(fn);
-		stop();
+		for (const stop of stops) {
+			stop();
+		}
 	};
 }
 
-const snapshot = () => `${enabled}:${preview ?? ""}:${prefersReducedMotion()}`;
+/** Holds the day's season, so an open launcher changes it at midnight. */
+export const snapshot = () =>
+	[
+		enabled,
+		preview ?? "",
+		prefersReducedMotion(),
+		seasonOn(new Date())?.id ?? "",
+	].join(":");
 
 /**
  * The switch, the season being previewed, whether nothing may move (reduced
  * motion or low performance mode), and the season to show now (null: nothing falls).
  */
 export function useSeasonalEffects() {
-	const [on, previewing, reduced] = useSyncExternalStore(
+	const [on, previewing, reduced, today] = useSyncExternalStore(
 		subscribe,
 		snapshot
 	).split(":");
 	const reducedMotion = reduced === "true";
 	const previewed = previewing ? seasonById(previewing) : null;
+	const current = today ? seasonById(today) : null;
 	let shown: Season | null = null;
 	if (!reducedMotion) {
-		shown = previewed ?? (on === "true" ? seasonOn(new Date()) : null);
+		shown = previewed ?? (on === "true" ? current : null);
 	}
 	return {
 		enabled: on === "true",

@@ -13,7 +13,12 @@ import { itemPreviewHandle } from "../preview/handle";
  * finger cannot hover, so a tap opens the preview, which links to the item,
  * and not the item's page. A present has no preview: its tap opens its page.
  */
-export function PostItemTile({ count, size, ...item }: ItemTileProps) {
+export function PostItemTile({
+	count,
+	priority,
+	size,
+	...item
+}: ItemTileProps) {
 	const touch = useRef(false);
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -40,6 +45,7 @@ export function PostItemTile({ count, size, ...item }: ItemTileProps) {
 				count={count}
 				item={{ ...item, function: item.fn }}
 				preview={Boolean(item.id)}
+				priority={priority}
 				size="fill"
 				sizes={`${size}px`}
 				tooltip={false}

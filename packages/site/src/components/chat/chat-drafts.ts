@@ -6,6 +6,8 @@
 // storage: it can be a private message.
 import { useCallback, useSyncExternalStore } from "react";
 
+import { createAttemptKeys } from "@/lib/attempt-keys";
+
 /** A player picked from the @ list, and what the box says for them. */
 export interface PickedPlayer {
 	steamId: string;
@@ -52,6 +54,36 @@ export function returnDraft(key: string, unsent: ChatDraft) {
 		text: now.text || unsent.text,
 	});
 }
+
+/** A message as it goes out. */
+interface Line {
+	mentions: readonly string[];
+	text: string;
+}
+
+/**
+ * The keys of messages whose answer never came. They live as long as the text
+ * that comes back into the box: sent again, also after a look at another chat,
+ * a message that did arrive is not there twice (#5314).
+ */
+const lines = createAttemptKeys();
+
+export async function sendLine(
+	key: string,
+	line: Line,
+	send: (idempotencyKey: string) => Promise<unknown>
+): Promise<void> {
+	try {
+		await send(lines.keyFor(key, line));
+		lines.done(key);
+	} catch (error) {
+		lines.settle(key, error);
+		throw error;
+	}
+}
+
+/** The player emptied the box: the same words typed anew are a new message. */
+export const forgetLine = (key: string) => lines.done(key);
 
 function subscribe(listener: () => void) {
 	listeners.add(listener);

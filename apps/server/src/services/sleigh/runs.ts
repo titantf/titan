@@ -91,8 +91,7 @@ export async function startSleigh(
 }
 
 type Verdict =
-	| Extract<SleighReplay, { ok: true }>
-	| { ok: false; reason: string };
+	Extract<SleighReplay, { ok: true }> | { ok: false; reason: string };
 
 /**
  * Why the moves cannot stand, or what they scored: an expired run, a flight

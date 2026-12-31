@@ -1,8 +1,9 @@
 // The long-poll reads of /api/game/v1 that wait for a commit
 // (ARCHITECTURE.md §7.2, §8; wire types: @hype/game-contract long-poll.ts):
 //
-//   POST /players:revs?wait&since   answers when a listed player's rev or the
-//                                   published build changed since `since`, or
+//   POST /players:revs?wait&since   answers when a listed player's rev, the
+//                                   server's boosts (#6311) or the published
+//                                   build changed since `since`, or
 //                                   a website action or a held event queued
 //                                   something for a listed player
 //                                   (player-push.ts)
@@ -27,6 +28,7 @@ import {
 } from "@hype/game-contract";
 
 import { isDraining } from "../../../lib/drain";
+import { serverBoostRev } from "../../servers/boosts/game";
 import { claimRconCommands, UNANSWERED } from "../../servers/game";
 import {
 	type ClaimedPushes,
@@ -38,6 +40,7 @@ import { revsForServer } from "../core/snapshot";
 import type { GameServerCtx, ObjectId } from "../core/types";
 import { versionSectionBody } from "../server-admin/reads";
 import {
+	BOOST_WAKE_KEY,
 	listenForWake,
 	rconWakeKey,
 	revWakeKey,
@@ -68,10 +71,15 @@ export const digest = (value: unknown): string =>
 
 /**
  * Position of a revs answer: `<highest rev>.<digest of every listed rev>.<digest
- * of the build>`. It moves when a rev of a listed player on this server
- * moves, when such a player comes or goes, and when the build changes.
+ * of the build>.<rev of the server's boosts>`. It moves when a rev of a listed
+ * player on this server moves, when such a player comes or goes, and when the
+ * build or the boosts change.
  */
-export function revsCursor(revs: Revs, version: Version): string {
+export function revsCursor(
+	revs: Revs,
+	version: Version,
+	boostRev = "0"
+): string {
 	let highest = ZERO_REV;
 	const rows = Object.keys(revs)
 		.sort()
@@ -90,7 +98,7 @@ export function revsCursor(revs: Revs, version: Version): string {
 					}),
 			];
 		});
-	return `${highest}.${digest(rows)}.${digest(version)}`;
+	return `${highest}.${digest(rows)}.${digest(version)}.${boostRev}`;
 }
 
 /** How long the next wait may last: to the deadline, or to the next re-check. */
@@ -178,9 +186,10 @@ export async function holdRevs(
 ): Promise<RevsResponse> {
 	const now = options.now ?? Date.now;
 	const read = async (): Promise<RevsResponse & { cursor: string }> => {
-		const [revs, version] = await Promise.all([
+		const [revs, version, boostRev] = await Promise.all([
 			revsForServer(server, steamIds),
 			versionSectionBody(),
+			serverBoostRev(server._id),
 		]);
 		const claimed = await claimForAnswer(
 			server,
@@ -188,7 +197,8 @@ export async function holdRevs(
 			options.signal
 		);
 		return {
-			cursor: revsCursor(revs, version),
+			boostRev,
+			cursor: revsCursor(revs, version, boostRev),
 			revs,
 			serverTime: Math.floor(now() / 1000),
 			version,
@@ -200,7 +210,7 @@ export async function holdRevs(
 		return await read();
 	}
 	return await holdUntil(
-		[VERSION_WAKE_KEY, ...steamIds.map(revWakeKey)],
+		[BOOST_WAKE_KEY, VERSION_WAKE_KEY, ...steamIds.map(revWakeKey)],
 		options,
 		read,
 		(answer) =>

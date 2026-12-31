@@ -3,10 +3,7 @@
 
 /** The website perks drawn by plus-try-website.tsx, by their title. */
 export type WebsitePerk =
-	| "100 emote slots"
-	| "Custom banner"
-	| "Custom URL"
-	| "Titan+ badge";
+	"100 emote slots" | "Custom banner" | "Custom URL" | "Titan+ badge";
 
 export interface WebsiteLook {
 	/** A map picture of MAP_BANNERS, or the address of any picture. */

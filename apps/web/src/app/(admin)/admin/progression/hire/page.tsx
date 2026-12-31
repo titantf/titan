@@ -15,8 +15,9 @@ export default async function AdminHirePage() {
 			description="Players hire each other on the Idle server. Titan holds the gems until a job ends."
 			title="Player hire"
 		>
-			<HireAdminList />
-			<HireFeeForm canEdit={hasRole(me.user.role, "root")} />
+			<HireAdminList>
+				<HireFeeForm canEdit={hasRole(me.user.role, "root")} />
+			</HireAdminList>
 		</StaffPage>
 	);
 }

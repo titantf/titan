@@ -2,6 +2,7 @@
 
 import { Input } from "@hype/ui/components/input";
 import { ListReset } from "@hype/ui/components/list-reset";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
@@ -9,7 +10,7 @@ import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { Num } from "@/components/core/num";
 import { filterChipClass } from "@/components/site/filter-chip";
 
-import { type SelectOption, SimpleSelect } from "../simple-select";
+import type { SelectOption } from "../simple-select";
 import { chipForKey, chipTabStop } from "./chip-keys";
 import { useResets } from "./filter-resets";
 
@@ -217,9 +218,10 @@ export function SortSelect<T extends string>({
 			<span aria-hidden className="text-muted-foreground text-sm">
 				{label}
 			</span>
-			<SimpleSelect
+			<OptionSelect
 				aria-label={label}
-				onChange={onChange}
+				className="w-fit"
+				onValueChange={onChange}
 				options={options}
 				value={value}
 			/>

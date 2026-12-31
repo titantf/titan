@@ -4,7 +4,7 @@
 # the rounds. setup.sh installs FF2 and the bosses, and the map's own config (vsh_.cfg) loads them, as on the live server.
 #
 # Only this differs from the live server:
-# - goomba, goomba_tf, tauntcrits, tf2_teamname and afkff2bossslayer are only on the server's own disk: they are missing.
+# - goomba, goomba_tf, tauntcrits and tf2_teamname are only on the server's own disk: they are missing.
 #   So is vshbots_logic, for which an empty plugin stands, as vshbots_move runs only next to it.
 # - All bosses are loaded, not five of them.
 # - Nobody dies in a round, but for those who are dead from its start. Live has fewer players alive from minute to minute.

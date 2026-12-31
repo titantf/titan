@@ -237,6 +237,33 @@ describe("decisions", () => {
 		expect((await open(number)).status).toBe("new");
 	});
 
+	test("the answer says when a newer ban is still active", async () => {
+		const { number, player } = await appellant(staff.mod);
+		await BanModel.create({
+			bannedById: staff.mod.id,
+			createdAt: new Date(Date.now() + 1000),
+			expiresAt: new Date(Date.now() + 2 * DAY),
+			permanent: false,
+			reason: "Chat",
+			steamId: player.steamId,
+			userId: player.id,
+		});
+		const res = await decide(number, staff.root, {
+			falseBan: false,
+			outcome: "accepted",
+		});
+		expect(res.status).toBe(200);
+		const appeal = await BanAppealModel.findOne({ number }).lean();
+		expect(appeal?.status).toBe("accepted");
+		const answer = await BanAppealMessageModel.findOne({
+			appealId: appeal?._id,
+			staff: true,
+		}).lean();
+		expect(answer?.message).toBe(
+			"Staff reviewed your appeal and lifted your ban. You got another ban since, and that one is still active."
+		);
+	});
+
 	test("shortening moves the end of the ban and ends the vote", async () => {
 		const { number, player } = await appellant(staff.mod);
 		const before = Date.now();

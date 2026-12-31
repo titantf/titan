@@ -274,6 +274,25 @@ export async function holdRank(
 	return member;
 }
 
+/**
+ * Writes the guild's row, for a write that depends on what the guild has now
+ * (its open links, its pinned post): of two officers at once one runs again,
+ * and then sees what the other left.
+ */
+export async function holdGuild(
+	guild: GuildLean,
+	session: Session
+): Promise<void> {
+	const held = await GuildModel.updateOne(
+		{ _id: guild._id },
+		{ $set: { updatedAt: new Date() } },
+		opts(session)
+	);
+	if (held.matchedCount === 0) {
+		throw guildChanged();
+	}
+}
+
 /** A member of `guild` the actor acts on, or 404 MEMBER_NOT_FOUND. */
 export async function targetMember(
 	guild: GuildLean,

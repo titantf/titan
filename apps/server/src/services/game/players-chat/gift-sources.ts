@@ -248,7 +248,7 @@ const offer: GiftSource = {
 			return null;
 		}
 		if (!already) {
-			await acceptOffer(owner, id, found.taxPercent);
+			await acceptOffer(owner, id, found.taxPercent, found.looks);
 		}
 		return {
 			already,

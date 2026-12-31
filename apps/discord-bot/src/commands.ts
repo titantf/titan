@@ -180,7 +180,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 					components: [
 						linkButton("View profile", site(`/u/${p.steamId}?from=discord`)),
 					],
-					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user and /profile user only if you turn sharing on with /sharing. What you write in our chat channel shows as your Titan player; you can turn that off on the website in Settings, Connections. Use /unlink to remove the link.`,
+					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user and /profile user only if you turn sharing on with /sharing. What you write in our chat channel shows as your Titan player, unless your profile is private or you turn that off on the website in Settings, Connections. Use /unlink to remove the link.`,
 				},
 				true
 			);
@@ -188,7 +188,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return reply(
 			{
 				components: [linkButton("Link my accounts", settingsUrl)],
-				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Link Discord to get the Titan+ role. Nobody can look you up by your Discord name until you turn sharing on with /sharing. What you write in our chat channel then shows as your Titan player, unless you turn that off.`,
+				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Link Discord to get the Titan+ role. Nobody can look you up by your Discord name until you turn sharing on with /sharing. What you write in our chat channel then shows as your Titan player, unless your profile is private or you turn that off.`,
 			},
 			true
 		);

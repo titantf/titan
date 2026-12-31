@@ -17,10 +17,10 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { useEndless } from "@/components/site/use-endless";
 import { listHref } from "@/lib/search-query";
-import { formatViewerDate } from "@/lib/utc";
 
 import { usd } from "./format";
 import { PersonAvatar } from "./person-chip";
@@ -103,7 +103,12 @@ export function AdminServerList({
 									{s.plan} · {usd(s.amountCents)}
 								</TableCell>
 								<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-									{formatViewerDate(s.nextPaymentAt)}
+									<StaffTime
+										date={s.nextPaymentAt}
+										dateOnly
+										empty=""
+										relative={false}
+									/>
 								</TableCell>
 								<TableCell className="text-right">
 									<ServerStatusBadge status={s.status} />

@@ -1,5 +1,5 @@
 // Where TF2 is, for the browser mock. Scenarios:
-// - `no-tf2`: not found on a Linux PC;
+// - `no-tf2`: not found on a Linux PC, until `window.installTf2()`;
 // - `mac-no-tf2`: a Mac without any Wine bottle;
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
@@ -229,8 +229,17 @@ const WHISKY = "/Users/player/Library/Containers/com.isaacmarovitz.Whisky";
 const STEAM = "drive_c/Program Files (x86)/Steam";
 const TF2 = "steamapps/common/Team Fortress 2";
 
+let installed = false;
+if (typeof window !== "undefined") {
+	Object.assign(window, {
+		installTf2: () => {
+			installed = true;
+		},
+	});
+}
+
 export const hasTf2 = (scenarios: ReadonlySet<string>) =>
-	!(scenarios.has("no-tf2") || scenarios.has("mac-no-tf2"));
+	installed || !(scenarios.has("no-tf2") || scenarios.has("mac-no-tf2"));
 
 /** The Steam folders with TF2 in them, and the bottle each is in. */
 function finds(scenarios: ReadonlySet<string>, mac: boolean) {

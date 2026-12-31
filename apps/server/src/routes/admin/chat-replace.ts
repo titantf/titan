@@ -7,6 +7,7 @@
 //   PUT    /chat-replace/:id  mod  edit one, switch it on or off
 //   DELETE /chat-replace/:id  mod  remove one for good
 import {
+	chatReplaceChangeSchema,
 	chatReplaceInputSchema,
 	chatReplaceRuleSchema,
 	chatReplaceRulesSchema,
@@ -23,6 +24,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
+	CHAT_REPLACE_CHANGED,
 	createChatReplaceRule,
 	listChatReplaceRules,
 	removeChatReplaceRule,
@@ -68,7 +70,9 @@ export const chatReplaceAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/chat-replace/:id",
 		describe({
-			errors: [notFoundError, conflictError],
+			description:
+				"Only what is sent changes. With `version` (the rule's `updatedAt`) a rule that somebody changed since is left alone.",
+			errors: [notFoundError, conflictError, CHAT_REPLACE_CHANGED],
 			response: chatReplaceRuleSchema,
 			summary: "Change a chat replacement, or switch it on or off",
 		}),
@@ -76,7 +80,7 @@ export const chatReplaceAdminRoutes = new Hono<AppEnv>()
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
-		validate("json", chatReplaceInputSchema),
+		validate("json", chatReplaceChangeSchema),
 		async (c) =>
 			c.json(
 				await updateChatReplaceRule(

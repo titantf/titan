@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	CARD_ONLY,
 	closeOnMousePress,
+	focusedByWindow,
 	isUnderWindow,
 	opensOnTap,
 } from "./hover-press";
@@ -102,5 +103,27 @@ describe("a tile under a window", () => {
 		expect(isUnderWindow(within(HIDDEN))).toBe(false);
 		expect(isUnderWindow(within())).toBe(false);
 		expect(isUnderWindow(undefined)).toBe(false);
+	});
+});
+
+describe("focus on a picture", () => {
+	const before = new EventTarget();
+	const inside = new EventTarget();
+	const own = { contains: (from: unknown) => from === inside };
+	const picture = (inWindow: boolean) =>
+		({ closest: () => (inWindow ? own : null) }) as unknown as Element;
+
+	test("that its opening window puts there keeps the card shut", () => {
+		expect(focusedByWindow(picture(true), before)).toBe(true);
+		expect(focusedByWindow(picture(true), null)).toBe(true);
+	});
+
+	test("that the player moves there inside the window opens the card", () => {
+		expect(focusedByWindow(picture(true), inside)).toBe(false);
+	});
+
+	test("on a page opens the card", () => {
+		expect(focusedByWindow(picture(false), before)).toBe(false);
+		expect(focusedByWindow(picture(false), null)).toBe(false);
 	});
 });

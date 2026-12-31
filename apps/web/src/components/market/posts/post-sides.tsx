@@ -4,7 +4,6 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { fullCents } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
 import { HandshakeIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
@@ -115,7 +114,7 @@ export function PostItemTile({
 					sizes="5rem"
 				/>
 				{off ? (
-					<span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
+					<span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground">
 						{off.tag}
 					</span>
 				) : null}
@@ -129,48 +128,6 @@ export function PostItemTile({
 				</div>
 			) : null}
 		</div>
-	);
-}
-
-const sideLabel =
-	"font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide";
-
-/** One half of a trade post: a label and what is on that side. */
-export function PostSide({
-	label,
-	tone,
-	children,
-	empty,
-	total,
-}: {
-	label: "Has" | "Wants";
-	tone: "has" | "wants";
-	children: ReactNode;
-	/** Shown when the side has nothing on it (the form's live preview). */
-	empty?: string;
-	/** What the side comes to, under its items. */
-	total?: ReactNode;
-}) {
-	return (
-		<section
-			aria-label={label}
-			className={cn(
-				"min-w-0 flex-1 space-y-2 rounded-lg p-3",
-				tone === "has" ? "bg-tint md:pr-6" : "bg-brand/10 md:pl-6"
-			)}
-		>
-			{/* The section carries the name for screen readers; this is its visible label. */}
-			<p aria-hidden="true" className={sideLabel}>
-				{label}
-			</p>
-			<div className="flex flex-wrap items-center gap-1.5">
-				{children}
-				{empty ? (
-					<p className="py-2 text-muted-foreground text-sm">{empty}</p>
-				) : null}
-			</div>
-			{total}
-		</section>
 	);
 }
 

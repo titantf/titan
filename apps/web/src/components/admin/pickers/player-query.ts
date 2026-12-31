@@ -40,10 +40,7 @@ export function steamId64Of(text: string): string | null {
 }
 
 export type PlayerQueryKind =
-	| "steam-id"
-	| "profile-link"
-	| "vanity-link"
-	| "name";
+	"steam-id" | "profile-link" | "vanity-link" | "name";
 
 export interface PlayerQueryRead {
 	/** One quiet line under the box: what the search will look for. */

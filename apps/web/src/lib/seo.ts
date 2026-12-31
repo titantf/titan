@@ -145,3 +145,12 @@ export function pageMetadata(seo: PageSeo): Metadata {
 
 /** Metadata for a page that must stay out of search (settings, carts, staff tools). */
 export const NOINDEX: Metadata = { robots: { follow: false, index: false } };
+
+/**
+ * A page that stays out of search and still says what it is when its link is
+ * shared: a cart, a form, a player's own list (#5351).
+ */
+export const privateMetadata = (seo: Omit<PageSeo, "noindex">): Metadata => ({
+	...pageMetadata(seo),
+	...NOINDEX,
+});

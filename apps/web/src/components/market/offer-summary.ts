@@ -30,6 +30,21 @@ const isEmpty = (side: OfferSide) =>
 	side.items.length === 0 && side.credits <= 0 && side.gems <= 0;
 
 /**
+ * Whose item of an open offer is gone (sold, used, traded): "mine" for the
+ * viewer's own, else the other player. Null while every item is there.
+ */
+export function goneFrom(offer: TradeOffer) {
+	const [mine, theirs] =
+		offer.role === "sender"
+			? [offer.sender, offer.partner]
+			: [offer.partner, offer.sender];
+	if (mine.items.some((entry) => entry.gone)) {
+		return "mine" as const;
+	}
+	return theirs.items.some((entry) => entry.gone) ? theirs.user : null;
+}
+
+/**
  * What the viewer gives and gets, after the trade tax, when they accept
  * `offer` (accepting moves items irreversibly). `oneSided` is true when the
  * viewer receives nothing.

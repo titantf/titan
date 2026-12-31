@@ -7,7 +7,15 @@ import {
 } from "@/lib/testing/render-with-switches";
 
 import { HubFeed, joinPages, nextPageOf, rangeText } from "./hub-feed";
-import { type HubParams, hubHref, hubQuery, readHubParams } from "./hub-params";
+import {
+	type HubParams,
+	hubHref,
+	hubNoindex,
+	hubQuery,
+	hubTitle,
+	mayBeEmpty,
+	readHubParams,
+} from "./hub-params";
 
 const card = (id: string, date: string): UpdateCard => ({
 	cover: null,
@@ -68,6 +76,41 @@ describe("the label in the address", () => {
 		expect(hubQuery(params).type).toBe("blog");
 		expect(String(hubHref(params))).toBe("/blog?year=2017");
 		expect(String(hubHref(params, { type: null, year: null }))).toBe("/blog");
+	});
+});
+
+describe("what search engines may list", () => {
+	test("a page past the last one is not listed, a page with entries is", () => {
+		const past = readHubParams({ page: "9999" }, true);
+		expect(mayBeEmpty(past)).toBe(true);
+		expect(hubNoindex(past, 0)).toBe(true);
+		expect(hubNoindex(past, 24)).toBe(false);
+	});
+	test("a year or a label can be empty too, the plain lists are not asked", () => {
+		expect(mayBeEmpty(readHubParams({ year: "1999" }))).toBe(true);
+		expect(mayBeEmpty(readHubParams({ type: "promo" }))).toBe(true);
+		expect(mayBeEmpty(readHubParams({}))).toBe(false);
+		expect(mayBeEmpty(readHubParams({}, true))).toBe(false);
+		expect(hubNoindex(readHubParams({}, true))).toBe(false);
+	});
+	test("a search and the oldest first stay out", () => {
+		expect(hubNoindex(readHubParams({ q: "sniper" }))).toBe(true);
+		expect(hubNoindex(readHubParams({ sort: "oldest" }))).toBe(true);
+	});
+});
+
+describe("the title", () => {
+	test("names the label, the year and the page of the address", () => {
+		expect(hubTitle("Updates", readHubParams({}))).toBe("Updates");
+		expect(
+			hubTitle(
+				"Updates",
+				readHubParams({ page: "2", type: "promo", year: "2026" })
+			)
+		).toBe("Updates (Promo, 2026, page 2)");
+		expect(hubTitle("Blog", readHubParams({ year: "2018" }, true))).toBe(
+			"Blog (2018)"
+		);
 	});
 });
 

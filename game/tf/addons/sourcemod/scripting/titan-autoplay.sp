@@ -11,11 +11,12 @@
 //
 // Off by default. It plays when titan_autoplay_enabled and the setting of the
 // running mode are on (modes.sp), the map has a nav mesh (Dodgeball needs none)
-// and the player has not turned it off (account setting afkAutoplay).
+// and the player has not turned it off (account setting afkAutoplay). On by default is only that TF2's own bots
+// run from the boss in Slender Fortress (slender_bots.sp).
 //
 // Modules (titan-autoplay/*.sp): modes (list of modes), nav (routes), sense (enemies, pickups), goal
 // (objective), class with weapons (what to hold, heal, build, disguise), slender and dodgeball
-// (the bots of those two modes), drive (keys of a tick), trial (measuring run with bots on an empty server).
+// (the bots of those two modes), slender_bots (TF2's own bots there), drive (keys of a tick), trial (measuring run with bots on an empty server).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -60,12 +61,15 @@ static GlobalForward s_hFwdStop;
 static Profiler s_hCost;
 
 #include "titan-autoplay/modes.sp"
+#include "titan-autoplay/nav_script.sp"
 #include "titan-autoplay/nav.sp"
 #include "titan-autoplay/sense.sp"
 #include "titan-autoplay/goal.sp"
+#include "titan-autoplay/hang.sp"
 #include "titan-autoplay/class.sp"
 #include "titan-autoplay/slender_map.sp"
 #include "titan-autoplay/slender.sp"
+#include "titan-autoplay/slender_bots.sp"
 #include "titan-autoplay/dodgeball.sp"
 #include "titan-autoplay/drive.sp"
 #include "titan-autoplay/trial.sp"
@@ -108,6 +112,7 @@ public void OnPluginStart()
 	g_cvEnabled = CreateConVar("titan_autoplay_enabled", "0",
 		"A bot plays for AFK players (#1417): 0 off, 1 on", _, true, 0.0, true, 1.0);
 	Modes_Init();
+	SlenderBots_Init();
 	s_hCost = new Profiler();
 	Nav_Init();
 	Trial_Init();
@@ -133,6 +138,7 @@ public void OnPluginEnd()
 	{
 		Autoplay_Stop(i, "plugin ends");
 	}
+	SlenderBots_Report();
 	Trial_Restore();
 	Nav_Cleanup();
 }
@@ -142,6 +148,7 @@ public void OnMapStart()
 	Nav_OnMapStart();
 	Goal_OnMapStart();
 	Slender_OnMapStart();
+	SlenderBots_OnMapStart();
 	Trial_OnMapStart();
 }
 
@@ -157,6 +164,7 @@ public void OnMapEnd()
 	{
 		Autoplay_Stop(i, "map ends");
 	}
+	SlenderBots_Report();
 }
 
 public void OnClientPutInServer(int client)
@@ -199,9 +207,13 @@ public void Titan_OnClientBack(int client)
 public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && g_bPlaying[client])
+	if (client > 0 && (g_bPlaying[client] || Trial_Drives(client)))
 	{
 		Drive_Reset(client);
+	}
+	else if (client > 0 && IsFakeClient(client))
+	{
+		SlenderBots_Reset(client);
 	}
 }
 
@@ -389,7 +401,7 @@ public void OnPlayerRunCmdPre(int client, int buttons, int impulse, const float 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3],
 	int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
 {
-	if ((!g_bPlaying[client] && !Trial_Drives(client)) || !IsPlayerAlive(client))
+	if (!IsPlayerAlive(client) || (!g_bPlaying[client] && !Trial_Drives(client) && !SlenderBots_Drives(client)))
 	{
 		return Plugin_Continue;
 	}
@@ -397,6 +409,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	Drive_Tick(client, buttons, impulse, vel, angles, weapon, subtype, mouse);
 	s_hCost.Stop();
 	Trial_Cost(s_hCost.Time * 1000.0);
+	SlenderBots_Cost(client, s_hCost.Time * 1000.0);
 	return Plugin_Changed;
 }
 

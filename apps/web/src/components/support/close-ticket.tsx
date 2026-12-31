@@ -14,7 +14,7 @@ import {
 import { Button } from "@hype/ui/components/button";
 
 import { useSubmit } from "@/components/support/use-submit";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 
 /** Whose routes a ticket is answered on: its owner's, or those of staff. */
 export type TicketMode = "user" | "staff";
@@ -24,6 +24,15 @@ export const ticketPath = (mode: TicketMode, number: number) =>
 		? `/api/support/admin/tickets/${number}`
 		: `/api/support/tickets/${number}`;
 
+/** The player answered after the page was loaded: the server kept it open. */
+export const isNewAnswer = (error: unknown): boolean =>
+	error instanceof ApiError && error.code === "NEW_ANSWER";
+
+const closePath = (mode: TicketMode, number: number, seen?: number) => {
+	const path = `${ticketPath(mode, number)}/close`;
+	return mode === "staff" && seen !== undefined ? `${path}?seen=${seen}` : path;
+};
+
 /** Closes a ticket without a reply, after a question. */
 export function CloseTicketButton({
 	className,
@@ -31,6 +40,8 @@ export function CloseTicketButton({
 	name,
 	number,
 	onClosed,
+	onNewAnswer,
+	seen,
 	variant = "ghost",
 }: {
 	className?: string;
@@ -39,12 +50,24 @@ export function CloseTicketButton({
 	name: string;
 	number: number;
 	onClosed: () => void;
+	/** Staff: the player answered in the meantime, load the conversation again. */
+	onNewAnswer?: () => void;
+	/** Staff: the player's answers on the page (`answersSeen`). */
+	seen?: number | undefined;
 	variant?: "ghost" | "outline";
 }) {
-	const close = useSubmit(() => api.post(`${ticketPath(mode, number)}/close`), {
+	const close = useSubmit(() => api.post(closePath(mode, number, seen)), {
 		onSuccess: onClosed,
 		success: `The ${name} has been closed.`,
 	});
+	const send = () =>
+		close.mutate(undefined, {
+			onError: (error) => {
+				if (isNewAnswer(error)) {
+					onNewAnswer?.();
+				}
+			},
+		});
 	return (
 		<AlertDialog>
 			<AlertDialogTrigger
@@ -69,9 +92,7 @@ export function CloseTicketButton({
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>Cancel</AlertDialogCancel>
-					<AlertDialogAction onClick={() => close.mutate(undefined)}>
-						Close {name}
-					</AlertDialogAction>
+					<AlertDialogAction onClick={send}>Close {name}</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

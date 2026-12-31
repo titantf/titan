@@ -1,128 +1,46 @@
 // Server boosts over HTTP (#429): real app, real MongoDB, and the boost engine
 // the game reads.
-import { beforeEach, describe, expect, test } from "bun:test";
-import type {
-	MyServerBoosts,
-	ServerBoostList,
-} from "@hype/contracts/server-boosts";
+import { describe, expect, test } from "bun:test";
 
-import type { GameServerDoc } from "../../services/game/core/trust";
 import {
 	call,
 	codeOf,
 	makeUser,
-	setupAppDatabase,
 	type TestUser,
 } from "../market/testing/posts-http";
+import {
+	backdate,
+	DAY,
+	gameServer,
+	HOUR,
+	list,
+	makeMember,
+	makeServer,
+	mine,
+	type ObjectId,
+	page,
+	put,
+	readMine,
+	setPlus,
+	setupBoosts,
+	xpEnd,
+} from "./testing/boosts-http";
 
 const {
 	GameServerModel,
-	mongoose,
 	NotificationModel,
-	ProfileModel,
 	ServerBoostModel,
 	ServerLiveModel,
 	ServerLogModel,
 } = await import("@hype/db");
-const { clearCache } = await import("../../services/stats/cache");
-const { seedLive } = await import("../../services/servers/live-state/testing");
 const { getServerViews } = await import("../../services/servers/live");
-const { toServerCtx } = await import("../../services/game/core/trust");
-const { buildBoostsSection, clearBoostCache, serverBoostState } = await import(
+const { buildBoostsSection } = await import(
 	"../../services/game/economy/boosts"
 );
 
-setupAppDatabase();
-
-type ObjectId = InstanceType<typeof mongoose.Types.ObjectId>;
+setupBoosts();
 
 const REMOVED = /removed the server boost of/;
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-
-beforeEach(async () => {
-	forget();
-	await Promise.all([
-		GameServerModel.deleteMany({}),
-		ServerBoostModel.deleteMany({}),
-		ServerLiveModel.deleteMany({}),
-	]);
-});
-
-function forget() {
-	clearCache();
-	clearBoostCache();
-}
-
-let port = 28_015;
-async function makeServer(
-	hostname = "Dustbowl",
-	region = "SEA"
-): Promise<ObjectId> {
-	port += 1;
-	const { _id } = await GameServerModel.create({
-		address: `203.0.113.10:${port}`,
-		region,
-	});
-	await seedLive(_id, { hostname, map: "cp_dustbowl", slots: 24 });
-	return _id;
-}
-
-const setPlus = (user: TestUser, inMs: number) =>
-	ProfileModel.updateOne(
-		{ userId: user.id },
-		{ $set: { plusUntil: new Date(Date.now() + inMs) } }
-	);
-
-async function makeMember(role = "user"): Promise<TestUser> {
-	const user = await makeUser(role);
-	await setPlus(user, 30 * DAY);
-	return user;
-}
-
-const put = (user: TestUser, slot: number | string, serverId: unknown) =>
-	call("PUT", `/servers/boosts/slots/${slot}`, {
-		body: { serverId: serverId === null ? null : String(serverId) },
-		user,
-	});
-
-async function mine(res: Response | Promise<Response>) {
-	const answer = await res;
-	expect(answer.status).toBe(200);
-	return (await answer.json()) as MyServerBoosts;
-}
-const readMine = (user: TestUser) =>
-	mine(call("GET", "/servers/boosts/me", { user }));
-
-async function page() {
-	forget();
-	const res = await call("GET", "/servers/boosts");
-	expect(res.status).toBe(200);
-	return (await res.json()) as ServerBoostList;
-}
-const list = async () => (await page()).servers;
-
-/** As if everything this member placed was placed `ms` earlier. */
-async function backdate(user: TestUser, ms: number) {
-	for (const row of await ServerBoostModel.find({ userId: user.id }).lean()) {
-		// biome-ignore lint/performance/noAwaitInLoops: two rows at most
-		await ServerBoostModel.updateOne(
-			{ _id: row._id },
-			{ $set: { placedAt: new Date(row.placedAt.getTime() - ms) } }
-		);
-	}
-	forget();
-}
-
-async function gameServer(id: ObjectId) {
-	const doc = await GameServerModel.findById(id).lean();
-	return toServerCtx(doc as unknown as GameServerDoc);
-}
-/** What the boost engine adds on this server, without its 10 second cache. */
-async function xpEnd(id: ObjectId) {
-	clearBoostCache();
-	return (await serverBoostState(await gameServer(id))).serverBoost ?? null;
-}
 
 describe("placing", () => {
 	test("needs a sign-in and active Titan+", async () => {
@@ -159,7 +77,7 @@ describe("placing", () => {
 		expect(shown?.boosts[0]?.player.steamId).toBe(user.steamId);
 	});
 
-	test("+20% XP for 48 hours from the newest boost, never more", async () => {
+	test("+20% XP for 48 hours from the newest boost", async () => {
 		const server = await makeServer();
 		const [first, second] = [await makeMember(), await makeMember()];
 		expect(await xpEnd(server)).toBeNull();

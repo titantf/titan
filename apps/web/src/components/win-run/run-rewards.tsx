@@ -23,7 +23,7 @@ export function RunRewards({ wins }: { wins: number }) {
 			<p className="text-muted-foreground text-sm">
 				You get one of these when the run ends, not all of them together.
 			</p>
-			<ol className="text-sm">
+			<ol className="-mx-2.5 text-sm">
 				{ROWS.map((row) => (
 					<li
 						aria-current={row.wins === wins ? "step" : undefined}

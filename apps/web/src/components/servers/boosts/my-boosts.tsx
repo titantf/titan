@@ -16,7 +16,7 @@ import { useState } from "react";
 import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
 import { errorMessage } from "@/components/core/use-settings";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { api } from "@/lib/api-client";
 import { SERVER_BROWSER_KEY, SERVER_DETAIL_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -253,7 +253,7 @@ export function MyBoosts({
 	mine: MyServerBoosts;
 	picked: string | null;
 }) {
-	const now = useNow(30_000);
+	const now = useServerNow(30_000);
 	const set = useSetBoost();
 	const asleep = mine.boosts.some((boost) => boost.server);
 	if (!(mine.plus || asleep)) {
@@ -273,7 +273,7 @@ export function MyBoosts({
 					<h2 className="font-semibold text-lg">Your boosts</h2>
 					<p className="text-muted-foreground text-sm">
 						{mine.plus
-							? "Put them on two servers, or both on one."
+							? "Put them on two servers, or both on one. Boosts on one server add up to its level."
 							: "Your Titan+ has ended. Your boosts sleep and come back with it."}
 					</p>
 				</div>

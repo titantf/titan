@@ -47,6 +47,22 @@ export const rebirthSchema = new Schema(
 );
 
 /**
+ * One time staff ended the player's Titan+ early (#6163), for the loyalty
+ * crest. Absent until the first one. Only
+ * `apps/server/src/services/commerce` (subscriber-end, plus-ends) writes it.
+ */
+export const plusEndSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		/** Time used under the lifetime membership that ended, in ms. */
+		lifetimeMs: { required: true, type: Number },
+		/** Counted time taken away unused, in ms; a later refund lowers it. */
+		takenMs: { required: true, type: Number },
+	},
+	{ _id: false }
+);
+
+/**
  * The loadout preset a player tied to one game server (#169), kept under the
  * server's id in `serverPresets`; `at` is the last write (last write wins).
  * Only `apps/server/src/services/inventory/loadout-servers.ts` writes it.

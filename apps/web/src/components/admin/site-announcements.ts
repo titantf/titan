@@ -25,8 +25,7 @@ import { useSiteAlertsQuery } from "./site-alerts-query";
  * one promotion card, never a strip on top of the page.
  */
 export type Announcement =
-	| { kind: "alert"; alert: SiteAlert }
-	| { kind: "renown" };
+	{ kind: "alert"; alert: SiteAlert } | { kind: "renown" };
 type DismissKey = SiteAlertKey | "renown";
 
 /** The slots: every page shows the site-wide alert, `/` also its own. */

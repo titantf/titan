@@ -81,6 +81,36 @@ export function BadgeShelf({
 	}
 	const more = struck.length - picks.filter((p) => p.state).length;
 	const who = profile.isOwner ? "You" : user.name;
+	const tiles = picks.map(({ key, kind, state }) => {
+		if (state) {
+			const { achievement, tier, value } = state;
+			return (
+				<ShelfCoin
+					id={key}
+					key={key}
+					title={`${achievement.name}, ${COIN_METALS[tier]?.name}`}
+					value={value}
+					who={who}
+				>
+					<AchievementCoin achievement={achievement} size="sm" tier={tier} />
+				</ShelfCoin>
+			);
+		}
+		return kind === "level" ? (
+			<ShelfLevel key={key} kind={key} levels={levels} who={who} />
+		) : (
+			<ShelfMedal
+				career={user.level}
+				id={key}
+				key={key}
+				rebirths={user.rebirths}
+				steamId={steamId}
+				who={who}
+			/>
+		);
+	});
+	// The count stays beside the last badge, never alone on a second line.
+	const last = more > 0 ? tiles.pop() : null;
 	return (
 		<div className="flex items-center gap-2">
 			{bare ? null : (
@@ -96,48 +126,20 @@ export function BadgeShelf({
 							<ServicePatch service={service} size="sm" />
 						</ProfileTabLink>
 					)}
-					{picks.map(({ key, kind, state }) => {
-						if (state) {
-							const { achievement, tier, value } = state;
-							return (
-								<ShelfCoin
-									id={key}
-									key={key}
-									title={`${achievement.name}, ${COIN_METALS[tier]?.name}`}
-									value={value}
-									who={who}
-								>
-									<AchievementCoin
-										achievement={achievement}
-										size="sm"
-										tier={tier}
-									/>
-								</ShelfCoin>
-							);
-						}
-						return kind === "level" ? (
-							<ShelfLevel key={key} kind={key} levels={levels} who={who} />
-						) : (
-							<ShelfMedal
-								career={user.level}
-								id={key}
-								key={key}
-								rebirths={user.rebirths}
-								steamId={steamId}
-								who={who}
-							/>
-						);
-					})}
+					{tiles}
 					{more > 0 ? (
-						<ProfileTabLink
-							aria-label={`${more} more. See all achievements`}
-							className="ach-shelf-more"
-							scroll={false}
-							steamId={steamId}
-							tab="achievements"
-						>
-							+{more}
-						</ProfileTabLink>
+						<span className="inline-flex items-center gap-1.5">
+							{last}
+							<ProfileTabLink
+								aria-label={`${more} more. See all achievements`}
+								className="ach-shelf-more"
+								scroll={false}
+								steamId={steamId}
+								tab="achievements"
+							>
+								+{more}
+							</ProfileTabLink>
+						</span>
 					) : null}
 				</div>
 			)}

@@ -70,12 +70,7 @@ export const POWER_REASON_MIN = 5;
 export const POWER_REASON_MAX = 200;
 
 export type PowerState =
-	| "crashed"
-	| "installing"
-	| "running"
-	| "starting"
-	| "stopped"
-	| "stopping";
+	"crashed" | "installing" | "running" | "starting" | "stopped" | "stopping";
 
 export const POWER_STATE_LABELS: Record<PowerState, string> = {
 	crashed: "Crashed",
@@ -190,12 +185,7 @@ export interface HostUploaded extends HostChange {
 }
 
 export type HostBackupStatus =
-	| "creating"
-	| "failed"
-	| "fetching"
-	| "ready"
-	| "restoring"
-	| "uploading";
+	"creating" | "failed" | "fetching" | "ready" | "restoring" | "uploading";
 
 export interface HostBackup {
 	createdAt: string | null;

@@ -63,7 +63,7 @@ export function TwoStepReset({
 			confirmLabel="Reset"
 			description="First make sure it is really them asking, for example in a voice call. Their app, passkeys and recovery codes stop working, and they are signed out everywhere. They set it up again when they next open a staff page."
 			destructive
-			onConfirm={(reason) => reset.mutate(reason)}
+			onConfirm={(reason) => reset.mutateAsync(reason)}
 			title={`${short}?`}
 			trigger={
 				compact ? (

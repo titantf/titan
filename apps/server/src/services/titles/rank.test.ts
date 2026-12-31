@@ -204,6 +204,9 @@ describe("the catalogue", () => {
 		expect(titleAmountText("clock-puncher", 7200)).toBe("2 h");
 		expect(titleAmountText("clock-puncher", 59)).toBe("0 min");
 		expect(titleValueText("arms-dealer", 8)).toBe("sold to 8 buyers");
+		// The race says the number only, so that the name keeps the room.
+		expect(titleAmountText("coin-shark", 1)).toBe("1 player");
+		expect(titleValueText("coin-shark", 3)).toBe("beat 3 players at coinflip");
 		expect(titleValueText("region-owner:sea", 412_300)).toBe(
 			"earned 412,300 XP in game"
 		);

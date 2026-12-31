@@ -12,6 +12,7 @@
 #   - Randomizer (compile-randomizer.sh, #2904), for plugins/disabled/randomizer/ on the servers that have it;
 #   - JSE Tracker (compile-jse-tracker.sh, #3540), for plugins/disabled/jump/ on the servers that have it;
 #   - Freak Fortress 2's main plugin (compile-ff2.sh, #5209), for plugins/disabled/freakfortress/ on the servers that have it.
+# With them go the weapon files of titantf/Custom-Weapons (fetch-custom-weapons.sh, #886), for titan-tf2loadout.
 # The compiler is the one pinned in game/vendor/lock.json (artifact `compiler`).
 #
 #   DIST=<dir> VERSION=<major.minor.patch.n> game/scripts/plugin-release.sh
@@ -61,6 +62,10 @@ bash "$G/scripts/compile-randomizer.sh" "$SM/spcomp64" "$OUT/randomizer.smx" || 
 bash "$G/scripts/compile-jse-tracker.sh" "$SM/spcomp64" "$OUT/jse_tracker.smx" || { rm -f "$OUT/jse_tracker.smx"; echo "::warning::JSE Tracker did not compile, this release has no jse_tracker.smx"; }
 # And for Freak Fortress 2.
 bash "$G/scripts/compile-ff2.sh" "$SM/spcomp64" "$OUT/freak_fortress_2.smx" || { rm -f "$OUT/freak_fortress_2.smx"; echo "::warning::Freak Fortress 2 did not compile, this release has no freak_fortress_2.smx"; }
+# The custom weapons of titan-tf2loadout: a server keeps the files it has when these can not be fetched.
+WEAPONS=$DIST/addons/sourcemod/configs/titan/custom-weapons
+{ bash "$G/scripts/fetch-custom-weapons.sh" && mkdir -p "$WEAPONS" && cp -R "$ROOT/build/game/custom-weapons/weapons/." "$WEAPONS/"; } \
+	|| { rm -rf "$WEAPONS"; echo "::warning::the custom weapons were not fetched, this release has none"; }
 # The release notes and manifest.json name the compiler version.
 if [[ -n ${GITHUB_ENV:-} ]]; then
 	echo "SM_VERSION=$(jq -r .artifacts.compiler.version "$G/vendor/lock.json")" >> "$GITHUB_ENV"

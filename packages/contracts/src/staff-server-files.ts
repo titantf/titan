@@ -9,12 +9,7 @@ import type { StaffServerPlace } from "./staff-server-place";
 
 /** What a file is, by its folder. */
 export type ServerFileKind =
-	| "cfg"
-	| "configs"
-	| "data"
-	| "extensions"
-	| "gamedata"
-	| "translations";
+	"cfg" | "configs" | "data" | "extensions" | "gamedata" | "translations";
 
 export const SERVER_FILE_KIND_LABELS: Record<ServerFileKind, string> = {
 	cfg: "Server settings",

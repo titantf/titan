@@ -404,15 +404,15 @@ export function ThreadsView({
 				confirmLabel={words.confirmLabel}
 				description={words.description}
 				destructive={words.destructive}
-				onConfirm={(reason) => {
-					if (pending) {
-						actions.moderateThread({
-							action: pending.action,
-							id: pending.row.id,
-							reason,
-						});
-					}
-				}}
+				onConfirm={(reason) =>
+					pending
+						? actions.moderateThread({
+								action: pending.action,
+								id: pending.row.id,
+								reason,
+							})
+						: undefined
+				}
 				onOpenChange={setAsking}
 				open={asking}
 				title={words.title}

@@ -1,4 +1,5 @@
 import { ClassIcon } from "@/components/core/class-icon";
+import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
 import { AwayMark } from "@/components/core/presence-dot";
 import { PlayerRole } from "@/components/player/player-level";
@@ -7,7 +8,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { isTfClass } from "@/lib/class-avatar";
 import { PlayerFace } from "./player-faces";
 import type { LivePlayer } from "./types";
-import { flagEmoji, titleCase } from "./utils";
+import { titleCase } from "./utils";
 import "@/servers-list.css";
 
 const TEAMS = [
@@ -36,7 +37,7 @@ function PlayerLine({ player }: { player: LivePlayer }) {
 						className="truncate font-medium text-sm hover:underline"
 						steamId={player.steamId}
 					>
-						<span aria-hidden="true">{flagEmoji(player.country)} </span>
+						<Flag className="mr-1.5" code={player.country} />
 						{player.name}
 					</PlayerLink>
 					<PlayerRole marks steamId={player.steamId} />

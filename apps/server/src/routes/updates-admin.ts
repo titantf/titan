@@ -3,7 +3,7 @@
 // show. Mods and up; every change leaves a specific row in the staff log.
 //   GET    /                 ?status=all|game|scheduled|hidden&q=&page=&limit=
 //   POST   /                 write an update
-//   PUT    /:id              the whole form over an update
+//   PUT    /:id              the whole form over an update; 409 when `version` is old
 //   POST   /:id/end          take it out of the games now
 //   POST   /:id/hide         take it down everywhere
 //   DELETE /:id              only one written in the form
@@ -48,6 +48,7 @@ import {
 	type StaffUpdateDoc,
 	staffUpdateRow,
 	staffUpdates,
+	UPDATE_CHANGED,
 	UPDATE_KEPT,
 	UPDATE_NOT_IN_GAME,
 } from "../services/updates/staff";
@@ -99,6 +100,10 @@ const inputSchema = z.object({
 	/** Left out: the label stays as it is. */
 	type: z.enum(STAFF_UPDATE_TYPES).optional(),
 });
+const editSchema = inputSchema.extend({
+	/** `version` of the row the form was opened with; left out: no check. */
+	version: isoDateTimeSchema.nullable().optional(),
+});
 
 const count = z.number().int();
 const rowSchema = z.object({
@@ -128,6 +133,7 @@ const rowSchema = z.object({
 	summary: z.string(),
 	title: z.string(),
 	type: updateTypeSchema,
+	version: z.string().nullable(),
 });
 const listResponse = z.object({
 	counts: z.object({
@@ -245,11 +251,15 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 	)
 	.put(
 		"/:id",
-		describe({ response: rowSchema, summary: "Edit an update" }),
+		describe({
+			errors: [UPDATE_CHANGED],
+			response: rowSchema,
+			summary: "Edit an update",
+		}),
 		requireAccess("updates"),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", inputSchema),
+		validate("json", editSchema),
 		async (c) => {
 			const now = new Date();
 			const { after, before } = await editUpdate(

@@ -106,6 +106,36 @@ describe("medal collection", () => {
 		expect(medals(none).some((m) => m.earned)).toBe(false);
 	});
 
+	test("a medal that was given stays earned when its numbers go down (#5792)", () => {
+		const s: MedalSources = {
+			...none,
+			levels: levels({ items: { complete: false, level: 6 } as never }),
+			progress: {
+				advent: [],
+				cardSets: [],
+				challengeSets: 0,
+				commits: 0,
+				contractRanks: [],
+				donatedCents: 0,
+				granted: ["pass-number", "collector-items-1", "collector-items-2"],
+				memberSince: null,
+				santa: { gave: null, joined: null, opened: null },
+			},
+		};
+		// No battle pass runs, and the collector level fell from 10 to 6.
+		expect(byId(s, "pass-number")).toMatchObject({
+			detail: "Earned earlier, and kept for good",
+			earned: true,
+		});
+		expect(byId(s, "collector-items-2").earned).toBe(true);
+		expect(byId(s, "collector-items-1").detail).toBe(
+			"Reached at item collector level 5"
+		);
+		expect(byId(s, "collector-items-3").earned).toBe(false);
+		const collector = medalCollection(s).find((g) => g.family === "collector");
+		expect(collector?.earned).toBe(3);
+	});
+
 	test("career grades and prestige follow the lifetime level", () => {
 		expect(gradeFrom(0, 1)).toBe(1);
 		expect(gradeFrom(5, 1)).toBe(126);

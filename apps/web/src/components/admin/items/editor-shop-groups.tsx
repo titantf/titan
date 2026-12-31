@@ -17,7 +17,7 @@ import {
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import { Input } from "@hype/ui/components/input";
-import { SimpleSelect } from "@/components/admin/simple-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import type { GroupProps } from "./editor-groups";
 import {
@@ -73,10 +73,10 @@ export function SlotGroup({ form, isRoot, meta }: GroupProps) {
 						}
 					/>
 				) : (
-					<SimpleSelect
+					<OptionSelect
 						className="max-w-sm"
 						id={fieldId("loadoutSlot")}
-						onChange={(next) => form.set("loadoutSlot", Number(next))}
+						onValueChange={(next) => form.set("loadoutSlot", Number(next))}
 						options={slotOptions}
 						value={String(values.loadoutSlot)}
 					/>
@@ -145,10 +145,10 @@ function CurrencyField({ form, locked }: PriceProps) {
 					value={SHOP_CURRENCY_LABELS[shown]}
 				/>
 			) : (
-				<SimpleSelect
+				<OptionSelect
 					className="max-w-sm"
 					id={fieldId("currency")}
-					onChange={pick}
+					onValueChange={pick}
 					options={CURRENCY_OPTIONS}
 					value={shown}
 				/>

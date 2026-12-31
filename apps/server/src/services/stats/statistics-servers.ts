@@ -195,7 +195,15 @@ export async function servers(): Promise<
 	]);
 	const shown = <T extends { ip: string }>(rows: T[]): T[] =>
 		rows.filter((r) => !disabled.has(r.ip));
-	return { all: shown(all), month: shown(month), table: shown(table) };
+	const names = new Map(table.map(({ ip, name }) => [ip, name]));
+	// A join has the name of its day, and the month is read newest first: its
+	// last name is the oldest one. All tables say what the server is called now.
+	const named = (rows: ServerUsageRow[]): ServerUsageRow[] =>
+		shown(rows).map((row) => {
+			const name = names.get(row.ip);
+			return name && name !== row.ip ? { ...row, server: name } : row;
+		});
+	return { all: named(all), month: named(month), table: shown(table) };
 }
 
 /* -------------------------------- research -------------------------------- */

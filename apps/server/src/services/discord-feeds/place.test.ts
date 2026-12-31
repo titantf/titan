@@ -96,6 +96,20 @@ describe("a staff log post", () => {
 		]);
 	});
 
+	test("shows names, servers and reasons as they are written", async () => {
+		const { calls, deps } = discord(channels);
+		await postAdminDiscord(
+			"In-game ban",
+			'_x_*Pro* banned "1" (||Bo||) on Titan.TF | MvM: ~~no~~',
+			deps
+		);
+		expect(JSON.parse(calls[0]?.body ?? "").embeds[0]).toMatchObject({
+			description:
+				'\\_x\\_\\*Pro\\* banned "1" \\(\\|\\|Bo\\|\\|\\) on Titan.TF \\| MvM: \\~\\~no\\~\\~',
+			title: "In-game ban",
+		});
+	});
+
 	test("is off with neither", async () => {
 		const { calls, deps } = discord({});
 		expect(await postAdminDiscord("Ban", "Why", deps)).toBe(false);

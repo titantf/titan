@@ -81,8 +81,8 @@ function WearOn({
 
 /** On the preset in use, because that is the one the player walks in with. */
 export function WearNow(props: WearProps) {
-	const { data, error, isError, refetch } = useLoadout();
-	if (isError) {
+	const { data, error, isLoadingError, refetch } = useLoadout();
+	if (isLoadingError) {
 		return (
 			<QueryError
 				error={error}

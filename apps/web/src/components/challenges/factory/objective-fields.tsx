@@ -77,6 +77,15 @@ const COMPLETIONS: { label: string; value: ChallengeCompletion }[] = [
 	{ label: "Any one objective", value: "any" },
 ];
 
+/** What each module counts, in words; its code only tells two alike apart. */
+const moduleOptions = (modules: FactoryOptions["modules"]) =>
+	modules.map(({ code, description, id }) => {
+		const alone =
+			modules.filter((m) => m.description === description).length === 1;
+		const words = alone ? description : `${description} (${code})`;
+		return { label: description ? words : code, title: code, value: id };
+	});
+
 function ModuleFields({
 	modules,
 	onChange,
@@ -96,11 +105,7 @@ function ModuleFields({
 				<OptionSelect
 					id={`${row.key}-module`}
 					onValueChange={(next) => onChange({ lawModuleId: next })}
-					options={modules.map((m) => ({
-						label: m.code,
-						title: m.description,
-						value: m.id,
-					}))}
+					options={moduleOptions(modules)}
 					value={row.lawModuleId}
 				/>
 			</Field>

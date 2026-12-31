@@ -7,9 +7,13 @@ import "./launcher-stage.css";
 import { LAUNCHER_COPY } from "./launcher-copy";
 import { LAUNCHER_SHOT, launcherShotSrc } from "./launcher-shot";
 
-/** The one button of a launcher banner, in the stage's own colours. */
+/**
+ * The one button of a launcher banner, in the stage's own colours. Its icon
+ * side is set too: the button's own `has-data` padding (for a small button)
+ * would win over `px-6` there.
+ */
 export const STAGE_BUTTON =
-	"h-12 bg-(--button) px-6 text-(--button-ink) text-base hover:bg-(--button)/85";
+	"h-12 bg-(--button) px-6 text-(--button-ink) text-base hover:bg-(--button)/85 has-data-[icon=inline-start]:pl-5";
 
 /** The launcher's real window; the words beside it say what it is. */
 function StageWindow({ first }: { first: boolean }) {

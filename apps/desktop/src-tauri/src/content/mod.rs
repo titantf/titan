@@ -403,8 +403,9 @@ pub async fn install_content_pack(
         queue.allow(&key);
         queue.page()
     };
-    let item = queue::Item { key, auto: None, repair: false };
-    let result = install_pack(&app, &state, &item.key, mode.unwrap_or_default()).await;
+    let mode = mode.unwrap_or_default();
+    let item = queue::Item { fresh: mode == InstallMode::Fresh, ..queue::Item::new(key) };
+    let result = install_pack(&app, &state, &item.key, mode).await;
     queue::tell_next_page(&app, page, queue::Outcome::of(&item, &result));
     result
 }

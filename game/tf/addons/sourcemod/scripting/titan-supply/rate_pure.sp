@@ -31,6 +31,21 @@ int Rate_ItemBoxOdds(int percent)
 	return odds < ITEMBOX_SPOTS ? ITEMBOX_SPOTS : odds;
 }
 
+/**
+ * When the next supply drop of the server's boost level comes (#6311), in unix time; 0 without
+ * one. `next` is the time from before: it stays, and only a wait longer than a whole one (more
+ * drops an hour now, or a clock that was set back) gets shorter.
+ */
+int Rate_BoostNext(int next, int now, int perHour)
+{
+	if (perHour <= 0)
+	{
+		return 0;
+	}
+	int latest = now + 3600 / perHour;
+	return next <= 0 || next > latest ? latest : next;
+}
+
 /** The wait after `seconds` more at `percent`: at 200 it is over in half the time. */
 float Rate_Advance(float waited, float seconds, int percent)
 {

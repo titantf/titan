@@ -33,10 +33,7 @@ export type BlockKind =
 
 /** The outputs Valve's own missions have: of a wave, and of a tank. */
 export type RelayRule =
-	| "deadRelay"
-	| "deployRelay"
-	| "doneRelay"
-	| "startRelay";
+	"deadRelay" | "deployRelay" | "doneRelay" | "startRelay";
 
 /**
  * `file` is a sound, script sound or icon name; a relay rule is an

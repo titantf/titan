@@ -2,20 +2,18 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use url::Url;
 
 use crate::state::PendingSignIn;
 
-/// How long a started sign-in accepts its callback.
+/// How long a sign-in accepts its callback after the browser was opened for it,
+/// the last time counts.
 pub const SIGN_IN_TTL: Duration = Duration::from_secs(10 * 60);
-/// Until this age "Open browser again" opens the same sign-in: enough time is
-/// left to finish it.
-const REOPEN_FOR: Duration = Duration::from_secs(5 * 60);
 
-/// How often Cancel was pressed: one that turns its code into a session by
-/// then isn't in the slot any more (#4124).
+/// How often Cancel was pressed: a sign-in that turns its code into a session
+/// was taken from the slot before (#4124).
 static CANCELS: AtomicU32 = AtomicU32::new(0);
 
 pub fn cancels() -> u32 {
@@ -26,31 +24,50 @@ pub fn cancels() -> u32 {
 pub fn cancel(slot: &Mutex<Option<PendingSignIn>>) {
     CANCELS.fetch_add(1, Ordering::SeqCst);
     if let Ok(mut slot) = slot.lock() {
-        *slot = None;
+        if let Some(pending) = slot.as_mut() {
+            pending.over = true;
+        }
     }
+}
+
+fn waits(pending: &PendingSignIn) -> bool {
+    !pending.over && pending.started.elapsed() <= SIGN_IN_TTL
+}
+
+/// Whether the sign-in of `state` still accepts its callback.
+pub fn waits_for(slot: &Mutex<Option<PendingSignIn>>, state: &str) -> bool {
+    slot.lock()
+        .is_ok_and(|slot| slot.as_ref().is_some_and(|p| waits(p) && p.state == state))
 }
 
 fn constant_time_eq(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Takes the pending sign-in if `state` matches and it hasn't expired
-/// (single use either way once matched).
+/// Takes the pending sign-in if `state` matches and it still waits (single use).
 pub fn take_pending(slot: &Mutex<Option<PendingSignIn>>, state: &str) -> Option<PendingSignIn> {
     let mut slot = slot.lock().ok()?;
-    let matches = slot.as_ref().is_some_and(|p| constant_time_eq(&p.state, state));
-    if !matches {
-        return None;
-    }
-    let pending = slot.take()?;
-    (pending.started.elapsed() <= SIGN_IN_TTL).then_some(pending)
+    let pending = slot.as_mut().filter(|p| waits(p) && constant_time_eq(&p.state, state))?;
+    pending.over = true;
+    Some(pending.clone())
 }
 
-/// The page of the sign-in that already waits for `origin`. Opened again, so the
-/// first tab stays good too (#3893); `None` when a new one has to start.
+/// Whether a link that `take_pending` refused came too late (#5398): its
+/// sign-in ran out of time, or the launcher restarted since. Not while another
+/// one waits or is being finished, nor for one that was used or cancelled.
+pub fn is_late(slot: &Mutex<Option<PendingSignIn>>, state: &str) -> bool {
+    slot.lock().is_ok_and(|slot| {
+        slot.as_ref()
+            .is_none_or(|p| p.started.elapsed() > SIGN_IN_TTL && !(p.over && constant_time_eq(&p.state, state)))
+    })
+}
+
+/// The page of the sign-in that already waits for `origin`, which gets its full
+/// time again (#5397). Opened again, so the first tab stays good too (#3893);
+/// `None` when a new one has to start.
 pub fn waiting_url(slot: &Mutex<Option<PendingSignIn>>, origin: &str) -> Option<Url> {
-    let slot = slot.lock().ok()?;
-    slot.as_ref()
-        .filter(|p| p.origin == origin && p.started.elapsed() < REOPEN_FOR)
-        .map(|p| p.url.clone())
+    let mut slot = slot.lock().ok()?;
+    let pending = slot.as_mut().filter(|p| waits(p) && p.origin == origin)?;
+    pending.started = Instant::now();
+    Some(pending.url.clone())
 }

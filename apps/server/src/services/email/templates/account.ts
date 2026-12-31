@@ -75,12 +75,13 @@ export const accountDeleted: Template = (data, ctx) => {
 				"Your profile, inventory, coins, trades, messages and settings are gone, and you are signed out everywhere. Posts and items other players rely on stay, with your name removed."
 			),
 			paragraph(
-				"Payment and coin records, the record of your welcome boost and bans are kept, and so is a record that the deletion happened, for 5 years. It holds no name or SteamID."
+				"We keep payment and coin records, bans and the record of your welcome boost. We also keep a record that the deletion happened, for 5 years. That one holds no name or SteamID."
 			),
 			note(
 				"This is the last email to this address. Signing in with Steam again starts a new, empty account."
 			),
 		],
+		accountGone: true,
 		ctx,
 		kicker: { label: "Account", tone: "red" },
 		reason: null,

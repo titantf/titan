@@ -22,8 +22,7 @@ type WeeklyKey = DailiesState["weekly"][number]["key"];
 
 /** One reward that waits for a press. */
 export type WaitingReward =
-	| { key: DailyTaskKey; kind: "task" }
-	| { key: WeeklyKey; kind: "week" };
+	{ key: DailyTaskKey; kind: "task" } | { key: WeeklyKey; kind: "week" };
 
 /** Everything the player can claim now; `blocked` cannot be yet. */
 export function waitingRewards(

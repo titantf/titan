@@ -85,8 +85,7 @@ export function signInUrl(
 }
 
 export type AuthCallback =
-	| { code: string; type: "code" }
-	| { error: string; type: "error" };
+	{ code: string; type: "code" } | { error: string; type: "error" };
 
 /**
  * Parse the auth session's return URL (`hype://auth?code=…` or `?error=…`).

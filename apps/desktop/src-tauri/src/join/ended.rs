@@ -3,7 +3,8 @@
 //! A TF2 that crashes while it loads a server's map leaves no word: the server
 //! only hears silence, and the player looks at the desktop. So after a join of
 //! the player's own the launcher keeps looking for [`WATCH_FOR`], writes the
-//! end to its log, and offers to join again.
+//! end to its log, and offers to join again. A crash or a hang is also sent to
+//! titan.tf as a client error ([`report`]), so nobody has to ask for the log.
 //!
 //! TF2's process is not opened or read for this. What is looked at: Steam's
 //! note, whether TF2's window is there and answers Windows, and whether Steam
@@ -18,6 +19,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use super::{connect, gone, newest, tell, Place, LOOK_EVERY};
+use crate::commands::{send_client_error, ClientErrorReport};
 use crate::launcher::fetch_servers;
 use crate::play::window_hangs;
 use crate::state::AppState;
@@ -96,6 +98,48 @@ impl Run {
     fn hung(&self) -> bool {
         self.hangs.is_some_and(|(since, last)| last.saturating_sub(since) >= HANGS_AFTER)
     }
+
+    /// How the window was at the last look, for the log.
+    fn window(&self) -> &'static str {
+        if !self.had_window {
+            "was never seen"
+        } else if self.gone.is_some() {
+            "is gone"
+        } else if self.hung() {
+            "doesn't answer"
+        } else {
+            "answers"
+        }
+    }
+}
+
+fn yes(sure: bool) -> &'static str {
+    if sure {
+        "yes"
+    } else {
+        "no"
+    }
+}
+
+/// What titan.tf is told about a TF2 that crashed or hung `after` seconds after
+/// a join; `None` for one that works or that the player closed. Never the
+/// server's address, a file's name or anything about the player.
+fn report(ended: bool, after: u64, map: &str, crashed: bool, hung: bool) -> Option<ClientErrorReport> {
+    if !crashed && !hung {
+        return None;
+    }
+    let what = if ended { "ended" } else { "still hangs" };
+    Some(ClientErrorReport {
+        message: format!(
+            "TF2 {what} {after} s after a join, map {map}; crash file: {}, hung: {}",
+            yes(crashed),
+            yes(hung)
+        ),
+        name: Some("GameStoppedError".into()),
+        request_id: None,
+        route: Some(if ended { "/join/ended" } else { "/join/hangs" }.into()),
+        stack: None,
+    })
 }
 
 /// Whether Steam wrote a crash file for TF2 since `since`.
@@ -107,7 +151,7 @@ fn crash_file(roots: &[PathBuf], since: SystemTime) -> bool {
     })
 }
 
-/// The map on the server at `address`, for the log.
+/// The map on the server at `address`, for the log and the report.
 async fn map_on(state: &AppState, address: &str) -> String {
     let servers = fetch_servers(state).await.unwrap_or_default();
     let server = servers.into_iter().find(|server| gone::is_at(server, address));
@@ -119,11 +163,16 @@ async fn map_on(state: &AppState, address: &str) -> String {
 /// click replaces it or time is up.
 pub(super) async fn look_after(app: &AppHandle, click: u32, address: String) {
     let (start, since) = (Instant::now(), SystemTime::now());
+    // Asked now: minutes later the server may be on another map.
+    let map = {
+        let (app, address) = (app.clone(), address.clone());
+        tauri::async_runtime::spawn(async move { map_on(&app.state::<AppState>(), &address).await })
+    };
     let mut run = Run::default();
-    loop {
+    let ended = loop {
         tokio::time::sleep(LOOK_EVERY).await;
         if newest() != click || start.elapsed() >= WATCH_FOR {
-            return;
+            break false;
         }
         let Ok((running, hangs)) = tokio::task::spawn_blocking(|| (tf2_running(), window_hangs())).await else {
             return;
@@ -134,19 +183,28 @@ pub(super) async fn look_after(app: &AppHandle, click: u32, address: String) {
                 log::warn!("#{click}: TF2's window doesn't answer, {} s after the join", start.elapsed().as_secs());
             }
             News::Answers(after) => log::info!("#{click}: TF2 answers again after {} s", after.as_secs()),
-            News::Ended => break,
+            News::Ended => break true,
         }
-    }
+    };
     let (after, hung) = (start.elapsed().as_secs(), run.hung());
+    let map = map.await.unwrap_or_else(|_| "unknown".to_owned());
+    if !ended {
+        log::info!("#{click}: no longer looking after TF2, {after} s after the join; its window {}", run.window());
+        if let Some(report) = report(false, after, &map, false, hung) {
+            send_client_error(app, &report);
+        }
+        return;
+    }
     let looked = tokio::task::spawn_blocking(move || crash_file(&candidate_steam_roots(), since)).await;
     let crashed = looked.unwrap_or(false);
-    let map = map_on(&app.state::<AppState>(), &address).await;
-    let yes = |sure: bool| if sure { "yes" } else { "no" };
     log::info!(
         "#{click}: TF2 ended {after} s after the join of {address}, map {map}; crash file: {}, hung: {}",
         yes(crashed),
         yes(hung)
     );
+    if let Some(report) = report(true, after, &map, crashed, hung) {
+        send_client_error(app, &report);
+    }
     if (crashed || hung) && newest() == click {
         offer(app, click, address);
     }
@@ -238,6 +296,46 @@ mod tests {
     fn without_a_note_or_a_window_nothing_ends() {
         let mut run = Run::default();
         assert!((1..100).all(|at| run.look(secs(at * 2), None, None) == News::Nothing));
+    }
+
+    #[test]
+    fn a_crash_or_a_hang_is_reported_without_the_server_or_the_player() {
+        let crash = report(true, 47, "cp_example", true, false).expect("a crash");
+        let body = crate::commands::client_error_body(&crash, "0.2.61");
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "app": "desktop",
+                "message": "TF2 ended 47 s after a join, map cp_example; crash file: yes, hung: no",
+                "name": "GameStoppedError",
+                "route": "/join/ended",
+                "version": "0.2.61",
+            })
+        );
+        let hang = report(false, 300, "cp_example", false, true).expect("a hang");
+        assert_eq!(hang.message, "TF2 still hangs 300 s after a join, map cp_example; crash file: no, hung: yes");
+        assert_eq!(hang.route.as_deref(), Some("/join/hangs"));
+    }
+
+    #[test]
+    fn a_tf2_that_works_or_was_closed_is_not_reported() {
+        assert!(report(false, 300, "cp_example", false, false).is_none(), "the player plays");
+        assert!(report(true, 47, "cp_example", false, false).is_none(), "the player closed it");
+    }
+
+    #[test]
+    fn the_log_says_how_the_window_was_when_the_looking_stops() {
+        let mut run = Run::default();
+        run.look(secs(2), OPEN, None);
+        assert_eq!(run.window(), "was never seen");
+        run.look(secs(4), OPEN, FINE);
+        assert_eq!(run.window(), "answers");
+        run.look(secs(6), OPEN, HANGS);
+        assert_eq!(run.window(), "answers", "a short pause");
+        run.look(secs(36), OPEN, HANGS);
+        assert_eq!(run.window(), "doesn't answer");
+        run.look(secs(38), OPEN, None);
+        assert_eq!(run.window(), "is gone");
     }
 
     #[test]

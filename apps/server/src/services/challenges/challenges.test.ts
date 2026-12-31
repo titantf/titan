@@ -247,6 +247,27 @@ describe("accept / disable", () => {
 		);
 	});
 
+	test("a finished step stays full after staff raise its amount (#6287)", async () => {
+		const user = newUser();
+		const { challenges, set } = await makeSet({ challenges: 2 });
+		await acceptSet(user, set._id);
+		const finished = challenges[0]?._id;
+		await UserChallengeModel.updateOne(
+			{ challengeId: finished, userId: user.userId },
+			{ $set: { progress: 10, status: "completed" } }
+		);
+		await ChallengeModel.updateOne({ _id: finished }, { $set: { points: 30 } });
+
+		const view = (await buildHub(user.userId)).categories
+			.flatMap((c) => c.sets)
+			.find(({ id }) => id === String(set._id));
+		expect(
+			view?.challenges.find(({ id }) => id === String(finished))
+		).toMatchObject({ points: 30, progress: 30, status: "completed" });
+		// 30 of 30 and 0 of 10.
+		expect(view?.progressPercent).toBe(75);
+	});
+
 	test("code-gated and expired sets cannot be accepted by id", async () => {
 		const user = newUser();
 		const coded = await makeSet({ code: "SECRET" });

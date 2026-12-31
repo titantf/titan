@@ -7,6 +7,7 @@ import type { BrowseGroup } from "@hype/contracts/market-browse";
 
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
+import { lineEm } from "./card-price";
 import { MarketCard } from "./market-card";
 import { ShelfCard } from "./shelf";
 
@@ -33,6 +34,7 @@ const GROUP: BrowseGroup = {
 	volume24h: 0,
 };
 
+const MARKS = /[.,]/g;
 const NAME_CLASS = /<p class="([^"]*)" title="Trading Card Series 1: Soldier">/;
 
 test("a card of the grid and of a shelf has two lines for the name", () => {
@@ -59,4 +61,30 @@ test("the market data is above the price, so a row's prices are level", () => {
 		expect(html).toContain(line);
 		expect(html.indexOf(line)).toBeLessThan(html.indexOf("mt-auto"));
 	}
+});
+
+test("a long price gets smaller, so that it is whole on the narrowest card", () => {
+	// Measured in the browser at 24px: the digits alone, then 1.25em of coin.
+	for (const [price, px] of [
+		["$1.00", 72.8],
+		["$130.00", 106.2],
+		["$1,000.00", 128.8],
+		["For items", 141.2],
+	] as const) {
+		expect(lineEm(price, false)).toBeGreaterThanOrEqual(px / 24);
+		expect(lineEm(price, true)).toBeCloseTo(lineEm(price, false) + 1.25, 1);
+	}
+	// 112px is the room in a card of the grid at 320px. A phone's browser can
+	// round every character up to a whole pixel: the price has to fit then too.
+	for (const price of ["$1.00", "$99.99", "$130.00", "$9,999.99"]) {
+		const size = Math.min(24, 112 / lineEm(price, true));
+		const digits = price.replace(MARKS, "").length;
+		const marks = price.length - digits;
+		const width =
+			digits * Math.ceil(0.704 * size) + marks * Math.ceil(0.246 * size);
+		expect(width + 1.25 * size).toBeLessThanOrEqual(112);
+	}
+	expect(112 / lineEm("$1.00", true)).toBeGreaterThan(24);
+	const html = renderWithSwitches(<MarketCard group={GROUP} />, null);
+	expect(html).toContain(`--line-em:${lineEm("$25.00", true)}`);
 });

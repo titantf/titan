@@ -216,6 +216,8 @@ export interface ProfileView {
 	stats: ProfileStats;
 	statusText: string;
 	user: AuthorSummary;
+	/** Everybody may see the wishlist: the share card asks for no other (#5490). */
+	wishlistOpen: boolean;
 }
 
 /** Private profiles are visible only to the owner, mods and admins. */
@@ -459,5 +461,6 @@ async function openView(
 		stats: buildStats(profile, playtime?.total ?? null, runs),
 		statusText: profile.statusText ?? "",
 		user,
+		wishlistOpen: profile.settings?.wishlist === "everyone",
 	};
 }

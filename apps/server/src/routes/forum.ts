@@ -7,7 +7,7 @@
 //   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=  (search: + sort=&from=&to=)
 //   load_new_threads.php        GET    /threads/new?after=&feed=&category=   (live feed polling)
 //   get_latest_threadid.php     GET    /threads/latest
-//   load_pinned_threads.php     GET    /threads/pinned
+//   load_pinned_threads.php     GET    /threads/pinned?category=
 //   forum.php (POST new_thread) POST   /threads
 //   load_thread.php             GET    /threads/:id  (+ POST /threads/:id/view in ./forum/insights, GET /threads/:id/comments)
 //   forum.php (submit_edits)    PATCH  /threads/:id   (+ PATCH /threads/:id/moderation for lock/pin)
@@ -121,6 +121,10 @@ const threadSchema = z.object({
 	tagIds: z.array(objectId).max(10).default([]),
 	title: text(200).refine(Boolean, { message: "Title required" }),
 });
+/** An edit without `tagIds` leaves the categories as they are. */
+const threadEditSchema = threadSchema
+	.omit({ poll: true })
+	.extend({ tagIds: z.array(objectId).max(10).optional() });
 
 const MINUTE = 60_000;
 
@@ -182,8 +186,13 @@ export const forumRoutes = new Hono<AppEnv>()
 	.get("/threads/latest", async (c) =>
 		c.json({ id: await latestThreadId(viewerOf(c)) })
 	)
-	.get("/threads/pinned", async (c) =>
-		c.json({ items: await pinnedThreads(viewerOf(c)) })
+	.get(
+		"/threads/pinned",
+		validate("query", z.object({ category: categoryParam })),
+		async (c) =>
+			c.json({
+				items: await pinnedThreads(viewerOf(c), c.req.valid("query").category),
+			})
 	)
 	.post(
 		"/threads",
@@ -208,7 +217,7 @@ export const forumRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "forum.thread.edit", max: 20, windowMs: 10 * MINUTE }),
 		onceIfKeyed(),
 		validate("param", idParam),
-		validate("json", threadSchema.omit({ poll: true })),
+		validate("json", threadEditSchema),
 		async (c) =>
 			c.json(
 				await editThread(

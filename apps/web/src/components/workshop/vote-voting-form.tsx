@@ -15,6 +15,7 @@ import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { stillOffered } from "./ballot-picks";
 import { errorMessage } from "./client";
 import type { CastVoteResult, VoteDetail } from "./types";
 
@@ -48,7 +49,8 @@ function Ballot({ detail, onVoted }: VotingFormProps) {
 	// Legacy UI: tickets are offered once the user has voted normally.
 	const canUseTickets =
 		vote.allowVotingTickets && responded && ticketBalance > 0;
-	const [selected, setSelected] = useState<string[]>([]);
+	const [ticked, setTicked] = useState<string[]>([]);
+	const selected = stillOffered(ticked, detail.options);
 	const [useTicket, setUseTicket] = useState(false);
 	const invalidateMe = useInvalidateMe();
 	// The same choice sent again after a network error replays the first attempt
@@ -71,7 +73,7 @@ function Ballot({ detail, onVoted }: VotingFormProps) {
 		},
 		onSuccess: (res) => {
 			attempt.reset();
-			setSelected([]);
+			setTicked([]);
 			toast.success(
 				res.payout > 0
 					? `Thanks for voting! You earned ${formatCredits(res.payout, { unit: true })}.`
@@ -109,7 +111,7 @@ function Ballot({ detail, onVoted }: VotingFormProps) {
 							<Checkbox
 								checked={selected.includes(o.id)}
 								onCheckedChange={(checked) =>
-									setSelected((s) =>
+									setTicked((s) =>
 										checked ? [...s, o.id] : s.filter((x) => x !== o.id)
 									)
 								}
@@ -120,7 +122,7 @@ function Ballot({ detail, onVoted }: VotingFormProps) {
 				</div>
 			) : (
 				<RadioGroup
-					onValueChange={(value) => setSelected([String(value)])}
+					onValueChange={(value) => setTicked([String(value)])}
 					value={selected[0] ?? ""}
 				>
 					{detail.options.map((o) => (

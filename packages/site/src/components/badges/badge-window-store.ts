@@ -20,6 +20,8 @@ export interface BadgeFamilyRequest {
 	rebirths?: number | null;
 	/** Level in the running season. */
 	season?: number | null;
+	/** Key of the badge that was pressed; the current one without it. */
+	selected?: string;
 	/** The badge's owner; none for the viewer's own (the rebirth page). */
 	steamId?: string | null;
 }
@@ -54,9 +56,7 @@ export interface BadgeSheetRequest {
 }
 
 export type BadgeWindowRequest =
-	| BadgeFamilyRequest
-	| BadgeLadderRequest
-	| BadgeSheetRequest;
+	BadgeFamilyRequest | BadgeLadderRequest | BadgeSheetRequest;
 
 /** Which badges a request opens, in one word (for tests and styles). */
 export function requestKind(request: BadgeWindowRequest): string {

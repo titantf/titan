@@ -2,37 +2,17 @@ import { cleanServerName } from "@hype/contracts/server-name";
 
 import type { ServerView } from "./types";
 
-const ISO2_RE = /^[A-Z]{2}$/;
-
-/** Two-letter code → flag emoji ("uk" → 🇬🇧, unknown → 🌐). */
-export function flagEmoji(code: string | null | undefined): string {
-	const upper = (code ?? "").trim().toUpperCase();
-	const iso = upper === "UK" ? "GB" : upper;
-	if (!ISO2_RE.test(iso)) {
-		return "🌐";
-	}
-	return String.fromCodePoint(
-		...[...iso].map((ch) => 0x1_f1_e6 + ch.charCodeAt(0) - 65)
-	);
-}
-
 /** Legacy region filters (/servers/<slug>), their labels and full names. */
 export const REGIONS = [
-	{ flag: "🌐", id: "ALL", label: "All", name: "All regions", slug: "" },
-	{
-		flag: "🇲🇾",
-		id: "SEA",
-		label: "SEA",
-		name: "Southeast Asia",
-		slug: "asia",
-	},
-	{ flag: "🇭🇰", id: "HK", label: "HK", name: "Hong Kong", slug: "hk" },
-	{ flag: "🇪🇺", id: "EU", label: "EU", name: "Europe", slug: "eu" },
-	{ flag: "🇺🇸", id: "US", label: "US", name: "North America", slug: "us" },
-	{ flag: "🇧🇷", id: "BR", label: "BR", name: "South America", slug: "br" },
-	{ flag: "🇬🇧", id: "UK", label: "UK", name: "United Kingdom", slug: "uk" },
-	{ flag: "🇦🇺", id: "AU", label: "AU", name: "Australia", slug: "au" },
-	{ flag: "🇷🇺", id: "RU", label: "RU", name: "Russia", slug: "ru" },
+	{ id: "ALL", label: "All", name: "All regions", slug: "" },
+	{ id: "SEA", label: "SEA", name: "Southeast Asia", slug: "asia" },
+	{ id: "HK", label: "HK", name: "Hong Kong", slug: "hk" },
+	{ id: "EU", label: "EU", name: "Europe", slug: "eu" },
+	{ id: "US", label: "US", name: "North America", slug: "us" },
+	{ id: "BR", label: "BR", name: "South America", slug: "br" },
+	{ id: "UK", label: "UK", name: "United Kingdom", slug: "uk" },
+	{ id: "AU", label: "AU", name: "Australia", slug: "au" },
+	{ id: "RU", label: "RU", name: "Russia", slug: "ru" },
 ] as const;
 
 /** "Hong Kong" from a registry region id; an unknown id as it is. */

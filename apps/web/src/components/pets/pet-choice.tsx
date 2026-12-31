@@ -42,6 +42,13 @@ export const petChoices = ({ pets, worn }: PetsResponse): PetChoice[] =>
 		choiceOf
 	);
 
+/** One pet of the list, or null; the worn one is known on every page. */
+export const ownPetIn = (
+	{ pets, worn }: PetsResponse,
+	id: string
+): OwnPet | null =>
+	pets.find((pet) => pet.id === id) ?? (worn?.id === id ? worn : null);
+
 /** The first page with the pets of the later ones, each pet once. */
 export function withRest(
 	first: PetsResponse,
@@ -72,6 +79,26 @@ export function missingPets({
 	return read < pages
 		? `Only your ${formatNumberFull(read * PETS_PER_PAGE)} highest level pets are in this list.`
 		: null;
+}
+
+/**
+ * The team after a press on `id`: off when it was in, else added while there is
+ * room. With room for one, the new pet takes the place of the other. `team` has
+ * only pets that are still there, so one that is gone takes no place.
+ */
+export function togglePick(
+	team: readonly { id: string }[],
+	id: string,
+	most: number
+): string[] {
+	const ids = team.map((pet) => pet.id);
+	if (ids.includes(id)) {
+		return ids.filter((one) => one !== id);
+	}
+	if (most === 1) {
+		return [id];
+	}
+	return ids.length < most ? [...ids, id] : ids;
 }
 
 /** "2 of 3 picked", and which pets the list lacks. */

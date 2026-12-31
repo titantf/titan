@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 
 import { Shelf } from "@/components/market/browse/shelf";
 import { countLabel, formatDayUtc } from "@/lib/format";
@@ -11,7 +12,7 @@ import {
 	dexCardsFor,
 	NO_DEX_FILTERS,
 } from "./dex-list";
-import { SpeciesCard } from "./species-card";
+import { LATE_CARD, SpeciesCard } from "./species-card";
 
 /** Cards in the row; the button shows the others. */
 const SHOWN = 12;
@@ -50,7 +51,13 @@ export function NewPets({
 			title="New pets"
 		>
 			{all.slice(0, SHOWN).map(({ added, id, name }, index) => (
-				<li className="flex w-36 shrink-0 snap-start sm:w-40" key={id}>
+				<li
+					className={cn(
+						"flex w-36 shrink-0 snap-start sm:w-40",
+						index >= PRIORITY_CARDS && LATE_CARD
+					)}
+					key={id}
+				>
 					<SpeciesCard
 						id={id}
 						isNew

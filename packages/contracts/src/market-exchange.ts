@@ -213,6 +213,8 @@ export const itemViewerStateSchema = z.object({
 	owned: z.number(),
 	/** The copy "Sell now" and "Sell yours" use. */
 	sellInventoryItemId: z.string().nullable(),
+	/** What is special about that copy: a buy order pays nothing extra for it. */
+	sellMarks: z.object({ shiny: z.boolean(), unusual: z.boolean() }).nullable(),
 	/** The highest open buy order of another player, in cents. */
 	sellNow: z.number().nullable(),
 });

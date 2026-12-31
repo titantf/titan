@@ -233,7 +233,7 @@ export function HomeHero() {
 								"bg-white/15 text-white backdrop-blur hover:bg-white/25"
 							)}
 							disabled={game.isFetching}
-							onClick={() => game.refetch()}
+							onClick={folder.lookAgain}
 						>
 							Look again
 						</Button>

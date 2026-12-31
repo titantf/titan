@@ -39,10 +39,7 @@ import type { Hono } from "hono";
 const PING_TIMEOUT_MS = 1000;
 
 export type GameRevWatcherState =
-	| "disabled"
-	| "starting"
-	| "running"
-	| "unavailable";
+	"disabled" | "starting" | "running" | "unavailable";
 
 /** Backlog of the game rev watcher (services/game/core/revs.ts `RevWatcher.lag`). */
 export interface GameRevWatcherLag {

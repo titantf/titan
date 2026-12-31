@@ -156,6 +156,7 @@ function OfferForm({
 				}}
 				size="sm"
 				value={[kind]}
+				variant="outline"
 			>
 				{HIRE_KINDS.map((k) => (
 					<ToggleGroupItem key={k} value={k}>

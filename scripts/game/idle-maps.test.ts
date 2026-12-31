@@ -37,3 +37,29 @@ describe("gmodtech_hotel_v1 on an idle server (titantf/titan#5089)", () => {
 		);
 	});
 });
+
+describe("spinning parts of a map on an idle server (titantf/titan#6246)", () => {
+	const spin = block("public Action Timer_IdleMapsSpin(");
+
+	test("full turns come off long before the engine refuses the angle", () => {
+		const number = (name: string) =>
+			Number(source.match(new RegExp(`#define ${name} ([\\d.]+)`))?.[1]);
+		const limit = 360_000;
+		// Room for a part that turns 10 times a second.
+		expect(
+			number("IDLE_MAPS_SPIN_MAX") + number("IDLE_MAPS_SPIN_EVERY") * 3600
+		).toBeLessThan(limit);
+		expect(spin).toContain(
+			"angles[i] -= 360.0 * RoundToFloor(angles[i] / 360.0);"
+		);
+	});
+
+	test("on every map, with one timer that ends with the idle settings", () => {
+		const apply = block("void IdleMaps_Apply(");
+		expect(apply.indexOf("if (s_hIdleSpin == null)")).toBeLessThan(
+			apply.indexOf("return;")
+		);
+		expect(apply).toContain("Timer_IdleMapsSpin, _, TIMER_REPEAT");
+		expect(spin).toContain("s_hIdleSpin = null;");
+	});
+});

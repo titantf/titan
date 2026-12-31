@@ -115,10 +115,10 @@ export function WaveStrip({
 									className={cn(
 										"flex size-full min-h-32 flex-col items-start gap-2 rounded-xl p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
 										open
-											? "bg-brand/20 ring-2 ring-brand"
+											? "bg-brand/20 ring-2 ring-brand-text"
 											: "bg-card hover:bg-tint-strong",
 										held && "shadow-lg",
-										over === wave.id && "bg-tint-strong ring-2 ring-brand"
+										over === wave.id && "bg-tint-strong ring-2 ring-brand-text"
 									)}
 									onClick={() => onSelect(wave.id)}
 									type="button"

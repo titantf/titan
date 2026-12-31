@@ -21,6 +21,8 @@ import {
 
 import { runAfterCommit } from "./after-commit";
 import type { BatchState } from "./batch-state";
+import type { EventParts } from "./batch-times";
+import { currentUsage } from "./budgets";
 import { resolveActor } from "./event-actor";
 import { firstSeen } from "./event-attempts";
 import {
@@ -47,8 +49,10 @@ import type { ObjectId } from "./types";
 /** Process one validated envelope. Never throws for per-event problems. */
 export async function applyEvent(
 	b: BatchState,
-	env: EventEnvelope
+	env: EventEnvelope,
+	parts?: EventParts
 ): Promise<EventResult> {
+	const began = performance.now();
 	const hash = payloadHash(env);
 	// A seq already processed in this batch (a duplicate inside the body) is
 	// read back like before; everything else comes from the batch preload.
@@ -71,7 +75,12 @@ export async function applyEvent(
 		}
 		const d = def as GameEventDef;
 		const payload = checkEnvelope(b, env, d);
-		await checkClock(b, env, d);
+		// The budget use of this hour is read next to the clock's reads: neither
+		// needs the other's answer (#1459).
+		const [usage] = await Promise.all([
+			currentUsage(b.server._id, b.receivedAt),
+			checkClock(b, env, d),
+		]);
 		gapSkipped = await checkChain(b, env);
 		const occurredAt = new Date(env.occurredAt * 1000);
 		// Retry windows start when the server first saw the event.
@@ -81,17 +90,11 @@ export async function applyEvent(
 				: b.receivedAt;
 		const profile = await resolveActor(b, env, payload, occurredAt, seenAt);
 		userId = (profile?.userId as ObjectId | undefined) ?? null;
-		const { serverKey, usage } = await checkLimits(
-			b,
-			env,
-			d,
-			payload,
-			occurredAt,
-			seenAt
-		);
+		const serverKey = await checkLimits(b, env, d, payload, occurredAt, seenAt);
 
 		// The effect.
 		const started = performance.now();
+		parts?.add("checks", began);
 		const gameEventId = new mongoose.Types.ObjectId();
 		const row = eventRowFields(b, env, {
 			class: d.class,
@@ -102,10 +105,13 @@ export async function applyEvent(
 			userId,
 		});
 		let state: AttemptState | null = null;
+		let written = started;
 		const tx = await runEventTransaction(
 			async (session) => {
 				const attempt = newAttemptState(b.server, usage);
 				state = attempt;
+				const opened = performance.now();
+				parts?.run();
 				await GameEventModel.create(
 					[
 						{
@@ -128,11 +134,13 @@ export async function applyEvent(
 					seenAt,
 					serverKey,
 				});
+				parts?.add("store", opened);
 				const ctx = makeCtx({
 					b,
 					def: d,
 					env,
 					gameEventId,
+					parts,
 					profile,
 					session,
 					state: attempt,
@@ -160,10 +168,13 @@ export async function applyEvent(
 					{ $set: attemptRecord(attempt, result, started) },
 					{ session }
 				);
+				written = performance.now();
 				return result;
 			},
 			{ deadline: b.deadline }
 		);
+		const committed = performance.now();
+		parts?.add("commit", written);
 		const done = state as AttemptState | null;
 		b.terminal.add(env.seq);
 		if (env.sessionId) {
@@ -171,6 +182,7 @@ export async function applyEvent(
 		}
 		if (done) {
 			await runAfterCommit(b, env, done, tx.operationTime, usage);
+			parts?.add("after", committed);
 		}
 		return { id: env.id, result: tx.value, status: "applied" };
 	} catch (error) {

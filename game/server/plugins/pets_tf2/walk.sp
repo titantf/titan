@@ -188,7 +188,7 @@ int Npc_SpawnNear(int client, int type, float pos[3])
 	}
 	ActivateEntity(pet);
 
-	float mins[3] = { -10.0, -10.0, 0.0 }, maxs[3] = { 10.0, 10.0, 30.0 };
+	float mins[3] = { -NPC_WIDE, -NPC_WIDE, 0.0 }, maxs[3] = { NPC_WIDE, NPC_WIDE, NPC_TALL };
 	npc.SetBodyMins(mins);
 	npc.SetBodyMaxs(maxs);
 	npc.flStepSize = NPC_STEP;
@@ -297,8 +297,9 @@ void Npc_Think(int client, int pet, int type)
 	bool far = dist > NPC_FAR + further;
 	if (far || GetVectorDistance(goal, g_PutFor[client]) >= NPC_SAME)
 		g_Waits[client] = false;
-	bool wasThere = g_NpcStands[client];
-	g_NpcStands[client] = Walk_Stands(wasThere, away, rest, start, leaves, Space_Length(vel[0], vel[1])) || g_Waits[client];
+	g_Came[client] = leaves < WALK_LEAVES && (g_Came[client] || away <= rest + WALK_THERE);
+	bool wasThere = g_NpcStands[client], came = g_Came[client] && g_Straight[client] && away <= start;
+	g_NpcStands[client] = Walk_Stands(wasThere, away, rest, start, leaves, Space_Length(vel[0], vel[1]), came) || g_Waits[client];
 	if (wasThere && !g_NpcStands[client])
 		Npc_Fresh(client, pos); // it stood: its time to get somewhere starts now
 
@@ -335,7 +336,7 @@ void Npc_Think(int client, int pet, int type)
 	else if (g_NpcStands[client])
 		Pace_Stand(client, npc, loco, pet, pos, owner);
 	else
-		Pace_Go(client, npc, loco, pos, goal, away - rest - leaves * WALK_KEEPS, leaves, Space_Length(ownerVel[0], ownerVel[1]), stands);
+		Pace_Go(client, npc, loco, pos, goal, came ? 0.0 : away - rest - leaves * WALK_KEEPS, leaves, Space_Length(ownerVel[0], ownerVel[1]), stands);
 
 	if (!loco.IsOnGround() || loco.IsClimbingOrJumping())
 		SetPetState(client, pet, type, STATE_JUMPING);

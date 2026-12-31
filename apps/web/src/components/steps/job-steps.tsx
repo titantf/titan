@@ -20,12 +20,7 @@ import "./job-steps.css";
  * - skipped: this job does not need the step.
  */
 export type JobStepState =
-	| "done"
-	| "failed"
-	| "pending"
-	| "running"
-	| "skipped"
-	| "waiting";
+	"done" | "failed" | "pending" | "running" | "skipped" | "waiting";
 
 export interface JobStepView {
 	/** What the reader can do about it (Retry), next to the detail. */

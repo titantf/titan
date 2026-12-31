@@ -4,7 +4,7 @@
 // stays in Rust) and passes the body over a channel; this file parses it and
 // resumes from the last event id. After three failed connects in a row the
 // status turns `fallback` (the feed polls instead) and the stream is tried
-// again every minute until it opens. Platform-free (bun-tested); the Tauri
+// again within a minute until it opens. Platform-free (bun-tested); the Tauri
 // transport is chat-transport.ts.
 import type { ChatStreamEvents, MessagesResponse } from "@hype/contracts/chat";
 import { parseRetryAfter } from "@hype/contracts/http-client";
@@ -21,9 +21,9 @@ export type StreamStatus = "connecting" | "live" | "fallback";
 
 /** Failed connects in a row (no `ready` in between) before polling takes over. */
 export const STREAM_FAILURES_BEFORE_FALLBACK = 3;
-/** While polling as a fallback, try the stream again this often. */
+/** While polling as a fallback, the longest wait before the stream again. */
 export const STREAM_RETRY_AFTER_FALLBACK_MS = 60_000;
-/** Reconnect delay unless the server asked for another (`retry:`, `Retry-After`). */
+/** Middle reconnect delay unless the server asked for another (`retry:`, `Retry-After`). */
 export const STREAM_RETRY_MS = 3000;
 /** No byte, not even the 15 s heartbeat, for this long: the connection is dead. */
 export const STREAM_IDLE_MS = 45_000;
@@ -32,7 +32,7 @@ export const CATCH_UP_MAX_PAGES = 20;
 
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
-	/** The players hidden from the viewer now; only the list's stream needs it. */
+	/** The players hidden from the viewer now, after a block or an unblock. */
 	onBlocks?: (data: ChatStreamEvents["blocks"]) => void;
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
 	/** A map started on the channel's server (in Global: a public server's new map). */
@@ -74,6 +74,8 @@ interface Options {
 	/** Stream cursor from the channel's first load (`cursor.live`). */
 	live: string | null;
 	now?: () => number;
+	/** 0 to 1, spreads the reconnects. */
+	random?: () => number;
 	timers?: LiveTimers;
 	transport: ChatTransport;
 }
@@ -146,6 +148,19 @@ function dispatch(event: SseEvent, handlers: ChatStreamHandlers): boolean {
 	}
 }
 
+/**
+ * How long to wait before the stream is opened again. Every window gets
+ * another wait, so that those who were refused together do not come back
+ * together (titantf/titan#2094). The website's `streamRetryDelay`.
+ */
+export function streamRetryDelay(fallback: boolean, random: number): number {
+	return Math.round(
+		fallback
+			? STREAM_RETRY_AFTER_FALLBACK_MS * (0.5 + 0.5 * random)
+			: STREAM_RETRY_MS * (0.5 + random)
+	);
+}
+
 /** Listens to one channel until the returned `stop` is called. */
 export function openChatStream({
 	channel,
@@ -153,6 +168,7 @@ export function openChatStream({
 	list,
 	live,
 	now = Date.now,
+	random = Math.random,
 	timers = systemTimers,
 	transport,
 }: Options): () => void {
@@ -161,7 +177,8 @@ export function openChatStream({
 	let stopped = false;
 	let generation = 0;
 	let lastEventId: string | null = null;
-	let retryMs = STREAM_RETRY_MS;
+	/** What the server asked for (`retry:`, spread already), else our own wait. */
+	let retryMs: number | null = null;
 	let close: (() => void) | null = null;
 	let retry: unknown = null;
 	let idle: unknown = null;
@@ -205,7 +222,10 @@ export function openChatStream({
 			closeCurrent();
 			failures += 1;
 			const fallback = failures >= STREAM_FAILURES_BEFORE_FALLBACK;
-			let delay = fallback ? STREAM_RETRY_AFTER_FALLBACK_MS : retryMs;
+			let delay = streamRetryDelay(fallback, random());
+			if (retryMs !== null && !fallback) {
+				delay = retryMs;
+			}
 			const asked = parseRetryAfter(result.retryAfter, now());
 			if (asked !== undefined) {
 				delay = Math.max(delay, asked);

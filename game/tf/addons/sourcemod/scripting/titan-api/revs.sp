@@ -17,6 +17,9 @@
 // The answer's `version` (the published build) refetches the bootstrap when
 // it differs from the cached `version` section, so titan-server reads the new
 // build from TitanAPI_OnBootstrap within about a second of its release.
+//
+// The answer's `boostRev` (the server's boosts, #6311) does the same for
+// `boosts.server`, so a new boost level shows within seconds.
 
 #define REVS_WAIT_SECONDS 20
 // An answer faster than this with nothing new did not wait (old interval next).
@@ -25,10 +28,12 @@
 #define REVS_EMPTY_PROBE_SECONDS 300
 #define REVS_CURSOR_LEN 72
 #define REVS_VERSION_KEY_LEN 112
+#define REVS_BOOST_LEN 40
 
 static char s_Cursor[REVS_CURSOR_LEN];
 static char s_SentSince[REVS_CURSOR_LEN];
 static char s_VersionAsked[REVS_VERSION_KEY_LEN];
+static char s_BoostAsked[REVS_BOOST_LEN];
 static int s_iSentAt;
 static int s_iNextEmptyProbe;
 static bool s_bLive;
@@ -135,6 +140,7 @@ public void OnRevsResponse(HTTPResponse response, any value, const char[] error)
 		Notices_Dispatch(view_as<JSONArray>(data.Get("notices")));
 	}
 	Revs_ReadVersion(data);
+	Revs_ReadBoosts(data);
 
 	bool moved = false;
 	char cursor[REVS_CURSOR_LEN];
@@ -241,5 +247,31 @@ static void Revs_ReadVersion(JSONObject data)
 		return;
 	}
 	strcopy(s_VersionAsked, sizeof(s_VersionAsked), key);
+	g_iNextBootstrap = 0;
+}
+
+/**
+ * `boostRev` of a revs answer (`boosts.server.rev` of the bootstrap). A value
+ * that differs from the cached one refetches the bootstrap once per value; an
+ * older API sends none.
+ */
+static void Revs_ReadBoosts(JSONObject data)
+{
+	char rev[REVS_BOOST_LEN], known[REVS_BOOST_LEN];
+	// A bootstrap on its way may be from before the change: the next answer asks.
+	if (g_bBootstrapInFlight || !data.HasKey("boostRev") || data.IsNull("boostRev")
+		|| !data.GetString("boostRev", rev, sizeof(rev)))
+	{
+		return;
+	}
+	if (!g_ServerFlat.GetString("boosts.server.rev", known, sizeof(known)))
+	{
+		known[0] = '\0';
+	}
+	if (!Revs_IsNews(rev, known, s_BoostAsked))
+	{
+		return;
+	}
+	strcopy(s_BoostAsked, sizeof(s_BoostAsked), rev);
 	g_iNextBootstrap = 0;
 }

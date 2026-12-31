@@ -291,6 +291,27 @@ describe("staff routes: role matrix", () => {
 		expect(bad.status).toBe(400);
 	});
 
+	test("End now on a planned offer moves it to Ended (#5320)", async () => {
+		const admin = as("admin");
+		const id = await makeOffer({ startsAt: new Date(Date.now() + HOUR) });
+		const end = await send(
+			"POST",
+			`/admin/supply/offers/${id}/end`,
+			admin,
+			reason
+		);
+		expect(((await end.json()) as SupplyAdminOffer).state).toBe("ended");
+		const has = async (state: string) => {
+			const path = `/admin/supply/offers?state=${state}&limit=100`;
+			const { items } = (await (await send("GET", path, admin)).json()) as {
+				items: SupplyAdminOffer[];
+			};
+			return items.some((offer) => offer.id === id);
+		};
+		expect(await has("ended")).toBe(true);
+		expect(await has("scheduled")).toBe(false);
+	});
+
 	test("the offers table searches titles and sorts by start or title", async () => {
 		const admin = as("admin");
 		const early = await makeOffer({

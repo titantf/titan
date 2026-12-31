@@ -1,12 +1,13 @@
 // Medals and the collection book (#1478): slotting an item uses it up and
 // pays XP by rarity, so a medal can never be slotted, and the book neither
-// offers nor counts one.
+// offers nor counts one. The same for the draft of a duplicated item (#5981).
 import { describe, expect, test } from "bun:test";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
 	CollectionSlotModel,
 	InventoryItemModel,
 	ProfileModel,
+	StoreItemModel,
 } from "@hype/db";
 
 import { invalidateStoreCatalog } from "./catalog-cache";
@@ -19,6 +20,7 @@ import {
 	makeStoreItem,
 	setupHistoryDb,
 } from "./history-test-helpers";
+import { duplicateStaffItem } from "./staff-items/lifecycle";
 
 setupHistoryDb();
 
@@ -30,6 +32,30 @@ const makeMedal = () =>
 		quality: "Mythic",
 		type: MEDAL_ITEM_TYPE,
 	});
+
+test("a draft joins the book when it is put out, and a retired item stays (#5981)", async () => {
+	const player = await makePlayer("reader");
+	const crate = await makeStoreItem({ price: 0, type: "Consumable" });
+	const oldOne = await makeStoreItem({
+		name: "Old Crate",
+		type: "Consumable",
+	});
+	const draft = await duplicateStaffItem(
+		{ id: String(player.userId), isRoot: true, name: "root", role: "root" },
+		String(crate._id)
+	);
+	const total = async () => {
+		invalidateStoreCatalog();
+		return (await collectionBook(player.userId, "book", true)).total;
+	};
+	const retire = (id: unknown, retiredAt: Date | null) =>
+		StoreItemModel.updateOne({ _id: id }, { $set: { retiredAt } });
+	expect(await total()).toBe(2);
+	await retire(oldOne._id, new Date());
+	expect(await total()).toBe(2);
+	await retire(draft.id, null);
+	expect(await total()).toBe(3);
+});
 
 describe("medals and the collection book", () => {
 	test("a medal cannot be slotted: its owner keeps it and gets no XP", async () => {

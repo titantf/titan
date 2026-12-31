@@ -3,7 +3,7 @@
 
     python3 game/server/database_disk_test.py
 """
-import os, sqlite3, stat, subprocess, sys, tempfile, unittest
+import os, re, sqlite3, stat, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "database-disk.sh")
@@ -48,6 +48,9 @@ class DatabaseDisk(unittest.TestCase):
     def mounted(self, d):
         return subprocess.run(["mountpoint", "-q", d]).returncode == 0
 
+    def taken(self):
+        return os.stat(self.img).st_blocks * 512
+
     def run_it(self, what, mb=32):
         env = dict(os.environ, T=self.t, PATH=self.path("path") + os.pathsep + os.environ["PATH"],
                    TITAN_ROOT=self.root, TITAN_TF=self.path("tf"), TITAN_DATABASE_MB=str(mb))
@@ -82,12 +85,31 @@ class DatabaseDisk(unittest.TestCase):
         self.assertNotEqual(os.stat(self.sql).st_dev, os.stat(self.disk).st_dev)
         self.assertEqual((os.stat(self.sql).st_uid, os.stat(self.sql).st_gid), (1001, 1001))
         self.assertEqual(stat.S_IMODE(os.stat(os.path.dirname(self.img)).st_mode), 0o700, "only root reads the copy")
-        self.assertGreaterEqual(os.stat(self.img).st_blocks * 512, 32 << 20, "all of its space is taken")
+        self.assertGreaterEqual(self.taken(), 32 << 20, "all of its space is taken")
         self.assertEqual(self.rows(), ["before the move"])
         self.add("after the move")
         self.run_it("start")  # a second start changes nothing
         self.assertEqual(self.rows(), ["before the move", "after the move"])
         self.assertEqual(self.log().count("own file system"), 1)
+
+    def test_the_kernel_has_no_tables_to_clear_later(self):
+        """It does that some seconds after the mount, and gives their space back: a check of the space comes too early."""
+        self.run_it("start")
+        self.unmount()
+        out = subprocess.run(["dumpe2fs", self.img], capture_output=True, text=True, check=True).stdout
+        groups = [line for line in out.splitlines() if re.match(r"Group \d+:", line)]
+        self.assertTrue(groups, out)
+        self.assertEqual([g for g in groups if "ITABLE_ZEROED" not in g], [])
+
+    def test_an_image_with_holes_takes_its_space_again(self):
+        self.run_it("start")
+        self.add("second")
+        self.unmount()
+        subprocess.run(["fallocate", "--dig-holes", self.img], check=True)
+        self.assertLess(self.taken(), 32 << 20)
+        self.run_it("start")
+        self.assertGreaterEqual(self.taken(), 32 << 20)
+        self.assertEqual(self.rows(), ["before the move", "second"])
 
     def test_a_reboot_brings_the_image_back(self):
         self.run_it("start")

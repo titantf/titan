@@ -14,6 +14,7 @@ import {
 	roleOf,
 	SupportMeter,
 } from "@/components/apply/candidate-card";
+import { candidateSeo } from "@/components/apply/candidate-seo";
 import { SupportActions } from "@/components/apply/support-actions";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { PlayerName } from "@/components/flair/player-name";
@@ -28,7 +29,22 @@ import { SupportTabs } from "@/components/support/support-tabs";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Staff candidate" };
+interface Props {
+	params: Promise<{ id: string }>;
+}
+
+/** apiGet answers a repeat within one request: metadata and page share it. */
+const loadCandidate = (id: string) =>
+	load<CandidateDetail>(`/api/support/candidates/${id}`);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+	const { id } = await params;
+	const res = await loadCandidate(id);
+	if (!res.ok) {
+		return { ...NOINDEX, title: "Candidate not found" };
+	}
+	return candidateSeo(res.data.candidate);
+}
 
 const SUFFIX: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
 
@@ -37,16 +53,9 @@ function ordinal(n: number): string {
 	return `${n}${teen ? "th" : (SUFFIX[n % 10] ?? "th")}`;
 }
 
-export default async function CandidatePage({
-	params,
-}: {
-	params: Promise<{ id: string }>;
-}) {
+export default async function CandidatePage({ params }: Props) {
 	const { id } = await params;
-	const [res, me] = await Promise.all([
-		load<CandidateDetail>(`/api/support/candidates/${id}`),
-		getMe(),
-	]);
+	const [res, me] = await Promise.all([loadCandidate(id), getMe()]);
 	if (!res.ok) {
 		notFound();
 	}

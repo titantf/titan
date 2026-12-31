@@ -170,7 +170,9 @@ export function EmptyState({
 			) : null}
 			<p className="font-semibold">{title}</p>
 			{hint ? (
-				<p className="max-w-sm text-muted-foreground text-sm">{hint}</p>
+				<p className="max-w-sm text-balance text-muted-foreground text-sm">
+					{hint}
+				</p>
 			) : null}
 			{action ? <div className="mt-2">{action}</div> : null}
 		</div>

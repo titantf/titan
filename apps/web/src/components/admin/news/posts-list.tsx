@@ -22,7 +22,7 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
-
+import { useSearchText } from "../content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
@@ -42,7 +42,6 @@ import {
 import { PostRow } from "./post-row";
 import { POSTS_KEY } from "./post-words";
 import { ToggleChip } from "./toggle-chip";
-import { useSearchText } from "./use-search";
 
 const LIMIT = 25;
 

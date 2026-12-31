@@ -16,15 +16,20 @@ export interface TargetTime {
 	targetSeconds: number;
 }
 
-/** Pay the time stood as a target: whole rewards only, up to the day's cap. */
+/**
+ * Pay the time stood as a target: whole rewards only, `times` as much on a
+ * boosted server (#6311), up to the day's cap.
+ */
 export function targetReward(
 	row: TargetTime,
 	stood: number,
-	day: string
+	day: string,
+	times = 1
 ): TargetTime & { paid: number } {
 	const total = row.targetSeconds + stood;
 	const before = row.earnDay === day ? row.earnedSeconds : 0;
-	const due = Math.floor(total / RULES.targetSeconds) * RULES.earnSeconds;
+	const due =
+		Math.floor(total / RULES.targetSeconds) * RULES.earnSeconds * times;
 	const paid = Math.max(0, Math.min(due, RULES.earnPerDay - before));
 	return {
 		earnDay: day,

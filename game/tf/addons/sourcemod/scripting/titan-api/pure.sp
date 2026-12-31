@@ -267,6 +267,12 @@ int BootstrapWait(int left, int spread, int every)
 	return left >= 0 && left + spread < every ? left + spread : every;
 }
 
+/** Whether `value` of a held answer needs a new bootstrap: not in the one in hand (`known`), and not asked for yet. */
+bool Revs_IsNews(const char[] value, const char[] known, const char[] asked)
+{
+	return value[0] != '\0' && !StrEqual(value, known) && !StrEqual(value, asked);
+}
+
 /**
  * Retry answers that say nothing about the chain's health: the server ran
  * out of its time budget (BATCH_TIME_BUDGET), an earlier row of the chain is

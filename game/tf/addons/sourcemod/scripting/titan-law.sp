@@ -42,6 +42,7 @@
 #include <titan/autoplay>
 #include <titan/legends>
 #include <titan/modes>
+#include <titan/mvm-cash>
 #include <titan/seasonal>
 #include <titan/slender>
 #include <titan/playerboss>
@@ -155,11 +156,13 @@ public void OnConfigsExecuted()
 public void OnClientPutInServer(int client)
 {
 	Globals_ResetClient(client);
+	MvM_ResetClient(client);
 	Combat_HookClient(client);
 }
 
 public void OnClientDisconnect(int client)
 {
 	Globals_ResetClient(client);
+	MvM_ResetClient(client);
 	g_bDebug[client] = false;
 }

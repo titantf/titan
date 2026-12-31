@@ -131,7 +131,7 @@ export function PetTitleChoices({
 }: {
 	disabled: boolean;
 	onPick: (body: SetPetTitleRequest) => void;
-	/** Null for a pet that is not among the first hundred. */
+	/** Null for a pet that is not among those that were read. */
 	own: OwnPet | null;
 	petId: string;
 	titles: readonly PetTitleStock[];

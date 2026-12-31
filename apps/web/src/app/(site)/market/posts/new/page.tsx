@@ -5,10 +5,15 @@ import { PostForm } from "@/components/market/posts/post-form";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "New trade post" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Say what you have and what you want for it, and get trade offers from other Titan players.",
+	path: "/market/posts/new",
+	title: "New trade post",
+});
 
 const ITEM_ID = /^[0-9a-f]{24}$/i;
 

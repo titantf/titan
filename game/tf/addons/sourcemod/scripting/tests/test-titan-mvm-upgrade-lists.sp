@@ -41,6 +41,7 @@ public void OnPluginStart()
 	Tests_Run("extended: who can buy it", Test_Names);
 	Tests_Run("extended: what the player carries", Test_Carries);
 	Tests_Run("extended: what works on a weapon", Test_Works);
+	Tests_Run("the Spy's revolver and sapper", Test_WeaponSlot);
 	Tests_Run("what TF2 asks", Test_Price);
 	Tests_End();
 }
@@ -252,4 +253,28 @@ void Test_Works()
 	AssertTrue("less damage works on it", UpExtPure_Works("dmg from ranged reduced", 1, "tf_weapon_medigun"));
 	AssertFalse("a worn item", UpExtPure_Works("restore health on kill", 1, ""));
 	AssertFalse("the buildings", UpExtPure_Works("restore health on kill", 5, "tf_weapon_pda_engineer_build"));
+}
+
+void Test_WeaponSlot()
+{
+	int spy = AutoClass("spy"), scout = AutoClass("scout");
+	AssertEq("the Spy's revolver", AutoLists_WeaponSlot(spy, 1), 0);
+	AssertEq("his sapper", AutoLists_WeaponSlot(spy, 4), 1);
+	AssertEq("his knife", AutoLists_WeaponSlot(spy, 2), 2);
+	AssertEq("a Scout's pistol", AutoLists_WeaponSlot(scout, 1), 1);
+	AssertEq("a Scout's gun", AutoLists_WeaponSlot(scout, 0), 0);
+	AssertTrue("a revolver kills", UpExtPure_Works("restore health on kill", 1, "tf_weapon_revolver"));
+	AssertFalse("a sapper does not", UpExtPure_Works("restore health on kill", 1, "tf_weapon_builder"));
+}
+
+static int AutoClass(const char[] name)
+{
+	for (int i = 1; i < sizeof(g_AutoClassNames); i++)
+	{
+		if (StrEqual(g_AutoClassNames[i], name))
+		{
+			return i;
+		}
+	}
+	return 0;
 }

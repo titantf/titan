@@ -236,7 +236,11 @@ function LinkedAccountRow({
 	const link = useLinkAccount(provider);
 	const unlink = useMutation({
 		mutationFn: () => api.delete(`/api/core/settings/connections/${provider}`),
-		onError: (failure) => toast.error(errorMessage(failure)),
+		onError: (failure) => {
+			toast.error(errorMessage(failure));
+			// A lost answer may have disconnected it.
+			queryClient.invalidateQueries({ queryKey: KEY });
+		},
 		onSuccess: () => {
 			toast.success(t("{name} disconnected", { name }));
 			queryClient.setQueryData<Connections>(

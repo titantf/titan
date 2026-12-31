@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: missingTitle("Page not found") };
 export default function SiteNotFound() {
 	return (
 		<StatusScreen
+			art="kitchen"
 			code="404"
 			description="The link may be wrong, or the page was removed."
 			title="Page not found"

@@ -15,7 +15,10 @@ export interface Device {
 }
 
 /** Names of drivers that draw on the processor, not on a graphics card. */
-const SOFTWARE = /swiftshader|llvmpipe|software|basic render/i;
+export const SOFTWARE = /swiftshader|llvmpipe|software|basic render/i;
+
+/** On <html>: the page's head found a weak device (early-lite.ts). */
+export const EARLY_LITE = "data-lite-early";
 
 export function isWeakDevice({
 	cores,

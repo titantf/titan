@@ -228,16 +228,29 @@ describe("Discord to global chat", () => {
 
 	test("too many lines of one member are left out", async () => {
 		const results: (string | undefined)[] = [];
-		const id = messageId();
-		for (let i = 0; i < 6; i += 1) {
+		// All written in the same ten seconds, whenever the test runs.
+		const ago = Date.now() % 10_000;
+		const ids = Array.from({ length: 6 }, () => messageId(ago));
+		const id = ids[0] as string;
+		for (const [i, own] of ids.entries()) {
 			// biome-ignore lint/performance/noAwaitInLoops: one after the other
-			results.push(await say(ID.nobody, `line ${i}`, i === 0 ? { id } : {}));
+			results.push(await say(ID.nobody, `line ${i}`, { id: own }));
 		}
 		expect(results.filter((r) => r === "posted")).toHaveLength(5);
 		expect(results.at(-1)).toBe("limited");
 		// A bot that restarted hands in again what it already had.
 		expect(await say(ID.nobody, "line 0", { id })).toBe("duplicate");
 		expect(await say(ID.bravo, "someone else")).toBe("posted");
+	});
+
+	test("lines written over two minutes and handed in at once all come", async () => {
+		const texts = Array.from({ length: 8 }, (_, i) => `line ${i}`);
+		for (const [i, text] of texts.entries()) {
+			const id = messageId((texts.length - i) * 12_000);
+			// biome-ignore lint/performance/noAwaitInLoops: one after the other
+			expect(await say(ID.nobody, text, { id })).toBe("posted");
+		}
+		expect((await stored()).map((row) => row.message)).toEqual(texts);
 	});
 
 	test("a message deleted in Discord leaves global chat", async () => {

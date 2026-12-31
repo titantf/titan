@@ -10,6 +10,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
+import { log } from "evlog";
 
 import { HttpError, notFound } from "../../../lib/http";
 import { logStaffAction, type StaffActor } from "../../admin/logs";
@@ -19,6 +20,8 @@ import { forgetServerBoosts } from "../../game/economy/boosts";
 import { clearCache } from "../../stats/cache";
 import { cleanHostname } from "../format";
 import { LISTED_SERVERS } from "../servers-live";
+import { forgetServerBoostRevs } from "./game";
+import { settleServerBoostLevels } from "./levels";
 import { BOOSTED_SERVERS_KEY } from "./read";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -31,14 +34,28 @@ export interface BoostChange {
 	userId: ObjectId;
 }
 
-/** The game and the server list show the change on their next read. */
-function forgetBoosted(serverIds: readonly ObjectId[]): void {
+/**
+ * After the commit: the game and the server list show the change on their next
+ * read, and the boosters hear of a new level.
+ */
+async function boostsChanged(serverIds: readonly ObjectId[]): Promise<void> {
+	if (serverIds.length === 0) {
+		return;
+	}
 	for (const serverId of serverIds) {
 		forgetServerBoosts(serverId);
 	}
-	if (serverIds.length > 0) {
-		clearCache("servers:views");
-		clearCache(BOOSTED_SERVERS_KEY);
+	forgetServerBoostRevs();
+	clearCache("servers:views");
+	clearCache(BOOSTED_SERVERS_KEY);
+	try {
+		await settleServerBoostLevels(serverIds);
+	} catch (error) {
+		// The boost is placed; the job tells the level within a minute.
+		log.warn({
+			action: "server_boost.level_later",
+			error: error instanceof Error ? error.message : String(error),
+		});
 	}
 }
 
@@ -136,7 +153,7 @@ export async function setServerBoost(
 		}
 		throw error;
 	});
-	forgetBoosted(changed);
+	await boostsChanged(changed);
 }
 
 /**
@@ -193,5 +210,5 @@ export async function removeServerBoost({
 		}
 		return [row.serverId];
 	});
-	forgetBoosted(changed);
+	await boostsChanged(changed);
 }

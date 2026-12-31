@@ -48,8 +48,9 @@ describe("notification copy", () => {
 			{ kind: "expired", refundCents: 6600 },
 			{ kind: "takenDown", reason: "Abusive name.", refundCents: 4000 },
 			{ cents: 2000, completer: "Medic Main", kind: "completed" },
-			{ kind: "settled", refundCents: 0 },
-			{ kind: "settled", refundCents: 1500 },
+			{ kind: "settled", refundCents: 0, slotsLeft: 0 },
+			{ kind: "settled", refundCents: 0, slotsLeft: 2 },
+			{ kind: "settled", refundCents: 1500, slotsLeft: 1 },
 			{ kind: "runClosed" },
 			{ kind: "autoClosed" },
 			{ cents: 2000, items: ["2 Name Tags"], kind: "autoPaid" },
@@ -79,6 +80,24 @@ describe("notification copy", () => {
 			}).message
 		).toBe(
 			'You finished the contract "Rocket Practice" but did not turn it in for 30 days, so its reward was paid to you by itself: $20.00 and 2 Name Tags.'
+		);
+	});
+
+	test("an ended player contract says every slot was paid only when it was", () => {
+		const copy = (event: PlayerContractEvent) =>
+			playerContractCopy("Rocket Practice", event).message;
+		expect(copy({ kind: "settled", refundCents: 0, slotsLeft: 0 })).toBe(
+			'Your contract "Rocket Practice" has ended. Every slot was paid out.'
+		);
+		// Staff give catalogue items: nothing was held, so nothing goes back.
+		expect(copy({ kind: "settled", refundCents: 0, slotsLeft: 2 })).toBe(
+			'Your contract "Rocket Practice" has ended. Not every slot was used.'
+		);
+		expect(copy({ kind: "settled", refundCents: 1500, slotsLeft: 1 })).toBe(
+			'Your contract "Rocket Practice" has ended. The unpaid $15.00 went back to you.'
+		);
+		expect(copy({ kind: "takenDown", reason: "Broken", refundCents: 0 })).toBe(
+			'Staff took down your contract "Rocket Practice": Broken. The listing fee is kept.'
 		);
 	});
 
@@ -112,7 +131,7 @@ describe("notification copy", () => {
 	});
 
 	test("the support sender carries the current brand", () => {
-		expect(SUPPORT_SENDER).toBe("Hype Support");
+		expect(SUPPORT_SENDER).toBe("Titan Support");
 	});
 
 	test("no service writes the legacy 'Titan.TF Support' sender into copy", () => {

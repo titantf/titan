@@ -73,7 +73,7 @@ export const playerReportRoutes = new Hono<AppEnv>()
 	.patch(
 		"/reports/:number",
 		describe({
-			errors: [notFound],
+			errors: [notFound, { code: "NEW_ANSWER", status: 409 }],
 			response: reportDetailSchema,
 			summary: "Edit a report: subject, text, category, status (staff log)",
 		}),

@@ -87,12 +87,7 @@ export type ThemeWhere = (typeof THEME_WHERES)[number];
 
 /** Who chose the theme that is on. */
 export type ServerThemeFrom =
-	| "admin"
-	| "date"
-	| "every"
-	| "item"
-	| "map"
-	| "nobody";
+	"admin" | "date" | "every" | "item" | "map" | "nobody";
 
 const TITLES = new Map<string, string>([
 	...SERVER_THEMES.map(({ name, title }) => [name, title] as const),

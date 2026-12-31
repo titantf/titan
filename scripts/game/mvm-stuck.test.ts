@@ -30,7 +30,10 @@ const navfix = read("titan-mvm/navfix.sp");
 const doors = read("titan-mvm/navfix-doors.sp");
 const rows = read("titan-mvm/navfix-rows.sp");
 const giants = read("titan-mvm/navfix-giants.sp");
+const lifts = read("titan-mvm/navfix-lifts.sp");
+const flags = read("titan-mvm/navfix-flags.sp");
 const guide = read("titan-mvm/guide.sp");
+const guideShow = read("titan-mvm/guide-show.sp");
 
 const LEAVE = 0;
 const MOVE = 1;
@@ -48,6 +51,7 @@ interface Rules {
 	boss: BossDecide;
 	decide: Decide;
 	known: Decide;
+	later: (height: number, place: number, level: number) => boolean;
 	moves: (moves: number, here: number, away: boolean) => number;
 	near: (times: number) => number;
 	rooted: (speed: number) => boolean;
@@ -64,7 +68,7 @@ function loadRules(): Rules {
 			return `function ${name}(${names})`;
 		});
 	return new Function(
-		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide, known: Stuck_KnownDecide, moves: Stuck_Moves, near: Stuck_NearUnits, rooted: Stuck_Rooted };`
+		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide, later: Stuck_LaterRoom, known: Stuck_KnownDecide, moves: Stuck_Moves, near: Stuck_NearUnits, rooted: Stuck_Rooted };`
 	)() as Rules;
 }
 
@@ -86,10 +90,12 @@ const GORGE_ROW = /\t\t\[-?\d+(, -?\d+){8}\],/g;
 const NAV_ROW = /\[-?\d+(,-?\d+){8}\]/g;
 const ROW_MAP = /\t\{ "(\w+)", "[^"]+", "(#\d+)" \},/g;
 const QUOTED = /"([^"]*)"/g;
+const AT_HEIGHT = /"at"\t"-?\d+ -?\d+ (-?\d+)"/;
+const LEVEL = /"level"\t"(\d+)"/;
 const BOMB_TAG = /NAVFIX_GIANT_BOMB_TAG "\w*bomb_carrier"/;
 
 describe("stuck MvM robots (#1543)", () => {
-	const { boss, decide, known, moves, near, rooted } = loadRules();
+	const { boss, decide, known, later, moves, near, rooted } = loadRules();
 
 	test("a robot that walks and gets nowhere for 10 s is moved, twice, then removed", () => {
 		expect(decide(9, 7, 0, false, false)).toBe(LEAVE);
@@ -155,6 +161,30 @@ describe("stuck MvM robots (#1543)", () => {
 			'Mvm_MapContains("mvm_ma_") && Guide_BossFight()'
 		);
 		expect(body(guide, "bool Guide_BossFight()")).toContain("step.boss");
+	});
+
+	test("a robot that waits for a later room of Machine Attacks episode 5 stays (#5434)", () => {
+		const file = readFileSync(
+			join(SCRIPTING, "../../../../custom/mvm/guide/guide_mvm_ma_ep5_3_v7.cfg"),
+			"utf8"
+		);
+		const step = file.slice(file.indexOf('"giant_pyros"'));
+		const place = Number(AT_HEIGHT.exec(step)?.[1]);
+		const level = Number(LEVEL.exec(step)?.[1]);
+		// Where the server log had them: the Giant Pyros' room, then the rooms above it.
+		expect(later(930, place, level)).toBe(false);
+		for (const height of [2000, 3500, 5100]) {
+			expect(later(height, place, level)).toBe(true);
+		}
+		expect(later(-2000, place, level)).toBe(true);
+		// Without the key every stuck robot counts, as on the other episodes.
+		expect(later(5100, place, 0)).toBe(false);
+		expect(body(stuck, "static void Stuck_CheckBoss(")).toContain(
+			"Guide_LaterRoom(at[2])"
+		);
+		expect(body(guideShow, "bool Guide_LaterRoom(")).toContain(
+			"Stuck_LaterRoom(height, step.at[2], step.level)"
+		);
 	});
 
 	test("Adventure of 30 Wave moves a stuck robot like every other map and removes no giant", () => {
@@ -223,6 +253,19 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(body(spot, "bool Stuck_FindSpot(")).toContain(
 			"Walls_Hull(client, mins, maxs)"
 		);
+	});
+
+	test("a robot is never moved into a spawn room of the defenders (#5383)", () => {
+		expect(body(spot, "bool Stuck_FindSpot(")).toContain(
+			"&& !Stuck_InRedRoom(spot, mins, maxs)"
+		);
+		const room = body(spot, "static bool Stuck_InRedRoom(");
+		// The robots' own rooms stay allowed: a robot can be stuck in there.
+		expect(room).toContain("!= view_as<int>(TFTeam_Red)");
+		// Behind the gate of Canyon Push the floor lies under the box of the room.
+		expect(spot).toContain("#define STUCK_ROOM_RISE 32.0 ");
+		expect(room).toContain("low[2] -= STUCK_ROOM_RISE;");
+		expect(room).toContain("high[2] += STUCK_ROOM_RISE;");
 	});
 
 	test("a charged giant is no bigger than TF2's biggest and only grows where it has room", () => {
@@ -388,6 +431,43 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(body(giants, "public Action Timer_NavFixGiants(")).toContain(
 			'"m_flModelScale") <= NAVFIX_GIANT_OVER'
 		);
+	});
+
+	test("the lifts of pl_aquarius and plr_matterhorn turn their track in a safe way (#5765)", () => {
+		expect(navfix).toContain('#include "titan-mvm/navfix-lifts.sp"');
+		// Before the part that is for mvm_ maps only: these two are not.
+		const init = body(doors, "void NavFix_OnMapInit(");
+		expect(init.indexOf("NavFix_LiftsOnMapInit(map);")).toBeGreaterThan(0);
+		expect(init.indexOf("NavFix_LiftsOnMapInit(map);")).toBeLessThan(
+			init.indexOf('StrContains(map, "mvm_"')
+		);
+		// The maps' own line, as it is in their entities, and a line without NetProps.
+		expect(lifts).toContain(
+			'#define NAVFIX_LIFT_UNSAFE "NetProps.SetPropVector(self, `m_angRotation`, NetProps.GetPropVector(caller, `m_angRotation`))"'
+		);
+		expect(lifts).toContain(
+			'#define NAVFIX_LIFT_SAFE "self.SetLocalAngles(caller.GetLocalAngles())"'
+		);
+		expect(body(lifts, "void NavFix_LiftsOnMapInit(")).toContain(
+			"entry.Update(k, NULL_STRING, value);"
+		);
+	});
+
+	test("a flag of an Attack on Teufort map does not make a robot bigger (#5842)", () => {
+		expect(navfix).toContain('#include "titan-mvm/navfix-flags.sp"');
+		// Before the part that is for mvm_ maps only.
+		const init = body(doors, "void NavFix_OnMapInit(");
+		expect(init.indexOf("NavFix_FlagsOnMapInit(map);")).toBeGreaterThan(0);
+		expect(init.indexOf("NavFix_FlagsOnMapInit(map);")).toBeLessThan(
+			init.indexOf('StrContains(map, "mvm_"')
+		);
+		const fix = body(flags, "void NavFix_FlagsOnMapInit(");
+		// Other servers play these maps in their own mode, where the carrier is a giant.
+		expect(fix).toContain('"plugins/aot.smx"');
+		expect(fix).toContain("!FileExists(path)");
+		// Only that one output: the flag's other outputs stay.
+		expect(fix).toContain('StrContains(value, "SetModelScale", false) != -1');
+		expect(fix).toContain("for (int k = entry.Length - 1; k >= 0; k--)");
 	});
 
 	test("Powerplant's biggest giants are not sent under the lintel of the doorway (#4225)", () => {

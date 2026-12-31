@@ -285,11 +285,15 @@ async function fightsOf(
 	return out;
 }
 
-/** The hunt as the update page shows it, or null without a roster. */
+/**
+ * The hunt as the update page shows it, or null without a roster. `loaded`:
+ * that hunt in place of the one of `now`.
+ */
 export async function publicHunt(
-	now: Date = new Date()
+	now: Date = new Date(),
+	loaded?: HuntDoc
 ): Promise<LegendsHunt | null> {
-	const hunt = await latestHunt();
+	const hunt = loaded ?? (await latestHunt(now));
 	if (!hunt) {
 		return null;
 	}
@@ -297,10 +301,12 @@ export async function publicHunt(
 	if (bosses.length !== LEGEND_COUNT) {
 		return null;
 	}
+	// Nobody is awake before the launch (#6305).
+	const launched = hunt.launchAt <= now;
 	const [pending, tops, fights] = await Promise.all([
 		pendingLegendDeltas(bosses.map((b) => b._id)),
 		Promise.all(bosses.map((b) => topOf(b._id))),
-		fightsOf(bosses, hunt, now),
+		fightsOf(launched ? bosses : [], hunt, now),
 	]);
 	const profiles = await profilesOf([
 		...tops.flat().map((t) => t.steamId),
@@ -327,7 +333,7 @@ export async function publicHunt(
 		numeral: numeralOf(boss.slot),
 		power: boss.powerText,
 		slot: boss.slot,
-		status: legendStatusAt(boss, hunt.endsAt, now),
+		status: launched ? legendStatusAt(boss, hunt.endsAt, now) : "asleep",
 		team: boss.team as LegendTeam,
 		top: (tops[i] ?? []).map((t, rank) => ({
 			damage: Math.floor(t.damage),
@@ -412,14 +418,18 @@ export async function viewerLegends(viewer: {
 	};
 }
 
-/** Everything about the roster, for the root admin page. */
+/**
+ * Everything about the roster, for the root admin page. `loaded`: the hunt a
+ * roster was just loaded for, which may launch later.
+ */
 export async function adminLegends(
-	now: Date = new Date()
+	now: Date = new Date(),
+	loaded?: HuntDoc
 ): Promise<LegendsAdmin> {
-	const hunt: HuntDoc | null = await latestHunt();
+	const hunt: HuntDoc | null = loaded ?? (await latestHunt(now));
 	const [bosses, view] = await Promise.all([
 		hunt ? bossesOf(hunt._id) : Promise.resolve([]),
-		publicHunt(now),
+		publicHunt(now, loaded),
 	]);
 	const cards = new Map((view?.legends ?? []).map((l) => [l.slot, l]));
 	return {

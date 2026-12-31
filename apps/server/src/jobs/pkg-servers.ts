@@ -3,6 +3,7 @@
 import { MAP_WEEK_CHECK_MINUTES } from "@hype/contracts/staff-map-week";
 
 import { ensureMonthRates } from "../services/commerce/raised";
+import { settleServerBoostLevels } from "../services/servers/boosts/levels";
 import { syncServerCommands } from "../services/servers/command-sync";
 import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
@@ -222,6 +223,24 @@ const testServerSetup = defineJob({
 	timeoutMs: 15 * 60_000,
 });
 
+/**
+ * A server whose boosts fell asleep or woke with Titan+ changes its level with
+ * no boost placed (titantf/titan#6311): its boosters hear of a higher one here.
+ */
+const serverBoostLevels = defineJob({
+	name: "server-boost-levels",
+	async run(ctx) {
+		const changes = await settleServerBoostLevels();
+		if (changes.length > 0) {
+			ctx.log("server boost levels changed", { changes });
+		}
+		return { changed: changes.length };
+	},
+	runOnStart: true,
+	schedule: "* * * * *",
+	timeoutMs: 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
@@ -235,4 +254,5 @@ export const serversJobs: Job[] = [
 	newsGameChat,
 	mapWeek,
 	testServerSetup,
+	serverBoostLevels,
 ];

@@ -3,10 +3,21 @@
 // the bots as they are, then the same bots driven by autoplay the way an AFK
 // player would be. The log gets the time per tick of both, what autoplay itself
 // costs, and whether the driven bots got anywhere.
+//
+// TF2 gives no money to its own bots (CCurrencyPack::MyTouch leaves at IsBot), so a driven bot would stand on
+// the first pack forever, which an AFK player does not. Here the pack goes away when a driven bot touches it.
 
 #define TRIAL_MAX_DEFENDERS 10
 /** Seconds of a started wave before the stretches begin: the robots walk in. */
 #define TRIAL_WAVE_WALK 15.0
+#define TRIAL_MAX_SECONDS 600.0
+/** A bot this near a money pack for this long does not get it. */
+#define TRIAL_MONEY_RANGE 40.0
+#define TRIAL_MONEY_SECONDS 3.0
+/** Places given to the trial: how often a bot comes this near, seen from above, and how many die there. */
+#define TRIAL_PLACES 8
+#define TRIAL_PLACE_RANGE 400.0
+#define TRIAL_PLACE_LEFT 600.0
 
 enum TrialPhase
 {
@@ -33,8 +44,19 @@ static int s_iKills;
 static int s_iDeaths;
 static int s_iFalls;
 static int s_iCaps;
+static int s_iMoney;          // packs a driven bot touched
+static int s_iMoneyStands;    // times one stood at a pack without touching it
+static float s_flMoneySince[MAXPLAYERS + 1]; // engine time it came to the pack, 0 = at none, -1 = counted
+static int s_iPlaces;
+static float s_flPlace[TRIAL_PLACES][2];
+static float s_flPlaceZ[TRIAL_PLACES][2]; // lowest and highest a bot was there
+static int s_iPlacePasses[TRIAL_PLACES];
+static int s_iPlaceDeaths[TRIAL_PLACES];  // by falling or by the world, not by an enemy
+static bool s_bAtPlace[MAXPLAYERS + 1][TRIAL_PLACES];
 static float s_flWalked;
 static float s_vLast[MAXPLAYERS + 1][3];
+static float s_flGroundZ[MAXPLAYERS + 1];   // height of its last step on the ground
+static int s_iHealthWas[MAXPLAYERS + 1];     // health of the tick before
 static int s_iMinPlayers = -1; // tf_mvm_min_players_to_start before the trial
 
 void Trial_Init()
@@ -107,10 +129,17 @@ public Action Command_Trial(int args)
 	}
 	s_iBots = args >= 1 ? GetCmdArgInt(1) : 6;
 	s_flSeconds = args >= 2 ? GetCmdArgFloat(2) : 25.0;
-	if (s_iBots < 1 || s_iBots > 24 || s_flSeconds < 5.0 || s_flSeconds > 120.0)
+	if (s_iBots < 1 || s_iBots > 24 || s_flSeconds < 5.0 || s_flSeconds > TRIAL_MAX_SECONDS)
 	{
-		PrintToServer("[titan-autoplay] usage: sm_autoplay_trial <bots 1-24> <seconds 5-120>");
+		PrintToServer("[titan-autoplay] usage: sm_autoplay_trial <bots 1-24> <seconds 5-%.0f> [<x> <y> of a place]...", TRIAL_MAX_SECONDS);
 		return Plugin_Handled;
+	}
+	s_iPlaces = 0;
+	for (int arg = 3; arg + 1 <= args && s_iPlaces < TRIAL_PLACES; arg += 2)
+	{
+		s_flPlace[s_iPlaces][0] = GetCmdArgFloat(arg);
+		s_flPlace[s_iPlaces][1] = GetCmdArgFloat(arg + 1);
+		s_iPlaces++;
 	}
 	bool mvm = Goal_IsMvM();
 	if (mvm)
@@ -127,7 +156,7 @@ public Action Command_Trial(int args)
 	s_flUntil = GetEngineTime() + 12.0;
 	char map[64];
 	GetCurrentMap(map, sizeof(map));
-	char check[192];
+	char check[256];
 	Nav_Check(check, sizeof(check));
 	LogMessage("trial mesh: %s", check);
 	LogMessage("trial start map=%s bots=%d seconds=%.0f nav areas=%d mvm=%d", map, s_iBots, s_flSeconds, Nav_Areas(), mvm);
@@ -172,6 +201,10 @@ void Trial_Frame()
 			float step = GetVectorDistance(at, s_vLast[i]);
 			s_flWalked += step < 60.0 ? step : 0.0;
 			s_vLast[i] = at;
+			s_iHealthWas[i] = GetClientHealth(i);
+			s_flGroundZ[i] = (GetEntityFlags(i) & FL_ONGROUND) != 0 ? at[2] : s_flGroundZ[i];
+			Trial_AtMoney(i, at, now);
+			Trial_AtPlaces(i, at);
 		}
 	}
 	if (now < s_flUntil)
@@ -253,6 +286,70 @@ static int Trial_Robots()
 	return count;
 }
 
+static float Trial_FromPlace(int place, const float at[3])
+{
+	float dx = at[0] - s_flPlace[place][0], dy = at[1] - s_flPlace[place][1];
+	return SquareRoot(dx * dx + dy * dy);
+}
+
+static void Trial_AtPlaces(int client, const float at[3])
+{
+	for (int p = 0; p < s_iPlaces; p++)
+	{
+		float dist = Trial_FromPlace(p, at);
+		if (dist > TRIAL_PLACE_LEFT)
+		{
+			s_bAtPlace[client][p] = false;
+		}
+		else if (dist <= TRIAL_PLACE_RANGE)
+		{
+			s_flPlaceZ[p][0] = s_iPlacePasses[p] == 0 || at[2] < s_flPlaceZ[p][0] ? at[2] : s_flPlaceZ[p][0];
+			s_flPlaceZ[p][1] = s_iPlacePasses[p] == 0 || at[2] > s_flPlaceZ[p][1] ? at[2] : s_flPlaceZ[p][1];
+			s_iPlacePasses[p] += s_bAtPlace[client][p] ? 0 : 1;
+			s_bAtPlace[client][p] = true;
+		}
+	}
+}
+
+/** Counts a driven bot that is at its money pack and does not get it. */
+static void Trial_AtMoney(int client, const float at[3], float now)
+{
+	if (!Trial_Drives(client) || g_Goal[client].kind != Goal_Cash || GetVectorDistance(at, g_Goal[client].pos) > TRIAL_MONEY_RANGE)
+	{
+		s_flMoneySince[client] = 0.0;
+	}
+	else if (s_flMoneySince[client] == 0.0)
+	{
+		s_flMoneySince[client] = now;
+	}
+	else if (s_flMoneySince[client] > 0.0 && now - s_flMoneySince[client] > TRIAL_MONEY_SECONDS)
+	{
+		s_flMoneySince[client] = -1.0;
+		s_iMoneyStands++;
+	}
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	if (s_Phase == Trial_Driven && StrContains(classname, "item_currencypack") == 0)
+	{
+		SDKHook(entity, SDKHook_Touch, Trial_OnMoneyTouch);
+	}
+}
+
+/** TF2 would pay an AFK player now and remove the pack. */
+public Action Trial_OnMoneyTouch(int pack, int other)
+{
+	if (other < 1 || other > MaxClients || !Trial_Drives(other) || !IsPlayerAlive(other))
+	{
+		return Plugin_Continue;
+	}
+	SDKUnhook(pack, SDKHook_Touch, Trial_OnMoneyTouch);
+	s_iMoney++;
+	RemoveEntity(pack);
+	return Plugin_Handled;
+}
+
 static void Trial_Begin(TrialPhase phase)
 {
 	s_Phase = phase;
@@ -269,15 +366,38 @@ static void Trial_Begin(TrialPhase phase)
 	s_iDeaths = 0;
 	s_iCaps = 0;
 	s_flWalked = 0.0;
-	g_iNavAsks = 0;
-	g_iNavFails = 0;
-	g_flNavMs = 0.0;
-	g_flNavMaxMs = 0.0;
+	Nav_ClearCounts();
 	g_iStuckCount = 0;
 	g_iLostCount = 0;
-	g_iNavAround = 0;
-	g_iNavDrops = 0;
+	for (int p = 0; p < TRIAL_PLACES; p++)
+	{
+		s_iPlacePasses[p] = 0;
+		s_iPlaceDeaths[p] = 0;
+		s_flPlaceZ[p][0] = 0.0;
+		s_flPlaceZ[p][1] = 0.0;
+		for (int i = 1; i <= MaxClients; i++)
+		{
+			s_bAtPlace[i][p] = false;
+		}
+	}
 	s_iFalls = 0;
+	for (int kind = 0; kind <= view_as<int>(Goal_Walk); kind++)
+	{
+		g_iNoWay[kind] = 0;
+	}
+	g_iStayCount = 0;
+	g_iLidCount = 0;
+	s_iMoney = 0;
+	s_iMoneyStands = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		s_flMoneySince[i] = 0.0;
+	}
+	int pack = -1;
+	while (phase == Trial_Driven && (pack = FindEntityByClassname(pack, "item_currencypack*")) != -1)
+	{
+		SDKHook(pack, SDKHook_Touch, Trial_OnMoneyTouch);
+	}
 	LogMessage("trial phase %d begins", view_as<int>(phase));
 }
 
@@ -290,21 +410,37 @@ static void Trial_Report(const char[] name)
 		alive += Trial_IsBot(i) && IsPlayerAlive(i) ? 1 : 0;
 	}
 	float ticks = float(s_iTicks > 0 ? s_iTicks : 1);
-	LogMessage("trial %s: bots=%d alive=%d robots=%d ticks=%d tickrate=%.1f late=%d worst gap=%.1fms | autoplay %.3fms/tick, worst tick %.2fms | routes %d (failed %d) avg %.2fms max %.2fms | walked %.0f per bot, kills %d deaths %d caps %d stuck %d | lost the way %d, falls %d, routes around a deep drop %d, down one %d",
+	LogMessage("trial %s: bots=%d alive=%d robots=%d ticks=%d tickrate=%.1f late=%d worst gap=%.1fms | autoplay %.3fms/tick, worst tick %.2fms | routes %d (failed %d) avg %.2fms max %.2fms | walked %.0f per bot, kills %d deaths %d caps %d stuck %d | lost the way %d, falls %d, routes around a deep drop %d, down one %d, out of a closed-off place %d | money packs %d, stood at one %d, stayed in one place %d, trapdoor buttons pressed %d",
 		name, playing, alive, Trial_Robots(), s_iTicks, ticks / (GetEngineTime() - s_flStart), s_iLateFrames, s_flWorstGap * 1000.0,
 		s_flOwnMs / ticks, s_flOwnWorst, g_iNavAsks, g_iNavFails, g_iNavAsks > 0 ? g_flNavMs / float(g_iNavAsks) : 0.0, g_flNavMaxMs,
 		s_flWalked / float(playing > 0 ? playing : 1), s_iKills, s_iDeaths, s_iCaps, g_iStuckCount,
-		g_iLostCount, s_iFalls, g_iNavAround, g_iNavDrops);
+		g_iLostCount, s_iFalls, g_iNavAround, g_iNavDrops, g_iNavOff, s_iMoney, s_iMoneyStands, g_iStayCount, g_iLidCount);
+	for (int p = 0; p < s_iPlaces; p++)
+	{
+		LogMessage("trial place %s %.0f %.0f: bots came by %d times, at a height of %.0f to %.0f, died there without an enemy %d",
+			name, s_flPlace[p][0], s_flPlace[p][1], s_iPlacePasses[p], s_flPlaceZ[p][0], s_flPlaceZ[p][1], s_iPlaceDeaths[p]);
+	}
 	if (StrEqual(name, "driven"))
 	{
+		char list[256], word[16];
+		for (int kind = 0; kind <= view_as<int>(Goal_Walk); kind++)
+		{
+			if (g_iNoWay[kind] > 0)
+			{
+				Goal_Name(view_as<GoalKind>(kind), word, sizeof(word));
+				Format(list, sizeof(list), "%s %s %d,", list, word, g_iNoWay[kind]);
+			}
+		}
+		LogMessage("trial no way: by goal%s links left out after a bot hung there %d, %d of them while it moved; supplies left alone after that %d, looks that passed one over %d; ticks without a sidestep at an edge %d; charges given up %d; last no way from %.0f %.0f %.0f to %.0f %.0f %.0f", list, g_iNavBad, g_iLostOff, g_iHangLeft, g_iSenseOver, g_iNavEdge,
+			g_iChargeOff, g_vNoWay[0][0], g_vNoWay[0][1], g_vNoWay[0][2], g_vNoWay[1][0], g_vNoWay[1][1], g_vNoWay[1][2]);
 		for (int i = 1; i <= MaxClients; i++)
 		{
 			if (Trial_IsBot(i))
 			{
 				char goal[16];
 				Goal_Name(g_Goal[i].kind, goal, sizeof(goal));
-				LogMessage("trial bot %d class=%d alive=%d goal=%s far=%.0f route=%d/%d", i, view_as<int>(TF2_GetPlayerClass(i)),
-					IsPlayerAlive(i), goal, GetVectorDistance(s_vLast[i], g_Goal[i].pos), g_Route[i].at, g_Route[i].len);
+				LogMessage("trial bot %d class=%d alive=%d goal=%s far=%.0f route=%d/%d health=%d safe drop=%.0f", i, view_as<int>(TF2_GetPlayerClass(i)),
+					IsPlayerAlive(i), goal, GetVectorDistance(s_vLast[i], g_Goal[i].pos), g_Route[i].at, g_Route[i].len, GetClientHealth(i), Nav_SafeDrop(i));
 			}
 		}
 	}
@@ -331,7 +467,26 @@ public void Event_TrialDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 	int victim = GetClientOfUserId(event.GetInt("userid")), attacker = GetClientOfUserId(event.GetInt("attacker"));
 	s_iDeaths += victim > 0 && Trial_IsBot(victim) ? 1 : 0;
-	s_iFalls += victim > 0 && Trial_IsBot(victim) && (event.GetInt("damagebits") & DMG_FALL) != 0 ? 1 : 0;
+	if (victim > 0 && Trial_IsBot(victim) && (event.GetInt("damagebits") & DMG_FALL) != 0)
+	{
+		s_iFalls++;
+		float at[3];
+		GetClientAbsOrigin(victim, at);
+		char goal[16];
+		Goal_Name(g_Goal[victim].kind, goal, sizeof(goal));
+		LogMessage("trial fall %s bot %d class=%d at %.0f %.0f %.0f goal=%s route=%d/%d, %.0f units deep with %d health, %.0f was safe at the ask, answer %d", s_Phase == Trial_Driven ? "driven" : "stock", victim,
+			view_as<int>(TF2_GetPlayerClass(victim)), at[0], at[1], at[2], goal, g_Route[victim].at, g_Route[victim].len,
+			s_flGroundZ[victim] - at[2], s_iHealthWas[victim], g_Route[victim].drop, g_Route[victim].around);
+	}
+	if (victim > 0 && Trial_IsBot(victim) && (attacker <= 0 || attacker == victim))
+	{
+		float at[3];
+		GetClientAbsOrigin(victim, at);
+		for (int p = 0; p < s_iPlaces; p++)
+		{
+			s_iPlaceDeaths[p] += Trial_FromPlace(p, at) <= TRIAL_PLACE_RANGE ? 1 : 0;
+		}
+	}
 	s_iKills += attacker > 0 && attacker != victim && Trial_IsBot(attacker) ? 1 : 0;
 }
 

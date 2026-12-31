@@ -148,7 +148,8 @@ function NameLink({
 			<PlayerLink
 				className={cn(
 					ABOVE_ROW,
-					"min-w-0 truncate font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+					badges && "line-clamp-2 break-words",
+					"min-w-0 font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
 				)}
 				onClick={onFollow}
 				steamId={actor.steamId}
@@ -161,10 +162,10 @@ function NameLink({
 }
 
 /**
- * The players who lead a row, on one line: "Ana", "Ana and Bo", "Ana and 3
- * others". A long name is cut, never the words after it. One player has
- * their role symbol and level beside the name; the rest of their badges are
- * on the hover card and the profile (#1662).
+ * The players who lead a row: "Ana", "Ana and Bo", "Ana and 3 others". Long
+ * names go on to a second line, they are not cut. One player has their role symbol
+ * and level beside the name; the rest of their badges are on the hover card
+ * and the profile (#1662).
  */
 function PlayerNames({
 	actors,
@@ -182,23 +183,25 @@ function PlayerNames({
 	if (others === 1 && second) {
 		more = (
 			<>
-				<span className="shrink-0">and</span>
+				{" and "}
 				<NameLink actor={second} onFollow={onFollow} />
 			</>
 		);
 	} else if (others > 1) {
 		more = (
-			<span className="shrink-0 font-semibold text-foreground">
-				{`and ${formatNumber(others)} others`}
+			<span className="font-semibold text-foreground">
+				{` and ${formatNumber(others)} others`}
 			</span>
 		);
 	}
-	return (
-		<span
-			className={cn("flex min-w-0 items-center", more ? "gap-1" : "gap-1.5")}
-		>
-			<NameLink actor={first} badges={!more} onFollow={onFollow} />
+	return more ? (
+		<span className="line-clamp-2 break-words">
+			<NameLink actor={first} onFollow={onFollow} />
 			{more}
+		</span>
+	) : (
+		<span className="flex min-w-0 items-center gap-1.5">
+			<NameLink actor={first} badges onFollow={onFollow} />
 		</span>
 	);
 }
@@ -212,8 +215,8 @@ const SIZES = {
  * The text of a row, the same for every type: who (bold, linked to their
  * profile) with the time on the right, what they did on a line of its own,
  * then the quote or other detail, muted. A group has the time beside its
- * faces, so that the names get the whole line (#2139). Who is one line; the others stop at
- * two lines with an ellipsis.
+ * faces, so that the names get the whole line (#2139). Every part stops at two
+ * lines with an ellipsis.
  */
 export function NotificationBody({
 	entry,
@@ -242,12 +245,7 @@ export function NotificationBody({
 		who = <PlayerNames actors={entry.actors} onFollow={onFollow} />;
 	} else {
 		who = (
-			<span
-				className={cn(
-					"break-words font-semibold text-foreground",
-					lead.kind === "name" ? "block truncate" : "line-clamp-2"
-				)}
-			>
+			<span className="line-clamp-2 break-words font-semibold text-foreground">
 				{text(lead.kind === "name" ? lead.name : lead.title)}
 			</span>
 		);
@@ -272,9 +270,15 @@ export function NotificationBody({
 					{time}
 				</span>
 			) : null}
-			<span className="flex items-baseline gap-2">
+			{/* Phones: a time without room beside the name goes below it, so that
+			    the name stays on one line. */}
+			<span className="flex items-baseline justify-between gap-x-2 max-md:flex-wrap">
 				<span
-					className={cn("min-w-0 flex-1 leading-snug", SIZES[size].line, tone)}
+					className={cn(
+						"min-w-0 flex-1 leading-snug max-md:max-w-full max-md:flex-none",
+						SIZES[size].line,
+						tone
+					)}
 				>
 					{who}
 				</span>

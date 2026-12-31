@@ -216,6 +216,11 @@ describe("Idle mode", () => {
 		expect(autoLines({ ...auto, boost: null, reason: "offline" })).toEqual([
 			"Titan can't be reached. Auto asks again in a minute.",
 		]);
+		// titan.tf answered, but TF2 could not go there: the XP here goes on.
+		expect(autoLines({ ...auto, reason: "notMoved" })).toEqual([
+			"+40% Time Played XP until 12 people play here (1 now).",
+			"TF2 couldn't be moved. Auto tries again in a minute.",
+		]);
 	});
 
 	test("names the server it runs on", () => {

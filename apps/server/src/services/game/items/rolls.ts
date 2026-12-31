@@ -20,12 +20,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { LOADOUT_SLOT_KEYS } from "@hype/game-contract";
 
 import { logEvent } from "../../../lib/request-log";
-import {
-	collectableClauses,
-	type Owner,
-	oid,
-	randomizeSlot,
-} from "../../inventory";
+import { collectableClauses, type Owner, oid } from "../../inventory";
 import { serverPresetsOf } from "../../inventory/loadout-servers";
 import { readPresets, shownLayers } from "../../inventory/presets/list";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
@@ -55,7 +50,7 @@ export const WEBSITE_ROLL = "website";
 
 type RollOwner = Owner & { userId: ObjectId };
 
-const rollOwnerOf = (o: Owner): RollOwner => ({
+export const rollOwnerOf = (o: Owner): RollOwner => ({
 	steamId: o.steamId,
 	userId: oid(o.userId),
 });
@@ -302,9 +297,10 @@ function partnerKeyOf(key: string): string | null {
 /**
  * StoreItem id the other name tag slot of `key` shows in `preset`: rolled in
  * this pass, equipped, or its persisted roll, which goes first in a slot that
- * shuffles by itself. Null for other slots or when the partner shows nothing.
+ * shuffles by itself; its pick shows again once that roll ended. Null for other
+ * slots or when the partner shows nothing.
  */
-async function partnerTagItem(
+export async function partnerTagItem(
 	userId: ObjectId,
 	preset: number,
 	key: string,
@@ -340,7 +336,7 @@ async function partnerTagItem(
 		{ session }
 	).lean();
 	if (!roll?.inventoryId) {
-		return null;
+		return row?.itemId ? String(row.itemId) : null;
 	}
 	const inv = await InventoryItemModel.findOne(
 		{ _id: roll.inventoryId, userId, ...NOT_WRAPPED },
@@ -401,6 +397,26 @@ export async function dropRoll(
 	);
 }
 
+/**
+ * A shuffled slot goes before the pick of a class, so a change saved for that
+ * class ends the roll: the player sees it until the next shuffle (#4287).
+ */
+export async function dropShuffled(
+	userId: ObjectId,
+	preset: number,
+	layer: number,
+	key: string,
+	session: ClientSession
+): Promise<void> {
+	if (layer === preset) {
+		return;
+	}
+	const auto = await readAutoShuffle(userId, preset, session);
+	if (auto?.keys.has(key)) {
+		await dropRoll(userId, preset, key, session);
+	}
+}
+
 /** Fill the random slots of the preset in use on `server` that have no usable roll (favourites changed). */
 export function fillRandomSlots(
 	ctx: RollCtx,
@@ -418,38 +434,12 @@ export function fillRandomSlots(
  * the `loadout` section at once (the rev watcher does too, this does not wait
  * for it). A failed bump is logged, never fails the request.
  */
-async function touchLoadout(steamId: string, at: Date): Promise<void> {
+export async function touchLoadout(steamId: string, at: Date): Promise<void> {
 	await bumpRevs(steamId, ["loadout"], revFromDate(at)).catch(
 		(error: unknown) => {
 			logEvent("warn", { action: "inventory.loadout.rev_bump_failed" }, error);
 		}
 	);
-}
-
-/**
- * Website "Random Item": set the slot to random and roll it in the same
- * transaction, so the slot is filled in game without a reconnect.
- */
-export async function randomizeAndRoll(
-	web: Owner,
-	preset: number,
-	slot: number
-): Promise<void> {
-	const owner = rollOwnerOf(web);
-	const key = slotKeyOfId(slot);
-	const at = new Date();
-	await withTransaction(async (session) => {
-		await randomizeSlot(owner, preset, slot, session);
-		if (key) {
-			await rollRandomSlots(
-				{ eventId: WEBSITE_ROLL, occurredAt: at, session },
-				owner,
-				preset,
-				{ only: [key] }
-			);
-		}
-	});
-	await touchLoadout(owner.steamId, at);
 }
 
 /**

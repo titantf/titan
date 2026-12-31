@@ -154,7 +154,8 @@
 :root[data-lite] [data-long-list="cards"] > * {
 	content-visibility: auto;
 	overflow-clip-margin: 0.75rem;
-	contain-intrinsic-block-size: auto 16rem;
+	/* The list's own card height (lib/long-list.ts). */
+	contain-intrinsic-block-size: auto var(--long-card, 16rem);
 }
 /* Auto turns this on after the first paint. A card that was painted and then
    changes to "auto" counts as a layout shift, though it stays where it is. */

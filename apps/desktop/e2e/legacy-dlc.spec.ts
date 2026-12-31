@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 
 import { open, seriousViolations, watch } from "./helpers";
 
+/** The packs of the fresh copy that still have to come. */
+const leftToFetch = () => localStorage.getItem("titan.legacy-dlc.fresh");
+
 test.describe("old Titan 2 DLC", () => {
 	test("is moved out of tf/custom once, with Undo; then only offered", async ({
 		page,
@@ -62,9 +65,51 @@ test.describe("old Titan 2 DLC", () => {
 		).toBeVisible({ timeout: 60_000 });
 		expect(await seriousViolations(page)).toEqual([]);
 
-		// Every pack, the one that was current included, came down again.
+		// The packs the player has, the current one included, came down again;
+		// the one they never installed did not.
 		await page.getByRole("button", { exact: true, name: "Downloads" }).click();
-		await expect(page.getByText("Installed", { exact: true })).toHaveCount(3);
+		await expect(page.getByText("Installed", { exact: true })).toHaveCount(2);
+		expect(problems).toEqual([]);
+	});
+
+	test("Undo halfway stops the downloads (#5650)", async ({ page }) => {
+		const problems = watch(page);
+		await open(page, "content", ["legacy-dlc", "no-auto-update"]);
+		await expect(
+			page.getByText(/Downloading a fresh copy of Titan content…$/u)
+		).toBeVisible();
+		await page.getByRole("button", { name: "Undo" }).click();
+		await expect(
+			page.getByText("Moved the old Titan 2 DLC back to tf/custom")
+		).toBeVisible();
+		await expect(page.getByRole("progressbar")).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { name: "Titan Core: install" })
+		).toBeVisible();
+		expect(await page.evaluate(leftToFetch)).toBeNull();
+		expect(problems).toEqual([]);
+	});
+
+	test("a copy that was cut off asks only for the packs that are left (#5649)", async ({
+		page,
+	}) => {
+		test.setTimeout(60_000);
+		const problems = watch(page);
+		await page.addInitScript(() =>
+			localStorage.setItem("titan.legacy-dlc.fresh", '["core"]')
+		);
+		await open(page, "content", ["no-auto-update"]);
+		await expect(
+			page.getByRole("progressbar", { name: /Titan Core/u })
+		).toBeVisible();
+		// It is the last one: the pack that came down before stays as it is.
+		await expect
+			.poll(() => page.evaluate(leftToFetch), { timeout: 30_000 })
+			.toBeNull();
+		await expect(page.getByRole("progressbar")).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { name: "Titan Core: update" })
+		).toHaveCount(0);
 		expect(problems).toEqual([]);
 	});
 

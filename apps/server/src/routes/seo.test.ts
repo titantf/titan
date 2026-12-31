@@ -81,7 +81,10 @@ async function seedProfiles() {
 	const named = Object.entries(PROFILES).map(([key, n]) => ({
 		_id: new ObjectId(),
 		bio: key === "bio" || key === "banned" || key === "private" ? "Hi" : "",
-		joinedAt: at("2020-01-01"),
+		createdAt: key === "post" ? at("2019-05-05") : new Date(0),
+		// The import wrote "not known" as 1 January 1970.
+		joinedAt:
+			key === "post" || key === "thread" ? new Date(0) : at("2020-01-01"),
 		lastPlayedAt: key === "playtime" ? at("2026-05-02") : undefined,
 		lastSeenWebAt: key === "bio" ? at("2026-06-01") : undefined,
 		settings: {
@@ -363,6 +366,17 @@ describe("GET /api/seo/sitemap/profiles", () => {
 		expect(date(PROFILES.playtime)).toBe("2026-05-02T12:00:00.000Z");
 		expect(date(PROFILES.items)).toBe("2020-01-01T12:00:00.000Z");
 		expect(await page("profiles", 3)).toEqual([]);
+	});
+
+	test("a join date of 1970 is not known: the row's own date counts", async () => {
+		const first = await page("profiles", 1);
+		const date = (n: number) =>
+			first.find((i) => i.id === steamId(n))?.lastModified ?? "";
+		expect(date(PROFILES.post)).toBe("2019-05-05T12:00:00.000Z");
+		// Neither date is known: when the row was written.
+		expect(Date.parse(date(PROFILES.thread))).toBeGreaterThan(
+			at("2026-01-01").getTime()
+		);
 	});
 });
 

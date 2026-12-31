@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 import { FlagsPanel } from "@/components/admin/flags-panel";
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Site features" };
 
@@ -15,14 +15,13 @@ export const metadata: Metadata = { title: "Site features" };
 export default async function AdminFlagsPage() {
 	await requireAdminRole("admin", "/admin/flags");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="Turn site features on or off for everyone. Changes reach every page within a minute."
-				title="Site features"
-			/>
+		<StaffPage
+			description="Turn site features on or off for everyone. Changes reach every page within a minute."
+			title="Site features"
+		>
 			<AdminSettingsSearch>
 				<FlagsPanel />
 			</AdminSettingsSearch>
-		</PageContainer>
+		</StaffPage>
 	);
 }

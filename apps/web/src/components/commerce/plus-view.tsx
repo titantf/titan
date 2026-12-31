@@ -47,7 +47,7 @@ import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
 import { PlusTry } from "./plus-try";
 import { TRY_PERKS, type TryPerk } from "./plus-try-perks";
 import { PlusMemberTabs, usePlusTab } from "./plus-your-perks";
-import type { PlusPage } from "./types";
+import type { PlusPage, PlusStatus } from "./types";
 
 /** Who is signed in comes from the session, never from a missing status. */
 function offersFirstTime(status: PlusPage["status"], signedIn: boolean) {
@@ -135,6 +135,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 						<TabsContent className="pt-3" value="subscribe">
 							<SubscribeCard
 								available
+								paymentFailed={Boolean(status?.paymentFailed)}
 								plan={data?.cardPlan}
 								renewing={Boolean(status?.renewing)}
 								tradeUrl={tradeUrl}
@@ -254,6 +255,20 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 	);
 }
 
+/** How long it lasts. A card pays for the next month, so that one does not expire. */
+function PlusLasts({ status }: { status: PlusStatus }) {
+	if (status.lifetime) {
+		return "Lifetime Titan+";
+	}
+	return status.renewing ? (
+		"Renews every month"
+	) : (
+		<>
+			Expires <RelativeTime date={status.plusUntil ?? Date.now()} />
+		</>
+	);
+}
+
 function StatusPill({
 	onPersonalize,
 	plus,
@@ -288,13 +303,7 @@ function StatusPill({
 				title={status.plusUntil ? formatDateTime(status.plusUntil) : ""}
 			>
 				<CheckCircle2Icon />
-				{status.lifetime ? (
-					"Lifetime Titan+"
-				) : (
-					<>
-						Expires <RelativeTime date={status.plusUntil ?? Date.now()} />
-					</>
-				)}
+				<PlusLasts status={status} />
 			</Button>
 			<Button onClick={onPersonalize} variant="outline">
 				<SettingsIcon />

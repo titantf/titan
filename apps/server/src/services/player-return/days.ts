@@ -174,6 +174,7 @@ const REFERRAL_FIELD: Record<ReferralStatus, "closed" | "paid" | "waiting"> = {
 	capped: "closed",
 	expired: "closed",
 	paid: "paid",
+	reopened: "waiting",
 	waiting: "waiting",
 };
 const isStatus = (value: unknown): value is ReferralStatus =>

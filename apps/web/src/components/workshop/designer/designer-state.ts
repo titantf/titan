@@ -107,8 +107,7 @@ export interface DesignState {
 
 /** A change to the design, or what makes one from the design on the page. */
 export type DesignPatch =
-	| Partial<DesignState>
-	| ((old: DesignState) => Partial<DesignState>);
+	Partial<DesignState> | ((old: DesignState) => Partial<DesignState>);
 
 /** Id of the editor panel: focus goes there when the design is not finished. */
 export const EDITOR_ID = "designer-editor";

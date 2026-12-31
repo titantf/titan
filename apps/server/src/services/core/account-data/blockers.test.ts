@@ -1,6 +1,6 @@
 // What holds up an account deletion (./blockers.ts): what a player still has in
 // workshop contracts, the lottery and an event would be lost with the account
-// (#2882).
+// (#2882), and a Titan+ subscription would go on charging their card.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 
 import {
@@ -19,6 +19,7 @@ const {
 	LotteryTicketModel,
 	mongoose,
 	PlayerContractModel,
+	PlusSubscriptionModel,
 } = await import("@hype/db");
 const { auth } = await import("../../../services");
 const { createProfileUser } = await import("../../../testing/session-users");
@@ -78,4 +79,42 @@ test("contracts, the lottery and event rewards must be over first", async () => 
 		{ code: "lottery", count: 3 },
 		{ code: "event-rewards", count: 1 },
 	]);
+});
+
+test("a Titan+ subscription that can charge again must be cancelled first", async () => {
+	const user = await createProfileUser(
+		{ auth },
+		{ name: "payer", role: "user", steamId: "76561198630000002" }
+	);
+	const userId = new mongoose.Types.ObjectId(user.id);
+	const subscriptions = (
+		rows: {
+			cancelAtPeriodEnd?: boolean;
+			revokedAt?: Date;
+			status: string;
+		}[]
+	) =>
+		PlusSubscriptionModel.collection.insertMany(
+			rows.map((row) => ({
+				polarSubscriptionId: `sub-${new mongoose.Types.ObjectId()}`,
+				userId,
+				...row,
+			}))
+		);
+
+	await subscriptions([
+		{ cancelAtPeriodEnd: true, status: "active" },
+		{ cancelAtPeriodEnd: true, status: "past_due" },
+		{ revokedAt: new Date(), status: "past_due" },
+		{ status: "canceled" },
+	]);
+	expect(await blockersOf(user.id)).toEqual([]);
+
+	// The provider tries a refused payment again.
+	await subscriptions([
+		{ status: "active" },
+		{ status: "past_due" },
+		{ status: "unpaid" },
+	]);
+	expect(await blockersOf(user.id)).toEqual([{ code: "titan-plus", count: 3 }]);
 });

@@ -5,6 +5,8 @@ import type {
 	WeaponTierChance,
 } from "@hype/contracts/weapons/dex";
 
+import type { CatalogState } from "@/components/tf2/use-catalog";
+
 import { DEX_TIERS } from "../weapondex/dex-list";
 
 export const MODE_NAMES: Readonly<Record<WeaponMvmMode, string>> = {
@@ -13,6 +15,18 @@ export const MODE_NAMES: Readonly<Record<WeaponMvmMode, string>> = {
 	normal: "Normal",
 	overclocked: "Overclocked",
 };
+
+/** Under a weapon's picture: why it does not stand there in 3D. */
+export function noStageText(state: CatalogState["state"]): string {
+	switch (state) {
+		case "loading":
+			return "Loading the 3D view";
+		case "failed":
+			return "Couldn't load the 3D view. Reload the page to try again.";
+		default:
+			return "This weapon can't be shown in 3D.";
+	}
+}
 
 const PLAIN = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const SMALL = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });

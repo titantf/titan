@@ -28,8 +28,9 @@ make() { # a new image with the files of $DIR; returns 1 and leaves none when a 
 	[ "${free:-0}" -ge $((mb + SPARE_MB)) ] || { say "only ${free:-0} MB free"; return 1; }
 	rm -f "$new"
 	mkdir -p "$at"
-	# nodiscard: the space stays taken, so a full disk cannot stop a save
-	if fallocate -l "${mb}M" "$new" && mkfs.ext4 -q -F -m 0 -E nodiscard "$new" && mount -o loop "$new" "$at"; then
+	# nodiscard: the space stays taken, so a full disk cannot stop a save. lazy_itable_init=0: or the kernel clears
+	# the inode tables after the mount, and on a loop device that gives their space back.
+	if fallocate -l "${mb}M" "$new" && mkfs.ext4 -q -F -m 0 -E nodiscard,lazy_itable_init=0 "$new" && mount -o loop "$new" "$at"; then
 		rmdir "$at/lost+found"
 		chown --reference="$DIR" "$at" && chmod --reference="$DIR" "$at" && rsync -a "$DIR/" "$at/" && diff -r "$DIR" "$at" && ok=1
 		umount "$at" || ok=
@@ -51,6 +52,8 @@ start() {
 	mkdir -p "$DISK"
 	# The bind mount shows the folder on the big disk after the image covers it. Private, or it would be covered too.
 	if mountpoint -q "$DISK" || { mount --bind "$DIR" "$DISK" && mount --make-private "$DISK"; }; then
+		# Images made without that option have holes. This takes their space again and changes no content.
+		fallocate -l "$(stat -c %s "$IMG")" "$IMG" || say "a part of the image's space is not taken: is the disk full?"
 		e2fsck -p "$IMG" > /dev/null 2>&1   # after a power cut; what it cannot repair does not mount
 		mount -o loop,noatime,nosuid,nodev,noexec "$IMG" "$DIR" && { say "the databases are on their own file system"; return 0; }
 	fi

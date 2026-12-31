@@ -107,7 +107,7 @@ export function ContractRuleTiles({ nowMs }: { nowMs: number }) {
 			>
 				<ShareDrawing notch={false} />
 			</Tile>
-			<Tile line="A contract taken in your first 24 hours does not count.">
+			<Tile line="A contract finished in your first 24 hours does not count.">
 				<WaitDrawing />
 			</Tile>
 		</Rules>

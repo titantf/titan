@@ -157,17 +157,24 @@ describe("Titan Plus subscribers", () => {
 });
 
 describe("Loadout avatar pictures", () => {
-	test("a removed upload finds its wearer through the partial index", async () => {
+	test("a removed upload finds its wearer through the partial indexes", async () => {
+		const upload = "0123456789abcdef0123456789abcdef";
 		const explained = (await ProfileModel.collection
 			.find({
-				"avatarChoice.kind": "loadout",
-				"avatarChoice.upload": "0123456789abcdef0123456789abcdef",
+				$or: [
+					{ "avatarChoice.kind": "loadout", "avatarChoice.upload": upload },
+					{
+						"avatarChoice.kind": "loadout",
+						"avatarChoice.motion.upload": upload,
+					},
+				],
 			})
 			.explain("queryPlanner")) as {
 			queryPlanner: { winningPlan: unknown };
 		};
 		const plan = JSON.stringify(explained.queryPlanner.winningPlan);
 		expect(plan).toContain("avatarChoice.upload_1");
+		expect(plan).toContain("avatarChoice.motion.upload_1");
 		expect(plan).not.toContain("COLLSCAN");
 	});
 });

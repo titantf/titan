@@ -960,8 +960,8 @@ Payload:
           "score": {
             "default": 0,
             "type": "integer",
-            "minimum": -100000,
-            "maximum": 1000000
+            "minimum": -2147483648,
+            "maximum": 2147483647
           },
           "sessionTime": {
             "default": 0,
@@ -1177,8 +1177,8 @@ Payload:
     "score": {
       "default": 0,
       "type": "integer",
-      "minimum": -100000,
-      "maximum": 1000000
+      "minimum": -2147483648,
+      "maximum": 2147483647
     },
     "steamId": {
       "type": "string"

@@ -27,6 +27,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { levelProgress } from "../core/level";
+import { workshopContracts } from "../game/challenges-contracts/workshop-runs";
 import { contractsCompleted } from "../stats/contracts-done";
 
 const SECONDS_PER_HOUR = 3600;
@@ -124,6 +125,23 @@ const noNumbers = (): FlairNumbers => ({
 	progress: emptyFlairProgress(),
 });
 
+/** Finished contracts that count for flair: every one but the workshop's. */
+async function finishedContracts(
+	userId: mongoose.Types.ObjectId
+): Promise<number> {
+	const rows = await ContractRunModel.aggregate<{
+		_id: mongoose.Types.ObjectId;
+		n: number;
+	}>([
+		{ $match: { status: { $in: ["complete", "rewarded"] }, userId } },
+		{ $group: { _id: "$contractId", n: { $sum: 1 } } },
+	]);
+	const workshop = await workshopContracts(rows.map((row) => row._id));
+	return rows
+		.filter((row) => !workshop.has(String(row._id)))
+		.reduce((sum, row) => sum + row.n, 0);
+}
+
 async function flairNumbers(
 	steamId: string,
 	now: Date,
@@ -149,10 +167,7 @@ async function flairNumbers(
 	const [battlepassLevel, seasonLevel, contracts] = await Promise.all([
 		runningPassLevel(profile.userId, now),
 		seasonPassLevel(profile.userId, now),
-		ContractRunModel.countDocuments({
-			status: { $in: ["complete", "rewarded"] },
-			userId: profile.userId,
-		}),
+		finishedContracts(profile.userId),
 	]);
 	const s = profile.stats ?? {};
 	const progress: FlairProgress = {

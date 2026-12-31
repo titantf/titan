@@ -9,7 +9,8 @@ the live site (mission-pull.sh, #5310); this sees it when they do not.
 titan-files-check.timer runs this once a day as root. It reads the public repository and this server's files, and
 changes neither:
 
-- missions, their map scripts, missions-pulled.txt, upgrade lists and soundscapes: main's git blob hashes (game/custom/mvm);
+- missions, their map scripts, missions-pulled.txt, upgrade lists, soundscapes and the Memes vs Machines folder: main's git
+  blob hashes (game/custom/mvm);
 - Attack on Teufort, where it is loaded: the plugin and the missions in the release of plugins/aot/pin.env. A mission
   that both have is the release's (setup.sh installs it last), so either copy is right;
 - the plugins in plugin-pins.txt, wherever they are installed.
@@ -39,6 +40,7 @@ PLACES = [
     (re.compile(r"^scripts/(ma_pu/[^/]+\.txt)$"), "scripts/"),
     (re.compile(r"^scripts/(titan_upgrades/[^/]+\.txt)$"), "scripts/"),
     (re.compile(r"^scripts/(soundscapes_[^/]+\.txt)$"), "scripts/"),
+    (re.compile(r"^potato-memes/(scripts/.+)$"), "custom/potato-memes/"),
 ]
 SHA = re.compile(r"^[0-9a-f]{64}$")
 PIN = re.compile(r"^([0-9a-f]{64}) ([A-Za-z0-9._-]+\.smx)$")

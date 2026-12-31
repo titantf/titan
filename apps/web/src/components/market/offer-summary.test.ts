@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { acceptSummary, describeSide } from "./offer-summary";
+import { acceptSummary, describeSide, goneFrom } from "./offer-summary";
 import type { OfferSide, TradeOffer } from "./types";
 
 const side = (name: string, items: number, credits = 0, gems = 0): OfferSide =>
@@ -29,6 +29,27 @@ describe("describeSide", () => {
 		);
 		expect(describeSide(side("a", 1))).toBe("1 item");
 		expect(describeSide(side("a", 0))).toBe("nothing");
+	});
+});
+
+describe("goneFrom", () => {
+	const lost = (name: string) => {
+		const whole = side(name, 2);
+		return {
+			...whole,
+			items: whole.items.map((entry, i) =>
+				i === 1 ? { ...entry, gone: true } : entry
+			),
+		};
+	};
+
+	test("tells whose item is gone, from the viewer's side", () => {
+		const theirs = side("p", 1);
+		expect(goneFrom(offer("partner", side("s", 1), theirs))).toBeNull();
+		expect(goneFrom(offer("partner", lost("s"), theirs))).toMatchObject({
+			name: "s",
+		});
+		expect(goneFrom(offer("sender", lost("s"), theirs))).toBe("mine");
 	});
 });
 

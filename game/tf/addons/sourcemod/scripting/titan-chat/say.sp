@@ -355,7 +355,8 @@ void Say_Divider(int client, char[] out, int maxlen)
  * the cross-server relay (global.sp, titantf/titan#813) both draw a line with
  * this, so a relayed line looks exactly like a local one. `mentions` tells the
  * @mentioned players on this server (local lines only). `before`: bytes another server
- * prints in front of the line (Global_LabelBytes), so rainbow colours leave room for them.
+ * prints in front of the line (Global_LabelBytes), so rainbow colours leave room for them;
+ * such a line has no booster mark, which is about this server only (#6311).
  */
 void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spoiler, bool mentions, char[] out, int maxlen, int before = 0)
 {
@@ -392,7 +393,7 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 
 	char state[96], name[CHAT_MAX_FORMATTED], divider[48];
 	Say_StateTag(client, teamOnly, state, sizeof(state));
-	Format_ChatName(client, name, sizeof(name), true);
+	Format_ChatName(client, name, sizeof(name), true, before == 0);
 	Say_Divider(client, divider, sizeof(divider));
 	Format(out, maxlen, "\x01%s%s%s%s", state, name, divider, message);
 	// The API still draws the mentioned players' names into a line without them.

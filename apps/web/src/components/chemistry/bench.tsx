@@ -31,6 +31,7 @@ import {
 } from "./add-dialog";
 import { Flask } from "./flask";
 import { useAbandonSet, useCompleteSet } from "./hooks";
+import { abandonNote } from "./set-note";
 
 /** The bench: each running set is a flask that fills as copies go in. */
 export function Bench({
@@ -139,11 +140,7 @@ export function Bench({
 			/>
 			<ConfirmDialog
 				confirmLabel="Abandon set"
-				description={
-					abandoning
-						? `The ${abandoning.added} copies you added and the set itself are lost. Nothing is returned.`
-						: null
-				}
+				description={abandoning ? abandonNote(abandoning.added) : null}
 				destructive
 				hold
 				onConfirm={() => {

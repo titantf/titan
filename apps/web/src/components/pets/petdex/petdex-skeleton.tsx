@@ -16,7 +16,7 @@ const SAMPLES = [
 /** The Petdex while it loads: the new pets and the first cards. */
 export function PetdexSkeleton() {
 	return (
-		<SampleSkeleton id="petdex" label="Loading the Petdex">
+		<SampleSkeleton id="petdex" label="Loading the Petdex" wholePage>
 			<div className="space-y-6">
 				<Shelf id="new-pets-loading" title="New pets">
 					{SAMPLES.map(({ id, name }) => (

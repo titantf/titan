@@ -251,6 +251,21 @@ describe("GET /api/core/bans", () => {
 		expect(none).toEqual({ items: [], limit: 20, page: 1, pages: 1, total: 0 });
 	});
 
+	test("a banned player is found behind many others of that name (#5344)", async () => {
+		await ProfileModel.insertMany(
+			Array.from({ length: 250 }, (_, i) => ({
+				name: `Quoa ${i}`,
+				steamId: String(76_561_190_000_000_000n + BigInt(i)),
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		for (const q of ["quokka", "quo", "q"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one search after the other
+			const res = await get(`/api/core/bans?q=${q}`);
+			expect(((await res.json()) as Board).total).toBe(3);
+		}
+	});
+
 	test("pages hold limit bans", async () => {
 		const body = (await (
 			await get("/api/core/bans?limit=3&page=2")
@@ -263,6 +278,19 @@ describe("GET /api/core/bans", () => {
 		(await (await get(`/api/core/bans?${query}`)).json()) as Board;
 	const reasonsOf = async (query: string) =>
 		(await board(query)).items.map((b) => b.reason);
+
+	test("a name with a colour code is found and shown without it", async () => {
+		const rename = (name: string) =>
+			ProfileModel.updateOne({ steamId: banned.steamId }, { $set: { name } });
+		await rename("<#ef8141>Zebra Cheater");
+		try {
+			const { items } = await board("q=zebra");
+			expect(items.map((b) => b.reason)).toEqual(["Aimbot"]);
+			expect(items[0]?.player.name).toBe("Zebra Cheater");
+		} finally {
+			await rename("Zebra Cheater");
+		}
+	});
 
 	test("type picks bans, old mutes and gags, or all; bans without it", async () => {
 		const bans = await board("");

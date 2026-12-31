@@ -136,6 +136,7 @@ export function ContractRow({
 				busy={pending}
 				className="bg-success text-background hover:bg-success/90"
 				contracts={[contract]}
+				nowMs={nowMs}
 				onClaim={actions.onClaim}
 				size="sm"
 			>

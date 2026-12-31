@@ -156,33 +156,55 @@ export const supplyDealSettingsSchema = z
 	});
 export type SupplyDealSettings = z.infer<typeof supplyDealSettingsSchema>;
 
-/** PUT /api/commerce/admin/supply/daily-drop/settings */
+const dropFields = {
+	deals: supplyDealSettingsSchema,
+	/** The daily drop shelf is on. */
+	enabled: z.boolean(),
+	markupPercent: int(
+		SUPPLY_DROP_LIMITS.markupPercent.min,
+		SUPPLY_DROP_LIMITS.markupPercent.max
+	),
+	maxCount: countSchema,
+	minCount: countSchema,
+	/** Orders of one drop item one player may hold. */
+	perPlayerLimit: perPlayerSchema,
+	/** Every rarity of SUPPLY_DROP_QUALITIES. */
+	rarities: z.object(
+		Object.fromEntries(
+			SUPPLY_DROP_QUALITIES.map((q) => [q, supplyDropRaritySchema])
+		) as Record<SupplyDropQuality, typeof supplyDropRaritySchema>
+	),
+};
+
+const countsFit = (s: { maxCount: number; minCount: number }) =>
+	s.minCount <= s.maxCount;
+const COUNTS_ERROR = {
+	message: "The smallest drop cannot be larger than the largest",
+	path: ["minCount"],
+};
+
 export const supplyDropSettingsSchema = z
+	.object(dropFields)
+	.strict()
+	.refine(countsFit, COUNTS_ERROR);
+export type SupplyDropSettings = z.infer<typeof supplyDropSettingsSchema>;
+
+/** PUT /api/commerce/admin/supply/daily-drop/settings */
+export const supplyDropSettingsSaveSchema = z
 	.object({
-		deals: supplyDealSettingsSchema,
-		/** The daily drop shelf is on. */
-		enabled: z.boolean(),
-		markupPercent: int(
-			SUPPLY_DROP_LIMITS.markupPercent.min,
-			SUPPLY_DROP_LIMITS.markupPercent.max
-		),
-		maxCount: countSchema,
-		minCount: countSchema,
-		/** Orders of one drop item one player may hold. */
-		perPlayerLimit: perPlayerSchema,
-		/** Every rarity of SUPPLY_DROP_QUALITIES. */
-		rarities: z.object(
-			Object.fromEntries(
-				SUPPLY_DROP_QUALITIES.map((q) => [q, supplyDropRaritySchema])
-			) as Record<SupplyDropQuality, typeof supplyDropRaritySchema>
-		),
+		...dropFields,
+		/**
+		 * The settings the form started from. With them only what differs from
+		 * them is saved, and a setting somebody else changed meanwhile refuses
+		 * the save: 409 CHANGED_MEANWHILE (#5850).
+		 */
+		seen: supplyDropSettingsSchema.optional(),
 	})
 	.strict()
-	.refine((s) => s.minCount <= s.maxCount, {
-		message: "The smallest drop cannot be larger than the largest",
-		path: ["minCount"],
-	});
-export type SupplyDropSettings = z.infer<typeof supplyDropSettingsSchema>;
+	.refine(countsFit, COUNTS_ERROR);
+export type SupplyDropSettingsSave = z.infer<
+	typeof supplyDropSettingsSaveSchema
+>;
 
 const rarity = (
 	floorPrice: number,
@@ -349,13 +371,22 @@ export type SupplyDropPoolPatchInput = z.input<
 	typeof supplyDropPoolPatchSchema
 >;
 
+const planFields = {
+	pins: z.array(idSchema).max(SUPPLY_DROP_LIMITS.planItems),
+	skips: z.array(idSchema).max(SUPPLY_DROP_LIMITS.planItems),
+};
+
 /**
  * PUT /api/commerce/admin/supply/daily-drop/plans/:day. Pins are items of
  * the drop pool. Empty lists clear the day.
  */
 export const supplyDropPlanInputSchema = z.object({
-	pins: z.array(idSchema).max(SUPPLY_DROP_LIMITS.planItems),
-	skips: z.array(idSchema).max(SUPPLY_DROP_LIMITS.planItems),
+	...planFields,
+	/**
+	 * The plan the window started from. When somebody else changed it
+	 * meanwhile the save is refused: 409 CHANGED_MEANWHILE (#6245).
+	 */
+	seen: z.object(planFields).optional(),
 });
 export type SupplyDropPlanInput = z.input<typeof supplyDropPlanInputSchema>;
 

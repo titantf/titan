@@ -235,8 +235,7 @@ export const followupInputSchema = z.object({
 
 /** Whether a log entry can be taken back by the viewer, or who already did. */
 export type ServerLogUndo =
-	| { state: "ready" }
-	| { at: string; by: string; state: "undone" };
+	{ state: "ready" } | { at: string; by: string; state: "undone" };
 
 export interface ServerLogRow {
 	/** @deprecated alias of `id` (removed after 2027-01-31). */

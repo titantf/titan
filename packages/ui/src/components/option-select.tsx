@@ -2,17 +2,9 @@
 
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { type OptionMark, OptionSign } from "@hype/ui/components/option-row";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectLabel,
-	SelectTrigger,
-	SelectValue,
-	selectTriggerClass,
-} from "@hype/ui/components/select";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
+import { controlName } from "@hype/ui/lib/control-name";
+import { selectButtonClass } from "@hype/ui/lib/select-button-class";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
@@ -24,12 +16,19 @@ import {
 	useState,
 } from "react";
 
+import type { OptionSelectMenu } from "./option-select-menu";
+
 /*
  * Pick one of a list: the site's own menu on a computer or tablet, a bottom
  * drawer on a phone. It takes the place of the browser's `<select>`, which
  * opens as a plain grey list (native-select-guard.test.ts in apps/web keeps
  * that one out). A `<Label htmlFor>` or an `aria-label` names it as usual, and
  * the drawer takes that name as its title.
+ *
+ * The menu's code (Base UI's Select) is a large part of a page's script and
+ * most visits never open one, so the page starts with the button alone:
+ * option-select-menu.tsx loads when the button is pointed at, focused or
+ * pressed. The drawer is already here, and opens should the menu not load.
  *
  * `className` goes on the button; the button fills its place unless told
  * otherwise.
@@ -76,6 +75,19 @@ interface OptionSelectProps<T extends string> extends TriggerProps {
 	value: T | "";
 }
 
+/** What the closed button gets, whichever list it opens. */
+export interface PickButtonProps<T extends string> extends TriggerProps {
+	/** The value is none of the options. */
+	empty: boolean;
+	/** The picked option, or the placeholder. */
+	face: ReactNode;
+	groups: ReturnType<typeof groupsOf<T>>;
+	id: string;
+	onPick: (value: T) => void;
+	required?: boolean | undefined;
+	value: T | "";
+}
+
 const isGroup = <T extends string>(
 	entry: PickOption<T> | PickGroup<T>
 ): entry is PickGroup<T> => "options" in entry;
@@ -102,16 +114,6 @@ export function groupsOf<T extends string>(
 		}
 	}
 	return groups;
-}
-
-/**
- * The menu treats an empty value as "nothing picked", but "" is a real option
- * here ("All currencies"), so it gets every value behind a mark.
- */
-const MARK = "=";
-
-function ValueText({ children }: { children: string }) {
-	return <span className="truncate">{children}</span>;
 }
 
 export function OptionSelect<T extends string>({
@@ -144,79 +146,27 @@ export function OptionSelect<T extends string>({
 		input.current?.dispatchEvent(new Event("input", { bubbles: true }));
 	};
 
+	const button: PickButtonProps<T> = {
+		...trigger,
+		className,
+		disabled,
+		empty: !picked,
+		face: (
+			<>
+				{signOf(picked)}
+				<span className="truncate">{shown}</span>
+			</>
+		),
+		groups,
+		id,
+		onPick: pick,
+		required,
+		value,
+	};
+
 	return (
 		<div className="relative max-w-full" data-slot="option-select">
-			{phone ? (
-				<PhoneSelect
-					{...trigger}
-					className={className}
-					disabled={disabled}
-					empty={!picked}
-					groups={groups}
-					icon={signOf(picked)}
-					id={id}
-					onPick={pick}
-					required={required}
-					shown={shown}
-					value={value}
-				/>
-			) : (
-				<Select
-					disabled={disabled}
-					onValueChange={(next: string | null) => {
-						if (next !== null) {
-							pick(next.slice(MARK.length) as T);
-						}
-					}}
-					value={picked ? MARK + value : null}
-				>
-					<SelectTrigger
-						{...trigger}
-						aria-required={required || undefined}
-						className={cn("w-full", className)}
-						id={id}
-					>
-						<SelectValue className="min-w-0">
-							{signOf(picked)}
-							<ValueText>{shown}</ValueText>
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent
-						align="start"
-						alignItemWithTrigger={false}
-						aria-label={trigger["aria-label"]}
-						aria-labelledby={
-							trigger["aria-labelledby"] ??
-							(trigger["aria-label"] ? undefined : id)
-						}
-						className="max-h-[min(var(--available-height),22rem)] w-auto min-w-(--anchor-width) max-w-[min(var(--available-width),28rem)]"
-					>
-						{groups.map((group) => (
-							<SelectGroup key={group.label ?? group.options[0]?.value}>
-								{group.label === null ? null : (
-									<SelectLabel>{group.label}</SelectLabel>
-								)}
-								{group.options.map((option) => (
-									<SelectItem
-										disabled={option.disabled}
-										key={option.value}
-										title={option.title ?? undefined}
-										value={MARK + option.value}
-									>
-										{signOf(option)}
-										<span className="self-center whitespace-normal">
-											{option.label}
-										</span>
-										{option.note ? (
-											<span className="self-center text-xs">{option.note}</span>
-										) : null}
-									</SelectItem>
-								))}
-							</SelectGroup>
-						))}
-					</SelectContent>
-				</Select>
-			)}
+			{phone ? <PickButton {...button} /> : <MenuButton {...button} />}
 			{name || required ? (
 				<input
 					aria-hidden="true"
@@ -233,15 +183,6 @@ export function OptionSelect<T extends string>({
 				/>
 			) : null}
 		</div>
-	);
-}
-
-/** What the page calls the control, for the drawer's title. */
-function nameOf(button: HTMLButtonElement | null): string {
-	return (
-		button?.getAttribute("aria-label") ||
-		button?.labels?.[0]?.textContent?.replace(/\s*\*\s*$/, "").trim() ||
-		"Choose"
 	);
 }
 
@@ -276,40 +217,86 @@ function onListKey(event: KeyboardEvent<HTMLDivElement>) {
 	}
 }
 
+type Menu = typeof OptionSelectMenu;
+
+const loadMenu = () => import("./option-select-menu");
+
+const preloadMenu = () => {
+	// The press asks again, and has the drawer when it fails.
+	loadMenu().catch(() => undefined);
+};
+
+/** The button on a computer or tablet, and its menu from the first press on. */
+function MenuButton<T extends string>(props: PickButtonProps<T>) {
+	const [Loaded, setLoaded] = useState<Menu | null>(null);
+	return Loaded ? (
+		<Loaded {...props} />
+	) : (
+		<PickButton {...props} onMenu={(menu) => setLoaded(() => menu)} />
+	);
+}
+
 /** These open the closed list, as in the menu; Enter and Space press it. */
 const OPEN_KEYS: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp"]);
 
-function PhoneSelect<T extends string>({
+/** A first letter goes to its option in the menu, so it opens that too. */
+const isLetter = (event: KeyboardEvent) =>
+	event.key.length === 1 &&
+	event.key !== " " &&
+	!(event.altKey || event.ctrlKey || event.metaKey);
+
+/** The closed button, with the drawer it opens on a phone. */
+function PickButton<T extends string>({
 	className,
 	disabled,
 	empty,
+	face,
 	groups,
-	icon,
 	id,
+	onMenu,
 	onPick,
 	required,
-	shown,
 	value,
 	...trigger
-}: TriggerProps & {
-	empty: boolean;
-	groups: ReturnType<typeof groupsOf<T>>;
-	icon: ReactNode;
-	id: string;
-	onPick: (value: T) => void;
-	required?: boolean;
-	shown: string;
-	value: T | "";
+}: PickButtonProps<T> & {
+	/** Set on a computer: a press loads the menu, and this puts it here. */
+	onMenu?: (menu: Menu) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const [waiting, setWaiting] = useState(false);
 	const [title, setTitle] = useState("");
 	const button = useRef<HTMLButtonElement>(null);
 	const list = useRef<HTMLDivElement>(null);
 	const listId = `${id}-list`;
 
 	const show = () => {
-		setTitle(nameOf(button.current));
+		setTitle(controlName(button.current));
 		setOpen(true);
+	};
+
+	const press = () => {
+		if (!onMenu) {
+			show();
+			return;
+		}
+		if (waiting) {
+			return;
+		}
+		setWaiting(true);
+		loadMenu().then(
+			(loaded) => {
+				setWaiting(false);
+				// Safari does not focus a pressed button but what is around it.
+				// Focus anywhere else: the player went on, so nothing opens.
+				if (document.activeElement?.contains(button.current)) {
+					onMenu(loaded.OptionSelectMenu);
+				}
+			},
+			() => {
+				setWaiting(false);
+				show();
+			}
+		);
 	};
 
 	/** The picked option, scrolled to the middle of the drawer. */
@@ -331,22 +318,38 @@ function PhoneSelect<T extends string>({
 		<>
 			<button
 				{...trigger}
+				aria-busy={waiting || undefined}
 				aria-controls={open ? listId : undefined}
 				aria-expanded={open}
 				aria-haspopup="listbox"
 				aria-required={required || undefined}
-				className={cn(selectTriggerClass, "w-full", className)}
+				className={cn(selectButtonClass, "w-full", className)}
 				data-placeholder={empty ? "" : undefined}
 				data-size="default"
 				data-slot="select-trigger"
 				disabled={disabled}
 				id={id}
-				onClick={show}
+				onClick={press}
+				onFocus={(event) => {
+					trigger.onFocus?.(event);
+					if (onMenu) {
+						preloadMenu();
+					}
+				}}
 				onKeyDown={(event) => {
 					trigger.onKeyDown?.(event);
-					if (!event.defaultPrevented && OPEN_KEYS.has(event.key)) {
+					if (
+						!event.defaultPrevented &&
+						(OPEN_KEYS.has(event.key) || (onMenu && isLetter(event)))
+					) {
 						event.preventDefault();
-						show();
+						press();
+					}
+				}}
+				onPointerEnter={(event) => {
+					trigger.onPointerEnter?.(event);
+					if (onMenu) {
+						preloadMenu();
 					}
 				}}
 				ref={button}
@@ -354,8 +357,7 @@ function PhoneSelect<T extends string>({
 				type="button"
 			>
 				<span className="min-w-0 flex-1 text-left" data-slot="select-value">
-					{icon}
-					<ValueText>{shown}</ValueText>
+					{face}
 				</span>
 				<ChevronDownIcon
 					aria-hidden="true"

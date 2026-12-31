@@ -336,3 +336,14 @@ test("every text fits the 255 bytes the game keeps of it", () => {
 	].filter((value) => size(value) > 255);
 	expect(long).toEqual([]);
 });
+
+test("an Escape Ticket says how long who is alone with bots waits (#6317)", () => {
+	const ticket = (fn: string) =>
+		itemExplanation({ type: "Consumable", function: fn, description: "" });
+	expect(ticket("Item_EscapeTicket")).toEndWith(
+		"Only usable while a round runs. Alone with bots, it works after 60 seconds and the first page."
+	);
+	expect(ticket("Item_EntryTicket")).toEndWith(
+		"Only usable while a round runs."
+	);
+});

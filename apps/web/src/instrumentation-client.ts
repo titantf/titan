@@ -15,6 +15,10 @@
 // gzip) in the first load of every route, most of which never parse with zod.
 // instrumentation-client.test.ts proves zod still reads the flag.
 
+// First: the code after it calls what it adds.
+import "@/lib/old-browser";
+
+import { startBackFirst } from "@/lib/back-first";
 import { keepNextHistory } from "@/lib/next-history";
 
 type ZodGlobal = typeof globalThis & {
@@ -29,6 +33,8 @@ zodGlobal.__zod_globalConfig.jitless = true;
 // Before any page can rewrite its address, so Back always finds its way.
 if (typeof window !== "undefined") {
 	keepNextHistory(window.history);
+	// Before the router listens, so a page can ask about its draft first (#5292).
+	startBackFirst(window);
 	// Low performance mode's "Auto": a weak device needs it before React's work,
 	// not after it (#5179). Without its code the page is the full one.
 	import("@/lib/lite-watch")

@@ -1,11 +1,13 @@
 // What the item mails say of a copy (#1621): its Unusual effect and level, and
-// nothing of the item inside a wrapped present.
+// nothing of the item inside a wrapped present. And what a receipt says of the
+// product that was paid for.
 //   cd apps/server && bun test src/services/email/triggers.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	InventoryItemModel,
 	mongoose,
+	PaymentOrderModel,
 	StoreItemModel,
 	TradeItemModel,
 	TradeOfferModel,
@@ -21,7 +23,7 @@ import {
 import { mailItem } from "./mail-item";
 import { registerEmailEnqueue } from "./queue";
 import { tradeOfferData } from "./templates/commerce";
-import { emailTradeOffer, settleEmailTriggers } from "./triggers";
+import { emailReceipt, emailTradeOffer, settleEmailTriggers } from "./triggers";
 
 const newId = () => new mongoose.Types.ObjectId();
 
@@ -135,5 +137,43 @@ describe("items in mail", () => {
 				serial: null,
 			})
 		);
+	});
+});
+
+describe("the receipt of a card payment", () => {
+	test("keys and metal still wait for staff, Titan+ does not (#5946)", async () => {
+		const sent: Record<string, unknown>[] = [];
+		registerEmailEnqueue(({ data }) => {
+			sent.push(data);
+			return Promise.reject(new Error("not sent in this test"));
+		});
+		const userId = newId();
+		const receiptOf = async (slug: string) => {
+			const polarOrderId = `receipt-${slug}`;
+			await PaymentOrderModel.create({
+				polarOrderId,
+				slug,
+				status: "fulfilled",
+				userId,
+			});
+			emailReceipt({
+				amountCents: 250,
+				currency: "usd",
+				paidAt: new Date(),
+				polarOrderId,
+				productName: slug,
+				userId,
+			});
+			await settleEmailTriggers();
+			return sent.at(-1);
+		};
+		expect(await receiptOf("exchange")).toMatchObject({
+			orderId: "receipt-exchange",
+			waitsForStaff: true,
+		});
+		expect(await receiptOf("titan-plus")).toMatchObject({
+			orderId: "receipt-titan-plus",
+			waitsForStaff: false,
+		});
 	});
 });

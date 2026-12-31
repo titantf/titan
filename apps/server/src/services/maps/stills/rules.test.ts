@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { STILL_PICKS } from "./picks";
 import {
 	bestShot,
+	chosenShot,
 	coverAfterScrape,
 	mapRef,
 	mapStem,
@@ -19,6 +20,7 @@ describe("parsePick", () => {
 		expect(parsePick("m", undefined)).toEqual({ kind: "auto" });
 		expect(parsePick("m", 3)).toEqual({ kind: "shot", shot: 3 });
 		expect(parsePick("m", "skip")).toEqual({ kind: "skip" });
+		expect(parsePick("m", "preview")).toEqual({ kind: "preview" });
 		expect(parsePick("m", "capture")).toEqual({ kind: "capture" });
 		expect(parsePick("m", "workshop:123")).toEqual({
 			id: "123",
@@ -179,6 +181,13 @@ describe("choices", () => {
 			])?.shot
 		).toBe(2);
 		expect(bestShot([{ height: 720, shot: 1, width: 1024 }])).toBeNull();
+	});
+
+	test("takes a screenshot picked by hand in any shape or size (#5305)", () => {
+		const small = [{ height: 768, shot: 2, width: 1024 }];
+		expect(chosenShot(small, true)?.shot).toBe(2);
+		expect(chosenShot(small, false)).toBeNull();
+		expect(chosenShot([], true)).toBeNull();
 	});
 
 	test("a staff cover or upload wins over a scraped shot", () => {

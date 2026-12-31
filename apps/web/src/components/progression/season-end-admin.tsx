@@ -113,7 +113,11 @@ export function SeasonEndAdmin() {
 					description="Players see the new end at once. Rewards are paid at the new end, not the old one."
 					onConfirm={(reason) =>
 						iso
-							? save.mutate({ endsAt: iso, number: current.number, reason })
+							? save.mutateAsync({
+									endsAt: iso,
+									number: current.number,
+									reason,
+								})
 							: undefined
 					}
 					title={`Move the end of ${current.name}?`}

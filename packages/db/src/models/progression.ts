@@ -200,6 +200,8 @@ const contractRunSchema = new Schema(
 		},
 		/** Last time progress from the game reached this run (the hub's pace). */
 		lastProgressAt: { type: Date },
+		/** What the overdue sweep really took (#5944); unset on older runs. */
+		lateFeeCents: { min: 0, type: Number },
 		/** Game API: the offer the run was accepted from. */
 		offerId: { ref: "ContractOffer", type: ObjectId },
 		/** Tracked (pinned) by the player on the contracts hub (#979). */

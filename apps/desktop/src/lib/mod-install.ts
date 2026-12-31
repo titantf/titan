@@ -49,6 +49,15 @@ export const useModAsk = () =>
 export const answered = (ask: ModAsk) =>
 	setAsks(asks.filter((other) => other !== ask));
 
+/** Which of the mods in the file; a newer question takes an old one's place. */
+export const askParts = (mod: NamedMod, question: ModQuestion) =>
+	setAsks([
+		...asks.filter(
+			(other) => !(other.kind === "pick" && other.mod.id === mod.id)
+		),
+		{ kind: "pick", mod, question },
+	]);
+
 export function useModInstall() {
 	const run = useCommand("gamebanana_install", [keys.custom, keys.content]);
 	const install = async (mod: NamedMod, fileId: number, choice?: ModChoice) => {
@@ -57,7 +66,7 @@ export function useModInstall() {
 			.mutateAsync({ choice, fileId, id: mod.id })
 			.catch(() => null);
 		if (done?.kind === "choose") {
-			setAsks([...asks, { kind: "pick", mod, question: done }]);
+			askParts(mod, done);
 		} else if (done) {
 			toast.success(installedText(mod.name, done));
 		}

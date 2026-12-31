@@ -149,8 +149,7 @@ export const bonusCentsOf = ({ bonus, bonusReward }: TaskDraft): number =>
  * contract without a time limit (the daily ones, #1699).
  */
 export type GoalLimit =
-	| number
-	| ((lawClass: PlayerContractLawClass) => { max: number; min: number });
+	number | ((lawClass: PlayerContractLawClass) => { max: number; min: number });
 
 /** A pace as the API has it; 0 stands for a number that is not one. */
 const paceInput = ({ count, ...pace }: PaceDraft) => ({

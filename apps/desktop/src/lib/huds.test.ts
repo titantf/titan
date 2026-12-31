@@ -2,7 +2,14 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Hud } from "./huds";
-import { hudIsOn, hudName, hudSource, makesRoom, splitHuds } from "./huds";
+import {
+	afterHud,
+	hudIsOn,
+	hudName,
+	hudSource,
+	makesRoom,
+	splitHuds,
+} from "./huds";
 
 const hud = (
 	name: string,
@@ -57,6 +64,15 @@ describe("huds", () => {
 		expect(hudIsOn("rayshud", [])).toBe("rayshud is on.");
 		expect(hudIsOn("rayshud", ["a", "b"])).toBe(
 			"rayshud is on. Turned off: a, b."
+		);
+	});
+
+	test("says what TF2 shows once a HUD has gone (#5670)", () => {
+		expect(afterHud([])).toBe(
+			"TF2 shows its own HUD the next time the game starts."
+		);
+		expect(afterHud(["rayshud", "toonhud"])).toBe(
+			"TF2 uses rayshud the next time the game starts."
 		);
 	});
 

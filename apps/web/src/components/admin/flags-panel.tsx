@@ -19,13 +19,15 @@ import { toast } from "@/lib/toast";
 
 const ADMIN_FLAGS_KEY = ["admin", "flags"] as const;
 
+const nameOf = (key: AdminFeatureFlag["key"]) => FEATURE_FLAGS[key].name;
+
 interface FlagList {
 	items: AdminFeatureFlag[];
 }
 
 interface FlagSwitch {
 	enabled: boolean;
-	key: string;
+	key: AdminFeatureFlag["key"];
 }
 
 const changeFlag = (
@@ -58,10 +60,10 @@ export function FlagsPanel() {
 		queryKey: ADMIN_FLAGS_KEY,
 	});
 	const save = useInstantSave<FlagSwitch, AdminFeatureFlag>({
-		failed: ({ key }) => `Could not switch ${key}`,
+		failed: ({ key }) => `Could not switch ${nameOf(key)}`,
 		onSaved: (flag) =>
 			toast.success(
-				`${flag.key} is ${flag.enabled ? "on" : "off"}. Everyone sees it within a minute.`
+				`${nameOf(flag.key)} is ${flag.enabled ? "on" : "off"}. Everyone sees it within a minute.`
 			),
 		refresh: () => {
 			queryClient.invalidateQueries({ queryKey: ADMIN_FLAGS_KEY });
@@ -124,10 +126,10 @@ export function FlagsPanel() {
 								}
 								id={flagAnchor(flag.key)}
 								key={flag.key}
-								label={<code>{flag.key}</code>}
+								label={nameOf(flag.key)}
 							>
 								<Switch
-									aria-label={`${flag.key} on`}
+									aria-label={`${nameOf(flag.key)} on`}
 									checked={flag.enabled}
 									onCheckedChange={(enabled) =>
 										save.mutate({ enabled, key: flag.key })

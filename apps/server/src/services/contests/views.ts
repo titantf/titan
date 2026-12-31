@@ -18,6 +18,7 @@ import {
 } from "@hype/db";
 import { pageResult, parsePage } from "@hype/db/lib/pagination";
 
+import { versionOf } from "../../lib/edit-version";
 import { authorOf, loadAuthors } from "../workshop/common";
 import {
 	type ContestDoc,
@@ -93,6 +94,7 @@ async function contestView(
 		submissionsStartAt: contest.submissionsStartAt.toISOString(),
 		title: contest.title,
 		type: contest.type,
+		version: versionOf(contest),
 		votingEndsAt: contest.votingEndsAt.toISOString(),
 		votingStartsAt: contest.votingStartsAt.toISOString(),
 	};

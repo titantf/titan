@@ -88,7 +88,7 @@ export function ItemCard({
 				<div className="min-w-0 space-y-0.5 px-0.5">
 					<ItemName
 						className="font-medium text-sm"
-						lines={2}
+						lines={3}
 						name={shownName(item)}
 					/>
 					<div className="flex flex-wrap items-center gap-1.5">

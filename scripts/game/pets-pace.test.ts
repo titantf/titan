@@ -25,6 +25,13 @@ interface Pace {
 	WALK_REST: number;
 	WALK_START: number;
 	Walk_Brake: (left: number) => number;
+	Walk_Fall: (
+		left: number,
+		high: number,
+		down: number,
+		gravity: number,
+		slows: number
+	) => number;
 	Walk_Leaves: (pos: Vec, owner: Vec, ownerVel: Vec) => number;
 	Walk_Round: (longer: number, away: number) => number;
 	Walk_Speed: (left: number, leaves: number, top: number) => number;
@@ -34,7 +41,8 @@ interface Pace {
 		rest: number,
 		start: number,
 		leaves: number,
-		speed: number
+		speed: number,
+		came: boolean
 	) => boolean;
 	Walk_Steer: (vel: Vec, wayX: number, wayY: number, slower: number) => void;
 }
@@ -118,7 +126,8 @@ class Walker {
 			rest,
 			start,
 			leaves,
-			speed
+			speed,
+			false
 		);
 		const goal: Vec = [0, 0, 0];
 		this.aside = pace.Space_Aside(pos, owner, vel, least, this.aside, 1, goal);
@@ -257,9 +266,21 @@ describe("a walking pet comes to rest in one go", () => {
 			const { rest, start } = new Walker(least, mood, [0, 0, 0]);
 			expect(start - rest).toBeGreaterThan(20);
 			expect(rest).toBeGreaterThan(least);
-			expect(pace.Walk_Stands(true, start - 1, rest, start, 300, 0)).toBe(true);
-			expect(pace.Walk_Stands(true, start + 1, rest, start, 0, 0)).toBe(false);
-			expect(pace.Walk_Stands(false, rest, rest, start, 0, 200)).toBe(false);
+			const stands = (
+				stood: boolean,
+				away: number,
+				leaves: number,
+				speed: number,
+				came = false
+			) => pace.Walk_Stands(stood, away, rest, start, leaves, speed, came);
+			expect(stands(true, start - 1, 300, 0)).toBe(true);
+			expect(stands(true, start + 1, 0, 0)).toBe(false);
+			expect(stands(false, rest, 0, 200)).toBe(false);
+			// It ran a bit too far (#5491): it stays there, and does not go back for a few units.
+			expect(stands(false, start - 1, 0, 0)).toBe(false);
+			expect(stands(false, start - 1, 0, 0, true)).toBe(true);
+			expect(stands(false, start - 1, 0, 200, true)).toBe(false);
+			expect(stands(false, start + 1, 0, 0, true)).toBe(false);
 		}
 	});
 });
@@ -283,7 +304,7 @@ describe("its speed", () => {
 			const speed = (longer: number) =>
 				pace.Walk_Speed(pace.Walk_Round(longer, rest), 0, 450);
 			const stands = (longer: number) =>
-				pace.Walk_Stands(false, rest, rest, start, 0, speed(longer));
+				pace.Walk_Stands(false, rest, rest, start, 0, speed(longer), false);
 			expect(pace.Walk_Round(-5, rest)).toBe(0);
 			expect(stands(0.15 * rest)).toBe(true);
 			expect(pace.Walk_Round(rest, rest)).toBe(rest);
@@ -292,6 +313,19 @@ describe("its speed", () => {
 				expect(speed(longer + 1)).toBeGreaterThanOrEqual(speed(longer));
 			}
 		}
+	});
+
+	test("down from a ledge it lands with room to stop, not past its spot (#5491)", () => {
+		for (const left of [10, 100, 300]) {
+			for (const high of [0, 40, 180, 400]) {
+				for (const down of [0, 95, 400]) {
+					const speed = pace.Walk_Fall(left, high, down, 800, 2400);
+					const time = (Math.sqrt(down ** 2 + 1600 * high) - down) / 800;
+					expect(speed * time + speed ** 2 / 4800).toBeCloseTo(left, 3);
+				}
+			}
+		}
+		expect(pace.Walk_Fall(-5, 180, 0, 800, 2400)).toBe(0);
 	});
 
 	test("turned aside, a place stays as far", () => {

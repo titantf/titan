@@ -88,6 +88,8 @@ export interface OrderDoc {
 
 export interface InvoiceDoc {
 	_id: ObjectIdType;
+	/** The payment date a renewal is for; see `invoiceDue`. */
+	cycleDue?: Date;
 	description: string;
 	issuedAt: Date;
 	itemId: string;
@@ -102,6 +104,24 @@ export interface InvoiceDoc {
 	txId?: string;
 	userId: ObjectIdType;
 }
+
+/** A server that is over; nobody pays its open invoices any more. */
+export const orderEnded = ({ status }: Pick<OrderDoc, "status">): boolean =>
+	status === "cancelled" || status === "expired";
+
+/** The moment the billing job expires an unpaid invoice from (#2065). */
+export const invoiceExpiresAt = ({
+	issuedAt,
+}: Pick<InvoiceDoc, "issuedAt">): Date =>
+	new Date(issuedAt.getTime() + INVOICE_WINDOW_MS);
+
+/**
+ * The payment date an invoice is for. One without a cycle is due when it
+ * expires, as the first one of an order is.
+ */
+export const invoiceDue = (
+	invoice: Pick<InvoiceDoc, "cycleDue" | "issuedAt">
+): Date => invoice.cycleDue ?? invoiceExpiresAt(invoice);
 
 /**
  * Billing block (server.php): invoice window is 10 days before next payment.

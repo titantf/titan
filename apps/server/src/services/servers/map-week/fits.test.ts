@@ -4,9 +4,9 @@ import { describe, expect, test } from "bun:test";
 import { HELD_MAPS } from "@hype/contracts/held-maps";
 import { POOL_MAPS_MAX, type PoolMap } from "@hype/contracts/staff-map-pools";
 
-import { fileRefusal, poolRefusal } from "./fits";
+import { fileRefusal, isEntryOf, poolRefusal } from "./fits";
 
-const NO_FLAGS = { missionCounts: {}, noNav: [] };
+const NO_FLAGS = { missionCounts: {}, modes: {}, noNav: [] };
 const pool = (...names: string[]): PoolMap[] =>
 	names.map((map) => ({ group: "", map, offMissions: [] }));
 
@@ -32,6 +32,28 @@ describe("the pool itself", () => {
 		expect(poolRefusal("szf_new", maps, NO_FLAGS)).toBeNull();
 		expect(poolRefusal("zom_new", maps, NO_FLAGS)).toContain("of this kind");
 		expect(poolRefusal("dr_new", maps, NO_FLAGS)).toContain("Deathrun maps");
+	});
+
+	test("goes by the mode staff set for a map, over that of its name", () => {
+		const maps = pool("slender_forest_b2");
+		expect(poolRefusal("mre_school", maps, NO_FLAGS)).toContain("of this kind");
+		const modes = { mre_school: "slender" as const };
+		expect(poolRefusal("mre_school", maps, { ...NO_FLAGS, modes })).toBeNull();
+	});
+
+	test("does not take a version older than its own", () => {
+		const maps = pool("koth_new_b2", "koth_viaduct");
+		expect(poolRefusal("koth_new_b1", maps, NO_FLAGS)).toBe(
+			"It has a newer version of this map: koth_new_b2."
+		);
+		expect(poolRefusal("koth_new_b3", maps, NO_FLAGS)).toBeNull();
+	});
+
+	test("knows the mode of a Workshop map that is there by its id", () => {
+		// koth_arctic in map-pools/workshop-names.json.
+		const maps = pool("workshop_460499484");
+		expect(poolRefusal("koth_new", maps, NO_FLAGS)).toBeNull();
+		expect(isEntryOf({ map: "workshop_460499484" }, "koth_arctic")).toBe(true);
 	});
 
 	test("refuses a map on hold, with the reason", () => {

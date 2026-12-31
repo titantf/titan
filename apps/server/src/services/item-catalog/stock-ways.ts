@@ -17,7 +17,11 @@ import {
 } from "../advent/rules";
 import { dropBlock } from "../commerce/supply/daily-drop-pool";
 import { getDropSettings } from "../commerce/supply/daily-drop-settings";
-import { type OfferLean, offerState } from "../commerce/supply/dto";
+import {
+	neverOpened,
+	type OfferLean,
+	offerState,
+} from "../commerce/supply/dto";
 import { listedByItem } from "../inventory/staff-items/facts";
 import type { CatalogDoc } from "./view";
 import {
@@ -113,7 +117,7 @@ export async function supplyWays(
 	]);
 	const table = newWayTable();
 	const live = new Set<string>();
-	for (const offer of offers) {
+	for (const offer of offers.filter((row) => !neverOpened(row))) {
 		const state = offerState(offer, now);
 		for (const { itemId, quantity } of offer.items) {
 			const id = String(itemId);

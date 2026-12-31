@@ -22,11 +22,7 @@ export type CraftItemDef = z.infer<typeof craftItemDefSchema>;
 
 /** Why an owned item can not go into a blueprint now. */
 export type CraftLock =
-	| "uncraftable"
-	| "equipped"
-	| "listed"
-	| "trade"
-	| "favourite";
+	"uncraftable" | "equipped" | "listed" | "trade" | "favourite";
 
 /** One item of the player's inventory (one row, never a stack). */
 export const ownedItemSchema = craftItemDefSchema.extend({

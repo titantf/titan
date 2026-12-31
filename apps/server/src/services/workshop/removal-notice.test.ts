@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { clearTestDatabase } from "../../testing/db";
 import { db, makeUser, submitSound } from "../../testing/workshop-designer";
 import { deleteSubmission } from "./submissions";
-import { deleteVote } from "./votes";
+import { acceptVote, closeVote, deleteVote } from "./votes";
 
 const { mongoose, NotificationModel, VoteModel, WorkshopSubmissionModel } = db;
 
@@ -24,8 +24,12 @@ async function user(role = "user") {
 	return { id, role, steamId };
 }
 
-async function voteOf(userId: string) {
-	const vote = await VoteModel.create({ title: "Best map?", userId });
+async function voteOf(userId: string, extra: Record<string, unknown> = {}) {
+	const vote = await VoteModel.create({
+		title: "Best map?",
+		userId,
+		...extra,
+	});
 	return String(vote._id);
 }
 
@@ -69,6 +73,31 @@ describe("staff delete what a player made", () => {
 				payload: { href: "/forum/votes/mine" },
 				type: "vote.removed",
 			},
+		]);
+	});
+
+	test("the title of an old vote reads as on its page in every notice", async () => {
+		const author = await user();
+		const mod = await user("mod");
+		const id = await voteOf(author.id, {
+			legacyId: 7,
+			title: String.raw`Bring back the Beggar\'s Bazooka?`,
+		});
+
+		await acceptVote(mod, id);
+		await closeVote(mod, id, REASON);
+		await deleteVote(mod, id, REASON, false);
+		const rows = await NotificationModel.find({
+			recipientId: author.id,
+			type: { $in: ["vote.accepted", "vote.closed", "vote.removed"] },
+		})
+			.sort("_id")
+			.lean();
+		const title = `"Bring back the Beggar's Bazooka?"`;
+		expect(rows.map((row) => row.message)).toEqual([
+			`Vote #7 ${title} has been reviewed and accepted by a moderator. Thank you for contributing to the community!`,
+			`Vote #7 ${title} has been closed by a moderator. (Reason: ${REASON})`,
+			`Your vote ${title} was removed by a moderator. (Reason: ${REASON})`,
 		]);
 	});
 

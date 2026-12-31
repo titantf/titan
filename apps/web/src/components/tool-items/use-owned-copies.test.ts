@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 // The windows of the tool items list every copy, not only the first page (#4639).
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 
 import { api } from "@/lib/api-client";
 
@@ -10,6 +10,8 @@ const get = spyOn(api, "get");
 afterEach(() => {
 	get.mockReset();
 });
+// The other test files of the run read with the same client.
+afterAll(() => get.mockRestore());
 
 test("every page is read, and a copy that moved to the next page is one row", async () => {
 	const pages = [["a", "b"], ["b", "c"], ["d"]];

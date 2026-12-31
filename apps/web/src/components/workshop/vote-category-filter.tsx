@@ -1,7 +1,7 @@
-import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { filterChipClass } from "@/components/site/filter-chip";
 import { VOTE_CATEGORIES } from "./shared";
 import type { VoteCategory } from "./types";
 
@@ -49,12 +49,7 @@ export function VoteCategoryFilter({
 				return (
 					<Link
 						aria-current={active ? "page" : undefined}
-						className={cn(
-							"flex h-11 items-center rounded-full px-4 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-							active
-								? "bg-foreground text-background"
-								: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
-						)}
+						className={filterChipClass(active)}
 						href={voteBoardHref(value, search)}
 						key={label}
 						prefetch={false}

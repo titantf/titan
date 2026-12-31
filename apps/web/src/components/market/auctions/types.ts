@@ -18,5 +18,4 @@ export type { MarketViewer } from "@/components/market/item-market/types";
 
 /** What sits on one shelf of the viewer's stall. */
 export type StallEntry =
-	| { kind: "auction"; auction: Auction }
-	| { kind: "listing"; listing: Listing };
+	{ kind: "auction"; auction: Auction } | { kind: "listing"; listing: Listing };

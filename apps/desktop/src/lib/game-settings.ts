@@ -4,12 +4,7 @@
 import { matchesSearch } from "./pack-sections";
 
 export type GameSettingGroup =
-	| "crosshair"
-	| "graphics"
-	| "hits"
-	| "network"
-	| "playing"
-	| "view";
+	"crosshair" | "graphics" | "hits" | "network" | "playing" | "view";
 
 export type GameSettingControl =
 	| { max: number; min: number; step: number; type: "slider" }

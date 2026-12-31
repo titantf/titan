@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import { keys, useCommand, useGame } from "./queries";
 import { pickFolder } from "./tauri";
 
@@ -6,6 +8,7 @@ import { pickFolder } from "./tauri";
  * `onSaved` is for a list they don't share.
  */
 export function useTf2Folder(onSaved?: () => unknown) {
+	const client = useQueryClient();
 	const game = useGame();
 	const save = useCommand("update_settings", [
 		keys.settings,
@@ -25,5 +28,16 @@ export function useTf2Folder(onSaved?: () => unknown) {
 			);
 		}
 	};
-	return { choose, saving: save.isPending };
+	/** For a TF2 installed or plugged in just now: the lists come with it. */
+	const lookAgain = async () => {
+		const { data } = await game.refetch();
+		if (data?.install) {
+			await Promise.all(
+				[keys.content, keys.custom].map((queryKey) =>
+					client.invalidateQueries({ queryKey })
+				)
+			);
+		}
+	};
+	return { choose, lookAgain, saving: save.isPending };
 }

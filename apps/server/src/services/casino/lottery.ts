@@ -26,6 +26,7 @@ import {
 	ACTIVITY_TYPES,
 	announce,
 	dollars,
+	lotteryReportText,
 	nextRoundNumber,
 	nextSunday,
 	recordActivity,
@@ -489,7 +490,7 @@ export async function lotteryReport(now = new Date()) {
 	});
 	const embed = {
 		color: 0xcf_73_36,
-		description: `Lottery #${lottery.number.toLocaleString("en-US")} currently has $${dollars(lottery.pot)} with a total of ${lottery.ticketCount.toLocaleString("en-US")} tickets. Earn lucky coins by playing on the servers and spend them on lottery tickets before it draws on ${formatUtcDateTime(lottery.drawAt)}.`,
+		description: lotteryReportText(lottery),
 		title: "Lottery Report",
 		url: siteUrl("/arcade/lottery"),
 	};

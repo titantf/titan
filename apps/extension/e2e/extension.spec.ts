@@ -56,6 +56,7 @@ const SERVER = {
 	serverId: "s1",
 	state: {
 		hostname: "Stub MvM",
+		locked: false,
 		map: "mvm_x",
 		mapName: "X",
 		players: 4,
@@ -221,6 +222,8 @@ test("a failed server list says so and can be tried again", async () => {
 	await popup.getByRole("button", { name: "Try again" }).click();
 	const row = popup.getByRole("link", { name: "Stub MvM" });
 	await expect(row).toHaveAttribute("href", SERVER.connectUrl);
+	// Two servers can have one name: the region and the map tell them apart.
+	await expect(row).toContainText("EU · X");
 	// A popup cannot navigate itself away: the link needs a tab.
 	await expect(row).toHaveAttribute("target", "_blank");
 	await popup.close();

@@ -21,6 +21,7 @@ TOKEN = "/srv/titan/secrets/api-token"
 WEBHOOK = "/srv/titan/secrets/staff-webhook"
 TRIES, PAUSE, TIMEOUT = 2, 5.0, 10    # tf2-update.sh runs this before the game starts: 25 s at most, then the webhook
 LINES, LINE_MAX, MESSAGE_MAX = 12, 300, 500    # the limits of packages/game-contract server-staff-alert.ts
+ADDRESS = re.compile(r"(?<!\d)\d{1,3}(?:\.\d{1,3}){3}(?!\d)")    # the same as the API (ip-bans.ts IPV4_IN_TEXT)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -55,6 +56,10 @@ def post(url, body, headers):
 
 def say(text):
     print(text, flush=True)    # never an address or a key
+
+
+def clean(text):
+    return ADDRESS.sub("[address]", text)
 
 
 def key():
@@ -92,8 +97,8 @@ def by_webhook(message, log):
 
 
 def send(kind, message, log=()):
-    message = message[:MESSAGE_MAX]
-    log = [line[-LINE_MAX:] for line in log if line.strip()][-LINES:]
+    message = clean(message)[:MESSAGE_MAX]
+    log = [clean(line)[-LINE_MAX:] for line in log if line.strip()][-LINES:]
     if kind != "site" and by_api(kind, message, log, int(time.time())):
         return "bot"
     return "webhook" if by_webhook(message, log) else None

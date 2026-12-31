@@ -48,9 +48,7 @@ export interface FixCounts {
 
 /** Collections whose imported text the fix rewrites. */
 export type LegacyTextCollection =
-	| "social_posts"
-	| "social_comments"
-	| "profile_comments";
+	"social_posts" | "social_comments" | "profile_comments";
 
 interface Target {
 	filter: Record<string, unknown>;

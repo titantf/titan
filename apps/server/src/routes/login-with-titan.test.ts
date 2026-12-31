@@ -225,6 +225,25 @@ describe("a request that is not right", () => {
 		}
 	});
 
+	test("claims of the profile scope without that scope are refused", async () => {
+		const player = await site.makeUser();
+		const query = new URLSearchParams({
+			claims: JSON.stringify({ userinfo: { name: null } }),
+			client_id: frags.clientId,
+			code_challenge: newPkce().challenge,
+			code_challenge_method: "S256",
+			redirect_uri: REDIRECT,
+			response_type: "code",
+			scope: "openid",
+			state: "state-1",
+		});
+		const res = await site.app.request(`/api/auth/oauth2/authorize?${query}`, {
+			headers: { cookie: player.cookie },
+		});
+		expect(res.status).toBe(400);
+		expect(await res.json()).toMatchObject({ error: "invalid_request" });
+	});
+
 	test("a changed consent page address is refused", async () => {
 		const player = await site.makeUser();
 		const page = await site.authorize(player, frags.clientId, {

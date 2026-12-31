@@ -16,7 +16,7 @@ import { pendingLegendDeltas } from "./fold";
 import { gameTarget } from "./game-target";
 import { gameEscortOf, gameLegendHeals } from "./heal";
 import { type BossDoc, bossesOf, healthOf, numeralOf } from "./read";
-import { latestHunt } from "./roster";
+import { huntAt } from "./roster";
 
 /** News the plugin gets: the last 30 minutes, at most 20 lines. */
 const GAME_NEWS_MS = 30 * 60_000;
@@ -49,7 +49,7 @@ export async function gameLegends(
 		// Plays may name their legend (#1791), with or without a hunt.
 		playById: true,
 	};
-	const hunt = await latestHunt();
+	const hunt = await huntAt(now);
 	if (!hunt) {
 		return out;
 	}

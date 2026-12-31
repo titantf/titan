@@ -11,7 +11,7 @@ import {
 	dailySaleDayParamSchema,
 	dailySaleItemSearchSchema,
 	dailySalePlanInputSchema,
-	dailySaleSettingsSchema,
+	dailySaleSettingsSaveSchema,
 	dailySalesAdminSchema,
 } from "@hype/contracts/daily-sales";
 import { Hono } from "hono";
@@ -45,13 +45,16 @@ export const dailySalesAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/settings",
 		describe({
-			errors: [{ code: "UNKNOWN_CATEGORY", status: 400 }],
+			errors: [
+				{ code: "UNKNOWN_CATEGORY", status: 400 },
+				{ code: "CHANGED_MEANWHILE", status: 409 },
+			],
 			response: dailySalesAdminSchema,
 			summary: "Change the daily shop deals or turn them off",
 			tags: TAGS,
 		}),
 		idempotent(),
-		validate("json", dailySaleSettingsSchema),
+		validate("json", dailySaleSettingsSaveSchema),
 		async (c) =>
 			c.json(
 				await updateDailySaleSettings(staffActorOf(c), c.req.valid("json"))
@@ -76,6 +79,7 @@ export const dailySalesAdminRoutes = new Hono<AppEnv>()
 				{ code: "PIN_AND_SKIP", status: 400 },
 				{ code: "NOT_PINNABLE", status: 400 },
 				{ code: "ITEM_NOT_FOUND", status: 404 },
+				{ code: "CHANGED_MEANWHILE", status: 409 },
 			],
 			response: dailySalesAdminSchema,
 			summary: "Pin or skip items on one day of the daily shop deals",

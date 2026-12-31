@@ -40,6 +40,8 @@ export interface ServerView {
 	serverId: string;
 	state: {
 		hostname: string;
+		/** Joining asks for a password. */
+		locked: boolean;
 		map: string;
 		mapName: string;
 		players: number;

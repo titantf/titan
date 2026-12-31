@@ -151,6 +151,7 @@ const swap = Effect.fnUntraced(function* (
 					senderSteamId: red.steamId ?? undefined,
 					status: "accepted",
 					taxPercent: percent,
+					...(row.test ? { test: true } : {}),
 				},
 			],
 			{ session }

@@ -196,12 +196,20 @@ function SessionRow({
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(session.name);
 	const rename = useMutation({
-		mutationFn: () => api.patch(`/api/core/sessions/${session.id}`, { name }),
+		mutationFn: (saved: string) =>
+			api.patch<{ name: string }>(`/api/core/sessions/${session.id}`, {
+				name: saved,
+			}),
 		onError: onFailed,
-		onSuccess: () => {
-			setEditing(false);
+		onSuccess: (answer, saved) => {
+			// A name typed while the save ran stays open, to be saved too.
+			if (saved === name) {
+				setEditing(false);
+			}
 			toast.success(t("Device name saved"));
-			change((row) => (row.id === session.id ? { ...row, name } : row));
+			change((row) =>
+				row.id === session.id ? { ...row, name: answer.name } : row
+			);
 		},
 	});
 	const device = t("{browser} on {os}", {
@@ -223,7 +231,7 @@ function SessionRow({
 						className="flex gap-1.5"
 						onSubmit={(e) => {
 							e.preventDefault();
-							rename.mutate();
+							rename.mutate(name);
 						}}
 					>
 						<Input
@@ -287,7 +295,11 @@ function SessionRow({
 				{editing ? null : (
 					<Button
 						aria-label={t("Rename device")}
-						onClick={() => setEditing(true)}
+						onClick={() => {
+							// It may have a new name since: from another tab or device.
+							setName(session.name);
+							setEditing(true);
+						}}
 						size="icon-sm"
 						variant="ghost"
 					>

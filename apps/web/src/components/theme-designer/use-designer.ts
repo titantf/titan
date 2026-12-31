@@ -105,6 +105,7 @@ export function useDesigner() {
 	const client = useQueryClient();
 	const { mine } = useMyFlair(Boolean(me.data));
 	const steamId = me.data?.profile?.steamId;
+	const owner = me.data?.user.id ?? null;
 	const spread = useSpreadLook(steamId);
 	const query = useQuery({
 		enabled: Boolean(me.data),
@@ -181,7 +182,7 @@ export function useDesigner() {
 			return;
 		}
 		const { id, look, name } = next;
-		setState(writeLocalDraft({ id, look, name }) ? "kept" : "refused");
+		setState(writeLocalDraft(owner, { id, look, name }) ? "kept" : "refused");
 	};
 
 	const change = (part: Partial<Pick<Working, "look" | "name">>) => {
@@ -259,11 +260,11 @@ export function useDesigner() {
 			return;
 		}
 		opened.current = true;
-		const local = resumed(readLocalDraft(), list);
+		const local = resumed(readLocalDraft(owner), list);
 		if (local) {
 			open(local);
 			if (plus) {
-				writeLocalDraft(null);
+				writeLocalDraft(owner, null);
 				keep(local);
 			}
 			return;

@@ -76,6 +76,7 @@ const COMMANDS: &[&str] = &[
     "toggle_favorite",
     "start_sign_in",
     "cancel_sign_in",
+    "take_sign_in_error",
     "get_account",
     "answer_age",
     "get_notifications",

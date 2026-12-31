@@ -37,7 +37,8 @@ manifest.json>`) stay the way to hold a server on one release.
 
 titan-test-1 also has the line `Zombie-Mod stable` since 25 Dec 2026 (#1755): `disabled/zombiemod.smx` follows the releases
 of titantf/Zombie-Mod. A release that changes its config, gamedata or texts also needs the new version and sha256 in
-`setup-addons.sh`, because this updater replaces only the plugin.
+`setup-addons.sh`, because this updater replaces only the plugin. The same goes for the line `Bowling stable`, on
+titan-test-1 (`disabled/bowling.smx`) and titan-mvm-2 (`bowling.smx`) since 29 Dec 2026 (#5375).
 
 The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5

@@ -25,7 +25,6 @@ import { Fold } from "@/components/core/fold";
 import { versionText } from "@/components/mvm/mission-review-text";
 import { ReviewChecks } from "@/components/mvm/review-checks";
 import { MapPicture } from "@/components/servers/map-picture";
-import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { SubmissionDesign } from "@/components/workshop/designer/submission-design";
 import { TagList } from "@/components/workshop/shared";
@@ -44,6 +43,7 @@ import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 import { roleOf } from "@/lib/staff-role";
 
+import { PreviewWaiting } from "./preview-waiting";
 import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
 
 interface PreviewProps {
@@ -123,7 +123,7 @@ function SubmissionPreview({ review }: PreviewProps) {
 	const { data: me } = useMe();
 	const entry = useEntry(id);
 	if (!entry.data) {
-		return <Waiting query={entry} />;
+		return <PreviewWaiting query={entry} />;
 	}
 	const { data: detail } = entry;
 	const { submission } = detail;
@@ -171,7 +171,7 @@ function MissionPreview({ review }: PreviewProps) {
 	const client = useQueryClient();
 	const query = useSubmission(id);
 	if (!query.data) {
-		return <Waiting query={query} />;
+		return <PreviewWaiting query={query} />;
 	}
 	const { data: detail } = query;
 	const { checks, map, needsRafmod, tier, waveList } = detail;
@@ -255,23 +255,6 @@ function BalancePreview({ review }: PreviewProps) {
 				{review.kind === "suggestion" ? "Suggestion page" : "Weapon list"}
 			</PageLink>
 		</>
-	);
-}
-
-/** Still loading, or why it did not load. */
-function Waiting({
-	query: { error, refetch },
-}: {
-	query: { error: Error | null; refetch: () => unknown };
-}) {
-	return error ? (
-		<QueryError
-			error={error}
-			onRetry={() => refetch()}
-			title="Couldn't load the preview"
-		/>
-	) : (
-		<SkeletonList className="h-64" count={1} />
 	);
 }
 

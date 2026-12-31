@@ -37,12 +37,17 @@ import { useGuildAction } from "./use-guild-action";
 
 type Detail = GuildDetail;
 
-/** Staff rename: new name and/or tag plus the reason for the audit log. */
-export function StaffRename({ detail }: { detail: Detail }) {
+/** The rename form. Made anew at each opening, so it starts from the guild as it is now. */
+function RenameForm({
+	detail,
+	onClose,
+}: {
+	detail: Detail;
+	onClose: () => void;
+}) {
 	const router = useRouter();
 	const form = useFormErrors();
 	const { guild } = detail;
-	const [open, setOpen] = useState(false);
 	const [name, setName] = useState(guild.name);
 	const [tag, setTag] = useState(guild.tag);
 	const [reason, setReason] = useState("");
@@ -57,8 +62,7 @@ export function StaffRename({ detail }: { detail: Detail }) {
 			}),
 		{
 			onDone: () => {
-				setOpen(false);
-				setReason("");
+				onClose();
 				if (nextTag !== guild.tag) {
 					router.replace(`/guilds/${encodeURIComponent(nextTag)}` as Route);
 				}
@@ -67,85 +71,89 @@ export function StaffRename({ detail }: { detail: Detail }) {
 		}
 	);
 	return (
+		<form
+			className="space-y-4"
+			noValidate
+			onSubmit={form.onSubmit(
+				() => rename.mutate(),
+				() => ({
+					"staff-guild-name":
+						nextName === guild.name && nextTag === guild.tag
+							? "Change the name or the tag."
+							: null,
+					"staff-guild-reason":
+						reason.trim().length >= MIN_REASON_LENGTH
+							? null
+							: "Give a reason for the audit log.",
+				})
+			)}
+		>
+			<DialogHeader>
+				<DialogTitle>Rename guild (staff)</DialogTitle>
+			</DialogHeader>
+			<Field>
+				<FieldLabel htmlFor="staff-guild-name">Name</FieldLabel>
+				<Input
+					id="staff-guild-name"
+					onChange={(e) => {
+						setName(e.target.value);
+						form.clear("staff-guild-name");
+					}}
+					value={name}
+					{...form.invalid("staff-guild-name")}
+				/>
+				{form.error("staff-guild-name")}
+			</Field>
+			<Field>
+				<FieldLabel htmlFor="staff-guild-tag">Tag</FieldLabel>
+				<Input
+					className="w-32 uppercase"
+					id="staff-guild-tag"
+					maxLength={5}
+					onChange={(e) => {
+						setTag(e.target.value);
+						form.clear("staff-guild-name");
+					}}
+					value={tag}
+				/>
+			</Field>
+			<Field>
+				<FieldLabel htmlFor="staff-guild-reason">Reason</FieldLabel>
+				<Textarea
+					id="staff-guild-reason"
+					maxLength={500}
+					onChange={(e) => {
+						setReason(e.target.value);
+						form.clear("staff-guild-reason");
+					}}
+					rows={3}
+					value={reason}
+					{...form.invalid("staff-guild-reason")}
+				/>
+				{form.error("staff-guild-reason")}
+			</Field>
+			<DialogFooter>
+				<Button onClick={onClose} type="button" variant="outline">
+					Cancel
+				</Button>
+				<Button busy={rename.isPending} type="submit">
+					Rename
+				</Button>
+			</DialogFooter>
+		</form>
+	);
+}
+
+/** Staff rename: new name and/or tag plus the reason for the audit log. */
+export function StaffRename({ detail }: { detail: Detail }) {
+	const [open, setOpen] = useState(false);
+	return (
 		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger render={<Button size="sm" variant="outline" />}>
 				Rename (staff)
 			</DialogTrigger>
 			<DialogContent>
-				<form
-					className="space-y-4"
-					noValidate
-					onSubmit={form.onSubmit(
-						() => rename.mutate(),
-						() => ({
-							"staff-guild-name":
-								nextName === guild.name && nextTag === guild.tag
-									? "Change the name or the tag."
-									: null,
-							"staff-guild-reason":
-								reason.trim().length >= MIN_REASON_LENGTH
-									? null
-									: "Give a reason for the audit log.",
-						})
-					)}
-				>
-					<DialogHeader>
-						<DialogTitle>Rename guild (staff)</DialogTitle>
-					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor="staff-guild-name">Name</FieldLabel>
-						<Input
-							id="staff-guild-name"
-							onChange={(e) => {
-								setName(e.target.value);
-								form.clear("staff-guild-name");
-							}}
-							value={name}
-							{...form.invalid("staff-guild-name")}
-						/>
-						{form.error("staff-guild-name")}
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="staff-guild-tag">Tag</FieldLabel>
-						<Input
-							className="w-32 uppercase"
-							id="staff-guild-tag"
-							maxLength={5}
-							onChange={(e) => {
-								setTag(e.target.value);
-								form.clear("staff-guild-name");
-							}}
-							value={tag}
-						/>
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="staff-guild-reason">Reason</FieldLabel>
-						<Textarea
-							id="staff-guild-reason"
-							maxLength={500}
-							onChange={(e) => {
-								setReason(e.target.value);
-								form.clear("staff-guild-reason");
-							}}
-							rows={3}
-							value={reason}
-							{...form.invalid("staff-guild-reason")}
-						/>
-						{form.error("staff-guild-reason")}
-					</Field>
-					<DialogFooter>
-						<Button
-							onClick={() => setOpen(false)}
-							type="button"
-							variant="outline"
-						>
-							Cancel
-						</Button>
-						<Button busy={rename.isPending} type="submit">
-							Rename
-						</Button>
-					</DialogFooter>
-				</form>
+				<RenameForm detail={detail} onClose={() => setOpen(false)} />
 			</DialogContent>
 		</Dialog>
 	);
@@ -153,29 +161,97 @@ export function StaffRename({ detail }: { detail: Detail }) {
 
 const OWNER = GUILD_RANK_LABELS.owner;
 
-/** Staff: the guild of an owner who is banned for good goes to a member (#3030). */
-export function StaffNewOwner({ detail }: { detail: Detail }) {
+/** The form for a new owner, made anew at each opening. */
+function NewOwnerForm({
+	guildId,
+	onClose,
+	options,
+}: {
+	guildId: string;
+	onClose: () => void;
+	options: { label: string; value: string }[];
+}) {
 	const form = useFormErrors();
-	const { guild, members } = detail;
-	const [open, setOpen] = useState(false);
 	const [userId, setUserId] = useState("");
 	const [reason, setReason] = useState("");
 	const give = useGuildAction(
 		() =>
-			api.post(`/api/guilds/admin/${guild.id}/owner`, {
+			api.post(`/api/guilds/admin/${guildId}/owner`, {
 				reason: reason.trim(),
 				userId,
 			}),
 		{
-			onDone: () => {
-				setOpen(false);
-				setUserId("");
-				setReason("");
-			},
+			onDone: onClose,
 			success: `The guild has a new ${OWNER}.`,
 		}
 	);
-	const options = members
+	return (
+		<form
+			className="space-y-4"
+			noValidate
+			onSubmit={form.onSubmit(
+				() => give.mutate(),
+				() => ({
+					"staff-owner-member": userId ? null : "Pick a member.",
+					"staff-owner-reason":
+						reason.trim().length >= MIN_REASON_LENGTH
+							? null
+							: "Give a reason for the audit log.",
+				})
+			)}
+		>
+			<DialogHeader>
+				<DialogTitle>New {OWNER} (staff)</DialogTitle>
+				<DialogDescription>
+					Only works while the {OWNER} is banned for good. They stay in the
+					guild as an {GUILD_RANK_LABELS.officer}.
+				</DialogDescription>
+			</DialogHeader>
+			<Field>
+				<FieldLabel htmlFor="staff-owner-member">Member</FieldLabel>
+				<SimpleSelect
+					className="w-full"
+					id="staff-owner-member"
+					onChange={(value) => {
+						setUserId(value);
+						form.clear("staff-owner-member");
+					}}
+					options={options}
+					value={userId}
+				/>
+				{form.error("staff-owner-member")}
+			</Field>
+			<Field>
+				<FieldLabel htmlFor="staff-owner-reason">Reason</FieldLabel>
+				<Textarea
+					id="staff-owner-reason"
+					maxLength={500}
+					onChange={(e) => {
+						setReason(e.target.value);
+						form.clear("staff-owner-reason");
+					}}
+					rows={3}
+					value={reason}
+					{...form.invalid("staff-owner-reason")}
+				/>
+				{form.error("staff-owner-reason")}
+			</Field>
+			<DialogFooter>
+				<Button onClick={onClose} type="button" variant="outline">
+					Cancel
+				</Button>
+				<Button busy={give.isPending} type="submit">
+					Give the guild
+				</Button>
+			</DialogFooter>
+		</form>
+	);
+}
+
+/** Staff: the guild of an owner who is banned for good goes to a member (#3030). */
+export function StaffNewOwner({ detail }: { detail: Detail }) {
+	const [open, setOpen] = useState(false);
+	const options = detail.members
 		.filter((m) => m.rank !== "owner")
 		.map((m) => ({
 			label: `${m.name} (${GUILD_RANK_LABELS[m.rank]})`,
@@ -190,69 +266,11 @@ export function StaffNewOwner({ detail }: { detail: Detail }) {
 				New {OWNER} (staff)
 			</DialogTrigger>
 			<DialogContent>
-				<form
-					className="space-y-4"
-					noValidate
-					onSubmit={form.onSubmit(
-						() => give.mutate(),
-						() => ({
-							"staff-owner-member": userId ? null : "Pick a member.",
-							"staff-owner-reason":
-								reason.trim().length >= MIN_REASON_LENGTH
-									? null
-									: "Give a reason for the audit log.",
-						})
-					)}
-				>
-					<DialogHeader>
-						<DialogTitle>New {OWNER} (staff)</DialogTitle>
-						<DialogDescription>
-							Only works while the {OWNER} is banned for good. They stay in the
-							guild as an {GUILD_RANK_LABELS.officer}.
-						</DialogDescription>
-					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor="staff-owner-member">Member</FieldLabel>
-						<SimpleSelect
-							className="w-full"
-							id="staff-owner-member"
-							onChange={(value) => {
-								setUserId(value);
-								form.clear("staff-owner-member");
-							}}
-							options={options}
-							value={userId}
-						/>
-						{form.error("staff-owner-member")}
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="staff-owner-reason">Reason</FieldLabel>
-						<Textarea
-							id="staff-owner-reason"
-							maxLength={500}
-							onChange={(e) => {
-								setReason(e.target.value);
-								form.clear("staff-owner-reason");
-							}}
-							rows={3}
-							value={reason}
-							{...form.invalid("staff-owner-reason")}
-						/>
-						{form.error("staff-owner-reason")}
-					</Field>
-					<DialogFooter>
-						<Button
-							onClick={() => setOpen(false)}
-							type="button"
-							variant="outline"
-						>
-							Cancel
-						</Button>
-						<Button busy={give.isPending} type="submit">
-							Give the guild
-						</Button>
-					</DialogFooter>
-				</form>
+				<NewOwnerForm
+					guildId={detail.guild.id}
+					onClose={() => setOpen(false)}
+					options={options}
+				/>
 			</DialogContent>
 		</Dialog>
 	);
@@ -274,7 +292,7 @@ export function StaffDisband({ detail }: { detail: Detail }) {
 			confirmLabel="Disband"
 			description="Every member is removed and told the reason. The guild's farm land goes too, with the crop still growing on it. This cannot be undone."
 			destructive
-			onConfirm={(reason) => disband.mutate(reason)}
+			onConfirm={(reason) => disband.mutateAsync(reason)}
 			title="Disband guild (staff)"
 			trigger={
 				<Button busy={disband.isPending} size="sm" variant="destructive" />

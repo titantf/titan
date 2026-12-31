@@ -9,7 +9,6 @@
 
 import { findScreen, type HudLayout } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useMemo } from "react";
 
@@ -20,6 +19,7 @@ import { staysUnder } from "@/lib/tf2/hud/moment";
 import { browserLayoutStore } from "@/lib/tf2/hud/store";
 
 import { BoardPane } from "./board-pane";
+import { DefaultsFailed } from "./defaults-failed";
 import { ElementsStep } from "./elements-step";
 import { HudWaiting } from "./hud-waiting";
 import { LookStep } from "./look-step";
@@ -80,12 +80,11 @@ export function HudBuilder(props: HudBuilderProps) {
 	}
 	if (defaults.isError) {
 		return (
-			<div className="space-y-3 rounded-2xl bg-muted/50 p-4" role="alert">
-				<p className="text-sm">{defaultsError(defaults.error, outdated)}</p>
-				<Button onClick={() => defaults.refetch()} size="sm" variant="outline">
-					Try again
-				</Button>
-			</div>
+			<DefaultsFailed
+				busy={defaults.isFetching}
+				onRetry={() => defaults.refetch()}
+				text={defaultsError(defaults.error, outdated)}
+			/>
 		);
 	}
 	return <Builder defaults={defaults.data} {...props} />;

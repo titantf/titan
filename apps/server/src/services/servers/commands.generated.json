@@ -2892,6 +2892,12 @@
 		"description": "Show or hide the rank and kills of your strange weapon, on the Idle server"
 	},
 	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!tpa <player>",
+		"description": "Ask a player whether you may teleport to them, on trade, surf, jump and Sandbox maps: !tpa <player>"
+	},
+	{
 		"alias": "!lane, !lanes, !join",
 		"category": "More server plugins",
 		"command": "!bowl",

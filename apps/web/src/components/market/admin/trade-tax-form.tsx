@@ -15,7 +15,11 @@ import { type FormEvent, useState } from "react";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -136,7 +140,7 @@ export function TradeTaxForm() {
 	return (
 		<QueryState
 			empty={null}
-			error={query.error}
+			error={firstLoadError(query)}
 			errorTitle="Couldn't load the trade tax"
 			isEmpty={false}
 			loading={query.isPending}

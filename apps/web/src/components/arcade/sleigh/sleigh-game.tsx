@@ -11,6 +11,7 @@ import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { useMe } from "@/hooks/use-me";
 import { formatNumberFull } from "@/lib/format";
+import { serverDate } from "@/lib/server-date";
 import { toast } from "@/lib/toast";
 import { SleighHudLayer } from "./sleigh-hud";
 import { SleighResult } from "./sleigh-result";
@@ -114,7 +115,7 @@ export function SleighGame() {
 		setMode(next);
 		box.current?.focus({ preventScroll: true });
 		if (next === "daily") {
-			const day = sleighDay(new Date());
+			const day = sleighDay(serverDate());
 			open({ day, mode: "daily" }).catch(() => undefined);
 			start(sleighDaySeed(day));
 			return;

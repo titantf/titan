@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { isoDateTimeSchema } from "./dates";
+import { editVersionSchema } from "./edit-version";
 
 export const SEASONAL_EVENT_KINDS = [
 	"halloween",
@@ -59,6 +60,8 @@ export type SeasonalEvents = z.infer<typeof seasonalEventsSchema>;
 /** The staff view: drafts too. */
 export const staffSeasonalEventSchema = seasonalEventSchema.extend({
 	published: z.boolean(),
+	/** Send it back with a change (`editVersionSchema`). */
+	version: z.string().nullable(),
 });
 export type StaffSeasonalEvent = z.infer<typeof staffSeasonalEventSchema>;
 
@@ -99,6 +102,7 @@ export const seasonalEventInputSchema = z
 		startsAt: isoDateTimeSchema,
 		summary: z.string().trim().min(1).max(SEASONAL_EVENT_LIMITS.summary),
 		title: z.string().trim().min(1).max(SEASONAL_EVENT_LIMITS.title),
+		version: editVersionSchema,
 	})
 	.refine((e) => e.endsAt.getTime() > e.startsAt.getTime(), {
 		message: "The event must end after it starts",

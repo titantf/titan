@@ -110,7 +110,7 @@ export function SupplyOrderFilters({
 				<SearchField
 					label="Search orders by player"
 					onChange={setText}
-					placeholder="Player name, Steam ID or user id"
+					placeholder="Player name, SteamID or user ID"
 					value={text}
 				/>
 				<SortSelect

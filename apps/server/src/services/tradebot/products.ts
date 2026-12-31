@@ -64,14 +64,19 @@ export const itemsText = (give: BotItem, count: number): string =>
 		? `${count.toLocaleString("en-US")} Refined Metal`
 		: plural(count, "key", "keys");
 
-export function payoutText(o: OrderTerms): string {
-	if (o.product === "gems") {
-		return plural(o.payout, "gem", "gems");
-	}
-	return o.product === "credits"
-		? `$${(o.payout / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })} in credits`
-		: `${plural(o.months, "month", "months")} of Titan+`;
-}
+/** "4,500 gems", or "$5.00 in credits" for an amount in cents. */
+export const walletText = (
+	currency: "credits" | "gems",
+	amount: number
+): string =>
+	currency === "gems"
+		? plural(amount, "gem", "gems")
+		: `$${(amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })} in credits`;
+
+export const payoutText = (o: OrderTerms): string =>
+	o.product === "plus"
+		? `${plural(o.months, "month", "months")} of Titan+`
+		: walletText(o.product, o.payout);
 
 /** Gems for one key at today's shop prices; 0 while either price is unset. */
 export const gemsPerKey = (keyCents: number, refinedCents: number): number =>

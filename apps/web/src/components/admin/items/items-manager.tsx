@@ -120,7 +120,7 @@ function ItemStats({ stats }: { stats: StaffItemPage["stats"] }) {
 		<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
 			<StatTile label="Items in total" value={<Num value={stats.total} />} />
 			<StatTile
-				hint="Price above 0 and not retired"
+				hint="In the shop at this moment"
 				label="On sale"
 				tone="good"
 				value={<Num value={stats.shop} />}

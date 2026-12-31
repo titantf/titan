@@ -27,8 +27,12 @@ import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { formatDate } from "@/lib/format";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
+import { formatViewerDate } from "@/lib/utc";
 
 import {
 	DATE_OPTIONS,
@@ -172,7 +176,7 @@ function Row({ row }: { row: ApplicationRow }) {
 					{positionText(row.position)}
 				</span>
 				<span className="text-muted-foreground">
-					{formatDate(row.createdAt)}
+					{formatViewerDate(row.createdAt)}
 				</span>
 				<Eligible row={row} />
 				<span className="flex flex-wrap gap-1">
@@ -247,7 +251,7 @@ export function ApplicationList() {
 						title={filtered ? "No application matches" : "No applications yet"}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

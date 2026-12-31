@@ -3,23 +3,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { PROFILE_TABS_ID } from "@/config/profile-pages";
 import { apiGetOrNull } from "@/lib/api";
+import { type PageSearchParams, wholeQueryOf } from "@/lib/search-query";
 
-export type OldPlayerSearch = Promise<
-	Record<string, string | string[] | undefined>
->;
-
-/** The address's own query, for the page it moved to. */
-async function queryOf(search: OldPlayerSearch): Promise<string> {
-	const params = await search;
-	const query = new URLSearchParams();
-	for (const [key, value] of Object.entries(params)) {
-		for (const one of [value ?? []].flat()) {
-			query.append(key, one);
-		}
-	}
-	const text = query.toString();
-	return text ? `?${text}` : "";
-}
+export type OldPlayerSearch = Promise<PageSearchParams>;
 
 /**
  * /inventory/<player> and /collection/<player> are tabs of the profile now
@@ -32,7 +18,7 @@ export async function toPlayerTab(
 	page: "collection" | "collection/checklist" | "collection/pets" | "inventory",
 	search: OldPlayerSearch
 ): Promise<never> {
-	const query = await queryOf(search);
+	const query = wholeQueryOf(await search);
 	if (user === "me") {
 		permanentRedirect(`/${page}${query}` as Route);
 	}

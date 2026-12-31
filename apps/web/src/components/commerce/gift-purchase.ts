@@ -14,6 +14,24 @@ export const currencyOf = (kind: Kind) =>
 export const giftPrice = (item: ShopItem, kind: Kind) =>
 	kind === "exppack" ? item.salePrice : item.price;
 
+/**
+ * Where signing in to buy a gift comes back to: the same gift, for the same
+ * player when a "Send a gift" link brought the visitor here.
+ */
+export function giftSignInPath(
+	item: Pick<ShopItem, "id">,
+	{ occasion, to }: { occasion?: "birthday"; to?: string } = {}
+): string {
+	const query = new URLSearchParams({ item: item.id });
+	if (to) {
+		query.set("to", to);
+	}
+	if (occasion) {
+		query.set("occasion", occasion);
+	}
+	return `/gifts?${query}`;
+}
+
 /** The moment's label and stamp and the toast after a purchase or a gift. */
 export function boughtWords(res: PurchaseResult): {
 	label: string;

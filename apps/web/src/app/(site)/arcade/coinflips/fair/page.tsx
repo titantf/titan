@@ -49,7 +49,7 @@ export default async function CoinflipFairPage({
 	const result = valid
 		? await apiGetOrNull<CoinflipVerification>("/api/coinflip/coinflips/fair", {
 				hash,
-			}).catch(() => null)
+			})
 		: null;
 	return (
 		<PageContainer className="space-y-4">

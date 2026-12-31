@@ -163,14 +163,23 @@ describe("takeBackLostDisputes", () => {
 		expect(await gemsOf(buyer)).toBe(0);
 	});
 
-	test("a failed payment stays as it is", async () => {
-		const order = gemOrder(await makeUser());
+	test("a failed payment is refunded, and no balance changes (#6160)", async () => {
+		const buyer = await makeUser();
+		await handleOrderPaid(gemOrder(buyer), IDS);
+		const order = gemOrder(buyer);
 		await PaymentOrderModel.create({
+			amountCents: order.totalAmount,
 			polarOrderId: order.id,
 			status: "failed",
+			userId: buyer,
 		});
-		await takeBackLostDisputes(lost(order));
-		expect((await paymentOf(order))?.status).toBe("failed");
+		const run = await takeBackLostDisputes(lost(order));
+		expect(run).toEqual({ failed: [], reverted: [] });
+		expect(await paymentOf(order)).toMatchObject({
+			refundedCents: order.totalAmount,
+			status: "refunded",
+		});
+		expect(await gemsOf(buyer)).toBe(PACK);
 	});
 
 	test("Polar is not asked while no checkout was ever made", async () => {

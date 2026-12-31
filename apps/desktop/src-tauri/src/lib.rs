@@ -329,6 +329,7 @@ pub fn run() {
             launcher::toggle_favorite,
             auth::start_sign_in,
             auth::cancel_sign_in,
+            auth::failed::take_sign_in_error,
             auth::get_account,
             age::answer_age,
             account::get_notifications,

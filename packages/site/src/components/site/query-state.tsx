@@ -45,9 +45,14 @@ function TwoStepButton({
  * Why a load failed, in the server's own words. An answer that is not the
  * API's (a proxy's page while the site restarts) only has a status text such
  * as "Bad Gateway" or "Request failed (502)", which tells a player nothing.
+ * Except HTTP_WEB_PAGE: the client's own text says it is the player's network.
  */
-function failureText(error: unknown): string {
-	if (error instanceof ApiError && error.code.startsWith("HTTP_")) {
+export function failureText(error: unknown): string {
+	if (
+		error instanceof ApiError &&
+		error.code.startsWith("HTTP_") &&
+		error.code !== "HTTP_WEB_PAGE"
+	) {
 		return "Something went wrong on our side. Please try again in a moment.";
 	}
 	return error instanceof Error ? error.message : "Please try again.";

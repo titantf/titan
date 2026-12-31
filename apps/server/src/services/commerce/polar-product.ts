@@ -11,12 +11,7 @@ export interface PolarProductIds {
 }
 
 export type PolarSlug =
-	| "titan-plus"
-	| "giftcard"
-	| "exp-pack"
-	| "gem-pack"
-	| "exchange"
-	| "unknown";
+	"titan-plus" | "giftcard" | "exp-pack" | "gem-pack" | "exchange" | "unknown";
 
 const DAY_MS = 86_400_000;
 /** Fallback when a gift card product has no `credits` metadata: $1 paid → $100 credits. */

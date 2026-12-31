@@ -8,16 +8,15 @@ import {
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
 import type { Route } from "next";
-import { useEffect, useState } from "react";
 
 import {
 	InfiniteEnd,
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 
+import { useSearchText } from "./content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
@@ -138,18 +137,11 @@ function LegacyFilterNote({
 /** Players: search, filter, sort; a row opens the player page. */
 export function UsersTable() {
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
-	const [text, setText] = useState(filters.q);
-	// Debounced, and only sent from MIN_QUERY_LENGTH characters.
-	const typed = useDebouncedValue(text.trim(), 300);
-	const q = typed.length >= MIN_QUERY_LENGTH ? typed : "";
-	// Only a settled keystroke writes the address; the filters change
-	// identity on every navigation and must not re-run this.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
-	useEffect(() => {
-		if (q !== filters.q) {
-			setFilters({ q });
-		}
-	}, [q]);
+	const [text, setText] = useSearchText(
+		filters.q,
+		(q) => setFilters({ q }),
+		MIN_QUERY_LENGTH
+	);
 
 	const chip = chipOf(filters);
 	const sort = sortOf(filters.sort);

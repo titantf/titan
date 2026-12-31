@@ -46,9 +46,12 @@ function SignedIn() {
 	return status ? <Float status={status} /> : null;
 }
 
-/** Invites to a live trade (#535) reach the player on every page. */
-export function LiveTradeFloat() {
+/**
+ * Invites to a live trade (#535) reach the player on every page. While the flag
+ * is off only the start page shows them, to the `tester` the API let in.
+ */
+export function LiveTradeFloat({ tester = false }: { tester?: boolean }) {
 	const { liveTrades } = useFlags();
 	const { data: me } = useMe();
-	return liveTrades && me ? <SignedIn /> : null;
+	return liveTrades !== tester && me ? <SignedIn /> : null;
 }

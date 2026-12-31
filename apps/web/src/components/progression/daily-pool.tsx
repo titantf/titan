@@ -101,7 +101,7 @@ export function DailyPool({
 						search={
 							<ListSearch
 								label="Search contracts"
-								placeholder="Search by description, e.g. medic or capture"
+								placeholder="Description, e.g. medic"
 							/>
 						}
 					>

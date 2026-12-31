@@ -5,6 +5,7 @@
 
 import { isCraftedQuality } from "@hype/contracts/items";
 import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market-limits";
+import { dollarInputToCents } from "@hype/contracts/money";
 import { plainEnglish, type Translate } from "@/i18n/translate";
 
 import { formatCredits } from "@/lib/format";
@@ -107,6 +108,22 @@ export function suggestedPrices(
 		}
 	}
 	return out;
+}
+
+/**
+ * Why a typed price is not an amount to pay, in words; null when it is one.
+ * The server refuses a third decimal instead of rounding it.
+ */
+export function amountError(
+	price: string,
+	t: Translate = plainEnglish
+): string | null {
+	if (!(Number(price) > 0)) {
+		return t("Enter a price above $0.");
+	}
+	return dollarInputToCents(price) === null
+		? t("Use at most two decimals, like 4.25.")
+		: null;
 }
 
 /** The price is above the cap of this item. */

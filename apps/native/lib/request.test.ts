@@ -14,6 +14,7 @@ import {
 	ApiError,
 	buildInit,
 	buildUrl,
+	failureText,
 	isNotFound,
 	isUnauthorized,
 	nextPageParam,
@@ -32,6 +33,31 @@ describe("isNotFound", () => {
 		expect(isNotFound(new ApiError(404, "HTTP_404", "Not Found"))).toBe(false);
 		expect(isNotFound(new ApiError(500, "INTERNAL", "Oops"))).toBe(false);
 		expect(isNotFound(null)).toBe(false);
+	});
+});
+
+describe("failureText", () => {
+	test("a failure on our side reads as a sentence", () => {
+		for (const error of [
+			new ApiError(500, "INTERNAL_ERROR", "Internal Server Error"),
+			new ApiError(500, "HTTP_500", "Internal Server Error"),
+			new ApiError(502, "HTTP_502", "Bad Gateway"),
+		]) {
+			expect(failureText(error)).toBe(
+				"This is a problem on our side. Please try again in a moment."
+			);
+		}
+	});
+
+	test("words written for the player stay", () => {
+		const text = "Your network answered with a web page.";
+		expect(failureText(new ApiError(502, "HTTP_WEB_PAGE", text))).toBe(text);
+		expect(
+			failureText(new ApiError(403, "FORBIDDEN", "Only for the owner."))
+		).toBe("Only for the owner.");
+		expect(failureText(new Error("The request timed out"))).toBe(
+			"The request timed out"
+		);
 	});
 });
 

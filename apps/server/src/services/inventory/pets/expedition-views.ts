@@ -99,7 +99,7 @@ export async function myExpeditions(
 	userId: Id,
 	now = new Date()
 ): Promise<ExpeditionsResponse> {
-	const [away, back] = await Promise.all([
+	const [away, back, withEgg] = await Promise.all([
 		PetExpeditionModel.find({ state: "away", userId })
 			.sort({ slot: 1 })
 			.lean<TripRow[]>(),
@@ -107,11 +107,27 @@ export async function myExpeditions(
 			.sort({ leftAt: -1 })
 			.limit(RECENT_TRIPS)
 			.lean<TripRow[]>(),
+		PetExpeditionModel.findOne(
+			{
+				returnsAt: { $lte: now },
+				"rewards.egg": { $ne: null },
+				state: { $ne: "called" },
+				userId,
+			},
+			{ returnsAt: 1 }
+		)
+			.sort({ returnsAt: -1 })
+			.lean<Pick<TripRow, "returnsAt">>(),
 	]);
 	const [trips, recent] = await Promise.all(
 		[away, back].map((rows) =>
 			Promise.all(rows.map((row) => tripView(row, now)))
 		)
 	);
-	return { now: now.toISOString(), recent: recent ?? [], trips: trips ?? [] };
+	return {
+		eggFoundAt: withEgg?.returnsAt.toISOString() ?? null,
+		now: now.toISOString(),
+		recent: recent ?? [],
+		trips: trips ?? [],
+	};
 }

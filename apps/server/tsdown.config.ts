@@ -8,6 +8,7 @@ export default defineConfig({
 		// mongoose must share the same ObjectId class, or casts fail.
 		neverBundle: [
 			"bun",
+			"bun:jsc",
 			"bson",
 			"mongodb",
 			"mongoose",

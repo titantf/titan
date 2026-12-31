@@ -24,6 +24,23 @@ export const EMPTY_DRAFT: OfferDraft = {
 	theirs: { credits: "", gems: "", items: [] },
 };
 
+/** Everything of an offer that is typed or picked, as the page keeps it. */
+export interface OfferForm extends OfferDraft {
+	asGift: boolean;
+	message: string;
+}
+
+/** The offer a page opens with: `theirs` and `mine` are items already on it. */
+export const startOffer = (
+	theirs: readonly string[] = [],
+	mine: readonly string[] = []
+): OfferForm => ({
+	asGift: false,
+	message: "",
+	mine: { ...EMPTY_DRAFT.mine, items: [...mine] },
+	theirs: { ...EMPTY_DRAFT.theirs, items: [...theirs] },
+});
+
 /** A typed credits or gems amount that adds something to the offer. */
 export const hasAmount = (value: string) => Number(value) > 0;
 

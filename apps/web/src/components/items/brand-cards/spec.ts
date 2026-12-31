@@ -12,14 +12,7 @@
 
 /** The material a card is made of. */
 export type BrandMaterial =
-	| "blue"
-	| "yellow"
-	| "red"
-	| "green"
-	| "steel"
-	| "gold"
-	| "obsidian"
-	| "holo";
+	"blue" | "yellow" | "red" | "green" | "steel" | "gold" | "obsidian" | "holo";
 
 export type BrandCardSpec =
 	| { kind: "plus" }
@@ -121,6 +114,47 @@ export function brandCardStill(
 			: BRAND_CARD_STILLS.gift;
 	}
 	return null;
+}
+
+/**
+ * How a card shows at `size` CSS pixels. `flat`: only its still picture. A
+ * `tile`: the still until a mouse is on it, as nothing on a card at rest moves
+ * there. `large`: drawn when it is near the screen. A drawing is 32 KB of HTML
+ * that came 9 to 19 seconds after the page on a slow phone (#1459).
+ */
+export function cardPlace(size: number): "flat" | "tile" | "large" {
+	if (size <= 56) {
+		return "flat";
+	}
+	return size <= 160 ? "tile" : "large";
+}
+
+/**
+ * Whether a card is drawn with the page. Only where the card is what the page
+ * is about: in a tile that comes first, its still is the picture to have early,
+ * and the drawing took its place seconds later (#1459).
+ */
+export function drawnWithPage(
+	place: "tile" | "large" | "flat",
+	{ hasStill, priority }: { hasStill: boolean; priority: boolean }
+): boolean {
+	return priority && !(place === "tile" && hasStill);
+}
+
+/** The still of a card, or null for a value that has none. */
+export function cardStill(spec: BrandCardSpec | null): string | null {
+	if (!spec) {
+		return null;
+	}
+	if (spec.kind === "plus") {
+		return BRAND_CARD_STILLS.plus;
+	}
+	if (spec.value === null) {
+		return BRAND_CARD_STILLS.gift;
+	}
+	return STILL_VALUES.has(spec.value)
+		? `${STILLS}/gift-card-${spec.value}.png`
+		: null;
 }
 
 const CODE_CREDIT = /^\$([\d,]+(?:\.\d+)?)$/;

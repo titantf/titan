@@ -23,7 +23,11 @@ import {
 	NotificationModel,
 	StoreItemModel,
 } from "@hype/db";
-import { cursorFilter, InvalidCursorError } from "@hype/db/lib/pagination";
+import {
+	cursorFilter,
+	decodeCursor,
+	InvalidCursorError,
+} from "@hype/db/lib/pagination";
 import { InsufficientFunds } from "@hype/db/lib/wallet";
 import { Effect } from "effect";
 
@@ -89,6 +93,28 @@ export type Id = string | ObjectId;
 
 export const toObjectId = (id: Id): ObjectId =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
+
+/** Cursor value of a row without the date it is sorted by: never a date. */
+export const NO_DATE = 0;
+
+/**
+ * The rest of a list sorted by `field` (a date), newest first, after a cursor.
+ * Rows of the old site without that date sort last, by `_id`, and match no
+ * range of dates.
+ */
+export const datedCursorEffect = (cursor: string | undefined, field: string) =>
+	Effect.map(
+		cursorFilterEffect(cursor, field, -1),
+		(after): Record<string, unknown> => {
+			const last = decodeCursor(cursor);
+			if (!last) {
+				return after;
+			}
+			return last.value === NO_DATE
+				? { _id: { $lt: toObjectId(last.id) }, [field]: null }
+				: { $or: [after, { [field]: null }] };
+		}
+	);
 
 export { isObjectIdString } from "@hype/db/lib/text";
 

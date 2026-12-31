@@ -121,7 +121,7 @@ function endedText(g: GiveawayDetail, userId: string): string {
 		return "It is over. The winner is drawn in a moment.";
 	}
 	if (g.returnedToHost) {
-		return "It is over. Nobody entered, so the host got the items back.";
+		return "It is over. There was no winner, so the host got the items back.";
 	}
 	return g.winner?.id === userId
 		? "You won! The items are in your inventory."

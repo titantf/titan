@@ -244,6 +244,7 @@ function BoardAction({
  */
 export function MainAction({
 	contract,
+	nowMs,
 	state,
 	pending,
 	actions,
@@ -259,6 +260,7 @@ export function MainAction({
 	viewer: ContractsHub["viewer"];
 	/** Why no more can be taken now, or null while there is a free place. */
 	full: string | null;
+	nowMs: number;
 }) {
 	const board = takesFromBoard(contract);
 	const locked = state === "locked";
@@ -298,6 +300,7 @@ export function MainAction({
 				busy={pending}
 				className="w-full bg-success text-background hover:bg-success/90"
 				contracts={[contract]}
+				nowMs={nowMs}
 				onClaim={actions.onClaim}
 				size="lg"
 			>
@@ -458,6 +461,7 @@ export function ContractCard({
 					actions={actions}
 					contract={contract}
 					full={full}
+					nowMs={nowMs}
 					pending={pending}
 					state={state}
 					title={title}

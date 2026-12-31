@@ -44,10 +44,11 @@ EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91
                       r"|configs/pets\.cfg|configs/titan/(precache\.default|content-defaults)\.txt"
                       r"|configs/titan/bootstrap\.default\.json|configs/titan/modes/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.ini)$")
 # The boss files of Slender Fortress (#2726) and Freak Fortress (#5070). Slender Fortress loads every file of its
-# folders, so a rollback takes a new one away again
+# folders, so a rollback takes a new one away again; titan-tf2loadout does so with its custom weapons (#886)
 BOSS_RE = re.compile(r"^(configs/sf2/([A-Za-z0-9][A-Za-z0-9._-]{0,63}/){0,5}[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
                      r"|configs/freak_fortress_2/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
-                     r"|data/freak_fortress_2/(characters|loadout|modifiers)\.cfg)$")
+                     r"|data/freak_fortress_2/(characters|loadout|modifiers)\.cfg"
+                     r"|configs/titan/custom-weapons/[a-z]{3,8}/[a-z0-9][a-z0-9-]{0,29}\.txt)$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
@@ -282,7 +283,7 @@ def pull(a):
     for d in (a.plugins_dir, os.path.join(a.plugins_dir, "disabled"),
               *(os.path.join(a.plugins_dir, "disabled", mode) for mode in github.MODES), os.path.join(sm, "gamedata"),
               os.path.join(sm, "translations"), *glob.glob(os.path.join(sm, "translations", "*", "")),
-              os.path.join(sm, github.GOALS), *(d for top in github.BOSSES for d, _, _ in os.walk(os.path.join(sm, top)))):  # left by a killed run
+              os.path.join(sm, github.GOALS), *(d for top in (*github.BOSSES, github.CUSTOM) for d, _, _ in os.walk(os.path.join(sm, top)))):  # left by a killed run
         for name in os.listdir(d) if os.path.isdir(d) else []:
             if name.startswith(".plugin-pull.") and name.endswith(".part"):
                 os.unlink(os.path.join(d, name))

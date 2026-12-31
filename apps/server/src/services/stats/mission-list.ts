@@ -117,8 +117,10 @@ const liveMissionIds = (): Promise<Set<string>> =>
 		]);
 		const open = new Set(listed.map(String));
 		return new Set(
-			rows.flatMap(({ locked, map, mission, players, serverId, slots }) => {
-				const full = slots > 0 && players >= slots;
+			rows.flatMap(({ connecting, players, slots, ...row }) => {
+				const { locked, map, mission, serverId } = row;
+				// Who is still connecting has a place too, as in the server list.
+				const full = slots > 0 && players + connecting >= slots;
 				if (locked || full || mission === "" || !open.has(String(serverId))) {
 					return [];
 				}

@@ -29,6 +29,7 @@ import {
 	TriangleAlertIcon,
 	XIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { api } from "@/lib/api-client";
@@ -186,6 +187,7 @@ function FollowupDialog({
 	onClose: () => void;
 }) {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [text, setText] = useState("");
 	// The text belongs to one entry: the next one starts empty.
 	const close = () => {
@@ -201,7 +203,8 @@ function FollowupDialog({
 		onSuccess: () => {
 			toast.success("Follow up submitted");
 			queryClient.invalidateQueries({ queryKey: ADMIN_ACTIVITY_KEY });
-			queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+			// The tiles above the list come with the page from the server.
+			router.refresh();
 			close();
 		},
 	});
@@ -262,6 +265,7 @@ function FollowupDialog({
 /** Moderation activity: root reviews the team, staff answer follow-ups. */
 export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
 	const view: View = isRoot && address.activity !== "mine" ? "team" : "mine";
 	const linked = ENTRY_ID.test(address.entry) ? address.entry : "";
@@ -294,7 +298,8 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 		onSuccess: (_, vars) => {
 			toast.success(REVIEWED[vars.action]);
 			queryClient.invalidateQueries({ queryKey: ADMIN_ACTIVITY_KEY });
-			queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+			// The tiles above the list come with the page from the server.
+			router.refresh();
 		},
 	});
 

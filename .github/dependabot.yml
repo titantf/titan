@@ -46,6 +46,12 @@ updates:
       # (expo/bundledNativeModules.json, `bunx expo install --check`).
       - dependency-name: "@react-native-async-storage/async-storage"
         update-types: ["version-update:semver-major"]
+      # React Native and its web version are part of the Expo SDK too, and below
+      # 1.0 a minor release is a breaking one. They move with the next SDK.
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "react-native-web"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
       # heroui-native 1.x wants tailwind-variants 3 and passes it `twMergeConfig`,
       # which the main entry of version 4 rejects: the app opened on a blank
       # screen (titantf/titan#1424). Move both together.

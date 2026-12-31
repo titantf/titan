@@ -19,7 +19,6 @@ export const PET_PAGES: NavChild[] = [
 		href: "/pets/mine",
 		icon: PawPrintIcon,
 		id: "pets.mine",
-		keywords: ["manage pets", "feed pets"],
 		title: "My pets",
 	},
 	{
@@ -29,7 +28,6 @@ export const PET_PAGES: NavChild[] = [
 		href: "/pets/breeding",
 		icon: EggIcon,
 		id: "inventory.breeding",
-		keywords: ["breed pets", "pet eggs", "family tree"],
 		title: "Pet breeding",
 	},
 	{
@@ -37,21 +35,18 @@ export const PET_PAGES: NavChild[] = [
 		href: "/pets/expeditions",
 		icon: MapIcon,
 		id: "pets.expeditions",
-		keywords: ["pet trips", "send pets out"],
 		title: "Expeditions",
 	},
 	{
 		href: "/pets/stadiums",
 		icon: SwordsIcon,
 		id: "pets.stadiums",
-		keywords: ["pet battles", "pet stadium", "gym"],
 		title: "Stadiums",
 	},
 	{
 		href: "/pets/leaderboards",
 		icon: TrophyIcon,
 		id: "leaderboards.pets",
-		keywords: ["pets leaderboard", "rarest pets", "pet levels"],
 		longTitle: "Pet leaderboards",
 		title: "Leaderboards",
 	},

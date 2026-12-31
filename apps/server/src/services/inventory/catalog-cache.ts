@@ -60,6 +60,7 @@ async function load(at: number): Promise<Snapshot> {
 			parentId: 1,
 			price: 1,
 			quality: 1,
+			retiredAt: 1,
 			sale: 1,
 			titleKey: 1,
 			type: 1,

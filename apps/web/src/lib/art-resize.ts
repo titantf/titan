@@ -8,6 +8,7 @@ import {
 	type ArtRequest,
 	type ArtWidth,
 	encodePath,
+	isServedHere,
 	isSiteArt,
 	MEDIA_ORIGIN,
 	originalUrl,
@@ -15,10 +16,10 @@ import {
 import { resolveAssetPath } from "./asset-path";
 
 // The /img resizer (app/img/[...path]/route.ts): legacy art from the asset
-// folder (ASSETS_DIR) or the asset origin, and the site's own pictures from
-// apps/web/public, resized with sharp to WebP and kept in a small in-memory
-// cache. Cloudflare caches the answers by their .webp extension, so each
-// picture and width is made about once per edge.
+// folder (ASSETS_DIR) or the asset origin, the site's own pictures from
+// apps/web/public and those of the Updates from the API, resized with sharp to
+// WebP and kept in a small in-memory cache. Cloudflare caches the answers by
+// their .webp extension, so each picture and width is made about once per edge.
 
 /** Source types: legacy art is PNG, GIF and a few JPEG, the site's own also WebP. */
 const TYPES: Readonly<Record<string, string>> = {
@@ -117,7 +118,7 @@ function sourceUrl(path: readonly string[]): string {
 	if (path[0] === "media") {
 		return `${MEDIA_ORIGIN}/${encodePath(path.slice(1))}`;
 	}
-	if (isSiteArt(path)) {
+	if (isServedHere(path)) {
 		return `${ENV.NEXT_PUBLIC_APP_URL}${originalUrl(path)}`;
 	}
 	// An image built without ASSET_ORIGIN has it as "", not undefined.

@@ -90,6 +90,12 @@ async function kothPool() {
 	return { pool, server };
 }
 
+/** Adds a map as the page Maps does; the site's map list is read again. */
+async function addToLibrary(map: string) {
+	await NewMapModel.create({ addedAt: NOW, map, thumbnailUrl: "" });
+	clearCache(MAP_LIST_CACHE);
+}
+
 /** Answers the question about the map's file, as a game server does. */
 const answer = (response: string) =>
 	RconCommandModel.updateMany({ response: null }, { $set: { response } });
@@ -201,6 +207,50 @@ describe("the pick", () => {
 		expect(next.body.list).toEqual([third]);
 	});
 
+	test("an updated map is no new map, and an old list plays the new version", async () => {
+		await put("list", { maps: ["koth_first_b1", "pl_third_rc3"] });
+		expect((await runMapWeek(NOW)).map).toBe("koth_first_b1");
+		await addToLibrary("koth_first_b2");
+		expect((await runMapWeek(NEXT)).map).toBe("pl_third_rc3");
+		const third = new Date(NEXT.getTime() + 7 * DAY_MS);
+		expect((await runMapWeek(third)).map).toBe("koth_first_b2");
+	});
+
+	test("a map that was deleted after it was picked gives its week to another", async () => {
+		await put("list", { maps: LIBRARY });
+		await put(`weeks/${WEEK}`, { map: "pl_third_rc3" });
+		await NewMapModel.deleteOne({ map: "pl_third_rc3" });
+		clearCache(MAP_LIST_CACHE);
+		expect((await runMapWeek(NOW)).map).toBe("koth_first_b1");
+		expect((await getMapWeek(NOW)).map?.name).toBe("koth_first_b1");
+		expect((await logMessages()).at(-1)).toContain(
+			"pl_third_rc3 is not in the map library any more"
+		);
+		// Its new version, when there is one, before any other map.
+		await NewMapModel.deleteOne({ map: "koth_first_b1" });
+		await addToLibrary("koth_first_b2");
+		expect((await runMapWeek(NOW)).map).toBe("koth_first_b2");
+	});
+
+	test("takes a map that was added a moment ago", async () => {
+		// The map list of the site is read, and kept for a minute.
+		await getMapWeek(NOW);
+		await put("list", { maps: LIBRARY });
+		await runMapWeek(NOW);
+		await NewMapModel.create({
+			addedAt: NOW,
+			map: "koth_fourth_b1",
+			thumbnailUrl: "",
+		});
+		const { body, status } = await put(`weeks/${WEEK}`, {
+			map: "koth_fourth_b1",
+		});
+		expect(status).toBe(200);
+		expect(body.choices[0]?.map).toBe("koth_fourth_b1");
+		// The job reads the library too, so it leaves the pick alone.
+		expect((await runMapWeek(NOW)).map).toBe("koth_fourth_b1");
+	});
+
 	test("refuses a map the library does not know", async () => {
 		const { body, status } = await put("list", { maps: ["koth_nobody"] });
 		expect(status).toBe(400);
@@ -276,6 +326,22 @@ describe("the map pools", () => {
 			"koth_harvest_final",
 			"koth_viaduct",
 		]);
+	});
+
+	test("a pool that has it as a Workshop map by id has it already", async () => {
+		const { pool } = await kothPool();
+		const maps = [
+			{ group: "Koth", map: "workshop_460499484", offMissions: [] },
+		];
+		await MapPoolModel.updateOne({ _id: pool._id }, { $set: { maps } });
+		await addToLibrary("koth_arctic");
+		await put(`weeks/${WEEK}`, { map: "koth_arctic" });
+		await put("live", { live: true });
+		await runMapWeek(NOW);
+		expect(await RconCommandModel.countDocuments()).toBe(0);
+		expect(await poolMaps(pool._id)).toEqual(["workshop_460499484"]);
+		const row = await MapWeekModel.findById(WEEK).lean();
+		expect(row?.pools.map(({ state }) => state)).toEqual(["had"]);
 	});
 
 	test("switched off: only our entry comes out, edits of staff stay", async () => {

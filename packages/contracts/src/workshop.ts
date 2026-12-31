@@ -22,11 +22,7 @@ import type {
  * mission for changes (./mission-submissions); nothing else has it.
  */
 export type ReviewResult =
-	| "pending"
-	| "accepted"
-	| "changes"
-	| "closed"
-	| "closed_mod";
+	"pending" | "accepted" | "changes" | "closed" | "closed_mod";
 
 /** What a community vote is about (#399). */
 export type VoteCategory = "bug" | "suggestion" | "none";
@@ -158,6 +154,8 @@ export interface VoteDetail {
 		deleted: boolean;
 		description: string;
 		descriptionHtml: string;
+		/** The last edit; an edit names the one it began with (#6073). */
+		editedAt?: string | null;
 		endsAt: string | null;
 		id: string;
 		maxReward: number;

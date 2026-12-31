@@ -30,6 +30,7 @@ import {
 	flyoutStep,
 	flyoutTop,
 	inSafePath,
+	isMenuKey,
 	openTrail,
 	type Point,
 	subFlyoutLeft,
@@ -223,7 +224,12 @@ export function FlyoutPanel({
 	const onKeyDown = (event: KeyboardEvent) => {
 		const self = box.current;
 		if (
-			!(self && event.target instanceof Node && self.contains(event.target))
+			!(
+				self &&
+				isMenuKey(event) &&
+				event.target instanceof Node &&
+				self.contains(event.target)
+			)
 		) {
 			return;
 		}

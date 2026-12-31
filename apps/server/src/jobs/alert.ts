@@ -24,8 +24,11 @@ import { scheduleIntervalMs } from "./interval";
 /** Minimum time between two alerts of the same job and kind. */
 export const JOB_ALERT_WINDOW_MS = 60 * 60 * 1000;
 
-/** The same in the staff tickets channel. */
-export const STAFF_ALERT_WINDOW_MS = 24 * 60 * 60 * 1000;
+/**
+ * The same in the staff tickets channel: once a day. Half an hour short of it,
+ * because a daily job can get to its alert some seconds sooner than yesterday.
+ */
+export const STAFF_ALERT_WINDOW_MS = 23.5 * 60 * 60 * 1000;
 
 /** Staff hear of a failed run when the job's last success is at least this old. */
 export const STAFF_FAILING_FOR_MS = 90 * 60 * 1000;
@@ -139,6 +142,8 @@ export interface JobAlert {
 	kind: string;
 	/** Body lines (Markdown). */
 	lines: string[];
+	/** The job says it this one time only: posted whatever was posted before. */
+	once?: boolean;
 	/** What staff read in the tickets channel: plain words, no raw error. */
 	staff: string;
 	title: string;
@@ -186,11 +191,13 @@ async function sendToStaff(
 ): Promise<boolean> {
 	const { job, kind } = alert;
 	try {
-		const claimed = await claim(job, kind, now, {
-			failingForMs: alert.failingForMs,
-			windowMs: STAFF_ALERT_WINDOW_MS,
-			windows: "staffAlerts",
-		});
+		const claimed =
+			alert.once ||
+			(await claim(job, kind, now, {
+				failingForMs: alert.failingForMs,
+				windowMs: STAFF_ALERT_WINDOW_MS,
+				windows: "staffAlerts",
+			}));
 		if (!claimed) {
 			return false;
 		}
@@ -223,12 +230,12 @@ async function sendToOps(
 	url: string,
 	fetchImpl: typeof fetch
 ): Promise<boolean> {
-	const claimed = await claim(alert.job, alert.kind, now).catch(
-		(error: unknown) => {
+	const claimed =
+		alert.once ||
+		(await claim(alert.job, alert.kind, now).catch((error: unknown) => {
 			warnAlert("job.alert.claim-failed", alert, error);
 			return false;
-		}
-	);
+		}));
 	if (!claimed) {
 		return false;
 	}
@@ -278,6 +285,8 @@ export async function sendJobAlert(
 
 export interface JobFailure {
 	error: string;
+	/** False for a job that has not worked once: how long it fails is not known. */
+	everWorked: boolean;
 	host: string;
 	job: string;
 	/** The job's cron schedule: how often it runs. */
@@ -294,6 +303,10 @@ export function alertJobFailure(
 		failure.schedule,
 		options.now ?? Date.now()
 	);
+	// A new job can be minutes old, so no length for it (#6311).
+	const since = failure.everWorked
+		? `has not worked for at least ${lengthText(failingForMs)}`
+		: "has not worked once yet";
 	return sendJobAlert(
 		{
 			failingForMs,
@@ -306,7 +319,7 @@ export function alertJobFailure(
 				failure.error.slice(0, 1500),
 				"```",
 			],
-			staff: `This job of the website fails and has not worked for at least ${lengthText(failingForMs)}. It tries again at its next run. The reason is in the site's log.`,
+			staff: `This job of the website fails and ${since}. It tries again at its next run. The reason is in the site's log.`,
 			title: `Job failed: ${failure.job}`,
 		},
 		options

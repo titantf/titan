@@ -10,6 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Flag } from "@/components/core/flag";
+import { countryLabel } from "@/components/servers/server-place";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { formatMoney } from "@/lib/format";
@@ -23,21 +24,13 @@ export const SOURCE_LABEL: Record<Source, string> = {
 	sponsors: "Sponsored servers",
 };
 
+const PLACE_TAG_RE = /^\[[A-Z]{2}\]\s*/;
+
 const usd = (cents: number) => formatMoney(cents / 100, "USD");
 
-const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
-
-/** "SG" → "Singapore"; "" or an unknown code → "". */
-export function countryLabel(code: string): string {
-	if (!code) {
-		return "";
-	}
-	try {
-		return REGION_NAMES.of(code.toUpperCase()) ?? "";
-	} catch {
-		return "";
-	}
-}
+/** "[DE] MvM" is "MvM": the flag beside the name says where. */
+export const costName = (name: string): string =>
+	name.replace(PLACE_TAG_RE, "") || name;
 
 /** "2026-12" → "December 2026". */
 export function monthLabel(month: string): string {
@@ -151,7 +144,7 @@ function ServerList({ costs }: { costs: ServerCostsResponse }) {
 									className="block truncate font-medium text-sm hover:underline pointer-coarse:-my-[3px] pointer-coarse:py-[3px]"
 									href={`/servers/${s.id}` as Route}
 								>
-									{s.name}
+									{country ? costName(s.name) : s.name}
 								</Link>
 								{country ? (
 									<p className="text-muted-foreground text-xs">{country}</p>
@@ -189,7 +182,7 @@ function ServerList({ costs }: { costs: ServerCostsResponse }) {
  * Server costs on the Play page (titantf/titan#954): what supporters paid
  * this month (Titan+, shop and gems, donations, sponsored servers) against
  * what the game servers cost this month on Azure, and the cost of each
- * server. All in US dollars. Hidden until the first cost read of the month.
+ * server. All in US dollars. Hidden while no cost is known.
  */
 export function ServerCostsSection() {
 	const { data, isPending } = useQuery({

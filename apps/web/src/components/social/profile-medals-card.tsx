@@ -5,6 +5,7 @@ import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { DonorLevel } from "@hype/contracts/donor-levels";
 import { levelSuffix } from "@hype/contracts/item-styles";
 import type { CommunityLevel } from "@hype/contracts/role-levels";
+import { Button } from "@hype/ui/components/button";
 import {
 	Card,
 	CardAction,
@@ -91,7 +92,8 @@ export function ProfileMedalsCard({
 	roleLevels?: readonly CommunityLevel[];
 	steamId: string;
 }) {
-	const { failed, levelOf, sources } = useProfileMedals(steamId);
+	const { failed, incomplete, levelOf, retryMissing, sources } =
+		useProfileMedals(steamId);
 	const shelves = useMemo(
 		() => (sources ? earnedShelves(sources, donorLevel !== null) : []),
 		[donorLevel, sources]
@@ -129,7 +131,8 @@ export function ProfileMedalsCard({
 	if (!(sources || failed)) {
 		return <MedalsPlace />;
 	}
-	if (!sources || shelves.length + levelShelves.length === 0) {
+	const none = shelves.length + levelShelves.length === 0;
+	if (!sources || (none && !incomplete)) {
 		return null;
 	}
 	const earned =
@@ -142,7 +145,12 @@ export function ProfileMedalsCard({
 				<CardTitle aria-level={2} role="heading">
 					Medals
 				</CardTitle>
-				<CardDescription>{formatNumberFull(earned)} earned</CardDescription>
+				{none ? null : (
+					<CardDescription>
+						{incomplete ? "At least " : ""}
+						{formatNumberFull(earned)} earned
+					</CardDescription>
+				)}
 				{isOwner ? (
 					<CardAction>
 						<Link
@@ -155,6 +163,17 @@ export function ProfileMedalsCard({
 				) : null}
 			</CardHeader>
 			<CardContent className="space-y-4">
+				{incomplete ? (
+					<div
+						className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint px-3 py-2"
+						role="alert"
+					>
+						<p className="text-xs">Some medals could not be loaded.</p>
+						<Button onClick={retryMissing} size="xs" variant="outline">
+							Try again
+						</Button>
+					</div>
+				) : null}
 				{levelShelves.map((s) => (
 					<StaffLevelShelfView key={s.source.kind} shelf={s} who={who} />
 				))}
@@ -196,7 +215,7 @@ function Shelf({
 					{formatNumberFull(shelf.medals.length)}
 				</span>
 			</div>
-			<ul className="grid grid-cols-4 gap-1">
+			<ul className="grid grid-cols-4 gap-1 sm:grid-cols-8 lg:grid-cols-4">
 				{shown.map((m) => {
 					const request = requests.get(m.id);
 					return (
@@ -235,9 +254,9 @@ function MedalFace({ level, medal }: { level: number | null; medal: Medal }) {
 			<span aria-hidden="true" className="contents">
 				<MedalArt3D art={medal.art} calm size={ART} />
 			</span>
-			<span className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
+			<span className="line-clamp-3 text-[11px] text-muted-foreground leading-tight">
 				{medal.name}
-				{levelSuffix(level)}
+				{levelSuffix(level).replace("Lv ", "Lv\u00a0")}
 			</span>
 			{medal.detail ? (
 				<span className="sr-only">{`, ${medal.detail}`}</span>

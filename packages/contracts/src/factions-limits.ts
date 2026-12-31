@@ -98,13 +98,7 @@ export const FACTION_MAX_OPEN_REQUESTS = 5;
  * - leave: leave the faction (officer, member; the owner transfers or disbands)
  */
 export type FactionAction =
-	| "disband"
-	| "edit"
-	| "invite"
-	| "leave"
-	| "promote"
-	| "requests"
-	| "transfer";
+	"disband" | "edit" | "invite" | "leave" | "promote" | "requests" | "transfer";
 
 const ACTION_RANKS: Record<FactionAction, readonly FactionRank[]> = {
 	disband: ["owner"],

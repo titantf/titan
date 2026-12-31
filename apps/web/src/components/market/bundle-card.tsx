@@ -139,7 +139,7 @@ export function BundleCard({
 						className={buttonVariants({ className: "flex-1", size: "sm" })}
 						href="/login"
 					>
-						<Price cents={box.price} word={t("Login to Buy")} />
+						<Price cents={box.price} word={t("Sign in to buy")} />
 					</Link>
 				)}
 			</div>

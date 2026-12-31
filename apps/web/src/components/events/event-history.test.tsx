@@ -37,7 +37,7 @@ const YEARS = [
 	{ count: 6, year: 2019 },
 ];
 
-const render = (initial: UpdatesPage) =>
+const render = (initial?: UpdatesPage) =>
 	renderWithSwitches(
 		<EventHistory initial={initial} years={YEARS} />,
 		allSwitches(true)
@@ -58,6 +58,12 @@ describe("byYear", () => {
 });
 
 describe("EventHistory", () => {
+	test("a first page the server could not read is loaded, not left out", () => {
+		const html = render();
+		expect(html).toContain("Event history");
+		expect(html).toContain("Loading older events");
+	});
+
 	test("past events by year, each opening its entry", () => {
 		const html = render(
 			page([

@@ -10,6 +10,7 @@ import type {
 } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
+import type { EventParts } from "./batch-times";
 import { type BudgetUsage, budgetMeter } from "./budgets";
 import { GameRejection, GameRetry } from "./errors";
 import { flatValue, hotOnlySections, isHotPath } from "./hot-values";
@@ -50,6 +51,7 @@ export function makeCtx(input: {
 	def: GameEventDef;
 	env: EventEnvelope;
 	gameEventId: ObjectId;
+	parts?: EventParts;
 	profile: GameProfile | null;
 	session: ClientSession;
 	state: AttemptState;
@@ -84,6 +86,7 @@ export function makeCtx(input: {
 			state.notices.push({ data, eventId: env.id, kind, steamId });
 		},
 		occurredAt: new Date(env.occurredAt * 1000),
+		parts: input.parts,
 		profile: input.profile,
 		receivedAt: b.receivedAt,
 		reject(code, message) {

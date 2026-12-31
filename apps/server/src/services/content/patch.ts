@@ -28,8 +28,7 @@ export class PackPathTakenError extends Error {
 }
 
 export type PackChange =
-	| { add: ContentFileInput }
-	| { remove: { path: string; sha256: string } };
+	{ add: ContentFileInput } | { remove: { path: string; sha256: string } };
 
 /** The list after the change, or null when it is that way already (pure). */
 export function patchFiles(

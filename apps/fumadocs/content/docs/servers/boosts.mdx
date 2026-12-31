@@ -1,11 +1,14 @@
 ---
 title: Server boosts
-description: "Titan+ members have 2 boosts. Each gives everyone on a server 20% more XP for 48 hours."
+description: "Titan+ members have 2 boosts. Each gives everyone on a server more XP for 48 hours, and together they raise the server's level."
 ---
 
 A boost gives **everyone on a server +20% XP for 48 hours**. Every member with active
 [Titan+](/docs/economy/titan-plus) has **2 boosts** and picks the servers. Anyone can see which
 servers are boosted, and by whom, on the <SiteLink href="/servers/boosts">Boosts</SiteLink> page.
+
+Boosts of all members on one server **add up**. With more of them the server reaches a higher
+[level](#levels), with more XP and more perks for everyone there.
 
 ## Place a boost
 
@@ -28,15 +31,45 @@ Confirm. The extra XP starts at once for everyone who plays there.
 </Step>
 </Steps>
 
+## Levels
+
+| Level | Boosts | Extra XP | What it adds |
+| --- | --- | --- | --- |
+| **Level 1** | 1 | **+20%** | A badge in the server list, and the level in the server's name |
+| **Level 2** | 4 | **+25%** | Boosters get a mark by their name in the server's chat. One more map can be nominated per map vote |
+| **Level 3** | 8 | **+30%** | Boosters are thanked by name when a map starts, and the server gets the perk of its mode (see below) |
+
+A level keeps the perks of the levels before it. The XP does not add up: a Level 3 server gives
++30%, not +20%, +25% and +30% together.
+
+What Level 3 adds depends on what the server plays:
+
+| Server | At Level 3 |
+| --- | --- |
+| Normal modes and Mann vs. Machine | One extra [supply drop](/docs/servers/supplies) every hour |
+| Idle | Standing as a target earns 2 times the [farm time](/docs/servers#farm-perks) |
+| Dodgeball | 5% more XP: **+35%** in place of +30% |
+
+### Two clocks
+
+- **The extra XP** runs for 48 hours from the newest boost on the server. Each new boost starts the
+  48 hours again.
+- **The level** has no end of its own. A boost counts for it until it is taken off or moved, or its
+  owner's Titan+ ends. So a server can be Level 2 without extra XP: the next boost starts the XP
+  again, at the +25% of Level 2.
+
+A server that loses a boost can drop a level. It then loses the perks of the higher level,
+and gets them back when enough boosts are on it again.
+
 ## The rules
 
 | Question | Answer |
 | --- | --- |
-| How much XP? | **+20%**, added to every other [boost](/docs/getting-started/levels#boosts) you have |
+| How much XP? | **+20%** to **+30%** by [level](#levels), added to every other [boost](/docs/getting-started/levels#boosts) you have |
 | For whom? | Everyone on the server, with or without Titan+ |
 | How long? | **48 hours**, counted from the newest boost on the server |
-| Do boosts add up? | No. A second boost starts the 48 hours again, and the XP stays +20% |
-| After the 48 hours? | The server stays marked as boosted. The extra XP is over until a new boost is placed |
+| Do boosts add up? | Yes, for the [level](#levels) of the server. Both of your own boosts count |
+| After the 48 hours? | The server keeps its level and the other perks. The extra XP is over until a new boost is placed |
 | Can I move a boost? | Yes, **7 days** after you placed it. You can also place it on the same server again |
 | Can I take it off? | At any time. The 7 days still count from when you placed it |
 | My Titan+ ends? | Your boosts sleep and stop counting. They come back when you have Titan+ again |
@@ -47,10 +80,14 @@ server is less than 48 hours old, its time goes on.
 
 ## Where you see it
 
-- In the server list, a boosted server has a **Boosted** badge. Hover over it, or open the server's
-  page, to see who boosts it and how long the extra XP has left.
-- In game, type `!boosts` to see the bonuses that are active for you. A new boost can take up to
-  5 minutes to show there.
+- In the server list, a boosted server has a badge with its level, and its extra XP while that runs.
+  Hover over it or tap it to see who boosts the server, how long the extra XP has left and how many
+  boosts the next level needs.
+- The page of a server and the <SiteLink href="/servers/boosts">Boosts</SiteLink> page show the
+  level and what each level gives.
+- The name of the server has its level in it, such as **Level 2**.
+- In game, type `!boosts` to see the bonuses that are active for you, the level of the server and
+  its perks.
 
 Staff can take a boost off a server. You then get a notification with the reason. The 7 days still
 count from when you placed it.

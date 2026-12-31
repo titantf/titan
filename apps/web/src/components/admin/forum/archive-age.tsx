@@ -87,11 +87,11 @@ function AgeEditor({ days }: { days: number }) {
 			<ReasonDialog
 				confirmLabel="Save"
 				description={`${ruleWords(next ?? days)} The reason is saved in the staff log.`}
-				onConfirm={(reason) => {
-					if (next !== null) {
-						save.mutate({ archiveDays: next, reason });
-					}
-				}}
+				onConfirm={(reason) =>
+					next === null
+						? undefined
+						: save.mutateAsync({ archiveDays: next, reason })
+				}
 				onOpenChange={setAsking}
 				open={asking}
 				title="Change the archive age?"

@@ -4,6 +4,7 @@
 // the arrow keys on it, with a note, Buy and Remove.
 import type { Wish } from "@hype/contracts/wishlist";
 import { Button } from "@hype/ui/components/button";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { cn } from "@hype/ui/lib/utils";
 import { GripVerticalIcon, PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
@@ -131,7 +132,10 @@ export function OwnWishRows({ items }: { items: readonly Wish[] }) {
 									<Button
 										aria-label={`Remove ${name}`}
 										className={WISH_ICON}
-										onClick={() => remove.mutate({ ids, wish })}
+										onClick={(event) => {
+											keepFocusNear(event);
+											remove.mutate({ ids, wish });
+										}}
 										size="icon"
 										title="Remove from wishlist"
 										variant="ghost"

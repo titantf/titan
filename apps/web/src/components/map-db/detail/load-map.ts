@@ -13,7 +13,7 @@ import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { apiGet, apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
 import { optionalRead } from "@/lib/optional-read";
 
-import { serversOnMap, serversRotating } from "./view-model";
+import { knownOnMap, serversRotating } from "./view-model";
 
 export interface LoadedMap {
 	/** The fastest runners; null on another kind of map or without an answer. */
@@ -21,7 +21,7 @@ export interface LoadedMap {
 	detail: MapDetail;
 	/** Servers with the map in their rotation; null when a list did not answer. */
 	rotating: ServerView[] | null;
-	/** Live servers running the map; null when the server list did not answer. */
+	/** Live servers running the map; null when nobody knows (view-model.ts). */
 	servers: ServerView[] | null;
 }
 
@@ -59,6 +59,6 @@ export const loadMap = cache(async function loadMapPage(
 			browser && rotations
 				? serversRotating(browser.servers, rotations.servers, detail.name)
 				: null,
-		servers: browser ? serversOnMap(browser.servers, detail.name) : null,
+		servers: knownOnMap(browser, detail.name),
 	};
 });

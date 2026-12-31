@@ -20,6 +20,8 @@ import { HoldButton } from "./micro/hold-button";
 export interface ConfirmDialogText {
 	/** A picture of what will change, between the text and the buttons. */
 	body?: ReactNode;
+	/** For a question about cancelling: "Keep quest" beside "Cancel quest". */
+	cancelLabel?: string;
 	/** Something in `body` has to be filled in or ticked first. */
 	confirmDisabled?: boolean;
 	confirmLabel?: string;
@@ -38,6 +40,7 @@ export interface ConfirmDialogText {
  */
 export function ConfirmDialogView({
 	body,
+	cancelLabel = "Cancel",
 	confirmDisabled = false,
 	confirmLabel = "Confirm",
 	description,
@@ -90,7 +93,7 @@ export function ConfirmDialogView({
 				</AlertDialogHeader>
 				{body}
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
 					{instead ?? button}
 				</AlertDialogFooter>
 			</AlertDialogContent>

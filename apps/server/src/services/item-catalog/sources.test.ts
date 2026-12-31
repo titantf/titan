@@ -133,7 +133,8 @@ test("a chest names itself and the chance of each item", async () => {
 });
 
 test("the Supply Store counts while the offer is on sale", async () => {
-	const [live, over] = await Promise.all([
+	const [live, over, never] = await Promise.all([
+		makeItem({ price: 0 }),
 		makeItem({ price: 0 }),
 		makeItem({ price: 0 }),
 	]);
@@ -150,6 +151,13 @@ test("the Supply Store counts while the offer is on sale", async () => {
 			items: [{ itemId: over._id, quantity: 1 }],
 			startsAt: inDays(-2),
 		},
+		// Staff ended it before it opened (#5320).
+		{
+			...offer,
+			endsAt: inDays(-3),
+			items: [{ itemId: never._id, quantity: 1 }],
+			startsAt: inDays(-2),
+		},
 	]);
 	expect(await waysOf(live)).toMatchObject([
 		{
@@ -162,6 +170,9 @@ test("the Supply Store counts while the offer is on sale", async () => {
 	expect(await waysOf(over)).toMatchObject([
 		{ label: "Was in the Supply Store", state: "past" },
 	]);
+	expect((await waysOf(never)).map(({ label }) => label)).not.toContain(
+		"Was in the Supply Store"
+	);
 });
 
 test("a Supply Store order is not a sale of the Shop", async () => {

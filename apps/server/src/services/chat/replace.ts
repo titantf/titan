@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import {
 	CHAT_REPLACE_LIMITS,
+	type ChatReplaceChange,
 	type ChatReplaceInput,
 	type ChatReplaceMatcher,
 	type ChatReplaceRule,
@@ -14,7 +15,7 @@ import {
 import { ChatReplaceRuleModel, type mongoose, UserModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
-import { conflict, notFound } from "../../lib/errors";
+import { conflict, HttpError, notFound } from "../../lib/errors";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import type { StoredMention } from "./mentions";
 
@@ -34,6 +35,12 @@ export interface ActiveChatReplaceRules {
 	rev: string;
 	rules: ChatReplaceMatcher[];
 }
+
+export const CHAT_REPLACE_CHANGED = {
+	code: "CHAT_REPLACE_CHANGED",
+	description: "Somebody else changed the rule since it was opened",
+	status: 409,
+} as const;
 
 /** The order rules run in. */
 const OLDEST_FIRST = { createdAt: 1, _id: 1 } as const;
@@ -188,33 +195,55 @@ export async function createChatReplaceRule(
 		actor,
 		`added the chat replacement ${said(input)}, switched ${input.enabled ? "on" : "off"} (${id})`
 	);
-	return toRule(id, input, nameOf(actor), new Date());
+	// The stored time: the next edit sends it back as its `version`.
+	const { updatedAt } = doc.toObject() as unknown as RuleDoc;
+	return toRule(id, input, nameOf(actor), updatedAt);
 }
 
+/** Why a change wrote nothing: the rule changed in between, or it is gone. */
+async function notChanged(id: string, version?: string): Promise<HttpError> {
+	return version && (await ChatReplaceRuleModel.exists({ _id: id }))
+		? new HttpError(
+				CHAT_REPLACE_CHANGED.status,
+				CHAT_REPLACE_CHANGED.code,
+				"Somebody changed this rule while you had it open. Your text was not saved. Copy it, then open the rule again."
+			)
+		: notFound("Rule not found");
+}
+
+/**
+ * Change what is sent and leave the rest. With a `version` it saves only when
+ * nobody changed the rule since; else 409 CHAT_REPLACE_CHANGED.
+ */
 export async function updateChatReplaceRule(
 	actor: StaffActor,
 	id: string,
-	input: ChatReplaceInput
+	{ version, ...change }: ChatReplaceChange
 ): Promise<ChatReplaceRule> {
+	const seen = version ? new Date(version) : null;
+	// Always later than the one it replaces, also within one millisecond.
+	const updatedAt = new Date(Math.max(Date.now(), (seen?.getTime() ?? 0) + 1));
 	const old = await ChatReplaceRuleModel.findOneAndUpdate(
-		{ _id: id },
-		{ $set: { ...input, changedById: actor.id } },
-		{ returnDocument: "before" }
+		{ _id: id, ...(seen ? { updatedAt: seen } : {}) },
+		{ $set: { ...change, changedById: actor.id, updatedAt } },
+		// The time is set here, so the answer has the one that is stored.
+		{ returnDocument: "before", timestamps: false }
 	)
 		.lean<RuleDoc>()
 		.catch(refuseDuplicate);
 	if (!old) {
-		throw notFound("Rule not found");
+		throw await notChanged(id, version);
 	}
 	clearChatReplaceCache();
-	const switched = input.enabled ? "on" : "off";
+	const next = { ...old, ...change };
+	const switched = next.enabled ? "on" : "off";
 	await logStaffAction(
 		actor,
-		said(old) === said(input)
-			? `switched ${switched} the chat replacement ${said(input)} (${id})`
-			: `changed the chat replacement ${said(old)} into ${said(input)}, switched ${switched} (${id})`
+		said(old) === said(next)
+			? `switched ${switched} the chat replacement ${said(next)} (${id})`
+			: `changed the chat replacement ${said(old)} into ${said(next)}, switched ${switched} (${id})`
 	);
-	return toRule(id, input, nameOf(actor), new Date());
+	return toRule(id, next, nameOf(actor), updatedAt);
 }
 
 export async function removeChatReplaceRule(

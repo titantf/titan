@@ -67,7 +67,7 @@ export function EndDialog({
 			),
 		onError: (e, input) =>
 			toast.error(errorMessage(e), { id: endToast(input.target) }),
-		// The dialog is gone by now: say that it runs (#1533).
+		// The dialog may be closed before the answer: say that it runs (#1533).
 		onMutate: ({ target }) => {
 			toast.loading(`Ending the Titan+ of ${target.name}`, {
 				id: endToast(target),
@@ -89,11 +89,9 @@ export function EndDialog({
 					: "Titan+ ends now. The time left is gone, nothing is refunded and the player is not told."
 			}
 			destructive
-			onConfirm={(reason) => {
-				if (row) {
-					end.mutate({ reason, target: row });
-				}
-			}}
+			onConfirm={(reason) =>
+				row ? end.mutateAsync({ reason, target: row }) : undefined
+			}
 			onOpenChange={(next) => {
 				if (!next) {
 					onClose();

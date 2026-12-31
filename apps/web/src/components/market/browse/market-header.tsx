@@ -33,7 +33,8 @@ function Facts({
 	return (
 		<StatGrid
 			className={cn(
-				"lg:grid-cols-3",
+				// On a phone the last of an odd number takes the whole row.
+				"max-sm:[&>:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3",
 				limited === null ? "xl:grid-cols-5" : "xl:grid-cols-6"
 			)}
 		>
@@ -142,7 +143,7 @@ export function MarketHeader({
 					label={t("Search the Market")}
 					max={BROWSE_SEARCH_MAX}
 					onChange={onSearch}
-					placeholder={t("Search by item name or quality")}
+					placeholder={t("Item name or quality")}
 					remote
 					value={q}
 				/>

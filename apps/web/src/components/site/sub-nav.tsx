@@ -8,12 +8,11 @@ import {
 	type ComponentType,
 	type MouseEvent,
 	type ReactNode,
-	type RefObject,
 	Suspense,
-	useEffect,
 	useRef,
 } from "react";
 
+import { useLitTabInView } from "@/hooks/use-lit-tab-in-view";
 import { isPlainClick } from "@/lib/plain-click";
 
 import { NewBadge } from "./new-badge";
@@ -67,37 +66,6 @@ interface SubNavProps {
 }
 
 type Params = Pick<URLSearchParams, "get">;
-
-/**
- * A bar wider than its box scrolls sideways (phones): the lit tab is
- * scrolled into view on load (sideways only; the page itself never moves).
- * Its edges fade while more tabs wait past them through the shared scroll
- * fade (#1120, packages/ui/src/styles/scroll-fade.css). The observer hands
- * over both places after the browser's own layout: asked for here, on a page
- * that still draws, they made it lay out everything one more time (#1459).
- */
-function useLitTabInView(ref: RefObject<HTMLElement | null>, active: string) {
-	useEffect(() => {
-		const el = ref.current;
-		const lit = active && el?.querySelector('[aria-current="page"]');
-		if (!(el && lit) || typeof IntersectionObserver === "undefined") {
-			return;
-		}
-		const observer = new IntersectionObserver(
-			([seen]) => {
-				observer.disconnect();
-				const box = seen?.rootBounds;
-				const tab = seen?.boundingClientRect;
-				if (box && tab && (tab.left < box.left || tab.right > box.right)) {
-					el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
-				}
-			},
-			{ root: el }
-		);
-		observer.observe(lit);
-		return () => observer.disconnect();
-	}, [ref, active]);
-}
 
 const NO_PARAMS: Params = new URLSearchParams();
 

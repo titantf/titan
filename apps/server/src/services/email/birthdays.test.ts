@@ -4,6 +4,8 @@
 // with one notification. Nothing without a saved birthday or a hat for the year.
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { failOnCall } from "../market/testing/failpoint";
+
 process.env.JOBS_ENABLED = "false";
 process.env.USESEND_URL = "https://send.example.test/";
 process.env.USESEND_API_KEY = "us_test_key";
@@ -169,6 +171,35 @@ describe("birthday email job", () => {
 		expect(await mails()).toHaveLength(1);
 		expect(await notices()).toHaveLength(0);
 		expect(await hats(p.steamId)).toHaveLength(1);
+	});
+
+	test("a player who fails does not keep back the others (#6140)", async () => {
+		const players = [await player(), await player()];
+		const armed = failOnCall(FlairUnlockModel, "updateOne");
+		try {
+			await expect(sendBirthdayEmails({ now: SG_NINE })).rejects.toThrow(
+				"1 birthdays could not be celebrated"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await FlairUnlockModel.countDocuments()).toBe(1);
+		expect(await mails()).toHaveLength(1);
+
+		// The next run gives the other one theirs, and nobody a second one.
+		expect(await sendBirthdayEmails({ now: SG_NINE })).toEqual({
+			due: 2,
+			hats: 1,
+			queued: 1,
+			skipped: 1,
+		});
+		for (const { steamId } of players) {
+			// biome-ignore lint/performance/noAwaitInLoops: two players
+			expect(await hats(steamId)).toHaveLength(1);
+		}
+		expect((await mails()).map((mail) => String(mail.userId)).sort()).toEqual(
+			players.map(({ userId }) => userId).sort()
+		);
 	});
 
 	test("no saved birthday: no mail and no hat", async () => {

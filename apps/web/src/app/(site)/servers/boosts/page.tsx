@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import {
 	BOOST_SERVER_PARAM,
+	BOOSTS_DESCRIPTION,
 	BOOSTS_HREF,
 } from "@/components/servers/boosts/boosts-model";
 import { BoostsView } from "@/components/servers/boosts/boosts-view";
@@ -19,8 +20,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = pageMetadata({
-	description:
-		"See which Titan TF2 servers are boosted and by whom. Titan+ members have 2 boosts: each gives everyone on a server 20% more XP for 48 hours.",
+	description: BOOSTS_DESCRIPTION,
 	path: BOOSTS_HREF,
 	title: "Boosts",
 });
@@ -55,7 +55,7 @@ export default async function BoostsPage({
 			/>
 			<BackLink href="/servers">Play</BackLink>
 			<PageHeader
-				description="Boost a server and everyone on it earns more XP."
+				description="Boost a server and everyone on it earns more XP. More boosts raise its level."
 				title="Boosts"
 			/>
 			<BoostsView

@@ -49,7 +49,7 @@ describe("formatters on import-shaped rows", () => {
 	test("campaign dates of the progression pages", () => {
 		expect(formatLongDate("")).toBe("Unknown");
 		expect(formatLongDate(null)).toBe("Unknown");
-		expect(formatLongDate(REAL)).toBe("June 30, 2018");
+		expect(formatLongDate(REAL)).toBe("30 Jun 2018");
 		expect(progressionDateTime(undefined)).toBe("Unknown");
 	});
 

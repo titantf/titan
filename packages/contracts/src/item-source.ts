@@ -83,10 +83,7 @@ export interface ItemSource {
  * carry their size or origin, or `game` for a reason nobody named.
  */
 export type ItemActivity =
-	| ItemSourceKind
-	| "game"
-	| `kept-weapon-${string}`
-	| `robot-head-${string}`;
+	ItemSourceKind | "game" | `kept-weapon-${string}` | `robot-head-${string}`;
 
 interface SourceText {
 	/** The heading over its items; the line itself when absent. */

@@ -35,8 +35,8 @@ import type { PickerItem } from "@/components/items/picker/item-picker";
 import { itemName } from "@/components/supply/admin/rotation/item-line";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { toastError } from "../use-api-error";
 import { coversText, discountText } from "../voucher-text";
@@ -276,7 +276,9 @@ function CoversFields({ change, draft }: { change: Change; draft: Draft }) {
 /** What will be made, for the confirm step. */
 const summaryOf = (body: VoucherCreate, { covers, item }: Draft): string => {
 	const what = item && body.itemId ? `the item ${itemName(item)}` : body.code;
-	const ends = formatDateTime(new Date(Date.now() + body.validSeconds * 1000));
+	const ends = formatViewerDateTime(
+		new Date(Date.now() + body.validSeconds * 1000)
+	);
 	const names = (covers ?? []).map((row) => ({ name: itemName(row) }));
 	return `${discountText(body)} with ${what}. ${coversText(names)}. It ends on ${ends}. You can end it earlier, but not change it.`;
 };

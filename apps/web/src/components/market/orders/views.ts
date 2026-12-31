@@ -6,7 +6,8 @@
  */
 export const ORDER_VIEWS = {
 	bought: {
-		description: "Everything you bought on the Market, newest first.",
+		description:
+			"What you bought on the Market, newest first. Bundles are not listed.",
 		label: "Bought",
 		path: "/market/orders/bought",
 		title: "What you bought · Market",
@@ -25,7 +26,8 @@ export const ORDER_VIEWS = {
 		title: "Your orders · Market",
 	},
 	sold: {
-		description: "Everything you sold on the Market, newest first.",
+		description:
+			"What you sold on the Market, newest first. Bundles are not listed.",
 		label: "Sold",
 		path: "/market/orders/sold",
 		title: "What you sold · Market",

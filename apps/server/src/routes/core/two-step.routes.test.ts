@@ -303,4 +303,21 @@ describe("codes", () => {
 		const row = await TwoStepModel.findOne({ userId: admin.id }).lean();
 		expect(row).toMatchObject({ failures: 1, lockedUntil: null });
 	});
+
+	test("paused codes say how long is left, not the whole pause", async () => {
+		const admin = await makeUser("admin");
+		await setUpApp(call, admin);
+		const refusal = async (left: number) => {
+			await TwoStepModel.updateOne(
+				{ userId: admin.id },
+				{ $set: { failures: 5, lockedUntil: new Date(Date.now() + left) } }
+			);
+			const res = await confirm(admin, "recovery", "AAAAA-AAAAA");
+			expect(res.status).toBe(429);
+			const body = (await res.json()) as { error: { message: string } };
+			return body.error.message;
+		};
+		expect(await refusal(2.5 * MINUTE)).toContain("Try again in 3 minutes,");
+		expect(await refusal(0.5 * MINUTE)).toContain("Try again in 1 minute,");
+	});
 });

@@ -251,12 +251,7 @@ export function holdForBid(amount: number, stake: ViewerStake | null): number {
 }
 
 export type BidProblem =
-	| "early"
-	| "ended"
-	| "funds"
-	| "invalid"
-	| "low"
-	| "own";
+	"early" | "ended" | "funds" | "invalid" | "low" | "own";
 
 /** Why a bid of `amount` cents is refused, or null when it can be placed. */
 export function bidProblem({
@@ -292,10 +287,7 @@ export function bidProblem({
 }
 
 export type StartProblem =
-	| "buyout-cap"
-	| "buyout-low"
-	| "start-cap"
-	| "start-low";
+	"buyout-cap" | "buyout-low" | "start-cap" | "start-low";
 
 /**
  * Checks the prices of a new auction. `cap` is the item's listing price cap

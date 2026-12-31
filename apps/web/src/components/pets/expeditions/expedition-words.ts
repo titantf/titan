@@ -40,10 +40,19 @@ export function staysHome(
 	return grown && grown > now ? `A baby until ${petDay(grown)}` : null;
 }
 
+/** Whether the UTC day a trip of `hours` ends on gave its one egg already. */
+export const dayGaveEgg = (
+	eggFoundAt: string | null,
+	now: Date,
+	hours: number
+): boolean =>
+	eggFoundAt?.slice(0, 10) ===
+	new Date(now.getTime() + hours * 3_600_000).toISOString().slice(0, 10);
+
 export interface TripPlan {
 	/** Null until a pet is picked. */
 	chancePct: number | null;
-	/** The chances in percent when all goes well, and when it does not. */
+	/** The chance in percent when all goes well; 0 when its day gave an egg. */
 	egg: number;
 	failed: { credits: number; food: number; xp: number };
 	good: { credits: number; food: number; xp: number };
@@ -55,7 +64,8 @@ export interface TripPlan {
 export function tripPlan(
 	place: ExpeditionPlace,
 	hours: number,
-	pets: readonly Pick<OwnPet, "mood" | "stats">[]
+	pets: readonly Pick<OwnPet, "mood" | "stats">[],
+	noEgg = false
 ): TripPlan {
 	const count = Math.max(1, pets.length);
 	const tries = hours * count;
@@ -69,7 +79,7 @@ export function tripPlan(
 						pets.map(({ mood, stats }) => ({ mood, power: petPower(stats) }))
 					)
 				: null,
-		egg: findChancePct(EXPEDITION_SUCCESS.eggOneIn, tries),
+		egg: noEgg ? 0 : findChancePct(EXPEDITION_SUCCESS.eggOneIn, tries),
 		failed: {
 			...pay(false),
 			food: findChancePct(EXPEDITION_FAILED.foodOneIn, tries),

@@ -41,7 +41,7 @@ export default async function MarketOrdersLayout({
 				}
 				description={translate(
 					market,
-					"Buy orders hold their credits until they fill, you cancel them or they expire. Everything you bought and sold on the Market is listed here too."
+					"Buy orders hold their credits until they fill, you cancel them or they expire. What you bought and sold on the Market is listed here too, except bundles."
 				)}
 				title={t("Your orders")}
 			/>

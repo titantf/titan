@@ -112,7 +112,7 @@ test("Votes is a tab of the Forum, in every menu", async ({ browser }) => {
 		await shoot(page, "1923-vote");
 		await page.goto(`${BOARD}/new`);
 		await expect(
-			page.getByRole("heading", { level: 1, name: "New Vote" })
+			page.getByRole("heading", { level: 1, name: "New vote" })
 		).toBeVisible(SLOW);
 		await shoot(page, "1923-new");
 	});

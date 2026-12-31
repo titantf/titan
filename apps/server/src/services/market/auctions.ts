@@ -76,6 +76,8 @@ export interface StartAuctionInput {
 	inventoryItemId: Id;
 	/** Lowest first bid in cents. */
 	startPrice: number;
+	/** Only for the two test accounts (./auction-kinds.ts). */
+	test?: boolean;
 }
 
 /** The prices of a new auction against its rules and the item's price cap. */
@@ -164,6 +166,7 @@ async function startInTransaction(
 				sellerSteamId: actor.steamId ?? undefined,
 				startedAt: now,
 				startPrice: input.startPrice,
+				...(input.test ? { test: true } : {}),
 			},
 		],
 		{ session }

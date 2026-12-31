@@ -128,7 +128,7 @@ function CurrentRoundCard({
 			<CardHeader>
 				<CardTitle>{title}</CardTitle>
 				<CardDescription>
-					Everyone with tickets or items in this round, the most put in first.
+					Everyone with tickets or items in this round.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>

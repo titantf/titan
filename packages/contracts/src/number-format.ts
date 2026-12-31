@@ -28,6 +28,14 @@ export const isCompact = (value: number): boolean =>
 export const fullNumber = (value: number): string =>
 	Number.isFinite(value) ? full.format(value === 0 ? 0 : value) : "0";
 
+const exact = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
+
+/** Every digit, with separators: "250,000", "−0.0005". Other text stays. */
+export const exactNumber = (value: number | string): string =>
+	value !== "" && Number.isFinite(Number(value))
+		? exact.format(Number(value)).replace("-", "−")
+		: String(value);
+
 /**
  * XP, credits, gems, coins, drips, levels, scores, stats and counts:
  * "9,999", "10K", "12.3K", "999.9K", "1M", "4.5M", "1.2B", "-12.3K".

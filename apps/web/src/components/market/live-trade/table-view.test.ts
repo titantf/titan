@@ -12,6 +12,7 @@ import {
 
 import {
 	changedSinceReady,
+	clearedByServer,
 	clearedNotice,
 	eventLine,
 	formatClock,
@@ -114,6 +115,32 @@ describe("Ready cleared", () => {
 		const t = ready(cleared(), "red");
 		expect(clearedNotice(t, "red")).toBeNull();
 		expect(changedSinceReady(t, "red")).toBeNull();
+	});
+
+	test("says why the server cleared it, from the viewer's side (#5443)", () => {
+		const why = (action: TradeAction, viewer: "blu" | "red") => {
+			const t = play(ready(table(), viewer), action);
+			const notice = clearedNotice(t, viewer);
+			expect(notice).toMatchObject({ seat: null });
+			return clearedByServer(t, notice?.id ?? 0, viewer, "Mika", (id) => id);
+		};
+		const broke: TradeAction = {
+			credits: 249,
+			gems: 0,
+			seat: "blu",
+			type: "balance",
+		};
+		expect(why(broke, "red")).toBe(
+			"Mika's credits were taken off, because the balance is too low now."
+		);
+		expect(why(broke, "blu")).toStartWith("Your credits were taken off");
+		expect(why({ itemId: "m-show", type: "item_unavailable" }, "red")).toBe(
+			"m-show left Mika's inventory and was taken off."
+		);
+		expect(why({ itemId: "m-show", type: "item_changed" }, "red")).toBe(
+			"Mika changed m-show. Look at it again."
+		);
+		expect(why({ type: "terms_changed" }, "red")).toContain("the trade tax");
 	});
 
 	test("nothing to show on a table where nobody was ready", () => {

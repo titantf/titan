@@ -31,23 +31,30 @@ export const voteBody = z.object({
 export const favouriteBody = z.object({ favourited: z.boolean() });
 export const featuredBody = z.object({ featured: z.boolean() });
 
-export const collectionBody = z.object({
+const collectionFields = {
 	/** '' or an http(s) image URL (never javascript: or data:). */
-	cover: z
-		.union([z.literal(""), z.url({ protocol: HTTP_PROTOCOL }).max(2048)])
-		.default(""),
+	cover: z.union([z.literal(""), z.url({ protocol: HTTP_PROTOCOL }).max(2048)]),
 	description: z
 		.string()
 		.max(WORKSHOP_COLLECTION_DESCRIPTION_MAX)
-		.transform((s) => cleanText(s, WORKSHOP_COLLECTION_DESCRIPTION_MAX))
-		.default(""),
+		.transform((s) => cleanText(s, WORKSHOP_COLLECTION_DESCRIPTION_MAX)),
 	title: z
 		.string()
 		.max(WORKSHOP_COLLECTION_TITLE_MAX)
 		.transform((s) => cleanText(s, WORKSHOP_COLLECTION_TITLE_MAX))
 		.pipe(z.string().min(1, "Title is required")),
-	visibility: z.enum(COLLECTION_VISIBILITIES).default("public"),
+	visibility: z.enum(COLLECTION_VISIBILITIES),
+};
+
+export const collectionBody = z.object({
+	...collectionFields,
+	cover: collectionFields.cover.default(""),
+	description: collectionFields.description.default(""),
+	visibility: collectionFields.visibility.default("public"),
 });
+
+/** An edit: a field left out stays as it is, so it has no default here. */
+export const collectionEditBody = z.object(collectionFields).partial();
 
 export const collectionListQuery = pageQuery.extend({
 	/** SteamID64 of the maker. */

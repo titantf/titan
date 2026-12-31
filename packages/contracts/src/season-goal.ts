@@ -6,13 +6,7 @@
 import type { SeasonChestTier } from "./season-rewards";
 
 export type CommunityMilestoneKind =
-	| "credits"
-	| "crate"
-	| "boost"
-	| "frame"
-	| "badge"
-	| "nameStyle"
-	| "passXp";
+	"credits" | "crate" | "boost" | "frame" | "badge" | "nameStyle" | "passXp";
 
 export interface CommunityMilestone {
 	kind: CommunityMilestoneKind;

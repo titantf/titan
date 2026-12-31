@@ -25,11 +25,13 @@ import { livePoll } from "@/lib/query-policy";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import { LIVE_TRADES_API } from "./paths";
+import {
+	type Press,
+	pressAnswered,
+	pressFailed,
+	pressKey,
+} from "./table-press";
 import { useBeat } from "./use-beat";
-
-type Press =
-	| { body: { text: string }; key: string; to: "messages" }
-	| { body: ViewerAction & { version?: number }; to: "actions" };
 
 const isOpen = (trade: TradeState) =>
 	isLive(trade) || trade.phase === "invited";
@@ -72,13 +74,10 @@ export function useLiveTrade(first: LiveTrade) {
 		meta: { refreshed: true },
 		mutationFn: (press: Press) =>
 			api.post<LiveTrade>(`${path}/${press.to}`, press.body, {
-				idempotencyKey:
-					press.to === "messages"
-						? press.key
-						: attempts.keyFor(JSON.stringify(press.body)),
+				idempotencyKey: pressKey(attempts, press),
 			}),
-		onError: (error, { body }) => {
-			attempts.settle(JSON.stringify(body), error);
+		onError: (error, press) => {
+			pressFailed(attempts, press, error);
 			if (isUnauthorized(error)) {
 				toastSignedOut();
 			} else {
@@ -86,8 +85,8 @@ export function useLiveTrade(first: LiveTrade) {
 			}
 			client.invalidateQueries({ queryKey: liveTradeKey(id) });
 		},
-		onSuccess: (next, { body }) => {
-			attempts.done(JSON.stringify(body));
+		onSuccess: (next, press) => {
+			pressAnswered(attempts, press);
 			client.setQueryData(liveTradeKey(id), newest(next));
 		},
 	});

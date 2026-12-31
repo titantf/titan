@@ -61,7 +61,9 @@ export function Sender({
 					confirmLabel="Stop submissions"
 					description="They can't send in screenshots or videos until staff allow it again. They see your reason. The rest of their account is not affected."
 					destructive
-					onConfirm={(reason) => ban.mutate({ reason, userId: uploader.id })}
+					onConfirm={(reason) =>
+						ban.mutateAsync({ reason, userId: uploader.id })
+					}
 					title={`Stop ${uploader.name} from submitting?`}
 					trigger={
 						<Button

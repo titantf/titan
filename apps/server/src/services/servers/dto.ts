@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/staff-maps-commands";
 import type { mongoose } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
+import { unescapeLegacyQuotes } from "@hype/db/lib/legacy-text";
 
 import { serverLabel } from "./live";
 
@@ -121,10 +122,10 @@ export const toStaffMapRequestDto = (
 	createdAt: isoOrNull(r.createdAt),
 	id: String(r._id),
 	link: r.link ?? "",
-	mapName: r.mapName,
+	mapName: unescapeLegacyQuotes(r.mapName),
 	needsReply,
 	number,
-	reason: r.reason,
+	reason: unescapeLegacyQuotes(r.reason),
 	requester,
 	reviewedAt: isoOrNull(r.reviewedAt),
 	reviewer,
@@ -152,10 +153,10 @@ export const toOwnMapRequestDto = (
 	...ids(r),
 	createdAt: isoOrNull(r.createdAt),
 	link: r.link ?? "",
-	mapName: r.mapName,
+	mapName: unescapeLegacyQuotes(r.mapName),
 	/** Of its conversation: /tickets/<number>. */
 	number,
-	reason: r.reason,
+	reason: unescapeLegacyQuotes(r.reason),
 	reviewNote: r.reviewNote ?? "",
 	status: r.status,
 	type: r.type,

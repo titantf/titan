@@ -242,6 +242,17 @@ describe("amounts", () => {
 		expect(cleanAmount("abc")).toBe("");
 	});
 
+	test("a decimal point never makes the amount bigger", () => {
+		// Key by key: the point stays in the field, what comes after it goes.
+		let raw = "";
+		for (const key of "1.5") {
+			raw = cleanAmount(raw + key);
+		}
+		expect(raw).toBe("1.");
+		expect(swapQuote(convert, raw, facts()).amount).toBe(1);
+		expect(swapQuote(convert, cleanAmount("0.5"), facts()).amount).toBe(0);
+	});
+
 	test("a trade starts with a price on screen", () => {
 		for (const each of [plus, packs, pair("refined", "gems")]) {
 			const raw = startAmount(each, facts());

@@ -215,6 +215,32 @@ describe("follow-up workflow", () => {
 		expect(resubmitted.explanation).toBe("More detail.");
 	});
 
+	test("the notices about an old action do not call it a recent one", async () => {
+		const root = await makeUser("root");
+		const mod = await makeUser("mod");
+		const [log] = await ServerLogModel.create([
+			{
+				actorId: mod.id,
+				createdAt: new Date(Date.now() - 30 * 86_400_000),
+				message: "banned a player",
+				status: "optional",
+			},
+		]);
+		const id = String(log?._id);
+		await reviewFollowup(id, "request", root.id);
+		await submitFollowup(id, mod.id, "Spam.");
+		await reviewFollowup(id, "reject", root.id);
+
+		const notices = await NotificationModel.find({
+			recipientId: mod.id,
+		}).lean();
+		expect(notices).toHaveLength(2);
+		for (const { message } of notices) {
+			expect(message).toContain("an action you performed.");
+			expect(message).not.toContain("7 days");
+		}
+	});
+
 	test("accept: submitted only, once, with one notice; then it is history", async () => {
 		const root = await makeUser("root");
 		const mod = await makeUser("mod");

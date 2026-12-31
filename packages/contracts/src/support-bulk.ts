@@ -74,8 +74,17 @@ export interface TicketBulkFilter {
 
 /** Which tickets: picked numbers, or every ticket the filter matches. */
 export type TicketBulkTarget =
-	| { filter?: never; numbers: number[] }
-	| { filter: TicketBulkFilter; numbers?: never };
+	| {
+			filter?: never;
+			numbers: number[];
+			/**
+			 * When each picked ticket last changed on the list (its last reply, or
+			 * its creation), by number. Close and delete skip a ticket with a newer
+			 * answer of the player.
+			 */
+			shown?: Record<string, string>;
+	  }
+	| { filter: TicketBulkFilter; numbers?: never; shown?: never };
 
 export type TicketBulkInput = TicketBulkTarget &
 	(

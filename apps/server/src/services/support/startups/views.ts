@@ -11,7 +11,7 @@ import {
 } from "@hype/db/lib/pagination";
 
 import { ownerOrRoot } from "../../../lib/owner-or-root";
-import { INVOICE_WINDOW_MS, payOptions } from "../constants";
+import { payOptions } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportNotFound } from "../errors";
 import { loadPeople, personOrUnknown } from "../people";
@@ -20,9 +20,13 @@ import { keyCents } from "./prices";
 import {
 	billingInfo,
 	type InvoiceDoc,
+	invoiceDue,
+	invoiceExpiresAt,
+	invoiceRowState,
 	isMaster,
 	liveStatusFor,
 	type OrderDoc,
+	orderEnded,
 	toInvoiceRow,
 	toServer,
 } from "./shared";
@@ -83,7 +87,13 @@ export async function getServer(number: number, actor: Actor) {
 		master ? loadPeople([order.userId]) : null,
 		keyCents(),
 	]);
-	const billing = billingInfo(order, key);
+	// Paid, and staff have not moved the date on yet: nothing to pay twice.
+	const paid = invoices.some(
+		(i) =>
+			invoiceRowState(i) === "paid" &&
+			invoiceDue(i).getTime() === order.nextPaymentAt.getTime()
+	);
+	const billing = paid ? null : billingInfo(order, key);
 	return {
 		access,
 		billing: billing && access === "root" ? { ...billing, pay: null } : billing,
@@ -191,7 +201,7 @@ export async function getInvoice(number: number, actor: Actor) {
 	]);
 	let display: "unpaid" | "paid" | "expired" = "expired";
 	if (invoice.status === "pending_payment") {
-		display = "unpaid";
+		display = order && orderEnded(order) ? "expired" : "unpaid";
 	} else if (invoice.status === "paid" || invoice.status === "pending_setup") {
 		display = "paid";
 	}
@@ -216,10 +226,7 @@ export async function getInvoice(number: number, actor: Actor) {
 				? payOptions(invoice.priceCents, key)
 				: null,
 		/** The billing job expires an unpaid invoice from this moment (#2065). */
-		payBy:
-			display === "unpaid"
-				? new Date(invoice.issuedAt.getTime() + INVOICE_WINDOW_MS)
-				: null,
+		payBy: display === "unpaid" ? invoiceExpiresAt(invoice) : null,
 		transaction: invoice.txId
 			? {
 					amount: invoice.txAmount ?? "",

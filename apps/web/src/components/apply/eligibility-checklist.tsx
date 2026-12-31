@@ -1,3 +1,4 @@
+import { fullNumber } from "@hype/contracts/number-format";
 import type {
 	Eligibility,
 	EligibilityCheck,
@@ -11,12 +12,19 @@ import { partSegments } from "@/components/steps/stepper-model";
 import { LinkDiscordButton } from "./link-discord-button";
 
 const UNIT: Record<EligibilityCheck["unit"], (n: number) => string> = {
-	cases: (n) => String(n),
-	days: (n) => `${n} ${n === 1 ? "day" : "days"}`,
-	hours: (n) => `${n} h`,
-	level: (n) => `Lv ${n}`,
+	cases: fullNumber,
+	days: (n) => `${fullNumber(n)} ${n === 1 ? "day" : "days"}`,
+	hours: (n) => `${fullNumber(n)} h`,
+	level: (n) => `Lv ${fullNumber(n)}`,
 	yes: (n) => (n > 0 ? "Done" : "Not yet"),
 };
+
+/** The word of a yes or no check. A ban is not something still to come (#5376). */
+function answerOf(check: EligibilityCheck): string {
+	return check.key === "cleanRecord" && !check.met
+		? "Banned"
+		: UNIT.yes(check.have);
+}
 
 /** One segment for each requirement, with how many are met. */
 export function ChecksStepper({
@@ -64,7 +72,7 @@ export function CheckRow({
 									c.met ? "text-success" : "text-muted-foreground"
 								)}
 							>
-								{UNIT.yes(c.have)}
+								{answerOf(c)}
 							</span>
 						) : (
 							<span className="font-mono text-muted-foreground text-xs tabular-nums">

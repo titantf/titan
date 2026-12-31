@@ -63,6 +63,12 @@ The player commands of plugins that `game/server/setup.sh` builds from `game/ser
 | `sm_farmspot` | player |  | Farm perk of the Idle server: takes you to the targets | game/server/plugins/achievement_strange.sp |
 | `sm_strangehud` | player |  | Show or hide the rank and kills of your strange weapon, on the Idle server | game/server/plugins/achievement_strange.sp |
 
+## Teleport Request
+
+| Command | Type | Flag | Description | Source |
+| --- | --- | --- | --- | --- |
+| `sm_tpa` | player |  | Ask a player whether you may teleport to them, on trade, surf, jump and Sandbox maps: !tpa <player> | game/server/plugins/tpa.sp |
+
 ## Bowling
 
 | Command | Type | Flag | Description | Source |

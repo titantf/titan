@@ -73,11 +73,7 @@ export const titleHistoryMarker = (key: string): string =>
  * `failed`: the write threw (logged) and changed nothing.
  */
 export type TitleHistoryStatus =
-	| "done"
-	| "empty"
-	| "failed"
-	| "waiting"
-	| "write";
+	"done" | "empty" | "failed" | "waiting" | "write";
 
 /** Today's holder's copy and the grant it came with. */
 interface HeldCopy {

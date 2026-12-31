@@ -35,6 +35,7 @@ import { dirname, join } from "node:path";
 
 import {
 	chatCommands,
+	isPlus,
 	renderServerCommands,
 	renderSiteCommands,
 } from "./commands-site";
@@ -111,17 +112,21 @@ export function generate(): Map<string, string> {
 		commands.flatMap((c) => c.names.map((n) => n.toLowerCase()))
 	);
 	const inChat = chatCommands(commands);
+	const liveOnly = liveOnlyCommands(known);
 	const convars = allConvars();
 	const page = readFileSync(join(ROOT, OUTPUTS.commandsMdx), "utf8");
 	return new Map([
-		[OUTPUTS.commandsMdx, spliceGenerated(page, renderPlayerCommands(inChat))],
+		[
+			OUTPUTS.commandsMdx,
+			spliceGenerated(
+				page,
+				renderPlayerCommands([...inChat, ...liveOnly.filter(isPlus)])
+			),
+		],
 		[OUTPUTS.staff, renderStaffCommands(commands)],
 		[OUTPUTS.convars, renderConvars([...convars, ...serverConvars()])],
 		[OUTPUTS.serverCommands, renderServerCommands(inChat, usage)],
-		[
-			OUTPUTS.siteCommands,
-			renderSiteCommands([...inChat, ...liveOnlyCommands(known)], usage),
-		],
+		[OUTPUTS.siteCommands, renderSiteCommands([...inChat, ...liveOnly], usage)],
 		[MULTI_MOD_FILE, renderMultiModModes()],
 		...idPages(),
 		...nativePages(),

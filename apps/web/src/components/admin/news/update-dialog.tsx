@@ -31,7 +31,11 @@ import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { ApiError, api } from "@/lib/api-client";
+import { draftKey } from "@/lib/form-draft";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { toViewerInput } from "@/lib/utc";
 import { shiftInput } from "@/lib/zoned-input";
@@ -55,17 +59,10 @@ export const STAFF_UPDATES_KEY = ["admin", "updates"] as const;
 
 /** What the dialog is open for; `row` is the update being edited. */
 export type UpdateEditor =
-	| { mode: "new" }
-	| { mode: "edit"; row: StaffUpdateRow };
+	{ mode: "new" } | { mode: "edit"; row: StaffUpdateRow };
 
 type SwitchKey =
-	| "dated"
-	| "discord"
-	| "email"
-	| "game"
-	| "hidden"
-	| "launcher"
-	| "site";
+	"dated" | "discord" | "email" | "game" | "hidden" | "launcher" | "site";
 
 /** One switch with its words, and a line under it when that helps. */
 function SwitchRow({
@@ -125,6 +122,21 @@ function UpdateForm({
 	);
 	// The end in game follows the date until staff set it themselves.
 	const [endSet, setEndSet] = useState(Boolean(stored?.gameUntil));
+	// Escape or a click next to the dialog closes it: the text is still there
+	// when it opens again. An edit keeps it for the version it started from.
+	const { data: me } = useMe();
+	const clearDraft = useKeptDraft(
+		draftKey(
+			"staff-update",
+			me?.user.id,
+			stored ? `${stored.id}:${stored.version}` : "new"
+		),
+		{ ...values, endSet },
+		({ endSet: wasSet, ...kept }) => {
+			setEndSet(wasSet);
+			setValues(kept);
+		}
+	);
 
 	const set =
 		(key: "body" | "cover" | "link" | "summary" | "title") =>
@@ -145,18 +157,29 @@ function UpdateForm({
 				throw new Error("Enter the dates.");
 			}
 			return stored
-				? api.put(`/api/updates/admin/${stored.id}`, input)
-				: api.post("/api/updates/admin", input);
+				? api.put<StaffUpdateRow>(`/api/updates/admin/${stored.id}`, input)
+				: api.post<StaffUpdateRow>("/api/updates/admin", input);
 		},
-		onError: (error) =>
+		onError: (error) => {
 			toast.error(
 				error instanceof ApiError || error instanceof Error
 					? error.message
 					: "Could not save the update"
-			),
-		onSuccess: () => {
-			toast.success(stored ? "Update saved" : "Update created");
+			);
+			// Somebody else may have changed it: the list then shows theirs.
 			queryClient.invalidateQueries({ queryKey: STAFF_UPDATES_KEY });
+		},
+		onSuccess: (saved) => {
+			toast.success(stored ? "Update saved" : "Update created");
+			// Opened again before the list is back, it has the new version.
+			changeLists<StaffUpdateRow>(
+				queryClient,
+				STAFF_UPDATES_KEY,
+				({ id }) => id === saved.id,
+				() => saved
+			);
+			queryClient.invalidateQueries({ queryKey: STAFF_UPDATES_KEY });
+			clearDraft();
 			onDone();
 		},
 	});
@@ -385,7 +408,14 @@ function UpdateForm({
 				/>
 			</FieldGroup>
 			<DialogFooter>
-				<Button onClick={onDone} type="button" variant="secondary">
+				<Button
+					onClick={() => {
+						clearDraft();
+						onDone();
+					}}
+					type="button"
+					variant="secondary"
+				>
 					Cancel
 				</Button>
 				<Button busy={save.isPending} type="submit">

@@ -113,13 +113,7 @@ export const collectableMessage = (def: TierLike): string =>
 
 /** Where a collectable was refused (log field). */
 export type CollectableRefusal =
-	| "chest"
-	| "consume"
-	| "craft"
-	| "equip"
-	| "titanium"
-	| "use"
-	| "variant";
+	"chest" | "consume" | "craft" | "equip" | "titanium" | "use" | "variant";
 
 /** One log line per refusal: `inventory.collectable_refused`. */
 export function logCollectableRefused(

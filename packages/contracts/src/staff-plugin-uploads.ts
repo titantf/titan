@@ -139,10 +139,7 @@ export interface PluginUploadList {
 }
 
 export type PluginUploadMissingKind =
-	| "extension"
-	| "gamedata"
-	| "library"
-	| "phrases";
+	"extension" | "gamedata" | "library" | "phrases";
 
 /** The preview: what an upload holds and does, before anything is saved. */
 export interface PluginUploadCheck {

@@ -76,6 +76,7 @@ function YourContract({
 					actions={actions}
 					contract={contract}
 					full={null}
+					nowMs={nowMs}
 					pending={actions.pending.includes(contract.id)}
 					state={state}
 					title={title}

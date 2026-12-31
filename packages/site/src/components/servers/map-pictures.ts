@@ -56,8 +56,7 @@ export function mapCover(
  * read of its own.
  */
 export type MapBackdrop =
-	| { kind: "menu"; backdrop: MenuBackdrop }
-	| { kind: "picture"; src: string };
+	{ kind: "menu"; backdrop: MenuBackdrop } | { kind: "picture"; src: string };
 
 export function mapBackdrop(
 	map: string | null | undefined,

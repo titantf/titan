@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import type { NavLayout } from "@hype/contracts/nav-layout";
 
 import {
+	afterSave,
 	arrangeWidgets,
 	DEFAULT_HOME_WIDGETS,
 	HOME_EVENT_WIDGETS,
@@ -334,5 +335,43 @@ describe("edits", () => {
 		expect(newerLayout(a, null)).toBe(a);
 		expect(newerLayout(undefined, a)).toBe(a);
 		expect(newerLayout(null, undefined)).toBeNull();
+	});
+});
+
+describe("the answer to a save", () => {
+	/** What the server keeps: the same widgets under its own time. */
+	const answer = (sent: NavLayout, at: string): NavLayout => ({
+		...structuredClone(sent),
+		updatedAt: at,
+	});
+	const LATER = "2026-12-19T00:00:05.000Z";
+
+	test("an edit made during the save stays, and the next one builds on it", () => {
+		const first = toggleWidget(null, "hunt", T0);
+		const second = toggleWidget(first, "farm", T1);
+		const stored = answer(first, LATER);
+		const own = afterSave(second, first, stored);
+		const seen = newerLayout(own, stored);
+		expect(new Set(arrangeWidgets(seen).hidden)).toEqual(
+			new Set(["hunt", "farm"])
+		);
+		// The second save answers too: its edit is known under its new time.
+		const storedToo = answer(second, "2026-12-19T00:00:06.000Z");
+		expect(afterSave(own, second, storedToo)).toBe(storedToo);
+	});
+
+	test("without a newer edit the stored copy counts, also with a clock ahead", () => {
+		const ahead = new Date("2026-12-19T01:00:00.000Z");
+		const sent = toggleWidget(null, "hunt", ahead);
+		const own = afterSave(sent, sent, answer(sent, T1.toISOString()));
+		const otherDevice = { ...saved(["farm"]), updatedAt: LATER };
+		expect(newerLayout(own, otherDevice)).toBe(otherDevice);
+	});
+
+	test("a late answer to an older save changes nothing", () => {
+		const first = toggleWidget(null, "hunt", T0);
+		const second = toggleWidget(first, "farm", T1);
+		const own = answer(second, LATER);
+		expect(afterSave(own, first, answer(first, T1.toISOString()))).toBe(own);
 	});
 });

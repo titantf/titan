@@ -39,10 +39,16 @@ import {
 	type PickedPlayer,
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
-import { changedFields } from "@/lib/changed-fields";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { toast } from "@/lib/toast";
 
-import { ROLE_OPTIONS, STATUS_OPTIONS } from "./application-text";
+import {
+	applicationEdits,
+	type EditDraft,
+	isUndecided,
+	ROLE_OPTIONS,
+	STATUS_OPTIONS,
+} from "./application-text";
 import { useCreateApplication, useUpdateApplication } from "./use-applications";
 
 const POSITION_OPTIONS = ROLE_OPTIONS.filter(
@@ -53,8 +59,8 @@ const STATUS_CHOICES = STATUS_OPTIONS.filter(
 );
 
 function EditorDialog({
-	open,
-	onOpenChange,
+	onCancel,
+	onClose,
 	title,
 	description,
 	busy,
@@ -62,8 +68,10 @@ function EditorDialog({
 	onSubmit,
 	children,
 }: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+	/** The button that drops what was typed. */
+	onCancel: () => void;
+	/** Closed any other way, which keeps it. */
+	onClose: () => void;
 	title: string;
 	description: string;
 	busy: boolean;
@@ -76,7 +84,7 @@ function EditorDialog({
 		onSubmit();
 	};
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
+		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
 			<DialogContent className="sm:max-w-lg">
 				<form className="grid min-w-0 gap-4" onSubmit={submit}>
 					<DialogHeader>
@@ -85,11 +93,7 @@ function EditorDialog({
 					</DialogHeader>
 					{children}
 					<DialogFooter>
-						<Button
-							onClick={() => onOpenChange(false)}
-							type="button"
-							variant="outline"
-						>
+						<Button onClick={onCancel} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button busy={busy} type="submit">
@@ -131,35 +135,103 @@ function Choice<T extends string>({
 
 interface NewDraft {
 	message: string;
+	player: PickedPlayer | null;
 	position: StaffPosition;
 	status: ApplicationStatus;
 }
 
 const EMPTY: NewDraft = {
 	message: "",
+	player: null,
 	position: "moderator",
 	status: "new",
 };
 
-/** "Add application": staff record one for an applicant, then open it. */
-export function AddApplicationButton() {
+function AddApplication({ onClose }: { onClose: () => void }) {
 	const id = useId();
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const [draft, setDraft] = useState(EMPTY);
-	const [player, setPlayer] = useState<PickedPlayer | null>(null);
+	const { clearDraft, draft, setDraft } = useRecordDraft(
+		"staff-application",
+		undefined,
+		() => EMPTY
+	);
 	const [missing, setMissing] = useState(false);
 	const set = (patch: Partial<NewDraft>) =>
 		setDraft((d) => ({ ...d, ...patch }));
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const create = useCreateApplication((created) => {
-		setOpen(false);
-		setDraft(EMPTY);
-		setPlayer(null);
+		drop();
 		toast.success(
 			"Application added. The applicant can follow it under Tickets."
 		);
 		router.push(`/admin/applications/${created.id}` as Route);
 	});
+	return (
+		<EditorDialog
+			busy={create.isPending}
+			description="For a player who applied outside the website. Logged in the staff log."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={() => {
+				const { player, ...body } = draft;
+				if (player) {
+					create.mutate({ ...body, steamId: player.steamId });
+				} else {
+					setMissing(true);
+				}
+			}}
+			submitLabel={create.isPending ? "Adding…" : "Add application"}
+			title="Add an application"
+		>
+			<Field>
+				<PlayerField
+					balances={false}
+					label="Applicant"
+					onChange={(player) => {
+						set({ player });
+						setMissing(false);
+					}}
+					value={draft.player}
+				/>
+				{missing ? <FieldError>Choose the applicant.</FieldError> : null}
+				<FieldDescription>
+					They can follow it under Tickets, as if they had applied.
+				</FieldDescription>
+			</Field>
+			<Choice
+				label="Role"
+				onChange={(position) => set({ position })}
+				options={POSITION_OPTIONS}
+				value={draft.position}
+			/>
+			<Choice
+				label="Status"
+				onChange={(status) => set({ status })}
+				options={STATUS_CHOICES}
+				value={draft.status}
+			/>
+			<Field>
+				<FieldLabel htmlFor={`${id}-message`}>Application</FieldLabel>
+				<Textarea
+					id={`${id}-message`}
+					maxLength={APPLICATION_TEXT_MAX}
+					onChange={(e) => set({ message: e.target.value })}
+					placeholder="What they applied with"
+					required
+					rows={5}
+					value={draft.message}
+				/>
+			</Field>
+		</EditorDialog>
+	);
+}
+
+/** "Add application": staff record one for an applicant, then open it. */
+export function AddApplicationButton() {
+	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<Button
@@ -168,70 +240,9 @@ export function AddApplicationButton() {
 			>
 				Add application
 			</Button>
-			<EditorDialog
-				busy={create.isPending}
-				description="For a player who applied outside the website. Logged in the staff log."
-				onOpenChange={setOpen}
-				onSubmit={() => {
-					if (player) {
-						create.mutate({ ...draft, steamId: player.steamId });
-					} else {
-						setMissing(true);
-					}
-				}}
-				open={open}
-				submitLabel={create.isPending ? "Adding…" : "Add application"}
-				title="Add an application"
-			>
-				<Field>
-					<PlayerField
-						balances={false}
-						label="Applicant"
-						onChange={(picked) => {
-							setPlayer(picked);
-							setMissing(false);
-						}}
-						value={player}
-					/>
-					{missing ? <FieldError>Choose the applicant.</FieldError> : null}
-					<FieldDescription>
-						They can follow it under Tickets, as if they had applied.
-					</FieldDescription>
-				</Field>
-				<Choice
-					label="Role"
-					onChange={(position) => set({ position })}
-					options={POSITION_OPTIONS}
-					value={draft.position}
-				/>
-				<Choice
-					label="Status"
-					onChange={(status) => set({ status })}
-					options={STATUS_CHOICES}
-					value={draft.status}
-				/>
-				<Field>
-					<FieldLabel htmlFor={`${id}-message`}>Application</FieldLabel>
-					<Textarea
-						id={`${id}-message`}
-						maxLength={APPLICATION_TEXT_MAX}
-						onChange={(e) => set({ message: e.target.value })}
-						placeholder="What they applied with"
-						required
-						rows={5}
-						value={draft.message}
-					/>
-				</Field>
-			</EditorDialog>
+			{open ? <AddApplication onClose={() => setOpen(false)} /> : null}
 		</>
 	);
-}
-
-interface EditDraft {
-	listed: boolean;
-	pitch: string;
-	position: StaffPosition;
-	status: ApplicationStatus;
 }
 
 const draftOf = (a: ApplicationDetail): EditDraft => ({
@@ -241,100 +252,112 @@ const draftOf = (a: ApplicationDetail): EditDraft => ({
 	status: a.status,
 });
 
-/** "Edit": status, role, and the public pitch and listing of a candidacy. */
-export function EditApplicationButton({
+function EditApplication({
 	application,
+	onClose,
 }: {
 	application: ApplicationDetail;
+	onClose: () => void;
 }) {
 	const id = useId();
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const [draft, setDraft] = useState(() => draftOf(application));
-	const [opened, setOpened] = useState(draft);
+	const { clearDraft, draft, setDraft, start } = useRecordDraft(
+		"staff-application",
+		application.id,
+		() => draftOf(application)
+	);
+	// As the window opened: the page behind it loads again while it is open.
+	const [wasUndecided] = useState(() => isUndecided(application));
 	const set = (patch: Partial<EditDraft>) =>
 		setDraft((d) => ({ ...d, ...patch }));
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const update = useUpdateApplication(application.id, () => {
-		setOpen(false);
+		drop();
 		toast.success("Application saved.");
 		// The conversation below it can close, reopen or change category.
 		router.refresh();
 	});
 	const candidacy = isCandidatePosition(draft.position);
 	const save = () => {
-		// Only what this form changed: others may decide while it is open.
-		const { listed, pitch, ...changed } = changedFields(draft, opened);
-		const body = {
-			...changed,
-			...(candidacy && listed !== undefined ? { listed } : {}),
-			...(candidacy && pitch !== undefined ? { pitch } : {}),
-		};
+		const body = applicationEdits(draft, start, wasUndecided);
 		if (Object.keys(body).length === 0) {
-			setOpen(false);
+			drop();
 			return;
 		}
 		update.mutate(body);
 	};
 	return (
+		<EditorDialog
+			busy={update.isPending}
+			description="Changes are logged in the staff log. Accepting records the decision; the staff role is given after it, on this page."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={save}
+			submitLabel={update.isPending ? "Saving…" : "Save"}
+			title="Edit application"
+		>
+			<Choice
+				label="Status"
+				onChange={(status) => set({ status })}
+				options={STATUS_CHOICES}
+				value={draft.status}
+			/>
+			<Choice
+				hint="Changes the category of its conversation too."
+				label="Role"
+				onChange={(position) => set({ position })}
+				options={POSITION_OPTIONS}
+				value={draft.position}
+			/>
+			{candidacy ? (
+				<>
+					<Field>
+						<FieldLabel htmlFor={`${id}-pitch`}>Public pitch</FieldLabel>
+						<Textarea
+							id={`${id}-pitch`}
+							maxLength={PITCH_MAX}
+							onChange={(e) => set({ pitch: e.target.value })}
+							rows={3}
+							value={draft.pitch}
+						/>
+					</Field>
+					<Field orientation="horizontal">
+						<Checkbox
+							checked={draft.listed}
+							id={`${id}-listed`}
+							onCheckedChange={(checked) => set({ listed: checked === true })}
+						/>
+						<FieldLabel htmlFor={`${id}-listed`}>
+							Listed for player support (/apply/candidates)
+						</FieldLabel>
+					</Field>
+				</>
+			) : null}
+		</EditorDialog>
+	);
+}
+
+/** "Edit": status, role, and the public pitch and listing of a candidacy. */
+export function EditApplicationButton({
+	application,
+}: {
+	application: ApplicationDetail;
+}) {
+	const [open, setOpen] = useState(false);
+	return (
 		<>
-			<Button
-				onClick={() => {
-					const now = draftOf(application);
-					setOpened(now);
-					setDraft(now);
-					setOpen(true);
-				}}
-				variant="secondary"
-			>
+			<Button onClick={() => setOpen(true)} variant="secondary">
 				Edit
 			</Button>
-			<EditorDialog
-				busy={update.isPending}
-				description="Changes are logged in the staff log. Accepting records the decision; the staff role is given after it, on this page."
-				onOpenChange={setOpen}
-				onSubmit={save}
-				open={open}
-				submitLabel={update.isPending ? "Saving…" : "Save"}
-				title="Edit application"
-			>
-				<Choice
-					label="Status"
-					onChange={(status) => set({ status })}
-					options={STATUS_CHOICES}
-					value={draft.status}
+			{open ? (
+				<EditApplication
+					application={application}
+					onClose={() => setOpen(false)}
 				/>
-				<Choice
-					hint="Changes the category of its conversation too."
-					label="Role"
-					onChange={(position) => set({ position })}
-					options={POSITION_OPTIONS}
-					value={draft.position}
-				/>
-				{candidacy ? (
-					<>
-						<Field>
-							<FieldLabel htmlFor={`${id}-pitch`}>Public pitch</FieldLabel>
-							<Textarea
-								id={`${id}-pitch`}
-								maxLength={PITCH_MAX}
-								onChange={(e) => set({ pitch: e.target.value })}
-								rows={3}
-								value={draft.pitch}
-							/>
-						</Field>
-						<Field orientation="horizontal">
-							<Checkbox
-								checked={draft.listed}
-								id={`${id}-listed`}
-								onCheckedChange={(checked) => set({ listed: checked === true })}
-							/>
-							<FieldLabel htmlFor={`${id}-listed`}>
-								Listed for player support (/apply/candidates)
-							</FieldLabel>
-						</Field>
-					</>
-				) : null}
-			</EditorDialog>
+			) : null}
 		</>
 	);
 }

@@ -26,8 +26,10 @@ import { isSubmitEnter } from "@/lib/keys";
 import {
 	draftKey,
 	EMPTY_DRAFT,
+	forgetLine,
 	type PickedPlayer,
 	returnDraft,
+	sendLine,
 	useChatDraft,
 } from "./chat-drafts";
 import { EmotePicker } from "./emote-picker";
@@ -96,10 +98,15 @@ export function MessageBox({
 	maxLength: number;
 	mentions?: boolean;
 	/**
-	 * Sends the text with the players picked in it (SteamID64s). When it fails
-	 * the text comes back to the box; the sender says what went wrong.
+	 * Sends the text with the players picked in it (SteamID64s), under the key
+	 * of this attempt. When it fails the text comes back to the box; the sender
+	 * says what went wrong.
 	 */
-	onSend: (text: string, mentions: string[]) => Promise<unknown>;
+	onSend: (
+		text: string,
+		mentions: string[],
+		idempotencyKey: string
+	) => Promise<unknown>;
 	onType?: (text: string) => void;
 	placeholder?: string;
 	size?: BubbleSize;
@@ -111,6 +118,10 @@ export function MessageBox({
 	const s = SIZE[size];
 
 	const edit = (text: string, picks = players) => {
+		// While a message is on its way its key stays: it can still come back.
+		if (!(text || busy)) {
+			forgetLine(key);
+		}
 		setDraft({ players: picks, text });
 		onType?.(text);
 	};
@@ -121,11 +132,12 @@ export function MessageBox({
 		if (!message || busy) {
 			return;
 		}
+		const picks = pickedIn(message, players);
 		setDraft(EMPTY_DRAFT);
 		// Also when the player is in another chat by then.
-		onSend(message, pickedIn(message, players)).catch(() =>
-			returnDraft(key, { players, text: message })
-		);
+		sendLine(key, { mentions: picks, text: message }, (idempotencyKey) =>
+			onSend(message, picks, idempotencyKey)
+		).catch(() => returnDraft(key, { players, text: message }));
 		// The send button goes away with the text: keep focus in the box
 		// instead of dropping it to <body> after a click on it.
 		textarea.current?.focus();

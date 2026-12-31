@@ -1,6 +1,7 @@
 import type { TicketThread } from "@hype/contracts/support";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { answersSeen } from "@/components/support/format";
 import { load } from "@/components/support/server-api";
 import { TicketReplyBox } from "@/components/support/ticket-reply-box";
 import { TicketThreadView } from "@/components/support/ticket-thread";
@@ -37,6 +38,7 @@ export async function StaffConversation({
 				mode="staff"
 				name="conversation"
 				number={ticket.number}
+				seen={answersSeen(thread.data)}
 				staleKey={staleKey}
 				status={ticket.status}
 			/>

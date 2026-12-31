@@ -19,7 +19,8 @@ install -d -m 755 -o tf2 -g tf2 "$work"
 # A new file, then a rename: a run that is busy right now keeps reading the old one.
 put() { install -m "$1" "$here/$2" "$3/$2.new"; mv -f "$3/$2.new" "$3/$2"; }
 put 755 mission-pull.sh "$bin"
-for f in setup-missions.sh setup-mission-renames.sh setup-potato-memes.sh setup-mvm-additions.sh mission_archive.py; do
+for f in setup-missions.sh setup-mission-renames.sh setup-potato-memes.sh setup-mvm-additions.sh mission_archive.py \
+	plugin_load.py; do
 	put 644 "$f" "$bin/missions/server"
 done
 ln -sfn "$work/src/game/custom" "$bin/missions/custom"

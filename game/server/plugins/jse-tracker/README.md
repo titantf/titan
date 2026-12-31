@@ -11,7 +11,8 @@ build of it (titantf/titan#3540).
 | `include/` | The few functions of SMLib and Multi-Colors it calls, written here |
 
 The patch also skips the end point of a course that has none (`jump_fox`), counts the courses, so those without a name are
-"Course 1", "Course 2", and asks again after 5 minutes when the layout site does not answer.
+"Course 1", "Course 2", asks again after 5 minutes when the layout site does not answer, and finds a map that the site spells
+with other capital letters (`jump_QuBA` for `jump_quba`).
 
 The layouts come from `api.jumpacademy.tf`, once per map. A map without one there has no courses: `!progress` says so.
 Progress is kept until the player leaves.

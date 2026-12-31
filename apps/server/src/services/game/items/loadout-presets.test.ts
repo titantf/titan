@@ -24,19 +24,14 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
-import {
-	give,
-	joined,
-	profileOf,
-	run,
-	sectionOf,
-	storeItem,
-} from "./items.fixtures";
+import { give, profileOf, run, sectionOf, storeItem } from "./items.fixtures";
 
 const A = "76561198000004321";
 const MEDIC = 7;
 const TRAIL = LOADOUT_SLOTS.trail?.id ?? 0;
 const DYE = LOADOUT_SLOTS.chatdye?.id ?? 0;
+const TAG = LOADOUT_SLOTS.nametag?.id ?? 0;
+const TAG_AFTER = LOADOUT_SLOTS.nametagpost?.id ?? 0;
 
 let app: App;
 
@@ -86,9 +81,10 @@ async function website() {
 	};
 }
 
-async function setup() {
+async function setup(joinedAgo = 0) {
 	const sim = await createSimServer(app);
-	await joined(sim, A);
+	sim.connect(A, "Player", sim.now() - joinedAgo);
+	await sim.flush();
 	return { call: await website(), sim };
 }
 
@@ -341,6 +337,25 @@ describe("shuffle", () => {
 		expect(await rowsIn(0)).toBe(0);
 	});
 
+	test("never puts your only name tag in both name tag slots (#5794)", async () => {
+		const { call } = await setup();
+		const tag = await storeItem({ name: "Name Tag: Pro", type: "Name Tag" });
+		const inventoryId = await give(A, tag._id);
+		await dye("Red");
+		const worn = async () => {
+			await call("POST", "/presets/0/shuffle", { from: "owned" });
+			const { layers } = await call<LoadoutPresetsResponse>("GET", "/presets");
+			return layers["0"]
+				?.map(({ slot }) => slot)
+				.filter((slot) => slot === TAG || slot === TAG_AFTER);
+		};
+		await call("PUT", `/0/${TAG_AFTER}`, { inventoryId });
+		expect(await worn()).toEqual([TAG_AFTER]);
+		// In front of the name it stays there.
+		await call("PUT", `/0/${TAG}`, { inventoryId });
+		expect(await worn()).toEqual([TAG]);
+	});
+
 	test("on every spawn it rolls again and the picks stay saved", async () => {
 		const { call, sim } = await setup();
 		await call("PUT", `/0/${DYE}`, { inventoryId: await dye("Red") });
@@ -440,6 +455,20 @@ describe("moments", () => {
 		// A preset of this server goes first.
 		await call("PUT", `/servers/${sim.serverId}`, { preset: 5 });
 		expect(await play(MEDIC)).toMatchObject({ changed: false, preset: 5 });
+	});
+
+	test("a moment from before a choice on the website changes nothing", async () => {
+		const { call, sim } = await setup(120);
+		await call("PATCH", "/presets/3", { classes: [MEDIC] });
+		await call("PATCH", "/active", { preset: 2 });
+		const late = await run(
+			sim,
+			"items.loadout.moment",
+			A,
+			{ class: MEDIC, when: "class" },
+			{ occurredAt: sim.now() - 30 }
+		);
+		expect(late?.result).toMatchObject({ changed: false, preset: 2 });
 	});
 
 	test("a random preset is another one than now", async () => {

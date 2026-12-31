@@ -1,3 +1,4 @@
+import { backgroundCopyPath } from "@hype/contracts/background-copy";
 import {
 	type FlairLoadout,
 	themeHides,
@@ -8,7 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 import { EarlyPicture } from "@/components/site/early-picture";
-import { bannerSrc, uploadSrc } from "@/lib/art-src";
+import { bannerSrc } from "@/lib/art-src";
 import { siteArt } from "@/lib/platform";
 
 import { BannerArt } from "./art";
@@ -28,12 +29,19 @@ export const DEFAULT_BANNER_PHONE = "/art/banners/titan-hq-phone.webp";
 /** Pixels across for a phone, whose banner is 320 to 640 CSS pixels wide. */
 const PHONE_PX = 900;
 /**
- * A phone's copy of a player's own background (#1459): of an upload, of a
- * legacy picture and of one on imgur. From every other place, and of a GIF, it
- * is the picture itself.
+ * A phone's copy of a player's own background (#1459). bannerSrc has those of
+ * our own pictures and of the sites that resize theirs; from every other site
+ * the API makes one, of the background that `steamId` has saved. A GIF is the
+ * picture itself.
  */
-const phoneCopy = (background: string): string =>
-	uploadSrc(background) ?? siteArt(bannerSrc(background, PHONE_PX));
+function phoneCopy(background: string, steamId?: string | null): string {
+	const copy = bannerSrc(background, PHONE_PX);
+	if (copy !== background) {
+		return siteArt(copy);
+	}
+	const made = steamId ? backgroundCopyPath(steamId, background) : null;
+	return siteArt(made ?? background);
+}
 
 /** The two screens, as Tailwind's `sm:` splits them. */
 const WIDER = "(min-width: 40rem)";
@@ -85,6 +93,9 @@ function EarlyBanner({
  * a profile theme moves while its theme is worn too, unless the player put an
  * effect on top of it. `effectOver` leaves the effect out: the player card
  * plays it over the whole card (player-card.tsx).
+ *
+ * `steamId` is the player whose saved background this is; leave it out for one
+ * that is not saved, which has no copy yet.
  */
 export function ProfileBanner({
 	background,
@@ -92,6 +103,7 @@ export function ProfileBanner({
 	effectOver = false,
 	flair,
 	preload = false,
+	small = false,
 	steamId,
 }: {
 	background?: string | null;
@@ -103,6 +115,8 @@ export function ProfileBanner({
 	 * invisible to the preload scanner: announce it so it loads with the HTML.
 	 */
 	preload?: boolean;
+	/** The banner is as narrow as a phone's on every screen. */
+	small?: boolean;
 	steamId?: string | null;
 }) {
 	const banner = wornId(flair, "banner");
@@ -114,10 +128,10 @@ export function ProfileBanner({
 		themeHides(flair, "effect")
 			? theme
 			: undefined;
-	const src = siteArt(background || DEFAULT_BANNER);
 	const phone = background
-		? phoneCopy(background)
+		? phoneCopy(background, steamId)
 		: siteArt(DEFAULT_BANNER_PHONE);
+	const src = small ? phone : siteArt(background || DEFAULT_BANNER);
 	const cover = banner ? themeOfSetItem(banner) : undefined;
 	const picture = {
 		"--banner-phone": `url(${JSON.stringify(phone)})`,

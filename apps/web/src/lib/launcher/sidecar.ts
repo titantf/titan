@@ -28,8 +28,7 @@ export type SidecarFailure =
 	| "path";
 
 export type SidecarResult =
-	| { ok: true; sha256: string }
-	| Failure<SidecarFailure>;
+	{ ok: true; sha256: string } | Failure<SidecarFailure>;
 
 /**
  * One line of `sha256sum` output: optional whitespace, 64 hex, then the end

@@ -25,6 +25,7 @@ import {
 	staleOutputs,
 	stripComments,
 } from "./docs-gen";
+import { liveOnlyCommands } from "./live-commands";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -103,6 +104,20 @@ describe("generated references", () => {
 			.split("\n")
 			.filter((line) => line.startsWith("### "));
 		expect(titles).toEqual([...new Set(titles)]);
+	});
+
+	// A Titan+ perk has an admin flag, but members type it like any player (#5341).
+	test("commands.mdx lists the Titan+ perks behind a flag, not staff commands", () => {
+		const table = renderPlayerCommands([
+			...commands,
+			...liveOnlyCommands(registered),
+		]);
+		const plus = table.split("### Titan+\n")[1]?.split("\n### ")[0] ?? "";
+		for (const name of ["fakeitem", "resizeme", "resetme"]) {
+			const row = plus.split("\n").find((line) => line.includes(`\`!${name}`));
+			expect(row, name).toEndWith("Titan+ only. |");
+		}
+		expect(table).not.toContain("`!resize ");
 	});
 
 	test("every plugin registration is read", () => {

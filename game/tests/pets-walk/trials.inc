@@ -150,7 +150,8 @@ void Bare(int client, int pet, float pos[3], float ang[3])
 	}
 	if (!has)
 	{
-		GetEntPropVector(pet, Prop_Data, "m_vecAbsOrigin", pos);
+		// Not m_vecAbsOrigin: the engine works that one out later, so on some ticks it is still the place of the tick before (#5491).
+		GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
 		GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
 		Call_StartFunction(FindPluginByFile(PETS), Pets("Test_Feet"));
 		Call_PushCell(client);

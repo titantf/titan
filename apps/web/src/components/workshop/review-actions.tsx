@@ -84,7 +84,7 @@ export function ReviewActions({
 				<ReasonDialog
 					confirmLabel={`Close ${noun}`}
 					description={closeDescription}
-					onConfirm={(reason) => close.mutate(reason)}
+					onConfirm={(reason) => close.mutateAsync(reason)}
 					pending={close.isPending || accept.isPending}
 					title={`Close ${noun}`}
 					trigger={

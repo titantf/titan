@@ -90,7 +90,7 @@ export function ReportReviewPanel({
 					confirmLabel="Reverse approval"
 					description={`Takes back the ${tickets(data.amount)} ${owner} got for this report (never below 0). Logged in the staff log.`}
 					destructive
-					onConfirm={(reason) => reverse.mutate(reason)}
+					onConfirm={(reason) => reverse.mutateAsync(reason)}
 					title="Reverse this approval?"
 					trigger={
 						<Button

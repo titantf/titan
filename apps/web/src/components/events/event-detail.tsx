@@ -165,6 +165,7 @@ function RegisterCard({
 			</p>
 			{open && event.canRegister ? (
 				<RsvpButtons
+					counts={event.counts}
 					eventId={event.id}
 					initial={event.myRsvp}
 					live={event.live}
@@ -324,7 +325,9 @@ export function EventDetailView({ detail: loaded }: { detail: EventDetail }) {
 		<div className="space-y-5">
 			<ViewTracker eventId={event.id} />
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<BackLink href="/events">Events</BackLink>
+				<BackLink className="mb-0" href="/events">
+					Events
+				</BackLink>
 				<ModerationToolbar detail={detail} />
 			</div>
 
@@ -406,7 +409,12 @@ export function EventDetailView({ detail: loaded }: { detail: EventDetail }) {
 						)}
 					</Section>
 
-					{challenge ? <EventPack pack={challenge} times={event} /> : null}
+					{challenge ? (
+						<EventPack
+							pack={challenge}
+							times={{ ...event, series: detail.series }}
+						/>
+					) : null}
 
 					{contracts.length > 0 ? (
 						<EventContracts contracts={contracts} />

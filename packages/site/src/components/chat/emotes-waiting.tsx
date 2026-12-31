@@ -109,6 +109,7 @@ function StaffList({
 						className="size-24 rounded-lg bg-card p-2"
 						name={emote.name}
 						src={emote.image}
+						width={192}
 					/>
 					<div className="grid min-w-0 content-start gap-1.5 text-sm">
 						<p className="wrap-anywhere font-medium">
@@ -142,7 +143,9 @@ function StaffList({
 							confirmLabel="Reject"
 							description="The player reads this reason, and the emote is deleted."
 							destructive
-							onConfirm={(reason) => decide.mutate({ id: emote.id, reason })}
+							onConfirm={(reason) =>
+								decide.mutateAsync({ id: emote.id, reason })
+							}
 							title={`Reject :${emote.name}:?`}
 							trigger={
 								<Button

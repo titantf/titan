@@ -255,7 +255,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 					: "No players yet."
 			}
 			name="overall"
-			pageSize={100}
+			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}
@@ -409,7 +409,7 @@ export function CasinoTable({ rows, where = "" }: BoardProps<CasinoRow>) {
 			defaultSort={{ desc: true, id: "total" }}
 			empty={`No arcade wins${where} yet.`}
 			name="arcade"
-			pageSize={100}
+			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}
@@ -446,7 +446,7 @@ export function DodgeballTable({ rows, where = "" }: BoardProps<DodgeballRow>) {
 			defaultSort={{ desc: false, id: "rank" }}
 			empty={`No dodgeball players${where} yet.`}
 			name="dodgeball"
-			pageSize={100}
+			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}

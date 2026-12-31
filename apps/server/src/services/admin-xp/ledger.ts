@@ -73,12 +73,7 @@ export interface AdminXpGrantInput {
 }
 
 export type AdminXpGrantStatus =
-	| "granted"
-	| "duplicate"
-	| "not_staff"
-	| "self"
-	| "bot"
-	| "staff_target";
+	"granted" | "duplicate" | "not_staff" | "self" | "bot" | "staff_target";
 
 export interface AdminXpGrantResult {
 	status: AdminXpGrantStatus;
@@ -113,8 +108,7 @@ const staffActor = (staff: UserDoc) => ({
 });
 
 type TargetCheck =
-	| { key: string | null; ok: true }
-	| { ok: false; status: AdminXpGrantStatus };
+	{ key: string | null; ok: true } | { ok: false; status: AdminXpGrantStatus };
 
 /** The target rules: not yourself, not a bot, not staff. */
 async function checkTarget(

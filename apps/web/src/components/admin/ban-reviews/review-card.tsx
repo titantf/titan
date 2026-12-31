@@ -4,8 +4,8 @@ import type { BanReviewSummary } from "@hype/contracts/ban-reviews";
 import Link from "next/link";
 
 import { CASE_LINK, CaseCard } from "@/components/admin/kit/case-card";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDate } from "@/lib/format";
 
 import { ReviewPills } from "./review-bits";
 import { ReviewBody } from "./review-body";
@@ -44,8 +44,9 @@ function Head({ review }: { review: BanReviewSummary }) {
 				<RelativeTime date={review.createdAt} prefix="Opened" withTitle />
 				{review.status === "open" ? (
 					<span>
-						Goes to root after {formatDate(review.dueAt)}; the ban stays
-						meanwhile
+						Goes to root after{" "}
+						<StaffTime date={review.dueAt} dateOnly line relative={false} />,
+						and the ban stays meanwhile
 					</span>
 				) : (
 					<RelativeTime

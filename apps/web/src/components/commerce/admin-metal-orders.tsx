@@ -12,7 +12,10 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	useNothingHidden,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
@@ -30,31 +33,21 @@ import {
 	filterMetalOrders,
 	METAL_SORTS,
 	METAL_WANTS,
+	showsMetalTools,
 } from "./metal-filters";
 import { toastError } from "./use-api-error";
 
 const KEY = ["commerce", "admin", "metal-orders"] as const;
 
-/** Layout only, never shown: a few orders waiting, as on a usual day. */
-const SAMPLE_QUEUE: { items: MetalQueueRow[] } = {
-	items: Array.from({ length: 3 }, (_, n) => ({
-		amount: 1200,
-		createdAt: "2026-01-01T00:00:00.000Z",
-		expiresAt: "2026-01-01T00:00:00.000Z",
-		id: `sample-${n}`,
-		note: "",
-		refined: 12,
-		state: "waiting",
-		user: {
-			avatar: "",
-			id: `sample-user-${n}`,
-			name: "Player name",
-			steamId: "76561197960265728",
-			tradeUrl: "https://steamcommunity.com/tradeoffer/new/",
-		},
-		want: "gems",
-	})),
-};
+/** Layout only: the queue is empty most of the time. */
+const SAMPLE_QUEUE: { items: MetalQueueRow[] } = { items: [] };
+
+/** An empty queue. It is the placeholder too, so the orders below stay put. */
+const NOTHING_WAITS = (
+	<p className="rounded-lg bg-tint px-3 py-3 text-muted-foreground text-sm">
+		No metal order is waiting.
+	</p>
+);
 
 const payout = (order: MetalQueueRow) =>
 	order.want === "credits"
@@ -167,7 +160,7 @@ function QueueRow({
 					confirmLabel="Reject order"
 					description="The order is closed and nothing is credited. The player is told the reason."
 					destructive
-					onConfirm={(reason) => reject.mutate(reason)}
+					onConfirm={(reason) => reject.mutateAsync(reason)}
 					title={`Reject the order of ${order.user.name}?`}
 					trigger={<Button busy={busy} size="sm" variant="outline" />}
 				>
@@ -181,7 +174,7 @@ function QueueRow({
 /** Address bar keys of the metal queue ("m": the delivery queue below shares the page). */
 const METAL_DEFAULTS = { mq: "", msort: "closing", mwant: "all" };
 
-/** The waiting orders with search, payout chips and order once there are two or more. */
+/** The waiting orders; search, payout chips and order once they are of use. */
 function MetalList({
 	isRoot,
 	orders,
@@ -189,7 +182,7 @@ function MetalList({
 	isRoot: boolean;
 	orders: MetalQueueRow[];
 }) {
-	const [raw, set] = useUrlFilters(METAL_DEFAULTS);
+	const [raw, set, memory] = useUrlFilters(METAL_DEFAULTS);
 	const filter = {
 		q: raw.mq,
 		sort: choiceOf(METAL_SORTS, raw.msort),
@@ -197,9 +190,10 @@ function MetalList({
 	};
 	const [text, setText] = useSearchText(filter.q, (mq) => set({ mq }));
 	const rows = filterMetalOrders(orders, filter);
+	useNothingHidden(memory, rows.length === 0);
 	return (
 		<div className="space-y-2">
-			{orders.length > 1 ? (
+			{showsMetalTools(orders.length, filter) ? (
 				<>
 					<FilterBar>
 						<SearchField
@@ -270,11 +264,7 @@ export function AdminMetalOrders({ isRoot }: { isRoot: boolean }) {
 			</p>
 			<QueryView
 				data={data}
-				empty={
-					<p className="rounded-lg bg-tint px-3 py-3 text-muted-foreground text-sm">
-						No metal order is waiting.
-					</p>
-				}
+				empty={NOTHING_WAITS}
 				error={error}
 				errorTitle="Couldn't load metal orders"
 				isEmpty={(queue) => queue.items.length === 0}
@@ -283,7 +273,13 @@ export function AdminMetalOrders({ isRoot }: { isRoot: boolean }) {
 				onRetry={() => refetch()}
 				sample={SAMPLE_QUEUE}
 			>
-				{(queue) => <MetalList isRoot={isRoot} orders={queue.items} />}
+				{(queue, isSample) =>
+					isSample ? (
+						NOTHING_WAITS
+					) : (
+						<MetalList isRoot={isRoot} orders={queue.items} />
+					)
+				}
 			</QueryView>
 		</section>
 	);

@@ -8,14 +8,13 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { GuildEst } from "@/components/guilds/guild-est";
-import { useGuildAction } from "@/components/guilds/use-guild-action";
+import { useJoinGuild } from "@/components/guilds/use-join-guild";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { api } from "@/lib/api-client";
 
 import { GuildBanner } from "../banner/guild-banner";
 import { TagPlate } from "../parts";
 import type { BoardRow } from "../types";
-import { type JoinState, joinState, joinsAtOnce } from "./join-state";
+import { type JoinState, joinState } from "./join-state";
 
 const LABELS: Record<JoinState, string> = {
 	accept: "Accept invite to",
@@ -39,18 +38,13 @@ export function Suggestion({
 	const router = useRouter();
 	const { guild } = row;
 	const state = joinState(row.joinMode, pending);
-	const atOnce = joinsAtOnce(state);
 	const path = encodeURIComponent(guild.tag);
-	const join = useGuildAction(() => api.post(`/api/guilds/${path}/join`), {
-		onDone: () => {
-			if (atOnce) {
-				router.push(`/guilds/${path}` as Route);
-			}
-		},
-		success: atOnce
-			? `Welcome to [${guild.tag}].`
-			: "Request sent. An Officer will answer it.",
-	});
+	// An invite from beyond the board's list comes without its place: with
+	// points this season it is not "New".
+	const placeKnown = row.position !== null || row.score === 0;
+	const join = useJoinGuild(guild.tag, () =>
+		router.push(`/guilds/${path}` as Route)
+	);
 	let action: ReactNode = (
 		<Button
 			busy={join.isPending}
@@ -79,7 +73,7 @@ export function Suggestion({
 					size="md"
 				/>
 				<div className="min-w-0 flex-1">
-					<h3 className="truncate font-display font-extrabold text-xl uppercase leading-tight">
+					<h3 className="wrap-anywhere text-balance font-display font-extrabold text-xl uppercase leading-tight">
 						<Link
 							className="hover:underline"
 							href={`/guilds/${path}` as Route}
@@ -96,12 +90,14 @@ export function Suggestion({
 						/>
 					</p>
 					<dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-						<div>
-							<dt className="text-muted-foreground">This season</dt>
-							<dd className="font-display font-extrabold text-xl leading-tight">
-								{row.position === null ? "New" : `#${row.position}`}
-							</dd>
-						</div>
+						{placeKnown ? (
+							<div>
+								<dt className="text-muted-foreground">This season</dt>
+								<dd className="font-display font-extrabold text-xl leading-tight">
+									{row.position === null ? "New" : `#${row.position}`}
+								</dd>
+							</div>
+						) : null}
 						<div>
 							<dt className="text-muted-foreground">Members</dt>
 							<dd className="font-display font-extrabold text-xl tabular-nums leading-tight">

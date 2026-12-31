@@ -1,7 +1,10 @@
 // Sign in with a one-time link sent by email (#208): the two Better Auth
 // calls (packages/auth/src/plugins/email-link.ts). Same origin, so the
 // session cookie it sets is first-party.
+import { RequestTimeoutError } from "@hype/contracts/http-client";
 import { safeReturnPage } from "@hype/contracts/return-page";
+
+import { authFetch } from "@/lib/auth-fetch";
 
 const TOKEN_RE = /^[A-Za-z0-9]{48}$/;
 
@@ -11,11 +14,22 @@ export interface EmailLinkResult {
 	code?: string;
 	message?: string;
 	ok: boolean;
+	/**
+	 * The request was not judged (no answer, too many tries, a server error):
+	 * the same one can still work.
+	 */
+	tryAgain?: boolean;
 }
+
+/** What to say when no answer came. */
+const noAnswer = (error: unknown): string =>
+	error instanceof RequestTimeoutError
+		? "Titan did not answer. Try again."
+		: "You look offline. Try again.";
 
 async function post(path: string, body: unknown): Promise<EmailLinkResult> {
 	try {
-		const res = await fetch(`/api/auth${path}`, {
+		const res = await authFetch(`/api/auth${path}`, {
 			body: JSON.stringify(body),
 			credentials: "same-origin",
 			headers: { "content-type": "application/json" },
@@ -38,9 +52,10 @@ async function post(path: string, body: unknown): Promise<EmailLinkResult> {
 			code: typeof error.code === "string" ? error.code : undefined,
 			message,
 			ok: false,
+			tryAgain: res.status === 429 || res.status >= 500,
 		};
-	} catch {
-		return { message: "You look offline. Try again.", ok: false };
+	} catch (error) {
+		return { message: noAnswer(error), ok: false, tryAgain: true };
 	}
 }
 

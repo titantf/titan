@@ -8,12 +8,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { NewBadge } from "@/components/site/new-badge";
-import { reveal } from "@/lib/reveal-anchor";
+import { useMe } from "@/hooks/use-me";
+import { anchorOf, reveal } from "@/lib/reveal-anchor";
 import {
 	entryHref,
 	type Range,
 	type SettingsEntry,
 	searchSettings,
+	settingsEntries,
 } from "@/lib/settings-index";
 import { onRevealSetting, takeRevealSetting } from "@/lib/settings-reveal";
 
@@ -59,27 +61,37 @@ export function SettingsSearch({ children }: { children: ReactNode }) {
 		SettingsEntry,
 		"anchor" | "card"
 	> | null>(null);
-	const groups = useMemo(() => searchSettings(query), [query]);
+	const staff = Boolean(useMe().data?.twoStep);
+	const groups = useMemo(
+		() => searchSettings(query, settingsEntries(staff)),
+		[query, staff]
+	);
 	const count = groups.reduce((sum, group) => sum + group.matches.length, 0);
 	const searching = query.trim() !== "";
 
-	// Another tab, or Back and Forward: the query of the address now shown.
+	// Another tab, the open tab pressed again, or Back and Forward: the query
+	// of the address now shown. Spaces alone stay out of the address.
+	const inAddress = params.get("q") ?? "";
 	// biome-ignore lint/correctness/useExhaustiveDependencies: read again on every tab, whose address may have no query.
 	useEffect(() => {
-		const sync = () => setQuery(queryInUrl());
+		const sync = () =>
+			setQuery((typed) => {
+				const next = queryInUrl();
+				return next || typed.trim() ? next : typed;
+			});
 		sync();
 		window.addEventListener("popstate", sync);
 		return () => window.removeEventListener("popstate", sync);
-	}, [pathname]);
+	}, [inAddress, pathname]);
 
 	// Straight to a setting picked in the ⌘K command menu, or from a shared
 	// link. Picked while a settings page is open, it comes as a request.
 	useEffect(() => {
 		const picked = takeRevealSetting();
-		const anchor = decodeURIComponent(window.location.hash.slice(1));
+		const anchor = anchorOf(window.location.hash);
 		if (picked) {
 			setTarget(picked);
-		} else if (anchor.startsWith("setting-")) {
+		} else if (anchor) {
 			setTarget({ anchor });
 		}
 		return onRevealSetting((next) => {

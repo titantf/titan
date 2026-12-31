@@ -5,16 +5,27 @@
 import type { Tf2ListingDoc } from "@hype/db";
 
 import { searchedItemIds } from "../../market/trade-post-list";
+import { withoutHiddenMatches } from "../../market/trade-post-sight";
 import { searchText } from "../../tf2/trading/catalog/search-text";
 import { resolveSearch } from "../../tf2/trading/items/search";
 import { listingBrowseFilter } from "../../tf2/trading/listings/listing-service";
 import { tradingDeps } from "../../tf2/trading/live-deps";
 import { asFilter } from "../../tf2/trading/posts/post-store";
 
-/** Titan posts with a searched item, or null when no item has that name. */
+/**
+ * Open titan posts with a searched item, or null when no item has that name.
+ * The game is nobody's own view: what is inside a present is never found.
+ */
 export async function titanItemFilter(item: string) {
 	const itemIds = await searchedItemIds(item);
-	return itemIds.length > 0 ? { itemIds: { $in: itemIds } } : null;
+	if (itemIds.length === 0) {
+		return null;
+	}
+	return withoutHiddenMatches(
+		{ itemIds: { $in: itemIds }, status: "open" },
+		async () => [{ itemIds, wanted: true }],
+		null
+	);
 }
 
 /**

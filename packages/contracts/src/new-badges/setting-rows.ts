@@ -30,6 +30,7 @@ const OWN_ROWS = {
 			"setting-phone-notifications",
 			"notification-topics",
 			"setting-message-text",
+			"whats-new",
 		],
 		"2026-12-24": [
 			"setting-storm-reminders",

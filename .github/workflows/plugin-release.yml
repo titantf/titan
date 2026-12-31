@@ -31,6 +31,7 @@ on:
       - game/scripts/compile-sf2.sh
       - game/scripts/compile-umc.sh
       - game/scripts/event_types.py
+      - game/scripts/fetch-custom-weapons.sh
       - game/scripts/fetch-rtd.sh
       - game/scripts/fetch-sf2.sh
       - game/scripts/plugin-release.sh

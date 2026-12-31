@@ -16,6 +16,7 @@ import type { Route } from "next";
 
 import { api, errorMessage } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
+import { sendForm } from "@/lib/send-form";
 import { toast } from "@/lib/toast";
 
 import { type PickedFile, pickedKey } from "./picked-files";
@@ -65,7 +66,8 @@ export const uploadCheckQuery = (
 		gcTime: 0,
 		placeholderData: keepPreviousData,
 		queryFn: ({ signal }) =>
-			api.post<PluginUploadCheck>(
+			sendForm<PluginUploadCheck>(
+				"POST",
 				`${PLUGIN_UPLOADS_PATH}/check`,
 				uploadForm(files, { keep }),
 				{ idempotencyKey: false, signal }

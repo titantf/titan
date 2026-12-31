@@ -65,6 +65,9 @@ const VERB: Record<StaffItemChangeAction, string> = {
 const changeText = (change: StaffItemFieldChange): string =>
 	`${STAFF_ITEM_FIELD_BY_KEY[change.field].label.toLowerCase()} ${formatStaffItemValue(change.field, change.before)} -> ${formatStaffItemValue(change.field, change.after)}`;
 
+const heldText = ({ copies, players }: CopiesHeld): string =>
+	`${copies} ${copies === 1 ? "copy" : "copies"} held by ${players} ${players === 1 ? "player" : "players"}`;
+
 /** `edited item "Epic Sword" (id): price 10.00 -> 5.00 [12 copies held by 3 players] reason: …` */
 export function auditLine(entry: ChangeEntry): string {
 	const label =
@@ -73,9 +76,7 @@ export function auditLine(entry: ChangeEntry): string {
 	if (entry.changes.length > 0) {
 		parts.push(`: ${entry.changes.map(changeText).join("; ")}`);
 	}
-	parts.push(
-		` [${entry.owned.copies} copies held by ${entry.owned.players} players]`
-	);
+	parts.push(` [${heldText(entry.owned)}]`);
 	if (entry.sourceItemId) {
 		parts.push(` from item ${entry.sourceItemId}`);
 	}

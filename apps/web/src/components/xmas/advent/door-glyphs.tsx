@@ -3,13 +3,7 @@
 import { round1, XMAS } from "../shared/season";
 
 export type GlyphKind =
-	| "credits"
-	| "gems"
-	| "luckycoins"
-	| "chest"
-	| "item"
-	| "flair"
-	| "plus";
+	"credits" | "gems" | "luckycoins" | "chest" | "item" | "flair" | "plus";
 
 /** Hand-painted numerals: single strokes in a 10 by 14 box. */
 const DIGITS: Record<string, string> = {

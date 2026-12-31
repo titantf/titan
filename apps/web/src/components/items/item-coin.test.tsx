@@ -45,7 +45,11 @@ test.each([false, true])(
 );
 
 test("an item picture does not bring the coin's code along", () => {
-	const code = readFileSync(join(import.meta.dir, "item-image.tsx"), "utf8");
-	expect(code).toContain('import("@/components/core/coin/coin-3d")');
-	expect(code).not.toMatch(STATIC_COIN);
+	const read = (file: string) =>
+		readFileSync(join(import.meta.dir, file), "utf8");
+	expect(read("item-photo.tsx")).toContain(
+		'import("@/components/core/coin/coin-3d")'
+	);
+	expect(read("item-photo.tsx")).not.toMatch(STATIC_COIN);
+	expect(read("item-image.tsx")).not.toMatch(STATIC_COIN);
 });

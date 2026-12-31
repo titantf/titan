@@ -304,6 +304,26 @@ const freshFrom = (now: Date, maxAgeMs: number) =>
  */
 export const UNANSWERED = { $in: [null, ""] };
 
+const CHAT_COMMAND = "sm_ga_chat ";
+/** The game's longest command is 511 bytes. */
+const MAX_COMMAND_BYTES = 511;
+
+/**
+ * The game splits a command into at most 64 words, and a `{` and a `}` count as
+ * one each: a chat line with a colour for each letter has more, and each one put
+ * a warning in the server log (#5303). In quotes the line is one word, and the
+ * plugin takes them off.
+ */
+export function quoteChatLine(command: string) {
+	const quoted = `${CHAT_COMMAND}"${command.slice(CHAT_COMMAND.length)}"`;
+	const fits =
+		command.startsWith(CHAT_COMMAND) &&
+		command.includes("{") &&
+		!command.includes('"') &&
+		Buffer.byteLength(quoted) <= MAX_COMMAND_BYTES;
+	return fits ? quoted : command;
+}
+
 /**
  * Commands queued for this server and not yet picked up. Each command is
  * claimed atomically (issued: false → true) so two concurrent polls never
@@ -336,7 +356,10 @@ export async function claimRconCommands(
 		if (!doc) {
 			break;
 		}
-		claimed.push({ command: doc.command, id: String(doc._id) });
+		claimed.push({
+			command: quoteChatLine(doc.command),
+			id: String(doc._id),
+		});
 		// The server has it now: a password in it is not kept any longer.
 		if (isSecretRcon(doc.command)) {
 			await RconCommandModel.updateOne(

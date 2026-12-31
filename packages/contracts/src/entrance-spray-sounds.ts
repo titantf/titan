@@ -24,11 +24,7 @@ export const ENTRANCE_THEME_MAX_SECONDS = 8;
 export const SPRAY_SOUND_MAX_SECONDS = 3;
 
 export type GameSoundQuality =
-	| "Common"
-	| "Uncommon"
-	| "Rare"
-	| "Epic"
-	| "Legendary";
+	"Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 
 export interface GameSound {
 	/** The game file, relative to `sound/`. */

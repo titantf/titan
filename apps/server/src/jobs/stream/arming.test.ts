@@ -27,7 +27,7 @@ const { armRules } = await import("./arm-rules");
 const { armChanged, armWrites, DUE_MARGIN_MS, rearmOpen } = await import(
 	"./arming"
 );
-const { contractOverdueAt } = await import(
+const { contractOverdueAt, SIDE_SWEEP_DELAY_SECONDS } = await import(
 	"../../services/game/challenges-contracts/overdue"
 );
 const { triggerRules } = await import("./triggers");
@@ -169,6 +169,23 @@ describe("due times", () => {
 		expect(
 			await due(rule, { acceptedAt: at(0), contractId, status: "overdue" })
 		).toEqual([null]);
+	});
+
+	test("side contract runs: soon after the deadline, only while unfinished", async () => {
+		const rule = ruleOf(db.ContractRunModel);
+		const run = {
+			acceptedAt: at(0),
+			category: "side",
+			contractId: new mongoose.Types.ObjectId(),
+		};
+		const seconds =
+			DEFAULT_CONTRACT_TIME_LIMIT_SECONDS + SIDE_SWEEP_DELAY_SECONDS;
+		expect(rule.projection.category).toBe(1);
+		expect(await due(rule, { ...run, status: "active" })).toEqual([
+			at(seconds * 1000),
+		]);
+		expect(await due(rule, { ...run, status: "complete" })).toEqual([null]);
+		expect(await due(rule, { ...run, status: "expired" })).toEqual([null]);
 	});
 
 	test("trade offers, coinflips, exchange orders, role grants", async () => {

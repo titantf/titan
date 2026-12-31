@@ -184,6 +184,7 @@ test("mod 25900 installs with one click, then turns off and is removed", async (
 		.toEqual([]);
 	await question.getByRole("button", { name: "Remove" }).click();
 	await expect(button(page, "Install")).toBeVisible();
+	await expect(page.getByText(`Removed ${SMILEY}.`)).toBeVisible();
 });
 
 test("a download can be cancelled", async ({ page }) => {

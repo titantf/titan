@@ -307,13 +307,31 @@ describe("settings & misc helpers", () => {
 		expect(chrome).toEqual({
 			browser: "Chrome",
 			mobile: false,
-			os: "Windows 10",
+			os: "Windows 10/11",
 		});
 		const iphone = parseUserAgent(
 			"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile Safari/604.1"
 		);
 		expect(iphone.os).toBe("iPhone");
 		expect(iphone.mobile).toBe(true);
+	});
+
+	test("browsers built on Chrome go by their own names", () => {
+		for (const client of [
+			"Valve Steam GameOverlay/1733265492",
+			"Valve Steam Client/default/1733265492",
+		]) {
+			expect(
+				parseUserAgent(
+					`Mozilla/5.0 (Windows; U; Windows NT 10.0; en-US; ${client}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.183 Safari/537.36`
+				)
+			).toEqual({ browser: "Steam", mobile: false, os: "Windows 10/11" });
+		}
+		expect(
+			parseUserAgent(
+				"Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36"
+			)
+		).toEqual({ browser: "Samsung Internet", mobile: true, os: "Android" });
 	});
 
 	test("the launcher and the phone app go by their own names", () => {

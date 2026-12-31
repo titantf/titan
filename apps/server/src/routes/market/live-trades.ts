@@ -1,6 +1,7 @@
 // Work package: market. Live trades (#535), mounted at
 // /api/market/live-trades before /api/market and behind the flag
-// `liveTrades`: off = every route here answers 404. Business logic lives in
+// `liveTrades`: off = every route here answers 404, except to the two test
+// accounts, who then trade with each other only. Business logic lives in
 // ../../services/market: live-trades.ts (what players do), live-trade-invite.ts,
 // live-trade-swap.ts (the end) and live-trade-views.ts (reads). A table is
 // only ever shown to its two players. Every write is limited, and every press
@@ -25,7 +26,7 @@ import {
 } from "@hype/contracts/live-trades";
 import { Hono } from "hono";
 
-import { requireFlag } from "../../lib/flags";
+import { requireFlagOrTester } from "../../lib/flags";
 import {
 	type AppEnv,
 	currentUser,
@@ -36,6 +37,10 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { MarketError } from "../../services/market/common";
+import {
+	assertTableOpen,
+	liveTradeAccess,
+} from "../../services/market/live-trade-access";
 import { inviteToTrade } from "../../services/market/live-trade-invite";
 import {
 	liveTradeCandidates,
@@ -90,7 +95,7 @@ function shown(view: LiveTrade | null): LiveTrade {
 }
 
 export const liveTradeRoutes = new Hono<AppEnv>()
-	.use("*", requireFlag("liveTrades"))
+	.use("*", requireFlagOrTester("liveTrades"))
 	.get(
 		"/",
 		describe({
@@ -99,7 +104,12 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		async (c) => {
-			const body: LiveTradeStatus = await liveTradeStatus(currentUser(c).id);
+			const { id } = currentUser(c);
+			const body: LiveTradeStatus = await liveTradeStatus(
+				id,
+				new Date(),
+				await liveTradeAccess(id)
+			);
 			return c.json(body);
 		}
 	)
@@ -111,8 +121,11 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		async (c) => {
+			const { id } = currentUser(c);
 			const body: LiveTradeCandidates = await liveTradeCandidates(
-				currentUser(c).id
+				id,
+				new Date(),
+				await liveTradeAccess(id)
 			);
 			return c.json(body);
 		}
@@ -140,6 +153,7 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		async (c) => {
 			const { id } = c.req.valid("param");
+			await assertTableOpen(id, currentUser(c).id);
 			const body: LiveTrade = shown(await readTable(id, currentUser(c).id));
 			return c.json(body);
 		}
@@ -171,7 +185,11 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 			await assertMayPost(c);
 			const { player } = c.req.valid("json");
 			const body: LiveTradeCreated = {
-				id: await inviteToTrade(actorOf(c), player),
+				id: await inviteToTrade(
+					actorOf(c),
+					player,
+					await liveTradeAccess(currentUser(c).id)
+				),
 			};
 			return c.json(body, 201);
 		}
@@ -197,6 +215,7 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 		validate("json", liveTradeActionSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
+			await assertTableOpen(id, currentUser(c).id);
 			const row = await actAtTable(actorOf(c), id, c.req.valid("json"));
 			const body: LiveTrade = shown(await tableView(row, currentUser(c).id));
 			return c.json(body);
@@ -221,6 +240,7 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 			await assertMayPost(c);
 			const { id } = c.req.valid("param");
 			const { text } = c.req.valid("json");
+			await assertTableOpen(id, currentUser(c).id);
 			const row = await sayAtTable(actorOf(c), id, text);
 			const body: LiveTrade = shown(await tableView(row, currentUser(c).id));
 			return c.json(body);
@@ -241,6 +261,7 @@ export const liveTradeRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { presence } = c.req.valid("json");
+			await assertTableOpen(id, currentUser(c).id);
 			const row = await beatAtTable(currentUser(c).id, id, presence);
 			const body: LiveTradeBeatAnswer = { now: Date.now(), rev: row.rev };
 			return c.json(body);

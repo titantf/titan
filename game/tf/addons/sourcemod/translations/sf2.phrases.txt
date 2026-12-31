@@ -353,11 +353,11 @@
 
 	"SF2 Help Controls Description"
 	{
-		"en"	"Primary attack - Grab page\nSecondary attack - Toggle flashlight\nReload - Blink\nHOLD Special attack - Sprint"
-		"ru"	"\"ЛКМ\" - Взять предмет\n\"ПКМ\" - Вкл./выкл. Фонарик\n\"Перезарядка\" - Моргнуть\nУдерж. \"Специальная атака\" - Бег"
-		"fi"	"Ensisijainen hyökkäys - Kerää lappu\nToissijainen hyökkäys - Ottaa taskulampun käyttöön\nLataa - Räpäyttää\nErityis hyökkäys - Juokse"
-		"chi"	"主要攻击键 - 拾取物品\n次要攻击键 - 开关闪光灯\n装填弹药键 - 眨眼\n按住特殊攻击键 - 冲刺"
-		"pt"	"Ataque primário: coletar página\nAtaque secundário: alternar lanterna\nRecarregar: piscar\nSEGURAR \"ataque especial\": correr"
+		"en"	"Primary attack - Grab page\nSecondary attack - Toggle flashlight\nReload - Blink\nHOLD Special attack - Sprint\n \nFlashlight without light? Type in the console:\nr_dynamic 1; r_maxdlights 32\nWith mastercomfig, put lighting=high in\ncfg/overrides/modules.cfg to keep it."
+		"ru"	"\"ЛКМ\" - Взять предмет\n\"ПКМ\" - Вкл./выкл. Фонарик\n\"Перезарядка\" - Моргнуть\nУдерж. \"Специальная атака\" - Бег\n \nФонарик не светит? Введите в консоли:\nr_dynamic 1; r_maxdlights 32\nС mastercomfig добавьте lighting=high в\ncfg/overrides/modules.cfg, чтобы это сохранилось."
+		"fi"	"Ensisijainen hyökkäys - Kerää lappu\nToissijainen hyökkäys - Ottaa taskulampun käyttöön\nLataa - Räpäyttää\nErityis hyökkäys - Juokse\n \nEikö taskulamppu valaise? Kirjoita konsoliin:\nr_dynamic 1; r_maxdlights 32\nJos käytät mastercomfigia, lisää lighting=high\ntiedostoon cfg/overrides/modules.cfg."
+		"chi"	"主要攻击键 - 拾取物品\n次要攻击键 - 开关闪光灯\n装填弹药键 - 眨眼\n按住特殊攻击键 - 冲刺\n \n手电筒不亮？在控制台输入：\nr_dynamic 1; r_maxdlights 32\n使用 mastercomfig 时，在 cfg/overrides/modules.cfg\n中加入 lighting=high 以保留设置。"
+		"pt"	"Ataque primário: coletar página\nAtaque secundário: alternar lanterna\nRecarregar: piscar\nSEGURAR \"ataque especial\": correr\n \nA lanterna não ilumina? Digite no console:\nr_dynamic 1; r_maxdlights 32\nCom o mastercomfig, coloque lighting=high em\ncfg/overrides/modules.cfg para manter."
 	}
 
 	"SF2 Help Sprinting And Stamina Menu Title"

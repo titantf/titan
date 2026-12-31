@@ -67,6 +67,16 @@ export const FORGET_AFTER_SEND_KINDS: ReadonlySet<EmailKind> = new Set([
 	"two-step-setup",
 ]);
 
+/**
+ * Kinds a player sits waiting for, with a code or link that runs out: they go
+ * out before any other mail in the queue.
+ */
+export const SEND_FIRST_KINDS: ReadonlySet<EmailKind> = new Set([
+	"verify-address",
+	"sign-in-link",
+	"two-step-setup",
+]);
+
 export type EnqueueEmailResult =
 	| { readonly status: "queued" }
 	| { readonly status: "duplicate" }

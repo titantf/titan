@@ -3,7 +3,7 @@
 // request that lands while a run is busy, and the job's alerts.
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { RenewalStopModel } from "@hype/db";
+import { PlusSubscriptionModel, RenewalStopModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { runStopBannedRenewals } from "../../jobs/pkg-commerce";
@@ -66,6 +66,16 @@ describe("backstop sweep", () => {
 		expect(await requestMissingRenewalStops(now)).toBe(1);
 		expect(await stopOf(running.userId)).not.toBeNull();
 		expect(await stopOf(expired.userId)).toBeNull();
+	});
+
+	test("a subscription whose last payment was refused counts", async () => {
+		const target = await bannedSubscriber();
+		await PlusSubscriptionModel.updateOne(
+			{ polarSubscriptionId: target.sub.id },
+			{ $set: { status: "past_due" } }
+		);
+		expect(await requestMissingRenewalStops(new Date())).toBe(1);
+		expect((await stopOf(target.userId))?.status).toBe("pending");
 	});
 
 	test("not banned, or nothing renewing on record: no row", async () => {

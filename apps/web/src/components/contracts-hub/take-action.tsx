@@ -2,30 +2,32 @@
 
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
+import { SignInLink } from "@/components/site/sign-in-link";
 
 import type { DisplayState } from "./hub-model";
 import { takenAtOnce, takeWords } from "./take-words";
 import type { HubActions, HubContract } from "./types";
 
-/** A visitor's button: sign in, and come back to the contracts. */
+/** A visitor's button: sign in, and come back to this tab with its filters. */
 function SignInToTake({ compact, words }: { compact: boolean; words: string }) {
 	const text = compact ? "Sign in" : words;
+	const pathname = usePathname() || "/contracts";
 	return (
-		<a
+		<SignInLink
 			aria-label={words}
+			callbackURL={pathname}
 			className={cn(
 				buttonVariants({ size: compact ? "sm" : "lg", variant: "outline" }),
 				// A narrow card wraps the words instead of running over the edge.
 				!compact && "h-auto min-h-9 w-full whitespace-normal py-2 text-center"
 			)}
-			href={steamSignInUrl("/contracts")}
 		>
 			{text}
-		</a>
+		</SignInLink>
 	);
 }
 

@@ -15,9 +15,7 @@
  */
 
 type Token =
-	| { kind: "open" }
-	| { kind: "close" }
-	| { kind: "text"; value: string };
+	{ kind: "open" } | { kind: "close" } | { kind: "text"; value: string };
 
 interface KvNode {
 	children: KvNode[] | null;

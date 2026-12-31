@@ -28,6 +28,7 @@ const store = await import("./store");
 const {
 	QUEUE_MAX_ATTEMPTS,
 	QUEUE_RETRY_BASE_MS,
+	QUEUE_UNKNOWN_KEEP_MS,
 	retryDelayMs,
 	startDispatcher,
 } = await import("./dispatcher");
@@ -412,12 +413,27 @@ describe("dispatcher", () => {
 		expect(ran.sort()).toEqual(["crash", "idle"]);
 	});
 
-	test("rows of a job that no longer exists are dropped", async () => {
-		await store.scheduleJobs([{ key: "z", name: "gone", runAt: past() }]);
-		const dispatcher = startDispatcher({ resolve: () => undefined });
-		await until(async () => (await DelayedJobModel.countDocuments({})) === 0);
+	test("rows of an unknown job stay for a newer version, and go once they are old", async () => {
+		await store.scheduleJobs([
+			{ key: "z", name: "gone", runAt: past(QUEUE_UNKNOWN_KEEP_MS + 60_000) },
+			{ key: "z", name: "newer", runAt: past() },
+		]);
+		const asked: string[] = [];
+		const dispatcher = startDispatcher({
+			resolve: (name) => {
+				asked.push(name);
+			},
+		});
+		await until(async () => (await DelayedJobModel.countDocuments({})) === 1);
+		// A row nobody runs here must not wake the dispatcher again and again.
+		await new Promise((resolve) => setTimeout(resolve, 100));
 		await dispatcher.idle();
 		await dispatcher.stop();
+		expect(asked).toEqual(["gone", "newer"]);
+		const [row, ...others] = await DelayedJobModel.find({}).lean();
+		expect(others).toEqual([]);
+		expect(row?.name).toBe("newer");
+		expect(row?.attempts).toBe(0);
 	});
 
 	test("wake() runs a row scheduled after the dispatcher went to sleep", async () => {

@@ -7,10 +7,11 @@ import type { ReactNode } from "react";
 import { MessageBox } from "@/components/chat/message-box";
 import type { BubbleSize } from "@/components/chat/message-bubbles";
 import { ApiError, api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
 interface Draft {
+	/** The box keeps it, so a resend is still one message. */
+	idempotencyKey: string;
 	mentions: string[];
 	message: string;
 }
@@ -31,30 +32,26 @@ export function Composer({
 	status?: ReactNode;
 	size?: BubbleSize;
 }) {
-	const attempt = useAttemptKey();
 	const send = useMutation({
-		mutationFn: ({ mentions, message }: Draft) => {
-			const body = {
-				channel: channelId,
-				message,
-				...(mentions.length > 0 ? { mentions } : {}),
-			};
-			return api.post<PostMessageResponse>("/api/chat/messages", body, {
-				idempotencyKey: attempt.keyFor(body),
-			});
-		},
+		mutationFn: ({ idempotencyKey, mentions, message }: Draft) =>
+			api.post<PostMessageResponse>(
+				"/api/chat/messages",
+				{
+					channel: channelId,
+					message,
+					...(mentions.length > 0 ? { mentions } : {}),
+				},
+				{ idempotencyKey }
+			),
 		onError: (error) => {
-			// The box puts the text back: a resend reuses the attempt's key.
+			// The box puts the text back.
 			toast.error(
 				error instanceof ApiError && error.code === "RATE_LIMITED"
 					? "Slow down: you are sending messages too quickly."
 					: error.message
 			);
 		},
-		onSuccess: (data) => {
-			attempt.reset();
-			onSent(data);
-		},
+		onSuccess: onSent,
 	});
 	return (
 		<MessageBox
@@ -62,7 +59,9 @@ export function Composer({
 			chat={`channel:${channelId}`}
 			disabled={disabled}
 			maxLength={CHAT_MESSAGE_MAX}
-			onSend={(message, mentions) => send.mutateAsync({ mentions, message })}
+			onSend={(message, mentions, idempotencyKey) =>
+				send.mutateAsync({ idempotencyKey, mentions, message })
+			}
 			onType={onType}
 			size={size}
 			status={status}

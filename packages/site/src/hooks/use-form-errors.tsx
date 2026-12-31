@@ -11,6 +11,9 @@ const isControl = (el: Element): el is Control =>
 	el instanceof HTMLSelectElement ||
 	el instanceof HTMLTextAreaElement;
 
+/** For a fault without words of its own. */
+const UNKNOWN_FAULT = "Check this field.";
+
 const REQUIRED_MARK = /\s*\*\s*$/;
 
 /**
@@ -35,14 +38,40 @@ function fieldName(control: Control): string {
 	);
 }
 
+/** Why a number does not fit the steps of its field. No step means 1. */
+function stepMessage(step: string | undefined): string {
+	if (step === "0.01") {
+		return "Use at most two decimals, like 4.25.";
+	}
+	return !step || step === "1" ? "Enter a whole number." : UNKNOWN_FAULT;
+}
+
 /** Inline copy for a failed native constraint (one wording on every form). */
 export function constraintMessage(
 	validity: Pick<
 		ValidityState,
-		"valueMissing" | "tooShort" | "tooLong" | "typeMismatch" | "rangeUnderflow"
+		| "badInput"
+		| "rangeOverflow"
+		| "rangeUnderflow"
+		| "stepMismatch"
+		| "tooLong"
+		| "tooShort"
+		| "typeMismatch"
+		| "valueMissing"
 	>,
-	el: { minLength?: number; maxLength?: number; min?: string; type?: string }
+	el: {
+		max?: string;
+		maxLength?: number;
+		min?: string;
+		minLength?: number;
+		step?: string;
+		type?: string;
+	}
 ): string {
+	// "1-2" in a number field reads as an empty one: not missing, but wrong.
+	if (validity.badInput && el.type === "number") {
+		return "Enter a number.";
+	}
 	if (validity.valueMissing) {
 		return "This field is required.";
 	}
@@ -61,15 +90,31 @@ export function constraintMessage(
 	if (validity.rangeUnderflow) {
 		return `Enter ${el.min} or more.`;
 	}
-	return "Check this field.";
+	if (validity.rangeOverflow) {
+		return `Enter ${el.max} or less.`;
+	}
+	if (validity.stepMismatch && el.type === "number") {
+		return stepMessage(el.step);
+	}
+	return UNKNOWN_FAULT;
 }
+
+/**
+ * The line under a control that the browser refuses. The form's own words for
+ * it win: they know what the field is for, and they are translated.
+ */
+export const shownFault = (
+	own: string | null | undefined | false,
+	validity: Parameters<typeof constraintMessage>[0],
+	el: Parameters<typeof constraintMessage>[1]
+): string => own || constraintMessage(validity, el);
 
 export interface FormErrors {
 	/**
 	 * Validate on submit: the form's native constraints (`required`,
 	 * `minLength`, …, keyed by control id) plus `extra` checks for custom
-	 * controls (`{ [id]: message | null }`). Marks the failed fields, moves
-	 * focus to the first one and returns whether the form is valid.
+	 * controls (`{ [id]: message | null }`), whose words win. Marks the failed
+	 * fields, moves focus to the first one and returns whether the form is valid.
 	 */
 	check: (
 		form: HTMLFormElement,
@@ -121,7 +166,7 @@ export function useFormErrors(): FormErrors {
 				{ once: true }
 			);
 			const key = shown.id || el.name || `field-${Object.keys(next).length}`;
-			next[key] = constraintMessage(el.validity, el as HTMLInputElement);
+			next[key] = shownFault(extra[key], el.validity, el as HTMLInputElement);
 			names[key] = fieldName(el);
 			first ??= shown;
 		}

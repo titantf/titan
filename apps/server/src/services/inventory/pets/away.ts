@@ -24,6 +24,8 @@ type Placed = readonly [row: PetRow, place: Place];
 
 /** What holds an auctioned copy (services/market/auctions.ts). */
 const AUCTION_REF = "Auction";
+/** What can hold a pet in the bank while it is still its owner's. */
+export const AWAY_REFS = [AUCTION_REF, STADIUM_REF, TRIP_REF] as const;
 /** More than all shelves, trips and stadiums of one player. */
 const AWAY_MAX = 500;
 
@@ -41,7 +43,7 @@ async function heldPets(userId: Id): Promise<Placed[]> {
 		{
 			deleted: false,
 			locked: true,
-			"lockRef.refType": { $in: [AUCTION_REF, STADIUM_REF, TRIP_REF] },
+			"lockRef.refType": { $in: [...AWAY_REFS] },
 			pet: { $ne: null },
 			userId,
 		},

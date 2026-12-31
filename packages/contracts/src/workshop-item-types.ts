@@ -37,9 +37,7 @@ interface ClosedDecision {
 }
 
 export type WorkshopItemDecision =
-	| ClosedDecision
-	| DesignerDecision
-	| FormDecision;
+	ClosedDecision | DesignerDecision | FormDecision;
 
 const DESIGNER: DesignerDecision = { how: "designer" };
 const closed = (reason: string): ClosedDecision => ({ how: "closed", reason });

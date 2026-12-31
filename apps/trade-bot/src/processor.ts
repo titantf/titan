@@ -51,11 +51,7 @@ export interface ProcessorOptions {
 }
 
 export type Outcome =
-	| DonationOutcome
-	| "declined"
-	| "held"
-	| "retry"
-	| "fulfilled";
+	DonationOutcome | "declined" | "held" | "retry" | "fulfilled";
 
 export class OfferProcessor {
 	private readonly backend: Backend;

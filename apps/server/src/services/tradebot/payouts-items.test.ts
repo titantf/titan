@@ -106,8 +106,9 @@ async function sent() {
 const stored = (order: Order) => ExchangeOrderModel.findById(order.id).lean();
 const gemsOf = async (order: Order) => (await profileOf(order.userId))?.gems;
 /** What the player reads about the order. */
-const deliveryOf = async (order: Order) =>
-	(await orderHistory(order.userId, "all", 1, 10)).items[0]?.delivery;
+const readOrder = async (order: Order) =>
+	(await orderHistory(order.userId, "all", 1, 10)).items[0];
+const deliveryOf = async (order: Order) => (await readOrder(order))?.delivery;
 
 beforeEach(async () => {
 	await Promise.all([
@@ -309,6 +310,7 @@ describe("the offer", () => {
 	test("a declined offer gives the gems back once and frees the copies", async () => {
 		const order = await sent();
 		const metal = await StockModel.findOne({ type: "refined" }).lean();
+		expect((await readOrder(order))?.handledAt).toBeNull();
 		const failed = {
 			orderId: order.id,
 			reason: "DECLINED",
@@ -322,6 +324,10 @@ describe("the offer", () => {
 			reason: "The trade offer was declined or ran out.",
 			step: "returned",
 		});
+		// The withdraw page counts from here how long it shows the end.
+		expect((await readOrder(order))?.handledAt).toBe(
+			(await stored(order))?.handledAt?.toISOString() as string
+		);
 		expect((await withdrawStock(botConfig)).items[0]?.available).toBe(2);
 		const after = await StockModel.findOne({ type: "refined" }).lean();
 		expect(after?.quantity).toBe(metal?.quantity as number);
@@ -349,6 +355,11 @@ describe("when the bot cannot send it", () => {
 			staff
 		);
 		expect(await gemsOf(order)).toBe(GEMS);
+		// Staff found no offer, so none was declined.
+		expect(await deliveryOf(order)).toMatchObject({
+			reason: "Staff gave it back.",
+			step: "returned",
+		});
 	});
 
 	test("a trade hold on the player's account gives the gems back", async () => {

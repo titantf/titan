@@ -17,6 +17,7 @@ import { HUD_LAYOUT_VERSION, type HudLayout } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
 
 import { api } from "@/lib/api-client";
+import { FORM_TIMEOUT_MS } from "@/lib/send-form";
 
 /** The server mounts these (apps/server/src/routes/tf2-hud.ts at /api/hud); one spelling in contracts. */
 export const HUD_DEFAULTS_PATH = TF2_HUD_DEFAULTS_PATH;
@@ -81,6 +82,6 @@ export function compileLayout(
 		fetch,
 		HUD_COMPILE_PATH,
 		{ body, credentials: "include", headers, method: "POST", signal },
-		MUTATION_TIMEOUT_MS
+		uploads.length > 0 ? FORM_TIMEOUT_MS : MUTATION_TIMEOUT_MS
 	);
 }

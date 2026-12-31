@@ -43,11 +43,14 @@ export function setsPossible(
 	return Math.min(...cards.map((card) => counts.get(String(card._id)) ?? 0));
 }
 
-/** Copies the owner holds of each card (the rows a craft can use up). */
+/**
+ * Copies the owner holds of each card (what a craft can use up). A craft takes
+ * one unit of an old stack (#5051), so every unit is a copy.
+ */
 export async function cardCounts(
-	owner: Owner,
-	cards: readonly StoreItemDoc[],
-	session: ClientSession
+	owner: Pick<Owner, "userId">,
+	cards: readonly Pick<StoreItemDoc, "_id">[],
+	session: ClientSession | null
 ): Promise<Map<string, number>> {
 	const userId =
 		typeof owner.userId === "string"
@@ -62,7 +65,9 @@ export async function cardCounts(
 				...NOT_WRAPPED,
 			},
 		},
-		{ $group: { _id: "$itemId", n: { $sum: 1 } } },
+		{
+			$group: { _id: "$itemId", n: { $sum: { $ifNull: ["$quantity", 1] } } },
+		},
 	]).session(session);
 	return new Map(rows.map((r) => [String(r._id), r.n]));
 }

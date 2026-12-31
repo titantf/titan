@@ -4,8 +4,8 @@
 // - a run counts when it was accepted before the week ends and after the
 //   pick, or before the pick and still open then (`openAtPick`), by someone
 //   who is a member now, or left after the week ended (week-leavers.ts), and
-//   had passed the 24 h wait of a new member
-//   (`countsForGuild`) when they accepted it or at the pick if later;
+//   had passed the 24 h wait of a new member (`countsForGuild`) when they
+//   finished it; a run still open counts once the wait is over (#5445);
 // - members take a picked contract without a board offer (guild-picks.ts);
 // - a finished run (complete or rewarded) adds GUILD_RUN_POINTS, an active
 //   one the share done; abandoned, overdue and expired runs add nothing;
@@ -48,12 +48,17 @@ import {
 	type TaskRow,
 	tasksByOwner,
 } from "../game/challenges-contracts/contract-info";
+import {
+	DONE_STATUSES,
+	earnedAt,
+	openAtPick,
+	type RunLean,
+} from "./contract-run-rules";
 import { type ObjectId, oid, opts, type Session } from "./guards";
 import { leaversOf } from "./week-leavers";
 
 /** Run statuses that add to a bar. */
 export const COUNTED_STATUSES = ["active", "complete", "rewarded"] as const;
-const DONE_STATUSES = new Set<string>(["complete", "rewarded"]);
 const ENDED_STATUSES = ["abandoned", "expired", "overdue"] as const;
 
 export interface PickLean {
@@ -115,35 +120,6 @@ const emptyBar = (goal: number): Bar => ({
 	qualified: 0,
 	top: [],
 });
-
-interface RunLean {
-	_id: ObjectId;
-	acceptedAt: Date;
-	completedAt?: Date | null;
-	contractId: ObjectId;
-	score?: number;
-	status: string;
-	userId: ObjectId;
-	weekMark?: { points: number; weekStart: Date } | null;
-}
-
-/**
- * Whether a run belongs to a pick made at `pickMs`: started at or after the
- * pick, or started before it and still open then (still running, or finished
- * after the pick), so a member already on the contract need not drop it (#797).
- * A run finished before the pick stays out, also when it is claimed or tracked
- * later: its points went to the week it was finished in.
- */
-export function openAtPick(
-	run: Pick<RunLean, "acceptedAt" | "completedAt" | "status">,
-	pickMs: number
-): boolean {
-	return (
-		run.acceptedAt.getTime() >= pickMs ||
-		run.status === "active" ||
-		(run.completedAt?.getTime() ?? 0) >= pickMs
-	);
-}
 
 /** A member now in the guild, and when they joined (ms). */
 export interface RosterEntry {
@@ -261,7 +237,7 @@ async function countedRuns(
 		return (
 			joinedAt !== undefined &&
 			openAtPick(r, pick) &&
-			countsForGuild(joinedAt, Math.max(r.acceptedAt.getTime(), pick))
+			countsForGuild(joinedAt, earnedAt(r, untilMs))
 		);
 	});
 }

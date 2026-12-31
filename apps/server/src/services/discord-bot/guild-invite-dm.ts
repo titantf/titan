@@ -6,6 +6,7 @@
 // stopped before it reported the DM (`inviteDmDue`). The consent and the invite
 // are checked again each time the bot fetches the row, so unlinking, turning
 // the setting off, or an answer on the website stops it.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { AccountModel, GuildPendingModel, SupportRelayModel } from "@hype/db";
 
 import { discordText } from "../discord-feeds/text";
@@ -27,7 +28,7 @@ export const inviteDmText = (
 	sender: string
 ): string =>
 	[
-		`${discordText(sender, NAME_MAX)} invited you to join the guild ${discordText(`[${guild.tag}] ${guild.name}`, NAME_MAX)}.`,
+		`${discordText(plainPlayerName(sender) || "A player", NAME_MAX)} invited you to join the guild ${discordText(`[${guild.tag}] ${guild.name}`, NAME_MAX)}.`,
 		`Guild page: <${SITE_URL}/guilds/${encodeURIComponent(guild.tag)}>`,
 		`You get this because you let Titan message you on Discord. Turn it off: <${SITE_URL}/settings/connections>`,
 	].join("\n");

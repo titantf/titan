@@ -26,12 +26,10 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import { memo, useDeferredValue, useId, useState } from "react";
-import { toast } from "sonner";
 
 import { customMenuItems } from "../lib/element-menus";
 import { fileCount } from "../lib/files-tree";
 import { formatBytes, formatNumberFull } from "../lib/format";
-import { hudIsOn } from "../lib/huds";
 import {
 	aboutEntry,
 	type ContentType,
@@ -54,6 +52,7 @@ import { goTo } from "../lib/nav-history";
 import { keys, useCommand } from "../lib/queries";
 import { call } from "../lib/tauri";
 import { timeAgo } from "../lib/time";
+import { useHudSwitch } from "../lib/use-hud-switch";
 import { ConfirmAction } from "./confirm-action";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { FileSearch, FileTree } from "./file-tree";
@@ -315,7 +314,6 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	const row = useOpenRow(id);
 	const filesId = useId();
 	const toggle = useCommand("set_custom_entry_enabled", INVALIDATE);
-	const use = useCommand("use_hud", INVALIDATE);
 	const open = useCommand("open_custom_folder");
 	const menuFor = useContextMenu();
 	// Controlled so the right-click menu's Delete… opens the same question.
@@ -324,17 +322,12 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	// updates stay consistent.
 	const isDownload = fromDownloads(entry);
 	const mod = useModActions(entry);
+	const use = useHudSwitch(mod?.name ?? name);
 	const turn = (on: boolean) => {
 		carryRow(id, rowId({ enabled: on, name }));
 		// TF2 uses one HUD at a time, so the others make room.
 		if (on && entry.contentType === "hud") {
-			use.mutate(
-				{ enabled, name },
-				{
-					onSuccess: (others) =>
-						toast.success(hudIsOn(mod?.name ?? name, others)),
-				}
-			);
+			use.mutate({ enabled, name });
 			return;
 		}
 		toggle.mutate({ enabled: on, name });

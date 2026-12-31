@@ -100,6 +100,15 @@ export function totalSgd(rows: readonly CostRow[], months: number): number {
 	return rows.reduce((sum, row) => sum + toSgd(row, months), 0);
 }
 
+/**
+ * What the sum is called. Without the live price of the game servers, by far
+ * the largest cost, it is not the total.
+ */
+export const totalLabel = (rows: readonly CostRow[]): string =>
+	rows.some((row) => row.monthly === null)
+		? "Total without the game servers"
+		: "Total";
+
 /** A row's amount, or "Unknown" while its cost has not loaded. */
 const amount = (row: CostRow, value: number, currency: Currency) =>
 	row.monthly === null ? "Unknown" : formatMoney(value, currency);
@@ -182,7 +191,9 @@ export function OperatingCostsView({
 						</TableBody>
 						<TableFooter className="text-xs tabular-nums">
 							<TableRow>
-								<TableCell>Total</TableCell>
+								<TableCell className="whitespace-normal">
+									{totalLabel(rows)}
+								</TableCell>
 								<TableCell className="max-sm:hidden" colSpan={2} />
 								<TableCell className="text-right">
 									{formatMoney(totalSgd(rows, 1), "SGD")}

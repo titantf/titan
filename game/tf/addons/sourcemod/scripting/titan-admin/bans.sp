@@ -31,8 +31,8 @@
 // What the admin and everyone read about a ban is in ban_texts.sp.
 
 #define BAN_FALLBACK_COMMAND "titan-admin-fallback"
-/** A local fallback ban of an address ends: 7 days at most (ADMIN_INGAME_BAN_MAX_MINUTES). */
-#define BAN_FALLBACK_IP_MAX_MINUTES 10080
+/** A local fallback ban ends, 7 days at most (ADMIN_INGAME_BAN_MAX_MINUTES): the website can not lift it (#5086). */
+#define BAN_FALLBACK_MAX_MINUTES 10080
 #define BAN_DEV_RESTRICTED "DEV_SERVER_RESTRICTED"
 #define BAN_RETRY_FIRST_SECONDS 15.0
 #define BAN_RETRY_MAX_TRIES 5
@@ -358,7 +358,7 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 /**
  * The local SourceMod ban, only when the website could not be reached
  * (offline, expired, dropped). A refusal (no right, RATE_LIMITED, BAD_IP)
- * bans nothing. An address is banned for 7 days at most.
+ * bans nothing. It lasts 7 days at most, like every in-game ban.
  */
 void Bans_Fallback(TitanEventStatus status, const char[] identity, int minutes, const char[] reason, int actor)
 {
@@ -367,9 +367,9 @@ void Bans_Fallback(TitanEventStatus status, const char[] identity, int minutes, 
 		return;
 	}
 	bool byIp = IpBans_IsPublic(identity);
-	if (byIp && (minutes <= 0 || minutes > BAN_FALLBACK_IP_MAX_MINUTES))
+	if (minutes <= 0 || minutes > BAN_FALLBACK_MAX_MINUTES)
 	{
-		minutes = BAN_FALLBACK_IP_MAX_MINUTES;
+		minutes = BAN_FALLBACK_MAX_MINUTES;
 	}
 	BanIdentity(identity, minutes, byIp ? BANFLAG_IP : BANFLAG_AUTHID, reason, BAN_FALLBACK_COMMAND, actor);
 }
@@ -442,7 +442,7 @@ public Action OnBanClient(int client, int time, int flags, const char[] reason, 
 	}
 	// Website ban queued: skip the local banned_user.cfg entry (the kick still happens),
 	// and keep the player out until the website has answered.
-	IpBans_Hold(steamId, time <= 0 || time > BAN_FALLBACK_IP_MAX_MINUTES ? BAN_FALLBACK_IP_MAX_MINUTES : time);
+	IpBans_Hold(steamId, time <= 0 || time > BAN_FALLBACK_MAX_MINUTES ? BAN_FALLBACK_MAX_MINUTES : time);
 	return Plugin_Handled;
 }
 

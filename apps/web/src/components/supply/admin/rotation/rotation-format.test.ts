@@ -1,15 +1,19 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import type { SupplyDropPlan } from "@hype/contracts/supply-drop";
 
 import {
 	addDays,
+	afterSave,
 	clockSkew,
 	dayLabel,
 	daysFrom,
 	longDayLabel,
 	pinBlock,
+	planIds,
 	planOf,
 	soldLabel,
+	unsavedDays,
 } from "./rotation-format";
 
 describe("rotation days", () => {
@@ -33,6 +37,61 @@ describe("rotation days", () => {
 			pins: [],
 			skips: [],
 		});
+		expect(planIds({ pins: [{ id: "a" }, { id: "b" }], skips: [] })).toEqual({
+			pins: ["a", "b"],
+			skips: [],
+		});
+	});
+
+	test("the days with picks that are not saved", () => {
+		const [hat, scarf] = ["hat", "scarf"].map((id) => ({
+			id,
+			image: "",
+			name: id,
+			quality: "Unique",
+		})) as SupplyDropPlan["pins"];
+		const plan = (
+			day: string,
+			pins: SupplyDropPlan["pins"] = [],
+			skips: SupplyDropPlan["pins"] = []
+		): SupplyDropPlan => ({ day, pins, skips });
+		const plans = [plan("2026-12-20", [hat, scarf])];
+		expect(unsavedDays({}, plans)).toEqual([]);
+		expect(
+			unsavedDays(
+				{
+					"2026-12-20": plan("2026-12-20", [scarf, hat]),
+					"2026-12-21": plan("2026-12-21"),
+				},
+				plans
+			)
+		).toEqual([]);
+		expect(
+			unsavedDays(
+				{
+					"2026-12-22": plan("2026-12-22", [], [hat]),
+					// Cleared, and not saved: that is a change too.
+					"2026-12-20": plan("2026-12-20"),
+				},
+				plans
+			)
+		).toEqual(["2026-12-20", "2026-12-22"]);
+	});
+
+	test("after a save the window goes to a day that still waits (#6240)", () => {
+		const plan = (day: string, ...ids: string[]) => ({
+			day,
+			pins: ids.map((id) => ({ id })),
+			skips: [],
+		});
+		const first = plan("2026-12-20", "hat");
+		const second = plan("2026-12-21", "scarf");
+		const edits = { "2026-12-20": first, "2026-12-21": second };
+		expect(afterSave(edits, [first], "2026-12-20")).toEqual({
+			day: "2026-12-21",
+			edits: { "2026-12-21": second },
+		});
+		expect(afterSave(edits, [first, second], "2026-12-20")).toBeNull();
 	});
 
 	test("the server clock and the sales of a day", () => {

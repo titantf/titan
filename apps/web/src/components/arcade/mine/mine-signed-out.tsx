@@ -44,7 +44,11 @@ export function MineSignedOut({ callbackURL }: { callbackURL: string }) {
 							{MINE_RULES.idleHours} hours while you are away, and gold bars pay
 							credits and XP.
 						</p>
-						<SteamSignInButton callbackURL={callbackURL} size="lg" />
+						<SteamSignInButton
+							callbackURL={callbackURL}
+							className="mn-gate-button"
+							size="lg"
+						/>
 						<ul className="mn-gate-crew">
 							{MINE_HELPERS.map(({ id, name }) => (
 								<li key={id}>

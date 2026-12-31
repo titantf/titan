@@ -48,8 +48,7 @@ export const expanderShelves = (quality: string): number =>
 	SHELF_RULES.perExpander[quality] ?? 0;
 
 export type ExpanderOutcome =
-	| { ok: true; total: number }
-	| { ok: false; reason: "cap" | "not-expander" };
+	{ ok: true; total: number } | { ok: false; reason: "cap" | "not-expander" };
 
 /**
  * Using one expander on a stall with `total` shelves. Above the cap it is

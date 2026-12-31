@@ -10,7 +10,7 @@ export default function CareerLoading() {
 			basePath={CAREER_HREF}
 			description="Top 25 players by score (XP). Level, KDR and battle pass progress."
 			id="career"
-			title="Career Leaderboards"
+			title="Career leaderboards"
 		>
 			<LoadingPodium />
 			<OverallTable rows={LOADING_ROWS} />

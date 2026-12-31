@@ -86,6 +86,7 @@ import { loadProfileCards } from "../../core/user-cards";
 import { blockersAmong } from "../../social/block-checks";
 import { registerEvent } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
+import { catchUpCursor } from "./chat-cursor";
 import { relaysEverywhere } from "./cross-chat";
 import { stripGameMarkup } from "./util";
 import { writtenText } from "./written-text";
@@ -423,9 +424,9 @@ const newestMessage = (id: string, { event }: ChatLiveEntry): string =>
  * continue exactly where the last one stopped, in commit order. When the hub
  * cannot replay from it (first call after an API restart, another replica, a
  * long absence, a feed gap) the lines newer than the cursor's message id are
- * read from the database once. A line can then reach a server twice (it was
- * read from the database and is still in the hub), so the plugin drops ids it
- * already printed.
+ * read from the database, a page per call. A line can then reach a server
+ * twice (it was read from the database and is still in the hub), so the plugin
+ * drops ids it already printed.
  *
  * With `wait > 0` and nothing to deliver the call stays open until a line for
  * this server commits, or `wait` seconds passed.
@@ -472,7 +473,7 @@ export async function pollGameChat(
 			if (rows.length > 0) {
 				return {
 					items: await toLines(rows),
-					nextCursor: `${String(rows.at(-1)?._id)}.${hub.cursor(head)}`,
+					nextCursor: catchUpCursor(rows, input.limit, hub.cursor(head)),
 				};
 			}
 			seq = head;

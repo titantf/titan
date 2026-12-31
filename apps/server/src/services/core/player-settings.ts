@@ -20,6 +20,7 @@ import {
 import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { checkRolesOfUserNow } from "../discord-bot/role-nudge";
 import { assertOwnPreset } from "../inventory/presets/list";
 import { switchedOff, withdrawMoments } from "../social/moment-posts";
 import { assertJoinMessage } from "./join-message";
@@ -434,7 +435,8 @@ function updateOf(
 
 /**
  * Writes checked values (`assertMayChange` first); the lean Profile after it,
- * null when it is gone. Feed posts the player turned off go too (#755).
+ * null when it is gone. Feed posts the player turned off go too (#755), and so
+ * do the Discord roles a private profile does not show.
  */
 export async function savePlayerSettings(
 	profileId: mongoose.Types.ObjectId,
@@ -455,6 +457,9 @@ export async function savePlayerSettings(
 	).lean();
 	if (profile) {
 		await withdrawMoments(profile.userId, switchedOff(patch), now);
+		if (patch.privateProfile !== undefined) {
+			await checkRolesOfUserNow(profile.userId);
+		}
 	}
 	return profile;
 }

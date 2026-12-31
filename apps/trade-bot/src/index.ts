@@ -317,7 +317,10 @@ async function main() {
 	}
 
 	// Which sent offers are ours; the start does not wait for it for long.
-	await Promise.race([asker.load(), sleep(OFFERS_WAIT_MS)]);
+	await Promise.race([
+		Promise.all([asker.load(), sender.load()]),
+		sleep(OFFERS_WAIT_MS),
+	]);
 	if (life.stopping) {
 		return;
 	}

@@ -155,6 +155,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Running and fixing the service",
 						],
 						[
+							"Error reports: what went wrong, the page or screen, the version of the site or app, and your account when you are signed in. When TF2 crashes or hangs after you join a server from the launcher, also the map and the seconds since the join",
+							"The website, the apps, the browser extension and the launcher, when something in them fails",
+							"Finding and fixing faults",
+						],
+						[
 							"Web access log: your IP address, the request line, status, referrer and browser string",
 							"The web front of our server",
 							"Running and protecting the website",
@@ -257,9 +262,9 @@ const SECTIONS: LegalDocSection[] = [
 							"Network protection and delivery, backup storage",
 						],
 						[
-							"Hetzner Cloud (Nuremberg, Germany)",
+							"Microsoft Azure (website, database and log storage in Hong Kong; game servers in Hong Kong, Malaysia and Germany)",
 							"Everything stored on our main server",
-							"Hosting the website and database",
+							"Hosting the website, database and game servers",
 						],
 						[
 							"Valve (Steam)",
@@ -312,7 +317,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Delivering email",
 						],
 						[
-							"DigitalOcean Spaces (Singapore), behind Cloudflare at zeus.titan.tf",
+							"Cloudflare R2 (Asia-Pacific region), at zeus.titan.tf",
 							"Requests for the map and content files your game downloads",
 							"Game file downloads",
 						],
@@ -336,12 +341,13 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<p>
-				Our main server, with the database, is in Germany. Analytics data and
-				the game files players download are in Singapore. Emails we send are
-				stored in Hong Kong and delivered through the United States. Encrypted
-				database backups are in Cloudflare R2's Asia-Pacific region, outside the
-				EU. The other services in the table above handle data in their own
-				locations.
+				Our main server, with the database, is in Hong Kong. The game servers
+				are in Hong Kong, Malaysia and Germany. Analytics data is in Singapore.
+				The game files players download are in Cloudflare R2's Asia-Pacific
+				region. Emails we send are stored in Hong Kong and delivered through the
+				United States. Encrypted database backups are in Cloudflare R2's
+				Asia-Pacific region, outside the EU. The other services in the table
+				above handle data in their own locations.
 			</p>
 		),
 		id: "transfers",
@@ -452,7 +458,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-29"
+			updated="2026-12-31"
 		/>
 	);
 }

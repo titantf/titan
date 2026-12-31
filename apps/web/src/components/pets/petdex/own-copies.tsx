@@ -12,25 +12,16 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
-import { PETS_KEY } from "../pet-api";
+import { PETS_KEY, useAwayPets } from "../pet-api";
 import { choiceOf, nameOf } from "../pet-choice";
 
-/**
- * The viewer's own pets of one species (#3608), each a link to it in their
- * inventory. Nothing for visitors, and nothing while they are being read.
- */
-export function OwnCopies({ name }: { name: string }) {
-	const { data: me } = useMe();
-	const slug = petSlug(name);
-	const { data } = useQuery({
-		enabled: Boolean(me),
-		queryFn: () => api.get<PetDexMineResponse>(`/api/pets/dex/${slug}/mine`),
-		queryKey: [...PETS_KEY, "dex", slug],
-	});
-	if (!(me && data)) {
-		return null;
-	}
-	const { pets, total } = data;
+/** The pets of one species at home, and how many are somewhere else (#5941). */
+export function OwnPetsPanel({
+	name,
+	out,
+	pets,
+	total,
+}: PetDexMineResponse & { name: string; out: number }) {
 	return (
 		<section aria-labelledby="species-own" className={PANEL}>
 			<h2 className={PANEL_TITLE} id="species-own">
@@ -38,7 +29,7 @@ export function OwnCopies({ name }: { name: string }) {
 			</h2>
 			{pets.length === 0 ? (
 				<p className="mt-3 text-muted-foreground text-sm">
-					You have no {name} now.
+					You have no {name} {out > 0 ? "at home " : ""}now.
 				</p>
 			) : (
 				<ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
@@ -46,7 +37,7 @@ export function OwnCopies({ name }: { name: string }) {
 						<li key={pet.id}>
 							<Link
 								className="flex flex-col gap-1.5 rounded-lg p-1.5 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								href={`/inventory?item=${pet.id}` as Route}
+								href={`/inventory/me?inspect=${pet.id}` as Route}
 								prefetch={false}
 							>
 								<ItemTile
@@ -72,6 +63,41 @@ export function OwnCopies({ name }: { name: string }) {
 					{countLabel(total, "pet")}.
 				</p>
 			) : null}
+			{out > 0 ? (
+				<p className="mt-3 text-muted-foreground text-sm">
+					{countLabel(out, "pet")} {out === 1 ? "is" : "are"} on an expedition,
+					in a stadium or for sale.{" "}
+					<Link className="underline underline-offset-2" href="/pets/mine">
+						See My pets
+					</Link>
+				</p>
+			) : null}
 		</section>
 	);
+}
+
+function OwnPets({ name }: { name: string }) {
+	const slug = petSlug(name);
+	const home = useQuery({
+		queryFn: () => api.get<PetDexMineResponse>(`/api/pets/dex/${slug}/mine`),
+		queryKey: [...PETS_KEY, "dex", slug],
+	});
+	const away = useAwayPets();
+	// Never "You have no ..." before it is known that none is away.
+	if (!home.data || (home.data.total === 0 && away.isPending)) {
+		return null;
+	}
+	const out = (away.data?.pets ?? []).filter(
+		({ pet }) => petSlug(pet.speciesName) === slug
+	).length;
+	return <OwnPetsPanel {...home.data} name={name} out={out} />;
+}
+
+/**
+ * The viewer's own pets of one species (#3608), each a link to it in their
+ * inventory. Nothing for visitors, and nothing while they are being read.
+ */
+export function OwnCopies({ name }: { name: string }) {
+	const { data: me } = useMe();
+	return me ? <OwnPets name={name} /> : null;
 }

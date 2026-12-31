@@ -90,12 +90,7 @@ export interface PostOptions {
  * failed / unknown: see DISCORD_FEED_POST_STATES.
  */
 export type PostResult =
-	| "duplicate"
-	| "failed"
-	| "off"
-	| "queued"
-	| "sent"
-	| "unknown";
+	"duplicate" | "failed" | "off" | "queued" | "sent" | "unknown";
 
 type Outcome =
 	| { kind: "failed" | "unknown"; status?: number }

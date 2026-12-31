@@ -156,6 +156,15 @@ describe("the pages", () => {
 });
 
 describe("TF2 keys", () => {
+	const gems = { gemsPerKey: 38_025, maxKeys: 20 };
+	const open = {
+		botOnline: true,
+		enabled: true,
+		exchange: { gemsPerKey: 0, maxKeys: 0 },
+		keysPerMonth: 1,
+		ordersPaused: false,
+	};
+
 	test("counts the keys the player can trade", async () => {
 		steam.setBackpack(A, [
 			steamItem({ defindex: TF2_KEY, id: 1 }),
@@ -195,15 +204,23 @@ describe("TF2 keys", () => {
 	});
 
 	test("says only what keys can buy now", () => {
-		const open = { enabled: true, keysPerMonth: 1 };
-		const noGems = { gemsPerKey: 0, maxKeys: 0 };
-		expect(keyUses({ ...open, enabled: false }, noGems)).toBe(
+		expect(keyUses({ ...open, enabled: false })).toBe(
 			"Our trade bot takes no keys right now."
 		);
-		expect(keyUses(open, noGems)).toBe("Titan+ is 1 key a month.");
-		expect(
-			keyUses({ ...open, keysPerMonth: 2 }, { gemsPerKey: 38_025, maxKeys: 20 })
-		).toBe("Titan+ is 2 keys a month. Or trade 1 key for 38,025 gems.");
+		expect(keyUses(open)).toBe("Titan+ is 1 key a month.");
+		expect(keyUses({ ...open, exchange: gems, keysPerMonth: 2 })).toBe(
+			"Titan+ is 2 keys a month. Or trade 1 key for 38,025 gems."
+		);
+	});
+
+	test("offers no key trade while staff paused them or the bot is offline", () => {
+		const selling = { ...open, exchange: gems };
+		expect(keyUses({ ...selling, ordersPaused: true })).toBe(
+			"Key trades are paused right now."
+		);
+		expect(keyUses({ ...selling, botOnline: false })).toBe(
+			"Our trade bot is offline, so key trades are paused."
+		);
 	});
 });
 

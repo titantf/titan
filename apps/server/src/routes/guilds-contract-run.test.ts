@@ -186,6 +186,52 @@ describe("the tasks of a picked contract", () => {
 		expect(raw?.get(owner.id)).toBe(50);
 	});
 
+	test("a new member's run counts by when it was finished, not taken (#5445)", async () => {
+		const { guild, member, officer, owner } = await crew();
+		const contract = await ContractModel.create({
+			enabled: true,
+			name: "First day",
+		});
+		const id = String(contract._id);
+		const task = { contractId: id, description: "Kills", goal: 10 };
+		await ContractTaskModel.create(task);
+		const hour = 3_600_000;
+		const start = weekStart(Date.now()) - WEEK_MS;
+		await GuildMemberModel.updateMany(
+			{ guildId: guild.id },
+			{ $set: { joinedAt: new Date(start + hour) } }
+		);
+		await pickGuildContract(officer, guild.tag, id, start);
+		const over = start + 25 * hour;
+		const runOf = async (user: TestUser, fields: object) => {
+			const run = await ContractRunModel.create({
+				acceptedAt: new Date(over - 4 * hour),
+				contractId: id,
+				steamId: user.steamId,
+				userId: user.id,
+				...fields,
+			});
+			await ContractTaskModel.create({ ...task, progress: 5, runId: run._id });
+		};
+		const done = (at: number) => ({
+			completedAt: new Date(at),
+			status: "rewarded",
+		});
+		await runOf(member, done(over + 4 * hour));
+		await runOf(officer, done(over - 1));
+		await runOf(owner, { status: "active" });
+		const week = await weekRow(oid(guild.id), start);
+		if (!week) {
+			throw new Error("the pick made no week");
+		}
+		const later = (await pointsOf(week, over + 5 * hour)).get(id);
+		expect(later?.get(member.id)).toBe(100);
+		expect(later?.has(officer.id)).toBe(false);
+		expect(later?.get(owner.id)).toBe(50);
+		// During the wait nothing counts yet, also not a run that is still open.
+		expect((await pointsOf(week, over - hour)).size).toBe(0);
+	});
+
 	test("shared reads give the same answer as separate ones (#1459)", async () => {
 		const { guild, member, officer } = await crew();
 		const contract = await ContractModel.create({

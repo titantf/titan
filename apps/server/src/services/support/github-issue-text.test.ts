@@ -226,6 +226,22 @@ describe("same bug again", () => {
 		).toBe(false);
 	});
 
+	test("reports in another alphabet are compared by their own words", () => {
+		for (const [one, other] of [
+			["Магазин не открывается", "Робот застрял в стене"],
+			["mvm: магазин не открывается", "mvm: робот застрял в стене"],
+			["商店打不开", "机器人卡在墙里"],
+			["门", "墙"],
+			["???", "..."],
+		] as const) {
+			expect(sameText(one, other)).toBe(false);
+			expect(sameText(one, one)).toBe(true);
+		}
+		expect(sameText("Магазин закрыт!", "магазин ЗАКРЫТ")).toBe(true);
+		expect(sameText("商店打不开。", "商店打不开！")).toBe(true);
+		expect(sameText("", "")).toBe(true);
+	});
+
 	test("needs the same category and map", () => {
 		const a = inGame();
 		expect(

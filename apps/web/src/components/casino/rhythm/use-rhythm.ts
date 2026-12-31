@@ -12,7 +12,6 @@ import type { RhythmPress } from "@hype/contracts/rhythm-rules";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInvalidateMe } from "@/hooks/use-me";
 import {
-	ApiError,
 	api,
 	errorMessage,
 	isUnauthorized,
@@ -22,6 +21,7 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import { forgetRound, keepRound } from "./rhythm-keep";
+import { sendResult } from "./rhythm-send";
 
 const PATH = "/api/casino/rhythm";
 /** Everything of the game; `history` and the hit lists sit under it. */
@@ -100,22 +100,6 @@ export const usePractice = (onSong: (song: RhythmSong) => void) =>
 		onSuccess: onSong,
 	});
 
-/** The server waits ten seconds for a result, so a lost one is sent again. */
-const SEND_TRIES = 6;
-const SEND_WAIT_MS = 1000;
-
-const mayWork = (error: unknown): boolean =>
-	outcomeUncertain(error) ||
-	(error instanceof ApiError &&
-		(error.status >= 500 ||
-			error.code === "TOO_EARLY" ||
-			error.code === "IN_PROGRESS"));
-
-const wait = () =>
-	new Promise<void>((resolve) => {
-		setTimeout(resolve, SEND_WAIT_MS);
-	});
-
 export interface RoundEnd {
 	id: string;
 	presses: RhythmPress[];
@@ -127,31 +111,24 @@ export function useFinishRound(onDone: (done: RhythmFinished | null) => void) {
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
 
-	const send = async (
-		id: string,
-		body: FinishRhythmInput,
-		tries: number
-	): Promise<RhythmFinished> => {
-		try {
-			return await api.post<RhythmFinished>(
-				`${PATH}/rounds/${id}/presses`,
-				body,
-				{ idempotencyKey: attempt.keyFor({ body, id }) }
-			);
-		} catch (error) {
-			attempt.settle(error);
-			if (tries <= 1 || !mayWork(error)) {
+	const send = (id: string, body: FinishRhythmInput): Promise<RhythmFinished> =>
+		sendResult(async () => {
+			try {
+				return await api.post<RhythmFinished>(
+					`${PATH}/rounds/${id}/presses`,
+					body,
+					{ idempotencyKey: attempt.keyFor({ body, id }) }
+				);
+			} catch (error) {
+				attempt.settle(error);
 				throw error;
 			}
-		}
-		await wait();
-		return send(id, body, tries - 1);
-	};
+		});
 
 	/** Another window was first, or the answer got lost: show what counted. */
 	const finish = async ({ id, presses }: RoundEnd): Promise<RhythmFinished> => {
 		try {
-			return await send(id, { presses }, SEND_TRIES);
+			return await send(id, { presses });
 		} catch (error) {
 			const kept = await api
 				.get<RhythmDetail>(`${PATH}/rounds/${id}`)
@@ -168,7 +145,13 @@ export function useFinishRound(onDone: (done: RhythmFinished | null) => void) {
 		meta: { refreshed: true },
 		mutationFn: finish,
 		onError: (error) => {
-			showError(error);
+			if (outcomeUncertain(error)) {
+				toast.error(
+					"The server did not answer in time, so the round may be lost. Your history shows what it paid."
+				);
+			} else {
+				showError(error);
+			}
 			onDone(null);
 		},
 		onSettled: () => {

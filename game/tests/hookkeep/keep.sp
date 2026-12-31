@@ -8,6 +8,9 @@
 
 public void OnPluginStart()
 {
+#if defined HOOKKEEP_TEST_BEFORE
+	g_bHookKeepCheck = false;
+#endif
 	HookKeep_Init();
 }
 

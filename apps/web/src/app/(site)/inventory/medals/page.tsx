@@ -28,9 +28,15 @@ export const metadata: Metadata = {
 	...NOINDEX,
 };
 
-/** A read that failed for any reason leaves its medals as not earned. */
-const soft = <T,>(read: Promise<T | null>): Promise<T | null> =>
-	read.catch(() => null);
+/** A read that fails is null, and `failed` runs so the page can say so. */
+const soft = <T,>(
+	read: Promise<T | null>,
+	failed?: () => void
+): Promise<T | null> =>
+	read.catch(() => {
+		failed?.();
+		return null;
+	});
 
 /**
  * The medal collection (#769, #450): every badge and medal titan gives, from
@@ -55,25 +61,35 @@ export default async function MedalsPage() {
 	}
 	// An account without a Steam id has no levels or seasons to read.
 	const steamId = me.user.steamId ? encodeURIComponent(me.user.steamId) : null;
+	// Without one of these reads, medals that are earned look locked.
+	let incomplete = false;
+	const missed = () => {
+		incomplete = true;
+	};
 	const [levels, seasons, overview, flair, progress, profile] =
 		await Promise.all([
 			steamId
 				? soft(
 						apiGetOrNull<PlayerLevelsResponse>(
 							`/api/social/profiles/${steamId}/levels`
-						)
+						),
+						missed
 					)
 				: null,
 			steamId
 				? soft(
 						apiGetOrNull<PlayerSeasonsResponse>(
 							`/api/progression/seasons/players/${steamId}`
-						)
+						),
+						missed
 					)
 				: null,
-			soft(apiGetPublicOrNull<SeasonsResponse>("/api/progression/seasons")),
-			soft(apiGetOrNull<FlairMine>("/api/flair/mine")),
-			soft(apiGetOrNull<MedalProgress>("/api/medals/progress")),
+			soft(
+				apiGetPublicOrNull<SeasonsResponse>("/api/progression/seasons"),
+				missed
+			),
+			soft(apiGetOrNull<FlairMine>("/api/flair/mine"), missed),
+			soft(apiGetOrNull<MedalProgress>("/api/medals/progress"), missed),
 			// What your profile's badge row shows now, for its picker.
 			steamId
 				? soft(apiGetOrNull<ProfileRead>(`/api/social/profiles/${steamId}`))
@@ -96,6 +112,7 @@ export default async function MedalsPage() {
 					<MedalPins profile={profile} />
 				) : null
 			}
+			incomplete={incomplete}
 			sources={sources}
 		/>
 	);

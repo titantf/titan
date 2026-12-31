@@ -12,7 +12,13 @@ import {
 } from "@hype/contracts/pets/genes";
 import { petSpecies } from "@hype/contracts/pets/species";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
-import { InventoryItemModel, type mongoose, PetBreedingModel } from "@hype/db";
+import {
+	BankItemModel,
+	InventoryItemModel,
+	MarketListingModel,
+	type mongoose,
+	PetBreedingModel,
+} from "@hype/db";
 
 import type { ClientSession, Id } from "../items";
 import type { PetRow } from "./views";
@@ -64,17 +70,57 @@ export const bredPetOf = ({
 	...(unusual ? { unusual } : {}),
 });
 
-/** The names pets have now, by serial. One that is wrapped or gone has none. */
+interface NamedPetRow {
+	pet: { name?: string };
+	serial: number;
+}
+
+/**
+ * The names pets have now, by serial. One on an expedition, in a stadium, in an
+ * auction or for sale keeps its name; one that is wrapped or gone has none.
+ */
 export async function petNames(
 	serials: readonly number[],
 	session?: ClientSession
 ): Promise<Map<number, string>> {
-	const rows = await InventoryItemModel.find(
-		livePets({ serial: { $in: serials } }),
-		{ "pet.name": 1, serial: 1 },
-		{ session }
-	).lean<{ pet: { name?: string }; serial: number }[]>();
-	return new Map(rows.map(({ pet, serial }) => [serial, pet.name ?? ""]));
+	const names = new Map<number, string>();
+	const missing = () => serials.filter((serial) => !names.has(serial));
+	const add = (rows: readonly NamedPetRow[]) => {
+		for (const { pet, serial } of rows) {
+			names.set(serial, pet.name ?? "");
+		}
+	};
+	// One read after the other: a transaction takes no two at once.
+	add(
+		await InventoryItemModel.find(
+			livePets({ serial: { $in: serials } }),
+			{ "pet.name": 1, serial: 1 },
+			{ session }
+		).lean<NamedPetRow[]>()
+	);
+	if (missing().length > 0) {
+		add(
+			await BankItemModel.find(
+				livePets({ deleted: false, serial: { $in: missing() } }),
+				{ "pet.name": 1, serial: 1 },
+				{ session }
+			).lean<NamedPetRow[]>()
+		);
+	}
+	if (missing().length > 0) {
+		const listings = await MarketListingModel.find(
+			{
+				"snapshot.pet": { $ne: null },
+				"snapshot.serial": { $in: missing() },
+				"snapshot.wrap": null,
+				status: "active",
+			},
+			{ "snapshot.pet.name": 1, "snapshot.serial": 1 },
+			{ session }
+		).lean<{ snapshot: NamedPetRow }[]>();
+		add(listings.map(({ snapshot }) => snapshot));
+	}
+	return names;
 }
 
 /** What everyone may see of it; none for a species that is no more. */

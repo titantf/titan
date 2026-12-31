@@ -16,6 +16,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { countPetTask, countSitePetTask } from "../../challenges/pet-tasks";
 import type { EventCtx } from "../../game/core/registry";
+import { tradedCopies } from "../auto-slot-rules";
 import { InventoryError, itemNotFound } from "../errors";
 import { changePet } from "../item-gateway-pet";
 import type { ItemEnd } from "../item-history";
@@ -25,6 +26,7 @@ import {
 	type Id,
 	type Owner,
 } from "../items";
+import { copyRank } from "../use-order";
 import { NOT_WRAPPED } from "../wrapped";
 import { ownPet } from "./list";
 import { foodItems } from "./stock";
@@ -94,14 +96,18 @@ export async function eatOne(
 		userId: owner.userId,
 		...NOT_WRAPPED,
 	};
-	// One the player marked with a heart goes last.
-	const copy = await InventoryItemModel.findOne(
+	const copies = await InventoryItemModel.find(
 		held,
-		{ itemId: 1 },
+		{ favourite: 1, itemId: 1 },
 		{ session }
 	)
-		.sort({ favourite: 1, shiny: 1, _id: 1 })
+		.sort({ shiny: 1, _id: 1 })
 		.lean();
+	// One in a trade goes after the others, one marked with a heart last.
+	const traded = await tradedCopies(owner.userId, session);
+	const rankOf = (row: (typeof copies)[number]) =>
+		copyRank(row, traded.has(String(row._id)));
+	const [copy] = copies.toSorted((a, b) => rankOf(a) - rankOf(b));
 	if (!copy) {
 		throw new InventoryError(409, "NOT_OWNED", "You have none of this food.");
 	}

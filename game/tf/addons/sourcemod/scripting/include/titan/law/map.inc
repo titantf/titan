@@ -19,6 +19,7 @@
 #define _titan_law_map_included
 
 #include <titan/common/mapname>
+#include <titan/nopay>
 
 enum LawMapMode
 {
@@ -321,9 +322,13 @@ stock bool Law_CodeFitsObjective(const char[] code, const char[] objective)
 	return StrContains(needs, wanted) != -1;
 }
 
-/** Law_CodeFitsObjective for the current map. */
+/** Law_CodeFitsObjective for the current map. On an idle server only the goals that count there (#5948). */
 stock bool Law_CodeFitsMap(const char[] code)
 {
+	if (TitanNoPay_Is() && !TitanNoPay_GoalCounts(code))
+	{
+		return false;
+	}
 	char objective[LAW_OBJECTIVE_LEN];
 	Law_MapObjective(objective, sizeof(objective));
 	return Law_CodeFitsObjective(code, objective);

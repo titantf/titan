@@ -1,6 +1,7 @@
 // Bulk job "sell" (#4585): each chosen pet goes on the Market for its own
 // price, exactly as from the Sell form (market/listings.ts), so its rules on
-// prices, shelves and favourites hold. The pet that is worn stays.
+// prices, shelves and favourites hold. A pet that is worn stays: in any loadout,
+// for every class or for one (#5937), as when a pet is released.
 import { DomainError } from "@hype/contracts/errors";
 import { InventoryItemModel } from "@hype/db";
 
@@ -8,7 +9,8 @@ import { runPromise } from "../../lib/effect/runtime";
 import { eachInOrder } from "../core/batch-action";
 import { itemNotFound } from "../inventory/errors";
 import type { Owner } from "../inventory/items";
-import { activePet, livePets } from "../inventory/pets/worn";
+import { livePets } from "../inventory/pets/worn";
+import { isWorn } from "../inventory/worn-now";
 import { MarketError } from "../market/common";
 import { createListingEffect } from "../market/listings";
 import { clearItemCaches } from "../market/settlement";
@@ -28,17 +30,19 @@ async function sellOne(
 	session: Session
 ): Promise<void> {
 	const { userId } = owner;
-	const known = await InventoryItemModel.exists(
-		livePets({ _id: id, userId })
-	).session(session);
-	if (!known) {
+	const pet = await InventoryItemModel.findOne(
+		livePets({ _id: id, userId }),
+		{ itemId: 1, userId: 1 },
+		{ session }
+	).lean();
+	if (!pet) {
 		throw itemNotFound();
 	}
-	if (String(await activePet(userId, session)) === id) {
+	if (await isWorn(pet, session)) {
 		throw new MarketError(
 			409,
 			"PET_WORN",
-			"You are wearing this pet. Take it off first."
+			"You wear this pet in one of your loadouts. Take it off first."
 		);
 	}
 	await runPromise(

@@ -12,7 +12,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import { describeSide } from "@/components/market/offer-summary";
 import { SideWords } from "@/components/market/side-words";
 import { TradeTaxNote } from "@/components/market/trade-tax-note";
-import type { OfferSide, TradeOffer } from "@/components/market/types";
+import type { TradeOffer } from "@/components/market/types";
 import {
 	MARKET_KEY,
 	useMarketAction,
@@ -24,15 +24,9 @@ import { api } from "@/lib/api-client";
 
 import { useInvalidateCommerce } from "../hooks";
 import { SAMPLE_GIFT_OFFERS } from "./exchange-sample";
+import { splitOffers } from "./gift-offers";
 import { SendDialog } from "./send-dialog";
 import type { CursorPage } from "./types";
-
-const isEmpty = (side: OfferSide) =>
-	side.items.length === 0 && side.credits <= 0 && side.gems <= 0;
-
-/** A pending offer where the receiving side gives nothing: a gift. */
-const isGift = (offer: TradeOffer) =>
-	offer.status === "pending" && isEmpty(offer.partner);
 
 function useOffers(box: "received" | "sent") {
 	return useQuery({
@@ -43,21 +37,6 @@ function useOffers(box: "received" | "sent") {
 			}),
 		queryKey: [...MARKET_KEY, "trades", "hub", box],
 	});
-}
-
-/** The gifts each way, and how many other pending offers there are. */
-function splitOffers(boxes: {
-	received: CursorPage<TradeOffer>;
-	sent: CursorPage<TradeOffer>;
-}) {
-	const gifts = boxes.received.items.filter(isGift);
-	const sends = boxes.sent.items.filter(isGift);
-	const others =
-		boxes.received.items.length +
-		boxes.sent.items.length -
-		gifts.length -
-		sends.length;
-	return { gifts, others, sends };
 }
 
 function GiftRow({ offer }: { offer: TradeOffer }) {
@@ -170,10 +149,15 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 	);
 }
 
-function GiftLists({ gifts, others, sends }: ReturnType<typeof splitOffers>) {
+function GiftLists({
+	gifts,
+	more,
+	others,
+	sends,
+}: ReturnType<typeof splitOffers>) {
 	return (
 		<>
-			{gifts.length + sends.length === 0 ? (
+			{gifts.length + sends.length === 0 && !more ? (
 				<p className="rounded-lg bg-tint px-3 py-3 text-muted-foreground text-sm">
 					No gifts are waiting. When a player sends you something, or you send
 					something that has not been accepted yet, it shows here.
@@ -199,7 +183,16 @@ function GiftLists({ gifts, others, sends }: ReturnType<typeof splitOffers>) {
 					</ul>
 				</div>
 			) : null}
-			{others > 0 ? (
+			{more ? (
+				<p className="mt-3 text-muted-foreground text-sm">
+					You have more pending offers than fit here, and gifts can be among
+					them.{" "}
+					<Link className="underline underline-offset-4" href="/trading">
+						See all in trading
+					</Link>
+				</p>
+			) : null}
+			{others > 0 && !more ? (
 				<p className="mt-3 text-muted-foreground text-sm">
 					You also have {others} pending trade{" "}
 					{others === 1 ? "offer" : "offers"} that ask for something in return.{" "}

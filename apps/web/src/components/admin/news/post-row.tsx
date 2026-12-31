@@ -149,7 +149,7 @@ function PostActions({ row }: { row: StaffPostRow }) {
 				>
 					<EllipsisIcon aria-hidden />
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-48">
+				<DropdownMenuContent align="end" className="w-48" phoneTitle="Actions">
 					<DropdownMenuItem render={<Link href={postEditHref(row) as Route} />}>
 						<PencilIcon aria-hidden /> Edit
 					</DropdownMenuItem>

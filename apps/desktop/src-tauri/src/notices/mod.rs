@@ -218,7 +218,7 @@ async fn listen(state: &AppState, notices: &Notices) {
 }
 
 /// Between 0 and 1, different for each launcher.
-fn spread() -> f64 {
+pub(crate) fn spread() -> f64 {
     let mut bytes = [0u8; 4];
     if getrandom::fill(&mut bytes).is_err() {
         return 0.5;

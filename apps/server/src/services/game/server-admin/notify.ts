@@ -9,6 +9,7 @@ import { type mongoose, NotificationModel } from "@hype/db";
 import { trackPost } from "../../../lib/discord-work";
 import type { WebhookAnswer } from "../../../lib/webhook";
 import { type PlaceDeps, sendToPlace } from "../../discord-feeds/place";
+import { discordText } from "../../discord-feeds/text";
 
 export interface ActorNotice {
 	actorId: mongoose.Types.ObjectId;
@@ -35,6 +36,10 @@ export async function notifyActor(input: ActorNotice): Promise<void> {
 		{ session: input.session }
 	);
 }
+
+/** The longest title and text Discord takes in a card. */
+const MAX_TITLE = 256;
+const MAX_TEXT = 4096;
 
 /** Waits before the next tries while Discord takes no posts. */
 const AGAIN_AFTER_MS = [2000, 8000] as const;
@@ -69,7 +74,8 @@ export async function sendAgain(
 }
 
 /**
- * Post a plain staff-channel message. Best effort: never throws. Answers after
+ * Post a plain staff-channel message: names, server names and reasons in it
+ * show as they are written. Best effort: never throws. Answers after
  * the first try, so a game event does not wait for Discord; the next tries go
  * on in the background.
  */
@@ -84,7 +90,13 @@ export async function postAdminDiscord(
 			"game.admin.discord",
 			{
 				allowed_mentions: { parse: [] },
-				embeds: [{ color: 0xe5_48_4d, description, title }],
+				embeds: [
+					{
+						color: 0xe5_48_4d,
+						description: discordText(description, MAX_TEXT),
+						title: discordText(title, MAX_TITLE),
+					},
+				],
 			},
 			deps
 		);

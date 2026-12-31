@@ -1,6 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 
-import { ViewableHtml } from "@/components/media-viewer/html-images";
+import { SPOILER_CLASSES, SpoilerHtml } from "@/components/site/spoiler-html";
 
 /** The look of a forum post; the forum editor uses it too. */
 export const forumMarkdownClassName = cn(
@@ -24,15 +24,21 @@ export const forumMarkdownClassName = cn(
 	// A wide table scrolls in itself, not the page (phones).
 	"[&_table]:my-2 [&_table]:block [&_table]:overflow-x-auto [&_table]:text-left [&_td]:border-t [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1",
 	"[&_.fm-center]:block [&_.fm-center]:text-center",
-	"[&_.fm-spoiler]:rounded [&_.fm-spoiler]:bg-foreground [&_.fm-spoiler]:text-transparent [&_.fm-spoiler]:transition-colors hover:[&_.fm-spoiler]:bg-muted hover:[&_.fm-spoiler]:text-foreground",
-	"[&_.fm-color-blue]:text-blue-500 [&_.fm-color-dark]:text-neutral-800 dark:[&_.fm-color-dark]:text-neutral-400 [&_.fm-color-green]:text-green-500 [&_.fm-color-light]:text-neutral-400 dark:[&_.fm-color-light]:text-neutral-200 [&_.fm-color-orange]:text-orange-500 [&_.fm-color-red]:text-red-500"
+	"[&_.fm-color-blue]:text-blue-700 dark:[&_.fm-color-blue]:text-blue-500 [&_.fm-color-dark]:text-neutral-800 dark:[&_.fm-color-dark]:text-neutral-400 [&_.fm-color-green]:text-green-700 dark:[&_.fm-color-green]:text-green-500 [&_.fm-color-light]:text-muted-foreground dark:[&_.fm-color-light]:text-neutral-200 [&_.fm-color-orange]:text-orange-700 dark:[&_.fm-color-orange]:text-orange-500 [&_.fm-color-red]:text-red-700 dark:[&_.fm-color-red]:text-red-500"
 );
+
+/** The formatter's spoilers as the button that `SpoilerHtml` opens. */
+const openableSpoilers = (html: string): string =>
+	html.replaceAll(
+		'<span class="fm-spoiler">',
+		'<span class="spoiler" role="button" tabindex="0" aria-expanded="false">'
+	);
 
 /**
  * Renders HTML produced by the server's forum formatter (allow-list sanitized
  * with sanitize-html in services/forum/format.ts — safe to inject).
  * Styles the custom hotbar markup (fm-* classes) and basic typography.
- * Pictures open in the site's image viewer.
+ * Pictures open in the site's image viewer, spoilers on a press.
  */
 export function ForumMarkdown({
 	html,
@@ -42,9 +48,9 @@ export function ForumMarkdown({
 	className?: string;
 }) {
 	return (
-		<ViewableHtml
-			className={cn(forumMarkdownClassName, className)}
-			html={html}
+		<SpoilerHtml
+			className={cn(forumMarkdownClassName, SPOILER_CLASSES, className)}
+			html={openableSpoilers(html)}
 		/>
 	);
 }

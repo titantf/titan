@@ -88,7 +88,7 @@ export function CommandsTable({
 			<div className="max-w-xl space-y-2">
 				<ListSearch
 					label="Search commands"
-					placeholder="Search commands by name, alias or description"
+					placeholder="Search by name or description"
 				/>
 				<SearchSummary
 					clearHref={clearHref}

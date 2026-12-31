@@ -30,6 +30,10 @@ import {
 import { describe } from "../../lib/route-meta";
 import { checkRolesOfDiscord } from "../../services/discord-bot/role-nudge";
 import { forgetPlayerMedals } from "../../services/medals/player";
+import {
+	dropDiscordRelays,
+	dropUnaskedRelays,
+} from "../../services/support/relay-drop";
 import { refreshGameTitles } from "../../services/titles/game-tag";
 import { handSetLevelOf } from "../../services/titles/role-level-rows";
 import { syncRoleTitlesSoon } from "../../services/titles/role-sync-soon";
@@ -211,6 +215,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				{ returnDocument: "after" }
 			)
 				.select({
+					accountId: 1,
 					contributorTitle: 1,
 					messageMe: 1,
 					shareRank: 1,
@@ -223,6 +228,9 @@ export const connectionsRoutes = new Hono<AppEnv>()
 			}
 			if (provider === "github") {
 				await refreshContributor(user);
+			}
+			if (messageMe === false) {
+				await dropUnaskedRelays(row.accountId);
 			}
 			return c.json({
 				...(provider === "github"
@@ -269,6 +277,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 			}
 			// The bot takes the Titan+ role and the others back on its next round.
 			if (provider === "discord" && result?.accountId) {
+				await dropDiscordRelays([result.accountId]);
 				await checkRolesOfDiscord(result.accountId);
 			}
 			return c.json({ removed: result !== null });

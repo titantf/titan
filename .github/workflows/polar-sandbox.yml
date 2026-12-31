@@ -5,12 +5,20 @@ name: Polar sandbox
 # its own product and webhook in the sandbox and removes them afterwards.
 #   gh workflow run polar-sandbox.yml --ref main
 #   gh workflow run polar-sandbox.yml --ref main -f grep="refund"
+# Other package versions before they are on main, such as a new Polar SDK. The
+# change (made as in try.yml) may hold package.json files and bun.lock only, on
+# a commit of main: the token never meets other code than main's.
+#   gh workflow run polar-sandbox.yml --ref main -f patch=<base commit>:<blob>
 # Needs the repository secret POLAR_SANDBOX_ACCESS_TOKEN (a sandbox token only).
 on:
   workflow_dispatch:
     inputs:
       grep:
         description: Only tests whose title matches (Playwright --grep)
+        required: false
+        type: string
+      patch:
+        description: Package versions to try, as base commit:blob (package.json files and bun.lock only)
         required: false
         type: string
 
@@ -49,6 +57,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Take the package versions to try
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: |
+          on_main="$(gh api "repos/$GITHUB_REPOSITORY/compare/${PATCH%%:*}...$GITHUB_SHA" --jq .status)"
+          [[ "$on_main" == ahead || "$on_main" == identical ]] || { echo "::error::The base is not a commit of main"; exit 1; }
+          bash scripts/ci/apply-patch.sh "$PATCH"
+          other="$(git diff --cached --name-only | grep -vE '^bun\.lock$|^((apps|packages)/[a-z0-9-]+/)?package\.json$' || true)"
+          [[ -z "$other" ]] || { echo "::error::Only package.json files and bun.lock, not:" $other; exit 1; }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json

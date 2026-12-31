@@ -214,6 +214,18 @@ test.describe("home", () => {
 		await expect(
 			play.getByRole("button", { name: /Quick connect/u })
 		).toHaveCount(0);
+
+		// Installed meanwhile: the Downloads card knows it too.
+		const note = page.getByText(/^TF2 not found\. Choose its folder above/u);
+		await expect(note).toBeVisible();
+		await page.evaluate(() =>
+			(window as unknown as { installTf2: () => void }).installTf2()
+		);
+		await play.getByRole("button", { name: "Look again" }).click();
+		await expect(
+			play.getByRole("heading", { name: "Ready to play" })
+		).toBeVisible();
+		await expect(note).toHaveCount(0);
 	});
 
 	test("a Mac without TF2: how to get it, in plain words", async ({ page }) => {

@@ -69,6 +69,8 @@
 #include "titan-chat/nametags.sp"
 #include "titan-chat/adminbadge.sp"
 #include "titan-chat/custom-tag.sp"
+#include "titan-chat/boosters-pure.sp"
+#include "titan-chat/boosters.sp"
 #include "titan-chat/format.sp"
 #include "titan-chat/capture.sp"
 #include "titan-chat/mention-sound.sp"
@@ -91,6 +93,7 @@
 #include "titan-chat/tips_data.sp"
 #include "titan-chat/tips-pure.sp"
 #include "titan-chat/tips.sp"
+#include "titan-chat/slender_light.sp"
 #include "titan-chat/didyoumean-pure.sp"
 #include "titan-chat/didyoumean.sp"
 #include "titan-chat/bots.sp"
@@ -134,6 +137,7 @@ public void OnPluginStart()
 	Global_Init();
 	Report_Init();
 	Tips_Init();
+	SlenderLight_Init();
 	Dym_Init();
 	DiscordAdvert_Init();
 	Sponsor_Init();
@@ -144,6 +148,7 @@ public void OnPluginStart()
 	Bubbles_Init();
 	Voice_Init();
 	AdminBadge_Init();
+	Boosters_Init();
 	Couples_Init();
 
 	for (int client = 1; client <= MaxClients; client++)
@@ -211,6 +216,7 @@ void Chat_OnApiReady()
 			}
 		}
 	}
+	Boosters_OnBootstrap(); // a reload of this plugin: titan-api may have it already
 	Global_Listen();
 	Dm_Listen();
 }
@@ -221,6 +227,7 @@ public void OnMapStart()
 	Tips_OnMapStart();
 	Dym_OnMapStart();
 	Sponsor_OnMapStart();
+	Boosters_OnMapStart();
 	Bots_OnMapStart();
 	Global_Listen();
 	Dm_Listen();
@@ -244,6 +251,7 @@ public void OnClientConnected(int client)
 public void OnClientPutInServer(int client)
 {
 	Dm_OnPutInServer(client);
+	SlenderLight_OnPutInServer(client);
 	ItemMessages_OnPutInServer(client);
 	Bubbles_OnPutInServer(client);
 	Couples_Reset(client);
@@ -260,6 +268,7 @@ public void OnClientDisconnect(int client)
 	Dym_OnDisconnect(client);
 	Prefix_OnDisconnect(client);
 	Sponsor_OnDisconnect(client);
+	Boosters_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);
 	CouplesMenus_OnDisconnect(client);
 	Couples_Reset(client);
@@ -274,6 +283,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Boosters_Check(client);
 	if (!fromCache)
 	{
 		Cache_OnLive(client);
@@ -302,6 +312,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 public void TitanAPI_OnBootstrap()
 {
 	Cache_LoadServer();
+	Boosters_OnBootstrap();
 }
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)

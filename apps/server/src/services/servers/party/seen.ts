@@ -42,6 +42,29 @@ export async function notePlaying(
 }
 
 /**
+ * The same for everybody on one server, in whatever party they are. Their
+ * server asks for them, so a party that nobody opens on the website lasts too.
+ */
+export async function noteOnServer(
+	steamIds: readonly string[],
+	now: Date
+): Promise<void> {
+	if (steamIds.length === 0) {
+		return;
+	}
+	const seenAt = { $lt: new Date(now.getTime() - PLAYING_EVERY_MS) };
+	const on = { $in: steamIds };
+	await PartyModel.updateMany(
+		{ members: { $elemMatch: { seenAt, steamId: on } } },
+		{ $set: { expiresAt: keptUntil(now), "members.$[one].seenAt": now } },
+		{
+			arrayFilters: [{ "one.seenAt": seenAt, "one.steamId": on }],
+			...shortLivedWrite(),
+		}
+	);
+}
+
+/**
  * The party with the member as seen now. The same party when that was noted a
  * moment ago: then there is nothing to write (`noteSeen`).
  */

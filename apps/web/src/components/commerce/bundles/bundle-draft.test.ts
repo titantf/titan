@@ -9,6 +9,7 @@ import {
 	draftFullPrice,
 	draftOf,
 	draftProblems,
+	fieldsOf,
 } from "./bundle-draft";
 
 const BUNDLE: AdminBundle = {
@@ -67,12 +68,24 @@ describe("the staff form of a bundle (#314)", () => {
 	});
 
 	test("an edit sends only what was changed (#5052)", () => {
-		const opened = draftOf(BUNDLE);
-		expect(bundleEditOf(opened, opened)).toEqual({});
-		expect(bundleEditOf({ ...opened, name: "Best set" }, opened)).toEqual({
+		const draft = draftOf(BUNDLE);
+		const opened = fieldsOf(draft);
+		expect(bundleEditOf(draft, opened)).toEqual({});
+		expect(bundleEditOf({ ...draft, name: "Best set" }, opened)).toEqual({
 			name: "Best set",
+			seen: { name: BUNDLE.name },
 		});
-		expect(bundleEditOf({ ...opened, price: "x" }, opened)).toBeNull();
+		expect(bundleEditOf({ ...draft, price: "x" }, opened)).toBeNull();
+	});
+
+	test("after a refusal the save starts from what is stored now (#5850)", () => {
+		const draft = { ...draftOf(BUNDLE), name: "Best set", price: "6.00" };
+		const opened = { ...fieldsOf(draftOf(BUNDLE)), price: 500 };
+		expect(bundleEditOf(draft, opened)).toEqual({
+			name: "Best set",
+			price: 600,
+			seen: { name: BUNDLE.name, price: 500 },
+		});
 	});
 
 	test("an empty form names every field that is missing", () => {

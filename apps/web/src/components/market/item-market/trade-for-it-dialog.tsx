@@ -24,13 +24,10 @@ import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
+import { givenFor, NO_PICKS, picksFor } from "./trade-picks";
 import type { TradeOptions } from "./types";
 
 type Want = TradeOptions["wants"][number];
-
-/** The copies given for one want: the viewer's pick, else the default. */
-const givenFor = (want: Want, picks: Record<string, string[]>) =>
-	picks[want.item.id] ?? want.picked;
 
 /** The viewer's copies of one wanted item as toggles: pick exactly `quantity`. */
 function CopyPicker({
@@ -115,7 +112,11 @@ export function TradeForItDialog({
 	onConfirm: (listing: Listing, give: string[]) => void;
 }) {
 	const t = useT();
-	const [picks, setPicks] = useState<Record<string, string[]>>({});
+	// This window stays mounted: what was picked for one listing must not go
+	// along with the next one.
+	const [kept, setKept] = useState(NO_PICKS);
+	const listingId = listing?.id ?? null;
+	const picks = picksFor(kept, listingId);
 	const options = useQuery({
 		enabled: Boolean(listing),
 		queryFn: () =>
@@ -131,7 +132,7 @@ export function TradeForItDialog({
 		<Dialog
 			onOpenChange={(open) => {
 				if (!open) {
-					setPicks({});
+					setKept(NO_PICKS);
 				}
 				onOpenChange(open);
 			}}
@@ -185,7 +186,10 @@ export function TradeForItDialog({
 													<CopyPicker
 														given={given}
 														onChange={(ids) =>
-															setPicks({ ...picks, [want.item.id]: ids })
+															setKept({
+																byItem: { ...picks, [want.item.id]: ids },
+																listingId,
+															})
 														}
 														want={want}
 													/>

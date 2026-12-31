@@ -25,9 +25,7 @@ export interface StaffContentAuthor extends StaffPersonRef {
 
 /** `deleted` 0 / 1 / 2 of the models, spelled out. */
 export type StaffContentState =
-	| "visible"
-	| "removedByAuthor"
-	| "removedByStaff";
+	"visible" | "removedByAuthor" | "removedByStaff";
 
 /**
  * What the viewer may do with a row (the server applies the same rules

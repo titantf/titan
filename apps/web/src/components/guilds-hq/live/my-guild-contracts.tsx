@@ -56,6 +56,7 @@ function PickButton({
 				actions={actions}
 				contract={contract}
 				full={placesFull(hub)}
+				nowMs={nowMs}
 				pending={actions.pending.includes(contract.id)}
 				state={state}
 				title={contract.name}

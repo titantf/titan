@@ -197,9 +197,10 @@ pub fn validate_site_url(raw: &str) -> AppResult<String> {
     Ok(url.origin().ascii_serialization())
 }
 
-/// Reads a file, for up to a second again while another program holds it.
+/// Reads a file, for up to five seconds again while another program holds it:
+/// a start on the defaults would write over it with the next change.
 async fn read_patiently(path: &Path) -> std::io::Result<Vec<u8>> {
-    let mut left = 5;
+    let mut left = 25;
     loop {
         match tokio::fs::read(path).await {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound && left > 0 => {
@@ -466,7 +467,7 @@ mod tests {
         s.save(&path).await.expect("save");
         let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&path).expect("open");
         let (loaded, ()) = tokio::join!(Settings::load(&path), async {
-            tokio::time::sleep(Duration::from_millis(300)).await;
+            tokio::time::sleep(Duration::from_millis(1500)).await;
             drop(held);
         });
         assert_eq!(loaded, s);

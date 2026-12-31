@@ -8,6 +8,7 @@ import {
 } from "@/components/age/adult-check";
 import { api } from "@/lib/api-client";
 
+import { leaveForPayment } from "./leave-for-payment";
 import { toastError } from "./use-api-error";
 
 export type PolarSlug = CheckoutSlug;
@@ -15,10 +16,12 @@ export type PolarSlug = CheckoutSlug;
 /**
  * Start a card checkout. The API server creates it at Polar (product, price,
  * no discount codes or trials) and returns the hosted checkout URL. True when
- * the browser is on its way there.
+ * the browser is on its way there; `onStayed` runs when this page is still
+ * here some seconds later.
  */
 async function startCheckout(
 	slug: CheckoutSlug,
+	onStayed: () => void,
 	options: { recipientId?: string } = {}
 ): Promise<boolean> {
 	try {
@@ -31,7 +34,7 @@ async function startCheckout(
 				}),
 			slug === "titan-plus" ? "plus" : "checkout"
 		);
-		window.location.assign(url);
+		leaveForPayment(url, onStayed);
 		return true;
 	} catch (error) {
 		if (!isAdultGateClosed(error)) {
@@ -44,6 +47,7 @@ async function startCheckout(
 /**
  * A button that opens the payment page. `pending` from the press until the
  * browser has left, so the page never looks as if nothing happened (#1533).
+ * In the launcher the page stays, and the button can be pressed again (#6159).
  */
 export function useCheckout() {
 	const [pending, setPending] = useState(false);
@@ -62,7 +66,7 @@ export function useCheckout() {
 		options?: { recipientId?: string }
 	) => {
 		setPending(true);
-		if (!(await startCheckout(slug, options))) {
+		if (!(await startCheckout(slug, () => setPending(false), options))) {
 			setPending(false);
 		}
 	};

@@ -217,6 +217,23 @@ describe("a withdrawal that Steam reverses", () => {
 	});
 });
 
+test("an open withdrawal stays in the staff list behind many newer ones", async () => {
+	const w = await sent();
+	await releasePayout({ orderId: w.orderId, reason: "OFFER_INVALID" }, NOW);
+	await delivered();
+	const newest = await delivered();
+	const { items } = await adminListPayouts(
+		tradebotConfigFromEnv({}),
+		later(1),
+		undefined,
+		1
+	);
+	expect(items.map((i) => [i.id, i.state])).toEqual([
+		[newest.orderId, "done"],
+		[w.orderId, "review"],
+	]);
+});
+
 describe("a withdrawal that stays complete", () => {
 	test("is left alone, and due again after a day, for 30 days", async () => {
 		const w = await delivered();

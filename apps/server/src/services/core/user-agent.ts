@@ -2,9 +2,12 @@
  * Device info from a User-Agent, using the legacy lists from steamauth.php
  * (last match wins). The legacy order made Chrome report as "Safari"/"Edge" as
  * "Chrome"; this port checks the specific engines first so modern UAs resolve
- * correctly, while keeping the same labels.
+ * correctly. Steam's own browser and Samsung's also say "Chrome", so they come
+ * before it.
  */
 const BROWSERS: [RegExp, string][] = [
+	[/valve steam|steam gameoverlay/i, "Steam"],
+	[/samsungbrowser/i, "Samsung Internet"],
 	[/edg(e|a|ios)?\//i, "Edge"],
 	[/opr\/|opera/i, "Opera"],
 	[/firefox|fxios/i, "Firefox"],
@@ -14,7 +17,6 @@ const BROWSERS: [RegExp, string][] = [
 	[/netscape/i, "Netscape"],
 	[/maxthon/i, "Maxthon"],
 	[/konqueror/i, "Konqueror"],
-	[/valve steam|steam gameoverlay/i, "Steam MOTD"],
 	[/mobile/i, "Handheld Browser"],
 ];
 
@@ -25,7 +27,8 @@ const SYSTEMS: [RegExp, string][] = [
 	[/android/i, "Android"],
 	[/blackberry/i, "BlackBerry"],
 	[/webos/i, "Mobile"],
-	[/windows nt 10/i, "Windows 10"],
+	// Windows 11 sends the same number.
+	[/windows nt 10/i, "Windows 10/11"],
 	[/windows nt 6\.3/i, "Windows 8.1"],
 	[/windows nt 6\.2/i, "Windows 8"],
 	[/windows nt 6\.1/i, "Windows 7"],

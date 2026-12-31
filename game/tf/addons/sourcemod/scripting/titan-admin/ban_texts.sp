@@ -88,7 +88,7 @@ void Bans_TellNotRecorded(int actor, TitanEventStatus status, const char[] code,
 }
 
 /** The website's refusal code in plain words. */
-static void Bans_RefusalText(const char[] code, char[] text, int maxlen)
+void Bans_RefusalText(const char[] code, char[] text, int maxlen)
 {
 	if (StrEqual(code, "ACTOR_NOT_ESTABLISHED"))
 	{

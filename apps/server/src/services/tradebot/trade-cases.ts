@@ -3,7 +3,8 @@
 //
 //   held      the order is held (escrow hold policy, or InEscrow on Steam) or
 //             the player had a trade hold when the order was made, or the bot's
-//             own offer was accepted for an order that was already paid
+//             own offer was accepted for an order that was already paid or
+//             long over (the last one until staff pay that order out)
 //   pending   an order waits for the player's offer, or the bot accepted one
 //             and waits for Steam (mobile confirmation, InEscrow, Complete)
 //   reversed  a paid trade Steam reversed: what was taken back, what is owed
@@ -115,7 +116,11 @@ const ORDER_FILTERS: Record<
 				"tradeHold.status": "held",
 			},
 			{ "lastDecline.reason": "IN_ESCROW", status: "accepted" },
-			{ "botOffer.state": "extra", updatedAt: { $gte: since } },
+			{
+				$nor: [{ "botOffer.reason": "PAID_LATE", status: "fulfilled" }],
+				"botOffer.state": "extra",
+				updatedAt: { $gte: since },
+			},
 		],
 	}),
 	pending: () => ({ status: { $in: ["pending", "accepted"] } }),

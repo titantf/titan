@@ -1,10 +1,7 @@
 // Which server boosts count (titantf/titan#429): the member's Titan+ is active
 // now and the server is listed. Nothing is written when Titan+ ends or a
 // server is hidden, so a boost sleeps and wakes by itself.
-import {
-	boostXpEndsAt,
-	SERVER_BOOST_XP_HOURS,
-} from "@hype/contracts/server-boosts-rules";
+import { boostXpEndsAt } from "@hype/contracts/server-boosts-rules";
 import {
 	GameServerModel,
 	type mongoose,
@@ -25,20 +22,20 @@ export interface CountingBoost {
 
 /**
  * Boosts on `serverIds` whose member has Titan+ at `now`, newest first. The
- * caller passes listed servers. `since`: only boosts placed after it.
- * One query at a time: the game API calls it inside a transaction.
+ * caller passes listed servers. One query at a time: the game API calls it
+ * inside a transaction.
  */
 export async function countingBoosts(
 	serverIds: readonly ObjectId[],
-	now: Date,
-	since?: Date
+	now: Date
 ): Promise<CountingBoost[]> {
 	if (serverIds.length === 0) {
 		return [];
 	}
 	const rows = await ServerBoostModel.find({
+		// A game event can be older than a boost: it does not count for it.
+		placedAt: { $lte: now },
 		serverId: { $in: [...serverIds] },
-		...(since ? { placedAt: { $gt: since } } : {}),
 	})
 		.select({ placedAt: 1, serverId: 1, userId: 1 })
 		.sort({ placedAt: -1, _id: -1 })
@@ -63,26 +60,28 @@ export async function countingBoosts(
 		}));
 }
 
-/**
- * The +20% XP of a boosted server for the boost engine
- * (services/game/economy/boosts.ts): when it ends, null without one.
- */
-export async function serverBoostXp(
+export interface ServerBoostNow {
+	/** The boosts that count: they add up to the level (#6311). */
+	boosts: CountingBoost[];
+	/** When the extra XP ends, in ms; null while there is none. */
+	xpEndsAt: number | null;
+}
+
+/** The boosts of one server for the game; none on a server that is not listed. */
+export async function serverBoostNow(
 	serverId: ObjectId,
 	now: Date
-): Promise<{ endsAt: number } | null> {
-	const since = new Date(now.getTime() - SERVER_BOOST_XP_HOURS * 3_600_000);
-	const boosts = await countingBoosts([serverId], now, since);
+): Promise<ServerBoostNow> {
+	const boosts = await countingBoosts([serverId], now);
+	const listed =
+		boosts.length > 0 &&
+		(await GameServerModel.exists({ _id: serverId, ...LISTED_SERVERS }));
+	if (!listed) {
+		return { boosts: [], xpEndsAt: null };
+	}
 	const end = boostXpEndsAt(
 		boosts.map((boost) => boost.placedAt),
 		now
 	);
-	if (!end) {
-		return null;
-	}
-	const listed = await GameServerModel.exists({
-		_id: serverId,
-		...LISTED_SERVERS,
-	});
-	return listed ? { endsAt: end.getTime() } : null;
+	return { boosts, xpEndsAt: end?.getTime() ?? null };
 }

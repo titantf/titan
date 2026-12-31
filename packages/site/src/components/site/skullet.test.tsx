@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
-import { ATTR_LOADING } from "skullet";
+import { ATTR_LOADING, inlineScriptTag } from "skullet";
 
 import { SkeletonOf, useIsSample } from "./skullet";
 
@@ -55,6 +55,16 @@ test("an unseen layout says that it is one", () => {
 	);
 	expect(source).toContain('data-unseen-layout=""');
 	expect(ATTR_LOADING).toBe("skullet-loading");
+});
+
+// patches/skullet@*.patch: the script in the page named each part it hides by
+// its path from <html>. With such a rule on the page every part that streams in
+// restyles all of it, a second in all on a weak PC (#1459).
+test("the script in the page marks what it hides, with no style sheet", () => {
+	const script = inlineScriptTag();
+	expect(script).toContain('"skullet-covered"');
+	expect(script).not.toContain("nth-child");
+	expect(script).not.toContain("adoptedStyleSheets");
 });
 
 test("without data, or failed, the plain content is not drawn", () => {

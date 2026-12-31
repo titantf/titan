@@ -100,6 +100,17 @@ describe("wide event context", () => {
 		expect(event.session).toBeUndefined();
 	});
 
+	test("a sign-in request has a route name, a path that isn't there has none", async () => {
+		await call("GET", "/api/auth/get-session", {
+			headers: { "x-request-id": "ctx-auth-0000001" },
+		});
+		await call("GET", "/api/no-such-route", {
+			headers: { "x-request-id": "ctx-none-0000001" },
+		});
+		expect((await eventFor("ctx-auth-0000001")).route).toBe("/api/auth/*");
+		expect((await eventFor("ctx-none-0000001")).route).toBeUndefined();
+	});
+
 	test("staff grant: economy fields, idempotency replay flag and one staff log entry", async () => {
 		const target = await makeUser("user");
 		const grantKey = crypto.randomUUID();

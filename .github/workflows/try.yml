@@ -136,9 +136,16 @@ jobs:
         if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
         continue-on-error: true
         with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-web-try", restore-keys: "turbo-types-${{ runner.os }}-web-" }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
+        continue-on-error: true
+        with: { path: ".turbo/cache\napps/server/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-server-try", restore-keys: "turbo-types-${{ runner.os }}-server-" }
       - name: Type check (packages)
         if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
         run: bash scripts/ci/check-types.sh packages
+      - name: Type check (server)
+        if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
+        run: bash scripts/ci/check-types.sh server
       - name: Type check (web)
         if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
         run: bash scripts/ci/check-types.sh web
@@ -207,6 +214,9 @@ jobs:
           NODE_ENV: production
           NEXT_SKIP_TYPECHECK: "1"
         run: bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop
+      # As in ci.yml it does not hold a release, but it turns CI OK red: seen here, before the push.
+      - name: Web bundle budget
+        run: bun run check:bundle || echo "::warning title=Web bundle budget::A page loads too much JavaScript. CI OK goes red with this change."
 
   plugins:
     name: "Game plugins and their contract, side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}"

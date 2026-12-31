@@ -1,9 +1,11 @@
 // GET /metrics and the per-request HTTP metrics (lib/metrics.ts).
+import { memoryUsage } from "bun:jsc";
 import type { Context, Hono, MiddlewareHandler } from "hono";
 import { matchedRoutes } from "hono/route";
 
 import { ENV } from "../env.server";
 import { jobStatuses } from "../jobs";
+import { cacheSize } from "../services/stats/cache";
 import { gameRevWatcherSnapshot, liveLayerSnapshot } from "./health";
 import {
 	incCounter,
@@ -89,13 +91,18 @@ function collectLive() {
 
 function collectMemory() {
 	const { external, heapUsed, rss } = process.memoryUsage();
+	// Counters the process already keeps: heapStats() would walk the whole heap.
+	const { currentCommit, peak } = memoryUsage();
 	for (const [kind, bytes] of Object.entries({
+		committed: currentCommit,
 		external,
 		heap: heapUsed,
+		peak,
 		rss,
 	})) {
 		setGauge("hype_process_memory_bytes", bytes, { kind });
 	}
+	setGauge("hype_cache_entries", cacheSize());
 }
 
 /** Register GET /metrics (before the request logger: no wide event per scrape). */

@@ -14,8 +14,7 @@ export function issueText(
 }
 
 export type ReadLayout =
-	| { layout: HudLayout; ok: true }
-	| { error: string; ok: false };
+	{ layout: HudLayout; ok: true } | { error: string; ok: false };
 
 /** A layout read from text, or why it can't be used. */
 export function readLayout(text: string): ReadLayout {

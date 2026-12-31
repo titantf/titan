@@ -19,7 +19,7 @@ import type { App } from "../../../app";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
-import { replayHeldEvents } from "./budget-hold";
+import { replayHeldEvents } from "./budget-replay";
 import { BUDGET_HOLD_HOURS } from "./budget-text";
 import { hourOf } from "./budgets";
 import { A, B, credits } from "./protocol.fixtures";
@@ -276,6 +276,42 @@ describe("held budget events (#1134)", () => {
 		expect(await replayHeldEvents(new Date())).toEqual({ applied: 1, full: 1 });
 		expect(await credits(B)).toBe(1200);
 		expect(await credits(A)).toBe(600);
+	});
+
+	test("a budget that never has room does not hold up a reward from another one (#5741)", async () => {
+		const sim = await capped(1000);
+		await GameServerModel.updateOne(
+			{ _id: sim.serverId },
+			{ $set: { "budgets.itemsDestroyed": 0 } }
+		);
+		const never = sim.emit("debug.testDestroy", A, { items: 1 });
+		sim.emit("debug.testGrant", A, { cents: 600 });
+		const over = sim.emit("debug.testGrant", A, { cents: 600 });
+		const { results } = await sim.flush();
+		for (const { seq } of [never, over]) {
+			expect(results.get(sim.eventId(seq))?.code).toBe("BUDGET_HELD");
+		}
+		// More older ones of the full budget than one read takes.
+		const held = await GameEventModel.findOne({
+			installId: sim.installId,
+			seq: never.seq,
+		}).lean();
+		await GameEventModel.collection.insertMany(
+			Array.from({ length: 500 }, (_, i) => ({
+				...held,
+				_id: new mongoose.Types.ObjectId(),
+				eventId: sim.eventId(10_000 + i),
+				occurredAt: new Date(Date.now() - HOUR),
+				seq: 10_000 + i,
+			}))
+		);
+
+		expect(await replayHeldEvents(new Date())).toEqual({ full: 2 });
+		expect(await credits(A)).toBe(600);
+		const later = new Date(Date.now() + HOUR);
+		expect(await replayHeldEvents(later)).toEqual({ applied: 1, full: 1 });
+		expect(await credits(A)).toBe(1200);
+		expect((await rowOf(sim, never.seq))?.code).toBe("BUDGET_HELD");
 	});
 
 	test("an event a player waits on is refused, not held", async () => {

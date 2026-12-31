@@ -2,6 +2,7 @@
 // reward of a row that held, the damage on one that did not, and the weekly
 // guild leaderboard. The fight itself is Farm defence's (defence.test.ts).
 import { beforeEach, describe, expect, test } from "bun:test";
+import { FARM_RULES } from "@hype/contracts/farm-catalog";
 import { DEFENCE_ERRORS } from "@hype/contracts/farm-defence";
 import {
 	defenceDay,
@@ -18,7 +19,9 @@ import {
 	FarmGuildPlotModel,
 	FarmRaidDefenderModel,
 	FarmRaidModel,
+	FarmWeekModel,
 	GuildMemberModel,
+	mongoose,
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -136,6 +139,7 @@ describe("defending a row", () => {
 			row: 1,
 			waves: 3,
 		});
+		expect(result.raidMissed).toBe(false);
 		expect(result.daily).toBeNull();
 		expect(result.goals.reached).toBe(0);
 		expect(result.allTime?.waves).toBe(3);
@@ -208,6 +212,22 @@ describe("defending a row", () => {
 		expect(await hold(member, 2, late)).toMatchObject({ added: 2 });
 		expect(await hold(member, 5, AFTER)).toBeNull();
 	});
+
+	test("the answer to a run that is too late says it did not count (#6087)", async () => {
+		const { member } = await settled(3);
+		await runFarmRaids(RAID_DAY);
+		const run = await startDefence(
+			member.id,
+			{ day: DAY, mode: "raid" },
+			{ now: new Date(DAY_END.getTime() - 60 * 60_000) }
+		);
+		const { input } = playDefence(run.seed, DAY, 3);
+		const result = await finishDefence(member.id, run.id, input, {
+			now: AFTER,
+			rng: UNLUCKY,
+		});
+		expect(result).toMatchObject({ raid: null, raidMissed: true, waves: 3 });
+	});
 });
 
 describe("a row that holds", () => {
@@ -251,6 +271,43 @@ describe("a row that holds", () => {
 		});
 		const later = await collectRaidRewards(owner.id, opts(RAID_DAY));
 		expect(later.creditsCents).toBe(rewardCents);
+	});
+
+	test("a reward the week's limit holds back does not stop the next one", async () => {
+		const { guild, member } = await guildCrew(0);
+		const held = (day: number, rewardAt: Date) =>
+			FarmRaidDefenderModel.create({
+				day,
+				guildId: guild._id,
+				raidId: new mongoose.Types.ObjectId(),
+				rewardAt,
+				row: 1,
+				userId: member.userId,
+				waves: RAID.minWaves,
+				week: "2026-11-30",
+			});
+		const paidIn = (week: string, paidCents: number) =>
+			FarmWeekModel.create({ paidCents, userId: member.userId, week });
+		const { rewardCents, rewardSeeds } = RAID;
+		await paidIn("2026-11-30", FARM_RULES.weeklyCapCents);
+		await held(DAY - 1, T0);
+		const first = await collectRaidRewards(member.id, opts(T0));
+		expect(first.creditsCents).toBe(0);
+		expect(first.seeds).toHaveLength(rewardSeeds);
+
+		await held(DAY, RAID_DAY);
+		const second = await collectRaidRewards(member.id, opts(RAID_DAY));
+		expect(second.seeds).toHaveLength(rewardSeeds);
+		expect(second.state.reward).toMatchObject({
+			cents: 2 * rewardCents,
+			seeds: 0,
+		});
+
+		// A week with room for a part of the first one only.
+		await paidIn("2026-12-07", FARM_RULES.weeklyCapCents - 100);
+		const later = await collectRaidRewards(member.id, opts(at(7 * DAY_MS)));
+		expect(later.creditsCents).toBe(100);
+		expect(later.state.reward.cents).toBe(2 * rewardCents - 100);
 	});
 
 	test("two runs that reach the goal at once hold it once", async () => {

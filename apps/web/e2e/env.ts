@@ -21,12 +21,7 @@ export const RESULTS_DIR =
 	process.env.E2E_RESULTS_DIR ?? join(E2E_DIR, ".results");
 
 export type SessionRole =
-	| "user"
-	| "user2"
-	| "mod"
-	| "modNew"
-	| "admin"
-	| "root";
+	"user" | "user2" | "mod" | "modNew" | "admin" | "root";
 
 /** Storage state per role (signed-out uses none). */
 export const storageStateFor = (role: SessionRole) =>

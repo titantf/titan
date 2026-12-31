@@ -152,10 +152,7 @@ const AN_HOUR_AGO = `
 `;
 
 type Written =
-	| "ForumCommentModel"
-	| "ForumThreadModel"
-	| "PostModel"
-	| "ReplyModel";
+	"ForumCommentModel" | "ForumThreadModel" | "PostModel" | "ReplyModel";
 
 /**
  * As if these were written an hour ago. The edits after it go through the real

@@ -1,9 +1,8 @@
 // The trading card page: each series with its cards and the player's copies.
-import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
+import { type mongoose, StoreItemModel } from "@hype/db";
 import { cardBases, cardDesigner, fullCardImage } from "./card-bases";
 import { CARD_SERIES, type StoreItemLike, toItemDefView } from "./catalog";
-import { ownedCounts } from "./queries";
-import { NOT_WRAPPED } from "./wrapped";
+import { cardCounts } from "./craft-batch";
 
 type Id = string | mongoose.Types.ObjectId;
 
@@ -17,13 +16,8 @@ export function listCardSeries(userId: Id) {
 			})
 				.sort({ legacyId: 1 })
 				.lean();
-			const counts = await ownedCounts(
-				InventoryItemModel,
-				userId,
-				cards.map((c) => c._id),
-				// Crafting leaves a present alone, and it stays a surprise (#2425).
-				NOT_WRAPPED
-			);
+			// Crafting leaves a present alone, and it stays a surprise (#2425).
+			const counts = await cardCounts({ userId }, cards, null);
 			const bases = await cardBases(cards);
 			const views = cards.map((card) => {
 				const view = toItemDefView(card as StoreItemLike);

@@ -26,8 +26,7 @@ const PAINT_TYPES = ["Paint Can"] as const;
 
 /** A stored type that is listed under a sub-category of Consumable. */
 export type ConsumableKindType =
-	| (typeof PAINT_TYPES)[number]
-	| (typeof TOOL_TYPES)[number];
+	(typeof PAINT_TYPES)[number] | (typeof TOOL_TYPES)[number];
 
 export interface ConsumableKind {
 	id: ConsumableKindId;

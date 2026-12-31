@@ -1,7 +1,14 @@
 // What a reload says about each server (titantf/titan#1076).
 import { describe, expect, test } from "bun:test";
 
-import { allAnswered, answerLooksBad, serverResult } from "./reload-model";
+import {
+	allAnswered,
+	answerLooksBad,
+	heldServers,
+	mergeSent,
+	reloadIds,
+	serverResult,
+} from "./reload-model";
 
 const COMMANDS = ["sm_reload_translations", "sm plugins reload rocket"];
 const item = (id: string, taken: boolean, answer: string | null = null) => ({
@@ -66,6 +73,47 @@ describe("serverResult", () => {
 			{ answer: "", command: "sm_reload_translations", id: "a" },
 			{ answer: "Reloaded", command: "sm plugins reload rocket", id: "b" },
 		]);
+	});
+});
+
+describe("mergeSent", () => {
+	const server = (id: string, commandIds: string[], held = false) => ({
+		address: `${id}.titan.tf:27015`,
+		commandIds,
+		countryId: "HK",
+		flagId: "",
+		held,
+		id,
+		name: id,
+		region: "HK",
+	});
+	const send = (...servers: ReturnType<typeof server>[]) => ({
+		request: {
+			cfg: "",
+			phrases: true,
+			plugin: "rocket",
+			serverIds: servers.map(({ id }) => id),
+		},
+		sent: { commands: COMMANDS, servers },
+		sentAt: 1,
+	});
+	const first = send(
+		server("one", ["a", "b"]),
+		server("run", [], true),
+		server("two", ["c", "d"])
+	);
+
+	test("a held server gets its later send, the others stay (#5298)", () => {
+		expect(heldServers(mergeSent([first]))).toEqual(["run"]);
+		const merged = mergeSent([first, send(server("run", ["e", "f"]))]);
+		expect(merged.commands).toEqual(COMMANDS);
+		expect(merged.servers.map(({ id }) => id)).toEqual(["one", "run", "two"]);
+		expect(reloadIds(merged)).toEqual(["a", "b", "e", "f", "c", "d"]);
+		expect(heldServers(merged)).toEqual([]);
+	});
+
+	test("nothing sent yet", () => {
+		expect(mergeSent([])).toEqual({ commands: [], servers: [] });
 	});
 });
 

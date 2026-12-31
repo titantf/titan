@@ -34,7 +34,7 @@ export function VoteQuizFields({
 					className="font-medium text-sm leading-none"
 					id="vote-quiz-answer"
 				>
-					Correct Answer
+					Correct answer
 				</span>
 				<p className="text-muted-foreground text-xs">
 					{saved
@@ -68,7 +68,7 @@ export function VoteQuizFields({
 			{canSetReward ? (
 				<div className="grid gap-2">
 					<Label htmlFor="vote-quiz-reward">
-						Reward for the Correct Answer ($)
+						Reward for the correct answer ($)
 					</Label>
 					<Input
 						id="vote-quiz-reward"

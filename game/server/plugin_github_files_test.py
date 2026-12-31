@@ -83,6 +83,25 @@ class FilesTest(base.TitanZip, unittest.TestCase):
         with open(os.path.join(HERE, "..", "..", ".github", "workflows", "plugin-release.yml"), encoding="utf-8") as f:
             self.assertIn("game/tf/addons/sourcemod/data/freak_fortress_2:addons/sourcemod/data/freak_fortress_2\n", f.read())
 
+    def test_titan_brings_the_custom_weapons_to_a_server_with_the_plugin(self):
+        old, new = "configs/titan/custom-weapons/scout/pit-stop.txt", "configs/titan/custom-weapons/spy/paper-trail.txt"
+        note = "configs/titan/custom-weapons/notes.txt"
+        files = {old: b"pit stop 2", new: b"paper trail", note: b"x"}
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, files)
+        self.assertEqual((self.run_pull(TITAN)[0], self.sm(old), self.sm(new)), (0, None, None), "no titan-tf2loadout")
+        self.write("titan-tf2loadout.smx", b"plugin")
+        self.sm(old, b"pit stop 1")
+        code, out = self.run_pull(TITAN)
+        self.assertEqual((code, self.sm(old), self.sm(new), self.sm(note)), (0, b"pit stop 2", b"paper trail", None), out)
+        self.assertIn("0 changed", self.run_pull(TITAN)[1])
+        self.assertEqual((self.run_pull(TITAN, "--rollback")[0], self.sm(old), self.sm(new)), (0, b"pit stop 1", None),
+                         "the plugin reads every file it finds: a new one goes away")
+        for path in ("configs/titan/custom-weapons/../api.cfg", "configs/titan/custom-weapons/scout/../../x.txt",
+                     "configs/titan/custom-weapons/scout/a/b.txt", "configs/titan/custom-weapons/scout/.x.txt"):
+            self.assertIsNone(github.CUSTOM_RE.match(f"addons/sourcemod/{path}"), path)
+            with self.assertRaises(ValueError):
+                base.pull.dest_of(None, path)
+
     def test_a_boss_file_stays_in_its_folder(self):
         ok = "addons/sourcemod/configs/sf2/profiles/packs/classic/ben.cfg"
         self.assertEqual(github.BOSSES_RE.match(ok)[1], ok[len("addons/sourcemod/"):])

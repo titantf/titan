@@ -28,6 +28,7 @@ const row = {
 	retired: false,
 	sale: 0,
 	salePrice: 500,
+	soldIn: "shop",
 	sources: ["shop", "market"],
 	type: "Trading Card",
 } as unknown as CatalogRow;
@@ -76,7 +77,7 @@ describe("catalogItemCard", () => {
 		const onSale = catalogItemCard(detail({ sale: 0.2, salePrice: 400 }));
 		expect(onSale.facts?.[0]).toEqual({ label: "Price now", value: "$4.00" });
 		const gems = catalogItemCard(
-			detail({ currency: "gems", price: 1200, sources: ["giftShop"] })
+			detail({ currency: "gems", price: 1200, soldIn: "giftShop" })
 		);
 		expect(gems.facts?.[0]).toEqual({
 			label: "Price now",
@@ -85,7 +86,7 @@ describe("catalogItemCard", () => {
 	});
 
 	test("an item no shop sells costs its lowest listing", () => {
-		for (const over of [{ sources: [] }, { retired: true }, { price: 0 }]) {
+		for (const over of [{ soldIn: null }, { price: 0 }]) {
 			expect(catalogItemCard(detail(over)).facts).toEqual([
 				{ label: "Price now", value: "$4.00" },
 				{ label: "For sale", value: "1,204" },

@@ -302,7 +302,6 @@ declare module "@hype/site/components/tf2/hud/use-font-files" {
 		add: (id: string, file: FontFile) => Promise<void>;
 		files: ReadonlyMap<string, FontFile>;
 		missing: (layout: HudLayout) => FontSource[];
-		remove: (id: string) => void;
 		uploads: (layout: HudLayout) => FontUpload[];
 	}
 }
@@ -468,8 +467,7 @@ declare module "@hype/site/lib/tf2/hud/layout-file" {
 	}
 
 	export type ReadLayout =
-		| { layout: HudLayout; ok: true }
-		| { error: string; ok: false };
+		{ layout: HudLayout; ok: true } | { error: string; ok: false };
 
 	export function readLayout(text: string): ReadLayout;
 	export function layoutText(layout: HudLayout): string;

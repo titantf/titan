@@ -208,7 +208,7 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 				// A new ranking starts from its own order again.
 				key={by}
 				name="countries"
-				pageSize={100}
+				pageSize={25}
 				rowKey={(r) => r.code ?? r.name}
 				rows={placed}
 				search={(r) => r.name}

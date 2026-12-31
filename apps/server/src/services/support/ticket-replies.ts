@@ -35,6 +35,17 @@ export const supportReplyNotification = (
 	type: "support.ticket.reply",
 });
 
+/**
+ * Whether what `actorId` does on a ticket is told to its author: not when they
+ * wrote it themselves, and not when it has none. An imported ticket whose
+ * author the import could not resolve is stored without one, past the schema's
+ * `required`, and a notification needs a recipient.
+ */
+export const tellsAuthor = (
+	ticket: { userId?: ObjectIdType | string | null },
+	actorId: string
+): boolean => Boolean(ticket.userId) && String(ticket.userId) !== actorId;
+
 export interface TicketReplyInput {
 	author: { steamId?: string | null; userId: ObjectIdType | string };
 	message: string;

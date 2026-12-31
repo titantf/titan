@@ -31,7 +31,7 @@ export function ExpeditionsView({
 			<Skeleton className="h-96 w-full" />
 		);
 	}
-	const { now, recent, trips } = answer.data;
+	const { eggFoundAt, now, recent, trips } = answer.data;
 	return (
 		<div className="space-y-4">
 			{trips.map((trip) => (
@@ -43,7 +43,7 @@ export function ExpeditionsView({
 				/>
 			))}
 			{trips.length < EXPEDITION_MAX_TRIPS ? (
-				<SendForm petIds={petIds} />
+				<SendForm eggFoundAt={eggFoundAt} petIds={petIds} />
 			) : (
 				<p className="text-muted-foreground text-sm">
 					You can have {EXPEDITION_MAX_TRIPS} expeditions at a time. Collect one

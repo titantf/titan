@@ -80,6 +80,8 @@ export const catalogItemSchema = z.object({
 	/** The set the item belongs to (a trading card series), else null. */
 	set: z.string().nullable(),
 	slug: z.string(),
+	/** The shop that sells the item now, null when none does. */
+	soldIn: z.enum(["shop", "giftShop"]).nullable(),
 	/** Every source of the item, past ones too. */
 	sources: z.array(z.enum(CATALOG_SOURCE_IDS)),
 	/** Whether players can get it now, in the past, or no source is known. */

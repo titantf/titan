@@ -43,6 +43,36 @@ bool Slender_EscapeLoses(bool hasExit, int others)
 	return !hasExit && others == 0;
 }
 
+/** Who is alone with bots cannot leave with an Escape Ticket before this many seconds of the round (#6317). */
+#define SLENDER_ALONE_SECONDS 60
+
+/** What an Escape Ticket still waits for. */
+enum SlenderAlone
+{
+	SlenderAlone_No,   // nothing
+	SlenderAlone_Time,
+	SlenderAlone_Page, // the first one of the round, whoever finds it
+	SlenderAlone_Both
+};
+
+/**
+ * Does an Escape Ticket have to wait (#6317)? Out at the start of each round is a win without a game when there are only
+ * bots. `players`: other real ones in the round. `pages`: of the map, 0 when it has none.
+ */
+SlenderAlone Slender_AloneWaits(int players, float seconds, int pages, bool found)
+{
+	if (players > 0)
+	{
+		return SlenderAlone_No;
+	}
+	bool time = seconds < float(SLENDER_ALONE_SECONDS);
+	if (pages > 0 && !found)
+	{
+		return time ? SlenderAlone_Both : SlenderAlone_Page;
+	}
+	return time ? SlenderAlone_Time : SlenderAlone_No;
+}
+
 /** `inRound`: not eliminated, so also who escaped. */
 SlenderStop Slender_Stops(SlenderItem item, bool ghost, bool proxy, bool escaped, bool deathCam, bool inRound)
 {

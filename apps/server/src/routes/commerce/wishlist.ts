@@ -54,6 +54,15 @@ const wishLimit = rateLimit({
 	max: 60,
 	windowMs: 60_000,
 });
+/**
+ * The website sends one call for each item taken off, which is cheap and safe
+ * to repeat, so clearing a long list does not use up the limit above (#5379).
+ */
+const removeLimit = rateLimit({
+	key: "commerce.wishlist.remove",
+	max: 300,
+	windowMs: 60_000,
+});
 const PRIVATE = { code: "FORBIDDEN", status: 403 };
 const NO_PLAYER = { code: "NOT_FOUND", status: 404 };
 
@@ -240,7 +249,7 @@ export const wishlistRoutes = new Hono<AppEnv>()
 			tags,
 		}),
 		requireUser,
-		wishLimit,
+		removeLimit,
 		validate("param", wishItemParamSchema),
 		async (c) =>
 			c.json(await removeWish(currentUser(c).id, c.req.valid("param").id))

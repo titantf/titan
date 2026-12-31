@@ -27,7 +27,6 @@ import {
 	flairPriceCents,
 } from "@hype/contracts/flair-catalog";
 import { formatFlairCredits } from "@hype/contracts/flair-source";
-import { flairBlurb } from "@hype/contracts/flair-words";
 import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import {
 	listedKind,
@@ -50,7 +49,6 @@ import { GAME_PERKS, type Perk, WEBSITE_PERKS } from "./plus-perks";
 import { PLUS_KIND } from "./shop-filters";
 
 interface SiteShopBase {
-	blurb: string;
 	/** Its kind on the shelf's chips (`hat`, `pose`, `plus`). */
 	group: string;
 	id: string;
@@ -87,7 +85,6 @@ const fromFlair = (item: FlairItem): SiteShopItem[] => {
 		? []
 		: [
 				{
-					blurb: flairBlurb(item),
 					flair: item,
 					group: item.kind,
 					id: item.id,
@@ -101,7 +98,6 @@ const fromFlair = (item: FlairItem): SiteShopItem[] => {
 };
 
 const fromWardrobe = (item: WardrobeItem): SiteShopItem => ({
-	blurb: item.blurb,
 	group: listedKind(item.kind),
 	id: item.id,
 	kindLabel: KIND_LABEL[item.kind],
@@ -131,7 +127,6 @@ const slug = (title: string) =>
 	title.toLowerCase().replace(SLUG_JUNK, "-").replace(EDGE_DASHES, "");
 
 const fromPerk = (perk: Perk): SitePerkItem => ({
-	blurb: perk.description,
 	group: PLUS_KIND,
 	id: slug(perk.title),
 	kindLabel: "Titan+ perk",

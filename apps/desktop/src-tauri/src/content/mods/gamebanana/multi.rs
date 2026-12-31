@@ -17,6 +17,9 @@ use crate::state::AppState;
 const BATCH: usize = 40;
 const CARD_FIELDS: &str = "_idRow,_nDownloadCount,_sLicense,_aCategory,_bIsWithheld";
 const FILE_FIELDS: &str = "_idRow,_bIsWithheld,_aFiles";
+/// Files added within this many seconds are one release: `style_1.7z` and
+/// `style_2.7z` are two looks then, not a version and the next one.
+const RELEASE: i64 = 60 * 60;
 
 async fn ask(state: &AppState, ids: &[u64], fields: &str) -> AppResult<HashMap<u64, Value>> {
     let mut out = HashMap::new();
@@ -73,22 +76,41 @@ fn letters(name: &str) -> String {
     }
 }
 
+/// The one of `same`, the newer files with the letters of the `installed` one,
+/// that takes its place. With several looks in the newest release that is the
+/// one with its whole name; without that, only the player knows.
+fn successor(installed: &str, same: &[&ModFile]) -> Option<u64> {
+    let last = same.iter().map(|file| file.added).max()?;
+    let release: Vec<&ModFile> = same
+        .iter()
+        .filter(|file| last - file.added < RELEASE)
+        .copied()
+        .collect();
+    match release.as_slice() {
+        [file] => Some(file.id),
+        looks => looks
+            .iter()
+            .find(|file| file.name.eq_ignore_ascii_case(installed))
+            .map(|file| file.id),
+    }
+}
+
 fn update(record: &Record, files: &[ModFile]) -> Option<Update> {
     let clean: Vec<&ModFile> = files.iter().filter(|file| file.clean).collect();
     let newer = || clean.iter().filter(|file| file.added > record.newest);
     newer().next()?;
     let name = letters(&record.file_name);
-    let same = newer()
+    let same: Vec<&ModFile> = newer()
         .filter(|file| letters(&file.name) == name)
-        .max_by_key(|file| file.added)
-        .map(|file| file.id);
+        .copied()
+        .collect();
     let replaced = || match clean.as_slice() {
         [file] if file.id != record.file_id => Some(file.id),
         _ => None,
     };
     Some(Update {
         id: record.id,
-        file_id: same.or_else(replaced),
+        file_id: successor(&record.file_name, &same).or_else(replaced),
     })
 }
 
@@ -153,6 +175,29 @@ mod tests {
         assert_eq!(of(&[renamed.clone()]), Some(Some(9)));
         renamed.clean = false;
         assert_eq!(of(&[renamed]), None);
+    }
+
+    #[test]
+    fn a_release_in_several_looks_never_changes_the_look() {
+        let of = |name: &str, files: &[ModFile]| {
+            update(&installed(1, name, 10), files).map(|u| u.file_id)
+        };
+        // As a real mod added them: three minutes apart, the other look last.
+        let style_2 = "s_tc_pack_all_in_one_casual_x__sniper_style_2.7z";
+        let looks = [
+            file(2, style_2, 1000),
+            file(3, "s_tc_pack_all_in_one_casual_x_sniper_style_1.7z", 1181),
+        ];
+        assert_eq!(of(style_2, &looks), Some(Some(2)));
+        // Neither has the whole name: the player picks.
+        let looks = [file(2, "look_1080_v2.zip", 1000), file(3, "look_1440_v2.zip", 1100)];
+        assert_eq!(of("look_1080_v1.zip", &looks), Some(None));
+        // Versions after each other: the last one, also past a missed one.
+        let versions = [
+            file(2, "vanillahudredone-v2a.zip", 1000),
+            file(3, "vanillahudredone-v3a.zip", 1000 + 5 * 24 * RELEASE),
+        ];
+        assert_eq!(of("vanillahudredone-v1a.zip", &versions), Some(Some(3)));
     }
 
     #[test]

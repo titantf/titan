@@ -119,11 +119,7 @@ export interface InventoryOwner {
 }
 
 export type InventoryMode =
-	| "inspect"
-	| "sell"
-	| "favourite"
-	| "group"
-	| "delete";
+	"inspect" | "sell" | "favourite" | "group" | "delete";
 
 /** One choice of a filter and how many rows it lists. */
 export interface InventoryFacet {
@@ -431,8 +427,7 @@ export type ChestList = PageResult<InventoryRow> & { kinds: ChestKind[] };
  * one kind only when `itemId` is given (#1077).
  */
 export type ChestOpenRequest =
-	| { ids: string[] }
-	| { count: number; itemId?: string; skip?: number };
+	{ ids: string[] } | { count: number; itemId?: string; skip?: number };
 
 /**
  * `POST` and `DELETE /api/inventory/items/:id/paint` (#1357): the copy as it

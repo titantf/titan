@@ -50,6 +50,49 @@ interface Candidate {
 	userId?: Id | null;
 }
 
+/**
+ * Active runs accepted before `before`, oldest first, `size` at a time. A page
+ * can be full of runs with a long time limit that are not due yet, so the
+ * sweep reads on until the last one (#6071).
+ */
+async function* activeRuns(
+	category: "side" | { $ne: "side" },
+	before: Date,
+	size: number
+): AsyncGenerator<Candidate[]> {
+	let last: { _id: Id; acceptedAt: Date } | undefined;
+	do {
+		// biome-ignore lint/performance/noAwaitInLoops: each page starts after the one before
+		const page: Candidate[] = await ContractRunModel.find(
+			{
+				acceptedAt: {
+					$lt: before,
+					...(last && { $gte: last.acceptedAt }),
+				},
+				category,
+				status: "active",
+				...(last && {
+					$or: [
+						{ acceptedAt: { $gt: last.acceptedAt } },
+						{ _id: { $gt: last._id }, acceptedAt: last.acceptedAt },
+					],
+				}),
+			},
+			{ acceptedAt: 1, category: 1, contractId: 1, entryFee: 1, userId: 1 }
+		)
+			.sort({ acceptedAt: 1, _id: 1 })
+			.limit(size)
+			.lean<Candidate[]>();
+		if (page.length > 0) {
+			yield page;
+		}
+		const end = page.length < size ? undefined : page.at(-1);
+		last = end?.acceptedAt
+			? { _id: end._id, acceptedAt: end.acceptedAt }
+			: undefined;
+	} while (last);
+}
+
 async function infosOf(candidates: Candidate[]) {
 	return await contractInfos([
 		...new Map(
@@ -95,7 +138,7 @@ async function chargeOverdue(
 			await releasePlayerSlots(info.id, now, session);
 		}
 		const balance = (await getBalances(run.userId, session))?.credits ?? 0;
-		const fee = Math.min(
+		let fee = Math.min(
 			contractOverdueFeeCents(info?.level ?? 1),
 			Math.max(0, balance)
 		);
@@ -111,14 +154,24 @@ async function chargeOverdue(
 				if (!(error instanceof InsufficientFunds)) {
 					throw error;
 				}
+				fee = 0;
 			}
 		}
+		await ContractRunModel.updateOne(
+			{ _id: run._id },
+			{ $set: { lateFeeCents: fee } },
+			{ session }
+		);
+		const contract = `your contract '${info?.name ?? ""}'`;
 		await NotificationModel.create(
 			[
 				{
 					category: "system",
 					createdAt: now,
-					message: `You have been charged $${(fee / 100).toFixed(2)} for failing to complete your contract '${info?.name ?? ""}' 2 days after it was due.`,
+					message:
+						fee > 0
+							? `You have been charged $${(fee / 100).toFixed(2)} for failing to complete ${contract} 2 days after it was due.`
+							: `You did not complete ${contract} within 2 days after it was due. Nothing was charged.`,
 					payload: { href: "/contracts", runId: String(run._id) },
 					recipientId: run.userId,
 					title: "Contract overdue",
@@ -137,29 +190,17 @@ async function chargeOverdue(
 
 /** Unfinished job / class runs past their grace time: overdue + fee. */
 async function sweepLate(
+	candidates: Candidate[],
 	now: Date,
-	limit: number,
 	result: OverdueResult,
 	failures: Failures
 ) {
-	const candidates = await ContractRunModel.find(
-		{
-			acceptedAt: {
-				$lt: new Date(now.getTime() - CONTRACT_GRACE_SECONDS * 1000),
-			},
-			status: "active",
-		},
-		{ acceptedAt: 1, category: 1, contractId: 1, userId: 1 }
-	)
-		.sort({ acceptedAt: 1, _id: 1 })
-		.limit(limit)
-		.lean<Candidate[]>();
 	const infos = await infosOf(candidates);
 	for (const run of candidates) {
 		const info = infos.get(String(run.contractId));
 		const category = categoryOf(run.category);
 		const { userId } = run;
-		if (!(userId && run.acceptedAt) || category === "side") {
+		if (!(userId && run.acceptedAt)) {
 			continue;
 		}
 		const { graceEndsAt } = runClock(run.acceptedAt, {
@@ -197,18 +238,11 @@ async function expirePaidSide(runId: Id, now: Date): Promise<boolean> {
 
 /** Unfinished side runs past their deadline: expired, nothing charged. */
 async function sweepSide(
+	candidates: Candidate[],
 	now: Date,
-	limit: number,
 	result: OverdueResult,
 	failures: Failures
 ) {
-	const candidates = await ContractRunModel.find(
-		{ acceptedAt: { $lt: now }, category: "side", status: "active" },
-		{ acceptedAt: 1, contractId: 1, entryFee: 1 }
-	)
-		.sort({ acceptedAt: 1, _id: 1 })
-		.limit(limit)
-		.lean<Candidate[]>();
 	const infos = await infosOf(candidates);
 	const due = candidates.filter((run) => {
 		const timeLimit =
@@ -243,7 +277,7 @@ async function sweepSide(
 
 export async function sweepOverdueContracts(
 	now = new Date(),
-	limit = 500
+	pageSize = 500
 ): Promise<OverdueResult> {
 	const result: OverdueResult = {
 		charged: 0,
@@ -252,8 +286,13 @@ export async function sweepOverdueContracts(
 		marked: 0,
 	};
 	const failures = new Failures();
-	await sweepSide(now, limit, result, failures);
-	await sweepLate(now, limit, result, failures);
+	for await (const page of activeRuns("side", now, pageSize)) {
+		await sweepSide(page, now, result, failures);
+	}
+	const lateBefore = new Date(now.getTime() - CONTRACT_GRACE_SECONDS * 1000);
+	for await (const page of activeRuns({ $ne: "side" }, lateBefore, pageSize)) {
+		await sweepLate(page, now, result, failures);
+	}
 	failures.throwIfAny("contracts that ran out could not be closed");
 	return result;
 }

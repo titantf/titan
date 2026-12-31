@@ -50,6 +50,21 @@ describe("which workflows failed", () => {
 		const files = failedFiles([run({ event: "release", head_branch: "v1" })]);
 		expect(files).toEqual(["launcher-packs.yml"]);
 	});
+
+	test("a launcher release counts, it runs on the push of its tag", () => {
+		const release = run({
+			event: "push",
+			head_branch: "desktop-v0.2.29",
+			path: ".github/workflows/desktop.yml",
+		});
+		expect(failedFiles([release])).toEqual(["desktop.yml"]);
+		expect(nextStep(results([release]), undefined, NOW)).toBe("open");
+		// By hand on a tag: whoever started it sees the result.
+		expect(results([{ ...release, event: "workflow_dispatch" }])).toEqual([]);
+		expect(failedFiles([{ ...release, head_branch: "desktop-fix" }])).toEqual(
+			[]
+		);
+	});
 });
 
 describe("the newest result", () => {

@@ -109,6 +109,10 @@ describe("blocked Better Auth paths", () => {
 			"/update-user",
 			"/delete-user",
 			"/set-password",
+			"/list-sessions",
+			"/revoke-session",
+			"/revoke-sessions",
+			"/revoke-other-sessions",
 			"/expo-authorization-proxy",
 			// Discord and GitHub link to an account; they never sign anyone in.
 			"/sign-in/social",

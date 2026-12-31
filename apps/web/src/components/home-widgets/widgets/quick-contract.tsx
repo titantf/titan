@@ -31,6 +31,7 @@ function ClaimReady({ hub, todo }: TodoActionProps & { hub: ContractsHub }) {
 			{...look}
 			busy={pending.length > 0}
 			contracts={ready}
+			nowMs={now}
 			onClaim={(ids) => lock.press(() => onClaim(ids))}
 		/>
 	);

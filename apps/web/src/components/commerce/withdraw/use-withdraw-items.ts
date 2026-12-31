@@ -4,6 +4,7 @@ import type { WithdrawStock } from "@hype/contracts/item-withdrawals";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { useMe } from "@/hooks/use-me";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api } from "@/lib/api-client";
 import { EXCHANGE_ORDERS_KEY } from "@/lib/live/query-keys";
@@ -13,10 +14,9 @@ import { toast } from "@/lib/toast";
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
 import type { ExchangeOrder, OrderHistory } from "../types";
 import { toastError } from "../use-api-error";
-import { isOpenItemOrder, type Picks, parsePicks } from "./model";
+import { isOpenItemOrder, type Picks, parsePicks, picksKey } from "./model";
 
 const STOCK_KEY = ["commerce", "exchange", "items"] as const;
-const PICKS_KEY = "titan.withdraw.picks";
 const ORDER_SCOPE = "withdraw-items";
 /** Other players take items too: the list follows them. */
 const STOCK_POLL_MS = 30_000;
@@ -47,9 +47,10 @@ export function useItemOrders() {
 	});
 }
 
-/** The picked items, kept in the browser until they are ordered. */
+/** The player's picked items, kept in the browser until they are ordered. */
 export function usePicks(): [Picks, (picks: Picks) => void] {
-	const [stored, setStored] = useStoredValue(PICKS_KEY);
+	const { data: me } = useMe();
+	const [stored, setStored] = useStoredValue(picksKey(me?.user.id ?? ""));
 	const picks = useMemo(() => parsePicks(stored), [stored]);
 	return [
 		picks,

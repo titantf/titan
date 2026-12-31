@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { isUndecided, missingRole } from "./application-text";
+import {
+	applicationEdits,
+	type EditDraft,
+	isUndecided,
+	missingRole,
+} from "./application-text";
 
 describe("missingRole", () => {
 	const accepted = { position: "moderator", status: "accepted" } as const;
@@ -36,6 +41,35 @@ describe("missingRole", () => {
 		expect(
 			missingRole({ applicant, position: "card-designer", status: "accepted" })
 		).toBeNull();
+	});
+});
+
+describe("applicationEdits", () => {
+	const start: EditDraft = {
+		listed: false,
+		pitch: "",
+		position: "moderator",
+		status: "reviewing",
+	};
+
+	test("a new status from before the decision asks for an undecided one", () => {
+		expect(
+			applicationEdits({ ...start, status: "rejected" }, start, true)
+		).toEqual({ status: "rejected", undecided: true });
+	});
+
+	test("somebody who saw the decision can change it", () => {
+		const accepted: EditDraft = { ...start, status: "accepted" };
+		expect(
+			applicationEdits({ ...accepted, status: "rejected" }, accepted, false)
+		).toEqual({ status: "rejected" });
+	});
+
+	test("without a new status it is saved, decided meanwhile or not", () => {
+		expect(applicationEdits({ ...start, pitch: "Hi" }, start, true)).toEqual({
+			pitch: "Hi",
+		});
+		expect(applicationEdits(start, start, true)).toEqual({});
 	});
 });
 

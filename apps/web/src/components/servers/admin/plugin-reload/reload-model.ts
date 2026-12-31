@@ -1,6 +1,7 @@
 // The words of a reload: which server answered, and if the answer looks good.
 import type {
 	ReloadCommandStatus,
+	ServerReloadRequest,
 	ServerReloadSent,
 } from "@hype/contracts/staff-server-reload";
 
@@ -24,6 +25,28 @@ export interface ServerResult {
 	lines: ReloadLine[];
 	pill: { label: string; tone: Tone };
 }
+
+/** One reload that went out, and when. */
+export interface ReloadSend {
+	request: ServerReloadRequest;
+	sent: ServerReloadSent;
+	sentAt: number;
+}
+
+/**
+ * A reload and what went to its held servers later, as one: every server once,
+ * in its first place, with what was sent there last.
+ */
+export const mergeSent = (sends: readonly ReloadSend[]): ServerReloadSent => ({
+	commands: sends[0]?.sent.commands ?? [],
+	servers: [
+		...new Map(
+			sends
+				.flatMap(({ sent }) => sent.servers)
+				.map((server) => [server.id, server] as const)
+		).values(),
+	],
+});
 
 /** Every command id of a reload, over all its servers. */
 export const reloadIds = ({ servers }: ServerReloadSent): string[] =>

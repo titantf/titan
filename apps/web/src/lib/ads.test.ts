@@ -125,6 +125,7 @@ describe("adPlaceOf", () => {
 		expect(adPlaceOf("/updates/winter-update")).toBe("titan-update");
 		expect(adPlaceOf("/blog/abc123")).toBe("titan-blog-post");
 		expect(adPlaceOf("/stats?range=week")).toBe("titan-stats");
+		expect(adPlaceOf("/stats/chat?range=week")).toBe("titan-stats");
 		expect(adPlaceOf("/maps")).toBe("titan-maps");
 	});
 
@@ -152,6 +153,7 @@ describe("adPlaceOf", () => {
 			"/settings",
 			"/settings/security",
 			"/shop",
+			"/stats/research",
 			"/supply/orders",
 			"/terms",
 			"/two-step",
@@ -181,8 +183,8 @@ describe("the pages", () => {
 		expect(withSlot).toEqual([
 			"app/(site)/blog/[id]/page.tsx",
 			"app/(site)/maps/page.tsx",
-			"app/(site)/stats/page.tsx",
 			"app/(site)/updates/[slug]/page.tsx",
+			"components/stats/statistics-page.tsx",
 			"components/updates/hub-page.tsx",
 		]);
 		expect(withSlot.map(count)).toEqual(withSlot.map(() => 1));

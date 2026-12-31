@@ -11,7 +11,13 @@ import {
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
-import { chanceText, staysHome, tripFacts, tripPlan } from "./expedition-words";
+import {
+	chanceText,
+	dayGaveEgg,
+	staysHome,
+	tripFacts,
+	tripPlan,
+} from "./expedition-words";
 import { MapPicker } from "./map-picker";
 import { TripCard, TripResult } from "./trip-card";
 import { TripOutlook } from "./trip-outlook";
@@ -70,6 +76,19 @@ describe("before a trip", () => {
 		expect(page).toContain("Goes well");
 		expect(page).toContain("Does not");
 		expect(page).toContain("Pet Egg");
+	});
+
+	test("a day that gave its egg shows no chance for another (#5982)", () => {
+		const found = "2026-12-28T09:00:00.000Z";
+		const now = new Date("2026-12-28T18:00:00.000Z");
+		expect(dayGaveEgg(found, now, 4)).toBe(true);
+		expect(dayGaveEgg(found, now, 8)).toBe(false);
+		expect(dayGaveEgg(null, now, 4)).toBe(false);
+		const plan = tripPlan(HARVEST, 4, TEAM, true);
+		expect(plan).toMatchObject({ chancePct: 65, egg: 0 });
+		expect(html(<TripOutlook place={HARVEST} plan={plan} />)).toContain(
+			"you have the one of that day"
+		);
 	});
 
 	test("the picker says how strong each pet is", () => {

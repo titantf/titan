@@ -20,6 +20,7 @@ import {
 	ProfileModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
+import { assertNotBlocked, blockersAmong } from "../social/block-checks";
 import { clearCache } from "../stats/cache";
 import type { FactionLean, PendingLean } from "./dto";
 import {
@@ -200,9 +201,12 @@ async function fileRequest(
 		},
 		{ session, upsert: true }
 	);
+	// An officer who blocked the player is not told (#216).
 	const officers = await officerIds(faction, session);
+	const blockers = await blockersAmong(actor.id, officers);
+	const told = officers.filter((id) => !blockers.has(String(id)));
 	await notifyAll(
-		officers.map((recipientId) => ({
+		told.map((recipientId) => ({
 			message: `${actor.name} asked to join [${faction.tag}] ${faction.name}.`,
 			recipientId,
 			senderId: actor.id,
@@ -345,6 +349,8 @@ export async function invitePlayer(
 			);
 			return { faction, status: "joined" as const };
 		}
+		// A player they blocked, or who blocked them, gets no invite (#216).
+		await assertNotBlocked(actor.id, target.userId);
 		if (!pending) {
 			const open = await FactionPendingModel.countDocuments(
 				{ factionId: faction._id, kind: "invite", ...openPending(now) },

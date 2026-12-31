@@ -232,13 +232,7 @@ const MARK_RUN_RE = /\p{M}{3,}/u;
 const SPACES_RE = /\s{2,}/;
 
 export type PlainTextProblem =
-	| "empty"
-	| "too-long"
-	| "control"
-	| "markup"
-	| "spacing"
-	| "marks"
-	| "blocked";
+	"empty" | "too-long" | "control" | "markup" | "spacing" | "marks" | "blocked";
 
 export interface PlainTextRules {
 	/** Placeholders like `{name}` allowed in the text (removed before the markup check). */

@@ -120,8 +120,12 @@ describe("offer draft", () => {
 		const now = Date.parse("2027-03-04T12:00:00Z");
 		expect(draftErrors(draft(), false, now)).toEqual({
 			ends: null,
+			hours: null,
 			items: null,
+			limit: null,
 			price: null,
+			starts: null,
+			stock: null,
 		});
 		const bad = draftErrors(
 			draft({ endsAt: "2027-03-04T11:00", lines: [], price: "" }),
@@ -133,6 +137,31 @@ describe("offer draft", () => {
 		expect(bad.price).not.toBeNull();
 		// An edit has no item list to check.
 		expect(draftErrors(draft({ lines: [] }), true, now).items).toBeNull();
+		// Emptied on an edit, the old date would stay without a word (#6094).
+		expect(draftErrors(draft({ startsAt: "" }), true, now).starts).toBe(
+			"Choose when the sale opens."
+		);
+		expect(
+			draftErrors(draft({ startsAt: "2027-03-04T12:00" }), true, now).starts
+		).toBeNull();
+	});
+
+	test("a number the browser takes but the form cannot read is refused", () => {
+		const now = Date.parse("2027-03-04T12:00:00Z");
+		for (const typed of ["50.0", "1e3"]) {
+			const fields = { hours: typed, limit: typed, stock: typed };
+			expect(draftErrors(draft(fields), false, now)).toMatchObject({
+				hours: "Enter a whole number.",
+				limit: "Enter a whole number.",
+				stock: "Enter a whole number.",
+			});
+		}
+		const fine = { hours: "48", limit: "2", stock: "50" };
+		expect(draftErrors(draft(fine), false, now)).toMatchObject({
+			hours: null,
+			limit: null,
+			stock: null,
+		});
 	});
 
 	test("editing opens with the offer's values", () => {

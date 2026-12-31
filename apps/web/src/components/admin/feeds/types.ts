@@ -50,11 +50,7 @@ export interface FeedTestItem {
 }
 
 export type FeedTestErrorCode =
-	| "HTTP_ERROR"
-	| "NOT_A_FEED"
-	| "PRIVATE_ADDRESS"
-	| "TIMEOUT"
-	| "TOO_LARGE";
+	"HTTP_ERROR" | "NOT_A_FEED" | "PRIVATE_ADDRESS" | "TIMEOUT" | "TOO_LARGE";
 
 /** POST /api/admin/feeds/test: nothing is posted, nothing is saved. */
 export type FeedTestResult =
@@ -72,12 +68,7 @@ export type FeedTestResult =
 	| { code: FeedTestErrorCode; message: string; ok: false };
 
 export type FeedAction =
-	| "create"
-	| "delete"
-	| "pause"
-	| "resume"
-	| "test"
-	| "update";
+	"create" | "delete" | "pause" | "resume" | "test" | "update";
 
 /** A line of the staff audit log about a feed. */
 export interface FeedLogEntry {

@@ -11,15 +11,15 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet, apiGetOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	...NOINDEX,
+export const metadata: Metadata = privateMetadata({
 	description:
 		"Design a workshop contract, pay its rewards up front and let other players complete it.",
+	path: "/workshop/contracts/new",
 	title: "Contract Designer",
-};
+});
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 

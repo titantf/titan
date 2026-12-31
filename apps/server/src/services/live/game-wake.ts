@@ -8,15 +8,18 @@ import {
 	GameVersionModel,
 	PrivateMessageModel,
 	RconCommandModel,
+	ServerBoostModel,
 } from "@hype/db";
 
 import {
+	BOOST_WAKE_KEY,
 	MESSAGE_WAKE_KEY,
 	rconWakeKey,
 	revWakeKey,
 	VERSION_WAKE_KEY,
 	wakeGamePolls,
 } from "../game/long-poll/wake";
+import { forgetServerBoostRevs } from "../servers/boosts/game";
 import { ANY_CHANGE, idOf, type LiveRoute } from "./mapper";
 
 export const gameWakeRoutes = (): LiveRoute[] => [
@@ -52,6 +55,17 @@ export const gameWakeRoutes = (): LiveRoute[] => [
 		name: "wake:version",
 		notify: () => {
 			wakeGamePolls(VERSION_WAKE_KEY);
+		},
+		operations: ANY_CHANGE,
+	},
+	{
+		// A boost that moves changes two servers and names one: every held call
+		// looks at its own. Boosts are placed a few times a day.
+		collection: ServerBoostModel.collection.collectionName,
+		name: "wake:boosts",
+		notify: () => {
+			forgetServerBoostRevs();
+			wakeGamePolls(BOOST_WAKE_KEY);
 		},
 		operations: ANY_CHANGE,
 	},

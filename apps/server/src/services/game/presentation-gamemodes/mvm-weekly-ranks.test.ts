@@ -18,6 +18,7 @@ import {
 } from "@hype/db";
 import { ECONOMY_XP_BASE, MVM_RECORD_REWARDS } from "@hype/game-contract";
 
+import { failOnCall } from "../../market/testing/failpoint";
 import { makePlayers, type TestPlayer } from "../../titles/testing";
 import { FIELD, oneRobot, WAVES, xpOf } from "../testing/mvm";
 import { clearGameDb, setupGameTests } from "../testing/setup";
@@ -280,6 +281,27 @@ describe("the places of the week", () => {
 		expect((await paid()).map(({ place }) => place)).toEqual([
 			1, 1, 1, 1, 1, 1,
 		]);
+	});
+
+	test("one that fails fails the run, after the others are paid (#6137)", async () => {
+		const players = await makePlayers(5);
+		await play(players, 100);
+		// The row of the payment: XP and chest are given by then.
+		const armed = failOnCall(NovusRankRewardModel, "create");
+		try {
+			await expect(payWeeklyRanks(monday)).rejects.toThrow(
+				"1 places of the week could not be paid"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await paid()).toHaveLength(4);
+		const xp = () => Promise.all(players.map(({ steamId }) => xpOf(steamId)));
+		expect((await xp()).filter((score) => score === 0)).toHaveLength(1);
+
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 1 });
+		expect(await paid()).toHaveLength(5);
+		expect(await xp()).toEqual(players.map(() => MISSION_XP));
 	});
 
 	test("leave out players without a profile", async () => {

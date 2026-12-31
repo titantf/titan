@@ -8,6 +8,7 @@ import {
 	readGap,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
 	STREAM_RETRY_MS,
+	streamRetryDelay,
 } from "./chat-stream";
 
 /** Timers run by hand: `next()` fires the earliest pending one. */
@@ -72,7 +73,7 @@ function fakeTransport() {
 	};
 }
 
-function setup(list?: boolean) {
+function setup(list?: boolean, random = 0.5) {
 	const time = fakeTimers();
 	const net = fakeTransport();
 	const statuses: StreamStatus[] = [];
@@ -93,6 +94,7 @@ function setup(list?: boolean) {
 		list,
 		live: "a.0",
 		now: () => 0,
+		random: () => random,
 		timers: time.timers,
 		transport: net.transport,
 	});
@@ -184,7 +186,7 @@ describe("chat stream", () => {
 		expect(net.last()?.target.lastEventId).toBe("a.7");
 	});
 
-	test("three failed connects in a row fall back to polling, then retry each minute", () => {
+	test("three failed connects in a row fall back to polling, then retry within a minute", () => {
 		const { net, statuses, time } = setup();
 		net.last()?.handlers.onEnd(failed);
 		time.fire(STREAM_RETRY_MS);
@@ -193,11 +195,25 @@ describe("chat stream", () => {
 		net.last()?.handlers.onEnd(failed);
 		expect(statuses.at(-1)).toBe("fallback");
 		expect(time.fire(STREAM_RETRY_MS)).toBe(false);
-		expect(time.fire(STREAM_RETRY_AFTER_FALLBACK_MS)).toBe(true);
+		expect(time.fire(STREAM_RETRY_AFTER_FALLBACK_MS * 0.75)).toBe(true);
 		// Still polling while the retry connects; live again once it is ready.
 		expect(statuses.at(-1)).toBe("fallback");
 		net.last()?.handlers.onText(ready(true));
 		expect(statuses.at(-1)).toBe("live");
+	});
+
+	test("windows refused together come back spread out", () => {
+		expect(streamRetryDelay(false, 0)).toBe(1500);
+		expect(streamRetryDelay(false, 1)).toBe(4500);
+		expect(streamRetryDelay(true, 0)).toBe(30_000);
+		expect(streamRetryDelay(true, 1)).toBe(60_000);
+		const early = setup(false, 0);
+		early.net.last()?.handlers.onEnd(failed);
+		expect(early.time.fire(1500)).toBe(true);
+		// The server spreads the wait it asks for itself: taken as it is.
+		early.net.last()?.handlers.onText(`retry: 2000\n${ready(true)}`);
+		early.net.last()?.handlers.onEnd(failed);
+		expect(early.time.fire(2000)).toBe(true);
 	});
 
 	test("an old connection's late events are ignored after stop", () => {

@@ -174,7 +174,7 @@ function Choices({
 	].sort((a, b) => a - b);
 	return (
 		<div className="mb-6 space-y-2">
-			<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+			<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 				{seasons.length > 0 ? (
 					<LinkSelect
 						label="Season"
@@ -192,12 +192,14 @@ function Choices({
 					board={board}
 					hrefOf={(picked) => href({ version: picked })}
 				/>
-				<LinkSwitch
-					checked={invalid}
-					href={href({ invalid: !invalid })}
-					label="Show invalid runs"
-				/>
-				<RememberedReset className="self-start sm:self-auto" />
+				<div className="flex items-center gap-2">
+					<LinkSwitch
+						checked={invalid}
+						href={href({ invalid: !invalid })}
+						label="Show invalid runs"
+					/>
+					<RememberedReset />
+				</div>
 			</div>
 			{groups.length > 1 ? (
 				<nav aria-label="Difficulty" className={CHIPS}>

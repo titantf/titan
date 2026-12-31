@@ -290,14 +290,15 @@ export async function getSubmissionDetail(
 			: null,
 		permissions: {
 			// Staff vote on a waiting one; they only take down an accepted one.
+			// A removed one stays as it is.
 			canClose: owner
 				? result === "pending" || result === "changes"
-				: mod && result === "accepted",
+				: mod && !doc.deleted && result === "accepted",
 			canEdit: canEditSubmission(doc, shown),
 			// A mission goes back to a vote when its maker sends a new version.
 			canReview:
 				mod &&
-				!owner &&
+				!(owner || doc.deleted) &&
 				mission === null &&
 				(result === "closed" || result === "closed_mod"),
 		},

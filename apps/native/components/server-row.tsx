@@ -27,6 +27,14 @@ export interface ServerRowData {
 	slots: number | null;
 }
 
+/** The line under the name. A server without a name shows its address there. */
+function placeLine(server: ServerRowData, extras: string[]) {
+	const address = server.address === server.name ? "" : server.address;
+	return [...extras, server.map, server.region, address]
+		.filter(Boolean)
+		.join(" · ");
+}
+
 /** Server line: tap opens details, the play button connects via Steam. */
 export function ServerRow({
 	favorite,
@@ -52,6 +60,7 @@ export function ServerRow({
 		server.dailyRaid ? "Daily raid 2X" : "",
 		server.seeding ? "Seeding +50% XP" : "",
 	].filter(Boolean);
+	const place = placeLine(server, extras);
 	return (
 		<View className="flex-row items-center border-border border-b">
 			{onToggleFavorite ? (
@@ -103,11 +112,11 @@ export function ServerRow({
 					>
 						{server.name}
 					</Text>
-					<Text className="text-muted text-xs" numberOfLines={1}>
-						{[...extras, server.map, server.region, server.address]
-							.filter(Boolean)
-							.join(" · ")}
-					</Text>
+					{place ? (
+						<Text className="text-muted text-xs" numberOfLines={1}>
+							{place}
+						</Text>
+					) : null}
 					{run ? (
 						<Text className="text-muted text-xs" numberOfLines={1}>
 							{run}

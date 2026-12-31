@@ -168,7 +168,7 @@ export function downloadErrorText(error: unknown): string {
 // Types a browser saves rather than shows in the tab (so no images, PDFs,
 // audio or JSON, which it opens instead).
 const FILE_EXT =
-	/\.(?:7z|appimage|bsp|bz2|deb|dmg|exe|gz|msi|rar|rpm|tar|vmt|vpk|vtf|xz|zip)$/i;
+	/\.(?:7z|apk|appimage|bsp|bz2|deb|dmg|exe|gz|msi|rar|rpm|tar|vmt|vpk|vtf|xz|zip)$/i;
 
 function pathOf(href: string): string {
 	try {

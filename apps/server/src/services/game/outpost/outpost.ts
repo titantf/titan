@@ -42,8 +42,7 @@ const OPEN_LISTING = {
 } as const;
 
 type Row =
-	| { doc: PostLean; kind: "titan" }
-	| { doc: Tf2ListingDoc; kind: "tf2" };
+	{ doc: PostLean; kind: "titan" } | { doc: Tf2ListingDoc; kind: "tf2" };
 
 /** An ISO time as the unix seconds the game reads. */
 export const seconds = (iso: string): number =>

@@ -30,6 +30,7 @@ import { isCatalogItem } from "../item-catalog/list";
 import { findMap } from "../maps/detail";
 import { mapKey } from "../maps/keys";
 import { assertAllowedText } from "../tf2/trading/errors";
+import { voteText } from "../workshop/vote-rules";
 import { isObjectIdString } from "./ids";
 
 const { ObjectId } = mongoose.Types;
@@ -289,13 +290,17 @@ const LOADERS: Readonly<Record<CommentPageType, Loader>> = {
 	map: loadMap,
 	topic: byNumber(loadTopic),
 	trade: byId(loadTrade),
-	vote: byId(async (id) =>
-		reviewed(
+	vote: byId(async (id) => {
+		const row = await VoteModel.findById(
+			id,
+			"deleted legacyId title userId"
+		).lean();
+		return reviewed(
 			id,
 			`/forum/votes/${id}`,
-			await VoteModel.findById(id, "deleted title userId").lean()
-		)
-	),
+			row && { ...row, title: voteText(row, row.title) }
+		);
+	}),
 	workshop: byId(async (id) =>
 		reviewed(
 			id,

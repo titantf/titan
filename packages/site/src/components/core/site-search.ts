@@ -28,3 +28,12 @@ export function searchResults(
 		total: filled.reduce((n, s) => n + s.items.length, 0),
 	};
 }
+
+/** The titles of the sections that could not be searched (#5825). */
+export const missedSections = (
+	query: string,
+	sections: readonly SearchSection[] | undefined
+): string[] =>
+	searchReady(query)
+		? (sections ?? []).filter((s) => s.failed).map((s) => s.title)
+		: [];

@@ -29,8 +29,7 @@ export const MISSION_OWN_SORTS = ["next", "stars", "rank"] as const;
 
 export type MissionOwnSort = (typeof MISSION_OWN_SORTS)[number];
 export type MissionListSort =
-	| (typeof MISSION_LIST_SORTS)[number]
-	| MissionOwnSort;
+	(typeof MISSION_LIST_SORTS)[number] | MissionOwnSort;
 
 /** Under its map, or every mission in one list. */
 export const MISSION_LIST_GROUPS = ["map", "none"] as const;

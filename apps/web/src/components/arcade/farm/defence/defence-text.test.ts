@@ -88,6 +88,9 @@ describe("what the page says", () => {
 	test("a raid run says what it did for its row", () => {
 		const raid = { added: 6, goal: 30, held: false, row: 2, waves: 12 };
 		expect(raidText({ raid: null, waves: 6 })).toBeNull();
+		expect(raidText({ raid: null, raidMissed: true, waves: 6 })).toContain(
+			"did not count for the raid"
+		);
 		expect(raidText({ raid, waves: 6 })).toBe(
 			"Your run added 6 waves to row 2. It holds 12 of 30 now."
 		);

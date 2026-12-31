@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 
 import { STILL_PICKS } from "./picks";
 import {
-	bestShot,
+	chosenShot,
 	fitsScreen,
 	type MapRef,
 	MIN_WIKI_ASPECT,
@@ -90,11 +90,14 @@ async function fromWorkshop(
 	}
 	const picked =
 		pick.kind === "shot" || pick.kind === "workshop" ? pick.shot : null;
-	const version = `workshop:${item.id}:${item.timeUpdated}:${picked ?? "auto"}`;
+	const preview = pick.kind === "preview";
+	const version = `workshop:${item.id}:${item.timeUpdated}:${preview ? "preview" : (picked ?? "auto")}`;
 	if (known.has(version) && !ctx.options.force) {
 		return { unchanged: true };
 	}
-	const urls = await workshopScreenshots(item.id);
+	const urls = preview
+		? [item.previewUrl ?? ""]
+		: await workshopScreenshots(item.id);
 	const order = picked ? [picked] : urls.map((_, i) => i + 1);
 	const measured: { height: number; shot: number; width: number }[] = [];
 	const sources = new Map<number, Uint8Array>();
@@ -109,11 +112,11 @@ async function fromWorkshop(
 		measured.push({ ...size, shot });
 		sources.set(shot, source);
 	}
-	const best = bestShot(measured);
+	const best = chosenShot(measured, preview || picked !== null);
 	const source = best ? sources.get(best.shot) : undefined;
 	if (!(best && source)) {
 		ctx.options.log(
-			`  ${ref.name}: Workshop ${item.id} has no screen-shaped screenshot of 1280 px or more (${measured.map((m) => `${m.width}x${m.height}`).join(", ") || "none"})`
+			`  ${ref.name}: Workshop ${item.id} has no picture to take: a screenshot is screen-shaped and 1280 px or more, or picked by hand (${measured.map((m) => `${m.width}x${m.height}`).join(", ") || "none"})`
 		);
 		return null;
 	}

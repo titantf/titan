@@ -49,6 +49,8 @@ const CACHE_TTL_MS = 60_000;
 const CACHE_MAX = 32;
 const PICTURE_TTL_MS = 10 * 60_000;
 const PICTURE_MAX = 64;
+/** A picture that did not arrive is asked for again after this. */
+const PICTURE_RETRY_MS = 60_000;
 const PICTURE_TIMEOUT_MS = 1500;
 const PICTURE_MAX_BYTES = 1024 * 1024;
 /** Longest side a WebP is drawn at, in pixels: twice the largest avatar on a card. */
@@ -87,6 +89,9 @@ function toPng(svg: string, width: number) {
 		resvg.free();
 	}
 }
+
+/** An answer that says nothing about the picture: its host is busy or broken. */
+const isHostTrouble = (status: number) => status === 429 || status >= 500;
 
 /** A small map that forgets the oldest entry when full. */
 function boundedCache<T>(max: number, ttlMs: number, now: () => number) {
@@ -189,6 +194,8 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 		PICTURE_TTL_MS,
 		now
 	);
+	/** Pictures that did not arrive just now: a slow host does not hold every card. */
+	const missing = boundedCache<true>(PICTURE_MAX, PICTURE_RETRY_MS, now);
 	const flags = new Map<string, string | null>();
 	let fonts: Promise<CardFont[]> | undefined;
 	const pending = new Map<string, Promise<RenderedCard>>();
@@ -219,6 +226,9 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 		if (known !== undefined) {
 			return known;
 		}
+		if (missing.get(url)) {
+			return null;
+		}
 		let value: string | null = null;
 		try {
 			const res = await fetchImpl(url, {
@@ -234,9 +244,14 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 				}
 			} else {
 				await res.body?.cancel();
+				if (isHostTrouble(res.status)) {
+					missing.set(url, true);
+					return null;
+				}
 			}
 		} catch {
-			value = null;
+			missing.set(url, true);
+			return null;
 		}
 		pictures.set(url, value);
 		return value;

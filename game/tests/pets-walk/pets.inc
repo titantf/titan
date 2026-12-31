@@ -112,10 +112,26 @@ public void Test_Why(int client, char[] why, int maxlength)
 	float owner[3], pos[3];
 	GetClientAbsOrigin(client, owner);
 	if (PetEntity(client) != -1)
-		GetEntPropVector(PetEntity(client), Prop_Data, "m_vecAbsOrigin", pos);
+		GetEntPropVector(PetEntity(client), Prop_Data, "m_vecOrigin", pos);
 	FormatEx(why, maxlength, "client %d unseen %d conds %s type %d of %d walk %d stands %d fails %d ground %d move %d owner %.0f %.0f %.0f pet %.0f %.0f %.0f",
 		client, PetUnseen(client), on, PetType(client), g_Type[client], g_Walk[client], g_NpcStands[client], g_PathFails[client],
 		(GetEntityFlags(client) & FL_ONGROUND) != 0, GetEntityMoveType(client), owner[0], owner[1], owner[2], pos[0], pos[1], pos[2]);
+}
+
+/** Of `tries` places for this player's pet next to `goal`: how many are in or against a wall (titantf/titan#5491). */
+public int Test_Places(int client, const float goal[3], int tries)
+{
+	int bad = 0;
+	float pos[3], mins[3] = { -10.1, -10.1, 18.0 }, maxs[3] = { 10.1, 10.1, 30.0 }; // its body, over a step
+	for (int i = 0; i < tries; i++)
+	{
+		if (!Npc_GroundNear(client, g_Type[client], goal, pos))
+			continue;
+		Handle trace = TR_TraceHullFilterEx(pos, pos, mins, maxs, MASK_NPCSOLID, Npc_Ground);
+		bad += TR_StartSolid(trace) ? 1 : 0;
+		delete trace;
+	}
+	return bad;
 }
 
 /** What a walking pet does on this tick: for the line of one that turned back. */

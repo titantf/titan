@@ -6,6 +6,8 @@
 // What is on the map comes from slender_map.sp.
 
 #define SLENDER_SKIPS 4
+#define SLENDER_STEP 280.0      // a short run without a route: Drive_Step walks straight at a goal within 300
+#define SLENDER_SHORT 6.0        // seconds of short runs after a page spot it could not get to
 #define SLENDER_SEES 1000.0      // runs from a boss in sight this near
 #define SLENDER_FEELS 350.0      // and from any boss this near
 #define SLENDER_GUARD 600.0      // a page with a boss this near waits
@@ -18,6 +20,7 @@ enum struct Survivor
 	bool running;
 	float runTo[3];
 	float runUntil;     // picks another place to run to then
+	float shortUntil;   // runs to no page spot before this time
 	int page;           // entity reference of the page it goes for, 0 = none
 	float swingAt;      // when it began to swing at that page, 0.0 = not yet
 	float walkTo[3];
@@ -34,6 +37,7 @@ void Slender_Reset(int client)
 	s_Run[client].scaredUntil = 0.0;
 	s_Run[client].running = false;
 	s_Run[client].runUntil = 0.0;
+	s_Run[client].shortUntil = 0.0;
 	s_Run[client].page = 0;
 	s_Run[client].swingAt = 0.0;
 	s_Run[client].walkUntil = 0.0;
@@ -48,6 +52,30 @@ void Slender_Reset(int client)
 static bool Slender_Survives(int client)
 {
 	return TitanSlender_InRound(client) && !SF2_DidClientEscape(client) && !SF2_IsClientInGhostMode(client);
+}
+
+/** Does a boss scare this bot now? One look, with at most one trace (slender_bots.sp). */
+bool Slender_Scares(int client, float now)
+{
+	if (!TitanSlender_RoundRuns(TitanSlender_Round()) || SF2_IsClientProxy(client) || !Slender_Survives(client))
+	{
+		return false;
+	}
+	float origin[3], boss[3];
+	GetClientAbsOrigin(client, origin);
+	Slender_ReadBosses(now);
+	return Slender_IsScared(client, origin, boss, now);
+}
+
+/** The fright of a moment ago is not over. While it runs, Slender_Goal looks again. */
+bool Slender_IsRunning(int client, float now)
+{
+	return now < s_Run[client].scaredUntil;
+}
+
+void Slender_KeepRunning(int client, float now)
+{
+	s_Run[client].scaredUntil = now + SLENDER_SCARED;
 }
 
 /** Whom to hit: a proxy hunts survivors, a survivor only fights proxies. Nobody fights the boss. */
@@ -194,11 +222,23 @@ static bool Slender_IsScared(int client, const float origin[3], float boss[3], f
 	return now < s_Run[client].scaredUntil;
 }
 
-/** Runs to a page spot the boss is further from than the player, or simply away from it. */
+/**
+ * Runs to a page spot the boss is further from than the player, or else a short way to where the boss is furthest.
+ * It never waits for a second answer that there is no route: a bot stood in front of the boss for that (#6319).
+ */
 static void Slender_Flee(int client, const float origin[3], const float boss[3], float now)
 {
 	s_Run[client].page = 0;
 	bool blocked = !Goal_Allowed(client, Goal_Flee);
+	if (s_Run[client].running && g_Route[client].len == 0 && g_Route[client].fails > 0)
+	{
+		blocked = true;
+		g_Route[client].fails = 0;
+	}
+	if (blocked)
+	{
+		s_Run[client].shortUntil = now + SLENDER_SHORT;
+	}
 	if (s_Run[client].running && !blocked && now < s_Run[client].runUntil
 		&& GetVectorDistance(origin, s_Run[client].runTo) > 120.0
 		&& GetVectorDistance(boss, s_Run[client].runTo) > GetVectorDistance(origin, s_Run[client].runTo))
@@ -210,7 +250,7 @@ static void Slender_Flee(int client, const float origin[3], const float boss[3],
 	MakeVectorFromPoints(origin, boss, danger);
 	NormalizeVector(danger, danger);
 	float bestScore = 0.0;
-	for (int i = 0; i < g_iSlenderSpots && !blocked; i++)
+	for (int i = 0; i < g_iSlenderSpots && now >= s_Run[client].shortUntil; i++)
 	{
 		MakeVectorFromPoints(origin, g_vSlenderSpot[i], to);
 		float mine = NormalizeVector(to, to);
@@ -228,11 +268,7 @@ static void Slender_Flee(int client, const float origin[3], const float boss[3],
 	}
 	if (bestScore == 0.0)
 	{
-		// Away from the boss; to the side when that way was blocked.
-		float turn = blocked ? (GetURandomFloat() < 0.5 ? 1.2 : -1.2) : 0.0;
-		best = origin;
-		best[0] -= (danger[0] * Cosine(turn) - danger[1] * Sine(turn)) * 600.0;
-		best[1] -= (danger[0] * Sine(turn) + danger[1] * Cosine(turn)) * 600.0;
+		Slender_Away(client, origin, boss, best);
 		g_Goal[client].shun = Goal_None;
 	}
 	if (!s_Run[client].running)
@@ -244,6 +280,46 @@ static void Slender_Flee(int client, const float origin[3], const float boss[3],
 	s_Run[client].runTo = best;
 	s_Run[client].runUntil = now + 5.0;
 	Goal_Set(client, Goal_Flee, best, 60.0);
+}
+
+/** The end of the straight run, in one of eight directions, that is furthest from the boss: no wall and no deep drop on it. */
+static void Slender_Away(int client, const float origin[3], const float boss[3], float best[3])
+{
+	static const float mins[3] = { -20.0, -20.0, 20.0 };
+	static const float maxs[3] = { 20.0, 20.0, 60.0 };
+	float dir[3], end[3], from[3], most = -1.0;
+	best = origin;
+	for (int i = 0; i < 8; i++)
+	{
+		float turn = DegToRad(45.0 * float(i));
+		dir[0] = Cosine(turn);
+		dir[1] = Sine(turn);
+		end = origin;
+		end[0] += dir[0] * SLENDER_STEP;
+		end[1] += dir[1] * SLENDER_STEP;
+		TR_TraceHullFilter(origin, end, mins, maxs, MASK_PLAYERSOLID, Slender_NoPlayers);
+		float free = TR_GetFraction() * SLENDER_STEP - 4.0;
+		if (free < 40.0)
+		{
+			continue;
+		}
+		end[0] = origin[0] + dir[0] * free;
+		end[1] = origin[1] + dir[1] * free;
+		from = end;
+		from[0] -= dir[0] * 64.0; // Nav_Edge looks 64 units ahead
+		from[1] -= dir[1] * 64.0;
+		float dist = GetVectorDistance(boss, end);
+		if (dist > most && !Nav_Edge(client, from, dir) && !Nav_Edge(client, origin, dir))
+		{
+			most = dist;
+			best = end;
+		}
+	}
+}
+
+static bool Slender_NoPlayers(int entity, int mask)
+{
+	return entity < 1 || entity > MaxClients;
 }
 
 /** The nearest page without a boss beside it; one that another bot goes for counts as further away. */

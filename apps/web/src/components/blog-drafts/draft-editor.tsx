@@ -14,13 +14,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { blogErrorToast } from "@/components/social/blog-save-error";
 import {
 	BlogEditorLayout,
 	BlogTextFields,
 	type BlogTextValues,
 	EMPTY_BLOG_TEXT,
 } from "@/components/social/blog-text-fields";
-import { errorToast } from "@/components/social/feedback";
 import { useLeaveWarning } from "@/hooks/use-leave-warning";
 import { useMe } from "@/hooks/use-me";
 import { useHandedDraft, useKeptDraft } from "@/hooks/use-session-draft";
@@ -101,7 +101,7 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 	};
 	const save = useMutation({
 		mutationFn: store,
-		onError: (error) => errorToast(error),
+		onError: blogErrorToast,
 		onSuccess: (savedId) => {
 			toast.success("Draft saved");
 			open(savedId);
@@ -113,7 +113,7 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 			await api.post<BlogDraft>(`${BLOG_DRAFTS_PATH}/${savedId}/submit`);
 			return savedId;
 		},
-		onError: (error) => errorToast(error),
+		onError: blogErrorToast,
 		onSuccess: (savedId) => {
 			toast.success("Sent to staff. You get a notification when they decide.");
 			open(savedId);

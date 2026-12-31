@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { SceneArt } from "@/components/core/scene-art";
 import { Logo } from "@/components/site/logo";
 
 /**
  * The frame of every page that stands on its own before the site opens:
  * sign-in, the link from the email, the age question and Login with Titan.
- * The logo and one card, centred in the window; on a short screen the card
+ * The logo and one card under a community picture, centred in the window; on a short screen the card
  * still clears the top by the site's page top (24px on a phone, 40px from
  * `md`).
  */
@@ -20,8 +21,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
 			>
 				<Logo className="text-[4rem]" />
 			</Link>
-			<div className="w-full max-w-sm space-y-4 rounded-xl bg-tint p-6">
-				{children}
+			<div className="w-full max-w-sm overflow-hidden rounded-xl bg-tint">
+				<SceneArt file="veterans" />
+				<div className="space-y-4 p-6">{children}</div>
 			</div>
 		</main>
 	);

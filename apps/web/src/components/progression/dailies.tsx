@@ -25,6 +25,7 @@ import { useNow } from "@/hooks/use-now";
 import { ApiError, api } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { qualityTextColor } from "@/lib/name-color";
+import { seenAt } from "@/lib/page-answer";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { BattleStreakCard } from "./battle-streak";
@@ -248,6 +249,7 @@ export function Dailies({
 	const now = useNow(RESET_CHECK_MS);
 	const { data } = useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<DailiesState>("/api/progression/dailies"),
 		queryKey: DAILIES_KEY,
 		// The page stayed open past a reset: the Claim button comes with the answer.
@@ -362,7 +364,7 @@ export function Dailies({
 					</Section>
 				) : null}
 				<Section
-					description={`Post once a day to climb the ${data.streak.maxDay}-day streak. Day N pays N×10 gems, and day ${data.streak.maxDay} also gives an Uncommon Chest.`}
+					description={`Post once a day to climb the ${data.streak.maxDay}-day streak. Day 1 pays 10 gems and each day after it 10 more. Day ${data.streak.maxDay} also gives an Uncommon Chest.`}
 					title="Posting streak"
 				>
 					<StreakPearls state={data} />

@@ -72,15 +72,16 @@ public int SideQuestMenu_OnMain(Menu menu, MenuAction action, int client, int it
 	}
 	else if (action == MenuAction_Select)
 	{
-		char pick[32];
-		menu.GetItem(item, pick, sizeof(pick));
+		char pick[32], name[64];
+		int style;
+		menu.GetItem(item, pick, sizeof(pick), style, name, sizeof(name));
 		if (StrEqual(pick, "goal"))
 		{
 			SideQuestMenu_Goal(client);
 		}
 		else if (QL_SingleTeam() == -1 && !StrEqual(pick, "stop"))
 		{
-			SideQuestMenu_Team(client, pick);
+			SideQuestMenu_Team(client, pick, name);
 		}
 		else
 		{
@@ -90,10 +91,10 @@ public int SideQuestMenu_OnMain(Menu menu, MenuAction action, int client, int it
 	return 0;
 }
 
-static void SideQuestMenu_Team(int client, const char[] kind)
+static void SideQuestMenu_Team(int client, const char[] kind, const char[] name)
 {
 	Menu menu = new Menu(SideQuestMenu_OnPick);
-	menu.SetTitle("Team Contract: %s", kind);
+	menu.SetTitle("Team Contract: %s", name);
 	char info[48];
 	menu.AddItem(kind, "Both teams, when it can be a race");
 	FormatEx(info, sizeof(info), "%s red", kind);
@@ -154,6 +155,8 @@ public int SideQuestMenu_OnPick(Menu menu, MenuAction action, int client, int it
 static void SideQuestMenu_Run(int client, const char[] pick)
 {
 	LogAction(client, -1, "\"%L\" picked \"%s\" in the team contract menu", client, pick);
+	ReplySource before = SetCmdReplySource(SM_REPLY_TO_CHAT); // else the answer is in the console
 	FakeClientCommand(client, "sm_forcecontract %s", pick);
+	SetCmdReplySource(before);
 	SideQuestMenu_Open(client);
 }

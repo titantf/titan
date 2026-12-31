@@ -8,6 +8,7 @@
 # least half of it. A map that fails is named at the end, its mesh goes in the folder failed, and the other maps go on.
 # The game can leave a spawn room apart from the rest of the mesh, at its door. Such a room is joined to the area right
 # next to it, where nothing but doors is in between, also when the way out is a drop (titantf/titan#2367).
+# A way that neither finds is a line in nav-mesh/links.txt, by two points; the run fails when a point has no area (#6147).
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
@@ -133,6 +134,10 @@ check_mesh() { # the game loads the map again when it has saved the mesh
 	done
 }
 
+link_mesh() { # the links of nav-mesh/links.txt, in the file: no server may save it again after this
+	python3 -I "$ROOT/game/tests/nav-mesh/nav_link.py" "$TF/maps/$MAP.nav" "$MAP" "$ROOT/game/tests/nav-mesh/links.txt" || die "a link of nav-mesh/links.txt does not fit the mesh of $MAP"
+}
+
 if [[ $ONLY == mesh ]]; then
 	mkdir -p "$OUT"
 	BAD=() ROWS=
@@ -149,7 +154,7 @@ if [[ $ONLY == mesh ]]; then
 				say "$MAP again, from the spawn of team $TEAM"
 			fi
 			set +e # a map that fails must not end the loop
-			(set -e; fetch_map; make_mesh; check_mesh)
+			(set -e; fetch_map; make_mesh; check_mesh; link_mesh)
 			RC=$?
 			set -e
 			stop
@@ -186,8 +191,9 @@ fi
 
 fetch_map
 make_mesh
-mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
 stop
+link_mesh
+mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
 cp $LOG "$OUT/make.log"; : >$LOG
 
 say "titan-server with titan_idle 1"

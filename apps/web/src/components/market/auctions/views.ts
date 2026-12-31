@@ -43,6 +43,16 @@ export const AUCTION_VIEW_LIST: readonly AuctionScope[] = [
 /** The auction house on the API. */
 export const AUCTIONS_API = "/api/market/auctions";
 
+/**
+ * Whether the viewer may put items up. While both switches are off the API
+ * answers only its two test accounts (#535), and they try exactly this. Asked
+ * only after the API answered: everybody else got its 404.
+ */
+export const mayPutUp = (flags: {
+	auctions: boolean;
+	houseAuctions: boolean;
+}): boolean => flags.auctions || !flags.houseAuctions;
+
 /** The page of one auction. */
 export const auctionHref = (id: string) => `/market/auctions/${id}` as Route;
 

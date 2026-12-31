@@ -69,6 +69,8 @@ export interface TitleDef {
 	unit: TitleUnit;
 	/** Verb before the number: "gifted" + "14 players". */
 	verb: string;
+	/** Ends the phrase after the number: "beat 3 players" + "at coinflip". */
+	where?: string;
 }
 
 type DailyDef = Omit<TitleDef, "label" | "period">;
@@ -165,8 +167,9 @@ const DAILY = [
 		name: "Random Crit",
 		start: "Win a coinflip to get on the board.",
 		tone: "green",
-		unit: { one: "player at coinflip", other: "players at coinflip" },
+		unit: { one: "player", other: "players" },
 		verb: "beat",
+		where: "at coinflip",
 	},
 	{
 		how: "Get likes on your posts from the most different players.",
@@ -315,9 +318,8 @@ export function titleValueText(id: string, value: number): string {
 		return titleAmountText(id, value);
 	}
 	const amount = titleAmountText(id, value);
-	return def.unit === "xp"
-		? `${def.verb} ${amount} in game`
-		: `${def.verb} ${amount}`;
+	const where = def.unit === "xp" ? "in game" : def.where;
+	return where ? `${def.verb} ${amount} ${where}` : `${def.verb} ${amount}`;
 }
 
 /* ----------------------------- player references -------------------------- */

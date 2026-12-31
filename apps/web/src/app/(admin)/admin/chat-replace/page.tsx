@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { ChatReplaceManager } from "@/components/admin/chat-replace/manager";
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminAccess } from "@/components/admin/require-role";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Chat replacements" };
 
@@ -14,12 +14,11 @@ export const metadata: Metadata = { title: "Chat replacements" };
 export default async function AdminChatReplacePage() {
 	await requireAdminAccess("chatReplace", "/admin/chat-replace");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="Swap words in chat, in game and on the website. The logs keep what the player typed."
-				title="Chat replacements"
-			/>
+		<StaffPage
+			description="Swap words in chat, in game and on the website. The logs keep what the player typed."
+			title="Chat replacements"
+		>
 			<ChatReplaceManager />
-		</PageContainer>
+		</StaffPage>
 	);
 }

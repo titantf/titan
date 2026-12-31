@@ -5,9 +5,11 @@ import type {
 	BattlepassLevel,
 	CampaignSummary,
 } from "@/components/progression/types";
+import { useMe } from "@/hooks/use-me";
 import { headline, openingTier, tierState } from "./campaign-look";
 import { CampaignShowcase } from "./campaign-showcase";
 import { CampaignTrack } from "./campaign-track";
+import { tierClimbed } from "./tier-memory";
 import { showTierUp } from "./tier-up";
 import "@/battlepass.css";
 
@@ -91,11 +93,9 @@ export function CampaignPass({
 	);
 }
 
-const KEY = "titan-campaign-tier";
-
 /**
  * Shows the tier-up toast (with its chime) when the player's tier on this
- * pass went up since this browser last saw it. The first sighting only
+ * pass went up since this browser last saw theirs. The first sighting only
  * remembers the tier, so opening the page never plays a sound for old news.
  */
 function useCampaignTierUp(
@@ -103,21 +103,14 @@ function useCampaignTierUp(
 	levels: readonly BattlepassLevel[],
 	reached: number | null
 ) {
+	const player = useMe().data?.user.id;
 	// Only a new tier on a new pass should fire; the levels ride along.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
 	useEffect(() => {
-		if (reached === null) {
+		if (reached === null || !player) {
 			return;
 		}
-		const key = `${KEY}:${campaign.slug}`;
-		let seen: number | null = null;
-		try {
-			const raw = localStorage.getItem(key);
-			seen = raw === null ? null : Number(raw);
-		} catch {
-			seen = null;
-		}
-		if (seen !== null && Number.isFinite(seen) && reached > seen) {
+		if (tierClimbed({ player, slug: campaign.slug, tier: reached })) {
 			const top = headline(
 				levels.find((l) => l.level === reached)?.items ?? []
 			);
@@ -135,10 +128,5 @@ function useCampaignTierUp(
 				campaign.name
 			);
 		}
-		try {
-			localStorage.setItem(key, String(reached));
-		} catch {
-			// Private mode: no toast memory, nothing else changes.
-		}
-	}, [campaign.slug, reached]);
+	}, [campaign.slug, player, reached]);
 }

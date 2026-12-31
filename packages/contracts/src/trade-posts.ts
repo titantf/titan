@@ -44,6 +44,7 @@ export {
 	TRADE_POST_MAX_POSTS_PER_ITEM,
 	TRADE_POST_MAX_WANTS,
 	TRADE_POST_NOTES_MAX,
+	TRADE_POST_OFFERS_SHOWN,
 	TRADE_POST_SORTS,
 	TRADE_POST_STATUSES,
 	TRADE_POST_WANT_KINDS,
@@ -236,7 +237,7 @@ export const tradePostDetailSchema = z.object({
 	/** A moderator may close this post. */
 	canModerate: z.boolean(),
 	offerState: z.enum(TRADE_POST_OFFER_STATES),
-	/** Offers made from this post, newest first; null for everyone but the owner. */
+	/** Offers made from this post, those that wait for an answer first, then newest first; null for everyone but the owner. */
 	offers: z.array(tradePostOfferSchema).nullable(),
 	post: tradePostSchema,
 	/** Staff reason, shown to the owner and to staff when staff closed the post. */

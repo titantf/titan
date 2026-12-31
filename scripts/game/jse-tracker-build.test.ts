@@ -46,6 +46,13 @@ describe("JSE Tracker build (#3540)", () => {
 		expect(count(added, "INSERT OR IGNORE INTO")).toBe(7);
 	});
 
+	test("a map the layout site spells another way is found (#6248)", () => {
+		expect(lines("-")).toContain(
+			"JSONObject hMapData = view_as<JSONObject>(view_as<JSONObject>(hResponse.Data).Get(sMapName));"
+		);
+		expect(lines("+")).toContain("if (StrEqual(sName, sMapName, false)) {");
+	});
+
 	test("our includes go first, the repo's old copies of SourceMod's last", () => {
 		expect(compile).toContain(
 			'-i"$DIR/include" -i"$SP/include" -i"$INC" \\\n\t-i"$G/tf/addons/sourcemod/scripting/include"'

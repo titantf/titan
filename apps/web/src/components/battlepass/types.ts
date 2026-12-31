@@ -4,12 +4,7 @@
  */
 
 export type PassRewardKind =
-	| "credits"
-	| "crate"
-	| "flair"
-	| "wardrobe"
-	| "xpBoost"
-	| "badge";
+	"credits" | "crate" | "flair" | "wardrobe" | "xpBoost" | "badge";
 
 export interface PassReward {
 	amount?: number | null;

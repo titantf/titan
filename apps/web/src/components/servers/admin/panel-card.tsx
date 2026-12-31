@@ -14,19 +14,21 @@ import type { ReactNode } from "react";
  */
 export function PanelCard({
 	children,
+	className,
 	contentClassName,
 	header,
 	headerClassName,
 	title,
 }: {
 	children: ReactNode;
+	className?: string;
 	contentClassName?: string;
 	header?: ReactNode;
 	headerClassName?: string;
 	title: string;
 }) {
 	return (
-		<Card className="gap-0 py-0">
+		<Card className={cn("gap-0 py-0", className)}>
 			<CardHeader className={cn("border-b py-3", headerClassName)}>
 				<CardTitle className="text-sm">{title}</CardTitle>
 				{header}

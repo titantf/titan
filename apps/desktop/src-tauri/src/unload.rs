@@ -15,11 +15,13 @@
 //! results wait for the next page.
 //!
 //! When TF2 starts, the window goes to the tray as soon as the game takes the
-//! focus; a window the player opens during the match stays until it is
-//! hidden or minimized again. Idle mode's TF2 is minimized, so the window
+//! focus; a window the player opens during the match, or a launcher that starts
+//! in it, stays until it is hidden or minimized again. Idle mode's TF2 is minimized, so the window
 //! stays where it is, with the server and Stop on it (#1593).
 //!
 //! Windows only: macOS and Linux keep the window (and `rest`).
+
+mod game;
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -28,6 +30,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, State, WebviewWindowBuilder, Window};
 
+use self::game::{Game, Seen};
 use crate::window_chrome::{main_window, Revealed};
 
 const LABEL: &str = "main";
@@ -126,49 +129,6 @@ impl Frame {
                         && shared(at.y, TITLE_BAR, start.y, screen.height) >= GRIP.1
                 })
         })
-    }
-}
-
-/// What the watch saw of the window.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Seen {
-    pub visible: bool,
-    pub minimized: bool,
-    pub focused: bool,
-}
-
-/// TF2 as the watch knows it.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Game {
-    /// TF2 runs and is played, so not Idle mode's.
-    pub playing: bool,
-    /// The game started and the window has not gone to the tray yet.
-    hide_pending: bool,
-}
-
-impl Game {
-    /// One look at the game (`None`: Steam could not tell) and the window;
-    /// true when the window should go to the tray now. `idle`: Idle mode
-    /// started the TF2 that runs.
-    pub fn tick(&mut self, running: Option<bool>, idle: bool, window: Option<Seen>) -> bool {
-        let Some(running) = running.map(|running| running && !idle) else { return false };
-        if running && !self.playing {
-            self.hide_pending = true;
-        }
-        self.playing = running;
-        if !running {
-            self.hide_pending = false;
-            return false;
-        }
-        let Some(seen) = window.filter(|seen| seen.visible) else {
-            self.hide_pending = false;
-            return false;
-        };
-        let hide = seen.minimized || (self.hide_pending && !seen.focused);
-        if hide {
-            self.hide_pending = false;
-        }
-        hide
     }
 }
 
@@ -373,9 +333,7 @@ async fn rebuild<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let monitors = window.available_monitors().unwrap_or_default();
     let screens: Vec<Screen> = monitors.iter().map(|m| (*m.position(), *m.size())).collect();
     if let Some((size, position)) = frame.reachable(&screens) {
-        // The place first: a screen with another scale changes the size.
-        let _ = window.set_position(position);
-        let _ = window.set_size(size);
+        put_back(&window, size, position);
         if !frame.maximized {
             keep_size(&window, size);
         }
@@ -393,7 +351,7 @@ async fn rebuild<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 fn keep_size<R: Runtime>(window: &Window<R>, size: PhysicalSize<u32>) {
     let window = window.clone();
     tauri::async_runtime::spawn(async move {
-        let hidden = window.scale_factor().ok();
+        let hidden = window.scale();
         // The page shows it, or `window_chrome` after five seconds.
         for _ in 0..200 {
             if window.is_visible().unwrap_or(true) {
@@ -401,16 +359,50 @@ fn keep_size<R: Runtime>(window: &Window<R>, size: PhysicalSize<u32>) {
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        if window.scale_factor().ok() != hidden {
-            let _ = window.set_size(size);
-        }
+        size_after_shown(&window, size, hidden);
     });
+}
+
+/// What a window that opens again needs. Moved to a screen with another scale,
+/// it is resized by Windows, at once or when it is shown.
+trait Placed {
+    fn place(&self, position: PhysicalPosition<i32>);
+    fn resize(&self, size: PhysicalSize<u32>);
+    fn scale(&self) -> Option<f64>;
+}
+
+impl<R: Runtime> Placed for Window<R> {
+    fn place(&self, position: PhysicalPosition<i32>) {
+        let _ = self.set_position(position);
+    }
+
+    fn resize(&self, size: PhysicalSize<u32>) {
+        let _ = self.set_size(size);
+    }
+
+    fn scale(&self) -> Option<f64> {
+        self.scale_factor().ok()
+    }
+}
+
+/// The place first: a screen with another scale changes the size.
+fn put_back(window: &impl Placed, size: PhysicalSize<u32>, position: PhysicalPosition<i32>) {
+    window.place(position);
+    window.resize(size);
+}
+
+/// The size once more when the window got another scale since it was `hidden`.
+fn size_after_shown(window: &impl Placed, size: PhysicalSize<u32>, hidden: Option<f64>) {
+    if window.scale() != hidden {
+        window.resize(size);
+    }
 }
 
 /// Watches TF2 (and the tray icon's theme) every few seconds.
 pub fn spawn_watch(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        *locked(&app.state::<Unload>().game) = Game::found(crate::steam::running::tf2_running());
         loop {
             tokio::time::sleep(WATCH_EVERY).await;
             crate::tray::sync_icon(&app);

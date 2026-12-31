@@ -82,17 +82,21 @@ function TradeNotices({ swap: { trades } }: { swap: Swap }) {
 
 /** An order that waits while the player looks at another exchange. */
 function TradeLink({ swap: { setPair, trades } }: { swap: Swap }) {
-	const { orderPair } = trades;
-	if (!orderPair) {
+	const { waitingPair } = trades;
+	if (!waitingPair) {
 		return null;
 	}
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning/10 px-4 py-2.5 text-sm">
 			<span>
-				Your trade of {ASSET_NAMES[orderPair.pay]} for{" "}
-				{ASSET_NAMES[orderPair.get]} is not finished.
+				Your trade of {ASSET_NAMES[waitingPair.pay]} for{" "}
+				{ASSET_NAMES[waitingPair.get]} is not finished.
 			</span>
-			<Button onClick={() => setPair(orderPair)} size="sm" variant="secondary">
+			<Button
+				onClick={() => setPair(waitingPair)}
+				size="sm"
+				variant="secondary"
+			>
 				Show it
 			</Button>
 		</div>

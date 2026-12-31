@@ -285,7 +285,9 @@ function consumableLine(
 		case "mvm":
 			return "Only usable in MvM, during a wave.";
 		case "own":
-			return "Only usable while a round runs.";
+			return fn === "Item_EscapeTicket"
+				? "Only usable while a round runs. Alone with bots, it works after 60 seconds and the first page."
+				: "Only usable while a round runs.";
 		case "ghost":
 			return `${EVERY_ROUND} Not usable as a ghost in Slender Fortress. ${refused}`;
 		case "size":

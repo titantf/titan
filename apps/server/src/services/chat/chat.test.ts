@@ -424,4 +424,24 @@ describe("couples", () => {
 		expect((await coupleOf(b.steamId))?.rank).toBe(2);
 		expect(await coupleOf("76561197960265729")).toBeNull();
 	});
+
+	test("a page past the end is the last page", async () => {
+		const [a, b, c, d] = await Promise.all([
+			makeUser(),
+			makeUser(),
+			makeUser(),
+			makeUser(),
+		]);
+		await MarriageModel.create([
+			{ score: 10, sourceSteamId: a.steamId, targetSteamId: b.steamId },
+			{ score: 50, sourceSteamId: c.steamId, targetSteamId: d.steamId },
+		]);
+		const past = { limit: 1, page: 999, skip: 998 };
+		const board = await listCouples(past);
+		expect(board).toMatchObject({ page: 2, pages: 2, total: 2 });
+		expect(board.items.map((i) => [i.rank, i.score])).toEqual([[2, 10]]);
+		// Nobody matches: still one empty page, not page 0.
+		const none = await listCouples(past, "76561197960265729");
+		expect(none).toMatchObject({ items: [], page: 1, total: 0 });
+	});
 });

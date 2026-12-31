@@ -6,7 +6,9 @@
 // paid nor given twice.
 import { THEME_FLAIR } from "@hype/contracts/flair-catalog";
 import type {
+	BundleChangedDetails,
 	BundleLink,
+	BuyBundleRequest,
 	MyShopBundle,
 	ShopBundle,
 } from "@hype/contracts/shop-bundles";
@@ -17,6 +19,7 @@ import {
 } from "@hype/contracts/site-items";
 import { ShopBundleModel, StoreItemModel, WardrobeUnlockModel } from "@hype/db";
 
+import { sameValue } from "../../lib/unseen-changes";
 import { ownedSoldFlair } from "../flair/ownership";
 import { heldSiteItems } from "../inventory/site-items";
 import { cached } from "../stats/cache";
@@ -250,16 +253,47 @@ export async function myBundle(
 }
 
 /**
+ * Refuse to sell other items than the buyer saw (#5848), whatever they cost.
+ * The answer holds the bundle as it is now, for the page to show.
+ */
+function assertShownItems(
+	bundle: LoadedBundle,
+	{ owned, price }: BundleQuote,
+	shown: BuyBundleRequest["expectedItems"]
+): void {
+	const items = bundle.items.map(({ item, quantity }) => ({
+		itemId: String(item._id),
+		quantity,
+	}));
+	if (!shown || sameValue(shown, items)) {
+		return;
+	}
+	throw new CommerceError(
+		409,
+		"BUNDLE_CHANGED",
+		"The items in this bundle changed. Nothing was charged. Look at what is in it now before you buy it.",
+		{
+			details: {
+				bundle: toBundle(bundle),
+				mine: { owned, price },
+			} satisfies BundleChangedDetails,
+		}
+	);
+}
+
+/**
  * POST /shop/bundles/:slug/buy: everything the player does not have yet, in
  * one transaction. Everything arrives or nothing is charged, and a retry of
  * the same request answers the first purchase. 409 BUNDLE_OWNED when nothing
- * is left to buy, 409 PRICE_CHANGED when it costs more than `expectedPrice`.
+ * is left to buy, 409 PRICE_CHANGED when it costs more than `expectedPrice`,
+ * 409 BUNDLE_CHANGED when it holds other items than `expectedItems`.
  */
 export function buyBundle(
 	userId: Id,
 	slug: string,
 	requestId: string,
-	expectedPrice?: number
+	expectedPrice?: number,
+	expectedItems?: BuyBundleRequest["expectedItems"]
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ items: [slug], kind: "bundle" }),
@@ -276,6 +310,7 @@ export function buyBundle(
 			prepare: async (session) => {
 				const bundle = await openBundle(slug, session);
 				const quote = await quoteFor(buyer, bundle, session);
+				assertShownItems(bundle, quote, expectedItems);
 				if (quote.lines.length === 0) {
 					throw new CommerceError(
 						409,

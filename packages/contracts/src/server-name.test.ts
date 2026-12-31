@@ -26,6 +26,17 @@ describe("cleanServerName", () => {
 		}
 	});
 
+	test("a boost level in the name changes neither name nor place (#6311)", () => {
+		for (const [plain, boosted] of [
+			["titan.tf MY | x1000", "titan.tf MY Level 3 | x1000"],
+			["titan.tf HK 2 | MvM x1000", "titan.tf HK 2 Level 1 | MvM x1000"],
+			["titan.tf | Idle", "titan.tf Level 2 | Idle"],
+		] as const) {
+			expect(serverNameParts(boosted)).toEqual(serverNameParts(plain));
+			expect(placedServerName(boosted)).toBe(placedServerName(plain));
+		}
+	});
+
 	test("keeps all of the server's own name", () => {
 		expect(cleanServerName("titan.tf HK | Boss Fight - Hard")).toBe(
 			"Boss Fight - Hard"

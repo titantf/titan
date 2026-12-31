@@ -263,18 +263,22 @@ describe("selling into a buy order", () => {
 			await InventoryItemModel.updateOne({ _id: copy._id }, { $set: fields });
 			return String(copy._id);
 		};
-		const picked = async () =>
-			(await itemViewerState(seller.userId, view)).sellInventoryItemId;
+		const state = () => itemViewerState(seller.userId, view);
+		const picked = async () => (await state()).sellInventoryItemId;
 		await give({ wrap: { at: new Date(), by: seller.userId } });
 		expect(await picked()).toBeNull();
+		expect((await state()).sellMarks).toBeNull();
 		const unusual = await give({ unusual: 13 });
 		expect(await picked()).toBe(unusual);
+		// The question before the sale names it (#6107).
+		expect((await state()).sellMarks).toEqual({ shiny: false, unusual: true });
 		await give({ shiny: true });
 		// On hold, but plain: the special copies stay where they are.
 		const held = await give({ heldUntil: new Date(Date.now() + 86_400_000) });
 		expect(await picked()).toBe(held);
 		const over = await give({ heldUntil: new Date(Date.now() - 1000) });
 		expect(await picked()).toBe(over);
+		expect((await state()).sellMarks).toEqual({ shiny: false, unusual: false });
 	});
 
 	test("not the caller's item, a favourite: refused", async () => {

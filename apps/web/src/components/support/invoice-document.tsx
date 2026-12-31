@@ -7,9 +7,17 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { cn } from "@hype/ui/lib/utils";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { LogoMark } from "@/components/site/logo";
-import { usd } from "./format";
+import { gatewayName, usd } from "./format";
+
+/**
+ * Columns with no room on a phone: there the first column says it in small
+ * lines. On paper the columns always show.
+ */
+const WIDE = "hidden md:table-cell print:table-cell";
+const PHONE_LINE = "text-muted-foreground text-xs md:hidden print:hidden";
 
 /** Invoice body shared by the invoice page and its print view. */
 export function InvoiceDocument({ view }: { view: InvoiceView }) {
@@ -43,23 +51,33 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead>Item ID</TableHead>
+							<TableHead className={WIDE}>Item ID</TableHead>
 							<TableHead>Description</TableHead>
-							<TableHead className="text-right">Price</TableHead>
-							<TableHead className="text-right">Qty</TableHead>
+							<TableHead className={cn(WIDE, "text-right")}>Price</TableHead>
+							<TableHead className={cn(WIDE, "text-right")}>Qty</TableHead>
 							<TableHead className="text-right">Amount</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						<TableRow>
-							<TableCell className="text-xs tabular-nums">
+							<TableCell className={cn(WIDE, "text-xs tabular-nums")}>
 								{invoice.itemId}
 							</TableCell>
-							<TableCell>{invoice.description}</TableCell>
-							<TableCell className="text-right tabular-nums">
+							<TableCell className="max-md:whitespace-normal">
+								{invoice.description}
+								<div className={cn(PHONE_LINE, "break-all")}>
+									{invoice.itemId}
+								</div>
+								<div className={cn(PHONE_LINE, "tabular-nums")}>
+									{invoice.qty} × {usd(invoice.priceCents)}
+								</div>
+							</TableCell>
+							<TableCell className={cn(WIDE, "text-right tabular-nums")}>
 								{usd(invoice.priceCents)}
 							</TableCell>
-							<TableCell className="text-right">{invoice.qty}</TableCell>
+							<TableCell className={cn(WIDE, "text-right")}>
+								{invoice.qty}
+							</TableCell>
 							<TableCell className="text-right tabular-nums">
 								{usd(invoice.totals.subtotalCents)}
 							</TableCell>
@@ -93,20 +111,28 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 							<TableHeader>
 								<TableRow>
 									<TableHead>Date</TableHead>
-									<TableHead>Transaction ID</TableHead>
-									<TableHead>Gateway</TableHead>
+									<TableHead className={WIDE}>Transaction ID</TableHead>
+									<TableHead className={WIDE}>Gateway</TableHead>
 									<TableHead className="text-right">Amount</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
 								<TableRow>
-									<TableCell>
+									<TableCell className="max-md:whitespace-normal">
 										<ViewerDate at={transaction.date} format="time" />
+										<div className={cn(PHONE_LINE, "break-all")}>
+											{transaction.id}
+										</div>
+										<div className={PHONE_LINE}>
+											{gatewayName(transaction.gateway)}
+										</div>
 									</TableCell>
-									<TableCell className="text-xs tabular-nums">
+									<TableCell className={cn(WIDE, "text-xs tabular-nums")}>
 										{transaction.id}
 									</TableCell>
-									<TableCell>{transaction.gateway}</TableCell>
+									<TableCell className={WIDE}>
+										{gatewayName(transaction.gateway)}
+									</TableCell>
 									<TableCell className="text-right">
 										{transaction.amount}
 									</TableCell>

@@ -6,6 +6,7 @@ import { useMemo } from "react";
 
 import { uploadSrc } from "@/lib/art-src";
 
+import { useLeadPost } from "./lead-post";
 import { storedPicture } from "./news/news-logic";
 import { PhotoStack } from "./photo-stack/photo-stack";
 import { PostBody } from "./photo-stack/post-body";
@@ -39,13 +40,16 @@ export function drawablePhotos(
 export function PostPhotos({
 	attachments,
 	className,
+	eager,
 }: {
 	attachments: PostAttachment[] | undefined;
 	className?: string;
+	/** Load the first photo at once, for a post that is on screen first. */
+	eager?: boolean;
 }) {
 	const photos = useMemo(() => drawablePhotos(attachments), [attachments]);
 	return photos.length > 0 ? (
-		<PhotoStack className={className} photos={photos} />
+		<PhotoStack className={className} eager={eager} photos={photos} />
 	) : null;
 }
 
@@ -57,14 +61,20 @@ export function FeedPostBody({
 	photos: boolean;
 	post: FeedPost;
 }) {
+	const lead = useLeadPost() === "first";
 	return (
 		<>
 			{photos ? (
-				<PostPhotos attachments={post.attachments} className="mt-1.5 mb-1" />
+				<PostPhotos
+					attachments={post.attachments}
+					className="mt-1.5 mb-1"
+					eager={lead}
+				/>
 			) : null}
 			{post.html ? (
 				<PostBody
 					className="mt-0.5"
+					eager={lead}
 					html={post.html}
 					textClassName="text-[15px]"
 				/>

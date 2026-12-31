@@ -20,11 +20,7 @@ export const BACKBLING_ITEM_TYPE = "Backbling";
 export const BACKBLING_SLOT_ID = 97;
 
 export type BackblingQuality =
-	| "Common"
-	| "Uncommon"
-	| "Rare"
-	| "Epic"
-	| "Legendary";
+	"Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 
 /**
  * Where it sits, on the class model's "flag" attachment and in game units:

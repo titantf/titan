@@ -33,6 +33,7 @@ const {
 	ProfileModel,
 	SeasonModel,
 	SeasonPlayerModel,
+	TradeBotDonationModel,
 } = await import("@hype/db");
 const { getBalances } = await import("@hype/db/lib/wallet");
 const { ACTIVITY_SLOT_MS, discordAccountCreated, payActivity } = await import(
@@ -202,6 +203,29 @@ describe("roles", () => {
 		);
 	});
 
+	test("items given to the trade bot make a donor, until they are taken back", async () => {
+		const _id = "9000000001";
+		await TradeBotDonationModel.create({
+			_id,
+			items: [{ count: 1, kind: "keys", name: "Mann Co. Supply Crate Key" }],
+			receivedAt: new Date(),
+			state: "received",
+			steamId: steamIds.Bravo,
+			valueCents: 200,
+		});
+		await checkRolesSoon(ID.bravo);
+		expect((await rolesOf(ID.bravo))?.sort()).toEqual(
+			[ROLE.donor, ROLE.five].sort()
+		);
+		await TradeBotDonationModel.updateOne(
+			{ _id },
+			{ $set: { state: "reversed" } }
+		);
+		expect(await rolesOf(ID.bravo)).toEqual([ROLE.five]);
+		await report(ID.bravo, 1);
+		expect(await rolesOf(ID.bravo)).toBeUndefined();
+	});
+
 	test("a ban takes them all", async () => {
 		await BanModel.create({ permanent: true, steamId: steamIds.Alpha });
 		expect(await rolesOf(ID.alpha)).toEqual([]);
@@ -248,6 +272,25 @@ describe("roles", () => {
 		await report(ID.bravo, 0);
 		expect(await nextAt(ID.bravo)).toBeUndefined();
 		await linkDiscord(ID.bravo, String(userId));
+	});
+
+	test("a changed Discord name reaches the link, a report without one keeps it", async () => {
+		const named = (discordId: string, username: string) =>
+			post("/roles/report", { discordId, held: 0, outcome: "ok", username });
+		const nameOf = async (discordId: string) =>
+			(await discordLink(discordId))?.username;
+		const other = await nameOf(ID.alpha);
+		await named(ID.bravo, "bravo_old");
+		expect(await nameOf(ID.bravo)).toBe("bravo_old");
+		await named(ID.bravo, "bravo_new");
+		expect(await nameOf(ID.bravo)).toBe("bravo_new");
+		await report(ID.bravo, 0);
+		expect(await nameOf(ID.bravo)).toBe("bravo_new");
+		expect(await nameOf(ID.alpha)).toBe(other);
+		// Somebody without a link gets none, and an empty name is refused.
+		await named(ID.nobody, "stranger");
+		expect(await discordLink(ID.nobody)).toBeNull();
+		expect((await named(ID.bravo, "")).status).toBe(400);
 	});
 
 	test("a report must name a Discord id and a known outcome", async () => {

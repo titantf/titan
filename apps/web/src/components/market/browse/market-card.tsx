@@ -10,7 +10,6 @@ import { ArrowLeftRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CurrencyText } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
@@ -21,6 +20,7 @@ import type { Translate } from "@/i18n/translate";
 import { formatCredits } from "@/lib/format";
 import { isSoundItemType } from "@/lib/item-sounds";
 
+import { CardPrice } from "./card-price";
 import { Sparkline } from "./sparkline";
 
 /** Where an item's page is. */
@@ -108,20 +108,16 @@ export function MarketCard({
 					</p>
 				) : null}
 			</div>
-			<div className="mt-auto pt-3">
-				<p className="flex items-center gap-1.5 font-display font-extrabold text-2xl uppercase tabular-nums leading-none">
-					{group.minPrice === null ? null : (
-						<CreditsIcon className="size-6 scale-100" />
-					)}
-					<span className="truncate">
-						{group.minPrice === null
+			<div className="@container mt-auto pt-3">
+				<CardPrice
+					credits={group.minPrice !== null}
+					size="grid"
+					value={
+						group.minPrice === null
 							? t("For items")
-							: formatCredits(group.minPrice)}
-					</span>
-					{group.minPrice === null ? null : (
-						<span className="sr-only"> credits</span>
-					)}
-				</p>
+							: formatCredits(group.minPrice)
+					}
+				/>
 				{/* As high as the trend line, so the prices of a row stay level. */}
 				<div className="flex min-h-6 items-center justify-between gap-2 pt-1">
 					<p className="min-w-0 text-muted-foreground text-xs">

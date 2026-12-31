@@ -7,20 +7,15 @@ import type {
 	StaffSponsorLines,
 } from "@hype/contracts/sponsor-lines";
 import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PlusIcon } from "lucide-react";
+import { BadgeDollarSignIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
+import { EmptyState } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { ReasonDialog } from "@/components/core/reason-dialog";
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
@@ -49,7 +44,7 @@ function LineRow({
 	line: StaffSponsorLine;
 	onApprove: () => void;
 	onEdit: () => void;
-	onRemove: (reason: string) => void;
+	onRemove: (reason: string) => unknown;
 }) {
 	const { label, tone } = SPONSOR_STATES[line.state];
 	return (
@@ -197,16 +192,13 @@ export function SponsorLinesManager() {
 		>
 			<QueryState
 				empty={
-					<Empty>
-						<EmptyHeader>
-							<EmptyTitle>No sponsor lines</EmptyTitle>
-							<EmptyDescription>
-								Nothing shows in chat until a sponsor orders a line.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<EmptyState
+						hint="Nothing shows in chat until a sponsor orders a line."
+						icon={BadgeDollarSignIcon}
+						title="No sponsor lines"
+					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				errorTitle="Couldn't load the sponsor lines"
 				isEmpty={items.length === 0}
 				loading={query.isPending}
@@ -222,7 +214,7 @@ export function SponsorLinesManager() {
 							line={line}
 							onApprove={() => approve.mutate(line)}
 							onEdit={() => setOpen(line)}
-							onRemove={(reason) => remove.mutate({ id: line.id, reason })}
+							onRemove={(reason) => remove.mutateAsync({ id: line.id, reason })}
 						/>
 					))}
 				</ul>
@@ -233,7 +225,15 @@ export function SponsorLinesManager() {
 					key={editing?.id ?? "new"}
 					line={editing}
 					onClose={() => setOpen(null)}
-					onSave={(input) => save.mutate({ id: editing?.id, input })}
+					onSave={(input, saved) =>
+						save.mutate(
+							{
+								id: editing?.id,
+								input: { ...input, revision: editing?.revision },
+							},
+							{ onSuccess: saved }
+						)
+					}
 				/>
 			) : null}
 		</Section>

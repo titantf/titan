@@ -77,11 +77,7 @@ export function useFriendRequests(kind: FriendRequestKind, enabled = true) {
 }
 
 export type FriendAction =
-	| "accept"
-	| "cancel"
-	| "decline"
-	| "remove"
-	| "request";
+	"accept" | "cancel" | "decline" | "remove" | "request";
 
 const SEND: Record<FriendAction, (path: string) => Promise<FriendStatus>> = {
 	accept: (path) => api.post<FriendStatus>(`${path}/accept`),

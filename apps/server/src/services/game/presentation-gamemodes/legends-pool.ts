@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 
 import { foldLegendLater } from "../../legends/fold";
+import { huntAt } from "../../legends/roster";
 import { isObjectId } from "../challenges-contracts/caps";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -100,8 +101,9 @@ export async function awakeBoss(
 		{ endsAt: 1, launchAt: 1 },
 		{ session: ctx.session }
 	).lean<{ endsAt: Date; launchAt: Date }>();
-	return hunt && hunt.endsAt > ctx.occurredAt
-		? awake(boss, hunt.launchAt, ctx.occurredAt)
+	const at = ctx.occurredAt;
+	return hunt && hunt.launchAt <= at && hunt.endsAt > at
+		? awake(boss, hunt.launchAt, at)
 		: null;
 }
 
@@ -179,13 +181,7 @@ export async function addPoolDelta(
  * `targetLegend` of the page) while it is awake, or null.
  */
 export async function frontBoss(ctx: EventCtx): Promise<AwakeBoss | null> {
-	const hunt = await LegendHuntModel.findOne(
-		{},
-		{ endsAt: 1, launchAt: 1 },
-		{ session: ctx.session }
-	)
-		.sort({ season: -1 })
-		.lean<{ _id: ObjectId; endsAt: Date; launchAt: Date }>();
+	const hunt = await huntAt(ctx.occurredAt, ctx.session);
 	if (!hunt || hunt.endsAt <= ctx.occurredAt) {
 		return null;
 	}

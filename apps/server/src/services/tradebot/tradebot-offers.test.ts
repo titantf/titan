@@ -19,11 +19,8 @@ import {
 import { fulfilOrder } from "./fulfil";
 import { DECLINE_MESSAGES } from "./messages";
 import { cancelOrder, createOrder, getCurrentOrder } from "./orders";
-import {
-	adminFulfil,
-	listPaymentsToVerify,
-	recordTradeVerification,
-} from "./refunds";
+import { listPaymentsToVerify } from "./payments-verify";
+import { adminFulfil, recordTradeVerification } from "./refunds";
 import {
 	acceptedOrder,
 	assets,

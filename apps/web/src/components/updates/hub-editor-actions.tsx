@@ -7,10 +7,12 @@ import {
 } from "@hype/contracts/blog-drafts";
 import type { BlogDraftList } from "@hype/contracts/blog-drafts-schemas";
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { PenLineIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, PenLineIcon, PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useState } from "react";
 
 import { BlogGrid } from "@/components/social/content-cards";
 import type { BlogCard, ListResponse } from "@/components/social/types";
@@ -68,9 +70,13 @@ export function HubEditorActions() {
 	);
 }
 
-/** The unpublished posts, for editors only. */
+/**
+ * The unpublished posts, for editors only. Closed until asked for: drafts pile
+ * up, and open they pushed the search and the posts far down the page.
+ */
 export function HubDrafts() {
 	const editor = useIsEditor();
+	const [open, setOpen] = useState(false);
 	const { data } = useQuery({
 		enabled: editor,
 		queryFn: () => api.get<ListResponse<BlogCard>>("/api/social/blog"),
@@ -80,11 +86,22 @@ export function HubDrafts() {
 		return null;
 	}
 	return (
-		<section aria-labelledby="hub-drafts" className="mb-8 space-y-3">
-			<h2 className="font-medium text-muted-foreground text-sm" id="hub-drafts">
-				Drafts
+		<section aria-labelledby="hub-drafts" className="mb-4 space-y-3">
+			<h2 id="hub-drafts">
+				<Button
+					aria-expanded={open}
+					className="pointer-coarse:h-11 max-sm:h-11"
+					onClick={() => setOpen(!open)}
+					size="sm"
+					variant="secondary"
+				>
+					Drafts ({data.drafts.length})
+					<ChevronDownIcon
+						className={cn("transition-transform", open && "rotate-180")}
+					/>
+				</Button>
 			</h2>
-			<BlogGrid items={data.drafts} />
+			{open ? <BlogGrid items={data.drafts} /> : null}
 		</section>
 	);
 }

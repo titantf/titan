@@ -154,7 +154,15 @@ function Group({
 function LikesList({ postId, open }: { postId: string; open: boolean }) {
 	const viewer = useViewerSteamId();
 	const list = usePostLikes(postId, open);
-	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+	// A player unfollowed while the list is open comes again further down.
+	const rows = [
+		...new Map(
+			(list.data?.pages ?? [])
+				.flatMap((page) => page.items)
+				.reverse()
+				.map((row) => [row.player.steamId, row])
+		).values(),
+	].reverse();
 	return (
 		<QueryView
 			data={list.data ? rows : undefined}

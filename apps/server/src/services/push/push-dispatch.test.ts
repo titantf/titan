@@ -325,4 +325,39 @@ describe("notification → push dispatcher", () => {
 		expect(limited.messages).toHaveLength(0);
 		expect(stats.skipped.rateLimited).toBe(1);
 	});
+
+	test("more than one batch goes out in one run; a stopped run leaves the rest", async () => {
+		const users = await Promise.all(Array.from({ length: 5 }, makeUser));
+		const tokens = await Promise.all(users.map((user) => addDevice(user)));
+		const tellAll = () =>
+			Promise.all(
+				users.map((user) =>
+					notify({ message: "m", recipientId: user.id, title: "t", type: "x" })
+				)
+			);
+		await tellAll();
+		const expo = mockExpo();
+		const stats = await dispatchPendingPushes({ batch: 2 }, expo.client);
+		expect(stats).toMatchObject({ claimed: 5, messages: 5, pushes: 5 });
+		expect(expo.messages.map((m) => String(m.to)).sort()).toEqual(
+			[...tokens].sort()
+		);
+
+		await tellAll();
+		const stop = new AbortController();
+		const stopped = mockExpo({
+			ticketFor: (_message, index) => {
+				stop.abort();
+				return { id: `stopped-${index}`, status: "ok" };
+			},
+		});
+		const first = await dispatchPendingPushes(
+			{ batch: 2, signal: stop.signal },
+			stopped.client
+		);
+		expect(first.claimed).toBe(2);
+		expect(await NotificationModel.countDocuments({ push: true })).toBe(3);
+		const next = await dispatchPendingPushes({ batch: 2 }, mockExpo().client);
+		expect(next.claimed).toBe(3);
+	});
 });

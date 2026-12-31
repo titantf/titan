@@ -210,7 +210,7 @@ function Picker({
 					{all ? t("Clear all") : t("Choose everything")}
 				</Button>
 			</SearchRow>
-			<div className="space-y-4 p-1 sm:max-h-[45vh] sm:overflow-y-auto">
+			<div className="space-y-4 p-1 md:max-h-[45vh] md:overflow-y-auto">
 				{groups.map((group) => (
 					<Group
 						chosen={chosen}

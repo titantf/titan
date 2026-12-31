@@ -9,6 +9,7 @@ import { ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
 import { bannedAmong } from "../core/bans";
+import { foldName } from "../core/player-words";
 import {
 	registerSearchProvider,
 	searchUsers,
@@ -145,13 +146,9 @@ export function signalOf(
 	};
 }
 
-const MARKS_RE = /\p{M}+/gu;
-const fold = (s: string) =>
-	s.normalize("NFD").replace(MARKS_RE, "").toLowerCase().trim();
-
 /** 0 for the SteamID or exact name typed, 1 for every other match. */
 export function matchTier(p: RankProfile, q: string): number {
-	const typed = fold(q);
+	const typed = foldName(q);
 	if (!typed) {
 		return 1;
 	}
@@ -159,18 +156,16 @@ export function matchTier(p: RankProfile, q: string): number {
 	if (steamId && p.steamId === steamId) {
 		return 0;
 	}
-	return fold(p.name ?? "") === typed || fold(p.username ?? "") === typed
-		? 0
-		: 1;
+	return foldName(p.name) === typed || foldName(p.username) === typed ? 0 : 1;
 }
 
 /** True when a name or username starts with what was typed (case and accents ignored). */
 export function nameStarts(p: RankProfile, q: string): boolean {
-	const typed = fold(q);
+	const typed = foldName(q);
 	return (
 		typed.length > 0 &&
-		(fold(p.name ?? "").startsWith(typed) ||
-			fold(p.username ?? "").startsWith(typed))
+		(foldName(p.name).startsWith(typed) ||
+			foldName(p.username).startsWith(typed))
 	);
 }
 
@@ -345,16 +340,15 @@ export async function rankMatches(
 /**
  * User ids for the pickers that rank with `rankMatches` (gifts, guild
  * invites): the player of a typed SteamID in any format, or those whose name
- * or username starts with `q`. The site's own search, so it stays inside an
- * index: "contains" read every player for a rare or misspelt name.
+ * or username starts with `q` (a short number is a name, not an account id).
+ * The site's own search, so it stays inside an index: "contains" read every
+ * player for a rare or misspelt name.
  */
 export async function matchingUserIds(
 	q: string,
 	limit: number
 ): Promise<string[]> {
-	const hits = await withSearchSlot(() =>
-		searchUsers(tryToSteamId64(q) ?? q, limit)
-	);
+	const hits = await withSearchSlot(() => searchUsers(q, limit));
 	return hits.map((h) => h.userId);
 }
 

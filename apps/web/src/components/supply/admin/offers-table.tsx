@@ -19,8 +19,10 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { PackageIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
+import { EmptyState } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
@@ -86,7 +88,7 @@ function OfferActions({
 	isRoot: boolean;
 	onEdit: () => void;
 	onRestock: () => void;
-	onEnd: (reason: string) => void;
+	onEnd: (reason: string) => unknown;
 	onBuyers: () => void;
 	busy: boolean;
 }) {
@@ -159,10 +161,10 @@ function OfferRow({
 	return (
 		<TableRow>
 			<StackCell className="max-w-64 whitespace-normal" lead>
-				<p className="font-medium">
-					{offer.title}
+				<p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+					<span className="min-w-0">{offer.title}</span>
 					{offer.rotation ? (
-						<span className="ml-2 inline-block rounded-full bg-brand/15 px-2 py-0.5 align-middle font-medium text-brand-text text-xs">
+						<span className="rounded-full bg-brand/15 px-2 py-0.5 text-brand-text text-xs">
 							{ROTATION_LABEL[offer.rotation]}
 						</span>
 					) : null}
@@ -269,11 +271,15 @@ export function OffersTable({
 				/>
 			) : null}
 			{data && rows.length === 0 ? (
-				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					{filtered
-						? "No offer matches. Try another title or state."
-						: "No supply offers yet. Create the first one with New offer."}
-				</p>
+				<EmptyState
+					hint={
+						filtered
+							? "Try another title or state."
+							: "Create the first one with New offer."
+					}
+					icon={PackageIcon}
+					title={filtered ? "No offer matches" : "No supply offers yet"}
+				/>
 			) : null}
 			{rows.length > 0 ? (
 				<div className="rounded-xl bg-card p-2">
@@ -299,7 +305,9 @@ export function OffersTable({
 											offer={offer}
 											onBuyers={() => onBuyers(offer)}
 											onEdit={() => setEditing(offer)}
-											onEnd={(reason) => end.mutate({ id: offer.id, reason })}
+											onEnd={(reason) =>
+												end.mutateAsync({ id: offer.id, reason })
+											}
 											onRestock={() => setRestocking(offer)}
 										/>
 									}

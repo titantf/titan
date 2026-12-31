@@ -15,7 +15,10 @@ const NEW_VERSION = /^mvm_ma_ep\d+(?:b\d?)?_3_v\d+a?$/u;
 const STAC_INTERP_OFF = /^stac_max_interp_ms "0"$/mu;
 const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
 const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
-const AOT_MAP = /^(cp|ctf|koth|2koth|pl)_[a-z0-9_]+$/;
+const AOT_MAP =
+	/^(2koth|arena|cp|cppl|ctf|htf|koth|pd|pl|plr|rd|sd|tow)_[a-z0-9_]+$/;
+// AOT ran these only on a navigation mesh it made first, which it may not do on titan's servers (#612).
+const AOT_NEW_MESH = ["cp_frostwatch", "koth_krampus", "pd_circus"];
 // mvm_<map>_<difficulty>_<mission> (#1151): the map a popfile is for.
 const MISSION_PART = /_(?:nor|int|adv|exp)_[a-z0-9_-]+$/u;
 // titan-episodes: the settings a map may set itself (#643).
@@ -54,6 +57,7 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 		expect(aot.length).toBeGreaterThan(0);
 		for (const map of aot) {
 			expect(map).toMatch(AOT_MAP);
+			expect(AOT_NEW_MESH).not.toContain(map);
 		}
 	});
 
@@ -64,9 +68,9 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 		expect(places[0]).toBe(STOCK_MVM.length);
 		for (const [i, place] of places.slice(1).entries()) {
 			expect(place - places[i]).toBeGreaterThan(1);
-			expect(place - places[i]).toBeLessThan(40);
+			expect(place - places[i]).toBeLessThan(4);
 		}
-		expect(rotation.length - (places.at(-1) ?? 0)).toBeLessThan(40);
+		expect(rotation.length - (places.at(-1) ?? 0)).toBeLessThan(4);
 	});
 
 	test("every Machine Attacks map has its popfile, every popfile a map or pulled", () => {
@@ -121,25 +125,11 @@ describe("setup.sh and titan-mvm", () => {
 		expect(cfg).toContain("\nsm_cvar titan_mvm_buffs $TITAN_MVM_BUFFS\n");
 	});
 
-	test("setup.sh installs the popfiles where titan-mvm reads them", () => {
-		expect(setup).toContain(
-			'tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"'
+	test("only a server that loads titan-mvm gets its two settings (#5444)", () => {
+		expect(cfg).toContain(
+			'\nif [[ " $TITAN_PLUGINS " == *" titan-mvm "* ]]; then\n'
 		);
-		expect(
-			read("tf/addons/sourcemod/scripting/titan-mvm/mission.sp")
-		).toContain('#define POPULATION_PATH "scripts/population/"');
-	});
-
-	test("setup.sh installs the upgrade stations and soundscapes hamn's maps need (#643)", () => {
-		expect(setup).toContain(
-			'tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"'
-		);
-		expect(setup).toContain(
-			'tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"'
-		);
-		expect(readdirSync(join(GAME, "custom/mvm/scripts/ma_pu"))).toHaveLength(
-			13
-		);
+		expect(cfg).toContain("\n$mvm_own\nCFG\n");
 	});
 
 	test("repaired upgrades come last, so players with an older copy buy what they click (#643)", () => {

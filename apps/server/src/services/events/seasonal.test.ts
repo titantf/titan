@@ -144,6 +144,29 @@ describe("seasonal events", () => {
 		expect(await ServerLogModel.countDocuments({})).toBe(3);
 	});
 
+	test("a form opened before someone else's change does not undo it", async () => {
+		const { id, version } = await createSeasonalEvent(actor, smissmas);
+		const seen = new Date(String(version));
+		const first = await updateSeasonalEvent(actor, id, {
+			...smissmas,
+			title: "First",
+			version: seen,
+		});
+		expect(first.version).not.toBe(version);
+		await expect(
+			updateSeasonalEvent(actor, id, {
+				...smissmas,
+				title: "Second",
+				version: seen,
+			})
+		).rejects.toMatchObject({ status: 409 });
+		const [kept] = await listStaffSeasonalEvents(NOW);
+		expect(kept).toMatchObject({ title: "First", version: first.version });
+		// A caller that names no version saves as before.
+		await updateSeasonalEvent(actor, id, { ...smissmas, title: "Third" });
+		expect((await listStaffSeasonalEvents(NOW))[0]?.title).toBe("Third");
+	});
+
 	test("an unknown event is a 404", async () => {
 		const id = String(new mongoose.Types.ObjectId());
 		await expect(updateSeasonalEvent(actor, id, smissmas)).rejects.toThrow(

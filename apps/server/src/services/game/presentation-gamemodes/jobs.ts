@@ -19,6 +19,21 @@ import { payWeeklyRanks } from "./mvm-weekly-ranks";
 import { retimeRuns } from "./mvm-won-times";
 import { restoreRuns } from "./mvm-wronged-runs";
 
+/** What all steps give together; one that fails does not keep back the next. */
+async function allSteps(
+	action: string,
+	steps: Record<string, () => Promise<object>>
+): Promise<Record<string, number>> {
+	const failures = new Failures();
+	const result: Record<string, number> = {};
+	for (const [step, work] of Object.entries(steps)) {
+		// biome-ignore lint/performance/noAwaitInLoops: in the order they are written
+		Object.assign(result, await failures.run({ action, step }, work));
+	}
+	failures.throwIfAny("steps of the job failed");
+	return result;
+}
+
 /**
  * `legends-fold` (every 10 min): folds legend pool deltas an interrupted
  * after-commit step left pending (services/legends/fold.ts). The fold runs
@@ -132,20 +147,24 @@ export const legendsBadgesJob = defineJob({
  * ranked rules (services/stats/old-runs.ts, #1443), and names the reason of
  * runs with cheats from before the reasons (./mvm-invalid.ts, #1831). Runs that
  * are invalid through us count again when they are over (./mvm-wronged-runs.ts).
- * Then the first stars nobody was rewarded for yet are paid (./mvm-star-rewards.ts).
+ * Then the first stars nobody was rewarded for yet are paid (./mvm-star-rewards.ts),
+ * also when a step before it failed (#6137).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
 	async run(ctx) {
-		const result = {
-			...(await retimeRuns()),
-			...(await updateStarTimes()),
-			...(await rateAgain()),
-			...(await nameOldRuns()),
-			...(await nameInvalidRuns()),
-			...(await restoreRuns()),
-			...(await payOwedStars()),
-		};
+		const result = await allSteps("mvm.star_times_step_failed", {
+			// Each of these needs the one before it.
+			ratings: async () => ({
+				...(await retimeRuns()),
+				...(await updateStarTimes()),
+				...(await rateAgain()),
+			}),
+			oldRuns: nameOldRuns,
+			invalidRuns: nameInvalidRuns,
+			wrongedRuns: restoreRuns,
+			rewards: payOwedStars,
+		});
 		if (
 			Object.entries(result).some(([key, n]) => key !== "missions" && n > 0)
 		) {
@@ -160,16 +179,16 @@ export const mvmStarTimesJob = defineJob({
  * `mvm-records` (every 10 min): gives the title "Record Holder" to who holds a
  * best time and takes it from who no longer does (services/titles/
  * record-holder.ts), and pays the places of the week that ended on Monday
- * (./mvm-weekly-ranks.ts), #1980.
+ * (./mvm-weekly-ranks.ts), #1980. Neither keeps back the other (#6137).
  */
 export const mvmRecordsJob = defineJob({
 	name: "mvm-records",
 	async run(ctx) {
 		const now = new Date();
-		const result = {
-			...(await syncRecordHolders(now, ctx.signal)),
-			...(await payWeeklyRanks(now, ctx.signal)),
-		};
+		const result = await allSteps("mvm.records_step_failed", {
+			titles: () => syncRecordHolders(now, ctx.signal),
+			weeklyRanks: () => payWeeklyRanks(now, ctx.signal),
+		});
 		if (Object.values(result).some((n) => n > 0)) {
 			ctx.log("mvm records", { ...result });
 		}

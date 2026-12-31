@@ -20,11 +20,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { SendError } from "@/components/core/send-error";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { countLabel } from "@/lib/format";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
@@ -73,12 +75,12 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 			extraAction={
 				isRepeating
 					? {
-							label: "Delete All (including repeats)",
+							label: "Delete all (including repeats)",
 							onConfirm: (reason) => remove.mutate({ all: true, reason }),
 						}
 					: undefined
 			}
-			onConfirm={(reason) => remove.mutate({ all: false, reason })}
+			onConfirm={(reason) => remove.mutateAsync({ all: false, reason })}
 			pending={remove.isPending}
 			title="Delete vote"
 			trigger={
@@ -114,7 +116,7 @@ function QuizRows({
 		<>
 			<SwitchRow
 				checked={quiz.on}
-				description="One option is the correct answer. It shows when the vote is over. Needs an end date, and cannot be Multiple Choice."
+				description="One option is the correct answer. It shows when the vote is over. Needs an end date, and cannot be multiple choice."
 				id="vote-quiz"
 				label="Quiz"
 				onChange={(on) => onChange({ ...quiz, on })}
@@ -131,6 +133,38 @@ function QuizRows({
 				/>
 			) : null}
 		</>
+	);
+}
+
+/** No ticket to make a vote with, or how many there are did not load. */
+function NoTickets({
+	error,
+	onRetry,
+}: {
+	error: unknown;
+	onRetry: () => void;
+}) {
+	if (error) {
+		return (
+			<QueryError
+				className="bg-tint"
+				error={error}
+				onRetry={onRetry}
+				title="Couldn't load your voting tickets"
+			/>
+		);
+	}
+	return (
+		<Empty className="bg-tint">
+			<EmptyHeader>
+				<TicketIcon className="mx-auto size-8 text-muted-foreground" />
+				<EmptyTitle>No voting tickets</EmptyTitle>
+				<EmptyDescription>
+					You need 1 voting ticket to create a vote. Get these from the item
+					shop or from opening chests and supplies.
+				</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
 	);
 }
 
@@ -198,7 +232,7 @@ export function VoteForm({
 		banner: banner.trim(),
 		category,
 		description,
-		// Never null by accident (that is "No End"): the API refuses "".
+		// Never null by accident (that is "No end"): the API refuses "".
 		endsAt: noEnd ? null : (fromViewerInput(endsAt, zone) ?? ""),
 		...(isMaster
 			? { maxReward: toCents(maxReward), minReward: toCents(minReward) }
@@ -212,11 +246,21 @@ export function VoteForm({
 		title: title.trim(),
 	});
 
+	// The edit this form began with: the server refuses to save over a later one.
+	const [editedAt] = useState(v?.editedAt);
+	const edits = useAttemptKeys();
+	const sendEdit = (id: string) => {
+		const edit = { ...body(), editedAt };
+		return sendAttempt(edits, edit, (init) =>
+			api.patch<{ id: string }>(`/api/workshop/votes/${id}`, edit, init)
+		);
+	};
+
 	const queryClient = useQueryClient();
 	const save = useMutation({
 		mutationFn: (idempotencyKey: string) =>
 			editing && v
-				? api.patch<{ id: string }>(`/api/workshop/votes/${v.id}`, body())
+				? sendEdit(v.id)
 				: api.post<CreateVoteResult>("/api/workshop/votes", body(), {
 						idempotencyKey,
 					}),
@@ -245,16 +289,7 @@ export function VoteForm({
 	const ticketCount = tickets.data?.count ?? 0;
 	if (!editing && ticketCount === 0) {
 		return (
-			<Empty className="bg-tint">
-				<EmptyHeader>
-					<TicketIcon className="mx-auto size-8 text-muted-foreground" />
-					<EmptyTitle>No Voting Tickets</EmptyTitle>
-					<EmptyDescription>
-						You need 1 voting ticket to create a vote. Get these from the item
-						shop or from opening chests and supplies.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
+			<NoTickets error={firstLoadError(tickets)} onRetry={tickets.refetch} />
 		);
 	}
 
@@ -270,7 +305,7 @@ export function VoteForm({
 				}
 			}}
 		>
-			<FormSection step={1} title="Vote Details">
+			<FormSection step={1} title="Vote details">
 				<div className="grid gap-2">
 					<Label htmlFor="vote-title">Question *</Label>
 					<Input
@@ -303,11 +338,11 @@ export function VoteForm({
 					/>
 				</div>
 			</FormSection>
-			<FormSection step={2} title="Additional Details">
+			<FormSection step={2} title="Additional details">
 				{isMaster ? (
 					<div className="grid grid-cols-2 gap-3">
 						<div className="grid gap-2">
-							<Label htmlFor="vote-min">Min Reward ($)</Label>
+							<Label htmlFor="vote-min">Min reward ($)</Label>
 							<Input
 								id="vote-min"
 								min="0"
@@ -318,7 +353,7 @@ export function VoteForm({
 							/>
 						</div>
 						<div className="grid gap-2">
-							<Label htmlFor="vote-max">Max Reward ($)</Label>
+							<Label htmlFor="vote-max">Max reward ($)</Label>
 							<Input
 								id="vote-max"
 								min="0"
@@ -346,14 +381,14 @@ export function VoteForm({
 					checked={allowMultiple}
 					description="Voters may pick more than one option."
 					id="vote-multiple"
-					label="Multiple Choice"
+					label="Multiple choice"
 					onChange={(on) => set({ allowMultiple: on })}
 				/>
 				<SwitchRow
 					checked={allowTickets}
 					description="Voters can spend voting tickets for extra votes."
 					id="vote-tickets"
-					label="Allow Voting Tickets"
+					label="Allow voting tickets"
 					onChange={(on) => set({ allowTickets: on })}
 				/>
 				{isMod ? (

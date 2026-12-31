@@ -18,7 +18,10 @@ export const REFERRAL_REWARD_GEMS = 5000;
  *   transaction);
  * - `capped`: the referred account qualified, but the referrer was over a cap:
  *   nothing was paid;
- * - `expired`: the referred account did not qualify in time: nothing was paid.
+ * - `expired`: the referred account did not qualify in time: nothing was paid;
+ * - `reopened`: the referrer deleted their account while the row was waiting.
+ *   It names nobody (`referrerSteamId` is ""), and the referred player can name
+ *   another referrer, which makes it `waiting` again (#5713).
  *
  * Rows WITHOUT a `status` are from before the gate (legacy imports and rows
  * written while rewards were paid at sign-up): they were paid when they were
@@ -30,6 +33,7 @@ export const REFERRAL_STATUSES = [
 	"paid",
 	"capped",
 	"expired",
+	"reopened",
 ] as const;
 export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];
 

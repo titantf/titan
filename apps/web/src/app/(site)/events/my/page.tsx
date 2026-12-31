@@ -5,9 +5,14 @@ import { EventTable } from "@/components/events/event-table";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import { RequireSignIn } from "@/components/events/require-sign-in";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "My events" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"The Titan events you host or co-host, with the ones that wait for a yes.",
+	path: "/events/my",
+	title: "My events",
+});
 
 export default function MyEventsPage() {
 	return (

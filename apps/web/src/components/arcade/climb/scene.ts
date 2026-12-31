@@ -18,7 +18,7 @@ import {
 	tick,
 	zoneIndex,
 } from "@hype/contracts/climb-engine";
-import type { ClimbStep } from "@hype/contracts/climb-replay";
+import { type ClimbStep, earliestNextStep } from "@hype/contracts/climb-replay";
 
 export type Mode = "daily" | "free";
 export type Phase = "ready" | "playing" | "over";
@@ -105,6 +105,22 @@ export function hopProgress(g: Game): number {
 }
 
 /**
+ * Moves the climb's clock on to the earliest time the next step may have.
+ * A frame counts for 50 ms at most, so on a slow device the clock falls
+ * behind the player's keys, and the server would refuse the whole run as
+ * too fast. Returns whether that emptied the clock.
+ */
+function catchUp(g: Game): boolean {
+	const now = climbMs(g);
+	const at = earliestNextStep(g.steps);
+	if (at <= now) {
+		return false;
+	}
+	g.climbT = at / 1000;
+	return tick(g.run, (at - now) / 1000);
+}
+
+/**
  * Applies one step. Returns what changed: whether the run ended and the new
  * zone, if the step crossed into one.
  */
@@ -114,6 +130,9 @@ export function stepGame(
 ): { fell: boolean; zone: number | null } {
 	const zoneBefore = zoneIndex(g.run.floor);
 	if (g.run.alive) {
+		if (catchUp(g)) {
+			return { fell: false, zone: null };
+		}
 		g.steps.push({ at: climbMs(g), side });
 	}
 	const result = move(g.run, g.course, side);

@@ -16,9 +16,8 @@ import {
 	contractRewardLists,
 	type TaskRow,
 } from "../../game/challenges-contracts/contract-info";
-import { authorFor } from "../../game/challenges-contracts/guild-author";
-import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import type { GuildPick } from "../../guilds/guild-picks";
+import type { PlayerJobRow } from "../../player-contracts/job-rows";
 import { playerRewardLists } from "../../player-contracts/rewards";
 import { type TaskRules, taskRules } from "./hub-tasks";
 
@@ -35,7 +34,18 @@ export interface Lookups extends TaskRules {
 	rewards: Map<string, RewardView[]>;
 }
 
-/** Name and picture of the campaign packs these contracts stand for. */
+interface CampaignRow {
+	_id: Id;
+	/** Its group, for the picture: one row, or none when it is gone. */
+	category: { banner?: string | null }[];
+	image?: string | null;
+	name?: string | null;
+}
+
+/**
+ * Name and picture of the campaign packs these contracts stand for: the packs
+ * with their groups in one read (#3182).
+ */
 async function campaignsOf(
 	infos: ReadonlyMap<string, ContractInfo>
 ): Promise<Lookups["campaigns"]> {
@@ -43,19 +53,23 @@ async function campaignsOf(
 	if (ids.length === 0) {
 		return new Map();
 	}
-	const sets = await ChallengeSetModel.find(
-		{ _id: { $in: ids } },
-		{ categoryId: 1, image: 1, name: 1 }
-	).lean();
-	const categories = await ChallengeCategoryModel.find(
-		{ _id: { $in: sets.map((s) => s.categoryId) } },
-		{ banner: 1 }
-	).lean();
-	const banners = new Map(categories.map((c) => [String(c._id), c.banner]));
+	const sets = await ChallengeSetModel.aggregate<CampaignRow>([
+		{ $match: { _id: { $in: ids } } },
+		{
+			$lookup: {
+				as: "category",
+				foreignField: "_id",
+				from: ChallengeCategoryModel.collection.name,
+				localField: "categoryId",
+				pipeline: [{ $project: { banner: 1 } }],
+			},
+		},
+		{ $project: { category: 1, image: 1, name: 1 } },
+	]);
 	return new Map(
 		sets.map((s) => {
 			const setId = String(s._id);
-			const banner = banners.get(String(s.categoryId)) ?? "";
+			const banner = s.category[0]?.banner ?? "";
 			return [
 				setId,
 				{
@@ -75,10 +89,11 @@ async function campaignsOf(
  */
 async function workshopRewards(
 	contractIds: readonly Id[],
-	reading: CardReads["infos"]
+	reading: CardReads["infos"],
+	jobs: CardReads["jobs"]
 ): Promise<Pick<Lookups, "images" | "rewards">> {
 	const [{ images, rewards }, infos] = await Promise.all([
-		playerRewardLists(contractIds),
+		playerRewardLists(contractIds, jobs),
 		reading,
 	]);
 	const workshop = [...infos].filter(([, info]) => info.player);
@@ -90,7 +105,11 @@ async function workshopRewards(
 
 /** The reads the cards start from; `cardData` waits for each on its own. */
 interface CardReads {
+	/** The viewer's side-contract author (`HubShared`). */
+	guildAuthor: Promise<string>;
 	infos: Promise<Map<string, ContractInfo>>;
+	/** The player jobs among the contracts, when somebody else needs them too. */
+	jobs?: Promise<PlayerJobRow[]>;
 	picks: GuildPick[] | Promise<GuildPick[]>;
 	/** By run or by contract (`tasksByOwner`). */
 	tasks: Promise<Map<string, TaskRow[]>>;
@@ -108,8 +127,7 @@ interface CardData {
  */
 export async function cardData(
 	contractIds: readonly Id[],
-	reads: CardReads,
-	userId?: Id | null
+	reads: CardReads
 ): Promise<CardData> {
 	const unique = [
 		...new Map(contractIds.map((id) => [String(id), id])).values(),
@@ -129,9 +147,9 @@ export async function cardData(
 		reads.picks,
 		reads.infos.then(campaignsOf),
 		contractRewardLists(unique),
-		workshopRewards(unique, reads.infos),
+		workshopRewards(unique, reads.infos, reads.jobs),
 		reads.tasks.then((rows) => taskRules([...rows.values()].flat())),
-		authorFor(SIDE_CONTRACT_AUTHOR, userId),
+		reads.guildAuthor,
 	]);
 	const rewards = new Map([
 		...[...rewardLists].map(

@@ -37,6 +37,7 @@ import { useRouter } from "next/navigation";
 import { ticketPath } from "@/components/support/format";
 import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -159,12 +160,19 @@ export function StaffApplicationForm({
 		pitch: candidacy ? pitch : "",
 		requirements: Object.fromEntries(requirements.map(([k]) => [k, true])),
 	});
+	// Sent again after a lost answer it opens the first application (#5333).
+	const attempt = useKeptAttempt(`titan:apply-sent:${userId}:${position}`);
 	const submit = useSubmit(
-		() =>
-			api.post<{ candidateId: string | null; number: number }>(
-				`/api/support/applications/${position}`,
-				body()
-			),
+		() => {
+			const sent = body();
+			return attempt.send(sent, (init) =>
+				api.post<{ candidateId: string | null; number: number }>(
+					`/api/support/applications/${position}`,
+					sent,
+					init
+				)
+			);
+		},
 		{
 			onSuccess: (r) => {
 				clearDraft();

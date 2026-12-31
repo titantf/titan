@@ -32,8 +32,7 @@ export const steamId64Schema = z
 	.refine(isSteamId64, "Not the SteamID64 of a Steam account");
 
 export type ProfileRef =
-	| { kind: "steam-id"; steamId: string }
-	| { kind: "vanity"; vanity: string };
+	{ kind: "steam-id"; steamId: string } | { kind: "vanity"; vanity: string };
 
 function fromSteamId(value: string): ProfileRef | null {
 	return isSteamId64(value) ? { kind: "steam-id", steamId: value } : null;

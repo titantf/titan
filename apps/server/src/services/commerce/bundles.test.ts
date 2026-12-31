@@ -208,6 +208,47 @@ describe("buying", () => {
 		expect(await copiesOf(buyer.userId)).toHaveLength(0);
 	});
 
+	test("other items than the page showed: refused, nothing charged, then sold (#5848)", async () => {
+		const [hat, pen] = [await makeItem({ price: 500 }), await makeItem()];
+		const slug = "changed-set";
+		await ShopBundleModel.create({
+			items: [
+				{ itemId: hat, quantity: 2 },
+				{ itemId: pen, quantity: 1 },
+			],
+			name: "Changed set",
+			price: 1000,
+			slug,
+		});
+		const buyer = await player(3000);
+		const shownOf = ({ items }: Awaited<ReturnType<typeof getBundle>>) =>
+			items.map(({ id, quantity }) => ({ itemId: id, quantity }));
+		const shown = shownOf(await getBundle(slug));
+		// The order of the items says nothing.
+		await buyBundle(buyer.userId, slug, key(), 1000, [...shown].reverse());
+
+		await ShopBundleModel.updateOne(
+			{ slug },
+			{ items: [{ itemId: hat, quantity: 1 }], price: 400 }
+		);
+		const now = await getBundle(slug);
+		await expect(
+			buyBundle(buyer.userId, slug, key(), 1000, shown)
+		).rejects.toMatchObject({
+			code: "BUNDLE_CHANGED",
+			details: { bundle: now, mine: { owned: [], price: 400 } },
+			status: 409,
+		});
+		expect(await creditsOf(buyer.userId)).toBe(2000);
+		expect(await copiesOf(buyer.userId)).toHaveLength(3);
+
+		// With what the refusal shows it is sold; an older page names no items.
+		await buyBundle(buyer.userId, slug, key(), 400, shownOf(now));
+		await buyBundle(buyer.userId, slug, key(), 400);
+		expect(await creditsOf(buyer.userId)).toBe(1200);
+		await ShopBundleModel.deleteOne({ slug });
+	});
+
 	test("a staff bundle of things to use up can be bought again", async () => {
 		const itemId = await makeItem({ price: 500 });
 		await ShopBundleModel.create({

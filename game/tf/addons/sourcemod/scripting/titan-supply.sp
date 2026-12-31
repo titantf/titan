@@ -18,7 +18,7 @@
 // the Cash Magnet of titan-consumables, #269), radar (shows all loot to the user
 // of a Loot Radar, #281), delivery (the supply drop of a Royal Delivery, #285),
 // physics, rate (how often supplies come, faster during a supply event, #381),
-// supplydrop, supplychest, faucet, vault, containers (trash bags and cardboard
+// supplydrop, boostdrop (the extra drops of a boosted server, #6311), supplychest, faucet, vault, containers (trash bags and cardboard
 // boxes to search, #339, #179), oddity, oddity_timer (two every few minutes, #3711), halloween, runes, looting ([RELOAD] looting, loot
 // panel) with looting_camera (M2+M3 camera), commands, panel (titan-hud side panel: April Fools bomb, supply
 // faucets).
@@ -79,6 +79,7 @@
 #include "titan-supply/delivery.sp"
 #include "titan-supply/fragments.sp"
 #include "titan-supply/supplydrop.sp"
+#include "titan-supply/boostdrop.sp"
 #include "titan-supply/supplychest.sp"
 #include "titan-supply/faucet.sp"
 #include "titan-supply/vault.sp"
@@ -125,6 +126,7 @@ public void OnPluginStart()
 	Util_Init();
 	Outline_Init();
 	SupplyDrop_Init();
+	BoostDrop_Init();
 	Looting_Init();
 	Fragments_Init();
 	Containers_Init();

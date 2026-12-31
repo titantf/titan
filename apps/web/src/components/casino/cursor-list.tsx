@@ -25,7 +25,8 @@ const NO_SAMPLE: never[] = [];
 
 /**
  * Infinite list over a cursor-paginated endpoint (`{ items, nextCursor }`).
- * `initial` (server-rendered first page) is shown while the client query runs.
+ * `initial` (server-rendered first page) is shown while the client query runs,
+ * and stays when that fails.
  * `params` (search, sort, filters) go with every page; put them in
  * `queryKey` too. `first` is the first page as sent (a search's `total`).
  */
@@ -44,10 +45,12 @@ export function useCursorList<T>({
 }) {
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: SearchedPage<T>) => last.nextCursor ?? undefined,
-		initialPageParam: undefined as string | undefined,
-		placeholderData: initial
+		initialData: initial
 			? { pageParams: [undefined], pages: [initial] }
 			: undefined,
+		// Read again at once: the first page may be from an earlier visit.
+		initialDataUpdatedAt: 0,
+		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.get<SearchedPage<T>>(path, { ...params, cursor: pageParam, limit }),
 		queryKey,

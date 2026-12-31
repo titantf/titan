@@ -1,6 +1,8 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
+import type { ItemViewerState } from "@hype/contracts/market-exchange";
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { Button } from "@hype/ui/components/button";
 import { TagIcon } from "lucide-react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
@@ -49,7 +51,8 @@ function NotForSale({ stopped }: { stopped?: string }) {
  * buy (not their own); without one there is nothing to buy right now.
  * `count` is null while the listings are unknown (their read failed): the
  * hero then claims neither a price nor "not for sale".
- * `sellNow` is the highest buy order the viewer could sell a copy into.
+ * `sellNow` is the highest buy order the viewer could sell a copy into, and
+ * `sellMarks` what is special about that copy: the question names it.
  * `stopped` says why the item can't be sold any more; the listings that are
  * still open are then no offer, so they are not counted.
  */
@@ -62,6 +65,7 @@ export function ItemHero({
 	onBuy,
 	onPlaceOrder,
 	sellNow,
+	sellMarks,
 	onSellNow,
 	copyId,
 	stopped,
@@ -76,6 +80,7 @@ export function ItemHero({
 	onPlaceOrder?: () => void;
 	/** Cents a waiting buyer pays, when the viewer owns a copy to sell. */
 	sellNow?: number | null;
+	sellMarks?: ItemViewerState["sellMarks"];
 	onSellNow?: () => void;
 	/** The viewer's copy that "List yours" puts on the market. */
 	copyId?: string | null;
@@ -89,7 +94,15 @@ export function ItemHero({
 	const preview = useItemPreview(
 		shownItem({ ...item, serial: item.serial ?? cheapest?.serial })
 	);
-	const name = [item.quality, plainText(item.name)].filter(Boolean).join(" ");
+	const special = Boolean(sellMarks?.shiny || sellMarks?.unusual);
+	const name = [
+		sellMarks?.shiny && SHINY_LABEL,
+		sellMarks?.unusual && "Unusual",
+		item.quality,
+		plainText(item.name),
+	]
+		.filter(Boolean)
+		.join(" ");
 	return (
 		<DetailHero
 			accent={qualityColor(item.quality)}
@@ -126,7 +139,7 @@ export function ItemHero({
 							<BuyButton
 								className="max-sm:flex-1"
 								item={item}
-								label={viewer ? t("Buy now") : "Buy now"}
+								label={t("Buy now")}
 								listing={cheapest}
 								onBuy={onBuy}
 								pending={pending}
@@ -146,6 +159,9 @@ export function ItemHero({
 										{name} leaves your inventory and{" "}
 										<CurrencyAmount amount={sellNow} currency="credits" /> is
 										added to your balance right away. {feeWords}.
+										{special
+											? ` ${t("A buy order pays nothing extra for a Shiny or Unusual copy.")}`
+											: null}
 									</>
 								}
 								onConfirm={onSellNow}
@@ -172,7 +188,7 @@ export function ItemHero({
 							</Button>
 						) : null}
 						{copyId ? (
-							<SellCopyButton copyId={copyId} variant="ghost">
+							<SellCopyButton copyId={copyId} variant="outline">
 								<TagIcon data-icon="inline-start" />
 								{t("List yours")}
 							</SellCopyButton>
@@ -181,7 +197,6 @@ export function ItemHero({
 							name={item.name}
 							size="default"
 							target={{ place: "market", ref: item.id }}
-							variant="ghost"
 						/>
 					</div>
 				</div>

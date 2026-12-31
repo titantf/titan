@@ -47,12 +47,7 @@ const SIZES = { sm: 48, md: 88, lg: 160, xl: 240 } as const;
 export type SeasonRankBadgeSize = keyof typeof SIZES;
 
 export type RankMetal =
-	| "australium"
-	| "gold"
-	| "silver"
-	| "bronze"
-	| "steel"
-	| "tin";
+	"australium" | "gold" | "silver" | "bronze" | "steel" | "tin";
 
 interface RankLook {
 	laurels: number;

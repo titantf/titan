@@ -3,7 +3,6 @@
 // The sort, filters and switches of `ListBar`, in its row on a wide screen
 // and under each other in the phone's drawer.
 
-import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { OnDemandSelect } from "@/components/core/on-demand-select";
@@ -114,10 +113,11 @@ export function ListControls({
 				<div className="flex flex-wrap items-center gap-2">
 					{pills.map((pill) => (
 						<FilterPill
-							className={cn("shrink-0 text-xs", inDrawer && "h-10 px-4")}
+							className={inDrawer ? "h-10 px-4" : undefined}
 							key={pill.label}
 							on={pill.on}
 							onChange={pill.onChange}
+							size="default"
 						>
 							{pill.label}
 						</FilterPill>

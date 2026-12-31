@@ -97,7 +97,7 @@ export function FeedDeleteDialog({
 						is removed.
 					</Choice>
 				</RadioGroup>
-				<DialogFooter className="items-center gap-3">
+				<DialogFooter className="gap-3 sm:items-center">
 					<p className="mr-auto text-muted-foreground text-xs">
 						Written to the staff audit log.
 					</p>

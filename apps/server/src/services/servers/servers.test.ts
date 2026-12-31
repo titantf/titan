@@ -43,6 +43,7 @@ import {
 	expireStaleBroadcasts,
 	hashServerToken,
 	queueRconCommand,
+	quoteChatLine,
 	recordHeartbeat,
 	rotateServerToken,
 	serverFromToken,
@@ -441,6 +442,18 @@ describe("RCON queue", () => {
 		]);
 		expect(await expireStaleBroadcasts(now)).toBe(1);
 		expect(await RconCommandModel.countDocuments()).toBe(2);
+	});
+
+	test("a chat line with colours is handed out in quotes, as one word for the game (#5303)", () => {
+		expect(quoteChatLine("sm_ga_chat {#FF0000}H{#00FF00}i")).toBe(
+			'sm_ga_chat "{#FF0000}H{#00FF00}i"'
+		);
+		for (const unchanged of [
+			'sm_ga_chat {red}say "hi"',
+			`sm_ga_chat {red}${"a".repeat(494)}`,
+		]) {
+			expect(quoteChatLine(unchanged)).toBe(unchanged);
+		}
 	});
 });
 

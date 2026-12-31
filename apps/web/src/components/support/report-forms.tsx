@@ -13,6 +13,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 
@@ -68,15 +69,23 @@ export function PlayerReportForm({
 		setForm((f) => ({ ...f, [k]: v }));
 		errors.clear(`r-${k}`);
 	};
+	// The same report after a lost answer opens the first one.
+	const attempt = useKeptAttempt(
+		`titan:player-report-sent:${userId}:${steamId ?? ""}`
+	);
 	const submit = useSubmit(
-		() =>
-			api.post<{ number: number }>("/api/support/reports/player", {
+		() => {
+			const body = {
 				description: form.description,
 				evidence: form.evidence,
 				identity: form.identity,
 				nickname: nickname.slice(0, NICKNAME_MAX),
 				steamId,
-			}),
+			};
+			return attempt.send(body, (init) =>
+				api.post<{ number: number }>("/api/support/reports/player", body, init)
+			);
+		},
 		{
 			onSuccess: (r) => {
 				clearDraft();
@@ -195,12 +204,16 @@ export function BugReportForm({ userId }: { userId: string }) {
 		setDraft((now) => ({ ...now, [k]: v }));
 		errors.clear(`b-${k}`);
 	};
+	const attempt = useKeptAttempt(`titan:bug-report-sent:${userId}`);
 	const submit = useSubmit(
 		() =>
-			api.post<{ number: number }>("/api/support/reports/bug", {
-				description,
-				evidence,
-			}),
+			attempt.send({ description, evidence }, (init) =>
+				api.post<{ number: number }>(
+					"/api/support/reports/bug",
+					{ description, evidence },
+					init
+				)
+			),
 		{
 			onSuccess: (r) => {
 				clearDraft();

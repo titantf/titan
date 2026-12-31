@@ -7,7 +7,7 @@
 //   - the grappling hook works and players can steer in the air, both as on x1000 (titantf/titan#3577)
 //   - only players and staff change the map (Idle_ReloadMap, titantf/titan#1814)
 //   - play pays nothing, only time played does (include/titan/nopay.inc, #1728); a chat line says so on join
-//   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
+//   - the name says "titan.tf <region> | Idle", with the boost level behind the region, and the gamemode is "Idle"
 // Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
 // here as anywhere. Set by setup.sh (TITAN_IDLE=1, game/server/IDLE-SERVER.md) or by a server template
 // in the admin panel (template.sp): one setting makes any server an idle server. Settings a template
@@ -110,7 +110,7 @@ static void Idle_Apply()
 
 	char region[16], mode[192];
 	Names_Split(g_sOriginalHostname, region, sizeof(region), mode, sizeof(mode));
-	Names_Format("titan.tf | Idle", region, g_sOriginalHostname, sizeof(g_sOriginalHostname));
+	Names_Format("titan.tf | Idle", region, BoostLevel_Now(), g_sOriginalHostname, sizeof(g_sOriginalHostname));
 	strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), "Idle");
 	FindConVar("hostname").SetString(g_sOriginalHostname, true, true);
 	LogMessage("Idle server on: players can fight, instant respawn, no AFK spawn protection, no time limit (%s)", g_sOriginalHostname);

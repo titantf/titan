@@ -7,8 +7,9 @@
 #   slender-maps.sh maps <part>/<parts> <out dir> ["<map> <map>"]     the maps of the vote, or only these
 #   slender-maps.sh special <first>-<last> <out dir> [<map>]          the special rounds, by number (sf2.inc)
 #   slender-maps.sh rewards 1 <out dir> [<map>]                       what two rounds pay and count for (slender-rewards-test.sp)
+#   slender-maps.sh flee 1 <out dir> [<map>]                          do the bots run from a boss (slender-flee-test.sp)
 #
-# The bots stand still and the test takes the pages and the exit for them, so this does not show how a map plays, looks
+# But for flee, the bots stand still and the test takes the pages and the exit for them, so this does not show how a map plays, looks
 # or sounds, or whether a player can walk to every page.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
@@ -40,12 +41,12 @@ special)
 	MAPS=("${ONLY%% *}")
 	[[ -n $ONLY ]] || MAPS=(slender_mansion_b3b)
 	;;
-rewards)
+rewards | flee)
 	FROM=0 TO=0
 	MAPS=("${ONLY%% *}")
 	[[ -n $ONLY ]] || MAPS=(slender_mansion_b3b)
 	;;
-*) die "maps, special or rewards" ;;
+*) die "maps, special, rewards or flee" ;;
 esac
 ((${#MAPS[@]} > 0)) || die "no maps"
 for m in "${MAPS[@]}"; do [[ $m =~ ^slender_[a-z0-9_]+$ ]] || die "not a map name: $m"; done
@@ -90,6 +91,11 @@ if [[ $KIND == rewards ]]; then
 	bash "$ROOT/game/scripts/compile.sh" --out /tmp/smx titan-modes.sp titan-api.sp titan-economy.sp >/tmp/compile.log 2>&1 &&
 		bash "$ROOT/game/scripts/compile.sh" --out /tmp/smx --define TITAN_BOTTEST titan-law.sp >>/tmp/compile.log 2>&1 || { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
 	(cd /tmp && $SPCOMP "$ROOT/game/tests/slender-rewards-test.sp" -i$SM_INCLUDE -o/tmp/smx/slender-rewards-test.smx) || die "slender-rewards-test does not compile"
+fi
+if [[ $KIND == flee ]]; then
+	export SPCOMP SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include
+	bash "$ROOT/game/scripts/compile.sh" --out /tmp/smx titan-modes.sp titan-api.sp titan-autoplay.sp >/tmp/compile.log 2>&1 || { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
+	(cd /tmp && $SPCOMP "$ROOT/game/tests/slender-flee-test.sp" -i$SM_INCLUDE -o/tmp/smx/slender-flee-test.smx) || die "slender-flee-test does not compile"
 fi
 pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.130/cbasenpc1.15.4.130_linux.tar.gz \
 	1ebab01c44e800902466c086f2ad82c20194416dc86e43a20a913833ace26f62 /tmp/extensions
@@ -149,6 +155,16 @@ if [[ $KIND == rewards ]]; then
 	cp /tmp/smx/slender-rewards-test.smx $SM/plugins/disabled/slender/
 	sed -i -e 's#slender/slender-maps-test#slender/slender-rewards-test#' -e '/^slender_maps_special_/d' $C/slender/slender_.cfg
 fi
+if [[ $KIND == flee ]]; then
+	bash "$ROOT/game/scripts/vendor.sh" fetch ripext $TF
+	cp -r "$ROOT/game/tf/addons/sourcemod/gamedata/." $SM/gamedata/
+	mkdir -p $SM/configs/titan
+	cp -r "$ROOT/game/tf/addons/sourcemod/configs/titan/modes" $SM/configs/titan/
+	cp /tmp/smx/{titan-modes,titan-api,titan-autoplay}.smx $SM/plugins/
+	cp /tmp/smx/slender-flee-test.smx $SM/plugins/disabled/slender/
+	sed -i -e 's#slender/slender-maps-test#slender/slender-flee-test#' -e '/^slender_maps_special_/d' $C/slender/slender_.cfg
+	printf 'sf2_ignore_round_win_conditions 1\nsf2_timelimit_default 90000\n' >>$C/slender/slender_.cfg
+fi
 sed -i '1i sm plugins unload disabled/slender/slender-maps-test' $C/unload_gamemodes.cfg
 
 say "the boss files and the maps"
@@ -197,6 +213,7 @@ for m in "${MAPS[@]}"; do
 	case $KIND in
 	maps) LIMIT=540 LAST=$m ;;
 	special) LIMIT=$(((TO - FROM + 1) * 150 + 180)) LAST=special_$TO ;;
+	flee) LIMIT=480 LAST=flee ;;
 	rewards)
 		LIMIT=400 LAST=rewards
 		for _ in {1..240}; do smlog | grep -F 'Slender maps test: rewards: ready' >/dev/null && break; sleep 1; done
@@ -208,6 +225,7 @@ for m in "${MAPS[@]}"; do
 	wait_done $LIMIT "$LAST" || { [[ $? == 2 ]] && RESULT=stopped || RESULT=late; }
 	if [[ $RESULT == late ]]; then printf 'status\nsm plugins list\n' >&9; sleep 3; fi
 	smlog | scrub | sed -n 's/.*Slender maps test: //p' >"$OUT/$m.txt"
+	[[ $KIND != flee ]] || smlog | scrub | grep -E 'autoplay (ready|mode)|slender bots: ' >>"$OUT/$m.txt" || true
 	echo "$m: server $RESULT after $((SECONDS - BEGIN)) seconds" >>"$OUT/$m.txt"
 	smerrors | scrub | cut -c1-300 >"$OUT/$m.errors.txt"
 	tail -n +$((LINE + 1)) $LOG | tr -d '\r' | scrub >"$OUT/$m.console.txt"
@@ -220,6 +238,10 @@ say "result"
 if [[ $KIND == rewards ]]; then
 	grep 'Exception reported' "$OUT/${MAPS[0]}.errors.txt" | cut -c1-200 | sort | uniq -c || true
 	python3 "$ROOT/game/tests/slender-rewards.py" "$OUT/${MAPS[0]}.txt"
+	exit
+fi
+if [[ $KIND == flee ]]; then
+	python3 "$ROOT/game/tests/slender-flee.py" "$OUT/${MAPS[0]}.txt"
 	exit
 fi
 python3 "$ROOT/game/tests/slender-maps.py" "$OUT" "$KIND" "$PART" "$(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r')"

@@ -41,6 +41,13 @@ native bool TitanTf2Loadout_IsRandom();
  */
 native bool TitanTf2Loadout_StrangeKill(int client, int defindex);
 
+/**
+ * Gives a living player or bot this custom weapon (#886) of their class now, in place of what is in its slot. It lasts
+ * until their next resupply. `id` is the name of its file without .txt, like "pit-stop". Returns the weapon, or -1: no
+ * such weapon for their class, or titan_custom_weapons is 0.
+ */
+native int TitanTf2Loadout_GiveCustom(int client, const char[] id);
+
 /** The player just got weapons or hats of their TF2 loadout or the random event (about 0.2 s after a spawn or resupply). */
 forward void TitanTf2Loadout_OnGiven(int client);
 
@@ -137,4 +144,5 @@ public void __pl_titan_tf2loadout_SetNTVOptional()
 	MarkNativeAsOptional("TitanTf2Loadout_WeaponSlots");
 	MarkNativeAsOptional("TitanTf2Loadout_IsRandom");
 	MarkNativeAsOptional("TitanTf2Loadout_StrangeKill");
+	MarkNativeAsOptional("TitanTf2Loadout_GiveCustom");
 }

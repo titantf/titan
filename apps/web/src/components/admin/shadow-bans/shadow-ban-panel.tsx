@@ -4,7 +4,11 @@ import type { ShadowBansResponse } from "@hype/contracts/shadow-bans";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { ShadowBanDetails } from "./shadow-ban-details";
@@ -50,7 +54,7 @@ export function ShadowBanPanel({
 						No shadow bans.
 					</p>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={data?.items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

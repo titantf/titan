@@ -4,6 +4,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { backgroundCopyPath } from "@hype/contracts/background-copy";
 import { DRAWN_THEMES, themePieceId } from "@hype/contracts/flair-catalog";
 import { Glob } from "bun";
 import type { ReactElement } from "react";
@@ -39,6 +40,27 @@ test("an uploaded background has a small copy for phones", () => {
 		own,
 		`/img/v1/1024/media/${file}.webp`,
 	]);
+});
+
+test("a saved background on another site has a small copy for phones", () => {
+	const own = "https://pictures.example/background.webp";
+	const steamId = "76561198000000001";
+	const copy = backgroundCopyPath(steamId, own) ?? "";
+	expect(copy).not.toBe("");
+	expect(
+		asked(<ProfileBanner background={own} preload steamId={steamId} />)
+	).toEqual([own, copy]);
+	const gif = "https://pictures.example/background.gif";
+	expect(
+		asked(<ProfileBanner background={gif} preload steamId={steamId} />)
+	).toEqual([gif]);
+});
+
+test("a small banner uses the phone's copy on every screen", () => {
+	const own = `https://media.titan.tf/uploads/${"0a".repeat(16)}.webp`;
+	const html = renderToStaticMarkup(<ProfileBanner background={own} small />);
+	expect(html).toContain("/img/v1/1024/media/uploads/");
+	expect(html).not.toContain(own);
 });
 
 test("the default banner has a small copy for phones, and a screen asks for one", () => {

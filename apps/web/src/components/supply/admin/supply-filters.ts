@@ -70,6 +70,22 @@ export function offersQuery(
 	};
 }
 
+/** What an empty order queue says: a search names the state it looked in. */
+export function noOrdersText(
+	player: string,
+	status: OrderStatusFilter,
+	oneOffer: boolean
+): string {
+	if (!player.trim()) {
+		return oneOffer
+			? "Nobody ordered this offer in this state."
+			: "No order in this state.";
+	}
+	return status === "all"
+		? "No order of a player matching this search."
+		: `No ${status} order of a player matching this search. Pick All to look in every state.`;
+}
+
 /** Query of GET /api/commerce/admin/supply/orders: only the filters in use. */
 export function supplyOrdersQuery(
 	view: {

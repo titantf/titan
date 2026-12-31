@@ -17,6 +17,7 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { FilterChip } from "@/components/site/filter-chip";
 import { QueryError } from "@/components/site/query-state";
 import { HiddenTab } from "@/components/social/hidden-tab";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { ApiError, api } from "@/lib/api-client";
 
 import { WISHLIST_KEY } from "./use-wishlist";
@@ -68,18 +69,28 @@ function Filters({
 function WishRows({
 	items,
 	onAct,
+	steamId,
 }: {
 	items: readonly PlayerWish[];
 	onAct: (act: WishAct) => void;
+	/** Whose list it is: the filter is kept for the way back to it (#5610). */
+	steamId: string;
 }) {
-	const [picked, setPicked] = useState<WishFilter>("all");
+	const [{ picked }, setView] = useSessionDraft<{ picked: WishFilter }>(
+		`titan:wish-filter:${steamId}`,
+		{ picked: "all" }
+	);
 	// The last item of a filter can be given away: then everything shows.
 	const filter = items.some((wish) => underFilter(wish, picked))
 		? picked
 		: "all";
 	return (
 		<>
-			<Filters items={items} onPick={setPicked} picked={filter} />
+			<Filters
+				items={items}
+				onPick={(next) => setView({ picked: next })}
+				picked={filter}
+			/>
 			<ol
 				aria-label="Wishlist, most wanted first"
 				className="grid grid-cols-1 gap-2"
@@ -155,7 +166,7 @@ export function PlayerWishlist({
 				title={ofPlayer(name, "wishlist")}
 			/>
 			{items.length > 0 ? (
-				<WishRows items={items} onAct={setAct} />
+				<WishRows items={items} onAct={setAct} steamId={steamId} />
 			) : (
 				<Empty className="rounded-xl bg-tint py-10">
 					<EmptyHeader>

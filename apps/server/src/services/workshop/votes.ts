@@ -2,7 +2,6 @@
 // create (costs a voting ticket), edit, delete, close/accept and ballots
 // (normal ballots pay a random credit reward; ticket ballots cost tickets).
 // Reads live in ./vote-queries, pure rules in ./vote-rules.
-import { hasSameOptions, SAME_OPTIONS_MESSAGE } from "@hype/contracts/polls";
 import {
 	mongoose,
 	type ReviewResult,
@@ -14,6 +13,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import type { EditVersion } from "../../lib/edit-version";
 import { cardMessage } from "../discord-feeds/card";
 import { postInBackground } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
@@ -38,11 +38,17 @@ import { consumeVotingTickets } from "./tickets";
 import { BALLOT_TX, openBallot, voteClosedError } from "./vote-ballot";
 import { keepBetTerms } from "./vote-bet-lock";
 import { countBallot, endVoteBets } from "./vote-bet-settle";
+import { saveVoteEdit } from "./vote-edit-version";
+import {
+	assertOptionsDiffer,
+	assertOptionsKept,
+	cleanOptions,
+} from "./vote-options";
 import { canEditVote, findVisibleVote, ownerMayClose } from "./vote-queries";
 import { editedQuiz, newQuiz, saveQuiz } from "./vote-quiz";
 import type { QuizInput } from "./vote-quiz-rules";
 import { countQuizBallot, endQuiz } from "./vote-quiz-settle";
-import { rollPayout } from "./vote-rules";
+import { readableVote, rollPayout } from "./vote-rules";
 
 /* --------------------------------- writes --------------------------------- */
 
@@ -81,16 +87,6 @@ function rewardsFor(actor: Actor, input: Partial<VoteInput>) {
 		);
 	}
 	return { maxReward: max, minReward: min };
-}
-
-const cleanOptions = (options: string[]) =>
-	options.map((o) => o.trim()).filter((o) => o.length > 0);
-
-/** Nobody could tell two options with the same words apart. */
-function assertOptionsDiffer(options: readonly string[]): void {
-	if (hasSameOptions(options)) {
-		throw new WorkshopError(422, "SAME_OPTIONS", SAME_OPTIONS_MESSAGE);
-	}
 }
 
 const VOTE_POST_LABELS = {
@@ -208,8 +204,13 @@ export async function createVote(
 	return { id: String(voteId), replayed: false };
 }
 
-/** PATCH /votes/:id — legacy vote_edit.php "update". */
-export async function updateVote(actor: Actor, id: string, input: VoteInput) {
+/** PATCH /votes/:id (legacy vote_edit.php). `seen`: `editedAt` the form began with. */
+export async function updateVote(
+	actor: Actor,
+	id: string,
+	input: VoteInput,
+	seen?: EditVersion
+) {
 	const vote = await findVisibleVote(id, actor);
 	if (!canEditVote(vote, actor)) {
 		throw forbiddenError();
@@ -245,6 +246,7 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 			{ endsAt, options, responses },
 			session
 		);
+		await assertOptionsKept(vote._id, options, responses, session);
 		const set: Record<string, unknown> = {
 			allowMultiple: input.allowMultiple,
 			allowVotingTickets: input.allowVotingTickets,
@@ -270,7 +272,7 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 			assertOptionsDiffer(options);
 		}
 		await logVoteEdit(actor, vote, set, replaced ? options : null, session);
-		await VoteModel.updateOne({ _id: vote._id }, { $set: set }, { session });
+		await saveVoteEdit(vote, set, seen, session);
 		if (replaced) {
 			await VoteOptionModel.deleteMany({ voteId: vote._id }, { session });
 			await VoteOptionModel.insertMany(
@@ -290,7 +292,7 @@ export async function deleteVote(
 	reason: string,
 	all: boolean
 ) {
-	const vote = await findVisibleVote(id, actor);
+	const vote = readableVote(await findVisibleVote(id, actor));
 	if (!canEditVote(vote, actor)) {
 		throw forbiddenError();
 	}
@@ -333,7 +335,7 @@ export async function deleteVote(
 
 /** POST /votes/:id/close — owner (while it is open) → closed; mod → closed_mod + notify. */
 export async function closeVote(actor: Actor, id: string, reason: string) {
-	const vote = await findVisibleVote(id, actor);
+	const vote = readableVote(await findVisibleVote(id, actor));
 	const mod = isModerator(actor.role);
 	const owner = String(vote.userId) === actor.id;
 	if (!(mod || (owner && ownerMayClose(vote.result)))) {
@@ -385,7 +387,7 @@ export async function acceptVote(actor: Actor, id: string) {
 	if (!isModerator(actor.role)) {
 		throw forbiddenError();
 	}
-	const vote = await findVisibleVote(id, actor);
+	const vote = readableVote(await findVisibleVote(id, actor));
 	const changed = await withTransaction(async (session) => {
 		const { modifiedCount } = await VoteModel.updateOne(
 			{ _id: vote._id, result: { $ne: "accepted" } },

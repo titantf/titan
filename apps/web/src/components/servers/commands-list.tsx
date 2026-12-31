@@ -11,6 +11,18 @@ import { Highlight } from "@/components/site/highlight";
 
 import type { CommandItem } from "./types";
 
+const CONSOLE_NAME = /\bsm_(?=[a-z])/g;
+
+/**
+ * What a command does. The plugins write their help for the console
+ * (`sm_help [words]`); a player's command is typed in chat, so the text names
+ * it as the Command column does (`!help [words]`).
+ */
+const helpText = ({ command, description }: CommandItem): string =>
+	command.startsWith("!")
+		? description.replace(CONSOLE_NAME, "!")
+		: description;
+
 /**
  * The commands that match. Where the four columns do not fit (a phone, a
  * tablet) every command is a block with its description in full: as a table
@@ -61,7 +73,7 @@ export function CommandsList({
 								{c.alias ? <Highlight text={c.alias} words={words} /> : null}
 							</StackCell>
 							<StackCell className="wrap-anywhere @max-5xl:basis-full whitespace-normal pr-4 text-sm">
-								<Highlight text={c.description} words={words} />
+								<Highlight text={helpText(c)} words={words} />
 							</StackCell>
 						</TableRow>
 					))}

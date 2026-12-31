@@ -17,6 +17,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 
@@ -36,13 +37,19 @@ export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 	const { description, handle, link } = draft;
 	const change = (next: Partial<typeof EMPTY>) =>
 		setDraft((now) => ({ ...now, ...next }));
+	// The same request after a lost answer opens the first one.
+	const attempt = useKeptAttempt(`titan:sponsorship-sent:${userId}`);
 	const submit = useSubmit(
-		() =>
-			api.post<{ number: number }>("/api/support/sponsorships/youtube", {
-				description,
-				link,
-				youtubeHandle: handle,
-			}),
+		() => {
+			const body = { description, link, youtubeHandle: handle };
+			return attempt.send(body, (init) =>
+				api.post<{ number: number }>(
+					"/api/support/sponsorships/youtube",
+					body,
+					init
+				)
+			);
+		},
 		{
 			onSuccess: (r) => {
 				clearDraft();

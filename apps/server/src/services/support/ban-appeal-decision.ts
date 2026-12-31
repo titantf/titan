@@ -1,9 +1,10 @@
 // The end of a ban appeal: whoever decides it (a staff vote or root,
-// services/admin/ban-reviews.ts; staff lifting the ban; the appeal's own page,
-// services/admin/ban-appeal-admin.ts), the site's support sender posts the
-// result on the appeal and the status is set, inside the decision's
-// transaction. The player gets a notification, and after the commit the
-// required appeal-result mail.
+// services/admin/ban-reviews.ts; staff lifting the ban, or taking back the
+// strike behind it; the appeal's own page, services/admin/ban-appeal-admin.ts),
+// or when the ban is over first (services/admin/ban-review-sweep.ts), the site's
+// support sender posts the result on the appeal and the status is set, inside
+// the decision's transaction. The player gets a notification, and after the
+// commit the required appeal-result mail.
 import {
 	type BanAppealState,
 	OPEN_BAN_APPEAL_STATUSES,
@@ -25,8 +26,14 @@ export type AppealOutcome = Exclude<BanAppealState, "new" | "reviewing">;
 
 export const APPEAL_ACCEPTED_TEXT =
 	"Staff reviewed your appeal and lifted your ban.";
+/** Accepted, but a ban given while staff voted still keeps the player out. */
+export const APPEAL_ACCEPTED_OTHER_BAN_TEXT = `${APPEAL_ACCEPTED_TEXT} You got another ban since, and that one is still active.`;
 export const APPEAL_DENIED_TEXT =
 	"Staff reviewed your appeal and kept your ban.";
+export const APPEAL_STRIKE_TEXT =
+	"Staff took back a strike, and that lifted your ban.";
+export const APPEAL_ENDED_TEXT =
+	"Your ban ended before staff decided on your appeal.";
 
 /** Results posted before #1474 went on with the vote count, or root's note. */
 const OLD_DECISION_RE =

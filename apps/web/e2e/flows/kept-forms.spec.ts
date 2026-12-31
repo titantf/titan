@@ -1,7 +1,7 @@
 // What is typed in a long form is still there after a refresh, after Back and
 // after signing in again, and another account in the same tab does not see it
-// (#3395, #3396, #3397, #3399, #4764, #5082). The two ban appeals (#3394) are in the
-// ban and the trade-trust suites. Nothing is sent.
+// (#3395, #3396, #3397, #3399, #4764, #5082, #5318). The two ban appeals
+// (#3394) are in the ban and the trade-trust suites. Nothing is sent.
 import { readFileSync } from "node:fs";
 
 import {
@@ -51,6 +51,13 @@ async function openGuildDialog(page: Page) {
 	await clickUntil(
 		page.getByRole("button", { name: "Create guild" }).first(),
 		page.locator("#guild-name")
+	);
+}
+
+async function openGiveawayDialog(page: Page) {
+	await clickUntil(
+		page.getByRole("button", { name: "New giveaway" }),
+		page.locator("#ga-title")
 	);
 }
 
@@ -123,6 +130,17 @@ const FORMS: readonly KeptForm[] = [
 		path: "/blog/drafts/new",
 		prepare: makeWriter,
 		roles: ["mod", "modNew"],
+	},
+	{
+		fields: {
+			"#ga-message": `Kept giveaway text ${word}`,
+			"#ga-title": `Kept giveaway ${word}`,
+		},
+		key: "titan:giveaway-draft:",
+		name: "a new giveaway (#5318)",
+		open: openGiveawayDialog,
+		path: "/arcade/giveaways",
+		roles: ["user", "user2"],
 	},
 ];
 

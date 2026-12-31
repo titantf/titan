@@ -11,6 +11,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { isNavVisible, navGroups } from "@/config/nav";
+import { navKeywords } from "@/config/nav-keywords";
 import type { NavFlags } from "@/config/nav-rules";
 import type { NavVisibility } from "@/config/nav-types";
 
@@ -39,7 +40,6 @@ interface Listed extends NavVisibility {
 	children?: readonly Listed[];
 	external?: boolean;
 	href: string;
-	keywords?: readonly string[];
 	longTitle?: string;
 	pages?: readonly Listed[];
 	title: string;
@@ -53,9 +53,8 @@ function flatten(
 	// A tab named "Guild" on its own page reads "Guild contracts" in a list,
 	// so it never beats the page of that name. The short word still finds it.
 	const title = entry.longTitle ?? entry.title;
-	const words = entry.longTitle
-		? [entry.title, ...(entry.keywords ?? [])]
-		: entry.keywords;
+	const known = navKeywords(entry.href);
+	const words = entry.longTitle ? [entry.title, ...(known ?? [])] : known;
 	const page: SitePage = {
 		// A page under an 18+ one is no less so.
 		adultOnly: entry.adultOnly ?? parent?.adultOnly,

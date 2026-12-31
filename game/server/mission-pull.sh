@@ -5,7 +5,8 @@
 #
 #   mission-pull.sh        (user tf2) takes game/custom/mvm at the commit the live site runs, and installs it with
 #                          setup-missions.sh, the same steps as setup.sh, while nobody plays
-#   mission-pull.sh load   (root, after it) loads the map again on the empty server, so the game reads the new files
+#   mission-pull.sh load   (root, after it) loads the map again on the empty server, so the game reads the new files.
+#                          missions/reload stays until a map started after the files went in: until then it tries again
 #
 # - The commit comes from titan.tf/api/version and has to be on main: a commit of a fork or a branch is refused. It only
 #   goes forward: when the site goes back to an older release, the missions stay.
@@ -31,9 +32,22 @@ later() { say "$*"; exit $AGAIN; }
 
 if [[ ${1:-} == load ]]; then
 	[[ -e $W/reload ]] || exit 0
-	map=$(query map)
-	[[ $map =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$ && $(query) == 0 && -p $FIFO ]] || exit 0
-	rm -f -- "$W/reload"
+	if [[ ${TITAN_IDLE:-0} == 1 ]]; then rm -f -- "$W/reload"; exit 0; fi   # no map of an idle server reads missions (#6148)
+	# The map and its start come from SourceMod's log (plugin_load.py checks the name). The public query says the mission's
+	# name on an MvM server, and changelevel knows only maps.
+	read -r start map < <(timeout 15 python3 -IBc 'import sys
+sys.path.insert(0, sys.argv[1])
+import plugin_load
+start, name = plugin_load.map_start(sys.argv[2]) or (0, None)
+print(int(start), name or "")' "$G/server" "$SM") || exit 0
+	files=$(stat -c %Y -- "$W/reload") || exit 0
+	if (( start > files )); then
+		rm -f -- "$W/reload"
+		say "$map started with the new files"
+		exit 0
+	fi
+	(( $(date +%s) - start >= 60 )) || exit 0   # a map that starts right now is left alone
+	[[ -n $map && $(query) == 0 && -p $FIFO ]] || exit 0
 	timeout 5 sh -c 'printf "changelevel %s\n" "$1" > "$2"' sh "$map" "$FIFO" || exit 0
 	say "nobody plays, $map loads again with the new files"
 	exit 0
@@ -88,7 +102,8 @@ mv -f -- "$W/before.new" "$W/before.tgz"
 [[ $(query) == 0 ]] || later "somebody joined, ${commit:0:12} waits"
 VENDOR_CACHE=$W/cache
 # A server with the list of the missions' own files keeps them current, also when MvM is not its main game.
-[[ ! -f $SM/configs/map-downloads.txt ]] || TITAN_GAMEMODES=mvm
+# An idle server that was an MvM server before may still have the list, and needs none of them (#6148).
+[[ ${TITAN_IDLE:-0} == 1 || ! -f $SM/configs/map-downloads.txt ]] || TITAN_GAMEMODES=mvm
 : > "$W/reload"
 . "$G/server/setup-missions.sh"
 rm -rf -- "$VENDOR_CACHE"
@@ -97,5 +112,6 @@ for f in "$G"/custom/mvm/population{,-community}/*.pop; do
 	cmp -s -- "$f" "$TF/scripts/population/${f##*/}" || { bad=$((bad + 1)); say "not installed: ${f##*/}"; }
 done
 (( bad == 0 )) || exit 1
+touch -- "$W/reload"   # a map that started while the files went in may have read the old ones
 echo "$tree" > "$W/tree"; echo "$commit" > "$W/commit"
 say "the files of ${commit:0:12} are installed"

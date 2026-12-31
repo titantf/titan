@@ -28,7 +28,9 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { isPausedRule } from "../game/challenges-contracts/game-fit";
+import { BOSS_MAPS } from "../game/challenges-contracts/job-pool/seed-kit";
 import {
+	BOSS_MAPS_MIGRATION_ID,
 	CONTRACT_FIT_MIGRATION_ID,
 	fitContractsOnce,
 	RETIRED_MODES_MIGRATION_ID,
@@ -224,6 +226,60 @@ describe("contracts whose rule did not fit", () => {
 			[0, { self: ALIVE, v: 1 }],
 			[2, { self: ALIVE, v: 1 }],
 		]);
+	});
+
+	test("boss map jobs count on boss maps, not on Deathrun, also after the other lists (#5949)", async () => {
+		await fitContractsOnce(NOW);
+		await mongoose.connection
+			.collection<{ _id: string }>("data_migrations")
+			.deleteOne({ _id: BOSS_MAPS_MIGRATION_ID });
+		const vsh = {
+			caseSensitive: false,
+			match: "contains" as const,
+			pattern: "vsh_",
+		};
+		const task = {
+			contractId: id(),
+			data: { map: "*vsh_*", parameters: "" },
+			description: "Win # rounds on boss maps",
+			filter: { maps: { any: [vsh] }, v: 1 },
+			goal: 5,
+			lawModuleId: id(),
+		};
+		const board = await ContractTaskModel.create(task);
+		const held = await ContractTaskModel.create({
+			...task,
+			data: { ...task.data, templateId: String(board._id) },
+			progress: 2,
+			runId: id(),
+		});
+		const other = await ContractTaskModel.create({
+			...task,
+			description: "Win # rounds on Hale's maps",
+		});
+		const result = await fitContractsOnce(NOW);
+		expect(result?.changed.map((row) => row.id).sort()).toEqual(
+			[String(board._id), String(held._id)].sort()
+		);
+		const after = await ContractTaskModel.findById(held._id).lean();
+		expect(after).toMatchObject({
+			data: {
+				map: BOSS_MAPS,
+				parameters: "",
+				templateId: String(board._id),
+			},
+			progress: 2,
+		});
+		expect(LawFilterSchema.parse(after?.filter)).toEqual({
+			maps: {
+				any: [vsh, { ...vsh, pattern: "ff2_" }],
+				none: [{ ...vsh, pattern: "vsh_dr_" }],
+			},
+			v: 1,
+		});
+		const kept = await ContractTaskModel.findById(other._id).lean();
+		expect(kept?.filter).toEqual(task.filter);
+		expect(await fitContractsOnce(NOW)).toBeNull();
 	});
 
 	test("a team mission gets its new objective in both places", async () => {

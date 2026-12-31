@@ -16,7 +16,9 @@ import {
 import { PET_REST_DAYS } from "@hype/contracts/pets/rest";
 import { InventoryItemModel } from "@hype/db";
 
+import { createListing } from "../../market/listings";
 import {
+	actor,
 	makePlayer,
 	type Player,
 	serialOfRow,
@@ -30,6 +32,7 @@ import {
 	petFamily,
 	petPartners,
 } from "./breeding-views";
+import { sendPets } from "./expeditions";
 import { givePet, TEST_GENES } from "./testing";
 
 setupHistoryDb();
@@ -112,6 +115,15 @@ test("the egg that waits is shown to its player until it hatches", async () => {
 	expect(await myBredEgg(player.userId)).toBeNull();
 });
 
+test("the egg that waits still names a parent that is away", async () => {
+	const [a, b] = [await female({ name: "Ada" }), await male({ name: "Bo" })];
+	const petIds = [a.id, b.id];
+	await breedPets(player, { petIds, price: PRICE }, NOW);
+	await sendPets(player, { hours: 1, petIds: [a.id], place: "ctf_2fort" }, NOW);
+	const egg = await myBredEgg(player.userId);
+	expect(egg?.parents.map(({ name }) => name)).toEqual(["Ada", "Bo"]);
+});
+
 describe("the family tree", () => {
 	test("shows parents, grandparents and young, also of pets that are gone", async () => {
 		const [a, b] = [await female({ name: "Ada" }), await male()];
@@ -157,6 +169,20 @@ describe("the family tree", () => {
 		expect(above.young).toMatchObject([
 			{ generation: 2, serial: first.serial },
 		]);
+	});
+
+	test("keeps the names of parents on a trip and for sale", async () => {
+		const [a, b] = [await female({ name: "Ada" }), await male({ name: "Bo" })];
+		const { serial } = await young([a.id, b.id], NOW);
+		const later = new Date(NOW.getTime() + 5 * DAY_MS);
+		await sendPets(
+			player,
+			{ hours: 1, petIds: [a.id], place: "ctf_2fort" },
+			later
+		);
+		await createListing(actor(player), b.id, 500);
+		const { parents } = await petFamily(serial);
+		expect(parents.map(({ pet }) => pet.name)).toEqual(["Ada", "Bo"]);
 	});
 
 	test("does not tell what is in a wrapped present", async () => {

@@ -1,10 +1,11 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { cn } from "@hype/ui/lib/utils";
 import { EraserIcon, Undo2Icon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { measureBottomBar } from "@/components/site/bottom-bar";
 
@@ -48,6 +49,12 @@ export function TableBar({
 	);
 }
 
+/** Every button of the row makes way for another one once it did its work. */
+const press = (act: () => void) => (event: MouseEvent<HTMLElement>) => {
+	keepFocusNear(event);
+	act();
+};
+
 /**
  * The row under the chips: what is on the slip, and what can be done with it.
  * Nothing is paid until the button `placeLabel`.
@@ -88,7 +95,7 @@ export function SlipRow({
 					<Button
 						aria-label="Undo"
 						disabled={busy}
-						onClick={onUndo}
+						onClick={press(onUndo)}
 						size="icon-lg"
 						title="Undo"
 						variant="ghost"
@@ -98,7 +105,7 @@ export function SlipRow({
 					<Button
 						aria-label="Clear"
 						disabled={busy}
-						onClick={onClear}
+						onClick={press(onClear)}
 						size="icon-lg"
 						title="Clear"
 						variant="ghost"
@@ -111,7 +118,7 @@ export function SlipRow({
 				<Button
 					className="h-10 px-4"
 					disabled={locked}
-					onClick={onRepeat}
+					onClick={press(onRepeat)}
 					size="lg"
 					variant="secondary"
 				>
@@ -123,7 +130,7 @@ export function SlipRow({
 					busy={busy}
 					className="h-10 px-4"
 					disabled={locked}
-					onClick={onPlace}
+					onClick={press(onPlace)}
 					size="lg"
 				>
 					{placeLabel}

@@ -25,8 +25,7 @@ const ECHO_THROTTLE_MS = 30_000;
 
 /** One steam-user gamesPlayed entry: an app id, or the app on a game server. */
 export type GamePlayed =
-	| number
-	| { game_id: number; game_ip_address: number; game_port: number };
+	number | { game_id: number; game_ip_address: number; game_port: number };
 
 export interface PlayingOptions {
 	appId: number;

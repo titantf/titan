@@ -3,7 +3,8 @@
 // The item preview on hover: one shared card for every item picture on the
 // page (a hover card handle; each picture passes its item as the payload).
 // Opens on mouse hover, on keyboard focus (of the picture, or of the button
-// or link the picture sits in), on a long press on touch screens, and there on a
+// or link the picture sits in; not when a window that opens puts the focus
+// there), on a long press on touch screens, and there on a
 // tap too where the tile does nothing else. Escape,
 // moving away, a tap outside or losing focus close it, and so does a click on
 // the button or link the picture sits in. The focused element points at the
@@ -24,7 +25,7 @@ import {
 
 import { tabIntoCard } from "./card-tab";
 import { itemPreviewHandle as handle, ITEM_PREVIEW_ID } from "./handle";
-import { closeOnMousePress, opensOnTap } from "./hover-press";
+import { closeOnMousePress, focusedByWindow, opensOnTap } from "./hover-press";
 import type { ShownItem } from "./preview-data";
 import { holdCard } from "./touch-hold";
 
@@ -102,19 +103,40 @@ export function ItemHover({
 		// The picture is the button itself (the card's own focus handling
 		// opens it), sits in one (focus of that opens it), or takes focus.
 		const self = el.matches(FOCUS_HOST);
+		// The card opens by itself on the focus of such a picture, also when its
+		// window put the focus there: closed again before it shows.
+		const keepShut = (event: FocusEvent) => {
+			if (
+				el.matches(":focus-visible") &&
+				focusedByWindow(el, event.relatedTarget)
+			) {
+				queueMicrotask(() => handle.close());
+			}
+		};
 		const host = self ? el : el.parentElement?.closest<HTMLElement>(FOCUS_HOST);
 		if (!host) {
 			// Hidden from assistive tech (decorative copies, toasts): no Tab stop.
 			setOwnFocus(!el.closest('[aria-hidden="true"]'));
-			return tabIntoCard(el, findCard);
+			const stopOwnTab = tabIntoCard(el, findCard);
+			el.addEventListener("focus", keepShut);
+			return () => {
+				stopOwnTab();
+				el.removeEventListener("focus", keepShut);
+			};
 		}
 		setOwnFocus(false);
 		// Only a card that keyboard focus opened closes when focus leaves. A
 		// tap on a tile focuses its link too, and a later tap on the card's
 		// own play button must not close the card it sits in.
 		let openedByFocus = false;
-		const onFocus = () => {
-			if (host.matches(":focus-visible")) {
+		const onFocus = (event: FocusEvent) => {
+			if (self) {
+				keepShut(event);
+			}
+			if (
+				host.matches(":focus-visible") &&
+				!focusedByWindow(host, event.relatedTarget)
+			) {
 				addDescribedBy(host);
 				if (!self) {
 					openedByFocus = true;

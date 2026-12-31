@@ -111,26 +111,37 @@ function CurrencyProfit({ line }: { line: ProfitCurrency }) {
 					</p>
 					<p className="mt-0.5 text-muted-foreground tabular-nums">
 						Sold{" "}
-						<CurrencyAmount
-							amount={trading.marketSales}
-							currency={line.currency}
-						/>
-						, bought{" "}
-						<CurrencyAmount
-							amount={trading.marketPurchases}
-							currency={line.currency}
-						/>
-						, received in trades{" "}
-						<CurrencyAmount
-							amount={trading.tradesReceived}
-							currency={line.currency}
-						/>
-						, paid in trades{" "}
-						<CurrencyAmount
-							amount={trading.tradesPaid}
-							currency={line.currency}
-						/>
-						.
+						<span className="whitespace-nowrap">
+							<CurrencyAmount
+								amount={trading.marketSales}
+								currency={line.currency}
+							/>
+							,
+						</span>{" "}
+						bought{" "}
+						<span className="whitespace-nowrap">
+							<CurrencyAmount
+								amount={trading.marketPurchases}
+								currency={line.currency}
+							/>
+							,
+						</span>{" "}
+						received in trades{" "}
+						<span className="whitespace-nowrap">
+							<CurrencyAmount
+								amount={trading.tradesReceived}
+								currency={line.currency}
+							/>
+							,
+						</span>{" "}
+						paid in trades{" "}
+						<span className="whitespace-nowrap">
+							<CurrencyAmount
+								amount={trading.tradesPaid}
+								currency={line.currency}
+							/>
+							.
+						</span>
 					</p>
 				</div>
 			) : null}

@@ -19,7 +19,9 @@
 import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
 
 import { getActiveBan } from "../core/bans";
+import { codedPrefix, foldName } from "../core/player-words";
 import { levelTag, type ShownLevelSource } from "../core/shown-level";
+import { FOLDED, orWhenSlow, SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { cached } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";
 import { kdr } from "../stats/formulas";
@@ -29,6 +31,7 @@ import {
 } from "../stats/leaderboards";
 import { standingRanks } from "../stats/player-standing";
 import { countryStandings } from "../stats/standings";
+import { dropDiscordRelays } from "../support/relay-drop";
 import type {
 	Board,
 	LeaderboardRow,
@@ -208,9 +211,60 @@ export async function setLinkSharing(
 	return { linked, shared: linked && shared };
 }
 
+/** Most players read whose name starts with a colour code and then what was typed. */
+const CODED_MAX = 100;
+
+/** A private profile must not hide a public player of the same name. */
+const PUBLIC = { "settings.privateProfile": { $ne: true } };
+
 /**
- * Look a player up by handle, SteamID or exact Steam name. A private profile
- * answers "not_found", like a name nobody has.
+ * The public player of this name, the highest scoring one when several share
+ * it: the name exactly as it is stored first, then as a person types it, so
+ * without case, accents and the colour codes the site never shows.
+ */
+async function playerNamed(name: string): Promise<RankProfile | null> {
+	const exact = await ProfileModel.findOne({ name, ...PUBLIC })
+		.sort({ score: -1 })
+		.select(RANK_PROJECTION)
+		.lean<RankProfile | null>();
+	if (exact || !name) {
+		return exact;
+	}
+	const [folded, coded] = await Promise.all([
+		orWhenSlow(
+			() =>
+				ProfileModel.findOne({ name, ...PUBLIC })
+					.collation(FOLDED)
+					.sort({ score: -1 })
+					.select(RANK_PROJECTION)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean<RankProfile | null>()
+					.exec(),
+			() => null
+		),
+		orWhenSlow(
+			() =>
+				ProfileModel.find({ ...codedPrefix(name), ...PUBLIC })
+					.select(RANK_PROJECTION)
+					.limit(CODED_MAX)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean<RankProfile[]>()
+					.exec(),
+			() => []
+		),
+	]);
+	const typed = foldName(name);
+	const found = coded.filter((p) => foldName(p.name) === typed);
+	if (folded) {
+		found.push(folded);
+	}
+	found.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+	return found[0] ?? null;
+}
+
+/**
+ * Look a player up by handle, SteamID or Steam name. A private profile answers
+ * "not_found", like a name nobody has.
  */
 export async function findPlayer(key: string): Promise<PlayerLookup> {
 	// Lazy import: the social service pulls in a lot the bot API does not need.
@@ -220,16 +274,8 @@ export async function findPlayer(key: string): Promise<PlayerLookup> {
 		? await ProfileModel.findOne({ steamId: ref.steamId })
 				.select(RANK_PROJECTION)
 				.lean<RankProfile | null>()
-		: // Most players have no handle: fall back to the exact Steam name ({name}
-			// index), the highest scoring one when several share it. A private
-			// profile must not hide a public player of the same name.
-			await ProfileModel.findOne({
-				name: key.trim(),
-				"settings.privateProfile": { $ne: true },
-			})
-				.sort({ score: -1 })
-				.select(RANK_PROJECTION)
-				.lean<RankProfile | null>();
+		: // Most players have no handle.
+			await playerNamed(key.trim());
 	if (!p || p.settings?.privateProfile) {
 		return NOT_FOUND;
 	}
@@ -253,9 +299,14 @@ export async function linkHeldByBan(discordId: string): Promise<boolean> {
 
 /**
  * Remove the Discord link of one Discord account. True when a link existed.
- * The sharing flag is part of the row and goes with it.
+ * The sharing flag is part of the row and goes with it, and so do the messages
+ * that wait for that Discord account.
  */
 export async function removeLink(discordId: string): Promise<boolean> {
 	const { deletedCount } = await AccountModel.deleteOne(linkOf(discordId));
-	return deletedCount > 0;
+	if (deletedCount === 0) {
+		return false;
+	}
+	await dropDiscordRelays([discordId]);
+	return true;
 }

@@ -12,6 +12,7 @@ float g_NextPath[MAXPLAYERS + 1];
 int g_PathFails[MAXPLAYERS + 1];
 int g_WalkJumps;                         // times a walking pet jumped on a ledge
 bool g_Straight[MAXPLAYERS + 1];         // no path, but it can walk straight to them
+bool g_Came[MAXPLAYERS + 1];             // it was as near as it wants on this way: it does not go back for a few units
 float g_StuckFrom[MAXPLAYERS + 1][3];    // where it was when it last got somewhere
 float g_StuckTime[MAXPLAYERS + 1];
 ConVar g_cvAvoiding;                     // nb_allow_avoiding
@@ -26,6 +27,7 @@ void Npc_Fresh(int client, const float pos[3])
 	g_NextPath[client] = 0.0;
 	g_PathFails[client] = 0;
 	g_Straight[client] = false;
+	g_Came[client] = false;
 	g_StuckFrom[client] = pos;
 	g_StuckTime[client] = GetGameTime();
 	Pace_Fresh(client);

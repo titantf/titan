@@ -159,4 +159,10 @@ describe("the revs cursor", () => {
 		expect(revsCursor(revs, { ...VERSION, required: true })).not.toBe(base);
 		expect(revsCursor(revs, { ...VERSION, commit: "b2c3d4e5" })).not.toBe(base);
 	});
+
+	test("moves with the server's boosts, and still fits (#6311)", () => {
+		const boosted = revsCursor(revs, VERSION, "0123456789ab");
+		expect(boosted).not.toBe(revsCursor(revs, VERSION, "ba9876543210"));
+		expect(LongPollCursor.safeParse(boosted).success).toBe(true);
+	});
 });

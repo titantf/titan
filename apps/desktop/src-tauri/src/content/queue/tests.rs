@@ -7,7 +7,11 @@ use crate::content::moved::tests::{Player, Site};
 use crate::content::uninstall::uninstall;
 
 fn item(key: &str) -> Item {
-    Item { key: key.into(), auto: None, repair: false }
+    Item::new(key)
+}
+
+fn fresh(key: &str) -> Item {
+    Item { fresh: true, ..item(key) }
 }
 
 fn done(key: &str) -> Outcome {
@@ -28,6 +32,21 @@ fn the_queue_installs_each_pack_once_in_order() {
     assert_eq!(lane.next(), None);
     assert!(!lane.draining);
     assert!(lane.push([item("core")]), "a new push after the drain starts another");
+}
+
+#[test]
+fn a_fresh_copy_comes_once_and_instead_of_a_plain_install() {
+    let auto = Item { auto: Some("HUD".into()), ..item("hud") };
+    let mut lane = Lane::default();
+    lane.push([item("core"), item("maps"), auto]);
+    lane.next();
+    lane.push([fresh("core"), fresh("hud"), fresh("maps")]);
+    lane.push([fresh("core"), item("hud"), item("maps")]);
+    assert_eq!(lane.waiting, [fresh("maps"), fresh("hud"), fresh("core")], "the running install isn't a fresh one");
+    lane.settle(done("core"));
+    lane.next();
+    lane.push([fresh("maps"), item("maps")]);
+    assert_eq!(lane.view().queued, ["hud", "core"], "that copy is on its way");
 }
 
 #[test]
@@ -82,7 +101,7 @@ async fn packs_the_player_queued_wait_for_a_backup() {
     let file = dir.path().join("tf/custom/titan-core/a.txt");
 
     let backup = state.begin_job(JOB_BACKUP).expect("backup");
-    queue.lane().push([Item { key: "core".into(), auto: Some("Core".into()), repair: false }]);
+    queue.lane().push([Item { auto: Some("Core".into()), ..item("core") }]);
     drain(app.clone()).await;
     assert!(!file.exists() && queue.lane().view().queued.is_empty(), "auto-update comes again by itself");
 
@@ -93,6 +112,38 @@ async fn packs_the_player_queued_wait_for_a_backup() {
     drop(backup);
     drain(app.clone()).await;
     assert!(file.is_file());
+}
+
+/// The old DLC was moved away: its packs come into new folders (#5649).
+#[tokio::test]
+async fn a_fresh_copy_leaves_nothing_of_the_old_folder_and_waits_for_the_packs_own_job() {
+    let site = Site::start().await;
+    let Player { dir, state, .. } = Player::new(&site);
+    let app = tauri::test::mock_app();
+    app.manage(state);
+    app.manage(Queue::default());
+    let app = app.handle();
+    let (state, queue) = (app.state::<AppState>(), app.state::<Queue>());
+    site.publish_as(&[("core", "1", &[("a.txt", "a")])], "tf");
+    install_pack(app, &state, "core", InstallMode::Install).await.expect("install");
+    let core = dir.path().join("tf/custom/titan-core");
+    std::fs::write(core.join("left-behind.txt"), "old").expect("write");
+    queue.lane().page = true;
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&told);
+    app.listen(EVENT_INSTALLED, move |event| {
+        let outcome: serde_json::Value = serde_json::from_str(event.payload()).expect("json");
+        seen.lock().expect("lock").push((outcome["ok"].clone(), outcome["fresh"].clone()));
+    });
+
+    let own = state.begin_job(&job_key("core")).expect("job");
+    queue.lane().push([fresh("core")]);
+    let waits = tokio::time::timeout(Duration::from_millis(200), drain(app.clone())).await;
+    assert!(waits.is_err(), "the drain waits for the pack's own Verify");
+    drop(own);
+    drain(app.clone()).await;
+    assert!(core.join("a.txt").is_file() && !core.join("left-behind.txt").exists());
+    assert_eq!(*told.lock().expect("lock"), [(true.into(), true.into())]);
 }
 
 /// Auto-update looked at the packs before the uninstall and queues them after.
@@ -110,7 +161,7 @@ async fn auto_update_leaves_a_pack_uninstalled_meanwhile() {
     uninstall(app, &state, "hud").await.expect("uninstall");
 
     let file = dir.path().join("tf/custom/titan-hud/b.txt");
-    queue.lane().push([Item { key: "hud".into(), auto: Some("HUD".into()), repair: false }]);
+    queue.lane().push([Item { auto: Some("HUD".into()), ..item("hud") }]);
     drain(app.clone()).await;
     assert!(!file.exists());
     assert_eq!(state.settings.read().await.uninstalled_packs, ["hud"]);
@@ -173,7 +224,7 @@ fn results_wait_for_a_page() {
 
 #[test]
 fn auto_update_leaves_stopped_packs_alone() {
-    let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()), repair: false };
+    let auto = |key: &str| Item { auto: Some(key.into()), ..item(key) };
     let queue = Queue::default();
     queue.lane().push([auto("core"), auto("maps"), auto("hud")]);
     queue.lane().next();
@@ -196,7 +247,7 @@ fn auto_update_leaves_stopped_packs_alone() {
 
 #[test]
 fn packs_tf2_waits_for_go_first_and_can_be_skipped() {
-    let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()), repair: false };
+    let auto = |key: &str| Item { auto: Some(key.into()), ..item(key) };
     let mut lane = Lane::default();
     assert!(lane.push([item("maps"), item("hud"), item("core")]));
     lane.next();
@@ -216,7 +267,7 @@ fn packs_tf2_waits_for_go_first_and_can_be_skipped() {
 
 #[test]
 fn an_outcome_names_auto_updates_and_errors() {
-    let auto = Item { key: "core".into(), auto: Some("Titan Core".into()), repair: false };
+    let auto = Item { auto: Some("Titan Core".into()), ..item("core") };
     let failed = Outcome::of(&auto, &Err(AppError::GameRunning));
     assert!(!failed.ok);
     assert_eq!(failed.code.as_deref(), Some("GAME_RUNNING"));

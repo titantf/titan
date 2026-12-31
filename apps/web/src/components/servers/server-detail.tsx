@@ -46,6 +46,7 @@ import { ServerBoostPanel } from "./boosts/server-boost-panel";
 import { WantBlock } from "./interested/want-later";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { statsPoints } from "./server-detail-panels";
+import { ServerAlert, ServerStar } from "./server-favorite";
 import { NowAndNext } from "./server-now-next";
 import { nobodyText, noWayIn, plusNote } from "./server-status";
 import { LineChart } from "./sparkline-chart";
@@ -201,6 +202,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 								<SlidersHorizontalIcon /> Manage
 							</Button>
 						) : null}
+						<ServerStar server={server} />
 						<CopyAddressButton address={server.address} />
 						<ConnectButton
 							href={server.connectUrl}
@@ -237,6 +239,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 			{s ? (
 				<WantBlock target={{ kind: "server", serverId: server.serverId }} />
 			) : null}
+			<ServerAlert serverId={server.serverId} />
 			<NowAndNext server={server} />
 			<ServerBoostPanel server={server} />
 			<ServerFacts server={server} />

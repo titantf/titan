@@ -1,4 +1,9 @@
-import { formatCredits, formatNumber } from "@/lib/format";
+import {
+	formatCredits,
+	formatNumber,
+	seatsText,
+	serverLine,
+} from "@/lib/format";
 import type { Me, ServerView } from "@/lib/types";
 
 export function Balances({ me }: { me: Me }) {
@@ -39,12 +44,13 @@ export function ServerList({ servers }: { servers: ServerView[] }) {
 						target="_blank"
 						title={`Connect to ${s.address}`}
 					>
-						<span className="truncate">
-							{s.state?.hostname || s.alias || s.address}
+						<span className="server">
+							<span className="truncate">
+								{s.state?.hostname || s.alias || s.address}
+							</span>
+							<span className="muted truncate">{serverLine(s)}</span>
 						</span>
-						<span className="count">
-							{s.state ? `${s.state.players}/${s.state.slots}` : ""}
-						</span>
+						<span className="count">{seatsText(s)}</span>
 					</a>
 				</li>
 			))}

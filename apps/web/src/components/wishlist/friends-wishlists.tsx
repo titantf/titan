@@ -9,13 +9,14 @@ import { useQuery } from "@tanstack/react-query";
 import { CakeIcon, GiftIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
 
 import { ItemPicture } from "@/components/items/item-picture";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { QueryError } from "@/components/site/query-state";
 import { profileHref } from "@/config/profile-pages";
 import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -143,7 +144,7 @@ function FriendCard({ friend }: { friend: Friend }) {
 	);
 }
 
-/** Nothing while no friend has something on their list. */
+/** Nothing while no friend has something on their list; a failed load says so. */
 export function FriendsWishlists({
 	initial,
 }: {
@@ -151,14 +152,26 @@ export function FriendsWishlists({
 	initial?: FriendWishlists;
 }) {
 	const { data: me } = useMe();
-	const [all, setAll] = useState(false);
-	const { data } = useQuery({
+	// Kept for the way back from the list of a friend further down (#5610).
+	const [{ all }, setShown] = useSessionDraft("titan:friends-wishlists", {
+		all: false,
+	});
+	const { data, error, refetch } = useQuery({
 		enabled: Boolean(me),
 		initialData: initial,
 		queryFn: () => api.get<FriendWishlists>("/api/commerce/wishlist/friends"),
 		queryKey: [...WISHLIST_KEY, "friends"],
 		staleTime: 60_000,
 	});
+	if (me && error && !data) {
+		return (
+			<QueryError
+				error={error}
+				onRetry={refetch}
+				title="Couldn't load your friends' wishlists"
+			/>
+		);
+	}
 	const friends = data?.friends ?? [];
 	if (friends.length === 0) {
 		return null;
@@ -178,7 +191,7 @@ export function FriendsWishlists({
 			{all || friends.length <= SHOWN ? null : (
 				<Button
 					className="max-md:h-11 max-md:w-full"
-					onClick={() => setAll(true)}
+					onClick={() => setShown({ all: true })}
 					variant="ghost"
 				>
 					Show all {friends.length}

@@ -58,6 +58,8 @@ test.describe("installations", () => {
 		);
 		await expect(page.getByText("Nothing here.")).toHaveCount(0);
 		await expect(page.getByRole("table")).toHaveCount(0);
+		await expect(page.getByText("Total size")).toHaveCount(0);
+		await expect(page.getByLabel("Filter entries")).toHaveCount(0);
 		for (const name of ["Open folder", "Back up", "Restore"]) {
 			await expect(page.getByRole("button", { name })).toBeDisabled();
 		}
@@ -199,6 +201,32 @@ test.describe("account", () => {
 			page.getByRole("button", { name: "Open browser again" })
 		).toBeEnabled();
 		await page.getByRole("button", { name: "Cancel" }).click();
+		await expect(
+			page.getByRole("button", { name: "Sign in with titan" })
+		).toBeVisible();
+	});
+
+	test("opening the browser again gives a sign-in its time again", async ({
+		page,
+	}) => {
+		await page.clock.install();
+		await open(page, "account", ["no-auto-update", "sign-in-waits"]);
+		const signIn = page.getByRole("button", { name: "Sign in with titan" });
+		const waits = page.getByRole("heading", { name: "Finish in your browser" });
+		await signIn.click();
+		await expect(waits).toBeVisible();
+		await page.clock.fastForward("09:00");
+		await page.getByRole("button", { name: "Open browser again" }).click();
+		await page.clock.fastForward("02:00");
+		await expect(waits).toBeVisible();
+		await page.clock.fastForward("09:00");
+		await expect(page.getByText("Sign-in timed out. Try again.")).toBeVisible();
+		await expect(signIn).toBeVisible();
+	});
+
+	test("a sign-in link that comes too late says so", async ({ page }) => {
+		await open(page, "account", ["no-auto-update", "sign-in-late"]);
+		await expect(page.getByText("Sign-in timed out. Try again.")).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Sign in with titan" })
 		).toBeVisible();

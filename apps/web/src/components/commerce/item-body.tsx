@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { AmountControl } from "@/components/core/amount-control";
@@ -365,11 +366,13 @@ function ItemActions({
 	addPending: boolean;
 }) {
 	const block = useSaleBlock(item.saleRules);
+	// The window opens over other pages too: a bundle, the seasonal items.
+	const pathname = usePathname() || "/shop";
 	if (!signedIn) {
 		return (
 			<Button
 				nativeButton={false}
-				render={<SignInLink callbackURL="/shop" />}
+				render={<SignInLink callbackURL={pathname} />}
 				size="sm"
 			>
 				Sign in to buy

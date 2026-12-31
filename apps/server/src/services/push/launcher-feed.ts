@@ -17,6 +17,8 @@ import {
 /** Older notifications are not news (the launcher was closed or offline). */
 export const LAUNCHER_FEED_WINDOW_MS = 10 * 60_000;
 const LAUNCHER_FEED_MAX = 20;
+/** Read before the switches are applied: likes that are off take no place. */
+const LAUNCHER_FEED_READ = 500;
 
 /** Of `ids`: the caller's notifications that are read or gone. */
 export async function readOrGone(
@@ -65,15 +67,15 @@ export async function launcherFeed(
 		recipientId: user.id,
 	})
 		.sort({ createdAt: -1 })
-		.limit(LAUNCHER_FEED_MAX)
+		.limit(LAUNCHER_FEED_READ)
 		.lean();
-	const items = rows.reverse().flatMap((row) => {
-		if (!deliveryDecision(profile, row, now).allowed) {
-			return [];
-		}
-		const group = switchCategoryOf(row);
-		return [
-			{
+	const items = rows
+		.filter((row) => deliveryDecision(profile, row, now).allowed)
+		.slice(0, LAUNCHER_FEED_MAX)
+		.reverse()
+		.map((row) => {
+			const group = switchCategoryOf(row);
+			return {
 				...deviceTextFor(row, prefs.showPrivateText),
 				category: row.category ?? "system",
 				createdAt: isoOrNull(row.createdAt) ?? now.toISOString(),
@@ -82,8 +84,7 @@ export async function launcherFeed(
 				href: linkFor(row, user.steamId),
 				id: String(row._id),
 				type: row.type,
-			},
-		];
-	});
+			};
+		});
 	return { ...base, items };
 }
