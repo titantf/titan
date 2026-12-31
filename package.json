@@ -116,11 +116,11 @@
     "steam-appticket": "2.0.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@hype/config": "workspace:*",
     "@types/bun": "catalog:",
     "husky": "9.1.7",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.16",
     "typescript": "^7.0.2",
     "ultracite": "8.3.2",
     "varlock": "catalog:"

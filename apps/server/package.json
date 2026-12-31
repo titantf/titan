@@ -92,7 +92,7 @@
     "@types/bun": "catalog:",
     "@types/sanitize-html": "^2.16.2",
     "@types/steam-user": "^5.1.1",
-    "tsdown": "^0.23.9",
+    "tsdown": "^0.23.10",
     "typescript": "^7.0.2"
   }
 }
