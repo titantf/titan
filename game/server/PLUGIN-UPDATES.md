@@ -55,7 +55,7 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
 - Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
   in `plugin_github.py`; add a new server plugin there, and run `plugin-pull-install.sh` once more on the servers that
   have it). The copies that map configs load by hand count too: `plugins/disabled/`, and there `slender/` (Slender Fortress),
-  `randomizer/` (our build of Randomizer, #2904) and `freakfortress/` (our build of Freak Fortress 2's main plugin, #5209). The ten map vote plugins (`umc-*`, #3341) come with a release too, all
+  `randomizer/` (our build of Randomizer, #2904), `mannvsmann/` (our build of MannVsMann, #6331) and `freakfortress/` (our build of Freak Fortress 2's main plugin, #5209). The ten map vote plugins (`umc-*`, #3341) come with a release too, all
   from one build, for they share functions. No config is touched except the MvM goal files, the
   Slender Fortress boss files and the lists below.
 - The `titan` line also brings Titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the

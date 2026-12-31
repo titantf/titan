@@ -31,7 +31,8 @@
 // Maps on hold (titan-mapfetch/held.sp, titantf/titan#1453) are refused with the reason, whoever asks.
 //
 // Workshop maps (titan-mapfetch/workshop.sp, titantf/titan#719) are never fetched from FastDL: a
-// command that names one by its map name runs again with its Workshop id, and the game downloads it.
+// command that names one by its map name runs again with its Workshop id, and the game downloads it. A change
+// to one waits until it is here.
 //
 // Other plugins hear how every download ended: public void TitanMapfetch_OnFetched(const char[] maps,
 // bool ok, const char[] reason), called before the next map is decided, so a plugin may set another
@@ -78,6 +79,7 @@ char g_sCurrent[MAP_LEN];
 #include "titan-mapfetch/nextmap.sp"
 #include "titan-mapfetch/change.sp"
 #include "titan-mapfetch/workshop.sp"
+#include "titan-mapfetch/workshop-change.sp"
 
 public void OnPluginStart()
 {
@@ -107,6 +109,7 @@ public void OnMapStart()
 	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
 	// a new map: an older vote's download no longer decides anything
 	g_sVoted[0] = '\0';
+	Workshop_MapStart();
 	NextmapMapStart();
 }
 
@@ -361,7 +364,7 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 	{
 		NewerChange(maps[0]);
 	}
-	if (Hold(0, line, maps, 1))
+	if (Workshop_HoldChange(maps[0]) || Hold(0, line, maps, 1))
 	{
 		return Plugin_Stop;
 	}

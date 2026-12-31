@@ -57,6 +57,8 @@ void Goal_Reset(int client)
 	g_Goal[client].next = 0.0;
 	g_Goal[client].shunUntil = 0.0;
 	g_Goal[client].shun = Goal_None;
+	Hold_Reset(client);
+	Hunt_Reset(client);
 }
 
 void Goal_OnMapStart()
@@ -256,7 +258,7 @@ void Goal_Pick(int client, const float origin[3])
 	{
 		return;
 	}
-	Goal_Hunting(client, origin);
+	Hunt_Goal(client, origin, s_bMvM && s_bHatch, s_vHatch);
 }
 
 static bool Goal_Supplies(int client, const float origin[3], bool fighting)
@@ -371,11 +373,16 @@ static bool Goal_Points(int client, const float origin[3])
 		return false;
 	}
 	int team = GetClientTeam(client);
-	int best = -1;
-	float bestDist = 1000000.0;
+	int best = -1, take = -1;
+	float bestDist = 1000000.0, takeDist = 1000000.0;
 	for (int i = 0; i < s_iPoints; i++)
 	{
 		float dist = GetVectorDistance(origin, s_vPointPos[i]);
+		if (s_bPointFor[i][team] && dist < takeDist)
+		{
+			takeDist = dist;
+			take = i;
+		}
 		if (s_bPointFor[i][team])
 		{
 			dist *= 0.7; // taking one comes before holding one
@@ -389,6 +396,11 @@ static bool Goal_Points(int client, const float origin[3])
 			bestDist = dist;
 			best = i;
 		}
+	}
+	if (take != -1 && best != take && !s_bPointFor[best][team]
+		&& Hold_Enough(client, bestDist))
+	{
+		best = take;
 	}
 	if (best == -1)
 	{
@@ -456,40 +468,5 @@ static bool Goal_MvM(int client, const float origin[3], bool fighting)
 		Goal_Set(client, Goal_Robots, at, 450.0);
 		return true;
 	}
-	return Goal_Hunting(client, origin);
-}
-
-/** The nearest enemy, wherever it is. */
-bool Goal_Hunting(int client, const float origin[3])
-{
-	int best = 0;
-	float bestDist = 1000000.0, at[3];
-	bool shunned = !Goal_Allowed(client, Goal_Hunt);
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (!Sense_IsTarget(client, i))
-		{
-			continue;
-		}
-		GetClientAbsOrigin(i, at);
-		float dist = GetVectorDistance(origin, at);
-		if (dist < bestDist && !(shunned && best == 0 && dist < 400.0))
-		{
-			bestDist = dist;
-			best = i;
-		}
-	}
-	if (best == 0)
-	{
-		if (s_bMvM && s_bHatch)
-		{
-			Goal_Set(client, Goal_Robots, s_vHatch, 700.0); // between waves: near the hatch
-			return true;
-		}
-		g_Goal[client].kind = Goal_None;
-		return false;
-	}
-	GetClientAbsOrigin(best, at);
-	Goal_Set(client, Goal_Hunt, at, 250.0);
-	return true;
+	return Hunt_Goal(client, origin, s_bHatch, s_vHatch);
 }

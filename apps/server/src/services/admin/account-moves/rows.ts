@@ -41,6 +41,9 @@ export const HARMLESS_COLLECTIONS = new Set<string>([
 	"achievement_tiers",
 	"blog_views",
 	"calendar_views",
+	// A round is made ready when a casino page is opened. One with a bet also has
+	// rows in the ledger, and those refuse the move.
+	"casino_solo_rounds",
 	"chat_player_lines",
 	"chat_reads",
 	"forum_reads",

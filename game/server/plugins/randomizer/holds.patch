@@ -6,6 +6,19 @@ index 23d033e..e95d0bb 100644
 +// Changed for titan.tf on 27 Dec 2026: no class gets a weapon it has no pose for (titantf/titan#2904).
 @@ -373,0 +375 @@ ArrayList g_aEntityToRemove;
 +#include "randomizer/holds_pure.sp"
+diff --git a/scripting/randomizer/event.sp b/scripting/randomizer/event.sp
+--- a/scripting/randomizer/event.sp
++++ b/scripting/randomizer/event.sp
+@@ -62 +62 @@ public void Event_PlayerInventoryUpdate(Event event, const char[] sName, bool bDontBroadcast)
+-	if (TF2_GetClientTeam(iClient) <= TFTeam_Spectator)
++	if (iClient <= 0 || TF2_GetClientTeam(iClient) <= TFTeam_Spectator) //gone already (titantf/titan#6329)
+@@ -80 +80 @@ public void Event_PlayerSpawn(Event event, const char[] sName, bool bDontBroadcast)
+-	if (TF2_GetClientTeam(iClient) <= TFTeam_Spectator)
++	if (iClient <= 0 || TF2_GetClientTeam(iClient) <= TFTeam_Spectator)
+@@ -113 +113,2 @@ public void Event_PlayerHurt(Event event, const char[] sName, bool bDontBroadcast)
+-	
++	if (iClient <= 0)
++		return;
 diff --git a/scripting/randomizer/loadout.sp b/scripting/randomizer/loadout.sp
 index 695cc2f..9a75d41 100644
 --- a/scripting/randomizer/loadout.sp

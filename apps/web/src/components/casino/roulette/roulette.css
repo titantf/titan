@@ -66,6 +66,8 @@
 	.roulette-field[data-roulette] {
 		color: var(--roulette-ink);
 		background-color: var(--tone);
+		/* Light from above, off before it reaches the number. */
+		background-image: linear-gradient(rgb(255 255 255 / 0.12), transparent 40%);
 	}
 	.roulette-field:hover:not([aria-disabled="true"]) {
 		filter: brightness(1.15);
@@ -77,24 +79,11 @@
 	}
 	.roulette-field[data-won] {
 		box-shadow: inset 0 0 0 3px var(--roulette-ink);
+		animation: roulette-won 0.9s ease-out;
 	}
 	.roulette-field[aria-disabled="true"],
 	.roulette-between[aria-disabled="true"] {
 		cursor: default;
-	}
-	.roulette-chip {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 1.375rem;
-		height: 1.375rem;
-		padding: 0 0.25rem;
-		font-size: 0.6875rem;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		border-radius: 9999px;
-		/* A dark chip stands out on a black field too. */
-		box-shadow: 0 0 0 1px var(--background);
 	}
 
 	/* The bets between numbers: a dot on the line, a chip once there is a bet. */
@@ -136,9 +125,6 @@
 	}
 
 	/* The wheel. */
-	.roulette-rim {
-		fill: #5d3a22;
-	}
 	.roulette-track {
 		fill: #3b2415;
 		stroke: #c99a45;
@@ -159,8 +145,18 @@
 		stroke: #c99a45;
 		stroke-width: 1.5;
 	}
+	.roulette-hub-line {
+		fill: none;
+		stroke: var(--tint-strong);
+	}
+	.roulette-stud {
+		fill: #c99a45;
+	}
+	.roulette-lane {
+		fill: none;
+		stroke: rgb(0 0 0 / 0.32);
+	}
 	.roulette-ball {
-		fill: #f4f1ea;
 		stroke: rgb(0 0 0 / 0.45);
 		stroke-width: 0.6;
 	}
@@ -176,15 +172,23 @@
 		[data-turning] .roulette-turn {
 			transition: none;
 		}
-		[data-turning] .roulette-ball {
+		[data-turning] .roulette-ball,
+		.roulette-field[data-won] {
 			animation: none;
 		}
 	}
 	[data-quiet] [data-turning] .roulette-turn {
 		transition: none;
 	}
-	[data-quiet] [data-turning] .roulette-ball {
+	[data-quiet] [data-turning] .roulette-ball,
+	[data-quiet] .roulette-field[data-won] {
 		animation: none;
+	}
+}
+
+@keyframes roulette-won {
+	from {
+		filter: brightness(1.7);
 	}
 }
 

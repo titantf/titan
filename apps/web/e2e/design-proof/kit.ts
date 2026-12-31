@@ -52,7 +52,7 @@ export function giveCoins(...roles: SessionRole[]): void {
  */
 export async function coinsAt(
 	api: Api,
-	game: "crash" | "votebet"
+	game: "crash" | "mines" | "plinko" | "slide" | "votebet"
 ): Promise<number> {
 	const { body } = await api.get<{ items: LedgerItem[] }>(
 		"/api/commerce/ledger?currency=luckycoins&limit=50"

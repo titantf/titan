@@ -1,10 +1,12 @@
 import {
+	BombIcon,
 	CalendarCheckIcon,
 	CherryIcon,
 	CloverIcon,
 	ClubIcon,
 	CoinsIcon,
 	FishIcon,
+	GalleryHorizontalIcon,
 	GiftIcon,
 	Grid3x3Icon,
 	LoaderPinwheelIcon,
@@ -15,6 +17,7 @@ import {
 	SpadeIcon,
 	SproutIcon,
 	TicketsIcon,
+	TriangleIcon,
 	VaultIcon,
 } from "lucide-react";
 
@@ -132,5 +135,26 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		href: "/arcade/crash",
 		icon: RocketIcon,
 		title: "Crash",
+	},
+	{
+		adultOnly: true,
+		flag: "mines",
+		href: "/arcade/mines",
+		icon: BombIcon,
+		title: "Mines",
+	},
+	{
+		adultOnly: true,
+		flag: "plinko",
+		href: "/arcade/plinko",
+		icon: TriangleIcon,
+		title: "Plinko",
+	},
+	{
+		adultOnly: true,
+		flag: "slide",
+		href: "/arcade/slide",
+		icon: GalleryHorizontalIcon,
+		title: "Slide",
 	},
 ];

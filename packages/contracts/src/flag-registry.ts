@@ -142,6 +142,24 @@ export const FEATURE_FLAGS = {
 			"Hold the Beat on /arcade/rhythm (18+): a rhythm game of 40 seconds, played with Lucky Coins, and free to practise. Off hides the pages and refuses new rounds; a round that runs can still be finished and is paid.",
 		name: "Hold the Beat",
 	},
+	mines: {
+		default: FEATURE_FLAG_DEFAULTS.mines,
+		description:
+			"Mines on /arcade/mines (18+): 25 tiles with hidden mines, played with Lucky Coins. Off hides the pages and refuses new bets; an open round can still be played on and cashed out.",
+		name: "Mines",
+	},
+	plinko: {
+		default: FEATURE_FLAG_DEFAULTS.plinko,
+		description:
+			"Plinko on /arcade/plinko (18+): a ball falls through pegs into a slot that pays, played with Lucky Coins. Off hides the pages and refuses new bets; no round stays open.",
+		name: "Plinko",
+	},
+	slide: {
+		default: FEATURE_FLAG_DEFAULTS.slide,
+		description:
+			"Slide on /arcade/slide (18+): pick a target and a reel stops on a multiplier, played with Lucky Coins. Off hides the pages and refuses new bets; no round stays open.",
+		name: "Slide",
+	},
 	mentionSoundSkype: appSound("mentionSoundSkype", "Skype"),
 	mentionSoundTeams: appSound("mentionSoundTeams", "Microsoft Teams"),
 	mentionSoundDiscord: appSound("mentionSoundDiscord", "Discord"),

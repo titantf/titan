@@ -294,6 +294,12 @@ void Begin()
 		Next();
 		return;
 	}
+	// A climb can lead past a health kit, and the test counts health. A new round brings them back.
+	int kit = -1;
+	while ((kit = FindEntityByClassname(kit, "item_healthkit_*")) != -1)
+	{
+		AcceptEntityInput(kit, "Disable");
+	}
 	if (g_Case[g_iCase].health > 0)
 	{
 		SetEntityHealth(client, g_Case[g_iCase].health);

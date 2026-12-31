@@ -110,6 +110,16 @@ gh workflow run szf-maps.yml -f maps="2936066992 2880167405 3380093008" -f plugi
 
 `plugin=installed` builds the version the live servers have (4.4.0.483); `plugin=newest` takes upstream's release, for a map that needs it. Steps: `game/tests/szf/szf-maps.sh`.
 
+## Every map of the Multi-Mod vote
+
+`.github/workflows/map-pools.yml` plays every map of `game/custom/hub/umc_mapcycle.txt` on a GitHub-hosted runner (#6320): the map loads with its mode's plugins, 12 fake players fill it, a round starts, ends and starts again, then the next map comes. The maps come in a mixed order, so most changes go from one mode to another. The run's page lists the maps that did not load, start or end a round, crashed or stood still for long, and the plugins with script errors. Each part keeps its console logs as the artifact `map-pools-<part>`. All maps are 8 jobs of up to two hours, so start it by hand and only for a group when that is enough:
+
+```sh
+gh workflow run map-pools.yml -f only="Dodgeball, MGE"
+```
+
+Many mode plugins are not in this repository. Where the author published one, the test takes that build (`game/tests/map-pools/builds.tsv`), which can be another version than the live one. The page names those that were still missing: their maps were only tested for loading and changing. The fake players stand still or walk, so a map where nobody can win still needs a person. Steps: `game/tests/map-pools/map-pools.sh`.
+
 ## Extra health on the normal x1000 maps (by hand, throwaway server)
 
 `.github/workflows/x1000-health.yml` lets 18 bots fight on a GitHub-hosted runner with the weapon list of the normal x1000 maps, once for each value of `tf2x1000_basehealth`. It checks that every class gets exactly that much more health and loses it again at 0, and makes a table: kills a minute, the share of one-hit kills and how long a fight lasts. Bots carry stock weapons only, so the table compares the values with each other; it does not say how a game with people feels.
@@ -142,7 +152,7 @@ Steps: `game/tests/hookkeep.sh`.
 
 ## The first Workshop map after a server start (throwaway server)
 
-`.github/workflows/workshop-first.yml` downloads Steam Workshop maps on a GitHub-hosted runner. The first download after a start makes Steam write reports of itself while the game waits ([#5205](https://github.com/titantf/titan/issues/5205)); without titan-mapfetch the test has to show that, else it shows nothing. With titan-mapfetch the reports come right after the start, and the next download writes none. It runs when `workshop.sp` changes, or by hand:
+`.github/workflows/workshop-first.yml` downloads Steam Workshop maps on a GitHub-hosted runner. The first download after a start makes Steam write reports of itself while the game waits ([#5205](https://github.com/titantf/titan/issues/5205)); without titan-mapfetch the test has to show that, else it shows nothing. With titan-mapfetch the reports come right after the start, and the next download writes none. Then it asks for two map changes ([#6327](https://github.com/titantf/titan/issues/6327)): to a Workshop map that Steam cannot deliver (the server has to stay as it is) and to one that is not here (download first, then the change). It runs when `workshop.sp` changes, or by hand:
 
 ```sh
 gh workflow run workshop-first.yml

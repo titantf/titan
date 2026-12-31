@@ -9,15 +9,21 @@ import {
 } from "@hype/contracts/roulette-rules";
 import { Card, CardContent } from "@hype/ui/components/card";
 import { Toggle } from "@hype/ui/components/toggle";
+import { AnimatePresence, motion } from "motion/react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import { EASE_OUT, SPRING_LAYOUT } from "@/components/beui/ease";
+import { EXIT } from "@/components/beui/game-parts";
+import { NumberTicker } from "@/components/beui/number-ticker";
+import { CurrencyIcon } from "@/components/core/currency-icon";
+import { currencyWords } from "@/components/core/currency-words";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { useMe } from "@/hooks/use-me";
+import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 import { announce } from "@/lib/a11y";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatNumberFull } from "@/lib/format";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
 import { useSecondsLeft, useTimeUp } from "../tables/use-round-clock";
@@ -46,7 +52,7 @@ function SpinClock({
 	return left > 0 ? `Spins in ${left} s` : "No more bets";
 }
 
-/** What the last round gave the viewer. */
+/** What the last round gave the viewer; the coins roll in. */
 function MyResult({ seat }: { seat: RouletteSeat }) {
 	if (seat.payout === 0) {
 		return (
@@ -58,26 +64,45 @@ function MyResult({ seat }: { seat: RouletteSeat }) {
 	return (
 		<p className="text-center font-medium text-success">
 			Your bets paid{" "}
-			<CurrencyAmount amount={seat.payout} currency="luckycoins" />
+			<span className="sr-only">
+				{currencyWords("luckycoins", seat.payout)}
+			</span>
+			<span aria-hidden="true" className="inline-flex items-center gap-1">
+				<CurrencyIcon className="size-[1em] scale-110" currency="luckycoins" />
+				<NumberTicker format={formatNumberFull} value={seat.payout} />
+			</span>
 		</p>
 	);
 }
 
-/** The numbers the ball landed on lately. */
+/** The numbers the ball landed on lately, a new one sliding in on the left. */
 function LastNumbers({ rounds }: { rounds: RouletteView["last"] }) {
+	const reduce = usePrefersReducedMotion();
 	if (rounds.length === 0) {
 		return null;
 	}
 	return (
 		<ol
 			aria-label="Last numbers, newest first"
-			className="flex h-7 flex-wrap justify-center gap-1 overflow-hidden"
+			className="mask-r-from-85% flex h-7 gap-1 overflow-hidden"
 		>
-			{rounds.map(({ number, pocket }) => (
-				<li key={number}>
-					<Pocket pocket={pocket} />
-				</li>
-			))}
+			<AnimatePresence initial={false} mode="popLayout">
+				{rounds.map(({ number, pocket }) => (
+					<motion.li
+						animate={{ opacity: 1, scale: 1, x: 0 }}
+						className="shrink-0"
+						exit={{ opacity: 0, transition: EXIT }}
+						initial={
+							reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, x: -8 }
+						}
+						key={number}
+						layout={!reduce}
+						transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
+					>
+						<Pocket pocket={pocket} />
+					</motion.li>
+				))}
+			</AnimatePresence>
 		</ol>
 	);
 }
@@ -111,6 +136,7 @@ export function RouletteTableView({
 }) {
 	const { last, mine, mineLast, round, table } = view;
 	const me = useMe();
+	const reduce = usePrefersReducedMotion();
 	const [newest] = last;
 	const newestNumber = newest?.number ?? 0;
 	const landed = useLanded(newestNumber);
@@ -160,9 +186,19 @@ export function RouletteTableView({
 						round={newestNumber}
 						turning={turning}
 					>
-						{pocket === null || turning ? null : (
-							<Pocket className="h-12 min-w-14 text-2xl" pocket={pocket} />
-						)}
+						<AnimatePresence initial={false}>
+							{pocket === null || turning ? null : (
+								<motion.span
+									animate={{ opacity: 1, scale: 1 }}
+									className="inline-flex"
+									initial={{ opacity: 0, scale: 0.7 }}
+									key={landed}
+									transition={{ duration: reduce ? 0 : 0.35, ease: EASE_OUT }}
+								>
+									<Pocket className="h-12 min-w-14 text-2xl" pocket={pocket} />
+								</motion.span>
+							)}
+						</AnimatePresence>
 						<p
 							className="mt-1.5 max-w-28 text-muted-foreground text-xs"
 							suppressHydrationWarning

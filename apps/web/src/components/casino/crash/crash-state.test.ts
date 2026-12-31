@@ -2,9 +2,15 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	CLIMB_HEIGHT,
-	CLIMB_WIDTH,
-	climbPath,
+	CRASH_TOP,
+	crashMultiplierAt,
+	crashTimeOf,
+} from "@hype/contracts/crash-rules";
+
+import {
+	boardingAt,
+	CRASH_RATE,
+	flightOf,
 	parseMultiplier,
 	readBet,
 } from "./crash-state";
@@ -57,19 +63,153 @@ describe("readBet", () => {
 	});
 });
 
-describe("climbPath", () => {
-	const ends = (path: string) =>
-		(path.split("L").at(-1) ?? "").trim().split(" ").map(Number);
+describe("flightOf", () => {
+	const seat = {
+		auto: null,
+		cashout: null,
+		coins: 10,
+		crash: null,
+		id: "seat",
+		number: 8,
+		payout: 0,
+		settledAt: null,
+		status: "open" as const,
+		table: "scrap" as const,
+	};
+	const player = (id: string, cashout: number | null) => ({
+		cashout,
+		coins: 10,
+		user: { avatar: "", id, name: id, nameColor: "", steamId: "" },
+	});
+	const view = {
+		last: [
+			{ crash: 231, number: 7 },
+			{ crash: 100, number: 6 },
+		],
+		mine: null,
+		mineLast: null,
+		round: {
+			coins: 0,
+			hash: "",
+			number: 8,
+			players: [],
+			publicSeed: "",
+			startsAt: null,
+		},
+	} satisfies Parameters<typeof flightOf>[0]["view"];
+	const calm = { boarding: false, flying: false, ms: 0 };
+	const running = { boarding: true, flying: true, ms: 9500 };
 
-	test("starts at the bottom left and climbs", () => {
-		expect(climbPath(0).startsWith(`M0.0 ${CLIMB_HEIGHT}.0`)).toBe(true);
-		const [x = 0, y = 0] = ends(climbPath(4000));
-		expect(x).toBe(CLIMB_WIDTH / 2);
-		expect(y).toBeLessThan(CLIMB_HEIGHT);
-		expect(y).toBeGreaterThan(0);
+	test("before the next takeoff the last crash stays", () => {
+		expect(flightOf({ ...calm, view })).toEqual({
+			cashed: null,
+			others: [],
+			phase: "crashed",
+			round: 7,
+			seconds: crashTimeOf(231) / 1000,
+			shown: 231,
+			target: null,
+		});
 	});
 
-	test("a long flight fills the drawing and stays in it", () => {
-		expect(ends(climbPath(40_000))).toEqual([CLIMB_WIDTH, 0]);
+	test("the viewer's cash-out counts only for the round on the stage", () => {
+		const mineLast = { ...seat, cashout: 180, number: 7 };
+		expect(flightOf({ ...calm, view: { ...view, mineLast } }).cashed).toBe(180);
+		const older = { ...mineLast, number: 6 };
+		expect(
+			flightOf({ ...calm, view: { ...view, mineLast: older } }).cashed
+		).toBeNull();
 	});
+
+	test("a new plane waits at 1.00x, also before the first crash", () => {
+		const parked = { phase: "parked", round: 8, seconds: 0, shown: 100 };
+		expect(flightOf({ ...calm, boarding: true, view })).toMatchObject(parked);
+		expect(flightOf({ ...calm, view: { ...view, last: [] } })).toMatchObject(
+			parked
+		);
+		const mine = { ...seat, auto: 300 };
+		expect(
+			flightOf({ ...calm, boarding: true, view: { ...view, mine } }).target
+		).toBe(300);
+	});
+
+	test("a running round is drawn from the server's clock alone", () => {
+		expect(flightOf({ ...running, view })).toEqual({
+			cashed: null,
+			others: [],
+			phase: "flying",
+			round: 8,
+			seconds: 9.5,
+			shown: crashMultiplierAt(9500),
+			target: null,
+		});
+	});
+
+	test("the automatic cash-out is ahead until the server says it is paid", () => {
+		const mine = { ...seat, auto: 150 };
+		expect(flightOf({ ...running, view: { ...view, mine } })).toMatchObject({
+			cashed: null,
+			target: 150,
+		});
+		const paid = { ...mine, cashout: 150 };
+		expect(
+			flightOf({ ...running, view: { ...view, mine: paid } })
+		).toMatchObject({ cashed: 150, target: null });
+	});
+
+	test("the plane is never behind the viewer's own cash-out", () => {
+		const mine = { ...seat, cashout: 200 };
+		const flight = flightOf({ ...running, ms: 100, view: { ...view, mine } });
+		expect(flight.seconds).toBe(crashTimeOf(200) / 1000);
+	});
+
+	test("other players get one dot a number, without the viewer's", () => {
+		const players = [
+			player("a", 120),
+			player("b", null),
+			player("c", 120),
+			player("d", 200),
+			player("e", 131),
+		];
+		const mine = { ...seat, cashout: 200 };
+		const round = { ...view.round, players };
+		expect(
+			flightOf({ ...running, view: { ...view, mine, round } }).others
+		).toEqual([120, 131]);
+		const many = Array.from({ length: 50 }, (_, n) => player(`${n}`, 101 + n));
+		expect(
+			flightOf({
+				...running,
+				view: { ...view, round: { ...round, players: many } },
+			}).others
+		).toHaveLength(12);
+	});
+
+	test("standing still it moves once a second, the number stays exact", () => {
+		expect(flightOf({ ...running, still: true, view })).toMatchObject({
+			seconds: 9,
+			shown: crashMultiplierAt(9500),
+		});
+	});
+
+	test("the flight ends at 100x, also when the answer is late", () => {
+		expect(flightOf({ ...running, ms: 90_000, view })).toMatchObject({
+			seconds: crashTimeOf(CRASH_TOP) / 1000,
+			shown: CRASH_TOP,
+		});
+	});
+});
+
+test("the drawing climbs as fast as the rules say", () => {
+	for (const ms of [1000, 9000, 30_000, 59_000]) {
+		const drawn = Math.exp((CRASH_RATE * ms) / 1000) * 100;
+		expect(Math.abs(drawn - crashMultiplierAt(ms))).toBeLessThan(1.5);
+	}
+});
+
+test("boarding starts five seconds before the takeoff", () => {
+	expect(boardingAt(null)).toBeNull();
+	expect(boardingAt("2026-12-31T12:00:05.000Z")).toBe(
+		"2026-12-31T12:00:00.000Z"
+	);
 });

@@ -1,7 +1,7 @@
 import type { BlackjackVerification } from "@hype/contracts/blackjack";
 import { handLabel } from "@hype/contracts/blackjack-rules";
 
-import { CardRow } from "./playing-card";
+import { CardRow } from "../tables/titan-card";
 import { dealtLetters, handsBySeat } from "./table-state";
 
 function DealtHand({

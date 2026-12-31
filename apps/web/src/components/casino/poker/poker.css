@@ -1,6 +1,6 @@
 /*
- * Poker (#848): the table and the six chairs. The cards are the ones of
- * blackjack (blackjack.css). A wide room has three chairs above and three below
+ * Poker (#848): the table and the six chairs. The cards are in
+ * tables/titan-card.css. A wide room has three chairs above and three below
  * the felt, clockwise from the near side; a narrow one lists them under it. The
  * felt and the wood are the same in both looks, as a table is. What moves has
  * an end state without the animation, so nothing waits for one that is off.
@@ -35,19 +35,37 @@
 		border-radius: 1.75rem;
 	}
 	.poker-felt {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: 0.625rem;
 		align-items: center;
 		justify-content: center;
 		height: 100%;
-		min-height: 14rem;
+		/* A phone has the deck above the board: the end of a hand fits too. */
+		min-height: 17rem;
 		padding: 1rem 0.5rem;
 		background: radial-gradient(circle at 50% 40%, #3a7a4d, #24563a);
 		border-radius: 1.25rem;
 		box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.45);
 	}
+	/* The deck, the pots and the pile. */
+	.poker-head {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 0.5rem;
+		align-items: center;
+		justify-items: center;
+		width: 100%;
+	}
+	.poker-head > .titan-pile {
+		grid-column: 3;
+	}
+	.poker-felt .titan-well {
+		--card-w: 1.5rem;
+	}
 	.poker-pill {
+		max-width: 100%;
 		padding: 0.25rem 0.75rem;
 		color: #fff;
 		text-align: center;
@@ -61,8 +79,13 @@
 		max-width: 20rem;
 		container: poker-board / inline-size;
 	}
-	.poker-board .blackjack-card {
+	.poker-board .titan-card {
 		--card-w: min(3.5rem, 18cqw);
+	}
+	/* The space of a card that is still on its way. */
+	.poker-board li {
+		background: rgb(0 0 0 / 0.16);
+		border-radius: 0.4rem;
 	}
 	.poker-slot {
 		width: min(3.5rem, 18cqw);
@@ -122,8 +145,27 @@
 		}
 		/* Free of the chairs: a long list of winners makes the table higher. */
 		.poker-felt {
+			min-height: 14rem;
 			padding-block: 4.125rem;
 			border-radius: 5.375rem;
+		}
+		/* The deck and the pile lie beside the board, the rest between them. */
+		.poker-head {
+			display: contents;
+		}
+		.poker-felt .titan-well {
+			--card-w: 2.375rem;
+			position: absolute;
+			top: 50%;
+			left: 1.25rem;
+			translate: 0 -50%;
+		}
+		.poker-felt .titan-pile {
+			right: 1.25rem;
+			left: auto;
+		}
+		.poker-pill {
+			max-width: calc(100% - 8rem);
 		}
 		.poker-winners {
 			display: flex;

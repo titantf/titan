@@ -29,6 +29,9 @@ describe("feature flag registry", () => {
 			"poker",
 			"crash",
 			"rhythm",
+			"mines",
+			"plinko",
+			"slide",
 			"mentionSoundSkype",
 			"mentionSoundTeams",
 			"mentionSoundDiscord",
@@ -62,9 +65,12 @@ describe("feature flag registry", () => {
 			mentionSoundTelegram: true,
 			mentionSoundWhatsapp: true,
 			mine: false,
+			mines: false,
+			plinko: false,
 			poker: false,
 			rhythm: false,
 			roulette: false,
+			slide: false,
 			wearLoadouts: true,
 		});
 	});

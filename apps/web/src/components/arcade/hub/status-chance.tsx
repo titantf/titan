@@ -1,6 +1,7 @@
 "use client";
 
 import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
+import { soloText } from "@hype/contracts/solo-rules";
 
 import { ordinal } from "@/components/casino/format";
 import { scoreText } from "@/components/casino/rhythm/words";
@@ -214,12 +215,44 @@ export function crashStatus(crash: Of<"crash">): GameStatus {
 						to={crash.startsAt}
 					/>
 				) : (
-					<span>the rocket is flying</span>
+					<span>in the air now</span>
 				)}
 			</>
 		),
 	};
 }
+
+export function minesStatus({ mine }: Of<"mines">): GameStatus {
+	return mine === null
+		? { hint: "Find the gems, not the mines." }
+		: {
+				big: (
+					<>
+						<Coins amount={mine} />
+						<Unit>in your open round</Unit>
+					</>
+				),
+			};
+}
+
+/** The best of the last rounds, or what to do while there are none. */
+const bestPay = (best: number | null, hint: string): GameStatus =>
+	best === null
+		? { hint }
+		: {
+				big: (
+					<>
+						{soloText(best)}
+						<Unit>best of the last rounds</Unit>
+					</>
+				),
+			};
+
+export const plinkoStatus = ({ best }: Of<"plinko">): GameStatus =>
+	bestPay(best, "Drop the first ball.");
+
+export const slideStatus = ({ best }: Of<"slide">): GameStatus =>
+	bestPay(best, "Pick a target and start the reel.");
 
 export function rhythmStatus({ best, leader }: Of<"rhythm">): GameStatus {
 	const top = leader?.you ? "you" : leader?.name;

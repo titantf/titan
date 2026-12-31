@@ -40,6 +40,18 @@ export const COIN_GAME_LEDGER_REASONS = {
 		text: "Lucky Coins put into the Super Jackpot",
 	},
 	"casino.jackpot.won": { group: "casino", text: "Won the Super Jackpot" },
+	"casino.mines.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a round of Mines",
+	},
+	"casino.mines.stake": { group: "casino", text: "Bet on Mines" },
+	"casino.mines.won": { group: "casino", text: "Cashed out at Mines" },
+	"casino.plinko.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a round of Plinko",
+	},
+	"casino.plinko.stake": { group: "casino", text: "Bet on Plinko" },
+	"casino.plinko.won": { group: "casino", text: "Paid at Plinko" },
 	"casino.poker.returned": {
 		group: "casino",
 		text: "Lucky Coins back from a closed poker table",
@@ -67,6 +79,12 @@ export const COIN_GAME_LEDGER_REASONS = {
 	},
 	"casino.roulette.stake": { group: "casino", text: "Bet on roulette" },
 	"casino.roulette.won": { group: "casino", text: "Won at roulette" },
+	"casino.slide.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a round of Slide",
+	},
+	"casino.slide.stake": { group: "casino", text: "Bet on Slide" },
+	"casino.slide.won": { group: "casino", text: "Won at Slide" },
 	"casino.votebet.returned": {
 		group: "casino",
 		text: "Lucky Coins back from a bet on a vote",

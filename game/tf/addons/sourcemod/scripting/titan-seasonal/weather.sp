@@ -53,6 +53,7 @@ static const bool g_bWeatherItem[] = { false, false, true, true, true, true, fal
 static bool s_bWeatherOverride;                   // sm_weather or a Weather Machine set this map's weather
 static WeatherType s_eWeatherOverride = Weather_None;
 static bool s_bWeatherAdmin;                      // ... and it was sm_weather: a Weather Machine cannot change it
+static bool s_bMapRuns;                           // between OnMapStart and OnMapEnd
 static bool s_bMapWeather;                        // the map has precipitation of its own
 
 void Weather_Init()
@@ -77,6 +78,7 @@ void Weather_Init()
 
 void Weather_OnMapStart()
 {
+	s_bMapRuns = true;
 	// sm_weather and a Weather Machine last until the map ends.
 	s_bWeatherOverride = false;
 	s_eWeatherOverride = Weather_None;
@@ -86,6 +88,11 @@ void Weather_OnMapStart()
 	Snow_OnMapStart();
 	Fall_OnMapStart();
 	Snowfall_OnMapStart();
+}
+
+void Weather_OnMapEnd()
+{
+	s_bMapRuns = false;
 }
 
 /** Plugin unload: the snow and our fog go, players get the map's fog back. */
@@ -105,6 +112,10 @@ public void OnWeatherHolidayChanged(ConVar convar, const char[] oldValue, const 
 
 public void Event_WeatherRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
+	if (!s_bMapRuns)
+	{
+		return; // too early for new entities; the map start does it all (titantf/titan#6330)
+	}
 	Theme_OnRoundStart();
 	Weather_Refresh();
 }

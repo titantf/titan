@@ -3,12 +3,13 @@ import { handLabel } from "@hype/contracts/blackjack-rules";
 import { cn } from "@hype/ui/lib/utils";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CardZone } from "../tables/card-table";
+import { handZone } from "../tables/card-zones";
 import { UserChip } from "../user-chip";
-import { CardRow } from "./playing-card";
 import { resultWords } from "./words";
 
-/** The first two cards come one after the other, a drawn one at once. */
-const dealDelay = (at: number): number => (at < 2 ? at * 0.12 : 0);
+/** Degrees between two cards of the viewer's hand, held like a fan. */
+const OWN_FAN = 4;
 
 function Hand({
 	hand,
@@ -16,6 +17,7 @@ function Hand({
 	own,
 	playing,
 	split,
+	zone,
 }: {
 	hand: BlackjackHand;
 	label: string;
@@ -23,6 +25,8 @@ function Hand({
 	/** The hand whose turn it is. */
 	playing: boolean;
 	split: boolean;
+	/** Where the card dealer puts the cards of this hand. */
+	zone: string;
 }) {
 	const words = handLabel(hand.cards, split);
 	const result = resultWords(hand.result);
@@ -35,12 +39,13 @@ function Hand({
 				playing && "bg-tint-strong"
 			)}
 		>
-			<CardRow
-				cards={hand.cards}
+			<CardZone
 				className={own ? "justify-center" : undefined}
-				delayOf={dealDelay}
+				fan={own ? OWN_FAN : 0}
 				label={`${label}, ${words}`}
+				lifts={own}
 				small={!own}
+				zone={zone}
 			/>
 			<p
 				className={cn(
@@ -60,7 +65,7 @@ function Hand({
 				{result ? (
 					<span
 						className={cn(
-							"blackjack-late font-medium",
+							"titan-late font-medium",
 							hand.result === "win" && "text-success"
 						)}
 					>
@@ -82,7 +87,7 @@ function Insurance({ over, seat }: { over: boolean; seat: BlackjackSeat }) {
 		<p className="text-muted-foreground text-xs">
 			Insurance <CurrencyAmount amount={seat.insurance} currency="luckycoins" />
 			{over ? (
-				<span className="blackjack-late">{paid ? ", paid" : ", lost"}</span>
+				<span className="titan-late">{paid ? ", paid" : ", lost"}</span>
 			) : null}
 		</p>
 	);
@@ -131,6 +136,7 @@ export function Seat({
 							own={own}
 							playing={turn === at}
 							split={split}
+							zone={handZone(seat.position, at)}
 						/>
 					))}
 				</div>

@@ -1,0 +1,66 @@
+# Every map of the Multi-Mod map vote on a real TF2 server (titantf/titan#6320): does it load, does its mode start and end
+# a round, does the change to the next map work, how long does the server stand still, which plugins write errors. The
+# runners are the servers: only bots, no live API, gone when the job ends. By hand only: all maps are 8 jobs of up to two
+# hours, and each downloads the whole game (about 14 GB). Steps: game/tests/map-pools/map-pools.sh.
+#   gh workflow run map-pools.yml                                    every map
+#   gh workflow run map-pools.yml -f only="Dodgeball, MGE"           groups of game/custom/hub/umc_mapcycle.txt
+#   gh workflow run map-pools.yml -f only="ctf_2fort tfdb_spacebox_a2"
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: Maps of the vote on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only these vote groups, split by commas, or these maps, split by spaces (empty is all)
+        default: ""
+        type: string
+      parts:
+        description: The parts to play, such as ["1/8"] (empty is all 8, or one job for a few maps)
+        default: ""
+        type: string
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  map-pools:
+    strategy:
+      fail-fast: false
+      max-parallel: 4 # leaves the runners to the tests of a push
+      matrix:
+        part: ${{ fromJSON(inputs.parts || inputs.only && '["1/1"]' || '["1/8","2/8","3/8","4/8","5/8","6/8","7/8","8/8"]') }}
+    name: Part ${{ matrix.part }}
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Play the maps
+        env:
+          PART: ${{ matrix.part }}
+          ONLY: ${{ inputs.only }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/map-pools/map-pools.sh "$PART" "$RUNNER_TEMP/map-pools" "$ONLY"
+      - name: Name of the files
+        if: always()
+        id: name
+        env:
+          PART: ${{ matrix.part }}
+        run: echo "name=${PART//\//-of-}" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: map-pools-${{ steps.name.outputs.name }}
+          path: ${{ runner.temp }}/map-pools
+          retention-days: 14

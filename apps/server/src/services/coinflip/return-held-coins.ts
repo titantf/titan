@@ -1,10 +1,11 @@
 // The weekly Lucky Coins reset (../casino/lottery.ts) also covers the coins
 // that wait in a coinflip, in the super jackpot (#1770) or on a roulette,
 // blackjack, poker or crash table (#848), in a bingo draw (#220), in a round of
-// Hold the Beat (#210) or in bets on a vote (#397): those games end and give the
-// coins back first, so nobody can keep coins over the reset by putting them into
-// a game. The games on the game servers (jackpot, duels, Towers) are left alone:
-// they end within a map, and their coins stay with their players (#4541).
+// Hold the Beat (#210), in an open round of Mines (#6313) or in bets on a vote
+// (#397): those games end and give the coins back first, so nobody can keep
+// coins over the reset by putting them into a game. The games on the game
+// servers (jackpot, duels, Towers) are left alone: they end within a map, and
+// their coins stay with their players (#4541).
 import { JackpotModel, type mongoose } from "@hype/db";
 
 import { Failures } from "../../lib/failures";
@@ -14,6 +15,7 @@ import { refundCrashRounds } from "../casino/crash-refund";
 import { refundPokerTables } from "../casino/poker-refund";
 import { refundRhythmRounds } from "../casino/rhythm-end";
 import { refundRouletteRounds } from "../casino/roulette-refund";
+import { refundMinesRounds } from "../casino/solo-mines";
 import { refundVoteBets } from "../workshop/vote-bet-settle";
 import { cancelOpenFlips } from "./coinflips";
 import { refundCoinRound } from "./jackpot-refund";
@@ -61,6 +63,7 @@ export async function returnHeldCoins(now = new Date()): Promise<number> {
 		["crash", () => refundCrashRounds(now, WHY)],
 		["vote bets", () => refundVoteBets(now)],
 		["rhythm", () => refundRhythmRounds(now, WHY)],
+		["mines", () => refundMinesRounds(now, WHY)],
 	];
 	const failures = new Failures();
 	let ended = 0;

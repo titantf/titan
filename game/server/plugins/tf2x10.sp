@@ -118,6 +118,7 @@ ConVar cvarRandomizer; // null while no Randomizer is loaded: Randomizer_Runs()
 #include "tf2x1000/clips.sp"
 #include "tf2x10/climb.sp"
 #include "tf2x10/banner.sp"
+#include "tf2x10/boss.sp"
 
 /** The default list is under every other one; the Freak Fortress list plays on its maps. */
 bool Balance_Plays(int slot)
@@ -169,7 +170,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	MarkNativeAsOptional("FF2_GetBossCharge");
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	MarkNativeAsOptional("FF2_GetBossTeam");
+	MarkNativeAsOptional("FF2_GetClientGlow");
 	MarkNativeAsOptional("FF2_SetBossCharge");
+	MarkNativeAsOptional("FF2_SetClientGlow");
 	Balance_MarkOptional();
 
 	return APLRes_Success;
@@ -212,6 +215,7 @@ public void OnPluginStart()
 	HookEvent("object_removed", OnObjectRemoved, EventHookMode_Post);
 	HookEvent("player_healed", OnPlayerHealed, EventHookMode_Post);
 	HookEvent("player_extinguished", OnPlayerExtinguished, EventHookMode_Post);
+	HookEvent("player_hurt", Boss_OnHurt, EventHookMode_Post);
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
 	HookEvent("player_spawn", OnPlayerSpawn, EventHookMode_Pre);
 	HookEvent("player_changeclass", OnPlayerChangeClass, EventHookMode_Pre);
@@ -697,6 +701,7 @@ public void OnMapStart()
 {
 	Climb_MapStart();
 	Banner_MapStart();
+	Boss_MapStart();
 	if (cvarEnabled.BoolValue)
 	{
 		if (aprilFools)
@@ -1005,6 +1010,7 @@ public void OnGameFrame()
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
 {
+	Boss_Run(client);
 	if (!cvarEnabled.BoolValue || !IsValidClient(client) || !IsPlayerAlive(client))
 	{
 		return Plugin_Continue;
@@ -2330,6 +2336,7 @@ bool IsValidClient(int client)
 
 void ResetVariables(int client)
 {
+	Boss_Reset(client);
 	cabers[client] = 0;
 	dalokohsSeconds[client] = 0;
 	dalokohs[client] = 0;

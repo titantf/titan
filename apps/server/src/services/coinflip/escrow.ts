@@ -25,9 +25,12 @@ export interface GameRef {
 		| "Coinflip"
 		| "Crash"
 		| "Jackpot"
+		| "Mines"
+		| "Plinko"
 		| "Poker"
 		| "Rhythm"
 		| "Roulette"
+		| "Slide"
 		| "VoteBet";
 }
 
@@ -58,6 +61,16 @@ const REASONS = {
 		stake: "casino.jackpot.stake",
 		won: "casino.jackpot.won",
 	},
+	Mines: {
+		returned: "casino.mines.returned",
+		stake: "casino.mines.stake",
+		won: "casino.mines.won",
+	},
+	Plinko: {
+		returned: "casino.plinko.returned",
+		stake: "casino.plinko.stake",
+		won: "casino.plinko.won",
+	},
 	Poker: {
 		returned: "casino.poker.returned",
 		stake: "casino.poker.stake",
@@ -72,6 +85,11 @@ const REASONS = {
 		returned: "casino.roulette.returned",
 		stake: "casino.roulette.stake",
 		won: "casino.roulette.won",
+	},
+	Slide: {
+		returned: "casino.slide.returned",
+		stake: "casino.slide.stake",
+		won: "casino.slide.won",
 	},
 	VoteBet: {
 		returned: "casino.votebet.returned",

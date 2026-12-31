@@ -56,6 +56,10 @@ jobs:
       # game/server/plugins/randomizer/pin.env with titan's patch.
       - name: Compile Randomizer (SM 1.12)
         run: bash game/scripts/compile-randomizer.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/randomizer.smx
+      # MannVsMann (titantf/titan#6331): upstream's source at the commit in
+      # game/server/plugins/mannvsmann/pin.env with titan's patch.
+      - name: Compile MannVsMann (SM 1.12)
+        run: bash game/scripts/compile-mannvsmann.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/mannvsmann.smx
       # JSE Tracker (titantf/titan#3540): upstream's source at the commit in
       # game/server/plugins/jse-tracker/pin.env with titan's patch.
       - name: Compile JSE Tracker (SM 1.12)

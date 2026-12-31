@@ -38,6 +38,8 @@ export * from "./blueprint-crafts";
 // Bulk actions as saved jobs (#1721).
 export * from "./bulk-jobs";
 export * from "./casino";
+// Mines, Plinko and Slide (#6313).
+export * from "./casino-solo";
 // The casino tables: roulette, blackjack, poker (#848) and bingo (#220).
 export * from "./casino-tables";
 // Challenge cards (#111): challenges players make in the game.

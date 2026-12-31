@@ -296,6 +296,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	Weather_OnMapEnd();
 	Fireworks_OnMapEnd();
 	NewYear_OnMapEnd();
 	Christmas_End();

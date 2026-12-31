@@ -60,6 +60,7 @@ export const SETTINGS_MESSAGES: readonly string[] = [
 	"Cancel your open buy orders on the market.",
 	"Cancel your sponsored quests. Credits for players who still have one come back within 48 hours.",
 	"Cancel your workshop contracts, or wait until they are over and paid out.",
+	"Cash out your open round of Mines.",
 	"Change your avatar",
 	"Checking your commits to titantf.",
 	"Choose stats",

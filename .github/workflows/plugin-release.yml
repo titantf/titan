@@ -26,6 +26,7 @@ on:
       - game/scripts/compile.sh
       - game/scripts/compile-ff2.sh
       - game/scripts/compile-jse-tracker.sh
+      - game/scripts/compile-mannvsmann.sh
       - game/scripts/compile-randomizer.sh
       - game/scripts/compile-rtd.sh
       - game/scripts/compile-sf2.sh

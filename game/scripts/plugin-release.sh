@@ -10,6 +10,7 @@
 #   - Ultimate Mapchooser (compile-umc.sh, #3341), the ten umc-* plugins, for plugins/ on the servers that have them;
 #   - Roll the Dice (compile-rtd.sh, #1813), for plugins/ and plugins/disabled/ on the servers that have it;
 #   - Randomizer (compile-randomizer.sh, #2904), for plugins/disabled/randomizer/ on the servers that have it;
+#   - MannVsMann (compile-mannvsmann.sh, #6331), for plugins/disabled/mannvsmann/ on the servers that have it;
 #   - JSE Tracker (compile-jse-tracker.sh, #3540), for plugins/disabled/jump/ on the servers that have it;
 #   - Freak Fortress 2's main plugin (compile-ff2.sh, #5209), for plugins/disabled/freakfortress/ on the servers that have it.
 # With them go the weapon files of titantf/Custom-Weapons (fetch-custom-weapons.sh, #886), for titan-tf2loadout.
@@ -58,6 +59,8 @@ bash "$G/scripts/compile-umc.sh" "$SM/spcomp64" "$OUT"
 bash "$G/scripts/compile-rtd.sh" "$SM/spcomp64" "$OUT/rtd.smx" || { rm -f "$OUT/rtd.smx"; echo "::warning::Roll the Dice did not compile, this release has no rtd.smx"; }
 # The same for Randomizer.
 bash "$G/scripts/compile-randomizer.sh" "$SM/spcomp64" "$OUT/randomizer.smx" || { rm -f "$OUT/randomizer.smx"; echo "::warning::Randomizer did not compile, this release has no randomizer.smx"; }
+# And for MannVsMann.
+bash "$G/scripts/compile-mannvsmann.sh" "$SM/spcomp64" "$OUT/mannvsmann.smx" || { rm -f "$OUT/mannvsmann.smx"; echo "::warning::MannVsMann did not compile, this release has no mannvsmann.smx"; }
 # And for JSE Tracker.
 bash "$G/scripts/compile-jse-tracker.sh" "$SM/spcomp64" "$OUT/jse_tracker.smx" || { rm -f "$OUT/jse_tracker.smx"; echo "::warning::JSE Tracker did not compile, this release has no jse_tracker.smx"; }
 # And for Freak Fortress 2.

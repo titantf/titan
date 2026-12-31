@@ -18,10 +18,13 @@ import {
 	giveawaysStatus,
 	jackpotStatus,
 	lotteryStatus,
+	minesStatus,
+	plinkoStatus,
 	pokerStatus,
 	rhythmStatus,
 	rouletteStatus,
 	safeStatus,
+	slideStatus,
 } from "./overview-chance";
 import {
 	climbStatus,
@@ -68,10 +71,13 @@ export async function arcadeOverview(
 		jackpot,
 		lottery,
 		mine,
+		mines,
+		plinko,
 		poker,
 		rhythm,
 		roulette,
 		safe,
+		slide,
 		sleigh,
 	] = await Promise.all([
 		adult("bingo", bingoStatus, "bingo"),
@@ -87,10 +93,13 @@ export async function arcadeOverview(
 		adult("jackpot", jackpotStatus),
 		adult("lottery", lotteryStatus),
 		open("mine", mineStatus, "mine"),
+		adult("mines", minesStatus, "mines"),
+		adult("plinko", plinkoStatus, "plinko"),
 		adult("poker", pokerStatus, "poker"),
 		adult("rhythm", rhythmStatus, "rhythm"),
 		adult("roulette", rouletteStatus, "roulette"),
 		adult("safe", safeStatus),
+		adult("slide", slideStatus, "slide"),
 		isSleighOpen(new Date())
 			? open("sleigh", sleighStatus)
 			: Promise.resolve(null),
@@ -109,10 +118,13 @@ export async function arcadeOverview(
 		jackpot,
 		lottery,
 		mine,
+		mines,
+		plinko,
 		poker,
 		rhythm,
 		roulette,
 		safe,
+		slide,
 		sleigh,
 	};
 }

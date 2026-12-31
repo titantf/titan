@@ -4,7 +4,7 @@ description: How every random casino result is committed in advance, which schem
 ---
 
 Every random result in the website casino (coinflips, the Super Jackpot, roulette,
-blackjack, poker, bingo, crash, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
+blackjack, poker, bingo, crash, mines, plinko, slide, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
 hash that commits to its outcome; after it ends we reveal the inputs, so you can recompute
 the hash and the result yourself. If a result were changed after the hash was published,
 the hash would no longer match.
@@ -20,12 +20,12 @@ The games use **two schemes**:
 | Poker | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe), one hash for each card | The order of the cards in the deck | <SiteLink href="/arcade/poker/fair">Poker fairness</SiteLink> |
 | Bingo | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The order of all 75 numbers | <SiteLink href="/arcade/bingo/fair">Bingo fairness</SiteLink> |
 | Crash | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The crash point | <SiteLink href="/arcade/crash/fair">Crash fairness</SiteLink> |
+| Mines | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The place of every mine | <SiteLink href="/arcade/mines/fair">Mines fairness</SiteLink> |
+| Plinko | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The way of the ball | <SiteLink href="/arcade/plinko/fair">Plinko fairness</SiteLink> |
+| Slide | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | Where the reel stops | <SiteLink href="/arcade/slide/fair">Slide fairness</SiteLink> |
 | Break the Safe | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The safe's code | <SiteLink href="/arcade/breakthesafe/fair">Break the Safe fairness</SiteLink> |
 | Lottery | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning ticket) | <SiteLink href="/arcade/lottery/fair">Lottery fairness</SiteLink> |
 | Giveaways | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning entry) | The giveaway's own page |
-
-Roulette, Blackjack, Poker and Crash are not open to players yet, so their fairness pages do not
-open either.
 
 The [in-game casino](/docs/casino/in-game) (jackpot, duels, Towers) draws its results on
 the website's server from a seed committed before each game, but does not show the
@@ -56,7 +56,7 @@ To check it without us, run the code on the fairness page or the examples below 
 
 ## Commit-reveal: coinflips, jackpot, Break the Safe
 
-For these games, and for roulette, blackjack, poker, bingo and crash, the **result is chosen when the round is created**. The server publishes
+For these games, and for roulette, blackjack, poker, bingo, crash, mines, plinko and slide, the **result is chosen when the round is created**. The server publishes
 
 ```text
 hash = SHA-256( fields joined with "-" )
@@ -81,6 +81,9 @@ verification page (as text, no padding added or removed):
 | Poker | `publicSeed-hand-cardHashes` | `publicSeed` is 10 digits (five pairs 01 to 99). `hand` is the number of the hand at the table. `cardHashes` are the hashes of all 52 cards in the order of the deck, joined with `-`. The hash of a card is made of `hand-position-salt-card`. |
 | Bingo | `serverSeed-publicSeed-draw-order` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `draw` is the number of the draw. `order` is all 75 numbers in the order they are called, joined with commas, for example `17,3,62`. |
 | Crash | `serverSeed-publicSeed-round-crash` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `crash` is the crash point in hundredths, `100` to `10000`, for example `231` for 2.31x. |
+| Mines | `serverSeed-publicSeed-round-order` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is your round number. `order` is all 25 tiles, joined with commas. The tiles are counted from `0`, row by row. The first ones are the mines: with 3 mines, the first three. |
+| Plinko | `serverSeed-publicSeed-round-path` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is your round number. `path` is the twelve steps of the ball, joined with commas: `1` is right and `0` is left. |
+| Slide | `serverSeed-publicSeed-round-result` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is your round number. `result` is where the reel stopped in hundredths, `100` to `10000`, for example `231` for 2.31x. |
 | Break the Safe | `serverSeed-publicSeed-round-code` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99, shown during the round). `round` is the safe number. `code` is the code **without leading zeros**, so code `0042` is hashed as `42`. |
 
 ### Coinflip
@@ -264,6 +267,65 @@ function verifyCrash(serverSeed, publicSeed, round, crash, hash) {
   return pointOk && hashOk;
 }
 ```
+
+### Mines
+
+Each round has all 25 tiles in a shuffled order, and the first ones are the mines. So the board is
+fixed for every number of mines, before you choose one. For each step of the shuffle the server takes
+an HMAC of the public seed, the step and the round.
+
+```js
+import { createHash, createHmac } from "node:crypto";
+
+// order: the 25 tiles as the fairness page shows them, joined with commas
+function verifyMines(serverSeed, publicSeed, round, order, hash) {
+  const draw = (step) => {
+    const hmac = createHmac("sha256", serverSeed)
+      .update(`${publicSeed}:${step}:${round}`)
+      .digest("hex");
+    return Number.parseInt(hmac.slice(0, 13), 16) / 2 ** 52;
+  };
+  const tiles = Array.from({ length: 25 }, (_, i) => i);
+  for (let i = 24; i > 0; i--) {
+    const j = Math.floor(draw(i) * (i + 1));
+    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  }
+  const hashOk =
+    createHash("sha256")
+      .update(`${serverSeed}-${publicSeed}-${round}-${order}`)
+      .digest("hex") === hash;
+  return tiles.join(",") === order && hashOk;
+}
+```
+
+### Plinko
+
+Each of the twelve rows has a draw of its own: under 0.5 the ball goes left, else right. It lands in
+the slot with the number of times it went right, counted from `0` at the left edge.
+
+```js
+import { createHash, createHmac } from "node:crypto";
+
+// path: the twelve steps as the fairness page shows them, joined with commas
+function verifyPlinko(serverSeed, publicSeed, round, path, hash) {
+  const steps = Array.from({ length: 12 }, (_, row) => {
+    const hmac = createHmac("sha256", serverSeed)
+      .update(`${publicSeed}:${row}:${round}`)
+      .digest("hex");
+    return Number.parseInt(hmac.slice(0, 13), 16) / 2 ** 52 < 0.5 ? 0 : 1;
+  });
+  const hashOk =
+    createHash("sha256")
+      .update(`${serverSeed}-${publicSeed}-${round}-${path}`)
+      .digest("hex") === hash;
+  return steps.join(",") === path && hashOk;
+}
+```
+
+### Slide
+
+The result is worked out of the seeds in the same way as the crash point, so
+[the code for crash](#crash) checks a round of Slide too: give it the result of the reel as `crash`.
 
 ### Break the Safe
 

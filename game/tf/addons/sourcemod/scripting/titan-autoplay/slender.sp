@@ -106,7 +106,7 @@ void Slender_Goal(int client, const float origin[3])
 	}
 	if (SF2_IsClientProxy(client))
 	{
-		Goal_Hunting(client, origin);
+		Hunt_Goal(client, origin, false, origin);
 		return;
 	}
 	if (!Slender_Survives(client))

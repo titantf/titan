@@ -1,0 +1,62 @@
+---
+title: Mines
+description: 25 tiles, some of them mines. Every gem raises the multiplier and a mine ends the round. How to play, what each gem pays, the three tables, the house edge and the provably fair board.
+---
+
+In **Mines** you open tiles on a board of 25. Every gem raises your multiplier. Cash out when you have
+enough, because a mine ends the round and the bet is lost. You play alone against the table, on the
+<SiteLink href="/arcade/mines">Mines</SiteLink> page with [lucky coins](/docs/economy#lucky-coins).
+
+## How to play
+
+1. Pick a table by its stakes.
+2. Choose how many lucky coins you bet, and how many **mines** are on the board: 1 to 24.
+3. Press **Place bet**. A bet that is placed stays placed.
+4. Open a tile. A gem raises the multiplier, and the page shows what a cash-out pays now.
+5. Press **Cash out** after any gem. The coins are yours at once.
+
+There is no clock. Take as long as you like for each tile.
+
+The round pays by itself when you have found every gem, or when the next gem would take you over
+**100x**.
+
+| Table | Smallest bet | Largest bet |
+| --- | --- | --- |
+| Scrap | 1 | 50 |
+| Reclaimed | 10 | 500 |
+| Refined | 100 | 5,000 |
+
+## What the gems pay
+
+More mines make every gem worth more, and harder to find. Some examples:
+
+| Mines | 1 gem | 2 gems | 3 gems | 4 gems | 5 gems |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1.01x | 1.05x | 1.10x | 1.15x | 1.21x |
+| 3 | 1.10x | 1.26x | 1.45x | 1.68x | 1.96x |
+| 5 | 1.21x | 1.53x | 1.96x | 2.54x | 3.33x |
+| 10 | 1.62x | 2.77x | 4.91x | 9.01x | 17.21x |
+
+With 24 mines there is one gem, and it pays 24.32x.
+
+## House edge
+
+A cash-out pays 36/37 of what the risk was worth, however many mines you choose and whenever you
+stop. So over many rounds the table keeps 1 of every 37 coins, about **2.7%**, the same as at
+[roulette](/docs/casino/roulette). Payouts are whole coins, rounded down. With very small bets that
+costs you a little more: 1 coin at 1.96x pays 1 coin.
+
+## If something goes wrong
+
+The server keeps the round. Close the page or lose your connection, and the board is still there when
+you come back, with every gem you found. You finish it before you can start another one.
+
+A round that is still open at the weekly lucky coin reset is given back in full.
+
+## Fairness
+
+The place of every mine is fixed before you bet, for every number of mines you can choose. The
+[provably fair](/docs/casino/provably-fair#mines) hash of your next round is on the page straight away.
+After the round you see the whole board and the server seed comes out, so anyone can check on the
+<SiteLink href="/arcade/mines/fair">fairness page</SiteLink> that no mine was moved. The
+<SiteLink href="/arcade/mines/history">history</SiteLink> lists your own rounds and those of everybody.

@@ -7,7 +7,7 @@ it (titantf/titan#2904).
 | File | What it is |
 |---|---|
 | `pin.env` | Upstream's repository, commit and build number |
-| `holds.patch` | The change: a class that has no pose for the weapon picked for everybody gets another one of the same slot |
+| `holds.patch` | The changes: a class that has no pose for the weapon picked for everybody gets another one of the same slot, and events of a player who is gone are left alone (titantf/titan#6329) |
 | `holds_pure.sp` | Which class has a pose for which weapon. `scripting/tests/test-randomizer-holds.sp` tests it |
 | `include/` | `tf2attributes.inc` 1.7.5.1 (FlaminSarge) and `tf_econ_data.inc` 0.19.1.10 (nosoop), without spaces at line ends |
 

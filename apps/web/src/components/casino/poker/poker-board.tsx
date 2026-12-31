@@ -1,36 +1,34 @@
 import type { PokerView } from "@hype/contracts/poker";
 import { cn } from "@hype/ui/lib/utils";
 
+import { CardDeck, CardPile, CardZone } from "../tables/card-table";
+import { BOARD_ZONE } from "../tables/card-zones";
 import { useSecondsLeft } from "../tables/use-round-clock";
 import { Coins } from "./coins";
-import { PokerCardRow, type WinningCards } from "./poker-cards";
 import { potsAt, type ShownTable, winnersOf } from "./table-state";
 import { nameOf, statusWords, winnerWords } from "./words";
+
+/** The five cards that won, or null while nobody has. */
+export type WinningCards = ReadonlySet<string> | null;
+
+/** The cards that did not win step back. */
+export const winMark = (win: WinningCards) => (card: string) =>
+	win && win.size > 0 && !win.has(card) ? "poker-dim" : undefined;
 
 const BOARD = [0, 1, 2, 3, 4];
 
 /** The cards everybody plays with, and the space for those to come. */
-function BoardCards({
-	delayOf,
-	shown,
-	win,
-}: {
-	delayOf: (at: number) => number;
-	shown: ShownTable;
-	win: WinningCards;
-}) {
-	const { board, number } = shown;
+function BoardCards({ shown, win }: { shown: ShownTable; win: WinningCards }) {
+	const { board } = shown;
 	return (
 		<div className="poker-board">
 			<div className="flex justify-center gap-1">
 				{board.length > 0 ? (
-					<PokerCardRow
-						cards={board}
-						delayOf={delayOf}
-						key={number}
+					<CardZone
+						apart
 						label="Cards on the table"
-						next="ml-1"
-						win={win}
+						markOf={winMark(win)}
+						zone={BOARD_ZONE}
 					/>
 				) : (
 					<span className="sr-only">No cards on the table yet</span>
@@ -49,10 +47,7 @@ function Winners({ shown }: { shown: ShownTable }) {
 		return null;
 	}
 	return (
-		<ul
-			aria-label="Winners"
-			className="poker-pill poker-winners blackjack-late max-w-full"
-		>
+		<ul aria-label="Winners" className="poker-pill poker-winners titan-late">
 			{winnersOf(shown.ended).map((winner) => (
 				<li key={winner.seat.place}>
 					<span className="font-semibold">{nameOf(winner.seat)}</span> wins{" "}
@@ -103,7 +98,7 @@ function StatusLine({
 	return (
 		<p
 			className={cn(
-				"poker-pill max-w-full truncate text-sm tabular-nums",
+				"poker-pill truncate text-sm tabular-nums",
 				own && "font-semibold text-base"
 			)}
 			suppressHydrationWarning
@@ -116,14 +111,12 @@ function StatusLine({
 /** The middle of the table: the pots, the board and the clock. */
 export function PokerBoard({
 	clockOffset,
-	delayOf,
 	shown,
 	status,
 	view,
 	win,
 }: {
 	clockOffset: number;
-	delayOf: (at: number) => number;
 	shown: ShownTable;
 	/** Instead of the clock, at a table without one. */
 	status?: string;
@@ -133,8 +126,12 @@ export function PokerBoard({
 	return (
 		<div className="poker-rim">
 			<div className="poker-felt">
-				<Pots shown={shown} />
-				<BoardCards delayOf={delayOf} shown={shown} win={win} />
+				<div className="poker-head">
+					<CardDeck />
+					<Pots shown={shown} />
+					<CardPile />
+				</div>
+				<BoardCards shown={shown} win={win} />
 				<Winners shown={shown} />
 				<StatusLine clockOffset={clockOffset} status={status} view={view} />
 			</div>

@@ -61,6 +61,7 @@ ECON=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10
 REAL=1
 { real $GG/plugins/tfgungame.smx d7123ed0eb116f6077f4ec1fe2861c93858f78752f52110f03e39b7ab8e06d7e tfgungame.smx &&
 	real $GG/data/gungame-data.txt 9fbebe275a2600292476785a46de4e759ddfcce3c38154d67857a057132e9e79 gungame-data.txt &&
+	real $GG/configs/gungame-series.cfg 80175b9aa0d87e289bb697ada05793ae260d943d4464d0b1e6cf8bd569deb08b gungame-series.cfg &&
 	real $GG/gamedata/tf2gungame.txt 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1 tf2gungame.txt &&
 	real $GG/translations/tfgungame.phrases.txt 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb tfgungame.phrases.txt &&
 	real $ECON/tf_econ_data.smx 80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67 tf_econ_data.smx &&
@@ -234,6 +235,7 @@ if ((REAL)); then
 	cp /tmp/real/tf_econ_data.smx $SM/plugins/
 	cp /tmp/real/{tf2gungame,tf2.econ_data}.txt $SM/gamedata/
 	cp /tmp/real/gungame-data.txt $SM/data/
+	cp /tmp/real/gungame-series.cfg $SM/configs/
 	cp /tmp/real/tfgungame.phrases.txt $SM/translations/
 	cp /tmp/real/tfgungame.smx $SM/plugins/disabled/gungame/tfgungame.smx
 	chown -R tf2:tf2 $TF/addons
@@ -242,6 +244,8 @@ if ((REAL)); then
 	if [[ $(val real plugin:disabled/gungame/tfgungame.smx) == running ]]; then
 		if same "$(val real mp_respawnwavetime)" 0; then ok "the real Gun Game sets the respawn time, as settings.txt says"; else fail "the real Gun Game no longer sets the respawn time: look at settings.txt"; fi
 		go $BASE; snap after-real; judge real-before after-real "nothing stays after the real Gun Game"
+	elif grep -qF '[GunGame] Config file' $SM/logs/errors_*.log 2>/dev/null; then
+		fail "the real Gun Game stops at its settings file (titantf/titan#6326)"
 	else
 		look "the real Gun Game does not run here, so only its stand-in was tried"
 	fi

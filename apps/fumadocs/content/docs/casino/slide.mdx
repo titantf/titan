@@ -1,0 +1,59 @@
+---
+title: Slide
+description: Pick a multiplier, then a reel slides past and stops. How to play, the chance of every target, the three tables, the house edge and the provably fair result.
+---
+
+In **Slide** you pick a multiplier as your target. Then a reel of multipliers slides past and stops on
+one. If it stops on your target or higher, your bet is paid times the target. If it stops lower, the
+bet is lost. You play alone against the table, on the <SiteLink href="/arcade/slide">Slide</SiteLink>
+page with [lucky coins](/docs/economy#lucky-coins).
+
+## How to play
+
+1. Pick a table by its stakes.
+2. Choose how many lucky coins you bet.
+3. Choose your **target**, from 1.01x to 100x.
+4. Press the button to start the reel. The coins are paid when it stops.
+
+You are paid your target, not the number on the reel. With a target of 2x, a reel that stops on 7.40x
+pays 2x.
+
+| Table | Smallest bet | Largest bet |
+| --- | --- | --- |
+| Scrap | 1 | 50 |
+| Reclaimed | 10 | 500 |
+| Refined | 100 | 5,000 |
+
+## Your chance
+
+| Target | Chance to win |
+| --- | --- |
+| 1.5x | 64.9% |
+| 2x | 48.6% |
+| 3x | 32.4% |
+| 5x | 19.5% |
+| 10x | 9.7% |
+| 25x | 3.9% |
+| 100x | 1.0% |
+
+The reel never stops above **100x**.
+
+## House edge
+
+The chance is 36/37 divided by the target. So over many rounds the table keeps 1 of every 37 coins,
+about **2.7%**, whatever target you choose. It is the same as at [roulette](/docs/casino/roulette) and
+[crash](/docs/casino/crash). Payouts are whole coins, rounded down. With very small bets that costs you
+a little more: 1 coin at 1.5x pays 1 coin.
+
+## If something goes wrong
+
+The server decides the round the moment you bet, before the reel moves on your screen. Close the page
+while it slides and the coins are still paid. You find the round in your history.
+
+## Fairness
+
+The multiplier is fixed before you bet, and the [provably fair](/docs/casino/provably-fair#slide) hash of
+your next round is on the page straight away. After the round the server seed comes out, so anyone can
+check on the <SiteLink href="/arcade/slide/fair">fairness page</SiteLink> that the result was not
+changed. The <SiteLink href="/arcade/slide/history">history</SiteLink> lists your own rounds and those
+of everybody.

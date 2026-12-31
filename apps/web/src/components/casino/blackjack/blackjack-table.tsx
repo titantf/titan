@@ -9,49 +9,40 @@ import { Card, CardContent } from "@hype/ui/components/card";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 
+import { CardDealer } from "@/components/beui/card-dealer";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { formatNumber } from "@/lib/format";
+import { CardDeck, CardPile, CardZone } from "../tables/card-table";
+import { blackjackCards, DEALER_ZONE } from "../tables/card-zones";
 import { TableRoundPanel } from "../tables/round-panel";
 import { useSecondsLeft } from "../tables/use-round-clock";
 import { ActionBar } from "./action-bar";
-import { CardRow } from "./playing-card";
 import { Seat } from "./seat";
 import { askedOf, type ShownRound, shownRound } from "./table-state";
 import { useHeldRound, useTableNews } from "./use-blackjack";
 import { dealerWords, statusWords } from "./words";
 
-/** Between two cards the dealer turns over, in seconds. */
-const DEALER_PACE = 0.4;
-
-/** The hidden card and every card after it, one after the other. */
-const dealerDelay = (at: number): number =>
-	at === 0 ? 0.06 : (at - 1) * DEALER_PACE;
-
 function Dealer({ shown }: { shown: ShownRound }) {
 	const { dealer, over } = shown;
 	const words = dealerWords(dealer);
 	return (
-		<div className="flex min-h-32 flex-col items-center gap-2 text-center">
+		<div className="flex min-h-32 min-w-0 flex-col items-center gap-2 text-center">
 			<h2 className="font-medium">
 				Dealer
 				{words ? (
-					<span
-						className={cn("text-muted-foreground", over && "blackjack-late")}
-					>
+					<span className={cn("text-muted-foreground", over && "titan-late")}>
 						{" "}
 						{words}
 					</span>
 				) : null}
 			</h2>
 			{dealer.length > 0 ? (
-				<CardRow
-					cards={dealer}
-					delayOf={dealerDelay}
-					hidden={!over && dealer.length === 1}
+				<CardZone
+					className="max-w-full"
 					label="Cards of the dealer"
+					zone={DEALER_ZONE}
 				/>
 			) : (
 				<p className="my-auto max-w-72 text-muted-foreground text-sm">
@@ -96,18 +87,18 @@ function OwnResult({ seat }: { seat: BlackjackSeat }) {
 	const { coins, payout } = seat;
 	if (payout === 0) {
 		return (
-			<p className="blackjack-late text-center text-muted-foreground">
+			<p className="titan-late text-center text-muted-foreground">
 				No win this round.
 			</p>
 		);
 	}
 	const amount = <CurrencyAmount amount={payout} currency="luckycoins" />;
 	return payout > coins ? (
-		<p className="blackjack-late text-center font-medium text-success">
+		<p className="titan-late text-center font-medium text-success">
 			Your cards paid {amount}
 		</p>
 	) : (
-		<p className="blackjack-late text-center">You got {amount} back</p>
+		<p className="titan-late text-center">You got {amount} back</p>
 	);
 }
 
@@ -129,15 +120,11 @@ export function BlackjackTableView({
 	const handOf = (seat: BlackjackSeat) =>
 		turn?.position === seat.position ? turn.hand : null;
 	const { max, min } = BLACKJACK_LIMITS[table];
-	const late = over ? shown.dealer.length * DEALER_PACE : 0;
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 			<div className="min-w-0 space-y-4">
 				<Card>
-					<CardContent
-						className="space-y-4"
-						style={{ "--late": `${late}s` } as CSSProperties}
-					>
+					<CardContent className="space-y-4">
 						<div className="flex items-start justify-between gap-2">
 							<p className="min-w-0 text-muted-foreground text-xs">
 								Bet {formatNumber(min)} to {formatNumber(max)} a round. The
@@ -151,37 +138,43 @@ export function BlackjackTableView({
 							</p>
 							<SfxToggle />
 						</div>
-						<Dealer key={`dealer-${number}`} shown={shown} />
-						<StatusLine clockOffset={clockOffset} shown={shown} view={view} />
-						{own ? (
-							<div className="space-y-2">
-								<Seat
-									key={`${number}-${own.position}`}
-									over={over}
-									own
-									seat={own}
-									turn={handOf(own)}
-								/>
-								{over ? <OwnResult seat={own} /> : null}
+						<CardDealer cards={blackjackCards(shown)} className="space-y-4">
+							<div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+								<CardDeck />
+								<Dealer shown={shown} />
+								<CardPile />
 							</div>
-						) : null}
-						{others.length > 0 ? (
-							<ul
-								aria-label="Players at the table"
-								className="@container/seats grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-tint p-3 md:grid-cols-3"
-							>
-								{others.map((seat) => (
-									<li className="min-w-0" key={`${number}-${seat.position}`}>
-										<Seat
-											over={over}
-											own={false}
-											seat={seat}
-											turn={handOf(seat)}
-										/>
-									</li>
-								))}
-							</ul>
-						) : null}
+							<StatusLine clockOffset={clockOffset} shown={shown} view={view} />
+							{own ? (
+								<div className="space-y-2">
+									<Seat
+										key={`${number}-${own.position}`}
+										over={over}
+										own
+										seat={own}
+										turn={handOf(own)}
+									/>
+									{over ? <OwnResult seat={own} /> : null}
+								</div>
+							) : null}
+							{others.length > 0 ? (
+								<ul
+									aria-label="Players at the table"
+									className="@container/seats grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-tint p-3 md:grid-cols-3"
+								>
+									{others.map((seat) => (
+										<li className="min-w-0" key={`${number}-${seat.position}`}>
+											<Seat
+												over={over}
+												own={false}
+												seat={seat}
+												turn={handOf(seat)}
+											/>
+										</li>
+									))}
+								</ul>
+							) : null}
+						</CardDealer>
 					</CardContent>
 				</Card>
 				<ActionBar clockOffset={clockOffset} view={view} />

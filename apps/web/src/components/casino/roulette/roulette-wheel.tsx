@@ -1,7 +1,7 @@
 "use client";
 
 import { ROULETTE_WHEEL, rouletteColour } from "@hype/contracts/roulette-rules";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { pocketAngle, wheelTurn } from "./board";
 import "./roulette.css";
@@ -10,6 +10,10 @@ const WHEEL_LAPS = 2;
 const BALL_LAPS = 6;
 const OUTER = 90;
 const INNER = 60;
+/** The ball lies between the numbers and the middle. */
+const LANE = 12;
+/** The brass studs on the ring the ball runs along. */
+const STUDS = [0, 45, 90, 135, 180, 225, 270, 315];
 const HALF_POCKET = 180 / ROULETTE_WHEEL.length;
 
 /** A point of the wheel, `angle` degrees clockwise from the top. */
@@ -57,6 +61,7 @@ export function RouletteWheel({
 		round,
 		wheel: -pocketAngle(pocket ?? 0),
 	}));
+	const id = useId();
 	if (turn.round !== round && pocket !== null) {
 		setTurn({
 			ball: turn.ball - BALL_LAPS * 360,
@@ -70,8 +75,33 @@ export function RouletteWheel({
 			data-turning={turning || undefined}
 		>
 			<svg aria-hidden="true" className="size-full" viewBox="-100 -100 200 200">
-				<circle className="roulette-rim" r="99" />
+				<defs>
+					<linearGradient id={`${id}-wood`} x1="0" x2="0" y1="0" y2="1">
+						<stop offset="0" stopColor="#8a5a38" />
+						<stop offset="0.5" stopColor="#5d3a22" />
+						<stop offset="1" stopColor="#3f2513" />
+					</linearGradient>
+					<linearGradient id={`${id}-light`} x1="0" x2="0" y1="0" y2="1">
+						<stop offset="0" stopColor="#fff" stopOpacity="0.1" />
+						<stop offset="0.45" stopColor="#fff" stopOpacity="0" />
+						<stop offset="1" stopColor="#000" stopOpacity="0.24" />
+					</linearGradient>
+					<radialGradient cx="0.38" cy="0.32" id={`${id}-ball`} r="0.7">
+						<stop offset="0" stopColor="#fff" />
+						<stop offset="0.55" stopColor="#e9e5da" />
+						<stop offset="1" stopColor="#a39d8f" />
+					</radialGradient>
+				</defs>
+				<circle fill={`url(#${id}-wood)`} r="99" />
 				<circle className="roulette-track" r="93.5" />
+				{STUDS.map((angle) => (
+					<path
+						className="roulette-stud"
+						d="M0 -98 L1.5 -95.75 L0 -93.5 L-1.5 -95.75 Z"
+						key={angle}
+						transform={`rotate(${angle})`}
+					/>
+				))}
 				<g
 					className="roulette-turn"
 					style={{ transform: `rotate(${turn.wheel.toFixed(2)}deg)` }}
@@ -89,13 +119,26 @@ export function RouletteWheel({
 						</g>
 					))}
 				</g>
+				<circle
+					className="roulette-lane"
+					r={INNER + LANE / 2}
+					strokeWidth={LANE}
+				/>
+				{/* The light stands still while the wheel turns under it. */}
+				<circle fill={`url(#${id}-light)`} r={OUTER} />
 				<circle className="roulette-hub" r={INNER} />
+				<circle className="roulette-hub-line" r={INNER - 5} />
 				{pocket === null ? null : (
 					<g
 						className="roulette-turn"
 						style={{ transform: `rotate(${turn.ball}deg)` }}
 					>
-						<circle className="roulette-ball" cy="-67" r="4" />
+						<circle
+							className="roulette-ball"
+							cy="-67"
+							fill={`url(#${id}-ball)`}
+							r="4"
+						/>
 					</g>
 				)}
 			</svg>

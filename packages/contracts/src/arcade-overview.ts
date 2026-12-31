@@ -16,6 +16,12 @@ export interface ArcadeLeader {
 	you: boolean;
 }
 
+/** Plinko and Slide: a round is over with its bet, so nobody sits there. */
+export interface ArcadeBestPay {
+	/** The best multiplier of the last 50 rounds, in hundredths; null for none. */
+	best: number | null;
+}
+
 export interface ArcadeOverview {
 	bingo: {
 		cards: number;
@@ -114,6 +120,11 @@ export interface ArcadeOverview {
 			weekFull: boolean;
 		} | null;
 	} | null;
+	mines: {
+		/** Lucky Coins the viewer has in an open round; null without one. */
+		mine: number | null;
+	} | null;
+	plinko: ArcadeBestPay | null;
 	poker: { players: number } | null;
 	rhythm: {
 		/** The viewer's best score so far, in thousandths. */
@@ -141,6 +152,7 @@ export interface ArcadeOverview {
 		/** The viewer's best score on today's route. */
 		mine: number | null;
 	} | null;
+	slide: ArcadeBestPay | null;
 }
 
 export type ArcadeOverviewGame = keyof ArcadeOverview;

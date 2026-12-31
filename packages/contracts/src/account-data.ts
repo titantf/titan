@@ -47,6 +47,7 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"crash",
 	"vote-bets",
 	"rhythm",
+	"mines",
 	"giveaways",
 	"hire-jobs",
 	"sponsored-quests",
@@ -74,6 +75,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	jackpots: "Wait for the jackpot round you joined to end.",
 	lottery: "Wait for the lottery you are in to be drawn.",
 	"market-listings": "Remove your market listings.",
+	mines: "Cash out your open round of Mines.",
 	"mystery-boxes": "Remove your bundles from sale.",
 	"player-contracts":
 		"Cancel your workshop contracts, or wait until they are over and paid out.",

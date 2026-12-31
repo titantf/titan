@@ -42,11 +42,14 @@ const QUIET: ArcadeOverview = {
 		ticketCount: 1,
 	},
 	mine: { me: null },
+	mines: null,
+	plinko: null,
 	poker: null,
 	rhythm: { best: null, leader: null },
 	roulette: null,
 	safe: { attemptCount: 1309, number: 136, pot: 1500, startedAt: at(-60) },
 	sleigh: { best: null, closesAt: FAR, mine: null },
+	slide: null,
 };
 
 const TAGS = /<[^>]*>/g;
@@ -116,6 +119,16 @@ describe("the live part of a game's card", () => {
 		expect(seen("coinflips", { coinflips: { best: 25, open: 3 } })).toContain(
 			"open flips to join"
 		);
+	});
+
+	test("Mines shows the coins of an open round, the others their best pay", () => {
+		expect(seen("mines", { mines: { mine: null } })).toContain("Find the gems");
+		const open = seen("mines", { mines: { mine: 40 } });
+		expect(open).toContain("40");
+		expect(open).toContain("in your open round");
+		expect(seen("plinko", { plinko: { best: null } })).toContain("first ball");
+		expect(seen("plinko", { plinko: { best: 2390 } })).toContain("23.90x");
+		expect(seen("slide", { slide: { best: 731 } })).toContain("7.31x");
 	});
 
 	test("a countdown of days leaves out the seconds, so its line keeps its width", () => {

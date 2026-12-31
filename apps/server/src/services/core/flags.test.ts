@@ -59,9 +59,12 @@ const DEFAULTS = {
 	mentionSoundTelegram: true,
 	mentionSoundWhatsapp: true,
 	mine: false,
+	mines: false,
+	plinko: false,
 	poker: false,
 	rhythm: false,
 	roulette: false,
+	slide: false,
 	wearLoadouts: true,
 };
 
@@ -117,6 +120,9 @@ describe("flag reads", () => {
 			"poker",
 			"crash",
 			"rhythm",
+			"mines",
+			"plinko",
+			"slide",
 			"mentionSoundSkype",
 			"mentionSoundTeams",
 			"mentionSoundDiscord",

@@ -102,6 +102,7 @@ public void OnNextmapChanged(ConVar convar, const char[] oldValue, const char[] 
 		return;
 	}
 	strcopy(g_sNext, sizeof(g_sNext), newValue);
+	Workshop_Ahead(g_sNext);
 	ReportPlayed();
 	if (SameMap(g_sClaim, newValue))
 	{

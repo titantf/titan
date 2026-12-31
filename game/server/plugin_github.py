@@ -61,7 +61,7 @@ CUSTOM_RE = re.compile(rf"^addons/sourcemod/({CUSTOM}/[a-z]{{3,8}}/[a-z0-9][a-z0
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 # Folders in plugins/disabled/ whose plugins are kept current too: setup-addons.sh puts our builds there and the map
 # configs load them by hand. DEST_RE in plugin-pull.py allows the same ones.
-MODES = ("slender", "randomizer", "jump", "deathrun", "freakfortress")
+MODES = ("slender", "randomizer", "mannvsmann", "jump", "deathrun", "freakfortress")
 GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
 OWNER_ID = "33184906"  # the number of the titantf organisation: a name can be taken over, the number cannot
@@ -71,7 +71,7 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
     "titan": {"Amplifier", "TF2_DrivableVehicles", "achievement_strange", "addcond", "brofist", "buildinghats", "cash", "customvotes", "default-dance", "engipads",
-              "extendmap", "freak_fortress_2", "freerun", "gamevoting", "jse_tracker", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "qswf", "randomizer", "rockthevote", "rtd", "sandbox-limits", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
+              "extendmap", "freak_fortress_2", "freerun", "gamevoting", "jse_tracker", "mannvsmann", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "qswf", "randomizer", "rockthevote", "rtd", "sandbox-limits", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "tpa", "tradechat", "translationhook",
               "umc-adminmenu", "umc-core", "umc-echonextmap", "umc-endvote", "umc-endvote-warnings", "umc-mapcommands",
               "umc-nominate", "umc-rockthevote", "umc-timelimits", "umc-votecommand", "unrestricted_fov",

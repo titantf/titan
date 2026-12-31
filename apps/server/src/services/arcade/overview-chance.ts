@@ -2,6 +2,7 @@
 import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
 import { bingoPot } from "@hype/contracts/bingo-rules";
 import {
+	CasinoSoloRoundModel,
 	CasinoTableRoundModel,
 	CasinoTableSeatModel,
 	CasinoTableStackModel,
@@ -175,6 +176,37 @@ export async function rouletteStatus(): Part<"roulette"> {
 		spinsAt: soonest(rounds.map(({ closesAt }) => closesAt)),
 	};
 }
+
+/* --------------------------- Mines, Plinko, Slide --------------------------- */
+
+export async function minesStatus(viewer: Viewer): Part<"mines"> {
+	const open = viewer
+		? await CasinoSoloRoundModel.findOne(
+				{ game: "mines", status: "open", userId: toObjectId(viewer.id) },
+				{ coins: 1 }
+			).lean<{ coins: number }>()
+		: null;
+	return { mine: open?.coins ?? null };
+}
+
+/** The rounds of everybody that the best multiplier is picked from. */
+const LAST_ROUNDS = 50;
+
+const bestPay = (game: "plinko" | "slide") =>
+	shared(game, async () => {
+		const rounds = await CasinoSoloRoundModel.find(
+			{ game, status: "settled" },
+			{ multiplier: 1 }
+		)
+			.sort({ number: -1, _id: -1 })
+			.limit(LAST_ROUNDS)
+			.lean<{ multiplier?: number | null }[]>();
+		const best = Math.max(0, ...rounds.map((row) => row.multiplier ?? 0));
+		return { best: best || null };
+	});
+
+export const plinkoStatus = (): Part<"plinko"> => bestPay("plinko");
+export const slideStatus = (): Part<"slide"> => bestPay("slide");
 
 /* ------------------------------ Hold the Beat ------------------------------ */
 

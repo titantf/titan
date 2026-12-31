@@ -68,6 +68,7 @@ describe("zod-free contract entry points", () => {
 		"oauth-apps-limits.ts",
 		"page-mentions.ts",
 		"player-setting-types.ts",
+		"plinko-rules.ts",
 		"poker-ranks.ts",
 		"poker-rules.ts",
 		"profile-insight-limits.ts",
@@ -114,6 +115,24 @@ describe("zod-free contract entry points", () => {
 		]);
 		expect(importsOf("level-curve.ts")).toEqual(["./level-tiers"]);
 		expect(importsOf("level-tiers.ts")).toEqual([]);
+	});
+
+	test("the rules of Mines and Slide import only the rules they stand on", () => {
+		const importsOf = (file: string) =>
+			[
+				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+					IMPORT_RE
+				),
+			].map((m) => m[1]);
+		expect(importsOf("solo-rules.ts")).toEqual(["./crash-rules"]);
+		expect(importsOf("mines-rules.ts")).toEqual([
+			"./roulette-rules",
+			"./solo-rules",
+		]);
+		expect(importsOf("slide-rules.ts")).toEqual([
+			"./crash-rules",
+			"./roulette-rules",
+		]);
 	});
 
 	test("auction-rules.ts imports only ./market-exchange-limits (itself import free)", () => {

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 28 202 202" width="256" height="256">
+  <defs>
+    <linearGradient id="sl-goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8e"/>
+      <stop offset="1" stop-color="#9a6a1f"/>
+    </linearGradient>
+    <linearGradient id="sl-wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4f2d"/>
+      <stop offset="1" stop-color="#43281a"/>
+    </linearGradient>
+    <linearGradient id="sl-night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a4a"/>
+      <stop offset="1" stop-color="#4a5b63"/>
+    </linearGradient>
+    <linearGradient id="sl-red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d85a52"/>
+      <stop offset="1" stop-color="#b8383b"/>
+    </linearGradient>
+    <linearGradient id="sl-blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fa3ba"/>
+      <stop offset="1" stop-color="#4d7f96"/>
+    </linearGradient>
+    <linearGradient id="sl-cream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf3df"/>
+      <stop offset="1" stop-color="#d8c9ae"/>
+    </linearGradient>
+    <clipPath id="sl-frame">
+      <rect x="50" y="53" width="156" height="152" rx="12"/>
+    </clipPath>
+  </defs>
+  <!-- the wooden board with its gold rim -->
+  <rect x="34" y="42" width="188" height="184" rx="24" fill="#36210f"/>
+  <rect x="34" y="37" width="188" height="184" rx="24" fill="url(#sl-wood)"/>
+  <rect x="44" y="47" width="168" height="164" rx="17" fill="url(#sl-goldv)"/>
+  <rect x="50" y="53" width="156" height="152" rx="12" fill="url(#sl-night)"/>
+  <!-- the track of the reel -->
+  <path d="M50 88 H206 V170 H50z" fill="#1d2833"/>
+  <!-- the cards that slide by, cut off by the frame -->
+  <g clip-path="url(#sl-frame)">
+  <rect x="22" y="103" width="54" height="58" rx="9" fill="#6b1e1f"/>
+  <rect x="22" y="98" width="54" height="58" rx="9" fill="url(#sl-red)"/>
+  <rect x="180" y="103" width="54" height="58" rx="9" fill="#2f5566"/>
+  <rect x="180" y="98" width="54" height="58" rx="9" fill="url(#sl-blue)"/>
+  <path d="M58 113 V141 M66 118 V136" stroke="#fff" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+  <path d="M198 113 V141 M190 118 V136" stroke="#fff" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <!-- the card it stops on -->
+  <rect x="85" y="89" width="86" height="84" rx="9" fill="#7d5317"/>
+  <rect x="85" y="84" width="86" height="84" rx="9" fill="url(#sl-goldv)"/>
+  <rect x="92" y="91" width="72" height="70" rx="6" fill="url(#sl-cream)"/>
+  <g transform="translate(127 127) scale(1.15)" fill="none" stroke="#4f8a4b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-20 -8 C-20 -21 -2 -21 -2 -9 C-2 -1 -20 8 -20 17 H-1"/>
+    <path d="M7 1 L22 17 M22 1 L7 17"/>
+  </g>
+  <!-- the pointers -->
+  <path d="M112 62 H144 L128 82z" fill="#7c2324"/>
+  <path d="M112 59 H144 L128 79z" fill="url(#sl-red)"/>
+  <path d="M112 197 H144 L128 177z" fill="#7c2324"/>
+  <path d="M112 194 H144 L128 174z" fill="url(#sl-red)"/>
+  <!-- sheen -->
+  <path d="M58 80 c1 -10 6 -17 16 -20" stroke="#fff" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>

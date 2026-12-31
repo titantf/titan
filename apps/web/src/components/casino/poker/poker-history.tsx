@@ -16,8 +16,8 @@ import { CursorList, useCursorList } from "../cursor-list";
 import { countLabel } from "../format";
 import { SAMPLE_DATE, sampleHex } from "../samples";
 import { HISTORY_ROW, TableHistory } from "../tables/history";
+import { CardRow } from "../tables/titan-card";
 import { POKER_API } from "./paths";
-import { PokerCardRow } from "./poker-cards";
 import { handName, worthOf } from "./words";
 
 const LIMIT = 25;
@@ -51,13 +51,7 @@ const SAMPLE_HANDS: PokerPastHand[] = Array.from({ length: 8 }, (_, n) => ({
 
 function Board({ cards }: { cards: readonly string[] }) {
 	return cards.length > 0 ? (
-		<PokerCardRow
-			cards={cards}
-			label="Cards on the table"
-			next="ml-1"
-			small
-			win={null}
-		/>
+		<CardRow apart cards={cards} label="Cards on the table" small />
 	) : null;
 }
 
@@ -93,13 +87,7 @@ function OwnRow({ hand }: { hand: PokerOwnHand }) {
 	const { board, cards, folded } = hand;
 	return (
 		<li className={HISTORY_ROW}>
-			<PokerCardRow
-				cards={cards}
-				label="Your cards"
-				next="-ml-4"
-				small
-				win={null}
-			/>
+			<CardRow cards={cards} label="Your cards" small />
 			<Board cards={board} />
 			<span className="font-medium">{handName(hand.table, hand.number)}</span>
 			<span className="min-w-0 flex-1 basis-32 text-muted-foreground">

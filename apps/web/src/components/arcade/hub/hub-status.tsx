@@ -15,10 +15,13 @@ import {
 	giveawaysStatus,
 	jackpotStatus,
 	lotteryStatus,
+	minesStatus,
+	plinkoStatus,
 	pokerStatus,
 	rhythmStatus,
 	rouletteStatus,
 	safeStatus,
+	slideStatus,
 } from "./status-chance";
 import {
 	climbStatus,
@@ -51,11 +54,14 @@ const STATUS: StatusOf = {
 	jackpot: jackpotStatus,
 	lottery: lotteryStatus,
 	mine: mineStatus,
+	mines: minesStatus,
+	plinko: plinkoStatus,
 	poker: pokerStatus,
 	rhythm: rhythmStatus,
 	roulette: rouletteStatus,
 	safe: safeStatus,
 	sleigh: sleighStatus,
+	slide: slideStatus,
 };
 
 /** A game's status in words; a game without one says so. */

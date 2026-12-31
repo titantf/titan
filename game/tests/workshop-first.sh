@@ -9,12 +9,14 @@
 #   new    without titan-mapfetch: the first download is a map the server does not have
 #   again  without titan-mapfetch: the first download is a map it has already
 #   fixed  with titan-mapfetch: it asks for a map it has right after the start, then comes a map it does not have
+# On the last one, also map changes (titantf/titan#6327): to a Workshop map that does not exist, where the server has to go
+# on as if nothing was asked, and to one it does not have, which has to be downloaded before the change.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FIFO=/run/workshop-console LOG=/var/log/srcds.log
-MAP_A=2612187049 MAP_B=2907152332 # two small maps of the hub's list, about 2 MB each
+MAP_A=2612187049 MAP_B=2907152332 MAP_C=2325686639 NO_MAP=1 # small maps of the hub's list, 1 to 3 MB each, and no map
 say() { echo; echo "=== $*"; }
 scrub() { sed -E 's/\b([0-9]{1,3}\.){3}[0-9]{1,3}\b/x.x.x.x/g'; } # the artifact is public
 die() { echo "FAILED: $*"; tail -n 60 "$LOG" 2>/dev/null | scrub || true; exit 1; }
@@ -108,6 +110,24 @@ send "wf_say start"; wait_for 20 'WF start ' || die "no answer: start"
 START=$(reports)
 echo "right after the start: $START reports" | tee -a "$OUT/results.txt"
 sync fixed $MAP_B; FIXED=$N
+
+say "map changes"
+CHANGE=()
+send wf_reset; sleep 1
+send "changelevel workshop/$NO_MAP"
+wait_for 20 "map change to workshop/$NO_MAP waits for its download" || CHANGE+=("titan-mapfetch did not hold the change to a map that does not come")
+wait_for 90 "no map change to workshop/$NO_MAP" || CHANGE+=("the change to a map that does not come was not given up")
+! grep -qE 'did not happen|Map failed to sync' $LOG || CHANGE+=("the game tried the change to a map that does not come")
+send "wf_say nomap"; wait_for 20 'WF nomap ' || die "no answer: nomap"
+WAIT=$(grep -oE 'WF nomap longest=[0-9]+' $LOG | tail -n 1 | grep -oE '[0-9]+$')
+echo "a change to a map that does not come: the longest wait of the game was $WAIT ms" | tee -a "$OUT/results.txt"
+((WAIT < 2000)) || CHANGE+=("the game stood still for $WAIT ms at a change to a map that does not come")
+! have $MAP_C || die "map C is here already"
+send "changelevel workshop/$MAP_C"
+wait_for 20 "map change to workshop/$MAP_C waits for its download" || CHANGE+=("titan-mapfetch did not hold the change to a map that is not here")
+if wait_for 90 "map started: workshop/[^ ]*$MAP_C"; then echo "a change to a map that was not here: downloaded first, then changed" | tee -a "$OUT/results.txt"
+elif grep -q "no map change to workshop/$MAP_C" $LOG; then echo "Steam did not deliver map C: that change was not tried" | tee -a "$OUT/results.txt"
+else CHANGE+=("no change to a map that was not here"); fi
 stop fixed
 
 chmod -R a+rX "$OUT"
@@ -115,4 +135,5 @@ chmod -R a+rX "$OUT"
 ((NEW > 0 && AGAIN > 0)) || die "no report without titan-mapfetch: this test does not show the freeze"
 ((START > 0)) || die "titan-mapfetch asked too early: Steam wrote no report at the start"
 ((FIXED == 0)) || die "Steam still writes reports at the next download"
+((${#CHANGE[@]} == 0)) || { printf '%s\n' "${CHANGE[@]}"; die "map changes"; }
 say "PASSED"

@@ -1,0 +1,56 @@
+---
+title: Plinko
+description: A ball falls through twelve rows of pegs into one of thirteen slots. The three risks and what every slot pays, the three tables, the house edge and the provably fair path of the ball.
+---
+
+In **Plinko** you drop a ball through twelve rows of pegs. At each row it goes left or right, and the
+slot it lands in pays your bet times its number. You play alone against the table, on the
+<SiteLink href="/arcade/plinko">Plinko</SiteLink> page with [lucky coins](/docs/economy#lucky-coins).
+
+## How to play
+
+1. Pick a table by its stakes.
+2. Choose how many lucky coins you bet, always a multiple of **10**.
+3. Choose the **risk**. It changes what the slots pay, not the way the ball falls.
+4. Press the button to drop the ball. The coins are paid when it lands.
+
+| Table | Smallest bet | Largest bet |
+| --- | --- | --- |
+| Scrap | 10 | 50 |
+| Reclaimed | 10 | 500 |
+| Refined | 100 | 5,000 |
+
+## What the slots pay
+
+The slots are the same on the left and on the right. Most balls land near the middle.
+
+| Slot | Chance, both sides together | Low | Medium | High |
+| --- | --- | --- | --- | --- |
+| The edge | 0.05% | 10.5x | 33.5x | 169x |
+| 2nd | 0.59% | 3x | 11x | 23.9x |
+| 3rd | 3.22% | 1.4x | 3.8x | 7.9x |
+| 4th | 10.74% | 1.3x | 1.9x | 1.9x |
+| 5th | 24.17% | 1.1x | 1.1x | 0.7x |
+| 6th | 38.67% | 1x | 0.6x | 0.2x |
+| The middle | 22.56% | 0.5x | 0.3x | 0.2x |
+
+A slot under 1x gives back a part of your bet. The largest win of the board is 169x, at high risk.
+
+## House edge
+
+The slots pay back 36/37 of all bets over time at every risk, so the table keeps about **2.7%**, the
+same as at [roulette](/docs/casino/roulette). Every payout is a whole number of coins, so nothing is
+lost to rounding.
+
+## If something goes wrong
+
+The server decides the round the moment you bet, before the ball falls on your screen. Close the page
+while it falls and the coins are still paid. You find the round in your history.
+
+## Fairness
+
+The way of the ball is fixed before you bet, and the [provably fair](/docs/casino/provably-fair#plinko)
+hash of your next round is on the page straight away. After the round the server seed comes out, so
+anyone can check on the <SiteLink href="/arcade/plinko/fair">fairness page</SiteLink> that the ball was
+not steered. The <SiteLink href="/arcade/plinko/history">history</SiteLink> lists your own rounds and
+those of everybody.

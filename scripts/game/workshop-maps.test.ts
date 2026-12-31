@@ -17,6 +17,7 @@ const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 const PLUGIN = read("server/plugins/titan-mapfetch.sp");
 const WORKSHOP = read("server/plugins/titan-mapfetch/workshop.sp");
+const CHANGE = read("server/plugins/titan-mapfetch/workshop-change.sp");
 const QUEUE = read("server/plugins/titan-mapfetch/queue.sp");
 const CYCLE = read("custom/hub/umc_mapcycle.txt")
 	.split("\n")
@@ -118,6 +119,21 @@ describe("titan-mapfetch Workshop redirect", () => {
 	test("sm_nominate gets UMC's workshop_<id>, the others workshop/<id>", () => {
 		const body = fn(WORKSHOP, "bool Workshop_Redirect(");
 		expect(body).toContain('"workshop_%s" : "workshop/%s"');
+	});
+
+	test("a change to a Workshop map waits for its download (#6327)", () => {
+		const listen = fn(PLUGIN, "public Action Listen_Changelevel(");
+		const hold = listen.indexOf("Workshop_HoldChange(maps[0])");
+		expect(hold).toBeGreaterThan(listen.indexOf("StopChange(maps[0])"));
+		expect(hold).toBeLessThan(listen.indexOf("Leave(maps[0]);"));
+		expect(fn(QUEUE, "bool ChangeWaits()")).toContain("Workshop_ChangeWaits()");
+		expect(fn(QUEUE, "void NewerChange(")).toContain(
+			"Workshop_NewerChange(map);"
+		);
+		const timer = fn(CHANGE, "public Action Timer_WorkshopChange(");
+		expect(timer.indexOf("if (here)")).toBeLessThan(
+			timer.indexOf('ServerCommand("changelevel %s", map);')
+		);
 	});
 
 	test("a Workshop map is never sent to the FastDL helper", () => {

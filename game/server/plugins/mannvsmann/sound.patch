@@ -1,0 +1,6 @@
+diff --git a/addons/sourcemod/scripting/mannvsmann.sp b/addons/sourcemod/scripting/mannvsmann.sp
+--- a/addons/sourcemod/scripting/mannvsmann.sp
++++ b/addons/sourcemod/scripting/mannvsmann.sp
+@@ -704 +704 @@ static Action NormalSoundHook(int clients[MAXPLAYERS], int &numClients, char sam
+-	if (IsValidEntity(entity))
++	if (entity > MaxClients && IsValidEntity(entity))

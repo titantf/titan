@@ -6,16 +6,20 @@ import { ArmchairIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { PlayerPicture } from "@/components/player/player-picture";
+import { CardZone, ClosedCards } from "../tables/card-table";
+import { chairZone } from "../tables/card-zones";
 import { useSecondsLeft } from "../tables/use-round-clock";
 import { UserChip } from "../user-chip";
 import { Coins } from "./coins";
-import { CardBacks, PokerCardRow, type WinningCards } from "./poker-cards";
+import { type WinningCards, winMark } from "./poker-board";
 import { blindOf, isLive, slotOf } from "./table-state";
 import { nameOf, seatWords, worthOf } from "./words";
 
 /** From here on the clock of a turn is red. */
 const LOW_SECONDS = 5;
 const TURN_SECONDS = POKER_TURN_MS / 1000;
+/** Degrees between the two cards of a player, held like a fan. */
+const PAIR_FAN = 8;
 
 export const chairId = (place: number) => `poker-chair-${place}`;
 
@@ -70,10 +74,6 @@ interface ChairProps {
 	board: readonly string[];
 	button: boolean;
 	clockOffset: number;
-	/** Seconds until the cards of the other players are turned over. */
-	late: number;
-	/** The number of the hand on the table. */
-	number: number;
 	/** The hand on the table is over. */
 	over: boolean;
 	/** The viewer's two cards, or empty. */
@@ -93,24 +93,26 @@ const openCards = ({ ownCards, place, seat, view }: TakenProps) =>
 
 /** A folded hand is gone from the table, but its owner still sees it. */
 function SeatCards(chair: TakenProps) {
-	const { board, late, over, place, seat, view, win } = chair;
+	const { board, over, place, seat, view, win } = chair;
 	const cards = openCards(chair);
 	const live = isLive(seat);
 	if (cards.length === 0) {
-		return live ? <CardBacks name={nameOf(seat)} /> : null;
+		return live ? (
+			<ClosedCards fan={PAIR_FAN} name={nameOf(seat)} zone={chairZone(place)} />
+		) : null;
 	}
 	const own = place === view.mine;
 	const whose = own ? "Your cards" : `Cards of ${nameOf(seat)}`;
 	const worth = worthOf(cards, board);
 	return (
-		<PokerCardRow
-			cards={cards}
-			className={live ? undefined : "opacity-50"}
-			delayOf={own ? undefined : () => late}
+		<CardZone
+			className={cn("shrink-0", !live && "opacity-50")}
+			fan={PAIR_FAN}
 			label={worth ? `${whose}, ${worth}` : whose}
-			next="-ml-4"
+			lifts={own}
+			markOf={winMark(over && live ? win : null)}
 			small
-			win={over && live ? win : null}
+			zone={chairZone(place)}
 		/>
 	);
 }
@@ -121,7 +123,7 @@ function EndLines(chair: TakenProps) {
 	const payout = seat.hand?.payout ?? 0;
 	const worth = worthOf(openCards(chair), board);
 	return (
-		<div className="blackjack-late">
+		<div className="titan-late">
 			{payout > 0 ? (
 				<p className="font-medium text-success">
 					Won <Coins amount={payout} />
@@ -157,7 +159,7 @@ function PlayLines(chair: TakenProps) {
 }
 
 function TakenChair(chair: TakenProps) {
-	const { button, clockOffset, number, over, place, seat, view } = chair;
+	const { button, clockOffset, over, place, seat, view } = chair;
 	const { mine, round } = view;
 	const own = place === mine;
 	const turn = round.playing && round.turn === place;
@@ -182,7 +184,7 @@ function TakenChair(chair: TakenProps) {
 				{button ? <DealerButton /> : null}
 			</div>
 			<div className="flex min-h-14 items-center gap-2">
-				<SeatCards key={number} {...chair} />
+				<SeatCards {...chair} />
 				<div className="min-w-0 text-xs">
 					<p className="font-semibold text-base">
 						<Coins amount={seat.stack} />

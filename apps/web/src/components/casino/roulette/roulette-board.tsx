@@ -5,16 +5,15 @@ import {
 	rouletteColour,
 	rouletteSpot,
 } from "@hype/contracts/roulette-rules";
-import { cn } from "@hype/ui/lib/utils";
 import { type KeyboardEvent, useRef, useState } from "react";
 
+import { TitanChip } from "../tables/titan-chip";
 import {
 	BOARD_BETWEEN,
 	BOARD_COLUMNS,
 	BOARD_FIELDS,
 	BOARD_ROWS,
 	type BoardPlace,
-	chipText,
 	placeAfterKey,
 	spotLabel,
 } from "./board";
@@ -50,21 +49,6 @@ function fieldColour(id: string): string | undefined {
 		return rouletteColour(spot.numbers[0] ?? 0);
 	}
 	return id === "red" || id === "black" ? id : undefined;
-}
-
-function Chip({ coins, waiting }: { coins: number; waiting: boolean }) {
-	return (
-		<span
-			className={cn(
-				"roulette-chip",
-				waiting
-					? "bg-brand text-brand-foreground"
-					: "bg-foreground text-background"
-			)}
-		>
-			{chipText(coins)}
-		</span>
-	);
 }
 
 const coinsBySpot = (bets: readonly RouletteStake[]): Map<string, number> =>
@@ -133,7 +117,15 @@ export function RouletteBoard({
 	const chipOn = (id: string) => {
 		const extra = waitingOn.get(id) ?? 0;
 		const coins = (placedOn.get(id) ?? 0) + extra;
-		return coins > 0 ? <Chip coins={coins} waiting={extra > 0} /> : null;
+		return coins > 0 ? (
+			// A new amount is a new chip, so it lands again.
+			<TitanChip
+				className="roulette-chip"
+				coins={coins}
+				key={coins}
+				lit={extra > 0}
+			/>
+		) : null;
 	};
 
 	return (

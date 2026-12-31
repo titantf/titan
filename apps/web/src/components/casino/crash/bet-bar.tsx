@@ -8,14 +8,14 @@ import {
 } from "@hype/contracts/crash-rules";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { toast } from "@/lib/toast";
-import { chipText, ROULETTE_CHIPS } from "../roulette/board";
+import { ROULETTE_CHIPS } from "../roulette/board";
 import { TableBar } from "../tables/slip-bar";
+import { ChipRow } from "../tables/titan-chip";
 import { parseMultiplier, readBet } from "./crash-state";
 
 const LIMIT_TOAST = "crash-limit";
@@ -52,29 +52,12 @@ export function BetForm({
 	};
 	return (
 		<form className="space-y-2" onSubmit={submit}>
-			<ToggleGroup
-				aria-label="Bet"
-				className="w-full"
-				onValueChange={(value) => {
-					const [next] = value as string[];
-					if (next) {
-						setCoinsText(next);
-					}
-				}}
-				spacing={1}
-				value={[coinsText.trim()]}
-			>
-				{chips.map((coins) => (
-					<ToggleGroupItem
-						aria-label={`${coins} lucky coins`}
-						className="h-10 flex-1 bg-tint font-semibold tabular-nums hover:bg-tint-strong aria-pressed:bg-brand aria-pressed:text-brand-foreground"
-						key={coins}
-						value={String(coins)}
-					>
-						{chipText(coins)}
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+			<ChipRow
+				chips={chips}
+				label="Bet"
+				onPick={(next) => setCoinsText(String(next))}
+				picked={coinsText.trim()}
+			/>
 			<div className="flex items-end gap-2">
 				<label className="min-w-0 flex-1 space-y-1" htmlFor="crash-coins">
 					<span className="block truncate px-1 text-muted-foreground text-xs">

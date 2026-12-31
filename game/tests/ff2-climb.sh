@@ -8,6 +8,7 @@
 #
 # ff2-climb-test.sp puts bots at a wall and lets them swing. The boss is the Christian Brutal Sniper: a Sniper with a
 # Sniper's melee weapon, who may not climb.
+# Between the two, ff2-boss-test.sp hits that boss with the weapons of game/server/plugins/tf2x10/boss.sp (titantf/titan#6298).
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -45,10 +46,12 @@ mkdir -p "$OUT"
 : >"$OUT/checks.txt"
 : >$LOG
 
-ff2_plugins game/tests/ff2-climb-test game/server/plugins/tf2attributes game/server/plugins/tf2x10
+ff2_plugins game/tests/ff2-climb-test game/tests/ff2-boss-test game/server/plugins/tf2attributes game/server/plugins/tf2x10
 tf2_server
 for m in $MAP vsh_maul; do [[ -f $TF/maps/$m.bsp ]] || die "TF2 has no $m any more"; done
 ff2_install brutal_sniper_hale
+mkdir -p $SM/plugins/disabled
+mv $SM/plugins/ff2-boss-test.smx $SM/plugins/disabled/
 cp "$ROOT"/game/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt $SM/configs/
 cp "$ROOT"/game/tf/addons/sourcemod/gamedata/tf2.titan.txt $SM/gamedata/
 cat >$TF/cfg/server.cfg <<'CFG'
@@ -76,7 +79,13 @@ play "Freak Fortress 2"
 smlog | grep -oE 'Wall climb: .*' | sort | uniq -c | sed 's/^ */look: the log says /' | tee -a "$OUT/checks.txt" || true
 smlog | grep -q 'Wall climb: Snipers climb' || echo "FAILED: tf2x10 says that the climb is on" | tee -a "$OUT/checks.txt"
 
-mkdir -p $SM/plugins/disabled
+mv $SM/plugins/ff2-climb-test.smx $SM/plugins/disabled/
+mv $SM/plugins/disabled/ff2-boss-test.smx $SM/plugins/
+play "Freak Fortress 2: hits on the boss"
+smlog | grep -oE 'Boss: .*' | sort | uniq -c | sed 's/^ */look: the log says /' | tee -a "$OUT/checks.txt" || true
+mv $SM/plugins/ff2-boss-test.smx $SM/plugins/disabled/
+mv $SM/plugins/disabled/ff2-climb-test.smx $SM/plugins/
+
 for p in $SM/plugins/*.smx; do
 	case $(basename "$p") in freak_fortress_2.smx | ff2r_*.smx | tf2x10.smx) mv "$p" $SM/plugins/disabled/ ;; esac
 done
@@ -86,7 +95,7 @@ play "official VS Saxton Hale"
 smlog | sed -nE 's/^.*CL (ok|FAILED|look): /\1: /p' | tee -a "$OUT/checks.txt"
 keep
 [[ ! -s $OUT/errors.log ]] || { echo "look: $(wc -l <"$OUT/errors.log") error lines in all, see errors.log" | tee -a "$OUT/checks.txt"; sort "$OUT/errors.log" | cut -c1-200 | head -n 20; }
-if grep -qE 'ff2-climb-test|tf2x10' "$OUT/errors.log"; then echo "FAILED: our plugins had errors" | tee -a "$OUT/checks.txt"; else echo "ok: no error of our code" | tee -a "$OUT/checks.txt"; fi
+if grep -qE 'ff2-(climb|boss)-test|tf2x10' "$OUT/errors.log"; then echo "FAILED: our plugins had errors" | tee -a "$OUT/checks.txt"; else echo "ok: no error of our code" | tee -a "$OUT/checks.txt"; fi
 [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || sed -E 's/^FAILED/**FAILED**/; s/^/- /' "$OUT/checks.txt" >>"$GITHUB_STEP_SUMMARY"
 ! grep -q '^FAILED' "$OUT/checks.txt" || { echo; echo "some checks failed"; exit 1; }
 say "PASSED"

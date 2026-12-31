@@ -1,6 +1,6 @@
 import type { PokerOpenCard } from "@hype/contracts/poker";
 
-import { PlayingCard } from "../blackjack/playing-card";
+import { TitanCard } from "../tables/titan-card";
 
 function OpenCards({
 	cards,
@@ -15,7 +15,7 @@ function OpenCards({
 			<ul className="grid gap-3 sm:grid-cols-2">
 				{cards.map(({ card, position, salt }) => (
 					<li className="flex items-center gap-3" key={position}>
-						<PlayingCard card={card} delay={0} small />
+						<TitanCard card={card} small />
 						<dl className="min-w-0 text-xs">
 							<dt className="text-muted-foreground">Place in the deck</dt>
 							<dd>{position}</dd>

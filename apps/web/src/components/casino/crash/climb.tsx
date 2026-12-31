@@ -1,15 +1,19 @@
 "use client";
 
-import {
-	CRASH_START,
-	crashMultiplierAt,
-	crashText,
-} from "@hype/contracts/crash-rules";
+import type { CrashView } from "@hype/contracts/crash";
+import { crashText } from "@hype/contracts/crash-rules";
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 
-import { useSecondsLeft } from "../tables/use-round-clock";
-import { CLIMB_HEIGHT, CLIMB_WIDTH, climbPath } from "./crash-state";
-import { staysStill } from "./use-crash";
+import { optionalPart } from "@/lib/optional-part";
+import { useSecondsLeft, useTimeUp } from "../tables/use-round-clock";
+import { boardingAt, type Flight, flightOf } from "./crash-state";
+
+/** The plane and its curve load after the page: the number works without. */
+const CrashFlight = dynamic(
+	() => optionalPart(import("./crash-flight").then((m) => m.CrashFlight)),
+	{ ssr: false }
+);
 
 /** Counts down to the takeoff; the first bet of a round starts it. */
 function TakeoffClock({
@@ -25,71 +29,65 @@ function TakeoffClock({
 		: `Takes off in ${left} s`;
 }
 
-/** The line behind the number. */
-function ClimbLine({ ms }: { ms: number }) {
-	return (
-		<svg
-			aria-hidden="true"
-			className="absolute inset-0 size-full text-brand opacity-60"
-			preserveAspectRatio="none"
-			viewBox={`0 0 ${CLIMB_WIDTH} ${CLIMB_HEIGHT}`}
-		>
-			<path
-				d={climbPath(ms)}
-				fill="none"
-				stroke="currentColor"
-				strokeLinecap="round"
-				strokeWidth="3"
-				vectorEffect="non-scaling-stroke"
-			/>
-		</svg>
-	);
-}
+const TITLES: Record<Flight["phase"], string> = {
+	crashed: "The last round crashed at",
+	flying: "The round is running",
+	parked: "Ready for takeoff",
+};
 
 /** The multiplier while the round runs, else the last crash and the clock. */
 export function Climb({
 	clockOffset,
-	crash,
 	flying,
 	ms,
-	startsAt,
+	view,
 }: {
 	clockOffset: number;
-	/** Where the last round crashed; null before the first one. */
-	crash: number | null;
 	flying: boolean;
 	ms: number;
-	startsAt: string | null;
+	view: CrashView;
 }) {
-	const shown = flying ? crashMultiplierAt(ms) : (crash ?? CRASH_START);
-	const crashed = !flying && crash !== null;
+	const { startsAt } = view.round;
+	const boarding = useTimeUp(boardingAt(startsAt), clockOffset);
+	const { phase, shown } = flightOf({ boarding, flying, ms, view });
 	return (
-		<div className="relative flex h-44 flex-col items-center justify-center overflow-hidden rounded-xl bg-tint text-center">
-			{flying && !staysStill() ? <ClimbLine ms={ms} /> : null}
-			{crashed ? (
-				<p className="relative text-muted-foreground text-xs">
-					The last round crashed at
+		<div className="relative h-60 overflow-hidden rounded-xl bg-linear-to-t from-brand/15 to-60% to-transparent bg-tint sm:h-72 lg:h-80">
+			<CrashFlight
+				boarding={boarding}
+				clockOffset={clockOffset}
+				flying={flying}
+				ms={ms}
+				view={view}
+			/>
+			{/* The curve never reaches this corner. */}
+			<div className="pointer-events-none absolute top-4 left-4">
+				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+					{flying ? (
+						<span
+							aria-hidden="true"
+							className="size-1.5 rounded-full bg-brand"
+						/>
+					) : null}
+					{TITLES[phase]}
 				</p>
-			) : null}
-			<p
-				aria-hidden={flying}
-				className={cn(
-					"relative font-semibold text-5xl tabular-nums",
-					crashed && "text-destructive"
+				<p
+					aria-hidden={flying}
+					className={cn(
+						"mt-1 font-semibold text-4xl tabular-nums sm:text-5xl",
+						phase === "crashed" && "text-destructive"
+					)}
+				>
+					{crashText(shown)}
+				</p>
+				{flying ? null : (
+					<p
+						className="mt-1.5 text-muted-foreground text-xs"
+						suppressHydrationWarning
+					>
+						<TakeoffClock clockOffset={clockOffset} startsAt={startsAt} />
+					</p>
 				)}
-			>
-				{crashText(shown)}
-			</p>
-			<p
-				className="relative mt-1.5 text-muted-foreground text-xs"
-				suppressHydrationWarning
-			>
-				{flying ? (
-					"The round is running"
-				) : (
-					<TakeoffClock clockOffset={clockOffset} startsAt={startsAt} />
-				)}
-			</p>
+			</div>
 		</div>
 	);
 }

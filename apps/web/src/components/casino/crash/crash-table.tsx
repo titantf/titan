@@ -122,10 +122,9 @@ export function CrashTableView({
 					<CardContent className="space-y-4">
 						<Climb
 							clockOffset={clockOffset}
-							crash={newest?.crash ?? null}
 							flying={flying}
 							ms={ms}
-							startsAt={round.startsAt}
+							view={view}
 						/>
 						<div className="min-h-5">
 							{lastSeat && !flying ? <MyResult seat={lastSeat} /> : null}

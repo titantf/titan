@@ -35,7 +35,7 @@ UA = "titan-plugin-pull/1"
 TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 # Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
-DEST_RE = re.compile(r"^(disabled/((slender|randomizer|jump|deathrun|freakfortress)/)?)?[A-Za-z0-9._+-]{1,96}\.smx$")
+DEST_RE = re.compile(r"^(disabled/((slender|randomizer|mannvsmann|jump|deathrun|freakfortress)/)?)?[A-Za-z0-9._+-]{1,96}\.smx$")
 # next to plugins/ (github): gamedata, translations, the language folders of titan's phrase files (#2055) and the goal
 # files of the MvM challenges (#1551), and the lists titan's plugins read (#2590)
 EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"

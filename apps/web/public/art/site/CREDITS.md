@@ -12,9 +12,12 @@ Hand-written SVG illustrations made for titan.tf (December 2026), in the palette
 - `gavel.svg`
 - `jackpot.svg`
 - `lottery.svg`
+- `mines.svg`
+- `plinko.svg`
 - `poker.svg`
 - `report.svg`
 - `roulette.svg`
 - `safe.svg`
 - `server.svg`
+- `slide.svg`
 - `staff.svg`

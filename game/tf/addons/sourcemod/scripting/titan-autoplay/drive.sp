@@ -28,7 +28,7 @@ enum struct Walk
 	float strafeDir;
 	float stayPos[3];   // the place it has not left since staySince
 	float staySince;
-	bool stayTold;
+	int stayTold;       // log lines about that stay
 	float pressAt;      // no button before this time
 	float chargeAt;     // does not run straight at an enemy before this time
 }
@@ -69,6 +69,7 @@ void Drive_Reset(int client)
 	Goal_Reset(client);
 	Class_Reset(client);
 	Slender_Reset(client);
+	Taunt_Reset(client);
 }
 
 /** Turns part of the way to `want`; returns how many degrees are left. */
@@ -206,7 +207,7 @@ static bool Drive_NoPlayers(int entity, int mask)
 	return entity < 1 || entity > MaxClients;
 }
 
-/** Writes one line for each stay of STAY_SECONDS in one place away from the goal: the bot hangs, or found nothing to do (#1417). */
+/** Writes a line for each stay of STAY_SECONDS in one place away from the goal, and one more a minute: the bot hangs, or found nothing to do (#1417). */
 static void Drive_Stay(int client, const float origin[3], float now)
 {
 	float goal[3];
@@ -221,20 +222,21 @@ static void Drive_Stay(int client, const float origin[3], float now)
 	{
 		g_Walk[client].stayPos = origin;
 		g_Walk[client].staySince = now;
-		g_Walk[client].stayTold = false;
+		g_Walk[client].stayTold = 0;
 		return;
 	}
-	if (g_Walk[client].stayTold || now - g_Walk[client].staySince < STAY_SECONDS)
+	if (now - g_Walk[client].staySince < STAY_SECONDS + 60.0 * float(g_Walk[client].stayTold))
 	{
 		return;
 	}
-	g_Walk[client].stayTold = true;
-	g_iStayCount++;
+	g_iStayCount += g_Walk[client].stayTold == 0 ? 1 : 0;
+	g_Walk[client].stayTold++;
 	char kind[16];
 	Goal_Name(g_Goal[client].kind, kind, sizeof(kind));
-	LogMessage("autoplay stays %L class=%d %.0fs at %.0f %.0f %.0f: goal=%s %.0f units away, route=%d/%d, last no way %d to %d (blocked %d), enemy=%d", client, view_as<int>(TF2_GetPlayerClass(client)),
+	LogMessage("autoplay stays %L class=%d %.0fs at %.0f %.0f %.0f: goal=%s %.0f units away, route=%d/%d, last no way %d to %d (blocked %d), enemy=%d, taunting=%d, speed=%.0f", client, view_as<int>(TF2_GetPlayerClass(client)),
 		now - g_Walk[client].staySince, origin[0], origin[1], origin[2], kind, dist, g_Route[client].at, g_Route[client].len,
-		g_Route[client].noWay[0], g_Route[client].noWay[1], g_Route[client].noWay[2], g_Sight[client].visible);
+		g_Route[client].noWay[0], g_Route[client].noWay[1], g_Route[client].noWay[2], g_Sight[client].visible,
+		TF2_IsPlayerInCondition(client, TFCond_Taunting), GetEntPropFloat(client, Prop_Send, "m_flMaxspeed"));
 }
 
 /**

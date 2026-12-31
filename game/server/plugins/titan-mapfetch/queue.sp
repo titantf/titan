@@ -67,6 +67,7 @@ bool Enqueue(Job job, bool front)
 // waits, and a change that runs after its download finds none older.
 void NewerChange(const char[] map)
 {
+	Workshop_NewerChange(map);
 	Job job;
 	for (int i = 0; i < g_hJobs.Length; i++)
 	{
@@ -89,6 +90,10 @@ static bool IsChange(const Job job)
 // A change somebody asked for still downloads its map.
 bool ChangeWaits()
 {
+	if (Workshop_ChangeWaits())
+	{
+		return true;
+	}
 	Job job;
 	for (int i = 0; i < g_hJobs.Length; i++)
 	{

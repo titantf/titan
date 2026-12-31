@@ -5,12 +5,12 @@ import {
 	type RouletteTable,
 	rouletteTotal,
 } from "@hype/contracts/roulette-rules";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SlipRow, TableBar } from "../tables/slip-bar";
-import { chipText, ROULETTE_CHIPS } from "./board";
+import { ChipRow } from "../tables/titan-chip";
+import { ROULETTE_CHIPS } from "./board";
 
 /** What is in the bar's second row on the left. */
 function SlipText({ placed, waiting }: { placed: number; waiting: number }) {
@@ -69,30 +69,15 @@ export function SlipBar({
 	const [chose, setChose] = useState(false);
 	return (
 		<TableBar atEnd still={waiting === 0 && !chose}>
-			<ToggleGroup
-				aria-label="Chip"
-				className="w-full"
-				onValueChange={(value) => {
-					const [next] = value as string[];
-					if (next) {
-						setChose(true);
-						onChip(Number(next));
-					}
+			<ChipRow
+				chips={ROULETTE_CHIPS[table]}
+				label="Chip"
+				onPick={(next) => {
+					setChose(true);
+					onChip(next);
 				}}
-				spacing={1}
-				value={[String(chip)]}
-			>
-				{ROULETTE_CHIPS[table].map((coins) => (
-					<ToggleGroupItem
-						aria-label={`${coins} lucky coins`}
-						className="h-10 flex-1 bg-tint font-semibold tabular-nums hover:bg-tint-strong aria-pressed:bg-brand aria-pressed:text-brand-foreground"
-						key={coins}
-						value={String(coins)}
-					>
-						{chipText(coins)}
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+				picked={String(chip)}
+			/>
 			<SlipRow
 				busy={busy}
 				filled={waiting > 0}

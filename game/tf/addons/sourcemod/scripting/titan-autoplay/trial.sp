@@ -90,7 +90,7 @@ bool Trial_Drives(int client)
 	return s_Phase == Trial_Driven && Trial_IsBot(client);
 }
 
-static bool Trial_IsBot(int client)
+bool Trial_IsBot(int client)
 {
 	return IsClientInGame(client) && IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client)
 		&& GetClientTeam(client) > view_as<int>(TFTeam_Spectator)
@@ -246,6 +246,7 @@ void Trial_Frame()
 				if (IsClientInGame(i))
 				{
 					Drive_Reset(i);
+					Taunt_Begin(i);
 				}
 			}
 			Trial_Begin(Trial_Driven);
@@ -422,6 +423,8 @@ static void Trial_Report(const char[] name)
 	}
 	if (StrEqual(name, "driven"))
 	{
+		Taunt_Report();
+		Hunt_Report();
 		char list[256], word[16];
 		for (int kind = 0; kind <= view_as<int>(Goal_Walk); kind++)
 		{

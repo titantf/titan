@@ -18,6 +18,8 @@
 // then, and only then (titantf/titan#5205). So one map that is here already is asked for again right after the
 // start, or later at the first moment nobody is on. Players then never meet that freeze.
 //
+// A map change to a Workshop map that is not here waits for its download: workshop-change.sp.
+//
 // sm_workshopmaps [part of a name] lists the names this server knows, with their ids.
 
 #define WORKSHOP_CYCLE "umc_mapcycle.txt"
@@ -193,7 +195,7 @@ static void Workshop_Load()
 }
 
 // The downloaded map of a Workshop id: true and its lower-case name when its .bsp is there.
-static bool Workshop_File(const char[] id, char[] name, int maxlen)
+bool Workshop_File(const char[] id, char[] name, int maxlen)
 {
 	char dir[PLATFORM_MAX_PATH], file[PLATFORM_MAX_PATH];
 	if (!Workshop_Digits(id))

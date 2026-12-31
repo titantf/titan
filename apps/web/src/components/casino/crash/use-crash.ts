@@ -9,7 +9,9 @@ import type { CrashTable } from "@hype/contracts/crash-rules";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { useLook } from "@/hooks/use-look";
 import { useInvalidateMe } from "@/hooks/use-me";
+import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { api, errorMessage, isUnauthorized } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -79,31 +81,57 @@ export const usePlaceBet = (onDone: (view: CrashView) => void) =>
 export const useCashOut = (onDone: (view: CrashView) => void) =>
 	useCrashAction<CrashCashOutInput>("/api/casino/crash/cash-out", onDone);
 
-/** Reduced motion, low performance mode and the quiet look: no moving line. */
-export const staysStill = (): boolean =>
+/** Reduced motion, low performance mode and the quiet look: nothing moves. */
+const staysStill = (): boolean =>
 	prefersReducedMotion() || document.documentElement.hasAttribute("data-quiet");
+
+/** The same for a component, live; true until it is known. */
+export function useStaysStill(): boolean {
+	const reduced = usePrefersReducedMotion();
+	const { look } = useLook();
+	return reduced || look.quiet;
+}
+
+/** Calls `tick` before each frame the browser draws; returns how to stop. */
+function everyFrame(tick: () => void): () => void {
+	let frame = 0;
+	const next = () => {
+		tick();
+		frame = requestAnimationFrame(next);
+	};
+	frame = requestAnimationFrame(next);
+	return () => cancelAnimationFrame(frame);
+}
 
 /**
  * Milliseconds since the takeoff while the round is `flying`, else 0. Only for
- * the screen: it may run on for a moment after the crash.
+ * the screen: it may run on for a moment after the crash. `smooth` is for a
+ * drawing: every frame, unless the viewer wants it still.
  */
 export function useFlight(
 	startsAt: string | null,
 	clockOffset: number,
-	flying: boolean
+	flying: boolean,
+	smooth = false
 ): number {
-	const [ms, setMs] = useState(0);
+	const [flown, setFlown] = useState({ ms: 0, of: startsAt });
 	useEffect(() => {
 		if (!flying || startsAt === null) {
 			return;
 		}
 		const from = Date.parse(startsAt) - clockOffset;
-		const tick = () => setMs(Math.max(0, Date.now() - from));
+		const tick = () =>
+			setFlown({ ms: Math.max(0, Date.now() - from), of: startsAt });
 		tick();
-		const timer = setInterval(tick, staysStill() ? 250 : 50);
+		const still = staysStill();
+		if (smooth && !still) {
+			return everyFrame(tick);
+		}
+		const timer = setInterval(tick, still ? 250 : 50);
 		return () => clearInterval(timer);
-	}, [clockOffset, flying, startsAt]);
-	return flying ? ms : 0;
+	}, [clockOffset, flying, smooth, startsAt]);
+	// Never the time of the round before.
+	return flying && flown.of === startsAt ? flown.ms : 0;
 }
 
 /** A tap meant for "Cash out" must not bet on the round that just opened. */

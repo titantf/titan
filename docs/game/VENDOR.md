@@ -147,6 +147,7 @@ Roll the Dice is Phil25's RTD 2.5.5 (GPL-3.0), built from upstream's commit with
 Attack on Teufort is its own release, unchanged; `game/server/plugins/aot/pin.env` names it (titantf/titan#2938).
 Randomizer is FortyTwoFortyTwo's 1.11.3.282 (GPL-3.0), built from upstream's commit with the patch in
 `game/server/plugins/randomizer` (titantf/titan#2904).
+MannVsMann is Mikusch's 1.22.6 (GPL-3.0), built the same way from `game/server/plugins/mannvsmann` (titantf/titan#6331).
 JSE Tracker is Jump Academy's 0.3.4 (GPL-3.0), built the same way from `game/server/plugins/jse-tracker` (titantf/titan#3540).
 The main plugin of Freak Fortress 2 Rewrite is Batfoxkid's 1.3.319 (GPL-3.0), built the same way from
 `game/server/plugins/freakfortress` (titantf/titan#5209); its other plugins are the release's own.

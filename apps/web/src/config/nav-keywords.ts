@@ -35,6 +35,8 @@ const KEYWORDS: Record<string, string[]> = {
 	"/arcade/fishing": ["fishing", "fish", "pond", "catch"],
 	"/arcade/giveaways": ["giveaway", "free items", "raffle", "arcade"],
 	"/arcade/mine": ["mine", "ore", "gold", "clicker", "idle game"],
+	"/arcade/mines": ["minesweeper", "bomb"],
+	"/arcade/plinko": ["ball drop", "pegs", "multiplier"],
 	"/arcade/poker": ["texas holdem", "cards", "table games"],
 	"/arcade/rhythm": ["rhythm game", "music", "beat", "notes"],
 	"/arcade/roulette": ["roulette wheel", "table games"],
@@ -45,6 +47,7 @@ const KEYWORDS: Record<string, string[]> = {
 		"sleigh",
 		"daily game",
 	],
+	"/arcade/slide": ["reel", "target", "multiplier"],
 	"/bank": [
 		"gems",
 		"exchange",

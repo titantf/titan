@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 28 202 202" width="256" height="256">
+  <defs>
+    <linearGradient id="pl-goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8e"/>
+      <stop offset="1" stop-color="#9a6a1f"/>
+    </linearGradient>
+    <linearGradient id="pl-wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4f2d"/>
+      <stop offset="1" stop-color="#43281a"/>
+    </linearGradient>
+    <linearGradient id="pl-night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a4a"/>
+      <stop offset="1" stop-color="#4a5b63"/>
+    </linearGradient>
+    <radialGradient id="pl-ball" cx="0.36" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b9b2a6"/>
+    </radialGradient>
+  </defs>
+  <!-- the wooden board with its gold rim -->
+  <rect x="34" y="42" width="188" height="184" rx="24" fill="#36210f"/>
+  <rect x="34" y="37" width="188" height="184" rx="24" fill="url(#pl-wood)"/>
+  <rect x="44" y="47" width="168" height="164" rx="17" fill="url(#pl-goldv)"/>
+  <rect x="50" y="53" width="156" height="152" rx="12" fill="url(#pl-night)"/>
+  <!-- the slots: the ones at the edges pay most -->
+  <path d="M56.0 176 h27.2 v18 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#7c2324"/>
+  <path d="M56.0 176 h27.2 v13 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#b8383b"/>
+  <path d="M85.2 176 h27.2 v18 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#7d5317"/>
+  <path d="M85.2 176 h27.2 v13 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#d59a35"/>
+  <path d="M114.4 176 h27.2 v18 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#33602f"/>
+  <path d="M114.4 176 h27.2 v13 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#4f8a4b"/>
+  <path d="M143.6 176 h27.2 v18 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#7d5317"/>
+  <path d="M143.6 176 h27.2 v13 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#d59a35"/>
+  <path d="M172.8 176 h27.2 v18 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#7c2324"/>
+  <path d="M172.8 176 h27.2 v13 q0 6 -6 6 h-15.2 q-6 0 -6 -6z" fill="#b8383b"/>
+  <!-- the way the ball came -->
+  <path d="M128 60 L141 90 L115 119 L139 142" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the pegs -->
+  <g fill="#000" opacity="0.35"><circle cx="102" cy="81" r="6"/><circle cx="128" cy="81" r="6"/><circle cx="154" cy="81" r="6"/><circle cx="89" cy="109" r="6"/><circle cx="115" cy="109" r="6"/><circle cx="141" cy="109" r="6"/><circle cx="167" cy="109" r="6"/><circle cx="76" cy="137" r="6"/><circle cx="102" cy="137" r="6"/><circle cx="128" cy="137" r="6"/><circle cx="154" cy="137" r="6"/><circle cx="180" cy="137" r="6"/><circle cx="63" cy="163" r="6"/><circle cx="89" cy="163" r="6"/><circle cx="115" cy="163" r="6"/><circle cx="141" cy="163" r="6"/><circle cx="167" cy="163" r="6"/><circle cx="193" cy="163" r="6"/></g>
+  <g fill="url(#pl-goldv)"><circle cx="102" cy="78" r="6"/><circle cx="128" cy="78" r="6"/><circle cx="154" cy="78" r="6"/><circle cx="89" cy="106" r="6"/><circle cx="115" cy="106" r="6"/><circle cx="141" cy="106" r="6"/><circle cx="167" cy="106" r="6"/><circle cx="76" cy="134" r="6"/><circle cx="102" cy="134" r="6"/><circle cx="128" cy="134" r="6"/><circle cx="154" cy="134" r="6"/><circle cx="180" cy="134" r="6"/><circle cx="63" cy="160" r="6"/><circle cx="89" cy="160" r="6"/><circle cx="115" cy="160" r="6"/><circle cx="141" cy="160" r="6"/><circle cx="167" cy="160" r="6"/><circle cx="193" cy="160" r="6"/></g>
+  <!-- the ball -->
+  <circle cx="141" cy="151" r="13" fill="#000" opacity="0.35"/>
+  <circle cx="141" cy="147" r="13" fill="url(#pl-ball)"/>
+  <!-- sheen -->
+  <path d="M58 88 c1 -14 7 -23 18 -27" stroke="#fff" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>

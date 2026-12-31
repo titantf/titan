@@ -2682,35 +2682,35 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	}
 
 	int userid = GetEventInt(event, "userid");
-	int owner = GetClientOfUserId(userid);
-	if(owner > 0 && IsClientInGame(owner))
+	int client = GetClientOfUserId(userid);
+	if(client <= 0 || !IsClientInGame(client))
 	{
-		int guns[2]; // the slots with a clip
-		float clips[2];
-		for(int slot; slot < sizeof(guns); slot++)
-		{
-			guns[slot] = GetPlayerWeaponSlot(owner, slot);
-			if(IsValidEntity(guns[slot]) && IsBoosted(guns[slot]))
-			{
-				guns[slot] = -1; // a boosted weapon has a full clip already
-			}
-			clips[slot] = IsValidEntity(guns[slot]) ? Clips_Factor(guns[slot]) : 1.0;
-		}
-		ApplyAllItemStats(owner);
-		for(int slot; slot < sizeof(guns); slot++)
-		{
-			if(IsValidEntity(guns[slot]))
-			{
-				Clips_Fit(guns[slot], clips[slot]);
-			}
-		}
-		ApplyBaseHealth(owner);
-		weaponHealth[owner] = GetWeaponHealth(owner);
+		return Plugin_Continue; // gone already (titantf/titan#6328)
 	}
+	int guns[2]; // the slots with a clip
+	float clips[2];
+	for(int slot; slot < sizeof(guns); slot++)
+	{
+		guns[slot] = GetPlayerWeaponSlot(client, slot);
+		if(IsValidEntity(guns[slot]) && IsBoosted(guns[slot]))
+		{
+			guns[slot] = -1; // a boosted weapon has a full clip already
+		}
+		clips[slot] = IsValidEntity(guns[slot]) ? Clips_Factor(guns[slot]) : 1.0;
+	}
+	ApplyAllItemStats(client);
+	for(int slot; slot < sizeof(guns); slot++)
+	{
+		if(IsValidEntity(guns[slot]))
+		{
+			Clips_Fit(guns[slot], clips[slot]);
+		}
+	}
+	ApplyBaseHealth(client);
+	weaponHealth[client] = GetWeaponHealth(client);
 	float delay = cvarRandomizer != null && cvarRandomizer.BoolValue ? 0.3 : 0.1;
 
 	// Vita-Saw organ collection * 10: only the charge kept over a death, not at a resupply locker
-	int client = GetClientOfUserId(userid);
 	int medigun = GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary);
 	if(hasDied[client] && IsValidEntity(medigun))
 	{
@@ -2730,7 +2730,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	}
 	hasDied[client] = false;
 
-	UpdateVariables(GetClientOfUserId(userid));
+	UpdateVariables(client);
 	CreateTimer(delay, Timer_FixClips, userid, TIMER_FLAG_NO_MAPCHANGE);
 
 	return Plugin_Continue;

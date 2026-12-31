@@ -419,6 +419,8 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			"FF2_GetBossTeam",
 			"FF2_GetBossCharge",
 			"FF2_SetBossCharge",
+			"FF2_GetClientGlow",
+			"FF2_SetClientGlow",
 		]) {
 			expect(inc).toContain(` ${native}(`);
 		}
@@ -457,6 +459,31 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(read("server/plugins/tf2x10/banner.sp")).toContain(
 			'"rage giving scale"'
 		);
+	});
+
+	test("rifles, the Disciplinary Action and the Kunai do more to a boss (#6298)", () => {
+		const plugin = read("server/plugins/tf2x10.sp");
+		for (const call of [
+			"\tBoss_MapStart();\n",
+			"\tBoss_Reset(client);\n",
+			"\tBoss_Run(client);\n",
+			'\tHookEvent("player_hurt", Boss_OnHurt, EventHookMode_Post);\n',
+		]) {
+			expect(plugin).toContain(call);
+		}
+		// The rifles that give no outline have their own values in the list.
+		const list = read(`${SM}/configs/x10.vshff2.txt`);
+		const boss = read("server/plugins/tf2x10/boss.sp");
+		for (const rifle of ["230", "526", "752", "30665"]) {
+			expect(list).toContain(`\n\t"${rifle}"`);
+			expect(boss).toContain(`index != ${rifle}`);
+		}
+		// Only a crit in the air is a market garden, and only the two players hear of it.
+		expect(boss).toContain(
+			'event.GetBool("crit") && TF2_IsPlayerInCondition(attacker, TFCond_BlastJumping)'
+		);
+		expect(boss.match(/EmitGameSoundToClient\(/g)).toHaveLength(2);
+		expect(boss).not.toContain("ToAll(");
 	});
 
 	test("the FF2 gamedata is the release's", () => {

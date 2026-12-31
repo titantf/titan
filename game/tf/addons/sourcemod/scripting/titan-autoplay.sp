@@ -1,22 +1,19 @@
 // titan-autoplay — a server-side bot plays for AFK players (titantf/titan#1417).
 //
-// When a player goes AFK (titan-players: idlesystem or !afk) the server fills
-// in their keys: it walks to the objective over the map's own nav mesh, fights
-// what it sees and does the basics of the class. The first key, mouse move or
-// chat line of the player gives control back in the same tick.
+// When a player goes AFK (titan-players: idlesystem or !afk) the server fills in their keys: it walks to the
+// objective over the map's own nav mesh, fights what it sees and does the basics of the class. The first key,
+// mouse move or chat line of the player gives control back in the same tick.
+// Server side only. The player stays AFK for everything else: name tag, votes, Medics. While the bot
+// plays nothing counts (titan-api drops it, see include/titan/autoplay.inc).
 //
-// Server side only. The player stays AFK for everything else: name tag, votes,
-// Medics. While the bot plays nothing counts (titan-api drops it, see
-// include/titan/autoplay.inc).
-//
-// Off by default. It plays when titan_autoplay_enabled and the setting of the
-// running mode are on (modes.sp), the map has a nav mesh (Dodgeball needs none)
-// and the player has not turned it off (account setting afkAutoplay). On by default is only that TF2's own bots
-// run from the boss in Slender Fortress (slender_bots.sp).
+// Off by default. It plays when titan_autoplay_enabled and the setting of the running mode are on (modes.sp), the
+// map has a nav mesh (Dodgeball needs none) and the player has not turned it off (account setting afkAutoplay).
+// On by default is only that TF2's own bots run from the boss in Slender Fortress (slender_bots.sp).
 //
 // Modules (titan-autoplay/*.sp): modes (list of modes), nav (routes), sense (enemies, pickups), goal
-// (objective), class with weapons (what to hold, heal, build, disguise), slender and dodgeball
-// (the bots of those two modes), slender_bots (TF2's own bots there), drive (keys of a tick), trial (measuring run with bots on an empty server).
+// (objective), hunt (nearest enemy), hold (a point), class with weapons (what to hold, heal, build, disguise), slender and dodgeball
+// (the bots of those two modes), slender_bots (TF2's own bots there), taunt (ends one), drive (keys of a tick),
+// trial (measuring run with bots on an empty server).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -65,12 +62,15 @@ static Profiler s_hCost;
 #include "titan-autoplay/nav.sp"
 #include "titan-autoplay/sense.sp"
 #include "titan-autoplay/goal.sp"
+#include "titan-autoplay/hold.sp"
+#include "titan-autoplay/hunt.sp"
 #include "titan-autoplay/hang.sp"
 #include "titan-autoplay/class.sp"
 #include "titan-autoplay/slender_map.sp"
 #include "titan-autoplay/slender.sp"
 #include "titan-autoplay/slender_bots.sp"
 #include "titan-autoplay/dodgeball.sp"
+#include "titan-autoplay/taunt.sp"
 #include "titan-autoplay/drive.sp"
 #include "titan-autoplay/trial.sp"
 
@@ -401,7 +401,8 @@ public void OnPlayerRunCmdPre(int client, int buttons, int impulse, const float 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3],
 	int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
 {
-	if (!IsPlayerAlive(client) || (!g_bPlaying[client] && !Trial_Drives(client) && !SlenderBots_Drives(client)))
+	bool plays = g_bPlaying[client] || Trial_Drives(client);
+	if (!IsPlayerAlive(client) || (plays ? Taunt_Holds(client) : !SlenderBots_Drives(client)))
 	{
 		return Plugin_Continue;
 	}

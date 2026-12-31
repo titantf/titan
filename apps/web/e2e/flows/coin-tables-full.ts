@@ -126,19 +126,22 @@ export async function expectNoFloats({ page }: Player): Promise<void> {
  */
 export const crowdedIn = (boxes: Locator): Promise<string[]> =>
 	boxes.evaluateAll(async (found) => {
-		await Promise.allSettled(
-			found
-				.flatMap((box) => [...box.querySelectorAll(".blackjack-card")])
-				.flatMap((card) => card.getAnimations())
-				.map(({ finished }) => finished)
-		);
+		// A card is marked while it waits at the deck, flies or turns over.
+		const until = performance.now() + 5000;
+		while (
+			performance.now() < until &&
+			found.some((box) => box.querySelector("[data-moving]"))
+		) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+		}
 		interface Piece {
 			box: DOMRect;
 			line: Node;
 			node: Element;
 			text: string;
 		}
-		const SOLID = ".blackjack-card, .roulette-chip";
+		const CARD = '[data-slot="playing-card"]';
+		const SOLID = `${CARD}, .roulette-chip`;
 		const over = (a: DOMRect, b: DOMRect, by = 1.5) =>
 			Math.min(a.right, b.right) - Math.max(a.left, b.left) > by &&
 			Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > by;
@@ -217,7 +220,7 @@ export const crowdedIn = (boxes: Locator): Promise<string[]> =>
 				}
 			}
 			for (const { box: card, node, text } of solids) {
-				if (node.matches(".blackjack-card") && !within(card, box)) {
+				if (node.matches(CARD) && !within(card, box)) {
 					wrong.push(`the card ${text} hangs out`);
 				}
 			}

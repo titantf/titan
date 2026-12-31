@@ -9,6 +9,7 @@
 #     routes around a deep drop   and "down one" for those where the map has no other way
 #     trial place                 how often bots came within 400 units of a place where AFK players fell, and died there
 #     stayed in one place         15 s within 100 units, away from the goal. The run fails with one
+#     trial taunts                bots start in a looping taunt, as a player who goes AFK in one, and ours must end it
 # aot  the trial in Mann vs. Machine. The run fails when no bot gets to a money pack, or when one stands at a pack without
 #   touching it. That TF2 pays an AFK player for the touch is not tested: it never pays bots.
 
@@ -35,7 +36,7 @@ autoplay_scenes() {
 
 autoplay_result() { # the lines of the trial of this session, and what is wrong with it
 	local driven what
-	for what in 'trial (mesh|stock|driven|no way):|autoplay stays .* class=' 'trial (bot|fall|place) '; do
+	for what in 'trial (mesh|stock|driven|taunts|hunt|no way):|autoplay stays .* class=' 'trial (bot|fall|place) '; do
 		grep -aE "$what" "$LOG" | tr -d '\r' | sed "s/^/$NAME /" >>"$OUT/trials.txt" || true
 	done
 	driven=$(grep -a "^$NAME .*trial driven:" "$OUT/trials.txt" | tail -n 1) || true
@@ -47,5 +48,7 @@ autoplay_result() { # the lines of the trial of this session, and what is wrong 
 			((BASH_REMATCH[1] > 0)) || echo "$NAME: no bot got to a money pack"
 			((BASH_REMATCH[2] == 0)) || echo "$NAME: ${BASH_REMATCH[2]} times a bot stood at a money pack without touching it"
 		fi
+		[[ $(grep -a "^$NAME .*trial taunts:" "$OUT/trials.txt" | tail -n 1) =~ ([0-9]+)\ bots\ began\ one,\ ([0-9]+)\ ended ]] &&
+			((BASH_REMATCH[1] > 0 && BASH_REMATCH[2] >= BASH_REMATCH[1])) || echo "$NAME: a bot did not end its taunt, or none taunted"
 	fi | tee -a "$OUT/autoplay-wrong.txt"
 }

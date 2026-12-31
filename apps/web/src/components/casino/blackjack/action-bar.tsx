@@ -17,8 +17,8 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
-import { chipText } from "../roulette/board";
 import { SlipRow, TableBar } from "../tables/slip-bar";
+import { TitanChip } from "../tables/titan-chip";
 import { TurnPart } from "../tables/turn-part";
 import { useTimeUp } from "../tables/use-round-clock";
 import {
@@ -129,13 +129,13 @@ function BetBar({
 				{BLACKJACK_CHIPS[table].map((coins) => (
 					<Button
 						aria-label={`Add ${coins} lucky coins`}
-						className="h-10 flex-1 font-semibold tabular-nums"
+						className="h-12 min-w-0 flex-1 px-0"
 						disabled={locked}
 						key={coins}
 						onClick={() => add(coins)}
-						variant="outline"
+						variant="ghost"
 					>
-						{chipText(coins)}
+						<TitanChip coins={coins} large />
 					</Button>
 				))}
 			</div>

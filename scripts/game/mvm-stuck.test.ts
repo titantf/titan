@@ -29,7 +29,6 @@ const chargePure = read("titan-mvm/charge-pure.sp");
 const navfix = read("titan-mvm/navfix.sp");
 const doors = read("titan-mvm/navfix-doors.sp");
 const rows = read("titan-mvm/navfix-rows.sp");
-const giants = read("titan-mvm/navfix-giants.sp");
 const lifts = read("titan-mvm/navfix-lifts.sp");
 const flags = read("titan-mvm/navfix-flags.sp");
 const guide = read("titan-mvm/guide.sp");
@@ -92,7 +91,6 @@ const ROW_MAP = /\t\{ "(\w+)", "[^"]+", "(#\d+)" \},/g;
 const QUOTED = /"([^"]*)"/g;
 const AT_HEIGHT = /"at"\t"-?\d+ -?\d+ (-?\d+)"/;
 const LEVEL = /"level"\t"(\d+)"/;
-const BOMB_TAG = /NAVFIX_GIANT_BOMB_TAG "\w*bomb_carrier"/;
 
 describe("stuck MvM robots (#1543)", () => {
 	const { boss, decide, known, later, moves, near, rooted } = loadRules();
@@ -356,20 +354,6 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(rows).toContain("#define NAVFIX_ROWS_SCRIPT 4096");
 	});
 
-	test("5Gorge's giants keep out of the low side ways of the robot spawn (#5095)", () => {
-		expect(body(giants, "void NavFix_GiantsOnMapInit(")).toContain(
-			"NavFix_Giants5Gorge();"
-		);
-		const own = body(giants, "static void NavFix_Giants5Gorge(");
-		expect(own).toContain('avoid.Append("classname", "func_nav_avoid");');
-		expect(own).toContain('avoid.Append("tags", NAVFIX_GIANT_BOMB_TAG);');
-		// Another version of the map without that trigger stays as it is.
-		expect(own).toContain("if (model[0] != '*')");
-		expect(body(giants, "void NavFix_GiantsOnMapStart(")).toContain(
-			"Mvm_MapContains(NAVFIX_GIANT_MAP_5GORGE)"
-		);
-	});
-
 	test("Hellburg's giants are not sent through the window of the tower (#4182)", () => {
 		expect(navfix).toContain('Mvm_MapContains("mvm_hellburg")');
 		expect(navfix).toContain("tower.Disconnect(window)");
@@ -415,22 +399,6 @@ describe("stuck MvM robots (#1543)", () => {
 		]) {
 			expect(navfix).toContain(way);
 		}
-	});
-
-	test("Citytower's giants keep out of the low tunnel, with the bomb too (#4581)", () => {
-		expect(navfix).toContain('#include "titan-mvm/navfix-giants.sp"');
-		expect(body(navfix, "void NavFix_OnMapStart(")).toContain(
-			"NavFix_GiantsOnMapStart();"
-		);
-		expect(body(doors, "void NavFix_OnMapInit(")).toContain(
-			"NavFix_GiantsOnMapInit(map);"
-		);
-		// TF2 shows a robot with the bomb only tags with this word in them.
-		expect(giants).toMatch(BOMB_TAG);
-		expect(giants).toContain("#define NAVFIX_GIANT_OVER 1.5 ");
-		expect(body(giants, "public Action Timer_NavFixGiants(")).toContain(
-			'"m_flModelScale") <= NAVFIX_GIANT_OVER'
-		);
 	});
 
 	test("the lifts of pl_aquarius and plr_matterhorn turn their track in a safe way (#5765)", () => {

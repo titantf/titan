@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - game/tests/workshop-first*
+      - game/server/plugins/titan-mapfetch/workshop-change.sp
       - game/server/plugins/titan-mapfetch/workshop.sp
       - .github/workflows/workshop-first.yml
 

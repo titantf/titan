@@ -3,6 +3,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { AccountBlocker } from "@hype/contracts/account-data";
 import {
+	CasinoSoloRoundModel,
 	CasinoTableSeatModel,
 	CasinoTableStackModel,
 	ChallengeSetModel,
@@ -117,6 +118,11 @@ export async function getBlockers(
 		VoteBetModel.countDocuments({ status: "open", userId }),
 		SponsoredQuestModel.countDocuments({ settledAt: null, userId }),
 		RhythmRoundModel.countDocuments({ status: "open", userId }),
+		CasinoSoloRoundModel.countDocuments({
+			game: "mines",
+			status: "open",
+			userId,
+		}),
 		PlayerContractModel.countDocuments({ authorId: userId, settledAt: null }),
 		openLottery(userId),
 		ChallengeSetModel.countDocuments({
@@ -145,6 +151,7 @@ export async function getBlockers(
 		voteBets,
 		sponsoredQuests,
 		rhythm,
+		mines,
 		playerContracts,
 		lottery,
 		eventRewards,
@@ -173,6 +180,7 @@ export async function getBlockers(
 	push("crash", crash);
 	push("vote-bets", voteBets);
 	push("rhythm", rhythm);
+	push("mines", mines);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	push("sponsored-quests", sponsoredQuests);

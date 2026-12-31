@@ -20,7 +20,7 @@ import { CursorList, useCursorList } from "../cursor-list";
 import { countLabel } from "../format";
 import { SAMPLE_DATE, sampleHex } from "../samples";
 import { HISTORY_ROW, TableHistory } from "../tables/history";
-import { CardRow } from "./playing-card";
+import { CardRow } from "../tables/titan-card";
 import { handsWords, roundName } from "./words";
 
 const LIMIT = 25;

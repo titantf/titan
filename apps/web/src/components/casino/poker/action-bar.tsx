@@ -6,8 +6,8 @@ import type { PokerOptions } from "@hype/contracts/poker-rules";
 import { useMe } from "@/hooks/use-me";
 import { playSfx } from "@/lib/sfx";
 import { SlipRow, TableBar } from "../tables/slip-bar";
+import { CardRow } from "../tables/titan-card";
 import { BuyInPanel } from "./buy-in-panel";
-import { PokerCardRow } from "./poker-cards";
 import { chairId } from "./poker-seat";
 import { SeatButtons } from "./seat-buttons";
 import { isLive, ownOptions, seatAt } from "./table-state";
@@ -30,13 +30,7 @@ export function HandLine({
 			aria-hidden="true"
 			className="flex items-center gap-2 px-1.5 text-sm md:hidden"
 		>
-			<PokerCardRow
-				cards={cards}
-				label="Your cards"
-				next="ml-1"
-				small
-				win={null}
-			/>
+			<CardRow apart cards={cards} label="Your cards" small />
 			<span className="font-medium">{worthOf(cards, board)}</span>
 		</div>
 	);
