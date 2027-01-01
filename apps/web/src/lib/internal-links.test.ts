@@ -105,6 +105,8 @@ const PHONE_APP = "the phone app knows only this address before #2262";
 /** The files that may still name an old address, and why. */
 const MAY_BE_OLD: ReadonlyMap<string, string> = new Map([
 	["../desktop/src/site/mock-api.ts", "made-up data"],
+	["../server/src/services/casino/giveaway-guild.ts", PHONE_APP],
+	["../server/src/services/casino/giveaway-return.ts", PHONE_APP],
 	["../server/src/services/casino/giveaway.ts", PHONE_APP],
 	[
 		"../server/src/services/core/notifications.ts",

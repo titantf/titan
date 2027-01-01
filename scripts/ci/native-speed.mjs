@@ -269,7 +269,9 @@ async function holes(build) {
 }
 
 async function turn(build) {
-	await adb(["install", "-r", join(DIR, `${build}.apk`)]);
+	// Android refuses an older version over a newer one, so the other build goes.
+	await shell(`pm uninstall ${APP} || true`);
+	await adb(["install", join(DIR, `${build}.apk`)]);
 	// Full machine code for both, so Android's own warm-up is not measured.
 	await shell(`cmd package compile -m speed -f ${APP}`);
 	await shell(`pm clear ${APP}`);

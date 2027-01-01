@@ -44,8 +44,14 @@ export const loadoutItemSchema = z
 		australium: z.boolean().optional(),
 		defindex: z.number().int().min(0).max(1_000_000),
 		festive: z.boolean().optional(),
+		/** TF2's id of a killstreak weapon's eye effect. */
+		killstreaker: z.number().int().min(1).max(100_000).optional(),
 		/** Paint as a 24 bit RGB colour, the way TF2 stores it. */
 		paint: z.number().int().min(0).max(0xff_ff_ff).optional(),
+		/** TF2's id of a killstreak weapon's sheen. */
+		sheen: z.number().int().min(1).max(64).optional(),
+		/** The war paint or skin of a weapon, by its paint kit's number. */
+		skin: z.number().int().min(0).max(1_000_000).optional(),
 		slot: z.enum([
 			"primary",
 			"secondary",
@@ -58,6 +64,8 @@ export const loadoutItemSchema = z
 		style: z.number().int().min(0).max(64).optional(),
 		/** Unusual effect id from TF2's effects list. */
 		unusual: z.number().int().min(1).max(100_000).optional(),
+		/** How worn the war paint is: 1 (Factory New) to 5. */
+		wear: z.number().int().min(1).max(5).optional(),
 	})
 	.strict();
 

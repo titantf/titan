@@ -15,7 +15,11 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { logEvent } from "../../lib/request-log";
 import { assertNotBlocked } from "./block-checks";
 import { SocialError } from "./errors";
-import { noticeFriendAccept } from "./friend-notices";
+import {
+	clearFriendRequestBell,
+	noticeFriendAccept,
+	quietly,
+} from "./friend-notices";
 import { notify } from "./notify";
 import { countUnfollows } from "./profile-insights/unfollows";
 
@@ -280,7 +284,29 @@ export async function settleFriends(
 	return theirs.friendAskedAt ? "accepted" : "friends";
 }
 
-/** Deletes the follow, with any friend request on it. Nobody is told. */
+/**
+ * `settleFriends` for a follow that may have been there before. A call that
+ * broke off after the follow left the request open: this closes it, so
+ * pressing the button again puts it right (#6665). The sender hears that
+ * their request was accepted only from the call that closes it, so never
+ * twice. Does nothing when they do not follow back.
+ */
+export async function finishFriends(
+	me: ObjectId,
+	them: ObjectId
+): Promise<void> {
+	const link = await settleFriends(me, them);
+	if (link === "accepted") {
+		await quietly(noticeFriendAccept(me, them));
+	} else if (link === "friends") {
+		await quietly(clearFriendRequestBell(me, them));
+	}
+}
+
+/**
+ * Deletes the follow, with any friend request on it. Nobody is told, and the
+ * notification of that request is read (#6664).
+ */
 export async function removeFollow(
 	followerId: ObjectId,
 	followeeId: ObjectId
@@ -290,6 +316,7 @@ export async function removeFollow(
 		followerId,
 	}).lean();
 	await countUnfollows(removed ? [removed] : []);
+	await quietly(clearFriendRequestBell(followerId, followeeId));
 }
 
 /**
@@ -343,6 +370,8 @@ export async function setFollow(
 			await notice(viewerId, target.userId).catch((error: unknown) => {
 				logEvent("warn", { action: "social.follow.notice_failed" }, error);
 			});
+		} else {
+			await finishFriends(viewerId, target.userId);
 		}
 		if (notifyPosts !== undefined) {
 			await setPostBell(viewerId, target.userId, notifyPosts);

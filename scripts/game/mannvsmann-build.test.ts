@@ -1,5 +1,6 @@
-// Our build of MannVsMann (#6331): upstream's 1.22.6 commit with the patch that
-// ends the script error for a sound of a player who is gone, built the same way
+// Our build of MannVsMann (#6331): upstream's 1.22.6 commit with the patches
+// that end the script error for a sound of a player who is gone and give revive
+// markers a model players have (#6686), built the same way
 // by CI, setup.sh and the plugin releases. Source pins; the build itself is a
 // step of game.yml.
 // `bun run game:test`.
@@ -36,6 +37,19 @@ describe("MannVsMann build (#6331)", () => {
 			"-	if (IsValidEntity(entity))",
 			"+	if (entity > MaxClients && IsValidEntity(entity))",
 		]);
+	});
+
+	test("a revive marker keeps the game's own model (#6686)", () => {
+		const changed = read(`${MVM}/marker.patch`)
+			.split("\n")
+			.filter((line) => CHANGED.test(line));
+		expect(changed.filter((line) => line.startsWith("+"))).toEqual([]);
+		expect(
+			changed.filter((line) => line.includes("MARKER_MODEL_TEAMCOLOR"))
+		).toHaveLength(2);
+		expect(read("game/scripts/compile-mannvsmann.sh")).toContain(
+			"for name in sound marker; do"
+		);
 	});
 
 	test("CI, setup.sh and the plugin releases build it", () => {

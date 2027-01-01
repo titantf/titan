@@ -154,6 +154,15 @@ void CouplesMenus_After(int client, int after)
 		case COUPLE_AFTER_PROPOSALS: CouplesMenus_ShowProposals(client);
 		case COUPLE_AFTER_DIVORCE: CouplesMenus_ShowDivorce(client);
 		case COUPLE_AFTER_ACCEPT, COUPLE_AFTER_DECLINE: Couples_AnswerByName(client, after == COUPLE_AFTER_ACCEPT);
+		case COUPLE_AFTER_MARRY:
+		{
+			if (g_Couple[client].married)
+			{
+				Chat_Reply(client, "You are already married. Type %s!couple%s to see your couple.", C_BLUE, C_WHITE);
+				return;
+			}
+			CouplesMenus_ShowPicker(client, g_sCouplePattern[client]);
+		}
 	}
 }
 
@@ -181,6 +190,7 @@ static void Couples_AnswerByName(int client, bool accept)
 	Couples_Emit(client, accept ? COUPLE_EV_ACCEPT : COUPLE_EV_DECLINE, g_sCoupleInId[client][found], g_sCoupleInName[client][found]);
 }
 
+/** The website says whether one of them is married: a divorce elsewhere is not known here (#6517). */
 void Couples_Propose(int client, int target)
 {
 	char targetId[COUPLE_ID], name[CHAT_MAX_FORMATTED], plain[COUPLE_NAME];
@@ -201,16 +211,6 @@ void Couples_Propose(int client, int target)
 		Chat_Reply(client, "%s is still loading. Try again in a moment.", name);
 		return;
 	}
-	if (g_Couple[client].married)
-	{
-		Chat_Reply(client, "You are already married. Type %s!divorce%s first.", C_BLUE, C_WHITE);
-		return;
-	}
-	if (g_Couple[target].married)
-	{
-		Chat_Reply(client, "%s is already married.", name);
-		return;
-	}
 	GetClientName(target, plain, sizeof(plain));
 	Couples_Emit(client, COUPLE_EV_PROPOSE, targetId, plain);
 }
@@ -220,7 +220,8 @@ void CouplesMenus_ShowPicker(int client, const char[] typed = "")
 {
 	if (g_Couple[client].married)
 	{
-		Chat_Reply(client, "You are already married. Type %s!couple%s to see your couple.", C_BLUE, C_WHITE);
+		strcopy(g_sCouplePattern[client], sizeof(g_sCouplePattern[]), typed);
+		Couples_Fetch(client, COUPLE_AFTER_MARRY);
 		return;
 	}
 	Menu menu = new Menu(Menu_CouplePicker);
@@ -239,15 +240,14 @@ void CouplesMenus_ShowPicker(int client, const char[] typed = "")
 			continue;
 		}
 		bool proposed = g_bApi && TitanAPI_GetSteamId64(i, id, sizeof(id)) && StrEqual(id, g_Couple[client].outgoingId);
-		bool taken = g_Couple[i].married || proposed;
 		mark[0] = '\0';
-		if (taken)
+		if (proposed || g_Couple[i].married)
 		{
-			strcopy(mark, sizeof(mark), g_Couple[i].married ? " (married)" : " (proposed)");
+			strcopy(mark, sizeof(mark), proposed ? " (proposed)" : " (married)");
 		}
 		TitanMenu_Fit(label, sizeof(label), name, TITAN_MENU_WIDTH - strlen(mark));
 		StrCat(label, sizeof(label), mark);
-		menu.AddItem(info, label, taken ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+		menu.AddItem(info, label, proposed ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	if (menu.ItemCount == 0 && typed[0] != '\0')
 	{

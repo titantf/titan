@@ -16,7 +16,8 @@
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, type mongoose, ProfileModel } from "@hype/db";
 
-import { heldSiteItems } from "../inventory/site-items";
+import { touchUnit } from "../inventory/item-gateway-unit";
+import { heldSiteItems, lookStoreItems } from "../inventory/site-items";
 import { isKeptLookRow } from "./kept-looks";
 import { heldLegacyBadges, type LegacyBadge } from "./legacy";
 
@@ -74,6 +75,25 @@ export async function ownsFlair(
 	const userId = await userIdOf(steamId, session);
 	const owned = await ownedSoldFlair({ steamId, userId }, [item.id], session);
 	return owned.has(item.id);
+}
+
+/**
+ * `ownsFlair` for an item that is put on in `session`. It writes the player's
+ * copy too: a sale of it at the same moment conflicts, so one of the two runs
+ * again and sees the other.
+ */
+export async function holdFlair(
+	steamId: string,
+	itemId: string,
+	session: Session
+): Promise<boolean> {
+	const userId = await userIdOf(steamId, session);
+	const looks = await lookStoreItems("flair", [itemId], session);
+	if (userId && looks.length > 0) {
+		const ids = looks.map(([, id]) => id);
+		await touchUnit({ itemId: { $in: ids }, userId }, session);
+	}
+	return await ownsFlair(steamId, itemId, session);
 }
 
 /**

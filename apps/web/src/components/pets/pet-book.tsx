@@ -77,11 +77,14 @@ export function PetBook({
 	// A refresh that failed keeps the book on screen.
 	if (query.error && !data) {
 		return (
-			<QueryError
-				error={query.error}
-				onRetry={() => query.refetch()}
-				title="Couldn't load this pet book"
-			/>
+			<div className="space-y-3">
+				{views ?? <PageHeader description={ABOUT} title="Pet Book" />}
+				<QueryError
+					error={query.error}
+					onRetry={() => query.refetch()}
+					title="Couldn't load this pet book"
+				/>
+			</div>
 		);
 	}
 	if (!data) {

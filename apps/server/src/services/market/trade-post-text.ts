@@ -2,6 +2,7 @@
 // one-line summaries used by notifications and the in-game `!wts` broadcast.
 // Pure functions, no database.
 import { TRADE_POST_NOTES_MAX } from "@hype/contracts/trade-post-limits";
+import { cutText } from "@hype/game-contract";
 
 import { MarketError } from "./common";
 
@@ -96,7 +97,7 @@ export interface SummaryWant {
 
 const KEEP = 3;
 
-/** "A, B, C +2 more", cut to `max` characters. */
+/** "A, B, C +2 more", cut to `max` characters, never in half an emoji. */
 export function joinNames(names: string[], max: number): string {
 	const shown = names.slice(0, KEEP);
 	const rest = names.length - shown.length;
@@ -104,7 +105,7 @@ export function joinNames(names: string[], max: number): string {
 	if (rest > 0) {
 		text += ` +${rest} more`;
 	}
-	return text.length > max ? `${text.slice(0, max - 3).trimEnd()}...` : text;
+	return text.length > max ? `${cutText(text, max - 3).trimEnd()}...` : text;
 }
 
 /** "$12.50" from cents: plain ASCII for game chat and notifications. */

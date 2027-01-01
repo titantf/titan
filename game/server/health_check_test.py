@@ -16,6 +16,7 @@ STUBS = {
   *list-units*) echo "plugin-pull@mvm.service loaded inactive dead Pull SourceMod plugin updates" ;;
   *ActiveState*) cat "$T/state" ;;
   *ExecMainStart*) cat "$T/started" ;;
+  *is-active*) grep -q '^active' "$T/state" ;;
   *) echo "systemctl $*" >> "$T/calls" ;;
 esac""",
     # A Traceback is `trace_age` minutes old (0 without the file), and found when --since ($5) goes back that far.
@@ -41,6 +42,7 @@ exit 1""",
     "logger": 'shift 2; echo "$*" >> "$T/log"',
     "sleep": 'echo "$1" >> "$T/slept"',
     "awk": "echo 9000000000",
+    "pgrep": '[ -e "$T/setup" ]',
 }
 
 
@@ -275,6 +277,30 @@ class HealthCheck(unittest.TestCase):
             self.put(state=state + "\n", calls="")
             calls, _ = self.run_check()
             self.assertIn("systemctl start titan-tf2", calls)
+
+    def test_a_server_that_setup_works_on_is_not_started(self):
+        self.put(state="inactive\n", setup="")
+        self.assertLeftAlone(self.run_check()[0])
+        os.unlink(self.path("setup"))
+        self.assertIn("systemctl start titan-tf2", self.run_check()[0])
+
+    def test_setup_leaves_a_held_server_stopped(self):
+        with open(os.path.join(HERE, "setup.sh"), encoding="utf-8") as f:
+            step = f.read().split(" 8. (re)start the game\n")[1].split("\nsay \"done")[0]
+        script = 'set -euo pipefail; R=$1; RESTART=$2; say() { echo "$*"; }; humans() { echo 0; }\n' + step
+        env = dict(os.environ, T=self.t, PATH=self.path("path") + os.pathsep + os.environ["PATH"])
+
+        def setup(restart):
+            self.put(calls="")
+            subprocess.run(["bash", "-c", script, "_", self.path("root"), restart], env=env, check=True, timeout=30)
+            return self.read("calls")
+        self.put(state="inactive\n")
+        self.assertIn("systemctl start titan-tf2", setup("no"))
+        self.put(**{"root/health-hold": ""})
+        for restart in ("no", "auto", "yes"):
+            self.assertEqual(setup(restart), "")
+        self.put(state="active\n")
+        self.assertIn("systemctl restart titan-tf2", setup("yes"))
 
     def test_left_alone(self):
         self.put(state="activating\n")

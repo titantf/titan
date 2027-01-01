@@ -1,4 +1,5 @@
 use super::pending::{is_late, waits_for, SIGN_IN_TTL};
+use super::restore::rebind_moved;
 use super::*;
 
 #[test]
@@ -189,6 +190,15 @@ fn cancel_also_counts_for_a_sign_in_that_is_being_finished() {
     let waiting = std::sync::Mutex::new(Some(pending(Instant::now())));
     cancel(&waiting);
     assert!(take_pending(&waiting, STATE).is_none(), "a link that comes later is ignored");
+}
+
+#[test]
+fn cancel_right_after_sign_in_starts_nothing() {
+    let slot = std::sync::Mutex::new(None);
+    let before = cancels();
+    cancel(&slot);
+    assert!(!begin(&slot, pending(Instant::now()), before), "cancelled before the browser opened");
+    assert!(!waits_for(&slot, STATE));
 }
 
 #[test]

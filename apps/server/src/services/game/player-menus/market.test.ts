@@ -16,7 +16,7 @@ import {
 import { PlayerMenuActResponse, PlayerMenuScreen } from "@hype/game-contract";
 
 import type { App } from "../../../app";
-import { makeItem } from "../../market/market.fixtures";
+import { giveWeapon, makeItem } from "../../market/market.fixtures";
 import { clearCache } from "../../stats/cache";
 import {
 	A,
@@ -332,6 +332,23 @@ describe("buying", () => {
 		await MarketListingModel.updateOne({ _id: id }, { $set: change });
 		expect(await codeOf(await pick(action))).toBe(code);
 		await expectNotBought();
+	});
+
+	test("a kept weapon: bought as shown, not when far more worn by then (#6792)", async () => {
+		const itemId = await newItem();
+		const id = await list(itemId, 500);
+		const change = (fields: Record<string, unknown>) =>
+			MarketListingModel.updateOne({ _id: id }, { $set: fields });
+		const { userId } = await profileOf(B);
+		const { weapon } = await giveWeapon({ steamId: B, userId }, itemId);
+		await change({ "snapshot.weapon": weapon });
+		const action = await actionOf(id);
+		expect(action).toEndWith(":500:100");
+		await change({ "snapshot.weapon.durability": 450 });
+		expect(await codeOf(await pick(action))).toBe("409 LISTING_CHANGED");
+		await expectNotBought();
+		await done(await pick(await actionOf(id)));
+		await expectBoughtOnce();
 	});
 
 	test("the money was spent after the confirm", async () => {

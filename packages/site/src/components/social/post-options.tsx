@@ -27,6 +27,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
+import { readOptionsAgain } from "./post-edits";
 import {
 	type AudienceChoice,
 	type ReplySettings,
@@ -129,10 +130,36 @@ function CheckList<T extends string>({
 	);
 }
 
+function SwitchRow({
+	checked,
+	hint,
+	label,
+	onChange,
+}: {
+	checked: boolean;
+	hint: string;
+	label: string;
+	onChange: (next: boolean) => void;
+}) {
+	const id = useId();
+	return (
+		<label
+			className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md px-2 text-sm hover:bg-muted"
+			htmlFor={id}
+		>
+			<span className="flex min-w-0 flex-col">
+				<span>{label}</span>
+				<span className="text-muted-foreground text-xs">{hint}</span>
+			</span>
+			<Switch checked={checked} id={id} onCheckedChange={onChange} />
+		</label>
+	);
+}
+
 /**
  * The post options themselves (#788): who can reply and quote, whether
- * replies wait for the author's approval, and who reads the post where the
- * writer has a choice. The same panel in the composer and on a posted post.
+ * replies wait for the author's approval, whether others may react (#6345),
+ * and who reads the post where the writer has a choice. The same panel in the composer and on a posted post.
  */
 export function PostOptionsPanel<T extends string>({
 	audience,
@@ -145,7 +172,6 @@ export function PostOptionsPanel<T extends string>({
 	onChange: (next: ReplySettings) => void;
 	value: ReplySettings;
 }) {
-	const switchId = useId();
 	// Only the author sees the panel, so the viewer's guild is the author's.
 	const guild = useViewerGuild();
 	return (
@@ -160,24 +186,18 @@ export function PostOptionsPanel<T extends string>({
 				value={value.replyAudience}
 			/>
 			<div className="mx-2 my-1 h-px bg-border" />
-			<label
-				className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md px-2 text-sm hover:bg-muted"
-				htmlFor={switchId}
-			>
-				<span className="flex min-w-0 flex-col">
-					<span>Review and approve replies</span>
-					<span className="text-muted-foreground text-xs">
-						Replies show once you approve them
-					</span>
-				</span>
-				<Switch
-					checked={value.approveReplies}
-					id={switchId}
-					onCheckedChange={(approveReplies) =>
-						onChange({ ...value, approveReplies })
-					}
-				/>
-			</label>
+			<SwitchRow
+				checked={value.approveReplies}
+				hint="Replies show once you approve them"
+				label="Review and approve replies"
+				onChange={(approveReplies) => onChange({ ...value, approveReplies })}
+			/>
+			<SwitchRow
+				checked={value.allowReactions}
+				hint="Players hold the heart to add an emoji or emote"
+				label="Allow reactions"
+				onChange={(allowReactions) => onChange({ ...value, allowReactions })}
+			/>
 			{audience ? (
 				<>
 					<div className="mx-2 my-1 h-px bg-border" />
@@ -218,14 +238,17 @@ export function PostOptionsButton<T extends string>({
 		setOpen(next);
 		onOpenChange?.(next);
 	};
-	const limited = value.replyAudience !== "anyone" || value.approveReplies;
+	const changed =
+		value.replyAudience !== "anyone" ||
+		value.approveReplies ||
+		value.allowReactions;
 	const trigger = (
 		<Button
 			aria-label={`Post options: ${SUMMARY[value.replyAudience]}`}
 			className={cn(
 				"rounded-full text-muted-foreground",
 				inText && "-ml-2.5",
-				limited && "text-foreground"
+				changed && "text-foreground"
 			)}
 			data-testid="post-options"
 			onClick={mobile ? () => toggle(true) : undefined}
@@ -269,7 +292,7 @@ export function PostOptionsButton<T extends string>({
 
 /**
  * "Post options" from a posted post's menu (#788): the author changes who
- * can reply, approval and, on a guild page post, who reads it. Each change
+ * can reply, approval, reactions and, on a guild page post, who reads it. Each change
  * is saved at once; the server checks it is the author.
  */
 export function PostOptionsDialog({
@@ -285,20 +308,22 @@ export function PostOptionsDialog({
 }) {
 	const mobile = useIsMobile();
 	const queryClient = useQueryClient();
+	const allowReactions = post.allowReactions ?? false;
 	const approveReplies = post.approveReplies ?? false;
 	const replyAudience = post.replyAudience ?? "anyone";
 	const only = post.guild?.only ?? null;
 	const [value, setValue] = useState<ReplySettings>({
+		allowReactions,
 		approveReplies,
 		replyAudience,
 	});
 	const [guildOnly, setGuildOnly] = useState(only);
 	// Changed in the edit dialog meanwhile (#1574): start from there.
-	const sent = `${approveReplies} ${replyAudience} ${only}`;
+	const sent = `${allowReactions} ${approveReplies} ${replyAudience} ${only}`;
 	const [seen, setSeen] = useState(sent);
 	if (seen !== sent) {
 		setSeen(sent);
-		setValue({ approveReplies, replyAudience });
+		setValue({ allowReactions, approveReplies, replyAudience });
 		setGuildOnly(only);
 	}
 	const save = useMutation({
@@ -317,16 +342,14 @@ export function PostOptionsDialog({
 		onMutate: () => ({ guildOnly, value }),
 		onSuccess: ({ options }) => {
 			setValue({
+				allowReactions: options.allowReactions,
 				approveReplies: options.approveReplies,
 				replyAudience: options.replyAudience,
 			});
 			setGuildOnly(options.guildOnly);
 			onSaved?.(options);
 			toast.success("Post options saved");
-			// The thread's reply rules (comments.tsx `commentsKey`).
-			queryClient.invalidateQueries({
-				queryKey: ["social", "comments", post.id],
-			});
+			readOptionsAgain(queryClient, post.id);
 		},
 	});
 	const audience: AudienceChoice<"guild" | "everyone"> | null =
@@ -350,6 +373,7 @@ export function PostOptionsDialog({
 			onChange={(next) => {
 				setValue(next);
 				save.mutate({
+					allowReactions: next.allowReactions,
 					approveReplies: next.approveReplies,
 					replyAudience: next.replyAudience,
 				});

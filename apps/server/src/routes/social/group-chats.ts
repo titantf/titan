@@ -19,7 +19,6 @@
 import {
 	createGroupChatSchema,
 	editGroupChatSchema,
-	GROUP_CHAT_ADDS_PER_HOUR,
 	GROUP_MESSAGES_PER_MINUTE,
 	groupChatDoneSchema,
 	groupChatListSchema,
@@ -27,7 +26,7 @@ import {
 	groupMessageReadsSchema,
 	groupPlayersAddedSchema,
 	groupTypingSchema,
-	NEW_GROUP_CHATS_PER_HOUR,
+	sendGroupMessageQuerySchema,
 	sendGroupMessageSchema,
 	sentGroupMessageSchema,
 } from "@hype/contracts/group-chats";
@@ -52,12 +51,13 @@ import { assertNotBanned } from "../chat/context";
 import {
 	CHAT_NOT_FOUND,
 	chatParam,
-	countHourly,
 	DONE,
 	GUILD_CHAT,
 	NOT_ALLOWED,
 	SILENCED,
 	viewerId,
+	withinAdds,
+	withinNewGroups,
 } from "./group-chat-context";
 import { groupChatMemberRoutes } from "./group-chat-members";
 
@@ -119,19 +119,10 @@ export const groupChatRoutes = new Hono<AppEnv>()
 			assertNotBanned(c);
 			const me = viewerId(c);
 			const input = c.req.valid("json");
-			await countHourly(
-				`social.group.new:u:${me}`,
-				1,
-				NEW_GROUP_CHATS_PER_HOUR,
-				"You started many groups. Try again in an hour."
+			const made = await withinNewGroups(me, () =>
+				withinAdds(me, input.players, () => createGroup(me, input))
 			);
-			await countHourly(
-				`social.group.add:u:${me}`,
-				input.players.length,
-				GROUP_CHAT_ADDS_PER_HOUR,
-				"You added many players. Try again in an hour."
-			);
-			return c.json(await createGroup(me, input), 201);
+			return c.json(made, 201);
 		}
 	)
 	.get(
@@ -189,6 +180,7 @@ export const groupChatRoutes = new Hono<AppEnv>()
 		sendLimit,
 		idempotent(),
 		validate("param", chatParam),
+		validate("query", sendGroupMessageQuerySchema),
 		validate("json", sendGroupMessageSchema),
 		async (c) => {
 			assertNotBanned(c);
@@ -198,7 +190,8 @@ export const groupChatRoutes = new Hono<AppEnv>()
 					viewerId(c),
 					c.req.valid("param").chat,
 					text,
-					mentions
+					mentions,
+					c.req.valid("query").chatId
 				)
 			);
 		}

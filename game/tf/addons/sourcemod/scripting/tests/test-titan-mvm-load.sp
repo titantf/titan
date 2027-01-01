@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Load_SpawnSeconds", Test_SpawnSeconds);
 	Tests_Run("Load_WaveSeconds", Test_WaveSeconds);
 	Tests_Run("Load_WaveSeconds with a circle", Test_Circle);
+	Tests_Run("Load_WaveSeconds with groups that only wait (#6763)", Test_OnlyWaits);
 	Tests_Run("Load_WaveUnits", Test_WaveUnits);
 	Tests_Run("Load_Readable", Test_Readable);
 	Tests_Run("Load_Known", Test_Known);
@@ -90,6 +91,36 @@ void Test_Circle()
 	AssertEq("waits for nobody in the wave", Load_WaveSeconds(wave), 10);
 	Spawn(wave, "b", 1, 1, 10.0, 0.0, "a");
 	AssertEq("both wait for the other", Load_WaveSeconds(wave), -1);
+	delete wave;
+}
+
+/** Adds a group without robots. */
+static void Wait(ArrayList wave, const char[] name, float before, const char[] after = "", bool support = false)
+{
+	LoadSpawn spawn;
+	strcopy(spawn.name, sizeof(spawn.name), name);
+	strcopy(spawn.afterDead, sizeof(spawn.afterDead), after);
+	spawn.total = 10; // nothing spawns, so this and the time between do not count
+	spawn.before = before;
+	spawn.between = 60.0;
+	spawn.support = support;
+	wave.PushArray(spawn);
+}
+
+void Test_OnlyWaits()
+{
+	ArrayList wave = new ArrayList(sizeof(LoadSpawn));
+	Spawn(wave, "a", 2, 1, 10.0, 5.0);
+	Wait(wave, "buffer", 62.0, "a");
+	Spawn(wave, "b", 2, 1, 10.0, 5.0, "buffer");
+	AssertEq("b waits for it", Load_WaveSeconds(wave), 92);
+	Wait(wave, "", 999.0, "", true);
+	AssertEq("support does not count", Load_WaveSeconds(wave), 92);
+	Wait(wave, "", 120.0);
+	AssertEq("the wave does not end before it", Load_WaveSeconds(wave), 120);
+	LoadUnits sum;
+	Load_WaveUnits(wave, sum);
+	AssertEq("no robots from it", Load_Whole(sum.Count()), 4);
 	delete wave;
 }
 

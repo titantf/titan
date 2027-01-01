@@ -96,6 +96,7 @@ static void StaffPick(int client, int type)
 		char info[8];
 		IntToString(type, info, sizeof info);
 		g_cType.Set(client, info);
+		g_cSkin.Set(client, "0"); // the breed was of the pet before
 	}
 	g_Type[client] = type;
 	g_Skin[client] = 0;

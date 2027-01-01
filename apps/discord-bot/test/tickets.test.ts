@@ -67,7 +67,10 @@ const form = (
 		...over,
 	});
 
-function setup(answer: TicketAnswer | Error | Promise<TicketAnswer>) {
+function setup(
+	answer: TicketAnswer | Error | Promise<TicketAnswer>,
+	maxPending?: number
+) {
 	const asked: { discordId: string; input: TicketInput }[] = [];
 	const edits: { body: Record<string, unknown>; url: string }[] = [];
 	const logs: string[] = [];
@@ -86,6 +89,7 @@ function setup(answer: TicketAnswer | Error | Promise<TicketAnswer>) {
 			return Promise.resolve(Response.json({}));
 		}) as unknown as typeof fetch,
 		log: (_level, msg, fields) => logs.push(JSON.stringify({ msg, ...fields })),
+		maxPending,
 	});
 	const handle = forms.wrap(() => Promise.reject(new Error("not a form")));
 	return { asked, edits, forms, handle, logs };
@@ -186,6 +190,45 @@ describe("a sent form", () => {
 		expect(JSON.stringify(edits[0]?.body.components)).toContain(
 			`${SITE}/tickets"`
 		);
+	});
+
+	test("a text that opened no ticket is given back", async () => {
+		const sent = () =>
+			form("ticket", { message: "My item is gone", subject: "Backpack" });
+		const text = [{ description: "My item is gone", title: "Backpack" }];
+		for (const answer of [
+			{ skipped: [], status: "rate_limited", ticket: null },
+			{ skipped: [], status: "banned", ticket: null },
+			{ skipped: [], status: "not_linked", ticket: null },
+			new Error("backend timed out"),
+			new Promise<TicketAnswer>(() => undefined),
+		] satisfies Parameters<typeof setup>[0][]) {
+			const { edits, forms, handle, logs } = setup(answer);
+			// biome-ignore lint/performance/noAwaitInLoops: one case after the other
+			await handle(sent());
+			await forms.drain(10);
+			expect(edits[0]?.body.embeds).toEqual(text);
+			expect(logs.join("\n")).not.toContain("My item");
+		}
+		const busy = await setup(opened, 0).handle(sent());
+		expect(busy.data?.content).toContain("Too many tickets");
+		expect(busy.data?.embeds).toEqual(text);
+	});
+
+	test("the steps of a bug report come back too, an open ticket needs no copy", async () => {
+		const sent = () =>
+			form("bug", { details: "On the map", message: "Broken" });
+		const lost = setup(new Error("backend timed out"));
+		await lost.handle(sent());
+		await lost.forms.drain();
+		expect(lost.edits[0]?.body.embeds).toEqual([
+			{ description: "Broken", title: "What you wrote" },
+			{ description: "On the map" },
+		]);
+		const fine = setup(opened);
+		await fine.handle(sent());
+		await fine.forms.drain();
+		expect(fine.edits[0]?.body.embeds).toEqual([]);
 	});
 
 	test("an empty, foreign or unreadable form opens nothing", async () => {

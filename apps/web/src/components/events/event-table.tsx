@@ -8,7 +8,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -21,12 +20,17 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { PencilIcon, RepeatIcon } from "lucide-react";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import {
 	InfiniteEnd,
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { firstLoadError, QueryState } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { RsvpIcon, TagList } from "./event-card";
@@ -99,6 +103,7 @@ export function EventRows({
 								{e.title}
 							</Link>
 							{e.recurring ? <RepeatMark /> : null}
+							{e.guild ? <GuildOnlyMark /> : null}
 							{showRsvp ? <RsvpIcon response={e.myRsvp} /> : null}
 							<StatusBadge event={e} />
 						</div>
@@ -161,7 +166,12 @@ export function EventTable({
 				isEmpty={false}
 				loading={isPending}
 				onRetry={() => refetch()}
-				skeleton={<Skeleton className="h-48 w-full" />}
+				skeleton={
+					<div aria-busy className="space-y-2">
+						<span className="sr-only">Loading events</span>
+						<SkeletonList className="h-20 rounded-lg xl:h-10" count={5} />
+					</div>
+				}
 			>
 				{null}
 			</QueryState>
@@ -216,6 +226,7 @@ export function EventTable({
 											{e.title}
 										</Link>
 										{e.recurring ? <RepeatMark /> : null}
+										{e.guild ? <GuildOnlyMark /> : null}
 										{showRsvp ? <RsvpIcon response={e.myRsvp} /> : null}
 										<StatusBadge event={e} />
 									</div>

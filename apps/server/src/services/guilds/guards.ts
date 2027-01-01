@@ -36,7 +36,10 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { leaveGuildGiveaways } from "../casino/giveaway-members";
+import { leaveGuildEvents } from "../events/guild-exits";
 import { memberLeavesStadiums } from "../inventory/pets/stadium-exits";
+import { leaveGuildPosts } from "../market/guild-post-exits";
 import {
 	guildChatMemberChanged,
 	guildChatMemberLeft,
@@ -153,10 +156,12 @@ const ACTION_TEXT: Record<GuildAction, string> = {
 	contracts: "pick or pin guild contracts",
 	disband: "disband it",
 	edit: "change its settings",
+	events: "plan guild events",
 	invite: "invite players",
 	land: "buy or plant guild land",
 	leave: "leave it",
 	moderate: "pin or remove posts",
+	pool: "give away what is in its prize pool",
 	post: "write posts",
 	promote: "change ranks",
 	requests: "answer join requests",
@@ -404,6 +409,9 @@ export async function removeMember(
 	);
 	await guildChatMemberLeft(guild._id, member.userId, session);
 	await memberLeavesStadiums(guild._id, member.userId, session);
+	await leaveGuildGiveaways(guild._id, member.userId, session);
+	await leaveGuildEvents(guild._id, member.userId, session);
+	await leaveGuildPosts(guild._id, member.userId, session);
 }
 
 /** User ids of the owner and the officers (join request notifications). */

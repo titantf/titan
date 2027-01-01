@@ -8,22 +8,23 @@ import { z } from "zod";
 import { SCRAP_PER_REFINED } from "./price";
 
 /**
- * Where a price comes from: the median of current backpack.tf listings, the
- * site shop's own key price, or metal, which is its own measure.
+ * Where a price comes from: the median of current backpack.tf listings, or
+ * metal, which is its own measure. `shop` is a key: the median of its listings
+ * when `listings` is not 0, else the site shop's own price.
  */
 export const ITEM_PRICE_SOURCES = ["listings", "metal", "shop"] as const;
 
 export const itemPriceSchema = z.object({
 	/** For one item, at the gems the shop pays for refined metal. */
 	gems: z.number().int(),
-	/** The scrap one key is worth at the shop's prices. */
+	/** The scrap one key is worth: on backpack.tf, else at the shop's prices. */
 	keyScrap: z.number().int().min(1),
-	/** Listings the median was taken from; 0 for the other sources. */
+	/** Listings the median was taken from; 0 without a median. */
 	listings: z.number().int(),
 	/** All of it in scrap, keys included. Halves exist: a weapon is 0.05 ref. */
 	scrap: z.number().min(0),
 	source: z.enum(ITEM_PRICE_SOURCES),
-	/** When the listings were read; left out for the other sources. */
+	/** When the listings were read; left out without a median. */
 	updatedAt: z.iso.datetime().optional(),
 });
 export type ItemPrice = z.infer<typeof itemPriceSchema>;

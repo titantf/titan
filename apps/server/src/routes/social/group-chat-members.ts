@@ -12,7 +12,6 @@
 //   POST   /group-chats/:chat/invite/decline             do not
 import {
 	addGroupPlayersSchema,
-	GROUP_CHAT_ADDS_PER_HOUR,
 	groupChatDoneSchema,
 	groupChatMembersSchema,
 	groupPlayersAddedSchema,
@@ -38,11 +37,11 @@ import { assertNotBanned } from "../chat/context";
 import {
 	CHAT_NOT_FOUND,
 	chatParam,
-	countHourly,
 	DONE,
 	GUILD_CHAT,
 	NOT_ALLOWED,
 	viewerId,
+	withinAdds,
 } from "./group-chat-context";
 
 const GROUP_FULL = { code: "GROUP_FULL", status: 409 } as const;
@@ -89,13 +88,10 @@ export const groupChatMemberRoutes = new Hono<AppEnv>()
 			assertNotBanned(c);
 			const me = viewerId(c);
 			const { players } = c.req.valid("json");
-			await countHourly(
-				`social.group.add:u:${me}`,
-				players.length,
-				GROUP_CHAT_ADDS_PER_HOUR,
-				"You added many players. Try again in an hour."
+			const { chat } = c.req.valid("param");
+			return c.json(
+				await withinAdds(me, players, () => addPlayers(me, chat, players))
 			);
-			return c.json(await addPlayers(me, c.req.valid("param").chat, players));
 		}
 	)
 	.delete(

@@ -201,6 +201,15 @@ describe("sections found by name", () => {
 		expect((await found("foxy", "bosses"))[0]?.title).toBe("Foxy the Fox");
 	});
 
+	test("a title opens the page that shows it: of the day or weekly", async () => {
+		expect((await found("owner of europe", "titles"))[0]?.href).toBe(
+			"/titles/weekly#region-owner:eu"
+		);
+		expect((await found("tryhard hat", "titles"))[0]?.href).toBe(
+			"/titles#fast-learner"
+		);
+	});
+
 	test("a player under 18 is not shown giveaways", async () => {
 		expect(await found("walrus", "giveaways", String(minor))).toEqual([]);
 	});

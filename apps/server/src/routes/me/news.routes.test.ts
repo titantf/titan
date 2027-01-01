@@ -261,6 +261,16 @@ describe("what counts as new", () => {
 		expect((await section(user, "shop"))?.ids).toEqual([hat]);
 	});
 
+	test("an item with a planned first day is news from that day on", async () => {
+		const user = await makeUser();
+		const createdAt = new Date(Date.now() - 40 * 24 * HOUR);
+		const now = Date.now();
+		const today = await makeItem({ createdAt, saleStartsAt: now });
+		await makeItem({ saleStartsAt: now + HOUR });
+		await makeItem({ createdAt, saleStartsAt: now - 35 * 24 * HOUR });
+		expect((await section(user, "shop"))?.ids).toEqual([today]);
+	});
+
 	test("a supply offer is news when it opens, not before and not once over", async () => {
 		const user = await makeUser();
 		const now = Date.now();

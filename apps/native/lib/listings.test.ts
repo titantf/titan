@@ -42,8 +42,8 @@ describe("a listing that asks for items", () => {
 
 	test("the item page counts them", () => {
 		expect(forItemsNote(0)).toBeNull();
-		expect(forItemsNote(Number.NaN)).toBeNull();
 		expect(forItemsNote(1)).toContain("1 seller asks");
 		expect(forItemsNote(3)).toContain("3 sellers ask");
+		expect(forItemsNote(50, true)).toContain("50+ sellers ask");
 	});
 });

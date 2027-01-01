@@ -172,6 +172,20 @@ describe("searchUsers", () => {
 		expect(await names("ёжик в")).toEqual(["Ёжик в тумане"]);
 	});
 
+	test("a name with ł typed with l is that name (#6617)", async () => {
+		const base = 76_561_198_100_085_000n;
+		await ProfileModel.insertMany(
+			["Wojłek", "wojlekkk", "wojlek_two"].map((name, i) => ({
+				name,
+				score: i,
+				steamId: String(base + BigInt(i)),
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		const [first] = await searchUsers("wojlek", 5);
+		expect(first?.name).toBe("Wojłek");
+	});
+
 	test("a whole name or username typed is found behind many higher scores", async () => {
 		const base = 76_561_198_100_080_000n;
 		const player = (i: number, fields: Record<string, unknown>) => ({
@@ -235,6 +249,8 @@ describe("searchUsers", () => {
 			toSteam3(zebra),
 			steamProfileUrl(zebra),
 			`steamcommunity.com/profiles/${zebra}/`,
+			`https://titan.tf/u/${zebra}`,
+			`titan.tf/u/${zebra}/inventory`,
 		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one format at a time
 			const hits = await searchUsers(typed, 5);

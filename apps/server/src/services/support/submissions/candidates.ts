@@ -30,10 +30,12 @@ import {
 	StaffApplicationVoteModel,
 	TICKET_STATUS,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { joinDateOrNull } from "../../core/join-date";
 import { casesById } from "../cases";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
+import { LOCK_TX, lockSends } from "../mongo";
 import { loadPeople, type PersonSummary, personOrUnknown } from "../people";
 import { type Actor, isStaffRole } from "../tickets";
 import { accountAgeDays } from "./eligibility";
@@ -46,6 +48,7 @@ const DECIDED_STATUSES = APPLICATION_STATUSES.filter(
 	isDecidedApplicationStatus
 );
 
+type ClientSession = mongoose.ClientSession;
 type Oid = mongoose.Types.ObjectId;
 
 interface CandidateRow {
@@ -146,11 +149,16 @@ async function supportBlock(actor: Actor): Promise<string | null> {
  * Open candidates the actor currently backs (window open, application open).
  * One that staff took off the list is not counted: nobody can withdraw there.
  */
-async function activeSupportCount(userId: string): Promise<number> {
+async function activeSupportCount(
+	userId: string,
+	session?: ClientSession
+): Promise<number> {
 	const votes = await StaffApplicationVoteModel.find(
 		{ kind: "support", userId },
 		{ applicationId: 1 }
-	).lean();
+	)
+		.session(session ?? null)
+		.lean();
 	if (votes.length === 0) {
 		return 0;
 	}
@@ -325,17 +333,36 @@ export async function getCandidate(
 
 /* --------------------------------- votes ---------------------------------- */
 
-async function recount(applicationId: Oid) {
-	const supporters = await StaffApplicationVoteModel.countDocuments({
-		applicationId,
-		kind: "support",
-	});
-	await StaffApplicationModel.updateOne(
-		{ _id: applicationId },
-		{ $set: { supporters } }
-	);
-	return supporters;
-}
+/**
+ * Store one vote and the new number of supporters. Votes of one player at once
+ * (two tabs) run one after the other, so `write` sees the earlier ones. Two
+ * players at once write the same number, so one of them runs again.
+ */
+const storeVote = (
+	actor: Actor,
+	applicationId: Oid,
+	write: (session: ClientSession) => Promise<unknown>
+): Promise<number> =>
+	withTransaction(async (session) => {
+		await lockSends(`candidate-votes:${actor.userId}`, session);
+		await write(session);
+		const supporters = await StaffApplicationVoteModel.countDocuments({
+			applicationId,
+			kind: "support",
+		}).session(session);
+		await StaffApplicationModel.updateOne(
+			{ _id: applicationId },
+			{ $set: { supporters } },
+			{ session }
+		);
+		return supporters;
+	}, LOCK_TX);
+
+/** What the actor said about this candidate so far. */
+const ownVote = (actor: Actor, applicationId: Oid, session: ClientSession) =>
+	StaffApplicationVoteModel.findOne({ applicationId, userId: actor.userId })
+		.session(session)
+		.lean();
 
 /** Shared gate: listed, not your own, still open, you're eligible. */
 async function voteGate(actor: Actor, id: string, needWindow: boolean) {
@@ -355,61 +382,61 @@ async function voteGate(actor: Actor, id: string, needWindow: boolean) {
 	if (block) {
 		throw supportForbidden(block);
 	}
-	const existing = await StaffApplicationVoteModel.findOne({
-		applicationId: row._id,
-		userId: actor.userId,
-	}).lean();
-	return { existing, row };
+	return row;
 }
 
 export async function supportCandidate(actor: Actor, id: string, note: string) {
-	const { existing, row } = await voteGate(actor, id, true);
-	if (existing?.kind === "concern") {
-		throw supportConflict(
-			"VOTE_EXISTS",
-			"You raised a concern about this candidate. Withdraw it first."
+	const row = await voteGate(actor, id, true);
+	const supporters = await storeVote(actor, row._id, async (session) => {
+		const existing = await ownVote(actor, row._id, session);
+		if (existing?.kind === "concern") {
+			throw supportConflict(
+				"VOTE_EXISTS",
+				"You raised a concern about this candidate. Withdraw it first."
+			);
+		}
+		if (
+			!existing &&
+			(await activeSupportCount(actor.userId, session)) >=
+				SUPPORT_RULES.maxActiveSupports
+		) {
+			throw supportConflict(
+				"SUPPORT_LIMIT",
+				`You already back ${SUPPORT_RULES.maxActiveSupports} candidates. Withdraw one to back another.`
+			);
+		}
+		await StaffApplicationVoteModel.updateOne(
+			{ applicationId: row._id, userId: actor.userId },
+			{
+				$set: { note: note.slice(0, SUPPORT_NOTE_MAX) },
+				$setOnInsert: { createdAt: new Date(), kind: "support" },
+			},
+			{ session, upsert: true }
 		);
-	}
-	if (
-		!existing &&
-		(await activeSupportCount(actor.userId)) >= SUPPORT_RULES.maxActiveSupports
-	) {
-		throw supportConflict(
-			"SUPPORT_LIMIT",
-			`You already back ${SUPPORT_RULES.maxActiveSupports} candidates. Withdraw one to back another.`
-		);
-	}
-	await StaffApplicationVoteModel.updateOne(
-		{ applicationId: row._id, userId: actor.userId },
-		{
-			$set: { note: note.slice(0, SUPPORT_NOTE_MAX) },
-			$setOnInsert: { createdAt: new Date(), kind: "support" },
-		},
-		{ upsert: true }
-	);
-	return { supporters: await recount(row._id), viewerVote: "support" as const };
+	});
+	return { supporters, viewerVote: "support" as const };
 }
 
 export async function raiseConcern(actor: Actor, id: string, reason: string) {
-	const { existing, row } = await voteGate(actor, id, false);
-	if (existing?.kind === "support") {
-		throw supportConflict(
-			"VOTE_EXISTS",
-			"You back this candidate. Withdraw your support first."
+	const row = await voteGate(actor, id, false);
+	const supporters = await storeVote(actor, row._id, async (session) => {
+		const existing = await ownVote(actor, row._id, session);
+		if (existing?.kind === "support") {
+			throw supportConflict(
+				"VOTE_EXISTS",
+				"You back this candidate. Withdraw your support first."
+			);
+		}
+		await StaffApplicationVoteModel.updateOne(
+			{ applicationId: row._id, userId: actor.userId },
+			{
+				$set: { note: reason.slice(0, CONCERN_MAX) },
+				$setOnInsert: { createdAt: new Date(), kind: "concern" },
+			},
+			{ session, upsert: true }
 		);
-	}
-	await StaffApplicationVoteModel.updateOne(
-		{ applicationId: row._id, userId: actor.userId },
-		{
-			$set: { note: reason.slice(0, CONCERN_MAX) },
-			$setOnInsert: { createdAt: new Date(), kind: "concern" },
-		},
-		{ upsert: true }
-	);
-	return {
-		supporters: await recount(row._id),
-		viewerVote: "concern" as const,
-	};
+	});
+	return { supporters, viewerVote: "concern" as const };
 }
 
 /**
@@ -423,10 +450,15 @@ export async function withdrawVote(actor: Actor, id: string) {
 		throw supportConflict("SUPPORT_CLOSED", "This application was decided.");
 	}
 	const windowOpen = (row.supportClosesAt?.getTime() ?? 0) > Date.now();
-	await StaffApplicationVoteModel.deleteOne({
-		applicationId: row._id,
-		userId: actor.userId,
-		...(windowOpen ? {} : { kind: "concern" }),
-	});
-	return { supporters: await recount(row._id), viewerVote: null };
+	const supporters = await storeVote(actor, row._id, (session) =>
+		StaffApplicationVoteModel.deleteOne(
+			{
+				applicationId: row._id,
+				userId: actor.userId,
+				...(windowOpen ? {} : { kind: "concern" }),
+			},
+			{ session }
+		)
+	);
+	return { supporters, viewerVote: null };
 }

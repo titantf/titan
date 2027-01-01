@@ -21,7 +21,12 @@ import {
 } from "./exchange";
 import { alertExchangeOrder } from "./exchange-alert";
 import { type OrderItemLean, orderItems } from "./item-order";
-import { freeCopies, readBotItems, type StockCopy } from "./item-stock";
+import {
+	freeCopies,
+	lockCardStock,
+	readBotItems,
+	type StockCopy,
+} from "./item-stock";
 import { assertTradeUrl } from "./trade-url";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
@@ -129,6 +134,7 @@ async function place(
 ): Promise<ItemWithdrawal> {
 	const profile = await getProfileByUserId(userId, session);
 	const picked = pickCopies(await freeCopies(copies, session), request.items);
+	await lockCardStock(picked, session);
 	const price = priceOf(picked, request.total, maxRefined);
 	await assertMayWithdraw(
 		{ gems: price.gems, refined: price.scrap / SCRAP_PER_REFINED, userId },

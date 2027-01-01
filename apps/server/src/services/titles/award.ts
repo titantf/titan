@@ -25,6 +25,7 @@ import { DailyTitleModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { logEvent } from "../../lib/request-log";
 import { notify } from "../core/notifications";
 import { shareTitle } from "../social/moment-events";
@@ -214,7 +215,10 @@ function assertStarted(period: Period, now: Date): void {
 	}
 }
 
-/** Give out the daily titles held on UTC day `day` (from the day before it). */
+/**
+ * Give out the daily titles held on UTC day `day` (from the day before it). A
+ * title that fails does not hold up the others; the call fails at the end.
+ */
 export async function awardDay(
 	day: string,
 	now: Date = new Date()
@@ -222,6 +226,7 @@ export async function awardDay(
 	const period = dayPeriod(day);
 	assertStarted(period, now);
 	const summary = newSummary(day);
+	const failures = new Failures();
 	const done = await existing(day);
 	const awardOne = async (titleId: DailyTitleId) => {
 		const scores = await dailyScores(titleId, dayBefore(day), now);
@@ -235,18 +240,21 @@ export async function awardDay(
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: nine small aggregations, one at a time on purpose
-		await awardOne(titleId);
+		await failures.run({ action: "titles.award_failed", day, titleId }, () =>
+			awardOne(titleId)
+		);
 	}
 	clearTitleHolders();
 	clearTitleRaces();
 	await refreshTags(summary, period, "day", dayBefore(day), now);
+	failures.throwIfAny(`titles of ${day} could not be given out`);
 	return summary;
 }
 
 /**
  * Give out the region owner titles held in the week that starts on `monday`
  * (from the week before it). One holder per region; a region where nobody
- * played five hours rests.
+ * played five hours rests. A region that fails does not hold up the others.
  */
 export async function awardWeek(
 	monday: string,
@@ -255,6 +263,7 @@ export async function awardWeek(
 	const period = weekPeriod(monday);
 	assertStarted(period, now);
 	const summary = newSummary(monday);
+	const failures = new Failures();
 	const done = await existing(monday);
 	const todo: PlayerRegion[] = PLAYER_REGIONS.map((r) => r.id).filter(
 		(region) => !done.has(regionOwnerId(region))
@@ -271,12 +280,21 @@ export async function awardWeek(
 			// The stored number is the XP they really earned that week.
 			const winner = best ? { ...best, value: best.gameXp } : null;
 			// biome-ignore lint/performance/noAwaitInLoops: a handful of regions, one transaction each
-			await record(summary, regionOwnerId(region), period, "week", winner, now);
+			await failures.run(
+				{
+					action: "titles.award_failed",
+					day: monday,
+					titleId: regionOwnerId(region),
+				},
+				() =>
+					record(summary, regionOwnerId(region), period, "week", winner, now)
+			);
 		}
 	}
 	clearTitleHolders();
 	clearTitleRaces();
 	await refreshTags(summary, period, "week", addDays(monday, -7), now);
+	failures.throwIfAny(`region titles of ${monday} could not be given out`);
 	return summary;
 }
 
@@ -298,20 +316,37 @@ async function moveTitleItems(now: Date) {
  * The scheduled run: today's daily titles and this week's region owners, and
  * any of the last few days (and last week) a missed run left out. Oldest
  * first, because a week's ranking reads who owned the region the week before.
- * Then the title items move to the new holders.
+ * Then the title items move to the new holders. A week or day that fails does
+ * not hold up what comes after it; the run still fails at the end.
  */
 export async function runTitleAwards(now: Date = new Date()) {
 	const today = utcDayKey(now);
 	const monday = weekStartKey(now);
+	const failures = new Failures();
 	const weeks: AwardSummary[] = [];
 	for (const week of [addDays(monday, -7), monday]) {
 		// biome-ignore lint/performance/noAwaitInLoops: oldest first on purpose
-		weeks.push(await awardWeek(week, now));
+		const summary = await failures.run(
+			{ action: "titles.week_failed", day: week },
+			() => awardWeek(week, now)
+		);
+		if (summary) {
+			weeks.push(summary);
+		}
 	}
 	const days: AwardSummary[] = [];
 	for (let back = BACKFILL_DAYS; back >= 0; back -= 1) {
+		const day = addDays(today, -back);
 		// biome-ignore lint/performance/noAwaitInLoops: oldest first on purpose
-		days.push(await awardDay(addDays(today, -back), now));
+		const summary = await failures.run(
+			{ action: "titles.day_failed", day },
+			() => awardDay(day, now)
+		);
+		if (summary) {
+			days.push(summary);
+		}
 	}
-	return { days, items: await moveTitleItems(now), weeks };
+	const items = await moveTitleItems(now);
+	failures.throwIfAny("days or weeks of titles were not given out in full");
+	return { days, items, weeks };
 }

@@ -8,6 +8,7 @@ import {
 	changedCart,
 	missingFor,
 	mostInCart,
+	placesInUse,
 } from "./cart-change";
 import type { Cart, CartLine } from "./types";
 
@@ -64,6 +65,14 @@ describe("changedCart", () => {
 		expect(without.ended).toEqual([]);
 		// It was never part of the total.
 		expect(shown(without)).toEqual(shown(CART));
+	});
+});
+
+describe("placesInUse", () => {
+	test("counts what is in the cart after its sale ended (#6749)", () => {
+		expect(placesInUse(CART)).toBe(3);
+		const { item } = line("old", 1, 100);
+		expect(placesInUse({ ...CART, ended: [{ item, quantity: 2 }] })).toBe(5);
 	});
 });
 

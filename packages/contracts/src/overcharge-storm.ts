@@ -45,6 +45,17 @@ export const stormSettingsSchema = z.object({
 });
 export type StormSettings = z.infer<typeof stormSettingsSchema>;
 
+/** PATCH /api/admin/storms/settings (admin). */
+export const stormSettingsSaveSchema = stormSettingsSchema.extend({
+	/**
+	 * The settings the form started from. With them only what differs from
+	 * them is saved, and a setting somebody else changed meanwhile refuses the
+	 * save: 409 CHANGED_MEANWHILE.
+	 */
+	seen: stormSettingsSchema.optional(),
+});
+export type StormSettingsSave = z.infer<typeof stormSettingsSaveSchema>;
+
 export const DEFAULT_STORM_SETTINGS: StormSettings = {
 	enabled: true,
 	gapMinutes: 30,

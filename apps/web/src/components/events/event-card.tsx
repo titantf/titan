@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { ZoneText } from "@/components/core/zone-text";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { announceJoin } from "@/components/servers/announce-join";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
@@ -178,6 +179,7 @@ export function EventCard({
 				<p className="flex flex-wrap items-center gap-x-2 font-medium text-muted-foreground text-xs">
 					<ZoneText>{() => timeLine(event)}</ZoneText>
 					<EventCountdown event={event} />
+					{event.guild ? <GuildOnlyMark /> : null}
 				</p>
 				<Link
 					className="font-semibold text-base leading-snug hover:underline pointer-coarse:-my-[1px] pointer-coarse:py-[1px]"

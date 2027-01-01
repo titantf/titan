@@ -102,8 +102,8 @@ export function multimodProblem(
 	const lower = new Set<string>();
 	for (const category of categories) {
 		const { name } = category;
-		if (!(name && isPoolGroup(name)) || name.includes("/")) {
-			return `"${name}" is not a category name. ${POOL_GROUP_HINT} or /`;
+		if (!(name && isPoolGroup(name))) {
+			return `"${name}" is not a category name. ${POOL_GROUP_HINT}`;
 		}
 		if (lower.has(name.toLowerCase())) {
 			return `The category ${name} is there twice`;

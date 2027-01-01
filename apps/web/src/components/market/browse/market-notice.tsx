@@ -1,5 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
+
+import { failureText } from "@/components/site/query-state";
 import type { Translate } from "@/i18n/translate";
 
 /**
@@ -47,9 +49,7 @@ export function MarketNotice({
 	);
 }
 
-/** The reason of a failed read, as the API said it. */
+/** The reason of a failed read, never a bare "Internal Server Error". */
 export function errorText(error: unknown, t: Translate): string {
-	return error instanceof Error && error.message
-		? error.message
-		: t("Please try again.");
+	return t(failureText(error));
 }

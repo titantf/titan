@@ -308,4 +308,26 @@ describe("casino, dodgeball and activity boards in a scope", () => {
 			(await activityLeaderboard(25, { kind: "region", region: "oce" })).items
 		).toEqual([]);
 	});
+
+	test("activity: the next player takes the place of a deleted account", async () => {
+		const p = await seedPlayers();
+		let number = 0;
+		const threads = (authorId: unknown, n: number) =>
+			Array.from({ length: n }, () => {
+				number += 1;
+				return { authorId, deleted: 0, number };
+			});
+		// The threads of a deleted account stay, its profile is gone. More of
+		// them than one read of profiles asks for.
+		const gone = Array.from({ length: 51 }, () => new ObjectId());
+		await ForumThreadModel.collection.insertMany([
+			...gone.flatMap((id) => threads(id, 4)),
+			...threads(p.de.userId, 3),
+			...threads(p.sg.userId, 2),
+			...threads(p.us.userId, 1),
+		]);
+		const { items } = await activityLeaderboard(2);
+		expect(names(items)).toEqual(["de", "sg"]);
+		expect(ranks(items)).toEqual([1, 2]);
+	});
 });

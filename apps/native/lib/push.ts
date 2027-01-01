@@ -223,6 +223,25 @@ export async function isThisDevice(deviceId: string): Promise<boolean> {
 }
 
 /**
+ * The user presses Remove on a device: for this phone that is remembered
+ * before the server knows, as the removal may wait for a connection and go out
+ * after a restart, where nothing else would remember it. `false`: it was
+ * refused.
+ */
+export async function markDeviceOptedOut(
+	deviceId: string,
+	optedOut: boolean
+): Promise<void> {
+	if (!(await isThisDevice(deviceId))) {
+		return;
+	}
+	await (optedOut
+		? AsyncStorage.setItem(OPT_OUT_KEY, "1")
+		: AsyncStorage.removeItem(OPT_OUT_KEY)
+	).catch(() => undefined);
+}
+
+/**
  * The user removed this phone from their devices: remember it, so the next
  * start does not silently register the token again.
  */

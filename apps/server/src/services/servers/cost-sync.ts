@@ -47,8 +47,11 @@ export interface CostMachine {
 	spec: string;
 }
 
-/** How long a deploy uses prices again instead of asking Azure (#3820). */
-export const REUSE_PRICES_MS = 20 * 3_600_000;
+/**
+ * How long a deploy uses prices again instead of asking Azure (#3820): longer
+ * than the day between two daily runs, so only a missed run makes it ask.
+ */
+export const REUSE_PRICES_MS = 26 * 3_600_000;
 
 /** What a machine's price depends on besides its region. */
 export const specOf = ({ disk, size }: GameMachine) =>
@@ -98,15 +101,20 @@ interface PriceList {
 }
 
 /**
- * The prices stored for `month`, when they were read less than
- * `REUSE_PRICES_MS` ago for exactly these machines; else null.
+ * The prices stored for the month of `now`, or for the month before while the
+ * new one has none, when they were read less than `REUSE_PRICES_MS` ago for
+ * exactly these machines; else null.
  */
 async function storedPrices(
-	month: string,
 	now: Date,
 	machines: readonly GameMachine[]
 ): Promise<PriceList | null> {
-	const row = await ServerCostMonthModel.findOne({ month }).lean();
+	const lastMonth = monthOf(new Date(monthRange(now).start.getTime() - 1));
+	const row = await ServerCostMonthModel.findOne({
+		month: { $in: [monthOf(now), lastMonth] },
+	})
+		.sort({ month: -1 })
+		.lean();
 	if (!row || now.getTime() - row.fetchedAt.getTime() >= REUSE_PRICES_MS) {
 		return null;
 	}
@@ -179,7 +187,7 @@ export async function syncServerCosts({
 	servers: number;
 }> {
 	const month = monthOf(now);
-	const stored = reuse ? await storedPrices(month, now, machines) : null;
+	const stored = reuse ? await storedPrices(now, machines) : null;
 	const priced = stored?.machines ?? (await price(machines));
 	await matchServers(priced);
 	const monthly = priced.reduce((sum, m) => sum + m.cost, 0);

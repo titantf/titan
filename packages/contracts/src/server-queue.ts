@@ -8,10 +8,10 @@
 import { z } from "zod";
 
 import { INTERESTED_TARGET_MAX, parseInterested } from "./interested-limits";
+import { SERVER_QUEUE_TITLE_MAX } from "./server-queue-limits";
 
 /** Most servers one place in the queue covers. */
 export const SERVER_QUEUE_MAX_SERVERS = 60;
-export const SERVER_QUEUE_TITLE_MAX = 60;
 
 const serverId = z.string().regex(/^[0-9a-f]{24}$/);
 

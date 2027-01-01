@@ -2,9 +2,12 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { staffInputSchema } from "@hype/contracts/admin";
+
 import {
 	formatGrantFlags,
 	ROLE_PRESETS,
+	seenRole,
 	staffRightsName,
 } from "./staff-presets";
 
@@ -14,6 +17,23 @@ const preset = (role: "admin" | "mod" | "root") =>
 		ROLE_PRESETS[role].letters,
 		ROLE_PRESETS[role].immunity
 	);
+
+test("an edit names the role it started from, as the server takes it", () => {
+	const seen = seenRole({
+		expiresAt: "2026-12-01T12:00:00.000Z",
+		flags: "acdejko:50",
+		nickname: "Modder",
+		role: "mod",
+		servers: ["*"],
+	});
+	const sent = staffInputSchema.parse({ role: "mod", seen });
+	expect(sent.seen).toEqual({
+		expiresAt: new Date("2026-12-01T12:00:00.000Z"),
+		flags: "acdejko:50",
+		servers: ["*"],
+	});
+	expect(staffInputSchema.parse({ role: "mod" }).seen).toBeUndefined();
+});
 
 describe("staffRightsName", () => {
 	test("each role's preset is the standard", () => {

@@ -32,6 +32,8 @@ const MARKET_REF = /^(?:[a-f0-9]{24}|\d{1,9})$/i;
 /** Figures at the bottom of a card. */
 const FACTS_MAX = 3;
 const ALT_NAME = 90;
+/** Behind a look that is made of light, which a bright quality would swallow. */
+const GLOW_GROUND = "#26323d";
 
 type Fact = NonNullable<DetailCardModel["facts"]>[number];
 
@@ -67,7 +69,7 @@ function itemArt(item: CatalogRow | MarketItem): DetailCardModel["art"] {
 		return { kind: "cover", src: look.src };
 	}
 	return {
-		color: qualityColor(item.quality),
+		color: look?.glows ? GLOW_GROUND : qualityColor(item.quality),
 		kind: "item",
 		src: brandCardStill(item.image, item.name) ?? item.image,
 	};

@@ -2,6 +2,7 @@
 // without secrets, and without other players' ids. Rows where the player is
 // one side of a trade or a game still name the other side, so those ids are
 // replaced, and the name next to a SteamID with it; the player's own stay.
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 import { mongoose } from "@hype/db";
 
 /** Keys never exported: credentials, provably-fair seeds and the like. */
@@ -11,7 +12,6 @@ export const SECRET_KEY =
 /** What another player's id or SteamID is replaced with. */
 export const OTHER_PLAYER = "another player";
 
-const STEAM_ID64 = /^7656119\d{10}$/;
 const USER_ID_LEAF =
 	/^(author|blocked|blocker|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/;
 
@@ -30,7 +30,7 @@ const isUserPath = (path: string, ctx: RedactContext) =>
 const HEX_ID = /^[a-f0-9]{24}$/;
 
 function redactString(value: string, path: string, ctx: RedactContext) {
-	if (STEAM_ID64.test(value) && value !== ctx.steamId) {
+	if (isSteamId64(value) && value !== ctx.steamId) {
 		return OTHER_PLAYER;
 	}
 	if (isUserPath(path, ctx) && HEX_ID.test(value)) {
@@ -55,7 +55,7 @@ function namesOther(
 		doc[key === "name" ? "steamId" : `${key.slice(0, -"Name".length)}SteamId`];
 	return (
 		typeof steamId === "string" &&
-		STEAM_ID64.test(steamId) &&
+		isSteamId64(steamId) &&
 		steamId !== ctx.steamId
 	);
 }

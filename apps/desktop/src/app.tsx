@@ -50,6 +50,7 @@ import {
 	useNavLayoutSync,
 } from "./lib/nav-layout-store";
 import { useNoticePage } from "./lib/notices";
+import { forgetPageMemory } from "./lib/page-memory";
 import {
 	keys,
 	useAccount,
@@ -228,6 +229,7 @@ export function App() {
 			stopWaiting();
 			// A message that was not sent belongs to the account that wrote it.
 			failedMessages.clear();
+			forgetPageMemory();
 			client.resetQueries({ queryKey: keys.notifications });
 			client.resetQueries({ queryKey: keys.sessions });
 			client.resetQueries({ queryKey: ["chat"] });

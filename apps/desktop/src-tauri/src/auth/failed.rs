@@ -12,12 +12,27 @@ const EVENT_AUTH_ERROR: &str = "auth://error";
 /// Shows `code` in the window, in front of the browser. The page takes it when
 /// it is there: the window may still have to open.
 pub fn sign_in_failed(app: &AppHandle, code: &str) {
+    keep(app, code);
+    crate::tray::show_main_window(app);
+    let _ = app.emit(EVENT_AUTH_ERROR, ());
+}
+
+/// The saved sign-in couldn't be read at the start, so the player looks signed
+/// out. A launcher that starts in the tray stays there. Linux without a
+/// keyring is like this at every start, and its player knows.
+pub fn session_unreadable(app: &AppHandle) {
+    if cfg!(target_os = "linux") {
+        return;
+    }
+    keep(app, "unreadable");
+    let _ = app.emit(EVENT_AUTH_ERROR, ());
+}
+
+fn keep(app: &AppHandle, code: &str) {
     let state = app.state::<AppState>();
     if let Ok(mut error) = state.sign_in_error.lock() {
         *error = Some(code.to_owned());
-    }
-    crate::tray::show_main_window(app);
-    let _ = app.emit(EVENT_AUTH_ERROR, ());
+    };
 }
 
 /// After a link with `link_state` that no sign-in waits for: one that came too

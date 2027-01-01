@@ -12,8 +12,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { DownloadIcon } from "lucide-react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
-import { EmptyState } from "@/components/admin/kit/surface";
-import { ApiError } from "@/lib/api-client";
+import { QueryError } from "@/components/site/query-state";
 import { saveBlob } from "@/lib/file-downloads";
 
 import { AudiencePanels } from "./audience";
@@ -37,11 +36,6 @@ const RANGES = PROFILE_INSIGHT_RANGES.map((value) => ({
 	label: RANGE_LABEL[value],
 	value,
 }));
-
-const failure = (error: unknown) =>
-	error instanceof ApiError && error.status < 500
-		? error.message
-		: "Couldn't load the insights.";
 
 export function InsightsOverview({ state }: { state: InsightsState }) {
 	const query = useProfileInsights(state.range, state.player);
@@ -93,7 +87,12 @@ export function InsightsOverview({ state }: { state: InsightsState }) {
 			) : null}
 			{query.isPending ? <OverviewSkeleton /> : null}
 			{query.isError && !data ? (
-				<EmptyState title={failure(query.error)} />
+				<QueryError
+					className="rounded-xl bg-tint"
+					error={query.error}
+					onRetry={() => query.refetch()}
+					title="Couldn't load the insights"
+				/>
 			) : null}
 		</div>
 	);

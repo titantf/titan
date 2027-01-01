@@ -11,7 +11,7 @@ import { toast } from "@/lib/toast";
 
 import type { EventItem, RsvpResponse } from "./types";
 import { eventAnswerKey, useEventAnswer } from "./use-event-answer";
-import { RSVP_LABELS } from "./utils";
+import { REMINDER_NOTE, RSVP_LABELS } from "./utils";
 
 const ANSWERED: Record<
 	RsvpResponse,
@@ -19,7 +19,7 @@ const ANSWERED: Record<
 > = {
 	maybe: {
 		icon: StarIcon,
-		note: "We will remind you 30 minutes before it starts.",
+		note: REMINDER_NOTE,
 		title: "You're interested",
 		tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
 	},
@@ -31,15 +31,22 @@ const ANSWERED: Record<
 	},
 	yes: {
 		icon: CheckIcon,
-		note: "We will remind you 30 minutes before it starts.",
+		note: REMINDER_NOTE,
 		title: "You're going",
 		tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
 	},
 };
 
-/** The reminder goes out before the start, so a live event has none (#4452). */
-const noteOf = (answer: RsvpResponse, live: boolean) =>
-	live && answer !== "no" ? "It is on now." : ANSWERED[answer].note;
+/**
+ * The reminder goes out 30 minutes before the start, so a live event has none
+ * (#4452) and one that starts sooner than that says so (#6443).
+ */
+function noteOf(answer: RsvpResponse, live: boolean, soon: boolean): string {
+	if (answer === "no" || !(live || soon)) {
+		return ANSWERED[answer].note;
+	}
+	return live ? "It is on now." : "It starts in less than 30 minutes.";
+}
 
 const ORDER: RsvpResponse[] = ["yes", "maybe", "no"];
 
@@ -54,6 +61,7 @@ export function RsvpButtons({
 	initial,
 	live,
 	signedIn,
+	soon,
 }: {
 	/** With the answer, what tells a new read of the page from an old one. */
 	counts: EventItem["counts"];
@@ -62,6 +70,8 @@ export function RsvpButtons({
 	/** The event has started. */
 	live: boolean;
 	signedIn: boolean;
+	/** The event starts in less than 30 minutes (`startsSoon`). */
+	soon: boolean;
 }) {
 	const router = useRouter();
 	const [saved] = useSharedChoice<RsvpResponse | null>({
@@ -140,8 +150,8 @@ export function RsvpButtons({
 				</span>
 				<div className="min-w-0">
 					<p className="font-semibold leading-tight">{answer.title}</p>
-					<p className="text-muted-foreground text-xs">
-						{noteOf(current, live)}
+					<p className="text-muted-foreground text-xs" suppressHydrationWarning>
+						{noteOf(current, live, soon)}
 					</p>
 				</div>
 			</div>

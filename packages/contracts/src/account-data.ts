@@ -54,6 +54,8 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"player-contracts",
 	"lottery",
 	"event-rewards",
+	"exchange-orders",
+	"key-orders",
 ] as const;
 export type AccountDeleteBlocker = (typeof ACCOUNT_DELETE_BLOCKERS)[number];
 
@@ -68,11 +70,14 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	crash: "Wait for the crash round you bet on to end.",
 	"event-rewards":
 		"Wait for your event to end or cancel it, so its reward items come back to you.",
+	"exchange-orders":
+		"Wait for your open orders at the Bank to finish or cancel them.",
 	"faction-owner": "Hand your faction to another member or disband it.",
 	giveaways: "Wait for the giveaways you host to end.",
 	"guild-owner": "Hand your guild to another member or disband it.",
 	"hire-jobs": "End your running hire job first.",
 	jackpots: "Wait for the jackpot round you joined to end.",
+	"key-orders": "Finish or cancel your open trade with the trade bot.",
 	lottery: "Wait for the lottery you are in to be drawn.",
 	"market-listings": "Remove your market listings.",
 	mines: "Cash out your open round of Mines.",

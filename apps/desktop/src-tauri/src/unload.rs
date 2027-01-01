@@ -58,6 +58,8 @@ type Screen = (PhysicalPosition<i32>, PhysicalSize<u32>);
 
 /// The longest route kept (a hash such as `#/content/maps`).
 const MAX_HASH: usize = 512;
+/// The most typed text kept, in bytes (the page sends 200,000 characters at most).
+const MAX_MEMORY: usize = 1_000_000;
 
 /// Where the player was: the page's route and how far its body was scrolled.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -65,6 +67,10 @@ const MAX_HASH: usize = 512;
 pub struct View {
     pub hash: String,
     pub scroll: f64,
+    /// What was typed and not sent (`src/lib/page-memory.ts`, #6396). Only in
+    /// this process's memory, and only for the account that typed it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory: Option<String>,
 }
 
 impl View {
@@ -74,16 +80,25 @@ impl View {
             return None;
         }
         let scroll = if scroll.is_finite() { scroll.clamp(0.0, 1e7) } else { 0.0 };
-        Some(Self { hash: hash.to_owned(), scroll })
+        Some(Self { hash: hash.to_owned(), scroll, memory: None })
     }
 
     /// The saved view, with the route the window really showed when it went
     /// (`url_hash`); the scroll belongs to the saved route only.
     pub fn settled(self, url_hash: Option<&str>) -> Self {
         match url_hash.and_then(|hash| Self::checked(&format!("#{hash}"), 0.0)) {
-            Some(shown) if shown.hash != self.hash => shown,
+            Some(shown) if shown.hash != self.hash => Self { memory: self.memory, ..shown },
             _ => self,
         }
+    }
+
+    /// The view on the titan.tf page the player really was on: links on those
+    /// pages do not change the launcher's own route (#6398).
+    pub fn on_site(self, route: Option<&str>) -> Self {
+        if !["#site", "#servers"].iter().any(|page| self.hash.starts_with(page)) {
+            return self;
+        }
+        self.settled(route.and_then(|route| route.strip_prefix('#')))
     }
 
     /// The script the new page runs first.
@@ -178,9 +193,17 @@ impl Unload {
 
 /// The page tells where it is when it is hidden.
 #[tauri::command]
-pub fn save_view(unload: State<'_, Unload>, hash: String, scroll: f64) {
+pub fn save_view(unload: State<'_, Unload>, hash: String, scroll: f64, memory: Option<String>) {
     if let Some(view) = View::checked(&hash, scroll) {
-        *locked(&unload.view) = view;
+        let memory = memory.filter(|text| text.len() <= MAX_MEMORY);
+        *locked(&unload.view) = View { memory, ..view };
+    }
+}
+
+/// Another account, or none: what was typed is not theirs.
+pub fn forget_typed<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(unload) = app.try_state::<Unload>() {
+        locked(&unload.view).memory = None;
     }
 }
 
@@ -236,19 +259,25 @@ pub fn schedule<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(LET_GO_AFTER).await;
-        if !app.state::<Unload>().may_go(ticket) {
+        if hidden(&app, ticket).is_none() {
             return;
         }
-        if let Some(window) = main_window(&app) {
-            if !window.is_visible().unwrap_or(true) {
-                let_go(&app, &window);
-            }
+        let site = crate::site_view::before_gone(&app).await;
+        // It may have been opened while the titan.tf page answered.
+        if let Some(window) = hidden(&app, ticket) {
+            let_go(&app, &window, site.as_deref());
         }
     });
 }
 
-/// Saves the view and frame, ends what the page had running, destroys the window.
-fn let_go<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
+/// The window, when it is still hidden and may go.
+fn hidden<R: Runtime>(app: &AppHandle<R>, ticket: u64) -> Option<Window<R>> {
+    main_window(app).filter(|window| app.state::<Unload>().may_go(ticket) && !window.is_visible().unwrap_or(true))
+}
+
+/// Saves the view and frame, ends what the page had running, destroys the
+/// window. `site`: the route of the titan.tf page in it.
+fn let_go<R: Runtime>(app: &AppHandle<R>, window: &Window<R>, site: Option<&str>) {
     let unload = app.state::<Unload>();
     // Not `get_webview_window`: it finds nothing while a titan.tf page sits
     // in the window (`site_view`); `get_webview` needs `unstable`.
@@ -258,7 +287,7 @@ fn let_go<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
     let url = app.get_webview_window(LABEL).and_then(|page| page.url().ok());
     {
         let mut view = locked(&unload.view);
-        *view = std::mem::take(&mut *view).settled(url.as_ref().and_then(|url| url.fragment()));
+        *view = std::mem::take(&mut *view).settled(url.as_ref().and_then(|url| url.fragment())).on_site(site);
     }
     note_frame(&unload, window);
     app.state::<crate::live::LiveSlot>().end();

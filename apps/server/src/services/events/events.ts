@@ -24,7 +24,7 @@ import { syncEventPack } from "./campaign-dates";
 import { coHostsAfter, takesSelfOff } from "./co-hosts";
 import { linkedContractIds } from "./contracts";
 import { chargeEventFee } from "./fee";
-import { raidTagPolicy } from "./raid-tag";
+import { normalizeTags, raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
 import { moveSeries } from "./series";
 import { canEditSeries, dateInReview } from "./series-review";
@@ -33,10 +33,6 @@ import type { ObjectIdT, Session } from "./types";
 import type { BoostInput, EventInput } from "./validation";
 
 const { ObjectId } = mongoose.Types;
-
-const normalizeTags = (tags: string[]) => [
-	...new Set(tags.map((t) => t.trim()).filter(Boolean)),
-];
 
 function sanitizeBoosts(boosts: BoostInput[]) {
 	return boosts.map((b) => ({

@@ -7,6 +7,8 @@ import {
 	type StaffHunt,
 } from "@hype/contracts/hunt";
 
+import { changedFields } from "@/lib/changed-fields";
+
 export interface HuntDraft {
 	/** Minutes between a find and the next card, as typed. */
 	gap: string;
@@ -56,6 +58,18 @@ export const huntInputOf = (draft: HuntDraft): HuntDraftInput => ({
 	name: draft.name.trim(),
 	prizeItemId: draft.prizeItemId || null,
 });
+
+/**
+ * What a save sends: all of a new hunt. Of a change of `opened` only what
+ * differs from it, so it does not undo what somebody else saved meanwhile.
+ */
+export const huntSaveOf = (
+	draft: HuntDraft,
+	opened?: HuntDraft
+): Partial<HuntDraftInput> =>
+	opened
+		? changedFields(huntInputOf(draft), huntInputOf(opened))
+		: huntInputOf(draft);
 
 /** The free prizes, with the one this hunt already has in front. */
 export const prizeChoices = (

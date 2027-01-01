@@ -1,7 +1,7 @@
 // titan-robotweapons: how the custom weapons in a player's hands wear down
 // (hold.sp has the robot weapon they took, loadout.sp the ones of their Titan
 // loadout, copies.sp the wear the inventory saves, #1599), and their name on the
-// screen. Shots and hits count (at most one per ROBOTHOLD_USE_GAP seconds, so a
+// screen. Shots and its own hits count (at most one per ROBOTHOLD_USE_GAP seconds, so a
 // minigun or flamethrower does not burn through it), and so do the seconds it is
 // out: every ROBOTWEAPON_LASTS uses and every ROBOTWEAPON_WEAR_SECONDS cost 1
 // durability (pure.sp, #1843). A switch to one writes its name with
@@ -159,10 +159,17 @@ public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname
 	return Plugin_Continue;
 }
 
-public void Hold_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)
+/** A hit wears the weapon that made it: not the one in the hands while a sentry, a fire or another weapon hits (#6494). */
+public void Wear_OnHurt(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon,
+	const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	int which = attacker == GetClientOfUserId(event.GetInt("userid")) ? -1 : RobotWeapons_Out(attacker);
+	if (damage <= 0.0 || attacker == victim || weapon <= MaxClients || !RobotWeapons_IsHuman(attacker)
+		|| damagecustom == TF_CUSTOM_BURNING || damagecustom == TF_CUSTOM_BLEEDING
+		|| TitanTf2Loadout_IsSentryOf(inflictor, attacker))
+	{
+		return;
+	}
+	int which = RobotWeapons_Which(attacker, weapon);
 	if (which != -1)
 	{
 		Wear_Use(attacker, which);

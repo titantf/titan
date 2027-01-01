@@ -30,6 +30,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { lockSends } from "../support/mongo";
 import type { FactionLean, MemberLean } from "./dto";
 import {
 	alreadyInFaction,
@@ -232,6 +233,32 @@ export async function removeMember(
 		opts(session)
 	);
 }
+
+/**
+ * Write the faction in the transaction that files an invite or a request. A
+ * disband at the same moment then meets this write and one of the two runs
+ * again, so no pending row outlives its faction.
+ */
+export async function holdFaction(
+	faction: FactionLean,
+	session: Session
+): Promise<void> {
+	const held = await FactionModel.updateOne(
+		{ _id: faction._id },
+		{ $set: { updatedAt: new Date() } },
+		opts(session)
+	);
+	if (held.matchedCount === 0) {
+		throw factionChanged();
+	}
+}
+
+/**
+ * Before the player's open requests are counted: of two requests at once, also
+ * to two factions, one runs again and then counts the other.
+ */
+export const holdRequests = (actor: FactionActor, session: Session) =>
+	lockSends(`faction-requests:${actor.id}`, session);
 
 export const openPending = (now: Date) => ({ expiresAt: { $gt: now } });
 

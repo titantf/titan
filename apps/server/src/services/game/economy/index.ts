@@ -26,8 +26,9 @@ import {
 
 import { rebirthInGame } from "../../rebirth/rebirth";
 import { regionOwnerXpBoost } from "../../titles/xp-boost";
-import { countWelcomePlay } from "../../welcome-boost/start";
+import { countWelcomePlay, earlyStart } from "../../welcome-boost/start";
 import { loadDayLimits } from "../core/day-limits";
+import { registerEarlyRead } from "../core/early-reads";
 import {
 	registerCounterPrefix,
 	registerEvent,
@@ -49,6 +50,7 @@ import { countEggPlay } from "./egg-drops";
 import { countItemPlay } from "./item-play";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
+import { earlyPets } from "./pet-perks";
 import { countPetPlay } from "./pet-playtime";
 import { petXpBoost } from "./pet-xp";
 import { applyPlaytimeRewards } from "./playtime";
@@ -110,6 +112,9 @@ export function register(): void {
 	});
 	// A new player's starting credits, after the first active minutes (#1716).
 	onPlaytime(countWelcomePlay);
+	// Looked up before the transaction of a report with play time (#1459).
+	registerEarlyRead(earlyPets);
+	registerEarlyRead(earlyStart);
 
 	registerXpBoostProvider(economyXpBoost, UNBOOSTED_REASONS);
 	// A region owner's bonus, on top of the boosts above (services/titles).

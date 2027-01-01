@@ -36,7 +36,7 @@ import { closeLiveTradesOnBan } from "./live-trade-close";
 import type { BoxLean } from "./mysterybox-list";
 import { boxRef } from "./mysteryboxes";
 import { clearItemCaches } from "./settlement";
-import { closeUpdate } from "./trade-post-write";
+import { closeUpdate } from "./trade-post-close";
 import { type OfferLean, tradeRef } from "./trade-views";
 
 export interface BanCleanup {

@@ -58,6 +58,9 @@ export interface EventLean {
 	feeGems?: number | null;
 	feePaidBy?: ObjectIdT | null;
 	feeRefundedAt?: Date | null;
+	/** For the members of this guild alone (#6338, ./guild-viewer). */
+	guildId?: ObjectIdT | null;
+	guildOnly?: boolean | null;
 	hostId?: ObjectIdT | null;
 	hostSteamId?: string | null;
 	legacyId?: number | string | null;

@@ -8,10 +8,11 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { LockIcon, PinIcon, PinOffIcon, ShieldMinusIcon } from "lucide-react";
+import { PinIcon, PinOffIcon, ShieldMinusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import {
 	InfiniteEnd,
 	nextPageParam,
@@ -172,11 +173,7 @@ function PostStrip({
 					<PinIcon aria-hidden="true" className="size-3.5" /> Pinned
 				</span>
 			) : null}
-			{only ? (
-				<span className="flex items-center gap-1.5 font-semibold">
-					<LockIcon aria-hidden="true" className="size-3.5" /> Guild only
-				</span>
-			) : null}
+			{only ? <GuildOnlyMark /> : null}
 			<span className="ml-auto flex items-center gap-1">
 				{post.canPin ? (
 					<Button

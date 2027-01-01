@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { medalItemDef } from "@hype/contracts/medal-items";
-import { mongoose, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cardSetsOf } from "../medals/progress";
 import { ensureCardSeries } from "./card-series";
@@ -66,6 +66,52 @@ describe("card set badges (#207)", () => {
 		);
 		await craftSet(owner, 2);
 		expect(await ownSets()).toEqual([{ crafted: 2, series: 2 }]);
+	});
+
+	test("sets crafted from old stacks count too (#6581)", async () => {
+		await ensureCardSeries();
+		await Promise.all(
+			["Uncommon", "Rare", "Epic", "Legendary"].map((quality) =>
+				makeItem({ price: 100, quality })
+			)
+		);
+		const cards = await StoreItemModel.find({
+			legacyId: { $gte: 3801, $lte: 3808 },
+		}).lean();
+		await InventoryItemModel.insertMany(
+			cards.map((card) => ({
+				itemId: card._id,
+				quantity: 3,
+				steamId: owner.steamId,
+				userId: owner.userId,
+			}))
+		);
+		await craftSet(owner, 2);
+		await craftSet(owner, 2);
+		expect(await ownSets()).toEqual([{ crafted: 2, series: 2 }]);
+	});
+
+	test("cards used up in another craft are no set (#6584)", async () => {
+		await ensureCardSeries();
+		const cards = await StoreItemModel.find({
+			legacyId: { $gte: 3801, $lte: 3808 },
+		}).lean();
+		await Promise.all(cards.map((card) => grantItems(owner, card._id)));
+		const ref = {
+			id: new mongoose.Types.ObjectId(),
+			type: "ChemistrySetProgress",
+		};
+		await withTransaction(async (session) => {
+			for (const card of cards) {
+				// biome-ignore lint/performance/noAwaitInLoops: one session does one thing at a time
+				await endCopy(
+					{ itemId: card._id, userId: owner.userId },
+					{ event: "used", ref, via: "craft" },
+					session
+				);
+			}
+		});
+		expect(await ownSets()).toEqual([]);
 	});
 
 	test("a set crafted before its series got more cards still counts (#4057)", async () => {

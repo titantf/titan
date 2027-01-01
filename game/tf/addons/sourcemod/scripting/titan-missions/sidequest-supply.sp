@@ -14,7 +14,8 @@
 // the briefcase contribute. The rules are in sidequest-supply-rules.sp.
 // PvP race (#1274): a neutral (gold) briefcase and the drop zone lie at two
 // fair spots; either team takes it, and the team that delivers it wins. A
-// dropped briefcase stays where it fell for anyone to take.
+// dropped briefcase stays where it fell for anyone to take; out of reach (a
+// death pit, a spawn room, no ground) it goes back to its pickup spot (#6424).
 
 #define SQ_SUPPLY_MODEL "models/flag/briefcase.mdl"
 #define SQ_SUPPLY_NAME "titan_sidequest_supply"
@@ -24,6 +25,7 @@ static int s_iSqSupplyCase = INVALID_ENT_REFERENCE;
 static int s_iSqSupplyGlow = INVALID_ENT_REFERENCE;
 static int s_iSqSupplyUser;       // userid of the carrier, 0 none
 float g_flSqSupplyAt[3];   // where the briefcase lies, or the carrier's last spot
+static float s_flSqSupplyHome[3]; // its pickup spot
 static float s_flSqSupplyDropped; // game time it was dropped, 0 at its pickup spot or carried
 static int s_iSqSupplyTeam;       // the carrier's team
 
@@ -145,7 +147,7 @@ bool SideQuestSupply_Setup(char[] why, int maxlen)
 	}
 	float from[3];
 	float to[3];
-	bool route = g_bSqRace ? SideQuestSupply_FairRoute(from, to) : SideQuestZone_FindRoute(from, to, SQ_SUPPLY_APART);
+	bool route = g_bSqRace ? SideQuestZone_FindFairRoute(from, to, SQ_SUPPLY_APART) : SideQuestZone_FindRoute(from, to, SQ_SUPPLY_APART);
 	if (!route)
 	{
 		strcopy(why, maxlen, "no pickup spot and drop zone far enough apart on this map");
@@ -153,6 +155,7 @@ bool SideQuestSupply_Setup(char[] why, int maxlen)
 	}
 	SideQuestZone_Set(to);
 	g_flSqSupplyAt = from;
+	s_flSqSupplyHome = from;
 	if (!SideQuestSupply_Spawn(from))
 	{
 		strcopy(why, maxlen, "the briefcase could not be placed (no free entity)");
@@ -163,19 +166,6 @@ bool SideQuestSupply_Setup(char[] why, int maxlen)
 	strcopy(g_sSqGoal, SQ_GOAL_LEN, g_bSqRace ? "Race: carry the supplies to the drop zone first, every player sees the carrier"
 		: "Carry the supplies to the drop zone, every enemy sees the carrier");
 	return true;
-}
-
-/** Race: the pickup and the drop zone at two fair spots, SQ_SUPPLY_APART or more apart. */
-static bool SideQuestSupply_FairRoute(float from[3], float to[3])
-{
-	for (int attempt = 0; attempt < 4; attempt++)
-	{
-		if (SideQuestZone_Find(from, 0) && SideQuestZone_Find(to, 0) && GetVectorDistance(from, to) >= SQ_SUPPLY_APART)
-		{
-			return true;
-		}
-	}
-	return false;
 }
 
 /** `client` takes the briefcase: on their back (TF2's "flag" attachment), outlined, told. */
@@ -204,20 +194,12 @@ static void SideQuestSupply_Take(int client)
 	SideQuestSupply_Markers();
 }
 
-/** Moves g_flSqSupplyAt down to the ground under it (the world only); unchanged when there is none. */
-static void SideQuestSupply_Floor()
+/** Falls to the ground. False where not everybody can get it: a death pit (its floor or the trigger above it), a spawn room, no ground. */
+static bool SideQuestSupply_Land()
 {
-	float start[3];
-	float end[3];
-	start = g_flSqSupplyAt;
-	end = g_flSqSupplyAt;
-	start[2] += 16.0;
-	end[2] -= 4096.0;
-	TR_TraceRay(start, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
-	if (TR_DidHit())
-	{
-		TR_GetEndPosition(g_flSqSupplyAt);
-	}
+	bool pit = TitanSpots_InTrigger(g_flSqSupplyAt, TITAN_SPOTS_HURTS, 0.0);
+	return SideQuestZone_Floor(g_flSqSupplyAt) && !pit && !TitanSpots_InTrigger(g_flSqSupplyAt, TITAN_SPOTS_HURTS, 0.0)
+		&& !TitanSpots_InTrigger(g_flSqSupplyAt, TITAN_SPOTS_ROOMS, 0.0);
 }
 
 /** The carrier lost it (`how`): it falls to the ground at g_flSqSupplyAt and the ground timer starts. */
@@ -226,8 +208,12 @@ static void SideQuestSupply_Drop(const char[] how)
 	int client = s_iSqSupplyUser != 0 ? GetClientOfUserId(s_iSqSupplyUser) : 0;
 	SideQuestSupply_Outline(client, false);
 	s_iSqSupplyUser = 0;
-	SideQuestSupply_Floor();
-	s_flSqSupplyDropped = GetGameTime();
+	bool back = !SideQuestSupply_Land() && g_bSqRace; // a race has no return by time
+	if (back)
+	{
+		g_flSqSupplyAt = s_flSqSupplyHome;
+	}
+	s_flSqSupplyDropped = back ? 0.0 : GetGameTime();
 	int box = EntRefToEntIndex(s_iSqSupplyCase);
 	if (box > MaxClients && IsValidEntity(box))
 	{
@@ -242,7 +228,11 @@ static void SideQuestSupply_Drop(const char[] how)
 	}
 	char tag[48];
 	SideQuestHud_Tag(tag, sizeof(tag));
-	if (g_bSqRace)
+	if (back)
+	{
+		Titan_PrintPlainAll("%s: the supplies were dropped out of reach (%s). They are back where they started.", tag, how);
+	}
+	else if (g_bSqRace)
 	{
 		Titan_PrintPlainAll("%s: the supplies were dropped (%s)! Either team can grab them.", tag, how);
 	}
@@ -251,7 +241,7 @@ static void SideQuestSupply_Drop(const char[] how)
 		Titan_PrintPlainAll("%s: the supplies were dropped (%s)! Pick them up within %d s or they return.", tag, how, RoundToFloor(SQ_SUPPLY_GROUND));
 	}
 	SideQuestHud_Sound(SQ_SOUND_LOW);
-	LogMessage("Team contract supply: the briefcase was dropped (%s)", how);
+	LogMessage("Team contract supply: the briefcase was dropped (%s)%s", how, back ? " out of reach, back to its pickup spot" : "");
 	SideQuestSupply_Markers();
 }
 

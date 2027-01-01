@@ -38,6 +38,7 @@
 #include <titan/common/number>
 #include <titan/common/utf8>
 #include <titan/common/contract-hint>
+#include <titan/common/contract-chat>
 #include <titan/common/format>
 #include <titan/common/entity>
 #include <titan/common/tf2>
@@ -211,6 +212,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
 	Cards_Load(client);
+	Community_OnPlayerUpdated(client); // no section update comes with the first answer (#6496)
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)

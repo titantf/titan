@@ -142,6 +142,7 @@ void Idle_OnDisconnect(int client)
 /**
  * titan-autoplay plays for them. A player who was AFK before the map changed is not marked here yet: only the
  * idle system says so, and it takes the first key of the bot for the player's return. So mark them now.
+ * No spawn protection in a fight; god mode from staff or the round end stays (#6429).
  */
 public void Titan_OnAutoplayStart(int client)
 {
@@ -149,6 +150,7 @@ public void Titan_OnAutoplayStart(int client)
 	{
 		Idle_SetAway(client);
 	}
+	SpawnProtect_End(client);
 }
 
 /** titan-autoplay: the keys are the player's own again. */

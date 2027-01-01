@@ -9,6 +9,8 @@ import {
 	ProfileModel,
 } from "@hype/db";
 
+import { workshopContracts } from "../game/challenges-contracts/workshop-runs";
+
 type ObjectIdT = mongoose.Types.ObjectId;
 
 /** A finished contract run (paid out or waiting to be claimed). */
@@ -35,6 +37,28 @@ export function contractRunsOf(userId: ObjectIdT): Promise<number> {
 		...CONTRACT_RUN_DONE,
 		userId,
 	}).exec();
+}
+
+/**
+ * One player's finished contract runs from one read: `all`, and `counted`
+ * without those of contracts that players wrote (the workshop's). Only
+ * `counted` goes toward flair and the Contractor coin (#6324).
+ */
+export async function finishedContractRuns(
+	userId: ObjectIdT
+): Promise<{ all: number; counted: number }> {
+	const rows = await ContractRunModel.aggregate<{ _id: ObjectIdT; n: number }>([
+		{ $match: { ...CONTRACT_RUN_DONE, userId } },
+		{ $group: { _id: "$contractId", n: { $sum: 1 } } },
+	]);
+	const workshop = await workshopContracts(rows.map((row) => row._id));
+	let all = 0;
+	let counted = 0;
+	for (const { _id, n } of rows) {
+		all += n;
+		counted += workshop.has(String(_id)) ? 0 : n;
+	}
+	return { all, counted };
 }
 
 /** Every finished contract run, for the dashboard's total. */

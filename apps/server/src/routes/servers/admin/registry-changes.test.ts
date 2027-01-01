@@ -100,6 +100,37 @@ describe("an edit", () => {
 	});
 });
 
+describe("a port that does not exist", () => {
+	test("is refused in the address and the connect address", async () => {
+		for (const body of [
+			{ address: "10.0.0.5:72015" },
+			{ address: "10.0.0.5:0" },
+			{ alias: "mvm.titan.tf:72015" },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one edit after another
+			expect((await patch(body)).status).toBe(400);
+		}
+		const added = await send(admin, "POST", "/admin/registry", {
+			address: "10.0.0.7:65536",
+			region: "SEA",
+		});
+		expect(added.status).toBe(400);
+		const rows = await GameServerModel.find().lean();
+		expect(rows.map((row) => row.address)).toEqual(["10.0.0.5:27015"]);
+		expect((await patch({ address: "10.0.0.5:65535" })).status).toBe(200);
+	});
+});
+
+describe("a tag", () => {
+	test("that no role or ban could name is refused", async () => {
+		const tags = async () => (await GameServerModel.findById(id).lean())?.tags;
+		expect((await patch({ tags: ["machine attacks"] })).status).toBe(400);
+		expect(await tags()).toEqual(["mvm"]);
+		expect((await patch({ tags: ["MvM", "high-tier_2"] })).status).toBe(200);
+		expect(await tags()).toEqual(["mvm", "high-tier_2"]);
+	});
+});
+
 describe("a deleted server", () => {
 	test("leaves every list that names it, and the others stay", async () => {
 		const other = await GameServerModel.create({

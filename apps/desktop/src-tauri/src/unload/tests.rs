@@ -24,6 +24,30 @@ fn the_route_shown_wins_over_an_old_save() {
 }
 
 #[test]
+fn the_titan_page_the_player_was_on_opens_again() {
+    let saved = |hash: &str| View::checked(hash, 9.0).unwrap_or_default();
+    for (shown, site, back) in [
+        ("#site/forum", Some("#site/forum/t/12?page=2#post-3"), "#site/forum/t/12?page=2#post-3"),
+        ("#servers", Some("#site/servers"), "#site/servers"),
+        ("#site/forum", Some("#site/forum"), "#site/forum"),
+        ("#site/forum", None, "#site/forum"),
+        ("#home", Some("#site/forum"), "#home"),
+    ] {
+        assert_eq!(saved(shown).on_site(site).hash, back, "{shown} {site:?}");
+    }
+    let long = format!("#site/{}", "a".repeat(600));
+    assert_eq!(saved("#site/forum").on_site(Some(&long)).hash, "#site/forum");
+}
+
+#[test]
+fn typed_text_stays_with_the_view_on_any_route() {
+    let typed = View { memory: Some("{}".into()), ..View::checked("#chat", 0.0).unwrap_or_default() };
+    assert_eq!(typed.clone().settled(Some("home")).memory, typed.memory);
+    assert_eq!(typed.clone().settled(Some("site/u/1")).on_site(Some("#site/u/2")).memory, typed.memory);
+    assert!(typed.script().ends_with(r#","memory":"{}"};"#), "{}", typed.script());
+}
+
+#[test]
 fn the_script_hands_the_view_to_the_page() {
     let view = View::checked("#/a\"b", 2.0).unwrap_or_default();
     assert_eq!(view.script(), r##"window.__TITAN_VIEW__ = {"hash":"#/a\"b","scroll":2.0};"##);

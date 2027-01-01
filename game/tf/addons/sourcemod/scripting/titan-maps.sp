@@ -17,7 +17,7 @@
 // visits); the menu comes at the first round end of a visit after that,
 // `!rate` opens it, `!rating` prints the score.
 //
-// Modules (titan-maps/*.sp): globals, bsp (`maps.loaded`), playtime, combat, objectives, rounds,
+// Modules (titan-maps/*.sp): globals, crc and bsp (`maps.loaded`), playtime, combat, objectives, rounds,
 // roundtime (who really played the round, #213), events (payloads), api (rating requests), rating (menu and commands),
 // feedback (`!feedback`, #421).
 #pragma semicolon 1
@@ -43,6 +43,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-maps/globals.sp"
+#include "titan-maps/crc.sp"
 #include "titan-maps/bsp.sp"
 #include "titan-maps/playtime.sp"
 #include "titan-maps/combat.sp"

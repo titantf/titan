@@ -53,8 +53,11 @@ export function AuctionView({
 	viewer: MarketViewer | null;
 	pending?: boolean;
 	backHref: Route;
-	/** A bid in cents; the buyout price buys the item at once. */
-	onBid: (amount: number) => void;
+	/**
+	 * A bid in cents; the buyout price buys the item at once. `onTaken` runs
+	 * once the server took the bid.
+	 */
+	onBid: (amount: number, onTaken?: () => void) => void;
 	onCancel: () => void;
 }) {
 	// Counts openings: each one mounts a fresh dialog at the minimum bid.
@@ -145,10 +148,7 @@ export function AuctionView({
 					key={opened}
 					now={now}
 					onOpenChange={setBidOpen}
-					onSubmit={(amount) => {
-						onBid(amount);
-						setBidOpen(false);
-					}}
+					onSubmit={(amount) => onBid(amount, () => setBidOpen(false))}
 					open={bidOpen}
 					pending={pending}
 					start={bidStart}

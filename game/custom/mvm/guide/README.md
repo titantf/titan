@@ -14,15 +14,16 @@ Each block of `"guide"` is one step, in the order of the map. Its name shows in 
 | `at` | yes | Where, `x y z` in the map. The marker stands there. |
 | `done` | yes | The entity output that ends the step, or a list split by `\|`: any of them. |
 | `more` | no | Exactly what to do, the last help for a team that is still stuck or typed `!hint` four times. At most 160 bytes. |
-| `spots` | no | The exact places when the step has more than one, see below. At most 13. |
+| `spots` | no | The exact places when the step has more than one, see below. At most 14. |
 | `once` | no | `1`: a place of `spots` is done with after its `use` output (else when its entity is gone or disabled). |
 | `mark` | no | The short text on the marker ("Capture this point"). At most 40 bytes. |
 | `start` | no | The output that begins the step. Without it, the step begins when the one before it is done. |
-| `wait` | no | Seconds of story after the start in which no help comes. |
+| `wait` | no | Seconds of story after the start in which no help comes, with the shorter story of `../ma-talk` (that file says how much comes sooner), not the times in the map. |
 | `use` | no | Outputs that mean the team works on the goal (a point being captured, a door losing health). |
 | `count` | no | How many `done` outputs the step takes (three buttons: `3`). |
 | `wave` | no | The wave the step is part of. Needed on a map with more than one wave: a lost wave starts again at its first step. |
 | `boss` | no | `1`: damage on giant robots counts as progress. |
+| `fight` | no | `1`: the goal is to kill robots until a time or a wave is over, so each robot killed counts as progress, however long it takes. |
 | `level` | no | With `boss`, on a map where robots of later rooms already wait behind shut doors: how many units above or below `at` a robot is still in the room of the boss. A stuck robot in there is removed after a while, the others stay. |
 | `robots` | no | `0`: no robots come in this step, so their absence is not a server fault. |
 

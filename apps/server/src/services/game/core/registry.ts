@@ -21,6 +21,7 @@ import type { z } from "zod";
 
 import type { TeamReports } from "./batch-teams";
 import type { EventParts } from "./batch-times";
+import type { EarlyAnswers } from "./early-reads";
 import type { PlayerState } from "./player-state";
 import type { RewardKernel } from "./rewards";
 import type {
@@ -43,6 +44,8 @@ export interface EventCtx {
 	audit: (fields: Record<string, unknown>) => void;
 	/** Count value flow against the server's hourly budget (§9.2). The kernel calls it for grants. */
 	budget: (field: BudgetField, amount: number) => void;
+	/** What was looked up just before the transaction (./early-reads.ts). */
+	readonly early?: EarlyAnswers;
 	readonly eventId: string;
 	readonly gameEventId: ObjectId;
 	/** Report a small changed value (`wallet.credits`); must match a section's hot paths (§12). */

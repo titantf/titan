@@ -10,21 +10,19 @@ import {
 	test,
 } from "bun:test";
 import { PARTNER_SERVER_HOURLY_CAP } from "@hype/contracts/partner-xp";
-import {
-	type mongoose,
-	PartnerServerModel,
-	PartnerXpHourModel,
-} from "@hype/db";
+import { mongoose, PartnerServerModel, PartnerXpHourModel } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { partnerSignature } from "./keys";
 import { acceptPartnerReport } from "./report";
+import { revokePartnerServer, updatePartnerServer } from "./staff";
 
 setDefaultTimeout(60_000);
 
 const HOUR_MS = 3_600_000;
 const KEY_HASH = "a".repeat(64);
 const PLAYER = "76561198000000111";
+const STAFF = { id: new mongoose.Types.ObjectId(), name: "Staff" };
 /** 300 s (85 XP) and 2 kills (60 XP), at the trial tier's 25 %. */
 const LINE_XP = 36;
 /** The middle of an hour: the report's five minutes stay inside it. */
@@ -42,13 +40,17 @@ const partner = () =>
 	PartnerServerModel.create({ keyHash: KEY_HASH, name: "Partner" });
 
 /** A signed report about `hoursAgo`, sent now. */
-async function send(id: mongoose.Types.ObjectId, hoursAgo: number) {
+async function send(
+	id: mongoose.Types.ObjectId,
+	hoursAgo: number,
+	reportId = `report-${hoursAgo}`
+) {
 	const partnerId = String(id);
 	const at = NOW.getTime() / 1000 - hoursAgo * 3600;
 	const payload = JSON.stringify({
 		at,
 		from: at - 300,
-		id: `report-${hoursAgo}`,
+		id: reportId,
 		players: [{ kill: 2, seconds: 300, steamId: PLAYER }],
 		v: 1,
 	});
@@ -91,5 +93,26 @@ describe("the server's hourly cap", () => {
 		await fillThisHour(_id);
 		expect(await send(_id, 0)).toBe(0);
 		expect(await statusOf(_id)).toBe("paused");
+	});
+
+	test("a resumed server is not paused again for the same hour (#6434)", async () => {
+		const { _id } = await partner();
+		await fillThisHour(_id);
+		await send(_id, 0);
+		await updatePartnerServer(STAFF, String(_id), { status: "active" });
+		expect(await send(_id, 0, "report-second")).toBe(0);
+		expect(await send(_id, 0, "report-third")).toBe(0);
+		expect(await send(_id, 2)).toBe(LINE_XP);
+		expect(await statusOf(_id)).toBe("active");
+	});
+
+	test("a report never brings a revoked server back (#6435)", async () => {
+		const { _id } = await partner();
+		await fillThisHour(_id);
+		await Promise.allSettled([
+			...["a", "b", "c", "d"].map((n) => send(_id, 0, `report-race-${n}`)),
+			revokePartnerServer(STAFF, String(_id)),
+		]);
+		expect(await statusOf(_id)).toBe("revoked");
 	});
 });

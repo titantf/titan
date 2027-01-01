@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { WITHDRAWAL_DEFAULTS } from "@hype/contracts/withdrawal-limits";
 import type { WithdrawalRequirement } from "@hype/contracts/withdrawal-requirements";
 import {
+	AccountDeletionModel,
 	BanModel,
 	ExchangeOrderModel,
 	type ExchangeOrderStatus,
@@ -323,6 +324,26 @@ describe("each requirement at the order", () => {
 		await ProfileModel.updateOne({ userId: p.userId }, { $set: { score: 0 } });
 		const again = await withdrawGems(p.userId, 1, k);
 		expect(again.order.id).toBe(first.order.id);
+	});
+
+	test("an account that is being deleted: refused, one that waits is not", async () => {
+		const p = await player();
+		await AccountDeletionModel.create({
+			keepUntil: ago(-30),
+			runAfter: new Date(),
+			userId: p.userId,
+		});
+		await withdrawGems(p.userId, 1, key());
+		await AccountDeletionModel.updateOne(
+			{ userId: p.userId },
+			{ $set: { status: "running" } }
+		);
+		await expect(withdrawGems(p.userId, 1, key())).rejects.toMatchObject({
+			code: "DELETION_STARTED",
+			status: 409,
+		});
+		expect((await profileOf(p.userId))?.gems).toBe(99_000);
+		expect(await ExchangeOrderModel.countDocuments()).toBe(1);
 	});
 });
 

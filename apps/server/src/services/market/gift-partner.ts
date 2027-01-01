@@ -8,11 +8,11 @@
 // misses in the collection book, opens too, unless they closed their trade
 // offers (../wishlist/offers.ts, #4987).
 // Either way the receiver must still accept before anything moves.
-import type { GiftSetting } from "@hype/contracts/exchange-hub";
+import type { GiftAccess, GiftSetting } from "@hype/contracts/exchange-hub";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { takesCopies } from "../wishlist/offers";
-import { type Id, isObjectIdString, MarketError } from "./common";
+import { type Id, MarketError } from "./common";
 import { checkPartner, requireTradablePartner } from "./trade-partner";
 
 /** The parts of an offer that decide whether it is a gift. */
@@ -95,27 +95,23 @@ export async function setGiftSetting(
 }
 
 /**
- * Whether `userId` accepts gifts from anyone (the Send flow asks before it
- * asks the sender for a trade link). Says nothing else about the player.
+ * Whether `userId` accepts gifts from anyone, and whether the viewer needs
+ * their trade link for one (the Send flow asks before it asks the sender for
+ * it). It is the rule of `requireOfferPartner`: who takes offers from everyone,
+ * or from this friend, needs none (#6749).
  */
-export async function acceptsOpenGifts(userId: string): Promise<GiftSetting> {
-	if (!isObjectIdString(userId)) {
+export async function giftAccess(
+	userId: string,
+	viewerId: Id
+): Promise<GiftAccess> {
+	const check = await checkPartner(userId, "", viewerId);
+	if (!check) {
 		throw new MarketError(
 			404,
 			"PARTNER_NOT_FOUND",
 			"This player does not exist."
 		);
 	}
-	const profile = await ProfileModel.findOne(
-		{ userId },
-		{ "settings.openGifts": 1 }
-	).lean<{ settings?: { openGifts?: boolean } }>();
-	if (!profile) {
-		throw new MarketError(
-			404,
-			"PARTNER_NOT_FOUND",
-			"This player does not exist."
-		);
-	}
-	return { openGifts: profile.settings?.openGifts === true };
+	const openGifts = check.profile.settings?.openGifts === true;
+	return { needsLink: !openGifts && check.status === "mismatch", openGifts };
 }

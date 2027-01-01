@@ -170,7 +170,7 @@ export function statusesOf({ away, own }: Placed, now: Date): PetStatus[] {
 	if (away) {
 		return [away.where === "auction" ? "sale" : away.where, ...resting];
 	}
-	return [own.equipped ? "worn" : "home", ...resting];
+	return [own.equipped || own.inLoadout ? "worn" : "home", ...resting];
 }
 
 /** One line on what a pet does, and where its owner can see more. */
@@ -221,8 +221,9 @@ export function statusLine({ away, own }: Placed, now: Date): PetStatusLine {
 		own.restsUntil && rests(own, now)
 			? `rests until ${petDay(new Date(own.restsUntil))}`
 			: "";
-	if (own.equipped) {
-		return { text: rest ? `Worn, ${rest}` : "Worn" };
+	if (own.equipped || own.inLoadout) {
+		const worn = own.equipped ? "Worn" : "In one of your loadouts";
+		return { text: rest ? `${worn}, ${rest}` : worn };
 	}
 	return {
 		text: rest ? `${rest.charAt(0).toUpperCase()}${rest.slice(1)}` : "At home",
@@ -300,7 +301,8 @@ export const tripHref = (ids: readonly string[]): string =>
 /** The picked pets that can go on sale, and why the others stay. */
 export function sellable(pets: readonly OwnPet[]) {
 	const free = pets.filter(
-		({ equipped, favourite }) => !(equipped || favourite)
+		({ equipped, favourite, inLoadout }) =>
+			!(equipped || favourite || inLoadout)
 	);
 	const kept = pets.length - free.length;
 	return {

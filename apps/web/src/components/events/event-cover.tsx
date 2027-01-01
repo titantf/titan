@@ -5,7 +5,6 @@ import type { ComponentProps } from "react";
 
 import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse } from "@/components/servers/types";
-import { useMapThumbnails } from "@/components/servers/use-map-thumbnails";
 import { api } from "@/lib/api-client";
 import { mapSrc } from "@/lib/art-src";
 import { serverBrowserKey } from "@/lib/live/query-keys";
@@ -56,16 +55,15 @@ function PictureCover({
 	);
 }
 
-/** Asks for the servers and their pictures, so only events that need them do. */
+/** Asks for the servers, so only events that need them do. */
 function MapCover(props: CoverProps) {
 	const { data } = useQuery({
 		queryFn: () => api.get<BrowserResponse>("/api/servers"),
 		queryKey: serverBrowserKey(""),
 		staleTime: 60_000,
 	});
-	const thumbnails = useMapThumbnails();
 	const server = data?.servers.find((s) => s.address === props.event.serverIp);
-	const map = server?.state?.map ? coverOf(server, thumbnails) : null;
+	const map = server?.state?.map ? coverOf(server) : null;
 	// Nothing until the servers are here, so the picture is not swapped.
 	const other = data ? EVENT_PICTURE : "";
 	return <PictureCover {...props} picture={map ? mapSrc(map, 1024) : other} />;

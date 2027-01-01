@@ -30,6 +30,7 @@ import {
 } from "@hype/contracts/solo-rules";
 
 import { currencyWords } from "@/components/core/currency-words";
+import type { HeldCoins } from "@/lib/held-coins";
 import { ROULETTE_CHIPS } from "../roulette/board";
 
 export type SoloRound = MinesRound | PlinkoRound | SlideRound;
@@ -133,40 +134,20 @@ export const slideOdds = (coins: number, target: number) => ({
 	profit: soloPayout(coins, target) - coins,
 });
 
-/** A round the server answered, and whether its ball or reel has stopped. */
-export interface HeldRound<Round extends SoloRound> {
-	answeredAt: number;
-	landed: boolean;
+/** A round of this visit whose result the board shows first. */
+export interface HeldRound<Round extends SoloRound> extends HeldCoins {
 	round: Round;
 }
 
-/**
- * The balance to show while rounds are drawn. A bet leaves it at once and its
- * win comes in when the ball has landed. `balance` was read at `readAt`: with
- * the rounds answered before, without those after.
- */
-export function shownBalance({
-	balance,
-	held,
-	readAt,
-	waiting,
-}: {
-	balance: number;
-	held: readonly HeldRound<SoloRound>[];
-	readAt: number;
-	/** Coins of bets that have no answer yet. */
-	waiting: number;
-}): number {
-	let shown = balance - waiting;
-	for (const { answeredAt, landed, round } of held) {
-		if (answeredAt >= readAt) {
-			shown += (landed ? round.payout : 0) - round.coins;
-		} else if (!landed) {
-			shown -= round.payout;
-		}
-	}
-	return Math.max(0, shown);
-}
+/** With a round that was just answered; once, also when that is told twice. */
+export const withRound = <Round extends SoloRound>(
+	held: readonly HeldRound<Round>[],
+	round: Round,
+	answeredAt: number
+): readonly HeldRound<Round>[] =>
+	held.some((one) => one.round.number === round.number)
+		? held
+		: [...held, { answeredAt, landed: false, round }];
 
 /** What stands in the list of last rounds, in hundredths. */
 export function roundMark(round: SoloRound): {

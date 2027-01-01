@@ -76,13 +76,16 @@ function RenameForm({
 	name,
 	onDone,
 	onRename,
+	start,
 }: {
 	name: string;
 	/** Closes the form without a change. */
 	onDone: () => void;
 	onRename: (name: string) => void;
+	/** What the field holds first: the name, or one that was not saved. */
+	start: string;
 }) {
-	const [draft, setDraft] = useState(name);
+	const [draft, setDraft] = useState(start);
 	const field = useRef<HTMLInputElement>(null);
 	useEffect(() => {
 		field.current?.select();
@@ -145,7 +148,8 @@ export function MyLoadoutCard({
 }) {
 	const change = useChangeLoadout(row.slug);
 	const remove = useDeleteLoadout(row.slug);
-	const [renaming, setRenaming] = useState(false);
+	/** The text the rename form opens with; null while it is closed. */
+	const [renaming, setRenaming] = useState<string | null>(null);
 	const { name } = row;
 
 	return (
@@ -156,23 +160,14 @@ export function MyLoadoutCard({
 				showName={false}
 				slug={row.slug}
 			/>
-			{renaming ? (
-				<RenameForm
-					name={name}
-					onDone={() => setRenaming(false)}
-					onRename={(next) => {
-						change.mutate({ name: next });
-						setRenaming(false);
-					}}
-				/>
-			) : (
+			{renaming === null ? (
 				<div className="flex min-w-0 items-center gap-1 pl-1">
 					<b className="min-w-0 flex-1 truncate font-semibold text-[15px]">
 						{name}
 					</b>
 					<Button
 						aria-label={`Rename ${name}`}
-						onClick={() => setRenaming(true)}
+						onClick={() => setRenaming(name)}
 						size="icon-sm"
 						title="Rename"
 						variant="ghost"
@@ -180,6 +175,17 @@ export function MyLoadoutCard({
 						<PencilIcon aria-hidden />
 					</Button>
 				</div>
+			) : (
+				<RenameForm
+					name={name}
+					onDone={() => setRenaming(null)}
+					onRename={(next) => {
+						// A refused name comes back in the form, to change it there.
+						change.mutate({ name: next }, { onError: () => setRenaming(next) });
+						setRenaming(null);
+					}}
+					start={renaming}
+				/>
 			)}
 			{wear}
 			<VisibilitySelect

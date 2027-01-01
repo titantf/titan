@@ -15,12 +15,15 @@ import type { InventoryEntry, MarketItem } from "../types";
 import type {
 	TradePost,
 	TradePostBody,
+	TradePostUsage,
 	TradePostUser,
 	TradePostWant,
 } from "./types";
 
 export interface PostDraft {
 	allowOffers: boolean;
+	/** For the poster's guild alone (#6340); chosen for a new post only. */
+	guildOnly: boolean;
 	/** Dollars as typed ("12.50"); empty = none. */
 	hasCredits: string;
 	/** Whole gems as typed; empty = none. */
@@ -39,6 +42,7 @@ export interface PostDraft {
 
 export const EMPTY_DRAFT: PostDraft = {
 	allowOffers: true,
+	guildOnly: false,
 	hasCredits: "",
 	hasGems: "",
 	hasItems: [],
@@ -77,6 +81,7 @@ export function draftFromPost(post: TradePost): PostDraft {
 		post.wants.find((w) => w.kind === kind)?.amount ?? 0;
 	return {
 		allowOffers: post.allowOffers,
+		guildOnly: post.guildOnly === true,
 		hasCredits: dollars(post.has.credits),
 		hasGems: post.has.gems > 0 ? String(post.has.gems) : "",
 		hasItems: post.has.items
@@ -91,6 +96,48 @@ export function draftFromPost(post: TradePost): PostDraft {
 		),
 		wantOffers: post.wants.some((w) => w.kind === "offers"),
 	};
+}
+
+/** What the form starts with: the post to edit, or a new one. */
+export const startDraft = (
+	post: TradePost | undefined,
+	startItem: string | undefined,
+	guildOnly: boolean
+): PostDraft =>
+	post
+		? draftFromPost(post)
+		: {
+				...EMPTY_DRAFT,
+				guildOnly,
+				hasItems: startItem ? [startItem] : [],
+			};
+
+/** What the kept draft of a new post is told apart by. */
+export const newDraftName = (
+	startItem: string | undefined,
+	guildOnly: boolean
+): string => startItem ?? (guildOnly ? "guild" : "");
+
+/**
+ * Items on the most posts allowed. The post being edited does not count
+ * against itself.
+ */
+export function fullItems(
+	usage: Pick<TradePostUsage, "itemUse" | "maxPostsPerItem"> | undefined,
+	edited: TradePost | undefined
+): Set<string> {
+	if (!usage) {
+		return new Set();
+	}
+	const own = new Set(edited?.has.items.map((entry) => entry.inventoryItemId));
+	return new Set(
+		usage.itemUse
+			.filter(
+				({ inventoryItemId, posts }) =>
+					posts - (own.has(inventoryItemId) ? 1 : 0) >= usage.maxPostsPerItem
+			)
+			.map((use) => use.inventoryItemId)
+	);
 }
 
 /**
@@ -221,6 +268,7 @@ export function draftToBody(draft: PostDraft): TradePostBody {
 	}
 	return {
 		allowOffers: draft.allowOffers,
+		...(draft.guildOnly ? { guildOnly: true } : {}),
 		hasCredits: draft.hasCredits.trim() || 0,
 		hasGems: gemsOf(draft.hasGems) ?? 0,
 		hasItems: draft.hasItems,
@@ -260,6 +308,7 @@ export function draftToPreview(
 		code: "",
 		createdAt: "",
 		expiresAt: "",
+		...(draft.guildOnly ? { guildOnly: true } : {}),
 		has: {
 			credits: centsOf(draft.hasCredits) ?? 0,
 			gems: gemsOf(draft.hasGems) ?? 0,

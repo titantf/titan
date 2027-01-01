@@ -9,6 +9,7 @@ import {
 import { isObjectIdString } from "@hype/db/lib/text";
 import type { GrantedItem, StoreItemRef } from "@hype/game-contract";
 import { cleanItemName } from "../../commerce/items";
+import { NOT_WRAPPED } from "../../inventory/wrapped";
 import { GameRejection } from "../core/errors";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -73,14 +74,14 @@ export function ownerOf(ctx: EventCtx): { steamId: string; userId: ObjectId } {
 	return { steamId: ctx.steamId, userId: ctx.userId };
 }
 
-/** Units of an item definition a user owns. */
+/** Units of an item definition a user can use: a wrapped present (#1351) is none. */
 export const countOwned = (
 	ctx: Pick<EventCtx, "session">,
 	userId: ObjectId,
 	itemId: ObjectId | mongoose.Types.ObjectId
 ) =>
 	InventoryItemModel.countDocuments(
-		{ itemId, userId },
+		{ ...NOT_WRAPPED, itemId, userId },
 		{ session: ctx.session }
 	);
 

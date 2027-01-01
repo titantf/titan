@@ -5,7 +5,6 @@ import type { AccountMoveBlockerRow } from "@hype/contracts/account-moves";
 import {
 	AccountMoveModel,
 	BanModel,
-	ExchangeOrderModel,
 	GamePresenceModel,
 	IpBanModel,
 	KeyPaymentOrderModel,
@@ -112,7 +111,6 @@ export async function openBlockers(
 		grants,
 		playing,
 		keyOrders,
-		exchanges,
 		keyOffers,
 		donations,
 		posts,
@@ -125,10 +123,6 @@ export async function openBlockers(
 			$or: [{ userId }, { steamId }],
 			open: true,
 		}),
-		ExchangeOrderModel.countDocuments({
-			status: { $in: ["awaiting_payment", "awaiting_trade", "pending"] },
-			userId,
-		}),
 		KeyTradeOfferModel.countDocuments({
 			$or: [{ userId }, { partnerSteamId: steamId }],
 			state: { $in: ["claimed", "held"] },
@@ -139,18 +133,17 @@ export async function openBlockers(
 			status: { $in: ["open", "bumped"] },
 		}),
 	]);
-	const staff = shared.some((row) => row.code === "staff-role");
+	const counted = new Set(shared.map((row) => row.code));
 	return [
 		...shared
 			.filter((row) => !FINE_TO_MOVE.has(row.code))
 			.map((row) => ({ ...row, side })),
 		...found(
 			[
-				["staff-role", staff ? 0 : grants],
+				["staff-role", counted.has("staff-role") ? 0 : grants],
 				["pending-deletion", deletion ? 1 : 0],
 				["in-game", playing],
-				["key-orders", keyOrders],
-				["exchange-orders", exchanges],
+				["key-orders", counted.has("key-orders") ? 0 : keyOrders],
 				["key-offers", keyOffers],
 				["bot-donation", donations],
 				["trade-posts", posts],

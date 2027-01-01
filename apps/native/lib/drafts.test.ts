@@ -4,6 +4,9 @@ import { describe, expect, test } from "bun:test";
 import {
 	clearDrafts,
 	draftKey,
+	dropSent,
+	holdsSent,
+	keepDraft,
 	loadDraft,
 	restorePosted,
 	saveDraft,
@@ -77,6 +80,13 @@ describe("drafts", () => {
 		const req = { body, method: "POST", path: "/api/forum/threads" };
 		expect(await restorePosted(storage, "u1", req)).toBe(true);
 		expect(await loadDraft(storage, key, EMPTY)).toEqual(body);
+		await saveDraft(storage, key, EMPTY);
+		const off = { ...req, body: { ...body, allowReactions: false } };
+		await restorePosted(storage, "u1", off);
+		expect(await loadDraft(storage, key, { ...EMPTY, reactions: "" })).toEqual({
+			...body,
+			reactions: "off",
+		});
 		await saveDraft(storage, key, { ...EMPTY, title: "Newer" });
 		expect(await restorePosted(storage, "u1", req)).toBe(false);
 		expect((await loadDraft(storage, key, EMPTY))?.title).toBe("Newer");
@@ -96,6 +106,32 @@ describe("drafts", () => {
 		});
 		const other = { body: { amount: 1 }, method: "POST", path: "/api/x" };
 		expect(await restorePosted(storage, "u1", other)).toBe(false);
+	});
+
+	test("what was sent leaves its box, a newer text stays", async () => {
+		const storage = memoryStorage();
+		const sent = { message: "Who is in?", title: "Tonight" };
+		const draft = { ...sent, message: "Who is in? ", tagIds: ["t1"] };
+		await saveDraft(storage, key, draft);
+		await dropSent(storage, key, sent);
+		expect(storage.map.size).toBe(0);
+		await saveDraft(storage, key, { ...draft, message: "Who is out?" });
+		await dropSent(storage, key, sent);
+		expect((await loadDraft(storage, key, EMPTY))?.message).toBe("Who is out?");
+		expect(holdsSent(draft, sent)).toBe(true);
+		expect(holdsSent({ ...draft, title: "Tomorrow" }, sent)).toBe(false);
+	});
+
+	test("a refused text never replaces a newer one", async () => {
+		const storage = memoryStorage();
+		expect(await keepDraft(storage, key, EMPTY)).toBe(false);
+		expect(await keepDraft(storage, key, { ...EMPTY, title: "One" })).toBe(
+			true
+		);
+		expect(await keepDraft(storage, key, { ...EMPTY, title: "Two" })).toBe(
+			false
+		);
+		expect((await loadDraft(storage, key, EMPTY))?.title).toBe("One");
 	});
 
 	test("signing out forgets drafts and nothing else", async () => {

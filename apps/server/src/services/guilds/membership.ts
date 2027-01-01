@@ -24,6 +24,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { blockersAmong } from "../social/block-checks";
 import { clearCache } from "../stats/cache";
+import { lockSends } from "../support/mongo";
 import type { GuildLean, PendingLean } from "./dto";
 import {
 	alreadyInGuild,
@@ -217,6 +218,8 @@ async function fileRequest(
 	session: Session
 ): Promise<void> {
 	requireFreeSeat(guild);
+	// Of two requests at once, also to two guilds, one counts the other.
+	await lockSends(`guild-requests:${actor.id}`, session);
 	const open = await GuildPendingModel.countDocuments(
 		{ kind: "request", userId: oid(actor.id), ...openPending(now) },
 		opts(session)

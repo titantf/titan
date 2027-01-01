@@ -323,7 +323,7 @@ session() { # number, with | without | timed | autoplay | scenes | before | afte
 			if ((i % 2)); then side=blue; else side=red; fi
 			send "tf_bot_add 1 ${CLASSES[i / 2 % 9]} $side noquota$(people_name $i)$(contracts_name $i)"
 		done
-		if [[ $CASE == slender* && $mode != without ]]; then ready='on=1 boss=[1-9]'; else ready='alive=([6-9]|[12][0-9]) on=1'; send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
+		if [[ $CASE == slender* && $mode != without ]]; then ready='on=1 boss=[1-9]'; else ready='alive=([6-9]|[1-3][0-9]) on=1'; send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
 		[[ $CASE != ff2-scenes ]] || ready='alive=(2[0-9]|3[0-2]) ' # an arena round is no RoundRunning
 	fi
 	mark; wait_new 240 "PC state .*$ready" || { send status; sleep 3; failed "the game does not run"; return 1; }

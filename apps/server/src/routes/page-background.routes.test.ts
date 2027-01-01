@@ -1,7 +1,7 @@
 // HTTP checks of /api/page-background: upload, read back, replace, clear,
 // the served picture's headers, revalidation, where it is stored and under
 // which name, and that one account never sees or touches another's.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import {
 	PAGE_BACKGROUND_LIMITS as LIMITS,
@@ -103,6 +103,35 @@ describe("PUT then GET", () => {
 		expect(second).not.toEqual(first);
 		const meta = await new Image(second ?? new Uint8Array()).metadata();
 		expect([meta.width, meta.height]).toEqual([60, 90]);
+	});
+
+	test("an upload that fails halfway leaves the picture that was there", async () => {
+		const user = await makeUser();
+		await saved(user, png(100, 50));
+		const first = await stored(user);
+		const bucket = db.mongoose.mongo.GridFSBucket.prototype;
+		const open = bucket.openUploadStream;
+		const cut = spyOn(bucket, "openUploadStream").mockImplementation(function (
+			this: typeof bucket,
+			...args: Parameters<typeof open>
+		) {
+			const stream = open.apply(this, args);
+			stream._final = (done) => done(new Error("the database went away"));
+			return stream;
+		});
+		try {
+			expect((await upload(user, png(60, 90))).status).toBe(500);
+			expect(cut).toHaveBeenCalledTimes(1);
+		} finally {
+			cut.mockRestore();
+		}
+		expect(first).not.toBeNull();
+		expect(await stored(user)).toEqual(first);
+		// The next one is stored, and is the only file again.
+		await saved(user, png(60, 90));
+		expect(await stored(user)).not.toEqual(first);
+		const names = (await storedFiles()).map((file) => file.filename);
+		expect(names.filter((name) => name.includes(user.id))).toHaveLength(1);
 	});
 
 	test("If-None-Match of the current picture is 304, an old one is 200", async () => {

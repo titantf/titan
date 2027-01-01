@@ -10,6 +10,7 @@
 //   PATCH  /:id                 replace the caller's open post
 //   POST   /:id/bump            put it on top (once per 30 minutes, free)
 //   PUT    /:id/auto-bump       auto-bump on (Titan+) or off
+//   POST   /:id/open            show a guild-only post to everyone
 //   POST   /:id/close           close it (body: where it sold, optional)
 //   GET    /:id/offer-context   what an offer from this post may contain
 //   POST   /:id/offers          send a trade offer from this post
@@ -75,6 +76,7 @@ import {
 	closePost,
 	createPost,
 	editPost,
+	openPostToEveryone,
 	type PostInput,
 	type PostWantInput,
 	postUsage,
@@ -152,6 +154,7 @@ function toWant(
 /** Request body → service input (dollars → cents). */
 const toInput = (body: z.output<typeof tradePostBodySchema>): PostInput => ({
 	allowOffers: body.allowOffers,
+	guildOnly: body.guildOnly,
 	hasCredits: parseDollars(body.hasCredits),
 	hasGems: body.hasGems,
 	hasItems: body.hasItems,
@@ -165,17 +168,22 @@ export const tradePostRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			response: tradePostPageSchema,
-			summary: "Trade post board: open posts, recently bumped first",
+			summary:
+				"Trade post board: open posts, recently bumped first (guild=1: only those of the caller's guild for its members)",
 		}),
 		validate("query", tradePostListQuerySchema),
 		async (c) => {
 			const query = c.req.valid("query");
 			const viewerId = c.get("user")?.id ?? null;
-			if (query.fulfil === "1" && viewerId === null) {
+			if (viewerId === null && [query.fulfil, query.guild].includes("1")) {
 				throw unauthorized();
 			}
 			const body: TradePostPage = await listBoard(
-				{ ...query, fulfil: query.fulfil === "1" },
+				{
+					...query,
+					fulfil: query.fulfil === "1",
+					guild: query.guild === "1",
+				},
 				viewerId
 			);
 			return c.json(body);
@@ -350,6 +358,26 @@ export const tradePostRoutes = new Hono<AppEnv>()
 		}
 	)
 	.post(
+		"/:id/open",
+		describe({
+			errors: [{ code: "POST_CLOSED", status: 409 }],
+			response: tradePostSchema,
+			summary: "Show the caller's guild-only post to everyone from now on",
+		}),
+		requireUser,
+		writeLimit,
+		idempotent(),
+		validate("param", idParam),
+		async (c) => {
+			assertNotBanned(c);
+			const body: TradePost = await openPostToEveryone(
+				actorOf(c),
+				c.req.valid("param").id
+			);
+			return c.json(body);
+		}
+	)
+	.post(
 		"/:id/close",
 		describe({
 			response: tradePostSchema,
@@ -378,10 +406,11 @@ export const tradePostRoutes = new Hono<AppEnv>()
 		requireUser,
 		validate("param", idParam),
 		async (c) => {
-			const post = await requirePost(c.req.valid("param").id);
+			const viewerId = currentUser(c).id;
+			const post = await requirePost(c.req.valid("param").id, viewerId);
 			const body: TradePostOfferContext = await postOfferContext(
 				post,
-				currentUser(c).id
+				viewerId
 			);
 			return c.json(body);
 		}

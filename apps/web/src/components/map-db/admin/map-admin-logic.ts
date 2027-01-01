@@ -8,10 +8,10 @@ import {
 	type MapAdminDetail,
 	type MapAdminPatchBody,
 	type MapAdminShot,
-	STEAM_ID64_RE,
 	WORKSHOP_ID_RE,
 } from "@hype/contracts/maps-admin";
 import { canBeChosen, pickCover } from "@hype/contracts/maps-cover";
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 
 /** The one line every map database panel shows while its routes 404. */
 export const ROUTES_NOT_LIVE = "Map database routes are not live yet";
@@ -45,7 +45,7 @@ export function parseSteamId(input: string): Parsed {
 		return { value: null };
 	}
 	const id = PROFILES_URL.exec(text)?.[1] ?? text;
-	if (STEAM_ID64_RE.test(id)) {
+	if (isSteamId64(id)) {
 		return { value: id };
 	}
 	if (VANITY_URL.test(text)) {

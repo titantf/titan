@@ -259,7 +259,8 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 					.array(
 						z.object({
 							itemId: objectId,
-							level: z.number().int().min(0).max(1000),
+							// A player starts at level 0, so a reward there is never paid.
+							level: z.number().int().min(1).max(1000),
 						})
 					)
 					.max(2000),

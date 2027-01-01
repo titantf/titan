@@ -1,14 +1,11 @@
 "use client";
 
 import { Input } from "@hype/ui/components/input";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
 
-export interface AmountPreset {
-	label: string;
-	value: string;
-}
+import { type AmountPreset, amountBoxText } from "./amount-text";
 
 /**
  * An amount picked from presets (chips) or typed in the box beside them.
@@ -34,7 +31,7 @@ export function AmountPicker({
 	decimal?: boolean;
 }) {
 	const id = useId();
-	const custom = value !== "" && !presets.some((p) => p.value === value);
+	const [typed, setTyped] = useState("");
 	return (
 		<fieldset className="min-w-0 space-y-1.5">
 			<legend className="mb-1.5 font-medium text-sm">{label}</legend>
@@ -62,8 +59,11 @@ export function AmountPicker({
 						className={prefix ? "pl-7 tabular-nums" : "tabular-nums"}
 						id={id}
 						inputMode={decimal ? "decimal" : "numeric"}
-						onChange={(e) => onChange(e.target.value)}
-						value={custom ? value : ""}
+						onChange={(e) => {
+							setTyped(e.target.value);
+							onChange(e.target.value);
+						}}
+						value={amountBoxText(value, typed, presets)}
 					/>
 				</div>
 			</div>

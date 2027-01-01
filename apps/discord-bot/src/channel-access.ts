@@ -3,6 +3,7 @@
 // from Discord. The starboard asks it before it copies a message. It is strict:
 // any mix of roles that opens the first channel must open the second, also one
 // that nobody has now, and an answer Discord does not give is null, never yes.
+// An age-restricted channel is open only to one that is age-restricted too.
 //
 // Administrators see every channel, so their roles are left out. So are the
 // bot's own role and overwrite: only the bot has those.
@@ -181,6 +182,10 @@ export async function everybodySees(
 	if (PUBLIC_THREADS.has(type)) {
 		const parent = snowflake(field(channel, "parent_id"));
 		source = parent ? await read(`/channels/${parent}`) : null;
+	}
+	// Discord asks for the reader's age at the channel, not at a copy elsewhere.
+	if (field(source, "nsfw") === true && field(board, "nsfw") !== true) {
+		return false;
 	}
 	const roles = readRoles(ids.guildId, guild);
 	const boardRules = readOverwrites(board, ids.botId);

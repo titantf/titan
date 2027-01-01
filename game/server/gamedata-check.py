@@ -7,7 +7,9 @@ infinite ammo crashed the MvM server that way). Every TF2 update can move the of
   gamedata-check.py SERVER_SRV_SO PATH... [--like DIR] [--quiet]
 
   PATH         gamedata files, or folders with *.txt; of SourceMod's own folders in it, the files it reads for TF2
-  --like DIR   of a folder PATH, only the files whose name is also in DIR (this repo's gamedata), and SourceMod's own
+               (with the values of custom/<the same name>, which win, as in SourceMod)
+  --like DIR   of a folder PATH, only the files whose name is also in DIR (this repo's gamedata), those with a
+               custom file, and SourceMod's own, with TF2_FILES
   --quiet      print only problems
 
 Prints "WRONG file: key is OLD, must be NEW" for an offset and "STALE file: key ..." for a signature that
@@ -17,7 +19,8 @@ A stale signature alone does not fail the check: SourceMod refuses to load it, s
 How: the sections SourceMod reads for TF2 ("tf", and "#default" when it supports TF2), the "linux" or
 "linux64" value that fits the binary. A key "Class::Method" is looked up in the first vtable of that
 class, the one SDKCall and DHooks use on an entity; ALIAS names the function of other keys. Offsets of
-struct members (SKIP) are not in a vtable: they are counted, not checked.
+struct members (SKIP) are not in a vtable: they are counted, not checked, except those in MEMBERS. A game function
+that uses such a member has its offset in the code, so an offset that is not there is WRONG (issue 6363).
 A patch writes bytes over the game's code at a fixed distance from the start of a function. When an update
 moves that code, the write cuts an instruction in two and the server crashes on it (issue 2618). PATCHES
 says which code belongs at each of those places, so a wrong place is WRONG too, with the right number.
@@ -70,6 +73,13 @@ SOURCEMOD_KEYS = {
     "WeaponEquip": "CTFPlayer::Weapon_Equip",
 }
 SOURCEMOD = ("sdkhooks.games", "sdktools.games")
+# Files of the archives that plugins for TF2 depend on, not in this repo -> the names of their keys
+SM_TF2_KEYS = {
+    **{key: f"CTFPlayer::{key}" for key in ("ForceRespawn", "RemoveWearable")},
+    **{key: f"CTFWeaponBase::{key}" for key in ("CalcIsAttackCriticalHelper", "CalcIsAttackCriticalHelperNoCrits")},
+    "IsHolidayActive": "CTFGameRules::IsHolidayActive",
+}
+TF2_FILES = {"sm-tf2.games.txt": SM_TF2_KEYS, "tf2.utils.nosoop.txt": ALIAS}
 # Functions with overloads -> the (mangled) arguments of the one the plugins call
 ARGUMENTS = {
     "CBaseObject::CanBeUpgraded": "P9CTFPlayer",
@@ -96,6 +106,21 @@ PATCHES = {
         "Patch_PickupWeaponFromOther": ("84 c0 0f 85", IN_RESPAWN_ROOM),
         "Patch_RespawnRoomTouch": ("84 c0 0f 85", "_ZNK9CTFPlayer10HasTheFlagEP11ETFFlagTypei"),
     },
+}
+# Members of the item schema that tf_econ_data reads -> a game function that uses them, and how far from the
+# member the place is that this function reads
+PARTICLES = "39BInitAttributeControlledParticleSystemsEP9KeyValuesP10CUtlVectorI10CUtlString10CUtlMemoryIS3_iEE"
+MEMBERS = {
+    "CEconItemSchema::m_AttributeMap": ("_ZN15CEconItemSchema28GetAttributeDefinitionByNameEPKc", 0),
+    "CEconItemSchema::m_EquipRegions": ("_ZNK15CEconItemSchema25GetEquipRegionIndexByNameEPKc", 0),
+    "CEconItemSchema::m_mapAttributeControlledParticleSystems": (
+        "_ZN15CEconItemSchema36GetAttributeControlledParticleSystemEi", 0),
+    "CEconItemSchema::m_ParticleSystemTree": ("_ZN15CEconItemSchema36GetAttributeControlledParticleSystemEi", 4),
+    "CEconItemSchema::m_CosmeticUnusualEffectList": (f"_ZN15CEconItemSchema{PARTICLES}", 0),
+    "CEconItemSchema::m_WeaponUnusualEffectList": (f"_ZN15CEconItemSchema{PARTICLES}", 0),
+    "CEconItemSchema::m_TauntUnusualEffectList": (f"_ZN15CEconItemSchema{PARTICLES}", 0),
+    "CTFItemSchema::m_ItemSlotNames": (
+        "_ZN13CTFItemSchema11BInitSchemaEP9KeyValuesP10CUtlVectorI10CUtlString10CUtlMemoryIS3_iEE", 0),
 }
 # Patches that the plugin finds by a pattern: the keys PatchSearch_NAME01.. (patterns), PatchCount_NAME (how
 # many it must find), PatchBits_NAME (how far it looks) and PatchWildcard_NAME (the bytes \x2A may be) ->
@@ -372,8 +397,9 @@ def gamedata_files(paths, like):
             yield path, os.path.basename(path), ALIAS
             continue
         for name in sorted(os.listdir(path)):
-            if name.endswith(".txt") and (not like or os.path.isfile(os.path.join(like, name))):
-                yield os.path.join(path, name), name, ALIAS
+            places = like and (os.path.join(like, name), os.path.join(path, "custom", name))
+            if name.endswith(".txt") and (not like or name in TF2_FILES or any(map(os.path.isfile, places))):
+                yield os.path.join(path, name), name, TF2_FILES.get(name, ALIAS)
         for folder in SOURCEMOD:
             if os.path.isdir(os.path.join(path, folder)):
                 for file in read_for_tf2(os.path.join(path, folder)):
@@ -400,8 +426,20 @@ def main():
     for path, file, names in files:
         platform = "linux64" if elf.wide else "linux"
         offsets, signatures = read_gamedata(path, platform)
+        custom = os.path.join(os.path.dirname(path), "custom", os.path.basename(path))
+        if os.path.isfile(custom):  # SourceMod reads it second
+            for values, more in zip((offsets, signatures), read_gamedata(custom, platform)):
+                values.update(more)
         for key, value in offsets.items():
-            if SKIP.search(key) or (names is SOURCEMOD_KEYS and key not in names):
+            if key in MEMBERS:
+                symbol, further = MEMBERS[key]
+                if struct.pack("<I", value + further) in elf.read(*elf.symbols.get(symbol, (0, 0))):
+                    right += 1
+                    continue
+                wrong += 1
+                print(f"WRONG {file}: {key} is {value}, but {symbol} does not use that place")
+                continue
+            if SKIP.search(key) or (names is not ALIAS and key not in names):
                 skipped += 1
                 continue
             slots = right_offsets(elf, key, names)

@@ -45,8 +45,11 @@ else
 	host="127.0.0.1:27017"
 fi
 
+# HOME: mongosh keeps lock files in its home, and the image's home is /data/db.
+# The image gives that folder to mongod's user as it starts; a lock file that
+# went away in the middle of that stopped the container before mongod ran.
 mongosh_eval() {
-	docker exec mongo mongosh --quiet --eval "$1" 2> /dev/null
+	docker exec -e HOME=/tmp mongo mongosh --quiet --eval "$1" 2> /dev/null
 }
 
 up=""

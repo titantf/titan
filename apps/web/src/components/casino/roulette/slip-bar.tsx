@@ -8,12 +8,23 @@ import {
 import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { SlipRow, TableBar } from "../tables/slip-bar";
+import { HELD_WORDS, SlipRow, TableBar } from "../tables/slip-bar";
 import { ChipRow } from "../tables/titan-chip";
 import { ROULETTE_CHIPS } from "./board";
 
 /** What is in the bar's second row on the left. */
-function SlipText({ placed, waiting }: { placed: number; waiting: number }) {
+function SlipText({
+	held,
+	placed,
+	waiting,
+}: {
+	held: boolean;
+	placed: number;
+	waiting: number;
+}) {
+	if (held) {
+		return HELD_WORDS;
+	}
 	if (waiting > 0) {
 		return (
 			<>
@@ -38,6 +49,7 @@ function SlipText({ placed, waiting }: { placed: number; waiting: number }) {
 export function SlipBar({
 	busy,
 	chip,
+	held,
 	locked,
 	onChip,
 	onClear,
@@ -51,6 +63,8 @@ export function SlipBar({
 }: {
 	busy: boolean;
 	chip: number;
+	/** The slip got no answer: it can be sent again or dropped, not changed. */
+	held: boolean;
 	locked: boolean;
 	onChip: (chip: number) => void;
 	onClear: () => void;
@@ -81,6 +95,7 @@ export function SlipBar({
 			<SlipRow
 				busy={busy}
 				filled={waiting > 0}
+				held={held}
 				locked={locked}
 				onClear={onClear}
 				onPlace={onPlace}
@@ -89,7 +104,7 @@ export function SlipBar({
 				placeLabel="Place bets"
 				signedIn={signedIn}
 			>
-				<SlipText placed={placed} waiting={waiting} />
+				<SlipText held={held} placed={placed} waiting={waiting} />
 			</SlipRow>
 		</TableBar>
 	);

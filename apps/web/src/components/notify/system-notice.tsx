@@ -32,9 +32,12 @@ import { categoryOf } from "@/components/core/notification-categories";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
 import { followOnPage } from "@/lib/follow-on-page";
+import { serverAhead } from "@/lib/server-clock";
 import { toast } from "@/lib/toast";
 import { isToldHere } from "@/lib/told-here";
 import type { CursorPage, NotificationItem } from "@/lib/types";
+
+import { newNotices } from "./new-notices";
 
 /** One icon per notification category; the bell list uses the same set. */
 export const NOTICE_ICON: Record<string, LucideIcon> = {
@@ -112,31 +115,40 @@ export function showSystemNotice(notice: NoticeContent) {
  * When the unread count goes up while the site is open, show the new
  * notifications as notices. Nothing shows on the first count after a page
  * load: what came while you were away waits in the bell (and new items get
- * their own window, found-items.tsx).
+ * their own window, found-items.tsx). The count also goes up when something is
+ * marked as unread: what is older than this page is no news (#6673).
  */
 export function useNoticeToasts(unread: number) {
 	const queryClient = useQueryClient();
 	const last = useRef<number | null>(null);
 	const shown = useRef(new Set<string>());
+	const openedAt = useRef(0);
+	const open = useRef(false);
+	useEffect(() => {
+		openedAt.current ||= Date.now();
+		open.current = true;
+		return () => {
+			open.current = false;
+		};
+	}, []);
 	useEffect(() => {
 		const before = last.current;
 		last.current = unread;
 		if (before === null || unread <= before) {
 			return;
 		}
-		let cancelled = false;
+		// A next change of the count does not stop this read: the notification it
+		// is about would get no notice at all (#6674).
 		api
 			.get<CursorPage<NotificationItem>>("/api/core/notifications", {
-				limit: Math.min(MAX_AT_ONCE, unread - before),
+				limit: MAX_AT_ONCE,
 			})
 			.then((page) => {
-				if (cancelled) {
+				if (!open.current) {
 					return;
 				}
-				for (const n of page.items) {
-					if (n.read || shown.current.has(n.id)) {
-						continue;
-					}
+				const since = openedAt.current + serverAhead();
+				for (const n of newNotices(page.items, shown.current, since)) {
 					shown.current.add(n.id);
 					if (isToldHere(n)) {
 						continue;
@@ -152,8 +164,5 @@ export function useNoticeToasts(unread: number) {
 			.catch(() => {
 				// A notice is a courtesy: the bell still has it.
 			});
-		return () => {
-			cancelled = true;
-		};
 	}, [unread, queryClient]);
 }

@@ -3,8 +3,8 @@
 // window's copy: right before the first paint, and all there is signed out.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
-import { toast } from "sonner";
 
+import { flairChange } from "./flair-change";
 import { flairOf, meetFlair } from "./flair-choice";
 import { keys } from "./keys";
 import {
@@ -14,9 +14,11 @@ import {
 } from "./others-flair";
 import { readPlayerSettings, savePlayerSettings } from "./player-settings";
 import { useAccount } from "./queries";
-import { errorMessage } from "./tauri";
 
 const FRESH_MS = 60_000;
+
+const saveFlair = async (othersFlair: boolean) =>
+	flairOf(await savePlayerSettings({ othersFlair }));
 
 function useFlairAccount() {
 	const account = useAccount().data?.user.id;
@@ -71,20 +73,7 @@ export function useAccountFlair() {
 export function useChooseFlair() {
 	const client = useQueryClient();
 	const { account, queryKey } = useFlairAccount();
-	const { mutate } = useMutation({
-		mutationFn: async (othersFlair: boolean) =>
-			flairOf(await savePlayerSettings({ othersFlair })),
-		onError: (error, next) => {
-			setOthersFlair(!next);
-			toast.error(errorMessage(error));
-		},
-		// An older answer on its way would put the old choice back.
-		onMutate: () => client.cancelQueries({ queryKey }),
-		onSuccess: (saved) => {
-			client.setQueryData(queryKey, saved);
-			followOthersFlair(saved ?? true);
-		},
-	});
+	const { mutate } = useMutation(flairChange(client, queryKey, saveFlair));
 	return useCallback(
 		(next: boolean) => {
 			setOthersFlair(next);

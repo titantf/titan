@@ -8,6 +8,8 @@
 //   join and on every update. Without a ban answer the player joins,
 //   `admin.log {kind: banCheckSkipped}` is queued and the lookup is retried
 //   with backoff; a dev-trust server refuses players outside its dev list;
+// - a ban that only this server has goes when staff lift it on the website
+//   (`banlifts` server section, #5086, localbans.sp);
 // - in-game bans/unbans become `admin.ban` / `admin.unban` events (official
 //   servers only): the SourceBans++ `SBPP_OnBanPlayer` mirror until SBPP is
 //   retired, and the basebans `OnBanClient`/`OnBanIdentity`/`OnRemoveBan`
@@ -76,9 +78,12 @@
 #include "titan-admin/roles.sp"
 #include "titan-admin/ban_texts.sp"
 #include "titan-admin/bans.sp"
+#include "titan-admin/localbans.sp"
+#include "titan-admin/sbpp.sp"
 #include "titan-admin/late.sp"
 #include "titan-admin/ipbans.sp"
 #include "titan-admin/anticheat.sp"
+#include "titan-admin/comms_group.sp"
 #include "titan-admin/comms.sp"
 #include "titan-admin/log.sp"
 #include "titan-admin/plus.sp"
@@ -119,6 +124,7 @@ public void OnPluginStart()
 	LoadTranslations("common.phrases");
 	Roles_Init();
 	IpBans_Init();
+	LocalBans_Init();
 	Anticheat_Init();
 	Comms_Init();
 	Plus_Init();
@@ -150,6 +156,7 @@ public void OnAllPluginsLoaded()
 	g_bIdle = LibraryExists(IDLE_LIBRARY);
 	g_bBaseComm = LibraryExists(BASECOMM_LIBRARY);
 	Strike_FindAdminMenu();
+	LocalBans_OnBootstrap();
 	// Late load: players already in game get their roles and ban check now.
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -282,6 +289,7 @@ public void OnRebuildAdminCache(AdminCachePart part)
 public void TitanAPI_OnBootstrap()
 {
 	IpBans_OnBootstrap();
+	LocalBans_OnBootstrap();
 }
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)

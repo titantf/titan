@@ -16,6 +16,7 @@ import { api } from "@/lib/api-client";
 import { CreateGuildDialog } from "./create-guild-dialog";
 import { GuildEst } from "./guild-est";
 import { useGuildAction } from "./use-guild-action";
+import { useJoinGuild } from "./use-join-guild";
 
 const RANK_LABELS = GUILD_RANK_LABELS;
 
@@ -23,10 +24,7 @@ const guildHref = (tag: string) =>
 	`/guilds/${encodeURIComponent(tag)}` as Route;
 
 function PendingRow({ row }: { row: MyGuildPending }) {
-	const accept = useGuildAction(
-		() => api.post(`/api/guilds/${encodeURIComponent(row.guild.tag)}/join`),
-		{ success: `You joined [${row.guild.tag}].` }
-	);
+	const accept = useJoinGuild(row.guild.tag);
 	const drop = useGuildAction(
 		() =>
 			api.delete(`/api/guilds/${encodeURIComponent(row.guild.tag)}/pending`),

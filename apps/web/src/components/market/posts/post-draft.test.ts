@@ -17,8 +17,10 @@ import {
 	draftToBody,
 	draftToPreview,
 	EMPTY_DRAFT,
+	fullItems,
 	gemsOf,
 	type PostDraft,
+	startDraft,
 	wantCount,
 	withoutGone,
 } from "./post-draft";
@@ -230,6 +232,15 @@ describe("preview and edit", () => {
 		expect(preview).toMatchObject({ isOwner: true, status: "open", user });
 	});
 
+	test("a post for the guild says so in the body, the preview and the edit (#6340)", () => {
+		const typed = draft({ guildOnly: true, hasItems: [INV_ID] });
+		expect(draftToBody(typed).guildOnly).toBe(true);
+		expect(draftToBody(draft())).not.toHaveProperty("guildOnly");
+		const preview = draftToPreview(typed, new Map(), user);
+		expect(preview.guildOnly).toBe(true);
+		expect(draftFromPost(preview).guildOnly).toBe(true);
+	});
+
 	test("a switched off feed is sent, a switched on one is the default", () => {
 		const wanted = { wantOffers: true };
 		expect(draftToBody(draft(wanted))).not.toHaveProperty("shareToFeed");
@@ -260,6 +271,7 @@ describe("preview and edit", () => {
 		} as typeof preview;
 		expect(draftFromPost(post)).toEqual({
 			allowOffers: true,
+			guildOnly: false,
 			hasCredits: "",
 			hasGems: "7",
 			hasItems: [INV_ID],
@@ -314,5 +326,26 @@ describe("board filters and the address", () => {
 		expect(boardParams(NO_FILTERS)).toEqual({});
 		expect(boardUrl(NO_FILTERS)).toBe("/outpost?kind=titan");
 		expect(hasFilters(NO_FILTERS)).toBe(false);
+	});
+});
+
+describe("a new form", () => {
+	test("starts with the item and the audience its link names", () => {
+		expect(startDraft(undefined, undefined, false)).toEqual(EMPTY_DRAFT);
+		expect(startDraft(undefined, INV_ID, true)).toEqual(
+			draft({ guildOnly: true, hasItems: [INV_ID] })
+		);
+	});
+
+	test("an item on the most posts allowed is full; without the numbers none is", () => {
+		const usage = {
+			itemUse: [
+				{ inventoryItemId: INV_ID, posts: 3 },
+				{ inventoryItemId: ITEM_ID, posts: 2 },
+			],
+			maxPostsPerItem: 3,
+		};
+		expect([...fullItems(usage, undefined)]).toEqual([INV_ID]);
+		expect(fullItems(undefined, undefined).size).toBe(0);
 	});
 });

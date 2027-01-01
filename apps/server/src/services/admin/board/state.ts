@@ -30,6 +30,13 @@ export function caseColumn({ assigned, status }: CaseState): BoardColumn {
 	return assigned || status === TICKET_STATUS.userReply ? "in-progress" : "new";
 }
 
+/**
+ * The card is somewhere else than the board showed it: the player answered
+ * since then, or other staff moved it. `from` is missing on an older page.
+ */
+export const columnChanged = (now: BoardColumn, from?: BoardColumn): boolean =>
+	from !== undefined && from !== now;
+
 /** Tickets can be given to someone, so they move both ways. */
 function ticketMoves(state: CaseState): BoardColumn[] {
 	const { assigned, status } = state;

@@ -3,7 +3,7 @@
 import { cardLinkOf } from "@hype/contracts/link-cards";
 import type { PostOptionsResponse } from "@hype/contracts/social";
 import { Button } from "@hype/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, outcomeUncertain } from "@/lib/api-client";
 import {
@@ -21,7 +21,12 @@ import {
 } from "./composer-card";
 import { EditDialog, type EditDialogForm, useEditGuard } from "./edit-dialog";
 import { errorToast } from "./feedback";
-import { linkCardEdit, useApplyEdit, withPostOptions } from "./post-edits";
+import {
+	linkCardEdit,
+	readOptionsAgain,
+	useApplyEdit,
+	withPostOptions,
+} from "./post-edits";
 import type { AudienceChoice, ReplySettings } from "./post-options-model";
 import type { FeedPost } from "./types";
 
@@ -31,6 +36,7 @@ const READERS = [
 ] as const;
 
 const settingsOf = (post: FeedPost): ReplySettings => ({
+	allowReactions: post.allowReactions ?? false,
 	approveReplies: post.approveReplies ?? false,
 	replyAudience: post.replyAudience ?? "anyone",
 });
@@ -51,6 +57,9 @@ function useSettings(post: FeedPost) {
 				};
 	/** Only what differs from the post, as PATCH …/options takes it. */
 	const changes = {
+		...(picked.allowReactions === saved.allowReactions
+			? {}
+			: { allowReactions: picked.allowReactions }),
 		...(picked.approveReplies === saved.approveReplies
 			? {}
 			: { approveReplies: picked.approveReplies }),
@@ -94,6 +103,7 @@ function EditForm({
 	const settings = useSettings(post);
 	const [optionsOpen, setOptionsOpen] = useState(false);
 	const applyEdit = useApplyEdit();
+	const queryClient = useQueryClient();
 
 	const content = editedContent(post.message, draft.text, pictures.urls);
 	const card = linkCardEdit({
@@ -117,6 +127,7 @@ function EditForm({
 				next = withPostOptions(post, options);
 				// Saved for good, also when the text is refused below.
 				onEdited?.(next);
+				readOptionsAgain(queryClient, post.id);
 			}
 			if (rewritten) {
 				const answer = await api.patch<{ post: FeedPost }>(

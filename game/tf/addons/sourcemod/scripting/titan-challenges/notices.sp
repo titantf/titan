@@ -38,7 +38,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	{
 		char who[TITAN_CHAT_NAME_BYTES];
 		Objective_ChatName(client, who, sizeof(who));
-		Titan_PrintNamed(client, "%s completed the campaign contract '%s'", who, name);
+		Titan_PrintNamed(client, "%s completed the campaign contract " ... TITAN_CONTRACT_NAME, who, name);
 		First_OnCompleted(client, data);
 	}
 	Rewards_Add(client, data, "rewards", false);

@@ -33,6 +33,7 @@ import {
 	moved,
 	nextPriority,
 	toBody,
+	toChanges,
 } from "./category-form";
 import { SAMPLE_CATEGORIES } from "./category-sample";
 import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
@@ -177,7 +178,10 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 	const save = useMutation({
 		mutationFn: (draft: CategoryDraft) =>
 			editing
-				? api.patch(`/api/forum/categories/${editing.id}`, toBody(draft))
+				? api.patch(
+						`/api/forum/categories/${editing.id}`,
+						toChanges(draft, editing)
+					)
 				: api.post("/api/forum/categories", toBody(draft, nextPriority(items))),
 		onError: fail("Could not save the category"),
 		onSuccess: () => {

@@ -6,7 +6,10 @@
 //     carries the outcome and the map's new average for the chat line;
 //   - `maps.rate.prompt`: "Ask me later" / "Never ask for this map".
 // A status read made right after a play time flush waits for that flush's
-// result first, so the seconds just played already count.
+// result first, so the seconds just played already count. `!rate` waits for
+// RATING_WAIT seconds at most: in an outage the play time stays in the queue (#6519).
+
+#define RATING_WAIT 5.0
 
 /** Why the status is read: the round end prompt, `!rate` or `!rating`. */
 enum RatingAsk
@@ -26,6 +29,8 @@ enum struct RatingStatus
 	int count;
 }
 
+static int g_iRatingWait[MAXPLAYERS + 1]; // `!rate` waits for its play time: the packed value, 0 = no
+
 /** Packs a client's userid and the reason into one callback value. */
 static int Api_Pack(int client, RatingAsk ask)
 {
@@ -40,25 +45,63 @@ static int Api_Unpack(int data, RatingAsk &ask)
 
 /**
  * Reads the player's rating status; when the visit has unsent play time,
- * sends it first and reads once the server answered.
+ * sends it first and reads once the server answered. `!rating` shows the map's
+ * score only, and nothing is answered while offline: these read at once.
  */
 void Api_RatingStatus(int client, RatingAsk ask)
 {
-	if (!PlayTime_Flush(client, Api_OnPlayTimeFlushed, Api_Pack(client, ask)))
+	int data = Api_Pack(client, ask);
+	if (ask == RatingAsk_Rate)
 	{
+		g_iRatingWait[client] = data;
+	}
+	if (ask == RatingAsk_Score || (ask == RatingAsk_Rate && (!g_bApi || !TitanAPI_IsOnline()))
+		|| !PlayTime_Flush(client, Api_OnPlayTimeFlushed, data))
+	{
+		if (ask == RatingAsk_Rate)
+		{
+			g_iRatingWait[client] = 0;
+		}
+		Api_RequestStatus(client, ask);
+		return;
+	}
+	if (ask == RatingAsk_Rate)
+	{
+		CreateTimer(RATING_WAIT, Timer_RatingWait, data, TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+/** The play time of a `!rate` was not answered in time: read without it. */
+public Action Timer_RatingWait(Handle timer, any data)
+{
+	RatingAsk ask;
+	int client = Api_Unpack(data, ask);
+	if (client > 0 && g_iRatingWait[client] == data)
+	{
+		g_iRatingWait[client] = 0;
 		Api_RequestStatus(client, ask);
 	}
+	return Plugin_Stop;
 }
 
 public void Api_OnPlayTimeFlushed(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
 {
 	RatingAsk ask;
 	int client = Api_Unpack(data, ask);
-	if (client > 0)
+	if (client <= 0)
 	{
-		// Also after a rejected or late flush: the server's recorded time still answers.
-		Api_RequestStatus(client, ask);
+		return;
 	}
+	if (ask == RatingAsk_Rate)
+	{
+		if (g_iRatingWait[client] != data)
+		{
+			return; // Timer_RatingWait has read it
+		}
+		g_iRatingWait[client] = 0;
+	}
+	// Also after a rejected or late flush: the server's recorded time still answers.
+	Api_RequestStatus(client, ask);
 }
 
 static void Api_RequestStatus(int client, RatingAsk ask)

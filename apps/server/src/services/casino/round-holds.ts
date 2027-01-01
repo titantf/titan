@@ -62,20 +62,20 @@ export async function holdItems(
 
 /**
  * Hand every item held by `ref` to the winner's inventory. `found`: a win,
- * so the items others staked reach the winner's found-items inbox
- * (`awardHeldItems`).
+ * so the items others staked reach the winner's found-items inbox;
+ * `offFeed`: they stay off the public drops feed (`awardHeldItems`).
  */
 export async function awardRoundItems(
 	ref: LockRef,
 	to: { userId: Id; steamId?: string | null },
 	session: Session,
-	found?: HeldAwardFound
+	how: { found?: HeldAwardFound; offFeed?: boolean } = {}
 ): Promise<number> {
 	const moved = await awardHeldItems(
 		ref,
 		{ steamId: to.steamId ?? "", userId: to.userId },
 		session,
-		{ found }
+		how
 	);
 	return moved.length;
 }
@@ -83,13 +83,14 @@ export async function awardRoundItems(
 /**
  * A giveaway win: the pot goes to the winner and reaches their found-items
  * inbox as a gift from the host. Silent: the "You won" notification is the
- * one notice.
+ * one notice. `offFeed`: a guild-only giveaway (#6337).
  */
 export async function releaseGiveawayWin(
 	ref: LockRef,
 	winner: { userId: Id; steamId?: string | null },
 	hostId: Id,
-	session: Session
+	session: Session,
+	offFeed = false
 ): Promise<number> {
 	const host = await ProfileModel.findOne(
 		{ userId: hostId },
@@ -98,9 +99,8 @@ export async function releaseGiveawayWin(
 	).lean<{ name?: string | null }>();
 	const from = { name: host?.name || "A player", userId: hostId };
 	return await awardRoundItems(ref, winner, session, {
-		from,
-		method: "gift",
-		silent: true,
+		found: { from, method: "gift", silent: true },
+		offFeed,
 	});
 }
 

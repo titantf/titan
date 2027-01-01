@@ -186,15 +186,23 @@ async function setsOf(userId: Id): Promise<number> {
 /**
  * The trading card sets a player crafted, per series (#207), from the item
  * log: a craft uses up one of each card, so a series was crafted as often as
- * its least used card. Single cards a Chemistry Set used up make no set. Cards
- * added to a set later do not take away the sets crafted before (`first`).
+ * its least used card. Cards that went into something else (a Chemistry Set, a
+ * blueprint) have a `ref` to it and make no set (#6584). Cards added to a set
+ * later do not take away the sets crafted before (`first`).
  */
 export async function cardSetsOf(
 	userId: Id,
 	session: mongoose.ClientSession | null = null
 ): Promise<MedalProgress["cardSets"]> {
 	const rows = await ItemHistoryModel.aggregate<{ _id: Id; n: number }>([
-		{ $match: { event: "used", fromUserId: userId, via: "craft" } },
+		{
+			$match: {
+				event: "used",
+				fromUserId: userId,
+				refType: null,
+				via: "craft",
+			},
+		},
 		{
 			$group: { _id: "$itemId", n: { $sum: { $ifNull: ["$quantity", 1] } } },
 		},

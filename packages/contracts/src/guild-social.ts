@@ -50,14 +50,23 @@ export const GUILD_EVENT_KINDS = [
 	"drop",
 	"post_removed",
 	"level",
+	"giveaway",
+	"giveaway_won",
+	"pool_added",
 ] as const;
 export type GuildEventKind = (typeof GUILD_EVENT_KINDS)[number];
 
-/** The week's contracts and removed posts: members see them, the public does not. */
+/**
+ * The week's contracts, removed posts, guild-only giveaways and the prize
+ * pool: members see them, the public does not.
+ */
 export const GUILD_MEMBER_EVENT_KINDS: readonly GuildEventKind[] = [
 	"picked",
 	"contract_done",
 	"post_removed",
+	"giveaway",
+	"giveaway_won",
+	"pool_added",
 ];
 
 /** Items of this quality and above get a line in the finder's guild log. */
@@ -84,7 +93,18 @@ export const guildEventSchema = z.object({
 			item: historyItemSchema.extend(itemCopySchema.shape),
 		})
 		.nullable(),
+	/** The guild-only giveaway (giveaway, giveaway_won); absent on every other line. */
+	giveaway: z
+		.object({
+			/** Its items are from the prize pool of the guild (#6339). */
+			fromPool: z.boolean().optional(),
+			number: z.number().int(),
+			title: z.string(),
+		})
+		.optional(),
 	id: z.string(),
+	/** Names of the items put in the prize pool (pool_added), one per copy. */
+	items: z.array(z.string()).optional(),
 	kind: z.enum(GUILD_EVENT_KINDS),
 	/** The guild level reached (level); absent on every other line. */
 	level: z.number().int().optional(),

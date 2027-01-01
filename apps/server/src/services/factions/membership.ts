@@ -32,6 +32,8 @@ import {
 import {
 	addMember,
 	type FactionActor,
+	holdFaction,
+	holdRequests,
 	loadFactionByTag,
 	mapDuplicate,
 	nameTaken,
@@ -177,6 +179,7 @@ async function fileRequest(
 	if ((faction.memberCount ?? 0) >= FACTION_MEMBER_CAP) {
 		throw factionFull(FACTION_MEMBER_CAP);
 	}
+	await holdRequests(actor, session);
 	const open = await FactionPendingModel.countDocuments(
 		{ kind: "request", userId: oid(actor.id), ...openPending(now) },
 		opts(session)
@@ -188,6 +191,7 @@ async function fileRequest(
 			`You already have ${FACTION_MAX_OPEN_REQUESTS} open join requests. Cancel one first.`
 		);
 	}
+	await holdFaction(faction, session);
 	// Upsert: a lapsed row the TTL monitor has not removed yet is reused.
 	await FactionPendingModel.updateOne(
 		{ factionId: faction._id, userId: oid(actor.id) },
@@ -364,6 +368,7 @@ export async function invitePlayer(
 				);
 			}
 		}
+		await holdFaction(faction, session);
 		await FactionPendingModel.updateOne(
 			{ factionId: faction._id, userId: target.userId },
 			{

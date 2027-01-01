@@ -37,6 +37,7 @@ const pet = (over: Partial<OwnPet>): OwnPet => ({
 	grownAt: null,
 	hunger: "hungry",
 	id: "rex",
+	inLoadout: false,
 	item: {
 		description: "",
 		function: "",

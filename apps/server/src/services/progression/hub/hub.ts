@@ -42,7 +42,7 @@ async function profileParts(
 	const early = id ? boardReads(id, now, shared) : undefined;
 	const open = openGroupQuests(now);
 	// Nobody waits for them when the profile cannot be read.
-	early?.catch(() => undefined);
+	early?.first.catch(() => undefined);
 	open.catch(() => undefined);
 	const profile = id
 		? await ProfileModel.findOne(

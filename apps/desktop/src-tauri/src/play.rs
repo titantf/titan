@@ -69,7 +69,7 @@ pub async fn tf2_state() -> AppResult<GameRun> {
 #[tauri::command]
 pub async fn stop_tf2(app: AppHandle) -> AppResult<()> {
     tokio::task::spawn_blocking(move || {
-        if running::tf2_running() != Some(true) {
+        if running::tf2_running() != Some(true) && !idle::is_open_unnoted() {
             // It closed by itself between two looks, or Steam never started
             // it for Idle mode: that start is over too.
             let starting = idle::is_starting();

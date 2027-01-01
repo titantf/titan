@@ -28,6 +28,7 @@ name: CI
 #   game-server-tests-1 to -4      the tests on a real game server, each in the emptiest line (server-lines.yml, #2980)
 #   game-server-tests-long, -long-2  its long measurements (10 to 90 minutes each), each in the emptiest of the two
 #   suites-1 to -3                 the game and desktop suites (suites.yml), own lines per caller
+#   web-build-cache                the website's build cache, after a push that found it old (web-cache.yml, #991)
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
 #
 # The game and desktop suites run in suites.yml ("CI suites"), so
@@ -127,6 +128,9 @@ jobs:
       - name: The CI scripts' own tests (scripts/ci)
         if: ${{ !cancelled() }}
         run: bun test scripts/ci
+      - name: The page crawler's own tests (tools/route-crawler)
+        if: ${{ !cancelled() }}
+        run: bun test tools/route-crawler/test
       # High/critical advisories fail unless accepted in .github/audit-allowlist.txt (owner, expiry, reason);
       # moderate/low ones in the trade bot's runtime closure are warnings (scripts/supply/audit-gate.ts).
       - name: Audit gate (bun audit + allowlist)
@@ -177,7 +181,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start MongoDB replica set (in the background; test-group.sh waits)
-        run: (scripts/ci/mongo-replset.sh > "$RUNNER_TEMP/mongo.log" 2>&1; echo $? > "$RUNNER_TEMP/mongo.rc") &
+        run: (rc=0; scripts/ci/mongo-replset.sh > "$RUNNER_TEMP/mongo.log" 2>&1 || rc=$?; echo "$rc" > "$RUNNER_TEMP/mongo.rc") &
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json

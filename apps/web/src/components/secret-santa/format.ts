@@ -2,7 +2,7 @@
 // written on the viewer's clock with the zone's name (#1476). Components pass
 // `useShownZone()`, which is UTC until the browser takes over.
 
-import type { SantaEventView } from "@hype/contracts/secret-santa";
+import type { SantaEventView, SantaStage } from "@hype/contracts/secret-santa";
 import { zoneLabel } from "@/lib/zone";
 
 /** "11 Dec" on the clock of `zone`. */
@@ -24,6 +24,27 @@ export function stampText(iso: string, zone: string): string {
 		timeZone: zone,
 	}).format(at);
 	return `${dayText(iso, zone)}, ${time} ${zoneLabel(at, zone)}`;
+}
+
+/**
+ * One sentence under the title: where the event is. `opensAt` is the opening
+ * time as the viewer reads it: staff can move it, so no day is fixed here.
+ */
+export function stageLine(stage: SantaStage, opensAt: string): string {
+	switch (stage) {
+		case "upcoming":
+			return "Joining has not opened yet.";
+		case "join":
+			return `Put in a gift from your inventory and you are matched with another player. Open yours from ${opensAt}.`;
+		case "waiting":
+			return "Joining is closed. The gifts wait for opening day.";
+		case "open":
+			return "The gifts can be opened.";
+		case "cancelled":
+			return "This event was cancelled.";
+		default:
+			return "This event is over. See you next December.";
+	}
 }
 
 export interface Countdown {

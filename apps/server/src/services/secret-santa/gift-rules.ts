@@ -276,7 +276,9 @@ const HELD_REASONS: Record<string, string> = {
 	ChallengeSet: "A reward of your event campaign.",
 	Coinflip: "Staked in a coinflip. It comes back when the flip ends.",
 	CollectionSlot: "In your collection book. Take it out to give it.",
-	Giveaway: "In a giveaway you started.",
+	// Also one from a prize pool, which an Officer started (#6339).
+	Giveaway: "A prize in a running giveaway.",
+	GuildPool: "In the prize pool of a guild. It cannot be taken out.",
 	Jackpot: "In a jackpot round.",
 	Lottery: "In the lottery.",
 	Mysterybox: "In a bundle.",

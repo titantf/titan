@@ -12,11 +12,11 @@ import {
 import { FollowModel, type mongoose, RateLimitModel } from "@hype/db";
 
 import { hitMongo } from "../../lib/rate-limit";
-import { logEvent } from "../../lib/request-log";
 import { assertNotBlocked } from "./block-checks";
 import { SocialError } from "./errors";
 import {
 	addFollow,
+	finishFriends,
 	friendsSince,
 	noticeNewFollow,
 	removeFollow,
@@ -27,6 +27,8 @@ import {
 	clearFriendRequestBell,
 	noticeFriendAccept,
 	noticeFriendRequest,
+	quietly,
+	reopenFriendRequestBell,
 } from "./friend-notices";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -126,12 +128,6 @@ async function otherPlayer(viewerId: ObjectId, steamId: string) {
 	return target;
 }
 
-/** The change stands even when the bell could not be written. */
-const quietly = (notice: Promise<void>): Promise<void> =>
-	notice.catch((error: unknown) => {
-		logEvent("warn", { action: "social.friend.notice_failed" }, error);
-	});
-
 export async function friendStatus(
 	viewerId: ObjectId,
 	steamId: string
@@ -168,7 +164,8 @@ async function ask(viewerId: ObjectId, targetId: ObjectId) {
  * they already follow the viewer, the two are friends at once. Safe to
  * repeat: an open request stays as it is. The other player gets one
  * notification per FRIEND_REQUEST_NOTICE_DAYS, however often the viewer
- * cancels, unfollows and asks again, and none after a recent decline.
+ * cancels, unfollows and asks again (it is only unread again), and none after
+ * a recent decline.
  */
 export async function requestFriend(
 	viewerId: ObjectId,
@@ -176,7 +173,9 @@ export async function requestFriend(
 ): Promise<FriendStatus> {
 	const target = await otherPlayer(viewerId, steamId);
 	await assertNotBlocked(viewerId, target.userId);
-	if (!(await friendsSince(viewerId, target.userId))) {
+	if (await friendsSince(viewerId, target.userId)) {
+		await finishFriends(viewerId, target.userId);
+	} else {
 		const { added, hidden, isNew } = await ask(viewerId, target.userId);
 		const link = await settleFriends(viewerId, target.userId);
 		if (link === "accepted") {
@@ -188,15 +187,18 @@ export async function requestFriend(
 				noticeKey(viewerId, target.userId),
 				FRIEND_REQUEST_NOTICE_DAYS * DAY_MS
 			);
-			if (window.count === 1) {
-				await quietly(noticeFriendRequest(viewerId, target.userId));
-			}
+			const tell =
+				window.count === 1 ? noticeFriendRequest : reopenFriendRequestBell;
+			await quietly(tell(viewerId, target.userId));
 		}
 	}
 	return await statusWith(viewerId, target);
 }
 
-/** Takes the viewer's own request back. They keep following the player. */
+/**
+ * Takes the viewer's own request back. They keep following the player, whose
+ * notification of it is read: there is nothing left to answer.
+ */
 export async function cancelFriendRequest(
 	viewerId: ObjectId,
 	steamId: string
@@ -206,17 +208,20 @@ export async function cancelFriendRequest(
 		{ followeeId: target.userId, followerId: viewerId },
 		{ $unset: { friendAskedAt: 1, friendDeclinedAt: 1 } }
 	);
+	await quietly(clearFriendRequestBell(viewerId, target.userId));
 	return await statusWith(viewerId, target);
 }
 
-/** Accepts a player's request by following them back. */
+/** Accepts a player's request by following them back. Safe to repeat. */
 export async function acceptFriend(
 	viewerId: ObjectId,
 	steamId: string
 ): Promise<FriendStatus> {
 	const target = await otherPlayer(viewerId, steamId);
 	await assertNotBlocked(viewerId, target.userId);
-	if (!(await friendsSince(viewerId, target.userId))) {
+	if (await friendsSince(viewerId, target.userId)) {
+		await finishFriends(viewerId, target.userId);
+	} else {
 		const asked = await FollowModel.exists({
 			followeeId: viewerId,
 			followerId: target.userId,
@@ -230,9 +235,7 @@ export async function acceptFriend(
 			);
 		}
 		await addFollow(viewerId, target.userId);
-		if ((await settleFriends(viewerId, target.userId)) === "accepted") {
-			await quietly(noticeFriendAccept(viewerId, target.userId));
-		}
+		await finishFriends(viewerId, target.userId);
 	}
 	return await statusWith(viewerId, target);
 }

@@ -30,7 +30,7 @@ const usageColumns: Column<ServerUsageRow>[] = [
 	{
 		align: "right",
 		cell: (r) => statNum(r.sessions),
-		header: "Sessions",
+		header: "Joins",
 		id: "sessions",
 		sort: (r) => r.sessions,
 	},
@@ -95,8 +95,8 @@ const sessionColumns: Column<ServerSessionRow>[] = [
 ];
 
 const USAGE_TABLES = [
-	{ key: "all", title: "Sessions and playtime, all time" },
-	{ key: "month", title: "Sessions and playtime, last month" },
+	{ key: "all", title: "Joins and playtime, all time" },
+	{ key: "month", title: "Joins and playtime, last month" },
 ] as const;
 
 /** Servers tab: sessions and playtime per game server. */
@@ -111,9 +111,12 @@ export function ServerSessions({ s }: { s: StatisticsData["servers"] }) {
 	}
 	return (
 		<div className="space-y-6">
-			<Section title="Sessions per server">
+			<Section
+				description="A session counts here once the player has left. The tables below count every join."
+				title="Finished sessions per server"
+			>
 				<DataTable
-					caption="Sessions per server"
+					caption="Finished sessions per server"
 					columns={sessionColumns}
 					defaultSort={{ desc: true, id: "s-all" }}
 					name="server-sessions"

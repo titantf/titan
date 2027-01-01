@@ -89,6 +89,7 @@ export const ownPetSchema = petViewSchema.extend({
 	favourite: z.boolean(),
 	food: z.number(),
 	hunger: z.enum(PET_HUNGER),
+	inLoadout: z.boolean(),
 	perksNow: z.array(perkSchema),
 });
 

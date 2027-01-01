@@ -1574,6 +1574,33 @@ What is open on the site now: positions on /apply that take applications (#897) 
 }
 ```
 
+### Server section `banlifts`
+
+Accounts with a ban that staff lifted in the last 7 days (at most 200, the newest first) and when, sent only to official servers and only for bans that count on the calling server. `titan-admin` takes away the ban that only this server has (`sm_addban`, or a ban made while the website did not answer) when it was made before the lift. An account can have another ban that still counts: the `bans` section decides who may play.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "accounts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4102444800
+      }
+    }
+  },
+  "required": [
+    "accounts"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Server section `commands`
 
 Rev of the in-game command reference (`ServerCommand`); the list is `GET /server/commands`.

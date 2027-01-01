@@ -61,6 +61,7 @@ describe("errors", () => {
 		for (const code of [
 			"expired",
 			"unreachable",
+			"unreadable",
 			"exchange_failed",
 			"toString",
 			"",

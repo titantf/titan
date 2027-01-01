@@ -54,7 +54,9 @@ sleep 2   # let journald catch the last console lines
 # A SEGV after a console `quit` or `_restart` is the exit-time crash (#1287: in sigsegv.ext.2.tf2.so on MvM,
 # in the engine on x1000; 0 players), not a gameplay crash. Planned restarts go through titan-tf2-restart.path
 # (systemctl restart, clean); this only happens on a hand-typed quit or the plugin's fallback. No folder, one line.
-if journalctl -u titan-tf2 -n 200 --no-pager -o cat 2>/dev/null | grep -qE 'server_message: "(quit|restart)"'; then
+# Only this run's lines: after a quit, a server that crashes as it starts again still has the old quit close by (#6851).
+run=$(systemctl show -p InvocationID --value titan-tf2 2>/dev/null)
+if journalctl -u titan-tf2 ${run:+_SYSTEMD_INVOCATION_ID="$run"} -n 200 --no-pager -o cat 2>/dev/null | grep -qE 'server_message: "(quit|restart)"'; then
   last_exit clean
   rm -f "$S"/data/dumps/*.dmp "$S"/data/dumps/*.dmp.txt
   logger -t $LOGTAG "exit-time crash after a console quit, not saved (result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} when=shutdown)"

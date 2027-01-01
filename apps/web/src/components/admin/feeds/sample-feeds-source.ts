@@ -123,9 +123,10 @@ export function createSampleFeedsSource(
 			);
 			return result;
 		},
-		async update(id, draft) {
+		async update(id, changes) {
 			await wait(250);
 			const before = find(id);
+			const draft = { ...draftOf(before), ...changes };
 			const next: AdminFeed = {
 				...before,
 				bot: { ...before.bot, name: draft.name.trim(), picture: draft.picture },

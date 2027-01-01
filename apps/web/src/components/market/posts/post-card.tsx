@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { UserChip } from "@/components/core/user-chip";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TodoMark } from "@/components/site/section-count";
 import { KindBadge } from "@/components/tf2/outpost/trade-kind";
@@ -26,6 +27,7 @@ import {
 
 const CLOSE_REASON: Record<TradePostCloseReason, string> = {
 	expired: "Expired after 14 days without a bump",
+	guild: "Closed, the poster is not in the guild any more",
 	items_gone: ITEMS_GONE_LABEL,
 	owner: "Closed by the poster",
 	staff: "Closed by a moderator",
@@ -120,6 +122,7 @@ export function PostCard({
 			<header className={cn(TRADE_BAR, "text-muted-foreground text-xs")}>
 				<KindBadge kind="titan" />
 				<UserChip className="text-foreground" user={post.user} />
+				{post.guildOnly ? <GuildOnlyMark /> : null}
 				{preview ? null : <TradeScore steamId={post.user.steamId} />}
 				{preview ? (
 					<span>Bumped just now</span>

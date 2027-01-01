@@ -3,10 +3,11 @@
 // ./reposts, comments in ./comments.
 
 import type { AwardCount } from "@hype/contracts/awards";
-import type { PollView } from "@hype/contracts/forum";
+import type { PollView, ReactionGroup } from "@hype/contracts/forum";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { cardLinkOf } from "@hype/contracts/link-cards";
 import type { NewsItem } from "@hype/contracts/news";
+import type { Reactable } from "@hype/contracts/reactions";
 import {
 	POST_MAX_LENGTH,
 	type PostShares,
@@ -31,7 +32,7 @@ import { createPoll } from "../forum/poll-store";
 import { guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
-import { loadAwardCounts, takesAwards } from "./award-counts";
+import { loadAwardCounts } from "./award-counts";
 import {
 	type ContentRenderContext,
 	contentText,
@@ -40,7 +41,7 @@ import {
 } from "./content-text";
 import { claimDaily, type DailyReward } from "./daily";
 import { emptyContent, SocialError } from "./errors";
-import { canHighlight, highlightEnd } from "./highlight-rules";
+import { highlightEnd } from "./highlight-rules";
 import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
@@ -49,6 +50,7 @@ import { ringPostBells } from "./post-bells/announce";
 import type { PostLean } from "./post-fields";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
+import { permissionsFor } from "./post-permissions";
 import { loadPostPictures } from "./post-pictures";
 import {
 	type NewPostOptions,
@@ -67,6 +69,7 @@ import {
 } from "./post-shares";
 import { loadPostTrades, type PostTrade } from "./post-trades";
 import { loadQuotedPosts } from "./quoted-posts";
+import { reactionsOf, reactionsOn, takesReactions } from "./reactions-read";
 import { assertCanPick, replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
@@ -76,7 +79,7 @@ const { ObjectId } = mongoose.Types;
 /** Posting rule "no duplicate content within a day", enforced server-side. */
 export const DUPLICATE_WINDOW_MS = 86_400_000;
 
-export interface FeedPost extends PostShares<FeedPost> {
+export interface FeedPost extends PostShares<FeedPost>, Reactable {
 	/** Replies wait for the author's approval (#788). */
 	approveReplies: boolean;
 	author: AuthorSummary | null;
@@ -151,6 +154,8 @@ interface SerializeContext {
 	polls: Map<string, PollView>;
 	/** Quoted posts the viewer may open, by id; null: these are the quoted posts themselves. */
 	quoted: Map<string, FeedPost> | null;
+	/** By post id (#6345); a removed post and one with them off have none. */
+	reactions: Map<string, ReactionGroup[]>;
 	refs: Refs;
 	shares: ShareCounts;
 	subscribed: Set<string>;
@@ -158,33 +163,6 @@ interface SerializeContext {
 	/** The trades of "posted a trade" posts, by post id (#1369). */
 	trades: Map<string, PostTrade[]>;
 	viewer: Viewer | null;
-}
-
-function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
-	const isOwner = Boolean(
-		ctx.viewer && p.authorId && String(p.authorId) === ctx.viewer.id
-	);
-	// Players clean up their own guestbook (#1552).
-	const inTheirs = Boolean(
-		ctx.viewer && p.guestbookOfId && String(p.guestbookOfId) === ctx.viewer.id
-	);
-	// The row of a page's comments (#1636) is nobody's post.
-	const isPost = p.kind !== "page";
-	return {
-		canAward: takesAwards(p) && Boolean(ctx.viewer) && !isOwner,
-		canDelete: visible && isPost && (isOwner || inTheirs || ctx.moderator),
-		canEdit: visible && isOwner && p.kind === "user",
-		canHighlight: isOwner && canHighlight(p),
-		canModerate: ctx.moderator,
-		// Legacy: owners can't report their own posts; daily raid posts can't be
-		// reported. A news post has nobody to report: players mute the bot.
-		canReport:
-			Boolean(ctx.viewer) &&
-			!isOwner &&
-			isPost &&
-			p.kind !== "daily_raid" &&
-			p.kind !== "news",
-	};
 }
 
 function guestbookOf(p: PostLean, ctx: SerializeContext) {
@@ -237,6 +215,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	return {
 		...permissionsFor(p, ctx, visible),
 		...sharesOf(p, ctx, visible),
+		...reactionsOf(p, ctx.reactions),
 		approveReplies: Boolean(p.approveReplies),
 		author,
 		awards: awardsShown(id, ctx, visible),
@@ -308,6 +287,7 @@ export async function serializePosts(
 		shares,
 		quoted,
 		awards,
+		reactions,
 	] = await Promise.all([
 		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
@@ -342,6 +322,7 @@ export async function serializePosts(
 				),
 		// The card of a quoted post does not show them.
 		loadAwardCounts(inCard ? [] : ids),
+		reactionsOn(inCard ? [] : posts.filter(takesReactions), viewer?.id),
 	]);
 	const ctx: SerializeContext = {
 		authors,
@@ -356,6 +337,7 @@ export async function serializePosts(
 		pictures,
 		polls,
 		quoted,
+		reactions,
 		refs,
 		shares,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),
@@ -440,6 +422,7 @@ export async function createPost(
 					...(options.replyAudience && options.replyAudience !== "anyone"
 						? { replyAudience: options.replyAudience }
 						: {}),
+					...(options.allowReactions ? { allowReactions: true } : {}),
 					...(options.approveReplies ? { approveReplies: true } : {}),
 					...(options.linkCard === false ? { linkCardOff: true } : {}),
 					...(pollId ? { pollId } : {}),

@@ -1,6 +1,7 @@
 "use client";
 
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import type { OwnReaction } from "@hype/contracts/reaction-state";
 import { cn } from "@hype/ui/lib/utils";
 import { ReplyIcon } from "lucide-react";
 import Link from "next/link";
@@ -59,16 +60,15 @@ function SwipeHint({ offset, armed }: { offset: number; armed: boolean }) {
 
 /** A post's action row for a comment, with the post author's own like. */
 function CommentActions({
-	actions,
 	comment,
-	footer,
+	onReact,
 	postAuthor,
 	viewerIsPostAuthor,
 	canReply,
 	likesClosed,
 	onReply,
 	source,
-}: Pick<CommentItemProps, "actions" | "footer" | "likesClosed"> & {
+}: Pick<CommentItemProps, "likesClosed" | "onReact"> & {
 	comment: FeedComment;
 	postAuthor: AuthorSummary | null;
 	viewerIsPostAuthor: boolean;
@@ -87,6 +87,7 @@ function CommentActions({
 	}
 	const asPostAuthor = viewerIsPostAuthor && !comment.byPostAuthor;
 	const name = plainPlayerName(comment.author.name);
+	const social = source === SOCIAL_COMMENTS;
 	return (
 		<div data-comment-actions="">
 			<ActionRow
@@ -107,32 +108,29 @@ function CommentActions({
 					onLikedChange: asPostAuthor ? setAuthorLiked : undefined,
 				}}
 				// A forum reply keeps the numbers it was loaded with.
-				live={
-					source === SOCIAL_COMMENTS
-						? { id: comment.id, unnamed: true }
-						: undefined
-				}
+				live={social ? { id: comment.id, unnamed: true } : undefined}
 				onComment={canReply ? () => onReply(comment) : undefined}
+				reactions={{
+					address: social ? source.address(comment.id) : undefined,
+					allow: !social || Boolean(comment.allowReactions),
+					groups: comment.reactions,
+					label: `React to ${name}`,
+					onReact,
+				}}
 			>
-				{actions}
 				{postAuthor && authorLiked ? (
 					<AuthorLiked author={postAuthor} className="ml-1" fresh={!loaded} />
 				) : null}
 			</ActionRow>
-			{footer}
 		</div>
 	);
 }
 
 export interface CommentItemProps {
-	/** More buttons after Like and Reply (a forum reply's React, #1235). */
-	actions?: ReactNode;
 	/** The reply marked as its forum thread's answer (#1238). */
 	answer?: boolean;
 	canReply: boolean;
 	comment: FeedComment;
-	/** Under its buttons (a forum reply's reactions, #1235). */
-	footer?: ReactNode;
 	layout: CommentsLayout;
 	/** Its thread is archived: the likes stay as they are. */
 	likesClosed?: boolean;
@@ -149,6 +147,11 @@ export interface CommentItemProps {
 	onEdited?: (comment: FeedComment) => void;
 	/** Its own page is about to open. */
 	onOpen?: (comment: FeedComment) => void;
+	/**
+	 * Saves a reaction on a forum reply (#1235); without it they are read-only.
+	 * A post's comment saves its own.
+	 */
+	onReact?: (reaction: OwnReaction) => void;
 	onReply: (comment: FeedComment) => void;
 	/** Who wrote the post (null: a news or system post). */
 	postAuthor: AuthorSummary | null;
@@ -225,10 +228,8 @@ function CommentWhen({
 }
 
 function PostedComment({
-	actions,
 	answer = false,
 	comment,
-	footer,
 	layout,
 	likesClosed = false,
 	main = false,
@@ -241,6 +242,7 @@ function PostedComment({
 	onDeleted,
 	onEdited,
 	onOpen,
+	onReact,
 	showLevel = true,
 	source = SOCIAL_COMMENTS,
 	threaded = false,
@@ -368,11 +370,10 @@ function PostedComment({
 						textClassName={layout === "page" ? "text-[15px]" : undefined}
 					/>
 					<CommentActions
-						actions={actions}
 						canReply={canReply}
 						comment={comment}
-						footer={footer}
 						likesClosed={likesClosed}
+						onReact={onReact}
 						onReply={onReply}
 						postAuthor={postAuthor}
 						source={source}

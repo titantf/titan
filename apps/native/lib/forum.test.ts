@@ -7,6 +7,7 @@ import {
 	deletedThreadNote,
 	FORUM_MAX_TAGS,
 	forumRows,
+	knownTags,
 	pinnedFirst,
 	pollEnded,
 	postedOffPage,
@@ -115,6 +116,13 @@ describe("toggleTag", () => {
 		expect(toggleTag(["a", "b", "c"], "d")).toEqual(["a", "b", "c"]);
 		expect(toggleTag(["a", "b", "c"], "c")).toEqual(["a", "b"]);
 	});
+});
+
+test("a category that was deleted is no longer picked", () => {
+	expect(knownTags(["a", "b"], [{ id: "b" }])).toEqual(["b"]);
+	expect(knownTags(["a"], [])).toEqual([]);
+	// Not loaded yet: nothing is known about them.
+	expect(knownTags(["a"], undefined)).toEqual(["a"]);
 });
 
 describe("forumRows", () => {

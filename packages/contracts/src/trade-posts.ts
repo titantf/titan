@@ -75,6 +75,11 @@ export type TradePostWantInput = z.input<typeof tradePostWantInputSchema>;
 export const tradePostBodySchema = z.object({
 	/** Others may open a trade offer from this post for the items on it. */
 	allowOffers: z.boolean().default(true),
+	/**
+	 * Only the poster's guild sees it (#6340). An edit ignores it: "Open to
+	 * everyone" has a route of its own.
+	 */
+	guildOnly: z.boolean().default(false),
 	hasCredits: dollarAmountSchema.default(0),
 	hasGems: gemsAmount.default(0),
 	/** Inventory item ids of the poster. */
@@ -90,6 +95,8 @@ export const tradePostListQuerySchema = z.object({
 	cursor: z.string().max(512).optional(),
 	/** "1": only posts that want an item the caller owns (signed in). */
 	fulfil: z.enum(["0", "1"]).optional(),
+	/** "1": only what the caller's guild shows its own members (signed in). */
+	guild: z.enum(["0", "1"]).optional(),
 	/** Catalogue item id on the Has side. */
 	has: postId.optional(),
 	/** Catalogue item id on either side. */
@@ -187,6 +194,8 @@ export const tradePostSchema = z.object({
 	code: z.string(),
 	createdAt: z.string(),
 	expiresAt: z.string(),
+	/** Only the members of the poster's guild see it. Absent: everyone does. */
+	guildOnly: z.boolean().optional(),
 	has: z.object({
 		credits: z.number(),
 		gems: z.number(),
@@ -230,6 +239,10 @@ export const TRADE_POST_OFFER_STATES = [
 	"offers_off",
 	"pending",
 	"stopped",
+	/** A guild-only post, and the viewer (staff) is not in that guild. */
+	"guild",
+	/** The viewer or the poster blocked the other. */
+	"blocked",
 ] as const;
 export type TradePostOfferState = (typeof TRADE_POST_OFFER_STATES)[number];
 

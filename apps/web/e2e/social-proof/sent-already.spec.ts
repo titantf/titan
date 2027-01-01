@@ -2,6 +2,7 @@
 // phone, with pictures: an application opens its first ticket (#5333), one's
 // own weapon suggestion is not "somebody's" (#5334), and a held reply goes
 // once it is handled (#5335). Made-up players only.
+import { cardDesignerApplicationsOpen } from "@hype/contracts/card-designers";
 import { expect, type Page, test } from "@playwright/test";
 
 import { type Api, clearRewards, runId } from "../flows/helpers";
@@ -43,6 +44,10 @@ walk(
 	"an application sent again opens the first one",
 	"user",
 	async (screen, width) => {
+		test.skip(
+			!cardDesignerApplicationsOpen(new Date()),
+			"card designer applications are closed"
+		);
 		const { api, page } = screen;
 		await become(screen, width);
 		const concept = `The King of Spades as a Heavy ${runId()}`;

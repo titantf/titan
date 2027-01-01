@@ -40,6 +40,9 @@ describe("native live topic table", () => {
 		expect(topicsReaching(keys.events())).toEqual(["events"]);
 		expect(topicsReaching(keys.giveaways())).toEqual(["giveaways"]);
 		expect(topicsReaching(keys.lottery())).toEqual(["lottery"]);
+		expect(topicsReaching(apiKey(paths.lotteryMine("x1")))).toEqual([
+			"lottery",
+		]);
 	});
 
 	test("a record hint reaches that record, its list and nothing else", () => {

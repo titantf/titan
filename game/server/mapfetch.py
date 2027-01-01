@@ -469,6 +469,11 @@ def leave_root():
 def main(argv):
     leave_root()
     cmd = argv[1] if len(argv) > 1 else "status"
+    if cmd in ("serve", "evict"):  # what a download left that a stop cut off: no live one is an hour old
+        with contextlib.suppress(OSError):
+            for left in fnmatch.filter(os.listdir(MAPS), ".fetch-*"):
+                if time.time() - os.path.getmtime(os.path.join(MAPS, left)) > 3600:
+                    os.remove(os.path.join(MAPS, left))
     if cmd == "serve":
         os.makedirs(MAPS, exist_ok=True)
         log(f"serving on 127.0.0.1:{PORT}, maps {MAPS}, cap {CAP} bytes, keep {MIN_FREE_PCT}% free")

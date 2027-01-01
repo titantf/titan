@@ -379,11 +379,10 @@ static bool Template_FindFile(char[] file, int maxlen)
 	return true;
 }
 
-/** The map ends: this map's settings and plugins are undone; a newer template is in effect next map. */
-void Template_OnMapEnd()
+/** This map's settings and plugins are undone: at the map end, and when titan-server itself is unloaded (#6518). */
+void Template_Undo()
 {
 	char name[96], value[TEMPLATE_VALUE_LEN], file[PLUGINS_FILE_LEN], path[PLATFORM_MAX_PATH];
-	s_iTemplateMap++;
 	StringMapSnapshot names = s_TemplateOld.Snapshot();
 	for (int i = 0; i < names.Length; i++)
 	{
@@ -418,6 +417,13 @@ void Template_OnMapEnd()
 		}
 	}
 	s_TemplateUnloaded.Clear();
+}
+
+/** The map ends: a newer template is in effect next map. */
+void Template_OnMapEnd()
+{
+	s_iTemplateMap++;
+	Template_Undo();
 	if (s_bTemplateKnown)
 	{
 		bool changed = !StrEqual(s_AppliedId, s_TemplateId) || s_AppliedRevision != s_TemplateRevision;

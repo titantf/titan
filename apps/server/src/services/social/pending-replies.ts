@@ -5,6 +5,7 @@
 // author and the reply's writer ever see it.
 import { type mongoose, PendingReplyModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
+import { blockersAmong } from "./block-checks";
 import {
 	type FeedComment,
 	type HeldReply,
@@ -88,21 +89,25 @@ export async function approveReply(
 			target,
 		}
 	);
-	await notify([
-		{
-			message: `${viewer.name} approved your reply: "${snippet(held.message)}"`,
-			payload: {
-				// Deleting the comment takes this along (./post-notices).
-				commentId: String(comment._id),
-				href: `/activity/${String(post._id)}#comment-${String(comment._id)}`,
-				postId: String(post._id),
+	// A writer who blocked the author meanwhile hears nothing of them (#6667).
+	const blockers = await blockersAmong(viewer.id, [held.authorId]);
+	if (!blockers.has(String(held.authorId))) {
+		await notify([
+			{
+				message: `${viewer.name} approved your reply: "${snippet(held.message)}"`,
+				payload: {
+					// Deleting the comment takes this along (./post-notices).
+					commentId: String(comment._id),
+					href: `/activity/${String(post._id)}#comment-${String(comment._id)}`,
+					postId: String(post._id),
+				},
+				recipientId: held.authorId,
+				senderId: post.authorId ?? undefined,
+				title: "Reply approved",
+				type: "social.comment",
 			},
-			recipientId: held.authorId,
-			senderId: post.authorId ?? undefined,
-			title: "Reply approved",
-			type: "social.comment",
-		},
-	]);
+		]);
+	}
 	const [serialized] = await serializeComments([comment], viewer);
 	if (!serialized) {
 		throw new Error("Comment serialisation failed");

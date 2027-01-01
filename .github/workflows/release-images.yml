@@ -52,15 +52,6 @@ jobs:
       matrix:
         include:
           - app: web
-            args: >-
-              --build-arg SERVER_URL=http://api:3000
-              --build-arg NEXT_PUBLIC_APP_URL=https://titan.tf
-              --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
-              --build-arg CLIENT_IP_HEADER=x-real-ip
-              --build-arg DOCS_SERVER_URL=http://docs:4000
-              --build-arg TRUSTED_PROXY_HOPS=0
-              --build-arg TF2_ASSETS_DIR=/srv/hype-assets/tf2
-              --build-arg NEXT_SKIP_TYPECHECK=1
           # The small images one after the other on one machine, the bots last (#991): docs and the bots each waited
           # up to 6 minutes for one of the 20 shared machines, and the next push waits until all of them end.
           - app: server and docs
@@ -80,69 +71,28 @@ jobs:
             sleep 5
           done
           [ "$(git rev-parse --is-shallow-repository)" = false ]
-      # The web image's build cache (#991): next build compiles in about 3.3 minutes without one, and the Brotli copies
-      # of its scripts take another minute. Any earlier one will do, so it is saved once every three hours, not for each
-      # commit: it is well over 1 GB and the repository may keep 10 GB. Without one this build is only slower.
-      - name: Which web build cache
-        if: matrix.app == 'web'
-        run: echo "CACHE_KEY=web-image-991-$(date -u +%Y%m%d)-$((10#$(date -u +%H) / 3))" >> "$GITHUB_ENV"
+      # The web image's build cache (#991): with a good one next build compiles in about 15 seconds, without one in 3 to
+      # 4 minutes. Any earlier one will do. web-cache.yml makes them, never this build: the release waits for it.
       - name: Restore the web build cache
-        id: web-cache
         if: matrix.app == 'web'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/next-cache
-          key: ${{ env.CACHE_KEY }}
+          key: web-image-991-newest
           restore-keys: web-image-991-
       - name: Build hype-web
         id: build
         if: matrix.app == 'web'
-        env:
-          SAVE_CACHE: ${{ steps.web-cache.outputs.cache-hit != 'true' }}
-          ARGS: ${{ matrix.args }}
         run: |
           set -euo pipefail
-          SHA=$(git rev-parse HEAD)
-          S7=${SHA::7}
-          N=$(git rev-list --count HEAD)
+          bash scripts/ci/web-image.sh image "$RUNNER_TEMP/next-cache"
+          S7=$(git rev-parse HEAD | cut -c1-7)
           IMG=hype-web:$S7
-          # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public build:
-          # the lines are dropped here, and the titan.tf box adds the fonts after the download, checked against the
-          # same sha256 pins (hype.sh). zeus.titan.tf only serves allow-listed machines anyway.
-          sed -E '/^ADD .*https:\/\/zeus\.titan\.tf\//d; /^RUN chmod 755 \/app\/apps\/web\/public\/update$/d' apps/web/Dockerfile > "$RUNNER_TEMP/Dockerfile"
-          ! grep -qE '^[^#]*zeus\.titan\.tf' "$RUNNER_TEMP/Dockerfile" || { echo "::error::a zeus.titan.tf line is still in the web Dockerfile"; exit 1; }
-          ARGS="$ARGS --label hype.valve-assets=box"
-          # The build that saves a cache starts without one: a cache made on top of an older one is bigger and helps
-          # less. 27 Dec: 1.8 to 2.8 minutes of compiling with a first one, 2.4 to 3.6 with one made on top of it.
-          CACHE=$RUNNER_TEMP/next-cache
-          mkdir -p "$CACHE"
-          MB=$(du -sm "$CACHE" | cut -f1)
-          echo "web build cache: $MB MB, to be saved: $SAVE_CACHE"
-          if [ "$SAVE_CACHE" = true ]; then rm -rf "$CACHE/turbopack"; KEEP=save; else KEEP=1; fi
-          ARGS="$ARGS --build-context next-cache=$CACHE --build-arg NEXT_BUILD_CACHE=$KEEP"
-          read -ra MATRIX_ARGS <<< "$ARGS"
-          COMMON=(-f "$RUNNER_TEMP/Dockerfile" "${MATRIX_ARGS[@]}"
-            --build-arg HYPE_COMMIT="$SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY"
-            --label hype.builder=github --label hype.commit="$S7"
-            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY")
-          docker build "${COMMON[@]}" --target runtime -t "$IMG" .
-          # What the stage next-cache-out holds is built by now; this only copies it out, and never fails the image.
-          if [ "$KEEP" = save ]; then
-            if timeout 90 docker build "${COMMON[@]}" --target next-cache-out --output "type=local,dest=$CACHE-new" . > "$RUNNER_TEMP/cache.log" 2>&1 &&
-              [ -d "$CACHE-new/turbopack" ]; then
-              rm -rf "$CACHE" && mv "$CACHE-new" "$CACHE"
-              echo "cache=new" >> "$GITHUB_OUTPUT"
-              echo "web build cache for the next builds: $(du -sm "$CACHE" | cut -f1) MB"
-            else
-              tail -20 "$RUNNER_TEMP/cache.log"
-              echo "::warning::The web build cache was not kept; the next web images build slower"
-            fi
-          fi
           mkdir -p "$RUNNER_TEMP/out"
           docker save "$IMG" | zstd -T0 -3 -q > "$RUNNER_TEMP/out/hype-web.tar.zst"
           echo "S7=$S7" >> "$GITHUB_ENV"
-          echo "$IMG build $N, image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/hype-web.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$IMG build $(git rev-list --count HEAD), image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/hype-web.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.app == 'web'
         with:
@@ -151,13 +101,10 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
-      - name: Save the web build cache
-        if: steps.build.outputs.cache == 'new'
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/next-cache
-          key: ${{ env.CACHE_KEY }}
+      # web-cache.yml looks for this step by its name and makes a new cache when it ran.
+      - name: The web build cache is old
+        if: steps.build.outputs.cache == 'old'
+        run: echo "The stored build cache no longer helps; web-cache.yml makes a new one when this run ends."
 
       # hype-server and hype-docs: the release waits for them. The function is used again for the bots.
       - name: Build hype-server and hype-docs

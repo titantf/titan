@@ -44,7 +44,11 @@ import {
 	postAppealDecision,
 } from "../support/ban-appeal-decision";
 import { liftActiveBanRows, mirrorActiveBan, resyncBans } from "./ban-lift";
-import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
+import {
+	activeBanRows,
+	reviewNewBan,
+	voidOpenReview,
+} from "./ban-review-cases";
 import { assertBanWithinScope, assertScopeExists } from "./ban-scope";
 import { signOutBannedStaff } from "./ban-sessions";
 import { AdminError } from "./errors";
@@ -254,28 +258,42 @@ export async function banFromWebsite(
  * Lift a ban now: revoke every active Ban row (any issuer, website or
  * in-game) and clear the user mirror in one transaction; an open staff vote
  * on the player ends with nothing to decide, and an open appeal is accepted
- * with it. Returns the number of revoked
- * rows. Staff go through `requestUnban` (./ban-reviews.ts), which calls this
+ * with it. With `banIds` only those rows are revoked: when another ban is
+ * active by then, the player stays banned and the vote and the appeal stay
+ * open. Returns the number of revoked rows. Staff go through `requestUnban` (./ban-reviews.ts), which calls this
  * only when no vote is needed.
  */
 export async function unbanFromWebsite(
 	actor: StaffActor,
 	input: {
+		banIds?: readonly mongoose.Types.ObjectId[];
 		reason?: string;
 		target: { id: Id; label: string; steamId: string | null };
 	},
 	now = new Date()
 ): Promise<{ revoked: number }> {
-	const { target } = input;
+	const { banIds, target } = input;
 	const { lifted, mail } = await withTransaction(async (session) => {
 		const rows = await liftActiveBanRows(
-			{ revokedById: actor.id, target },
+			{ ...(banIds ? { banIds } : {}), revokedById: actor.id, target },
 			now,
 			session
 		);
 		const count = rows.length;
 		const why = input.reason ? ` (${input.reason})` : "";
 		const note = count ? ` [${count} ban rows revoked]` : "";
+		if (
+			banIds &&
+			target.steamId &&
+			(await activeBanRows(target.steamId, now, session)).length > 0
+		) {
+			await logStaffAction(
+				actor,
+				`lifted their own ban of ${target.label}, a newer one stays${why}${note}`,
+				{ session }
+			);
+			return { lifted: rows, mail: null };
+		}
 		await logStaffAction(actor, `unbanned ${target.label}${why}${note}`, {
 			session,
 		});

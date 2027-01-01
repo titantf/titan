@@ -3,7 +3,7 @@
 // titan/precache.sp `SELECT path, type, download, precache FROM file`), plus
 // the server sections built from the same data. Every page stays well below
 // the plugin's 16 KB read cache so it is served while the API is degraded.
-import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
+import { cardDesignerApplicationsOpen } from "@hype/contracts/card-designers";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import {
 	GAME_WELCOME_DEFAULT,
@@ -250,7 +250,7 @@ export async function applicationsSectionBody(
 	now = new Date()
 ) {
 	return {
-		cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN,
+		cardDesigner: cardDesignerApplicationsOpen(now),
 		withdrawals: await itemOrdersOpen(config, now),
 	};
 }

@@ -113,6 +113,25 @@ test.describe("old Titan 2 DLC", () => {
 		expect(problems).toEqual([]);
 	});
 
+	test("Undo is still there after a restart, until it is dismissed", async ({
+		page,
+	}) => {
+		const moved = page.getByText(/^Old Titan 2 DLC moved to tf\/custom\//u);
+		await open(page, "content", ["legacy-dlc", "no-auto-update"]);
+		await expect(moved).toBeVisible();
+
+		// The next start finds nothing old in tf/custom any more.
+		await open(page, "content", ["no-auto-update"]);
+		await expect(moved).toBeVisible();
+		await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+		await page.getByRole("button", { name: "Dismiss" }).click();
+		await expect(moved).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await page.waitForLoadState("networkidle");
+		await expect(moved).toHaveCount(0);
+	});
+
 	test("nothing shows without old DLC", async ({ page }) => {
 		await open(page, "content", ["no-auto-update"]);
 		await page.waitForLoadState("networkidle");

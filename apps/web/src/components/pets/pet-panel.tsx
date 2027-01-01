@@ -57,7 +57,7 @@ function EggCard({ item, onDone }: PetPanelProps) {
 export function PetActions(props: PetPanelProps) {
 	const { item, onDone, stays = false } = props;
 	if (item.pet) {
-		return <PetCare item={item} pet={item.pet} stays={stays} />;
+		return <PetCare item={item} onGone={onDone} pet={item.pet} stays={stays} />;
 	}
 	if (item.type === PET_EGG_ITEM_TYPE) {
 		return <EggCard {...props} />;

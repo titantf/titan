@@ -123,7 +123,12 @@ describe("rules", () => {
 			target: 3,
 		});
 		expect(setBonus(5, 2, 5, 0)?.label).toBe("ALL 5");
-		expect(setBonus(1, 2, 5, 0)).toBeNull();
+		// Any one step pays the bonus, so it shows.
+		expect(setBonus(1, 2, 5, 0)).toEqual({
+			completed: 0,
+			label: "any 1",
+			target: 1,
+		});
 		expect(setBonus(-1, 2, 5, 0)).toBeNull();
 		expect(setBonus(0, 0, 5, 0)).toBeNull();
 	});

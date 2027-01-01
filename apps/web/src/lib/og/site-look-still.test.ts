@@ -41,6 +41,17 @@ describe("siteLookStill", () => {
 		expect(missing).toEqual([]);
 	});
 
+	test("TF2's own effects and poses have their still", () => {
+		expect(stillOf("unusual-3015")).toEqual({
+			fills: false,
+			glows: true,
+			src: "/art/unusual/3015.webp",
+		});
+		const pose = stillOf("stance-stand_item1-heavy");
+		expect(pose?.src).toBe("/art/looks/stance-stand_item1-heavy.webp");
+		expect(existsSync(join(PUBLIC, pose?.src ?? "none"))).toBe(true);
+	});
+
 	test("a look drawn in CSS, a picture and no picture have none", () => {
 		expect(stillOf("name-sunrise")).toBeNull();
 		expect(siteLookStill("/assets/images/items/dust.png")).toBeNull();

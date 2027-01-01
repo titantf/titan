@@ -20,7 +20,8 @@ works again. Choose that server with `sudo touch /srv/titan/site-watch`. Only on
 
 - What it decided: `journalctl -t titan-health`.
 - Keep a stopped server down: `sudo touch /srv/titan/health-hold`, and remove the file afterwards. A TF2 update
-  leaves it down too (`tf2-update.sh`).
+  (`tf2-update.sh`) and a setup run (`setup.sh`) leave it down too.
+- While `setup.sh` runs, the health check and the TF2 update do not start the game: `setup.sh` does that at its end.
 - Install or update it alone, without a restart: `sudo sh game/server/health-check-install.sh`.
 
 Do not go back to the query alone: a server that bans its own address (failed rcon logins) stops answering it for an

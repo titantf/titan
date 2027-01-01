@@ -59,6 +59,8 @@ describe("which workflows failed", () => {
 		});
 		expect(failedFiles([release])).toEqual(["desktop.yml"]);
 		expect(nextStep(results([release]), undefined, NOW)).toBe("open");
+		const phone = { ...release, head_branch: "android-v1.0.2" };
+		expect(results([phone])).toHaveLength(1);
 		// By hand on a tag: whoever started it sees the result.
 		expect(results([{ ...release, event: "workflow_dispatch" }])).toEqual([]);
 		expect(failedFiles([{ ...release, head_branch: "desktop-fix" }])).toEqual(
@@ -72,10 +74,27 @@ describe("the newest result", () => {
 
 	test("cancelled runs and failures of runs by hand say nothing", () => {
 		const cancelled = run({ conclusion: "cancelled", id: 2 });
-		const byHand = run({ event: "workflow_dispatch", id: 3 });
+		const byHand = run({
+			actor: { login: "someone" },
+			event: "workflow_dispatch",
+			id: 3,
+		});
 		expect(results([cancelled, byHand, older]).map(({ id }) => id)).toEqual([
 			1,
 		]);
+	});
+
+	test("a run that another workflow started counts", () => {
+		const release = run({
+			actor: { login: "github-actions[bot]" },
+			event: "workflow_dispatch",
+			id: 5,
+			path: ".github/workflows/plugin-release.yml",
+		});
+		const images = run({ event: "workflow_run", id: 6 });
+		expect(results([release]).map(({ id }) => id)).toEqual([5]);
+		expect(results([images]).map(({ id }) => id)).toEqual([6]);
+		expect(results([{ ...release, head_branch: "try" }])).toEqual([]);
 	});
 
 	test("a run by hand that passes on main counts, on a branch not", () => {

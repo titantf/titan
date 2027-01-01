@@ -116,7 +116,8 @@ describe("steps of one report", () => {
 		await joined(sim, A);
 		await stepsOf(sim, { "playtime:red": 5 });
 		const fresh = await stepsOf(sim, { "playtime:red": 5 });
-		expect(countOf(fresh, "game_playtime_days")).toBe(2);
+		// One write; the week is read before the transaction.
+		expect(countOf(fresh, "game_playtime_days")).toBe(1);
 		const now = new Date();
 		await GamePlaytimeDayModel.create({
 			day: daysBefore(now, 1),
@@ -129,7 +130,7 @@ describe("steps of one report", () => {
 			{ $set: { "weekly.h15": 1, "weekly.h30": 1, "weekly.h5": 1 } }
 		);
 		const claimed = await stepsOf(sim, { "playtime:red": 5 });
-		expect(countOf(claimed, "game_playtime_days")).toBe(2);
+		expect(countOf(claimed, "game_playtime_days")).toBe(1);
 		expect(countOf(claimed, "profiles")).toBe(countOf(fresh, "profiles") + 1);
 		// Claimed this week: the profile of the event already says so.
 		const week = weekStamp(new Date());
@@ -139,5 +140,35 @@ describe("steps of one report", () => {
 		);
 		const known = await stepsOf(sim, { "playtime:red": 5 });
 		expect(countOf(known, "profiles")).toBe(countOf(fresh, "profiles"));
+	});
+
+	test("the worn pet and the starting credits are looked up before the transaction", async () => {
+		const sim = await simServer();
+		await joined(sim, A);
+		const steps = await stepsOf(sim, { "playtime:red": 5 });
+		expect(countOf(steps, "game_playtime_days")).toBe(1);
+		for (const row of ["loadout_presets", "store_loadout", "welcome_boosts"]) {
+			expect(countOf(steps, row)).toBe(0);
+		}
+	});
+
+	test("close to the limit of a day the week is read in the transaction", async () => {
+		const sim = await simServer();
+		await joined(sim, A);
+		await stepsOf(sim, { "playtime:red": 5 });
+		await GamePlaytimeDayModel.updateOne(
+			{ steamId: A },
+			{ $set: { total: 86_398 } }
+		);
+		// The rewards of these hours were claimed already.
+		const week = weekStamp(new Date());
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { "weekly.h15": week, "weekly.h30": week, "weekly.h5": week } }
+		);
+		const steps = await stepsOf(sim, { "playtime:red": 5 });
+		expect(countOf(steps, "game_playtime_days")).toBe(2);
+		const day = await GamePlaytimeDayModel.findOne({ steamId: A }).lean();
+		expect(day?.total).toBe(86_400);
 	});
 });

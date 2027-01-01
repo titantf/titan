@@ -1,3 +1,17 @@
+diff --git a/addons/sourcemod/scripting/freak_fortress_2.sp b/addons/sourcemod/scripting/freak_fortress_2.sp
+index 8470933..98cd245 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2.sp
+@@ -297,0 +298 @@ public void OnMapStart()
++	VScript_MapStart();
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/client.sp b/addons/sourcemod/scripting/freak_fortress_2/core/client.sp
+index fee321b..c6b5cb2 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/client.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/client.sp
+@@ -488 +488,2 @@ methodmap Client
+-			bool value = true;
++			// titan: a boss has no random crits, unless his config asks for them (titantf/titan#6298)
++			bool value = false;
 diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp b/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp
 index 5bb194e..2036bdc 100644
 --- a/addons/sourcemod/scripting/freak_fortress_2/core/dhooks.sp
@@ -30,22 +44,53 @@ index c36c67b..2a6a061 100644
 +					if(GetClientTeam(players[i]) == MercTeam)
 +						continue;
 +
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/menu.sp b/addons/sourcemod/scripting/freak_fortress_2/core/menu.sp
+index 3432f8c..d2430ed 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/menu.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/menu.sp
+@@ -498 +498 @@ static int Menu_AddPointsActionH(Menu menu, MenuAction action, int client, int c
+-						points = -100;
++						points = -500; // titan: what the menu says (titantf/titan#6531)
 diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/music.sp b/addons/sourcemod/scripting/freak_fortress_2/core/music.sp
 index df91886..698e847 100644
 --- a/addons/sourcemod/scripting/freak_fortress_2/core/music.sp
 +++ b/addons/sourcemod/scripting/freak_fortress_2/core/music.sp
-@@ -282,0 +283,6 @@
+@@ -282,0 +283,6 @@ void Music_PlaySong(const int[] clients, int numClients, SoundEnum sound = {}, i
 +			else
 +			{
 +				// titan: who turned the music off hears no song, so no "Now Playing" line names one (titantf/titan#6117)
 +				name[0] = '\0';
 +				artist[0] = '\0';
 +			}
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/preference.sp b/addons/sourcemod/scripting/freak_fortress_2/core/preference.sp
+index d9f8e48..ea8f11e 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/preference.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/preference.sp
+@@ -1154,0 +1155 @@ bool Preference_ClientDisconnect(int client)
++				{
+@@ -1155,0 +1157,3 @@ bool Preference_ClientDisconnect(int client)
++					// titan: the party keeps its boss under the new leader (titantf/titan#6531)
++					PartyMainBoss[newLeader] = PartyMainBoss[client];
++				}
+@@ -1489 +1493,2 @@ static bool InviteMenu(int client)
+-			int special = PartyMainBoss[PartyLeader[client]];
++			// titan: the boss of who invites, this player is in no party yet (titantf/titan#6531)
++			int special = PartyMainBoss[target];
+@@ -2428 +2433 @@ static int DifficultyMenuItemH(Menu menu, MenuAction action, int client, int cho
+-static bool GetDiffByName(const char[] name, char[] buffer, int length, int lang = -1)
++static bool GetDiffByName(const char[] search, char[] buffer, int length, int lang = -1)
+@@ -2429,0 +2435,4 @@ static bool GetDiffByName(const char[] name, char[] buffer, int length, int lang
++	// titan: both callers pass one array as name and buffer, so the first modifier always matched itself (titantf/titan#6531)
++	char name[64];
++	strcopy(name, sizeof(name), search);
++
 diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp b/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp
-index 55ba7ea..ee5dbd8 100644
+index 55ba7ea..41a116f 100644
 --- a/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp
 +++ b/addons/sourcemod/scripting/freak_fortress_2/core/sdkhooks.sp
-@@ -226,0 +227,3 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float
+@@ -71,0 +72 @@ public void OnEntityCreated(int entity, const char[] classname)
++	TF2U_ForgetWearables();
+@@ -226,0 +228,3 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float
 +							// titan: our weapon list leaves a Spy with the Kunai 1 health, the 50% stays (titantf/titan#5934)
 +							if(lowest < 0.5)
 +								lowest = 0.5;
@@ -61,3 +106,174 @@ index 20465aa..7e1eac9 100644
 +			return Plugin_Handled;
 +		}
 +
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/customattrib.sp b/addons/sourcemod/scripting/freak_fortress_2/customattrib.sp
+index f95909a..f3b18d0 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/customattrib.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/customattrib.sp
+@@ -33,0 +34 @@ static int HasCritGlow[MAXTF2PLAYERS];
++static int SwitchPending[MAXTF2PLAYERS];
+@@ -227 +228 @@ stock float CustomAttrib_FindOnPlayer(int client, const char[] name, bool multi
+-	while(TF2U_GetWearable(client, entity, i))
++	while(TF2U_ReadWearable(client, entity, i))
+@@ -250,3 +250,0 @@ stock float CustomAttrib_FindOnPlayer(int client, const char[] name, bool multi
+-		if(active != entity && Attrib_Get(entity, "provide on active", 128, value) && value)
+-			continue;
+-		
+@@ -254,0 +253,5 @@ stock float CustomAttrib_FindOnPlayer(int client, const char[] name, bool multi
++			// titan: asked only for a weapon that has the attribute (titantf/titan#6833)
++			float provide;
++			if(active != entity && Attrib_Get(entity, "provide on active", 128, provide) && provide)
++				continue;
++
+@@ -282 +285 @@ stock float CustomAttrib_FindOnWeapon(int client, int entity, const char[] name,
+-	while(TF2U_GetWearable(client, wear, i))
++	while(TF2U_ReadWearable(client, wear, i))
+@@ -905 +908,7 @@ void CustomAttrib_OnWeaponSwitch(int client)
+-	RequestFrame(WeaponSwitchFrame, GetClientUserId(client));
++	// titan: one look at the weapon a frame, however often it changed (titantf/titan#6833)
++	int userid = GetClientUserId(client);
++	if(SwitchPending[client] == userid)
++		return;
++
++	SwitchPending[client] = userid;
++	RequestFrame(WeaponSwitchFrame, userid);
+@@ -912,0 +922 @@ static void WeaponSwitchFrame(int userid)
++		SwitchPending[client] = 0;
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/tf2attributes.sp b/addons/sourcemod/scripting/freak_fortress_2/tf2attributes.sp
+index e2fee0a..2c28473 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/tf2attributes.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/tf2attributes.sp
+@@ -76 +76 @@ stock float Attrib_FindOnPlayer(int client, const char[] name = "", int index =
+-	while(TF2U_GetWearable(client, entity, i))
++	while(TF2U_ReadWearable(client, entity, i))
+@@ -101,3 +100,0 @@ stock float Attrib_FindOnPlayer(int client, const char[] name = "", int index =
+-		if(!provideActive && active != entity && Attrib_Get(entity, "provide on active", 128, value) && value)
+-			continue;
+-		
+@@ -105,0 +103,5 @@ stock float Attrib_FindOnPlayer(int client, const char[] name = "", int index =
++			// titan: asked only for a weapon that has the attribute (titantf/titan#6833)
++			float provide;
++			if(!provideActive && active != entity && Attrib_Get(entity, "provide on active", 128, provide) && provide)
++				continue;
++
+@@ -133 +135 @@ stock float Attrib_FindOnWeapon(int client, int entity, const char[] name = "",
+-	while(TF2U_GetWearable(client, wear, i))
++	while(TF2U_ReadWearable(client, wear, i))
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/tf2utils.sp b/addons/sourcemod/scripting/freak_fortress_2/tf2utils.sp
+index 755a7b4..0a926c7 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/tf2utils.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/tf2utils.sp
+@@ -58,0 +59,51 @@ stock void TF2U_PrintStatus()
++// titan: one hit on a boss asks for a dozen attributes, and each went through all entities twice. The wearables are
++// looked up once a tick, and again when an entity was made since. Only for loops that change no wearable (titantf/titan#6833)
++static int WearableTick = -1;
++static int WearableCount;
++static int WearableRef[2049];
++static int WearableOwner[2049];
++
++void TF2U_ForgetWearables()
++{
++	WearableTick = -1;
++}
++
++static void AddWearables(const char[] classname)
++{
++	int entity = MaxClients + 1;
++	while(WearableCount < sizeof(WearableRef) && (entity = FindEntityByClassname(entity, classname)) != -1)
++	{
++		WearableRef[WearableCount] = EntIndexToEntRef(entity);
++		WearableOwner[WearableCount++] = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
++	}
++}
++
++// Starts at index 0
++bool TF2U_ReadWearable(int client, int &entity, int &index)
++{
++	if(WearableTick != GetGameTickCount())
++	{
++		WearableTick = GetGameTickCount();
++		WearableCount = 0;
++		AddWearables("tf_wear*");
++		AddWearables("tf_powerup_bottle");
++	}
++
++	while(index >= 0 && index < WearableCount)
++	{
++		int i = index++;
++		if(WearableOwner[i] != client && WearableOwner[i] != -1)
++			continue;
++
++		int wearable = EntRefToEntIndex(WearableRef[i]);
++		if(wearable != -1 && GetEntPropEnt(wearable, Prop_Send, "m_hOwnerEntity") == client && !GetEntProp(wearable, Prop_Send, "m_bDisguiseWearable"))
++		{
++			entity = wearable;
++			return true;
++		}
++	}
++
++	index = -1;
++	return false;
++}
++
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/vscript.sp b/addons/sourcemod/scripting/freak_fortress_2/vscript.sp
+index d29b9ed..d628430 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/vscript.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/vscript.sp
+@@ -118,0 +119,52 @@ static Action VScriptEvent(Event event, const char[] name, bool dontBroadcast)
++// titan: RunScriptCode compiles its text at every call, which was most of what an attribute cost. Each name gets a
++// script function once a minute, and CallScriptFunction only calls it. Without an answer to the check, all stays as it was (titantf/titan#6833)
++static float ReadsUntil;
++
++void VScript_MapStart()
++{
++	ReadsUntil = 0.0;
++}
++
++static void ReadAttribute(int entity, const char[] name)
++{
++	static StringMap reads;
++	static bool works;
++	static char func[32];
++
++	float now = GetEngineTime();
++	if(ReadsUntil < now)
++	{
++		ReadsUntil = now + 60.0;
++		if(!reads)
++			reads = new StringMap();
++
++		reads.Clear();
++		SetVariantString("::_TitanFF2_Check <- function() { _FF2_CallPawn(\"returning\", {returnfloat = activator.entindex().tofloat()}) }");
++		AcceptEntityInput(0, "RunScriptCode", entity, entity);
++		SetVariantString("_TitanFF2_Check");
++		AcceptEntityInput(0, "CallScriptFunction", entity, entity);
++		works = ReturnFloat == float(entity);
++		ReturnFloat = -999.9;
++	}
++
++	if(works && reads.GetString(name, func, sizeof(func)))
++	{
++		SetVariantString(func);
++		AcceptEntityInput(0, "CallScriptFunction", entity, entity);
++		return;
++	}
++
++	Format(ReturnString, sizeof(ReturnString), "_FF2_GetAttribute(\"%s\")", name);
++	SetVariantString(ReturnString);
++	AcceptEntityInput(0, "RunScriptCode", entity, entity);
++
++	if(works)
++	{
++		FormatEx(func, sizeof(func), "_TitanFF2_Read%d", reads.Size);
++		reads.SetString(name, func);
++		FormatEx(ReturnString, sizeof(ReturnString), "::%s <- function() { _FF2_GetAttribute(\"%s\") }", func, name);
++		SetVariantString(ReturnString);
++		AcceptEntityInput(0, "RunScriptCode", entity, entity);
++	}
++}
++
+@@ -133,3 +185 @@ stock bool VScript_GetAttribute(int entity, const char[] name, float &value)
+-		Format(ReturnString, sizeof(ReturnString), "_FF2_GetAttribute(\"%s\")", name);
+-		SetVariantString(ReturnString);
+-		AcceptEntityInput(0, "RunScriptCode", entity, entity);
++		ReadAttribute(entity, name);

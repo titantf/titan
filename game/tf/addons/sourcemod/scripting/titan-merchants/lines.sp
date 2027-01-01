@@ -71,6 +71,41 @@ stock const int g_iMerchantSkin[MERCHANT_COUNT][2] =
 	{ 0, 0 },
 };
 
+// What he wears (`items` of his look): his first piece in g_sMerchantClothes, which is his hat,
+// and how many there are.
+stock const int g_iMerchantClothes[MERCHANT_COUNT][2] =
+{
+	{ 0, 5 },
+	{ 5, 4 },
+	{ 9, 5 },
+};
+
+/** m_nBody of his class with its own hat hidden, 0 when it has none. */
+stock const int g_iMerchantBare[MERCHANT_COUNT] =
+{
+	1,
+	0,
+	2,
+};
+
+stock const char g_sMerchantClothes[][] =
+{
+	"models/player/items/engineer/engineer_cowboy_hat.mdl",
+	"models/workshop/player/items/engineer/short2014_engineer_nerd_shirt/short2014_engineer_nerd_shirt.mdl",
+	"models/player/items/engineer/heavy_thinker.mdl",
+	"models/player/items/engineer/fwk_engineer_blueprints.mdl",
+	"models/workshop/player/items/engineer/short2014_engineer_nerd_feet/short2014_engineer_nerd_feet.mdl",
+	"models/player/items/spy/spy_hat.mdl",
+	"models/workshop/player/items/spy/jul13_blood_banker/jul13_blood_banker.mdl",
+	"models/player/items/spy/spy_rose.mdl",
+	"models/player/items/spy/spy_spats.mdl",
+	"models/player/items/sniper/straw_hat.mdl",
+	"models/player/items/sniper/xms_sniper_sweater_vest.mdl",
+	"models/workshop/player/items/sniper/short2014_sniper_cargo_pants/short2014_sniper_cargo_pants.mdl",
+	"models/workshop/player/items/sniper/sbox2014_archers_groundings/sbox2014_archers_groundings.mdl",
+	"models/workshop/player/items/sniper/short2014_scopers_smoke/short2014_scopers_smoke.mdl",
+};
+
 /** How often a line of his is a secret one instead. */
 stock const float g_flMerchantSecret[MERCHANT_COUNT] =
 {
@@ -184,4 +219,135 @@ stock const char g_sMerchantLine[][] =
 	"Round's gone. Somebody wasn't watchin' the flank.",
 	"Drop's down, {player}. Grab it and get back in cover.",
 	"{player}, supplies inbound. Don't stand in the open collectin' 'em.",
+};
+
+/** His first voice line of each kind in g_sMerchantVoice. */
+stock const int g_iMerchantVoiceFirst[MERCHANT_COUNT][Say_Count] =
+{
+	{ 0, 3, 5, 9, 15, 17, 18, 21, 24, 31, 35 },
+	{ 36, 40, 42, 47, 53, 55, 56, 59, 60, 68, 73 },
+	{ 76, 80, 82, 86, 89, 91, 92, 94, 97, 104, 108 },
+};
+
+/** And how many there are, 0 for none. */
+stock const int g_iMerchantVoices[MERCHANT_COUNT][Say_Count] =
+{
+	{ 3, 2, 4, 6, 2, 1, 3, 3, 7, 4, 1 },
+	{ 4, 2, 5, 6, 2, 1, 3, 1, 8, 5, 3 },
+	{ 4, 2, 4, 3, 2, 1, 2, 3, 7, 4, 2 },
+};
+
+// Soundscripts of TF2 itself.
+stock const char g_sMerchantVoice[][] =
+{
+	"Engineer.Thanks01",
+	"Engineer.Yes03",
+	"Engineer.GoodJob01",
+	"Engineer.LaughShort01",
+	"Engineer.LaughShort03",
+	"Engineer.Yes01",
+	"Engineer.Yes03",
+	"Engineer.Thanks01",
+	"Engineer.SpecialCompleted02",
+	"Engineer.LaughShort01",
+	"Engineer.LaughShort02",
+	"Engineer.LaughShort03",
+	"Engineer.LaughShort04",
+	"Engineer.SpecialCompleted06",
+	"Engineer.SpecialCompleted08",
+	"Engineer.LaughHappy01",
+	"Engineer.LaughHappy02",
+	"Engineer.Yes03",
+	"Engineer.GoodJob01",
+	"Engineer.PositiveVocalization01",
+	"Engineer.Yes03",
+	"Engineer.BattleCry03",
+	"Engineer.BattleCry04",
+	"Engineer.BattleCry05",
+	"Engineer.Cheers01",
+	"Engineer.Cheers02",
+	"Engineer.Cheers03",
+	"Engineer.Cheers04",
+	"Engineer.Cheers05",
+	"Engineer.Cheers06",
+	"Engineer.Cheers07",
+	"Engineer.Jeers03",
+	"Engineer.Jeers04",
+	"Engineer.NegativeVocalization02",
+	"Engineer.AutoDejectedTie01",
+	"Engineer.SpecialCompleted01",
+	"Spy.Yes01",
+	"Spy.Yes02",
+	"Spy.Yes03",
+	"Spy.Thanks02",
+	"Spy.LaughShort01",
+	"Spy.LaughShort02",
+	"Spy.Thanks01",
+	"Spy.Thanks02",
+	"Spy.Yes02",
+	"Spy.Yes03",
+	"Spy.AutoCappedIntelligence02",
+	"Spy.Taunts05",
+	"Spy.BattleCry04",
+	"Spy.LaughShort03",
+	"Spy.LaughShort04",
+	"Spy.LaughShort05",
+	"Spy.LaughShort06",
+	"Spy.SpecialCompleted07",
+	"Spy.SpecialCompleted12",
+	"Spy.SpecialCompleted06",
+	"Spy.BattleCry01",
+	"Spy.BattleCry03",
+	"Spy.BattleCry04",
+	"Spy.BattleCry02",
+	"Spy.Cheers01",
+	"Spy.Cheers02",
+	"Spy.Cheers03",
+	"Spy.Cheers04",
+	"Spy.Cheers05",
+	"Spy.Cheers06",
+	"Spy.Cheers07",
+	"Spy.Cheers08",
+	"Spy.Jeers02",
+	"Spy.Jeers03",
+	"Spy.Jeers04",
+	"Spy.Jeers05",
+	"Spy.AutoDejectedTie01",
+	"Spy.PositiveVocalization03",
+	"Spy.PositiveVocalization04",
+	"Spy.PositiveVocalization05",
+	"Sniper.Thanks01",
+	"Sniper.Yes03",
+	"Sniper.PositiveVocalization03",
+	"Sniper.PositiveVocalization05",
+	"Sniper.LaughShort03",
+	"Sniper.LaughShort04",
+	"Sniper.Yes01",
+	"Sniper.Yes02",
+	"Sniper.Yes03",
+	"Sniper.Thanks02",
+	"Sniper.SpecialCompleted16",
+	"Sniper.SpecialCompleted17",
+	"Sniper.LaughShort05",
+	"Sniper.JarateToss02",
+	"Sniper.JarateToss03",
+	"Sniper.PositiveVocalization03",
+	"Sniper.SpecialCompleted04",
+	"Sniper.SpecialCompleted19",
+	"Sniper.BattleCry01",
+	"Sniper.BattleCry02",
+	"Sniper.BattleCry04",
+	"Sniper.Cheers01",
+	"Sniper.Cheers02",
+	"Sniper.Cheers03",
+	"Sniper.Cheers04",
+	"Sniper.Cheers05",
+	"Sniper.Cheers06",
+	"Sniper.Cheers08",
+	"Sniper.Jeers01",
+	"Sniper.Jeers02",
+	"Sniper.Jeers03",
+	"Sniper.Jeers04",
+	"Sniper.PositiveVocalization01",
+	"Sniper.PositiveVocalization02",
 };

@@ -30,7 +30,6 @@ static float s_fDeathAt[MAXPLAYERS + 1];
 
 void Hold_Start()
 {
-	HookEvent("player_hurt", Hold_OnPlayerHurt);
 	HookEvent("player_death", Hold_OnPlayerDeath);
 	HookEvent("teamplay_round_start", Hold_OnRoundStart, EventHookMode_PostNoCopy);
 	Hold_WearStart();
@@ -45,6 +44,7 @@ void Hold_Start()
 
 void Hold_OnPutInServer(int client)
 {
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, Wear_OnHurt); // robots too: they are who gets hit
 	if (!IsFakeClient(client))
 	{
 		SDKHook(client, SDKHook_WeaponSwitchPost, Hold_OnWeaponSwitch);

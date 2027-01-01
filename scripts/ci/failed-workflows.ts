@@ -17,7 +17,10 @@ export const MOST_NEW = 5;
 const LEFT_OUT = new Set(["ci.yml", "failed-workflows.yml"]);
 
 /** Runs somebody started by hand are left out: they see the result themselves. */
-const EVENTS = ["schedule", "push", "release"];
+const EVENTS = ["schedule", "push", "release", "workflow_run"];
+/** Another workflow started it, such as the plugin releases: nobody sees those (#6596). */
+const BOT = "github-actions[bot]";
+const BY_HAND = "workflow_dispatch";
 const RED = ["failure", "timed_out", "startup_failure"];
 
 const HOUR = 3_600_000;
@@ -27,6 +30,7 @@ const RUN_PART = /\/actions\/runs\/.*$/;
 const FILE = /^\.github\/workflows\/([\w.-]+)/;
 
 export interface Run {
+	actor?: { login: string } | null;
 	conclusion: string | null;
 	created_at: string;
 	event: string;
@@ -55,14 +59,17 @@ export const fileOf = (path: string): string | null =>
 export const workflowOf = (issue: Issue): string | null =>
 	MARK.exec(issue.body ?? "")?.[1] ?? null;
 
-/** desktop.yml publishes the launcher on a push of this tag. */
-const LAUNCHER_TAG = "desktop-v";
+/** desktop.yml and android.yml publish the launcher and the phone app on a push of these tags. */
+const APP_TAG = /^(?:desktop|android)-v/;
 
 /** A run of the published code: a release names its tag as the branch. */
 const isMain = ({ event, head_branch }: Run): boolean =>
 	head_branch === "main" ||
 	event === "release" ||
-	(event === "push" && head_branch?.startsWith(LAUNCHER_TAG) === true);
+	(event === "push" && APP_TAG.test(head_branch ?? ""));
+
+const startedItself = ({ actor, event }: Run): boolean =>
+	EVENTS.includes(event) || (event === BY_HAND && actor?.login === BOT);
 
 /** The files of the workflows that failed on main, each once. */
 export function failedFiles(runs: Run[]): string[] {
@@ -82,7 +89,7 @@ export function results(runs: Run[]): Run[] {
 			(run) =>
 				isMain(run) &&
 				(run.conclusion === "success" ||
-					(RED.includes(run.conclusion ?? "") && EVENTS.includes(run.event)))
+					(RED.includes(run.conclusion ?? "") && startedItself(run)))
 		)
 		.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
@@ -230,12 +237,13 @@ if (import.meta.main) {
 	const [open, closed, ...failed] = await Promise.all([
 		api<Issue[]>(`issues?state=open&${own}`),
 		api<Issue[]>(`issues?state=closed&since=${since}&${own}`),
-		...EVENTS.flatMap((event) =>
-			RED.map((status) =>
-				runsOf(
-					`actions/runs?event=${event}&status=${status}&created=%3E%3D${since}&per_page=100`
+		...[...EVENTS, `${BY_HAND}&actor=${encodeURIComponent(BOT)}`].flatMap(
+			(event) =>
+				RED.map((status) =>
+					runsOf(
+						`actions/runs?event=${event}&status=${status}&created=%3E%3D${since}&per_page=100`
+					)
 				)
-			)
 		),
 	]);
 	const issues = issuesByWorkflow([...open, ...closed]);

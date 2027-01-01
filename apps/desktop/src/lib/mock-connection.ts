@@ -18,7 +18,6 @@ const NEEDS_TITAN = new Set<CommandName>([
 	"answer_age",
 	"chat_channels",
 	"chat_delete",
-	"chat_emotes",
 	"chat_messages",
 	"chat_open",
 	"chat_send",

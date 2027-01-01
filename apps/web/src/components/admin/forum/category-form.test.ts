@@ -8,6 +8,7 @@ import {
 	moved,
 	nextPriority,
 	toBody,
+	toChanges,
 	toDraft,
 } from "./category-form";
 
@@ -69,6 +70,15 @@ describe("category form", () => {
 			icon: "",
 			name: "Trading",
 			priority: 7,
+		});
+	});
+
+	test("an edit sends only what was changed in the form", () => {
+		const draft = { ...toDraft(category), name: "Help desk" };
+		expect(toChanges(draft, category)).toEqual({ name: "Help desk" });
+		expect(toChanges({ ...draft, color: "" }, category)).toEqual({
+			color: "",
+			name: "Help desk",
 		});
 	});
 

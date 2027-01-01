@@ -3,10 +3,10 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { EmoteImage } from "./emote-image";
+import { ReactionImage } from "@/components/social/reactions/reaction-image";
 
 const draw = (src: string | null) =>
-	renderToStaticMarkup(<EmoteImage name="dance" src={src} />);
+	renderToStaticMarkup(<ReactionImage name="dance" src={src} />);
 
 test("an emote of the old site comes as a small copy", () => {
 	expect(draw("https://media.titan.tf/legacy/discord/dance.gif")).toContain(

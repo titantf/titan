@@ -52,7 +52,8 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 	const told = row.host ? " The host was told why." : "";
 
 	const approve = useMutation({
-		mutationFn: () => api.post<ModerationResult>(`${base}/approve`),
+		mutationFn: () =>
+			api.post<ModerationResult>(`${base}/approve`, { version: row.version }),
 		onError: fail("Could not approve the event"),
 		onSuccess: (res) => {
 			toast.success(approvedText(res.updated));

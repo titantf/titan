@@ -209,8 +209,6 @@ export interface PlayViewProps {
 	statusKnown: boolean;
 	/** The figure's class for a first visit or a signed-out visitor. */
 	stockClass: TfClass;
-	/** Staff map thumbnails by map (use-map-thumbnails.ts). */
-	thumbnails: ReadonlyMap<string, string>;
 }
 
 /**
@@ -237,7 +235,6 @@ export function PlayView({
 	live3d,
 	statusKnown,
 	stockClass,
-	thumbnails,
 }: PlayViewProps) {
 	const heroRef = useRef<HTMLElement>(null);
 	const playRef = useRef<HTMLDivElement>(null);
@@ -255,7 +252,6 @@ export function PlayView({
 		playingOn: self?.server.serverId ?? null,
 		rows: scoped,
 		seed: live ?? null,
-		thumbnails,
 	});
 	const playlist = lobby.current;
 	const target = playlistTarget(playlist, picked);
@@ -342,17 +338,11 @@ export function PlayView({
 				row={row}
 				servers={counts.servers}
 				slots={squad.slots}
-				thumbnails={thumbnails}
 			/>
 			{squad.dialog}
 			<YourParty />
 			<WantList />
-			<LiveNow
-				rows={scoped}
-				seed={live ?? null}
-				signedIn={me !== null}
-				thumbnails={thumbnails}
-			/>
+			<LiveNow rows={scoped} seed={live ?? null} signedIn={me !== null} />
 			<ServersStorm connectUrl={quick?.server.connectUrl ?? null} />
 			<section aria-labelledby="servers-title" className="space-y-3">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -371,7 +361,6 @@ export function PlayView({
 					none={none}
 					onPick={pick}
 					rows={scoped}
-					thumbnails={thumbnails}
 				/>
 			</section>
 			<ServerCostsSection />

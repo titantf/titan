@@ -76,42 +76,54 @@ function PickRow({
 
 const LINE = "px-2 py-4 text-center text-muted-foreground text-sm";
 
-function FriendRows({
+const NO_FRIENDS = {
+	text: "Search for a player by name instead.",
+	title: "No friends yet",
+};
+const NONE_LEFT = {
+	text: "All of them are in the group already or have an invite. Search for a player by name instead.",
+	title: "No friends left to add",
+};
+
+/** The viewer's friends, without who is in the group already or asked. */
+export function FriendRows({
 	exclude,
 	picked,
 	steamId,
 	...row
 }: RowsProps & { steamId: string }) {
 	const friends = useFriendList(steamId);
+	const read = friends.data?.pages;
+	// Left out here and not at the row, so a list without rows is empty.
+	const pages = read?.map(({ items }) => ({
+		items: items.filter(({ player }) => !exclude.has(player.steamId)),
+	}));
+	const some = read?.some(({ items }) => items.length > 0);
 	return (
 		<PeopleList
-			empty={{
-				text: "Search for a player by name instead.",
-				title: "No friends yet",
-			}}
-			list={friends}
+			empty={some ? NONE_LEFT : NO_FRIENDS}
+			list={{ ...friends, data: pages && { pages } }}
 		>
-			{({ player }) =>
-				exclude.has(player.steamId) ? null : (
-					<PickRow
-						{...row}
-						key={player.steamId}
-						picked={picked.has(player.steamId)}
-						player={player}
-					/>
-				)
-			}
+			{({ player }) => (
+				<PickRow
+					{...row}
+					key={player.steamId}
+					picked={picked.has(player.steamId)}
+					player={player}
+				/>
+			)}
 		</PeopleList>
 	);
 }
 
-function FoundRows({
+/** The players found by name. */
+export function FoundRows({
 	exclude,
 	picked,
 	query,
 	...row
 }: RowsProps & { query: string }) {
-	const { players, state } = useMentionSearch(query);
+	const { error, players, retry, state } = useMentionSearch(query);
 	if (state === "searching") {
 		return (
 			<div className="space-y-2">
@@ -120,7 +132,13 @@ function FoundRows({
 		);
 	}
 	if (state === "error") {
-		return <QueryError title="Couldn't search for players" />;
+		return (
+			<QueryError
+				error={error}
+				onRetry={retry}
+				title="Couldn't search for players"
+			/>
+		);
 	}
 	const shown = players.filter(({ steamId }) => !exclude.has(steamId));
 	if (shown.length === 0) {

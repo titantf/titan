@@ -24,6 +24,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { PlayerRole } from "@/components/player/player-level";
+import { QueryError } from "@/components/site/query-state";
 import { AuthorAvatar } from "@/components/social/author";
 import { FollowButton } from "@/components/social/follow-button";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -132,8 +133,13 @@ function ActivityBody({ post }: { post: ActivityPost }) {
 			{activity.isPending ? (
 				<Skeleton aria-label="Loading likes" className="h-24 w-full" />
 			) : null}
-			{activity.isError ? (
-				<p className="text-muted-foreground text-sm">Couldn't load likes.</p>
+			{activity.isError && !first ? (
+				<QueryError
+					className="rounded-xl bg-tint p-4"
+					error={activity.error}
+					onRetry={() => activity.refetch()}
+					title="Couldn't load the likes"
+				/>
 			) : null}
 			{first && items.length === 0 ? (
 				<p className="py-4 text-center text-muted-foreground text-sm">

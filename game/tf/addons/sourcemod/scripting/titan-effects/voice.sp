@@ -229,9 +229,9 @@ static int s_iVoiceDay;
 static StringMap s_VoiceResting;
 
 /** The sniper's 2nd death cry variant never plays (legacy) and is not in the pack. */
-static bool Voice_SkipsSecond(const char[] category, int rowClass)
+static bool Voice_SkipsSecond(const char[] category, int rowClass, int variants)
 {
-	return rowClass == view_as<int>(TFClass_Sniper) && StrEqual(category, "death");
+	return variants > 1 && rowClass == view_as<int>(TFClass_Sniper) && StrEqual(category, "death");
 }
 
 /** How many variants of a row play today: all of a sound of the game itself, which nobody downloads. */
@@ -262,7 +262,7 @@ void Voice_SetDay(int day)
 			continue;
 		}
 		int variants = StringToInt(parts[4]);
-		bool skips = Voice_SkipsSecond(parts[0], StringToInt(parts[2]));
+		bool skips = Voice_SkipsSecond(parts[0], StringToInt(parts[2]), variants);
 		int playable = skips ? variants - 1 : variants;
 		for (int nth = Voice_Choices(parts[3], playable); nth < playable; nth++)
 		{
@@ -367,7 +367,7 @@ bool Voice_Resolve(const char[] category, const char[] itemFunction, TFClassType
 			continue;
 		}
 		int variants = StringToInt(parts[4]);
-		bool skips = Voice_SkipsSecond(category, rowClass);
+		bool skips = Voice_SkipsSecond(category, rowClass, variants);
 		int choices = Voice_Choices(parts[3], skips ? variants - 1 : variants);
 		int nth = choices > 1 ? GetRandomInt(0, choices - 1) : 0;
 		Format(out, maxlen, parts[3], Voice_DayVariant(variants, skips, s_iVoiceDay, nth));
@@ -403,8 +403,8 @@ void Voice_Files(const char[] category, const char[] itemFunction, const char[] 
 			continue;
 		}
 		known = true;
-		bool skips = Voice_SkipsSecond(category, StringToInt(parts[2]));
 		int variants = StringToInt(parts[4]);
+		bool skips = Voice_SkipsSecond(category, StringToInt(parts[2]), variants);
 		for (int pick = 1; pick <= variants; pick++)
 		{
 			if (skips && pick == 2)

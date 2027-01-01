@@ -117,7 +117,11 @@ export function EntryDialog({
 	const save = useMutation({
 		mutationFn: (body: ContestEntryBody) =>
 			api.put<MyContestEntry>(`${contestPath(contest.id)}/entry`, body),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			toast.error(errorMessage(error));
+			// The answer can be lost after the picture went in: see what stands.
+			queryClient.invalidateQueries({ queryKey: contestKey(contest.id) });
+		},
 		onSuccess: (entry) => {
 			if (myEntry && myEntry.uploadId !== entry.uploadId) {
 				drop(myEntry.uploadId);

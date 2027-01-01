@@ -10,8 +10,9 @@ every player who does not have it ("Map is missing" / "Map differs from server's
       compared once per change of either file (cache next to the state file).
       Stock maps (items_game.txt master_maps_list) and Workshop entries (#719) pass.
       --apply takes failing maps out of both lists: never the running or next map, never the last map
-      of a list, never when FastDL does not answer. Report: rotation-guard.json next to the state
-      file. Prints the report; exit 1 when a map fails.
+      of a list, never when FastDL does not answer. A map that is out comes back once it passes: the
+      text of a list before the cut is kept next to the state file, until something else writes the list.
+      Report: rotation-guard.json next to the state file. Prints the report; exit 1 when a map fails.
 
 Config and FastDL access as mapfetch.py (same folder). Stdlib only.
 """
@@ -29,12 +30,13 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mapfetch import (  # noqa: E402
-    CFG, FASTDL, MAPCYCLE, MAX_BSP, STATE, STATE_LOCK, TF, UA, bsp_path, load_state, log, rotation, valid_name,
+    CFG, FASTDL, MAPCYCLE, MAX_BSP, STATE, STATE_LOCK, TF, UA, bsp_path, load_state, log, valid_name,
 )
 
 UMC_FILE = CFG.get("TITAN_UMC_FILE", os.path.join(TF, "umc_mapcycle.txt"))
 GUARD_REPORT = CFG.get("TITAN_GUARD_REPORT", os.path.join(os.path.dirname(STATE), "rotation-guard.json"))
 GUARD_CACHE = CFG.get("TITAN_GUARD_CACHE", os.path.join(os.path.dirname(STATE), "rotation-guard-cache.json"))
+GUARD_FULL = CFG.get("TITAN_GUARD_FULL", os.path.join(os.path.dirname(STATE), "rotation-guard-full.json"))
 
 
 def stock_maps():
@@ -132,6 +134,33 @@ def cut_lines(text, spans):
     return text
 
 
+def maps_of(path, text):
+    """The maps of a list's text, in file order."""
+    if path == UMC_FILE:
+        return [m for _, m, _, _ in umc_maps(text)]
+    lines = (ln.split("//", 1)[0].strip() for ln in text.splitlines())
+    return [m for m in lines if m and valid_name(m)]
+
+
+def without(path, text, gone):
+    """The text of a list without these maps."""
+    if path == UMC_FILE:
+        return cut_lines(text, [(a, b) for _, m, a, b in umc_maps(text) if m in gone])
+    return "".join(ln for ln in text.splitlines(True) if ln.split("//", 1)[0].strip() not in gone)
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def load_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
 def remote_head(url):
     """(code, etag, length) of a FastDL file; code 0 when FastDL could not be asked."""
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
@@ -214,61 +243,66 @@ def guard(apply=False, deep=True):
     with STATE_LOCK:
         st = load_state()
     keep = {st.get("current", ""), st.get("next", "")} - {""}
-    try:
-        with open(GUARD_CACHE, encoding="utf-8") as f:
-            cache = json.load(f)
-    except (FileNotFoundError, ValueError):
-        cache = {}
-    cycle_text = umc_text = None
-    with contextlib.suppress(FileNotFoundError):
-        with open(MAPCYCLE, encoding="utf-8", errors="replace") as f:
-            cycle_text = f.read()
-    with contextlib.suppress(FileNotFoundError):
-        with open(UMC_FILE, encoding="utf-8", errors="replace") as f:
-            umc_text = f.read()
-    umc = umc_maps(umc_text) if umc_text else []
-    names = list(dict.fromkeys(rotation() + [m for _, m, _, _ in umc]))
+    cache, uncut = load_json(GUARD_CACHE), load_json(GUARD_FULL)
+    texts, full = {}, {}  # a list as it is, and as it was before this tool cut it
+    for path in (MAPCYCLE, UMC_FILE):
+        with contextlib.suppress(FileNotFoundError):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                texts[path] = full[path] = f.read()
+            was = uncut.get(path)
+            if was and was["left"] == sha256_text(texts[path]):
+                full[path] = was["full"]
+    out = {p: set(maps_of(p, full[p])) - set(maps_of(p, texts[p])) for p in texts}
+    gone = set().union(*out.values())
     results = {}
-    for name in names:
+    for name in dict.fromkeys(m for p in texts for m in maps_of(p, full[p])):
         if not valid_name(name):
             continue
-        try:
-            results[name] = check_map(name, stock, cache, deep)
+        try:  # a map comes back only after the whole check
+            results[name] = check_map(name, stock, cache, deep or name in gone)
         except ValueError:
             continue
     bad = {m: r for m, r in results.items() if r[0] in ("no_download", "differs")}
-    dropped = {}
+    passed = {m for m, r in results.items() if m not in bad and r[0] != "unknown"}
+    base = {p: without(p, full[p], out[p] - passed) for p in texts}
     kept = {m: "running or next map" for m in bad if m in keep}
     # never empty a UMC group or the mapcycle
     groups = {}
-    for g, m, _, _ in umc:
+    for g, m, _, _ in umc_maps(base.get(UMC_FILE, "")):
         groups.setdefault(g, []).append(m)
     for g, ms in groups.items():
         left = [m for m in ms if m not in bad or m in kept]
         if not left:
             for m in ms:
                 kept.setdefault(m, f"last map of UMC group {g!r}")
-    cycle = rotation()
+    cycle = maps_of(MAPCYCLE, base.get(MAPCYCLE, ""))
     if cycle and not [m for m in cycle if m not in bad or m in kept]:
         for m in cycle:
             kept.setdefault(m, "last map of the mapcycle")
-    drop = {m for m in bad if m not in kept}
-    if apply and drop:
-        if cycle_text is not None and any(m in drop for m in cycle):
-            lines = [ln for ln in cycle_text.splitlines(True) if ln.split("//", 1)[0].strip() not in drop]
-            write_atomic(MAPCYCLE, "".join(lines))
-        spans = [(a, b) for _, m, a, b in umc if m in drop]
-        if umc_text is not None and spans:
-            write_atomic(UMC_FILE, cut_lines(umc_text, spans))
+    listed = {m for p in base for m in maps_of(p, base[p])}
+    kept = {m: why for m, why in kept.items() if m in listed}
+    drop = {m for m in bad if m in listed and m not in kept}
+    dropped = {m: results[m][0] for m in sorted(drop | (gone - listed)) if m in results}
+    if apply:
+        for path, text in texts.items():
+            new = without(path, base[path], drop)
+            if new != full[path]:
+                uncut[path] = {"full": full[path], "left": sha256_text(new)}
+            else:
+                uncut.pop(path, None)
+            if new != text:
+                write_atomic(path, new)
+        write_atomic(GUARD_FULL, json.dumps(uncut, indent=1, sort_keys=True))
         for m in sorted(drop):
-            dropped[m] = bad[m][0]
             log(f"guard: {m} taken out of rotation: {bad[m][0]} ({bad[m][1]})")
+        for m in sorted(gone & listed - drop):
+            log(f"guard: {m} is back in rotation: players can download it again")
     for m, why in sorted(kept.items()):
         if m in bad:
             log(f"guard: {m} fails ({bad[m][0]}) but stays: {why}")
     report = {
         "time": int(time.time()), "checked": len(results), "stock_maps": len(stock), "applied": apply,
-        "dropped": dropped, "would_drop": {} if apply else {m: bad[m][0] for m in sorted(drop)},
+        "dropped": dropped if apply else {}, "would_drop": {} if apply else dropped,
         "kept_failing": {m: why for m, why in sorted(kept.items()) if m in bad},
         "unknown": {m: d for m, (r, d) in sorted(results.items()) if r == "unknown"},
         "counts": {r: sum(1 for x, _ in results.values() if x == r) for r in sorted({x for x, _ in results.values()})},

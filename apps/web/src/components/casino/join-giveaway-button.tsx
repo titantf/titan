@@ -10,12 +10,19 @@ import { GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
-import type { GiveawayRow } from "./types";
+import type { GiveawayDetail, GiveawayRow } from "./types";
 
 type Joinable = Pick<
 	GiveawayRow,
-	"entered" | "entryCount" | "id" | "isHost" | "maxEntries" | "title"
->;
+	| "canEnterAt"
+	| "entered"
+	| "entryCount"
+	| "id"
+	| "isHost"
+	| "maxEntries"
+	| "title"
+> &
+	Pick<GiveawayDetail, "readOnly">;
 
 /** Why the viewer cannot join this giveaway, or null when they can. */
 export function joinClosed(g: Omit<Joinable, "id" | "title">): string | null {
@@ -25,7 +32,14 @@ export function joinClosed(g: Omit<Joinable, "id" | "title">): string | null {
 	if (g.entered) {
 		return "Entered";
 	}
-	return g.maxEntries > 0 && g.entryCount >= g.maxEntries ? "Full" : null;
+	if (g.readOnly) {
+		return "Members only";
+	}
+	if (g.maxEntries > 0 && g.entryCount >= g.maxEntries) {
+		return "Full";
+	}
+	// In the guild for less than 24 hours; the giveaway's page says until when.
+	return g.canEnterAt ? "New member" : null;
 }
 
 /** Joins an active giveaway, on the list and on its own page (#2030). */

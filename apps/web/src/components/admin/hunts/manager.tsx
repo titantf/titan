@@ -5,7 +5,7 @@ import {
 	type StaffHunt,
 	type StaffHunts,
 } from "@hype/contracts/hunt";
-import type { HuntSettings } from "@hype/contracts/hunt-run";
+import type { HuntSettingsSave } from "@hype/contracts/hunt-run";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, WalletCardsIcon } from "lucide-react";
@@ -263,7 +263,7 @@ export function HuntsManager() {
 			input,
 			number,
 		}: {
-			input: HuntDraftInput;
+			input: Partial<HuntDraftInput>;
 			number?: number;
 		}) =>
 			number === undefined
@@ -285,7 +285,7 @@ export function HuntsManager() {
 		},
 	});
 	const settings = useMutation({
-		mutationFn: (input: HuntSettings) =>
+		mutationFn: (input: HuntSettingsSave) =>
 			api.put<StaffHunts>(`${HUNTS_PATH}/settings`, input),
 		onError: failed,
 		onSuccess: (answer) => {
@@ -362,9 +362,9 @@ export function HuntsManager() {
 			{run ? (
 				<HuntRunSettings
 					busy={settings.isPending}
-					key={JSON.stringify({ ...run, nextAt: null })}
 					onSave={settings.mutate}
 					prizes={query.data?.prizes ?? []}
+					reload={async () => (await query.refetch()).data?.run}
 					run={run}
 				/>
 			) : null}

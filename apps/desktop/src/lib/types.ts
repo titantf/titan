@@ -4,7 +4,6 @@
 import type { AgeStatus } from "@hype/contracts/age";
 import type {
 	ChannelList,
-	EmotesResponse,
 	MessagesResponse,
 	OpenChannelResponse,
 	PostMessageResponse,
@@ -336,6 +335,8 @@ export type UpdateStatus = UpdatePhase & {
 	/** False in builds without an update key (dev builds). */
 	configured: boolean;
 	currentVersion: string;
+	/** "Later" on the prompt, until the next start. */
+	later: boolean;
 };
 
 /** Every command the UI invokes, with its args and result. */
@@ -367,7 +368,6 @@ export interface Commands
 	chat_channels: { args: undefined; result: ChannelList };
 	/** Staff only (the server checks the role). */
 	chat_delete: { args: { id: string }; result: { ok: boolean } };
-	chat_emotes: { args: undefined; result: EmotesResponse };
 	chat_messages: {
 		args: {
 			after?: string | null;
@@ -390,6 +390,7 @@ export interface Commands
 		result: null;
 	};
 	detect_game: { args: undefined; result: GameStatus };
+	dismiss_update: { args: undefined; result: UpdateStatus };
 	get_account: { args: undefined; result: Account | null };
 	/** The sidebar layout saved on the account (`deployed: false` while the API has no route). */
 	get_nav_layout: { args: undefined; result: NavLayoutSync };

@@ -37,6 +37,12 @@ void Rcon_OnApiOnline()
 	Rcon_Listen();
 }
 
+/** titan-api went away, and the answer to the open call with it (#6518). */
+void Rcon_OnApiGone()
+{
+	s_bRconOpen = false;
+}
+
 /** Open the claim call unless one is open or a retry is scheduled. */
 void Rcon_Listen()
 {

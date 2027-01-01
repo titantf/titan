@@ -10,6 +10,7 @@ import {
 	ProfileModel,
 	StoreItemModel,
 	Tf2ListingModel,
+	TradePostModel,
 } from "@hype/db";
 import {
 	OutpostListingResponse,
@@ -87,6 +88,19 @@ describe("GET /outpost", () => {
 		});
 		expect(items[1]?.has).toContain("Burning Flames Team Captain");
 		expect(items[1]?.wants).toContain("any unusual");
+	});
+
+	test("a want with an emoji where its text is cut ends in whole characters", async () => {
+		const sim = await serverWithPlayers(site());
+		const id = await tf2Listing(BUYER, 10);
+		const start = "x".repeat(17);
+		await Tf2ListingModel.updateOne(
+			{ _id: id },
+			{ $set: { wants: [{ kind: "offers", text: `${start}😀 offers` }] } }
+		);
+		const { items } = await list(sim);
+		// The game servers' JSON reader refuses a page with half a character.
+		expect(items.map(({ wants }) => wants)).toEqual([`${start}...`]);
 	});
 
 	test("filters: kind, one trader, players on this server", async () => {
@@ -194,6 +208,26 @@ describe("GET /outpost", () => {
 			{ $set: { isTradable: false } }
 		);
 		expect(idsOf(await list(sim))).toEqual([]);
+	});
+
+	test("a post whose item can't be traded any more stays for its gems", async () => {
+		const sim = await serverWithPlayers(site());
+		const post = await titanPost(SELLER, 5);
+		await TradePostModel.updateOne({ _id: post.id }, { $set: { hasGems: 5 } });
+		const copy = await InventoryItemModel.findById(post.itemId).lean();
+		await StoreItemModel.updateOne(
+			{ _id: copy?.itemId },
+			{ $set: { isTradable: false } }
+		);
+		const { items } = await list(sim);
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatchObject({ has: "5 gems", id: post.id });
+		const path = `/outpost/titan/${post.id}`;
+		expect((await sim.request("GET", path)).status).toBe(200);
+		// Sold since: the sweep closes the post, gems or not.
+		await InventoryItemModel.deleteOne({ _id: post.itemId });
+		expect(idsOf(await list(sim))).toEqual([]);
+		expect((await sim.request("GET", path)).status).toBe(404);
 	});
 
 	test("needs a game server token, a real cursor and a SteamID64", async () => {
@@ -311,5 +345,14 @@ describe("prices", () => {
 		const text = sideText(sides.has, 30);
 		expect(text.length).toBeLessThanOrEqual(30);
 		expect(text.endsWith("... (65.03 keys)")).toBe(true);
+	});
+
+	test("a cut text never ends in half an emoji", () => {
+		const { wants } = tf2Sides({
+			...listing,
+			wants: [{ kind: "offers", text: "😀".repeat(40) }],
+		});
+		expect(sideText(wants, 20)).toBe(`${"😀".repeat(8)}...`);
+		expect(sideText(wants, 21)).toBe(`${"😀".repeat(9)}...`);
 	});
 });

@@ -235,6 +235,29 @@ describe("while players have it", () => {
 		});
 	});
 
+	test("staff do not take down their own; cancelling keeps the copies", async () => {
+		const { id, sponsor } = await live();
+		const holder = await players.makeProfile();
+		const copy = await helpers.giveCopy(holder.userId);
+		await expect(
+			review.takeDownSponsoredQuest(
+				id,
+				{
+					id: String(sponsor.userId),
+					name: "Sponsor",
+					steamId: sponsor.steamId,
+				},
+				"Changed my mind"
+			)
+		).rejects.toMatchObject({ code: "SPONSORED_QUEST_OWN", status: 403 });
+		expect(await helpers.expectBalanced(id)).toMatchObject({
+			refundedCents: 0,
+			status: "live",
+		});
+		await helpers.finish(copy);
+		expect(await players.creditsOf(holder.userId)).toBe(500);
+	});
+
 	test("two payments of one copy at the same moment pay once", async () => {
 		const { id } = await live();
 		const player = await players.makeProfile();

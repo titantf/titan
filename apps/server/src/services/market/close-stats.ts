@@ -9,7 +9,7 @@ import type {
 	CloseStats,
 	CloseStatsWeek,
 } from "@hype/contracts/trade-close-schema";
-import { Tf2TradePostModel, TradePostModel } from "@hype/db";
+import { Tf2TradePostModel, TradePostModel, WITH_GUILD_ONLY } from "@hype/db";
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -99,9 +99,15 @@ export async function closeStats(
 ): Promise<CloseStats> {
 	const from = new Date(weekStart(now).getTime() - (weeks - 1) * WEEK_MS);
 	const [titanRows, tf2Rows, titanOther, tf2Other] = await Promise.all([
-		TradePostModel.aggregate<CloseRow>(countPipeline(from)),
+		TradePostModel.aggregate<CloseRow>(countPipeline(from)).option(
+			WITH_GUILD_ONLY
+		),
 		Tf2TradePostModel.aggregate<CloseRow>(countPipeline(from)),
-		TradePostModel.find(otherSince(from), { closedAt: 1, soldViaText: 1 })
+		TradePostModel.find(
+			otherSince(from),
+			{ closedAt: 1, soldViaText: 1 },
+			WITH_GUILD_ONLY
+		)
 			.sort({ closedAt: -1 })
 			.limit(OTHER_LIMIT)
 			.lean<OtherRow[]>(),

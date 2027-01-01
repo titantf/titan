@@ -58,6 +58,11 @@ export interface CatalogPickerDialogProps<T> {
 	meta?: (item: T) => ReactNode;
 	/** The server answers from this many letters on. */
 	minSearch: number;
+	/**
+	 * The most items one search answers with, the closest names first: at this
+	 * many there can be more.
+	 */
+	mostFound?: number;
 	onOpenChange: (open: boolean) => void;
 	/** Tap on an item: pick it, or drop it when it is picked. */
 	onToggle: (item: T) => void;
@@ -95,6 +100,7 @@ export function CatalogPickerDialog<T>({
 	footer,
 	meta,
 	minSearch,
+	mostFound,
 	onOpenChange,
 	onToggle,
 	open,
@@ -127,12 +133,20 @@ export function CatalogPickerDialog<T>({
 	);
 	const hint = `Type at least ${minSearch} letters of the name.`;
 	const emptyText = searching ? "No item matches." : hint;
+	const cut = mostFound !== undefined && (found?.length ?? 0) >= mostFound;
+	let note: string | null = null;
+	if (q && !searching) {
+		note = hint;
+	} else if (cut) {
+		note = "These are the closest names. Type more of the name to see others.";
+	}
 	if (!mounted) {
 		return null;
 	}
 	return (
 		<ItemPickerDialog
-			defaultSort="name"
+			// "scattergun" finds the plain one first, not "Australium Scattergun".
+			defaultSort={mostFound === undefined ? "name" : "given"}
 			description={description}
 			empty={<p className="text-muted-foreground text-sm">{emptyText}</p>}
 			error={results.error}
@@ -149,9 +163,9 @@ export function CatalogPickerDialog<T>({
 			picked={picked}
 			title={title}
 			toolbar={
-				q && !searching ? (
+				note ? (
 					<p className="text-muted-foreground text-xs" role="status">
-						{hint}
+						{note}
 					</p>
 				) : null
 			}

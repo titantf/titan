@@ -27,7 +27,7 @@ test("UTC days split at midnight UTC in every time zone", () => {
 			at("2026-12-01T00:00:00.000Z"),
 			at("2026-11-30T23:59:59.000Z"),
 		],
-		true,
+		null,
 		new Date("2026-12-26T07:00:00.000Z")
 	);
 	expect(groups.map((g) => [g.label, g.items.length])).toEqual([
@@ -39,15 +39,33 @@ test("UTC days split at midnight UTC in every time zone", () => {
 	]);
 });
 
-test("the viewer's own days split at their midnight", () => {
-	const now = new Date(2026, 11, 26, 15);
+test.each([
+	["Asia/Singapore", "2026-12-25T16:00:00.000Z"],
+	["America/New_York", "2026-12-26T05:00:00.000Z"],
+])("in %s the days split at its midnight", (zone, midnight) => {
+	const before = new Date(Date.parse(midnight) - 1).toISOString();
 	const groups = groupByDay(
-		[
-			at(new Date(2026, 11, 26).toISOString()),
-			at(new Date(2026, 11, 25, 23, 59).toISOString()),
-		],
-		false,
-		now
+		[at(midnight), at(before)],
+		zone,
+		new Date("2026-12-26T07:00:00.000Z")
 	);
 	expect(groups.map((g) => g.label)).toEqual(["Today", "Yesterday"]);
+});
+
+test("the day the clocks change is a whole one", () => {
+	// New York, 8 March 2026: 23 hours long, seen on the day after.
+	const groups = groupByDay(
+		[
+			at("2026-03-09T04:00:00.000Z"),
+			at("2026-03-08T05:00:00.000Z"),
+			at("2026-03-08T04:59:59.000Z"),
+		],
+		"America/New_York",
+		new Date("2026-03-09T16:00:00.000Z")
+	);
+	expect(groups.map((g) => g.label)).toEqual([
+		"Today",
+		"Yesterday",
+		"This week",
+	]);
 });

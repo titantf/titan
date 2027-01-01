@@ -4,27 +4,45 @@ import { FORUM_DELETED, ForumCommentModel, ForumThreadModel } from "@hype/db";
 import type { ClientSession, ObjectId } from "./mongo";
 
 /**
- * The deleted top-level comments of a thread, or of several. The replies under
- * them stay in the database as they were, but their branch is off the page.
+ * The top-level comments that are off the page while replies under them are
+ * left: deleted ones, and ones that went with the account of their author
+ * (#6447). Those replies stay in the database as they were, but their branch
+ * does not show. In one thread, in several, or in the whole forum.
  */
 export async function goneComments(
-	threadId: ObjectId | { $in: ObjectId[] },
+	threadId?: ObjectId | { $in: ObjectId[] },
 	session: ClientSession | null = null
 ): Promise<ObjectId[]> {
-	const gone = await ForumCommentModel.find({
+	const scope = threadId ? { threadId } : {};
+	const deleted = await ForumCommentModel.find({
 		deleted: { $in: [FORUM_DELETED.author, FORUM_DELETED.admin] },
 		parentId: null,
-		threadId,
+		...scope,
 	})
 		.select({ _id: 1 })
 		.session(session)
 		.lean<{ _id: ObjectId }[]>();
-	return gone.map((comment) => comment._id);
+	const answered = await ForumCommentModel.distinct("parentId", {
+		deleted: FORUM_DELETED.none,
+		parentId: { $ne: null },
+		...scope,
+	}).session(session);
+	const parents = answered.filter(Boolean) as unknown as ObjectId[];
+	// Ids only, so the `_id` index answers and no comment is read for it.
+	const there = await ForumCommentModel.find({ _id: { $in: parents } })
+		.select({ _id: 1 })
+		.session(session)
+		.lean<{ _id: ObjectId }[]>();
+	const kept = new Set(there.map((comment) => String(comment._id)));
+	return [
+		...deleted.map((comment) => comment._id),
+		...parents.filter((id) => !kept.has(String(id))),
+	];
 }
 
 /**
  * The replies of a thread that show: not deleted, and not under a top-level
- * comment that is (its whole branch is off the page).
+ * comment that is gone (its whole branch is off the page).
  */
 export async function countReplies(
 	threadId: ObjectId,

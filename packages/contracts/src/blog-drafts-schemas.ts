@@ -61,6 +61,11 @@ export const blogDraftPatchBodySchema = blogDraftBodySchema.extend({
 });
 export type BlogDraftPatch = z.output<typeof blogDraftPatchBodySchema>;
 
+/** POST /:id/submit body: the version the writer read before they sent it. */
+export const blogDraftSubmitBodySchema = z.object({
+	updatedAt: z.iso.datetime().optional(),
+});
+
 /** One row of the writer's own list. */
 export const blogDraftRowSchema = z.object({
 	/** The post on the blog; null before that, or once staff took it down. */

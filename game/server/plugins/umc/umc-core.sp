@@ -3325,11 +3325,8 @@ public Action:Handle_RunoffVoteTimer(Handle:timer, Handle:datapack)
 
 	if (!vote_inprogress)
 	{
-		VoteFailed(vM);
-		EmptyStorage(vM);
-		DeleteVoteParams(vM);
-		ClearVoteArrays(vM);
-
+		//VoteCancelled() has cleaned up the vote: a second time is an error for each closed handle, and a timer that
+		//throws runs on (titantf/titan#6531). Only what this timer holds is left.
 		new Handle:options = Handle:ReadPackCell(datapack);
 		new Handle:clients = Handle:ReadPackCell(datapack);
 		FreeOptions(options);
@@ -3737,9 +3734,8 @@ public Action:Handle_TieredVoteTimer(Handle:timer, Handle:pack)
 
 	if (!vote_inprogress)
 	{
+		//As in Handle_RunoffVoteTimer: the vote is cleaned up already (titantf/titan#6531).
 		CloseHandle(tieredKV);
-		VoteFailed(vM);
-		DeleteVoteParams(vM);
 		return Plugin_Stop;
 	}
 

@@ -8,7 +8,7 @@
 // year (the unique (steamId, itemId) index ends two calls at once with one
 // row), source "birthday".
 import { birthdayHatFor } from "@hype/contracts/flair-birthday";
-import { FlairUnlockModel } from "@hype/db";
+import { FlairUnlockModel, type mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 export const BIRTHDAY_SOURCE = "birthday";
@@ -16,11 +16,13 @@ export const BIRTHDAY_SOURCE = "birthday";
 /**
  * Give the player the hat of `year` if they don't have it yet. Returns the
  * item id when the player owns it after the call, null when the year has no
- * hat (or there is no player). Safe to call on every birthday visit.
+ * hat (or there is no player). Safe to call on every birthday visit, inside
+ * the caller's transaction when `session` is given.
  */
 export async function giveBirthdayHat(
 	steamId: string,
-	year: number
+	year: number,
+	session?: mongoose.ClientSession
 ): Promise<{ itemId: string; isNew: boolean } | null> {
 	const itemId = birthdayHatFor(year);
 	if (!(steamId && itemId)) {
@@ -30,11 +32,12 @@ export async function giveBirthdayHat(
 		const res = await FlairUnlockModel.updateOne(
 			{ itemId, steamId },
 			{ $setOnInsert: { createdAt: new Date(), source: BIRTHDAY_SOURCE } },
-			{ upsert: true }
+			{ upsert: true, ...(session ? { session } : {}) }
 		);
 		return { isNew: res.upsertedCount > 0, itemId };
 	} catch (error) {
-		if (isDuplicateKeyError(error)) {
+		// Inside a transaction this error has ended it: the caller tries again.
+		if (isDuplicateKeyError(error) && !session) {
 			return { isNew: false, itemId };
 		}
 		throw error;

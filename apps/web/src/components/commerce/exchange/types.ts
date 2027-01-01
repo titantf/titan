@@ -5,6 +5,7 @@
 export type {
 	AdminCoupon,
 	CouponState,
+	GiftAccess,
 	GiftSetting,
 	MetalCreditPackage,
 	MetalDesk,

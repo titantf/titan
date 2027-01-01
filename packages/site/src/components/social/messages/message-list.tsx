@@ -3,13 +3,16 @@
 // The messages of one conversation (#249), oldest at the top. The scroller
 // is a reversed column around one normal block: the browser itself starts it
 // at the newest message, keeps it there when one arrives, and leaves the
-// place alone when older ones load above. In a chat of several players (#1964)
-// every message has a `sender`, and a run of theirs has their name and picture.
+// place alone when older ones load above. Only the viewer's own new message
+// goes to the newest one from further up (use-list-scroll.ts). In a chat of
+// several players (#1964) every message has a `sender`, and a run of theirs has
+// their name and picture.
 import type { ChatMention } from "@hype/contracts/chat";
 import { Bubble, BubbleContent } from "@hype/ui/components/bubble";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { JumpToLatest } from "@/components/chat/jump-to-latest";
 import { MessageText } from "@/components/chat/message-text";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -22,6 +25,7 @@ import { TimeAgo } from "@/components/social/time-ago";
 import type { AuthorSummary } from "@/components/social/types";
 
 import { endsRun, type RunMessage } from "./message-runs";
+import { useListScroll } from "./use-list-scroll";
 
 export interface ListMessage extends RunMessage {
 	id: string;
@@ -240,37 +244,45 @@ export function MessageList<Message extends ListMessage>({
 	older?: ReactNode;
 }) {
 	const shown = messages.toReversed();
+	const view = useListScroll(messages);
 	return (
-		<section
-			aria-label={label}
-			className="relative flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-4 md:px-6"
-			// Keyboards scroll it with the arrow keys, also without a button in it.
-			// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region
-			tabIndex={0}
-		>
-			<div className="pt-3">
-				{older}
-				<div aria-live="polite" aria-relevant="additions" role="log">
-					<ul>
-						{shown.map((message, i) => {
-							const before = shown[i - 1];
-							return (
-								<MessageRow
-									actions={actions}
-									emotes={emotes}
-									first={!before || endsRun(before, message, isRead)}
-									key={message.id}
-									last={endsRun(message, shown[i + 1], isRead)}
-									menu={menu}
-									message={message}
-									name={name}
-									ticks={ticks}
-								/>
-							);
-						})}
-					</ul>
+		<div className="relative flex min-h-0 flex-1 flex-col">
+			<section
+				aria-label={label}
+				className="relative flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-4 md:px-6"
+				onScroll={view.onScroll}
+				ref={view.scroller}
+				// Keyboards scroll it with the arrow keys, also without a button in it.
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region
+				tabIndex={0}
+			>
+				<div className="pt-3">
+					{older}
+					<div aria-live="polite" aria-relevant="additions" role="log">
+						<ul>
+							{shown.map((message, i) => {
+								const before = shown[i - 1];
+								return (
+									<MessageRow
+										actions={actions}
+										emotes={emotes}
+										first={!before || endsRun(before, message, isRead)}
+										key={message.id}
+										last={endsRun(message, shown[i + 1], isRead)}
+										menu={menu}
+										message={message}
+										name={name}
+										ticks={ticks}
+									/>
+								);
+							})}
+						</ul>
+					</div>
 				</div>
-			</div>
-		</section>
+			</section>
+			{view.showJump ? (
+				<JumpToLatest count={view.count} onClick={view.toNewest} />
+			) : null}
+		</div>
 	);
 }

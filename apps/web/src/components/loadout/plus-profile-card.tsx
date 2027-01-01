@@ -6,7 +6,7 @@ import type {
 	PlayerSettingsResponse,
 } from "@hype/contracts/player-settings";
 import { isLifetimePlus } from "@hype/contracts/plus-support";
-import { buttonVariants } from "@hype/ui/components/button";
+import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -54,6 +54,12 @@ interface CardProps {
 	settings: PlayerSettingsResponse;
 }
 
+/** What still shows after Titan+ ends: it can be taken off then (#6478). */
+const KEPT = [
+	{ key: "customUrl", label: "Profile URL" },
+	{ key: "background", label: "Profile banner" },
+] as const;
+
 /**
  * The Titan+ options of your profile: its address, banner and name colour.
  * One card, drawn on the Titan+ page, in the Loadout, in Settings > General
@@ -69,6 +75,7 @@ export function PlusProfileCard({
 	getLink?: boolean;
 }) {
 	const t = useT();
+	const takeOff = useSaveSettings("plus");
 	return data.plus.active ? (
 		<PlusProfileForm data={data} onSaved={onSaved} settings={settings} />
 	) : (
@@ -85,6 +92,21 @@ export function PlusProfileCard({
 			id="plus-profile"
 			title={t("Titan+ profile")}
 		>
+			{KEPT.filter(({ key }) => data.plus[key]).map(({ key, label }) => (
+				<SettingRow inline key={key} label={t(label)}>
+					<Button
+						aria-label={`${t("Remove")}: ${t(label)}`}
+						disabled={takeOff.isPending}
+						onClick={() =>
+							takeOff.mutate({ [key]: "" }, { onSuccess: () => onSaved?.() })
+						}
+						size="sm"
+						variant="outline"
+					>
+						{t("Remove")}
+					</Button>
+				</SettingRow>
+			))}
 			<PlusFields
 				locked={settings.lockedSettings}
 				onChange={nothing}

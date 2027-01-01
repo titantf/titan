@@ -12,6 +12,7 @@ export LC_ALL=C
 G=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 TF=${TITAN_TF:-/srv/tf2/server/tf}
 ENV=${TITAN_ENV:-/etc/titan/server.env}
+PULL=${TITAN_PULL:-/etc/plugin-pull}
 SM=addons/sourcemod
 NAVS="cp_steel cp_degrootkeep cp_yukon_final"   # rotations/mvm.txt: not on the download server
 COPIES=(! -name '*.bak*' ! -name '*.old' ! -name '*.pre-*' ! -path '*backup*' ! -path '*.bak*/*')
@@ -64,6 +65,7 @@ report() {
 check() {
 	local hub p d found mode
 	if [[ -r $ENV ]]; then set -a; . "$ENV"; set +a; fi
+	compgen -G "$PULL/*.env" > /dev/null || echo "no plugin updates: plugin-pull-install.sh never ran here" # #6462
 	mode=${1:-${TITAN_GAMEMODES:-0}}
 	cd "$TF"
 	hub=" ${TITAN_HUB_PLUGINS:-} "

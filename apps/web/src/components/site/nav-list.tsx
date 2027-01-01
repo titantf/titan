@@ -41,7 +41,7 @@ import { viewerOf } from "@/lib/staff-role";
 import { CommandMenu } from "./command-menu";
 import { FestiveNav, useOnFestiveRow } from "./festive-nav";
 import { IntentLink } from "./intent-link";
-import { Children, useGroup } from "./nav-children";
+import { Children, useSection } from "./nav-children";
 import { DrillButton, type DrillLevel, DrillRow, DrillStep } from "./nav-drill";
 import { NavFlyout } from "./nav-flyout";
 import { openTrail } from "./nav-flyout-model";
@@ -79,8 +79,8 @@ function Row({
 	small?: boolean;
 	viewer: { role?: string | null } | null;
 }) {
+	const section = useSection(pathname);
 	const flags = useFlags();
-	const group = useGroup(pathname);
 	const search = useOpenQuery();
 	const onFestiveRow = useOnFestiveRow(pathname);
 	// What is new or to claim behind the row and its pages (#1559, #226).
@@ -113,10 +113,9 @@ function Row({
 	const inSection = !onFestiveRow && isInSection(item, pathname, viewer, flags);
 	const exact = head && pathname === item.href;
 	// A row with pages under it (#893): in the rail a tree under it, open on
-	// the open page's trail, and flyouts while it is shut; in the phone
-	// drawer a chevron that steps into them.
+	// the open page's trail while the rail stands open (#6241), and flyouts
+	// while it is shut; in the phone drawer a chevron that steps into them.
 	const pages = children.length > 0;
-	const expanded = rail && pages && group.expanded(inSection);
 	const link = (
 		<IntentLink
 			aria-current={exact ? "page" : undefined}
@@ -176,17 +175,17 @@ function Row({
 		<li>
 			<NavFlyout
 				aside={flyoutMark(children)}
-				expanded={expanded}
+				expanded={section.expanded(inSection)}
 				head={head}
 				href={item.href}
 				items={children}
 				onNavigate={onNavigate}
-				onToggle={group.set}
+				onToggle={section.set}
 				title={item.title}
 			>
 				{link}
 			</NavFlyout>
-			{expanded ? (
+			{section.inTree(inSection) ? (
 				<Children
 					index={index}
 					items={children}
@@ -195,6 +194,7 @@ function Row({
 					trail={openTrail(children, (href) =>
 						isOpenHref(pathname, search, href)
 					)}
+					tree={section.tree}
 				/>
 			) : null}
 		</li>

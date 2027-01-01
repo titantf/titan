@@ -1,6 +1,6 @@
 // Tests of the pure parts of titan-merchants (titan-merchants/merchants_pure.sp,
 // #340) and of its generated lines: where merchants may stand, who looks at one,
-// the payload's way and the easter egg.
+// the payload's way, the easter egg, and whom he looks at and how (#6847).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -29,8 +29,16 @@ public void OnPluginStart()
 	Tests_Run("Merchants_Aims", Test_Aims);
 	Tests_Run("TitanTrack_LineDistance", Test_LineDistance);
 	Tests_Run("Merchants_Poke", Test_Poke);
+	Tests_Run("Merchants_SignParts", Test_SignParts);
+	Tests_Run("Merchants_Nearest", Test_Nearest);
+	Tests_Run("Merchants_Turn", Test_Turn);
+	Tests_Run("HeadPose", Test_HeadPose);
 	Tests_Run("Models", Test_Models);
 	Tests_Run("Lines", Test_Lines);
+	Tests_Run("Merchants_Choice", Test_Choice);
+	Tests_Run("Merchants_VoiceMay", Test_VoiceMay);
+	Tests_Run("Voices", Test_Voices);
+	Tests_Run("Clothes", Test_Clothes);
 	Tests_Run("Titan_MergeOnto", Test_MergeOnto);
 	Tests_End();
 }
@@ -132,6 +140,87 @@ void Test_Poke()
 	AssertEq("this one counts", pokes, 1);
 }
 
+void Test_SignParts()
+{
+	AssertEq("standing in him", Merchants_SignParts(20.0), 0);
+	AssertEq("close by: how to open his menu too", Merchants_SignParts(120.0), MERCHANT_SIGN_PARTS);
+	AssertEq("from a distance: name and job", Merchants_SignParts(1500.0), MERCHANT_SIGN_PARTS - 1);
+	AssertEq("across the map", Merchants_SignParts(3000.0), 0);
+}
+
+void Test_Nearest()
+{
+	float far[5] = { -1.0, -1.0, -1.0, -1.0, -1.0 };
+	AssertEq("nobody", Merchants_Nearest(far, 4, 0), 0);
+	AssertEq("the one he looked at is gone", Merchants_Nearest(far, 4, 2), 0);
+	far[2] = 300.0;
+	far[4] = 200.0;
+	AssertEq("the nearest", Merchants_Nearest(far, 4, 0), 4);
+	far[2] = 180.0;
+	AssertEq("he stays with the one he looks at", Merchants_Nearest(far, 4, 4), 4);
+	far[2] = 100.0;
+	AssertEq("until another is clearly nearer", Merchants_Nearest(far, 4, 4), 2);
+	far[1] = 10.0;
+	far[2] = -1.0;
+	AssertEq("player 1 counts", Merchants_Nearest(far, 4, 2), 1);
+}
+
+void Test_Turn()
+{
+	AssertTrue("the short way over 180", FloatAbs(Merchants_Way(170.0, -170.0) - 20.0) < 0.01);
+	AssertTrue("and back", FloatAbs(Merchants_Way(-170.0, 170.0) + 20.0) < 0.01);
+
+	float feet, head;
+	bool turning;
+	AssertTrue("he starts to turn", Merchants_Turn(feet, head, turning, 30.0, false, 0.1));
+	AssertTrue("a step, not a jump", head > 0.0 && head < 30.0);
+	for (int i = 0; i < 20; i++)
+	{
+		Merchants_Turn(feet, head, turning, 30.0, false, 0.1);
+	}
+	AssertTrue("only his head for a small turn", feet == 0.0 && FloatAbs(head - 30.0) < 0.01);
+	AssertFalse("and then he is still", Merchants_Turn(feet, head, turning, 30.0, false, 0.1));
+
+	Merchants_Turn(feet, head, turning, 170.0, false, 0.1);
+	AssertTrue("his feet follow a big one", turning && feet > 0.0);
+	float most;
+	for (int i = 0; i < 40; i++)
+	{
+		Merchants_Turn(feet, head, turning, 170.0, false, 0.1);
+		most = head > most ? head : most;
+	}
+	AssertTrue("his head within its limit", most <= MERCHANT_HEAD_MOST);
+	AssertTrue("he faces them", FloatAbs(Merchants_Way(feet + head, 170.0)) < 1.0);
+
+	for (int i = 0; i < 40; i++)
+	{
+		Merchants_Turn(feet, head, turning, 10.0, true, 0.1);
+	}
+	AssertTrue("back to his own direction, feet and head", FloatAbs(feet - 10.0) < 0.6 && FloatAbs(head) < 0.6);
+}
+
+/** body_yaw is pose 1 of every merchant's model, and the game sends it as Merchants_HeadPose says. */
+void Test_HeadPose()
+{
+	AssertTrue("straight ahead is the middle", FloatAbs(Merchants_HeadPose(0.0) - 0.5) < 0.001);
+	char model[PLATFORM_MAX_PATH];
+	for (int who = 0; who < MERCHANT_COUNT; who++)
+	{
+		FormatEx(model, sizeof(model), "models/player/%s.mdl", g_sMerchantClass[who]);
+		int prop = Merge_Prop(model);
+		AssertTrue("prop made", prop != -1);
+		if (prop == -1)
+		{
+			continue;
+		}
+		SetVariantString("self.SetPoseParameter(self.LookupPoseParameter(\"body_yaw\"),-30.0)");
+		AcceptEntityInput(prop, "RunScriptCode");
+		float sent = GetEntPropFloat(prop, Prop_Send, "m_flPoseParameter", 1);
+		RemoveEntity(prop);
+		AssertTrue("30 degrees to his left", FloatAbs(sent - Merchants_HeadPose(30.0)) < 0.01);
+	}
+}
+
 void Test_Models()
 {
 	char model[PLATFORM_MAX_PATH];
@@ -144,6 +233,86 @@ void Test_Models()
 		Merchants_Weapon(g_sMerchantClass[who], g_sMerchantEggHeld[who], model, sizeof(model));
 		AssertTrue("and the other one", FileExists(model, true));
 	}
+	for (int i = 0; i < sizeof(g_sMerchantClothes); i++)
+	{
+		AssertTrue(g_sMerchantClothes[i], FileExists(g_sMerchantClothes[i], true));
+	}
+}
+
+void Test_Choice()
+{
+	AssertEq("one line", Merchants_Choice(1, 0, 0.9), 0);
+	AssertEq("the first time, any", Merchants_Choice(3, -1, 0.0), 0);
+	AssertEq("up to the last", Merchants_Choice(3, -1, 0.99), 2);
+	AssertEq("not the same again", Merchants_Choice(3, 0, 0.0), 1);
+	AssertEq("nor in the middle", Merchants_Choice(3, 1, 0.6), 2);
+	AssertEq("one before it stays", Merchants_Choice(3, 2, 0.6), 1);
+	AssertEq("two take turns", Merchants_Choice(2, 1, 0.99), 0);
+}
+
+void Test_VoiceMay()
+{
+	float next;
+	AssertTrue("the first one", Merchants_VoiceMay(10.0, next, 4.0));
+	AssertFalse("not over it", Merchants_VoiceMay(12.0, next, 4.0));
+	AssertTrue("after the pause", Merchants_VoiceMay(14.0, next, 4.0));
+	AssertFalse("and a pause again", Merchants_VoiceMay(17.9, next, 4.0));
+}
+
+/** Everybody has an outfit, and only his own class's hat is hidden for it. */
+void Test_Clothes()
+{
+	int all;
+	for (int who = 0; who < MERCHANT_COUNT; who++)
+	{
+		AssertEq("they follow each other", g_iMerchantClothes[who][0], all);
+		AssertTrue("more than a hat", g_iMerchantClothes[who][1] > 1);
+		for (int i = 0; i < g_iMerchantClothes[who][1]; i++)
+		{
+			AssertTrue("made for his class", StrContains(g_sMerchantClothes[all + i], g_sMerchantClass[who]) != -1);
+		}
+		all += g_iMerchantClothes[who][1];
+
+		char model[PLATFORM_MAX_PATH];
+		FormatEx(model, sizeof(model), "models/player/%s.mdl", g_sMerchantClass[who]);
+		int prop = Merge_Prop(model);
+		AssertTrue("prop made", prop != -1);
+		if (prop == -1)
+		{
+			continue;
+		}
+		SetVariantString("local hat=self.FindBodygroupByName(\"hat\");if(hat>=0)self.SetBodygroup(hat,1)");
+		AcceptEntityInput(prop, "RunScriptCode");
+		int bare = GetEntProp(prop, Prop_Send, "m_nBody");
+		RemoveEntity(prop);
+		AssertEq("the body without his hat", g_iMerchantBare[who], bare);
+	}
+	AssertEq("no piece is left over", all, sizeof(g_sMerchantClothes));
+}
+
+/** TF2 has every voice line, and each is of his own class. */
+void Test_Voices()
+{
+	int all;
+	for (int who = 0; who < MERCHANT_COUNT; who++)
+	{
+		for (int say = 0; say < Say_Count; say++)
+		{
+			AssertEq("they follow each other", g_iMerchantVoiceFirst[who][say], all);
+			AssertTrue("each kind has one", g_iMerchantVoices[who][say] > 0);
+			for (int i = 0; i < g_iMerchantVoices[who][say]; i++)
+			{
+				char sample[PLATFORM_MAX_PATH];
+				int channel, level, pitch;
+				float volume;
+				bool there = GetGameSoundParams(g_sMerchantVoice[all + i], channel, level, volume, pitch, sample, sizeof(sample));
+				AssertTrue(g_sMerchantVoice[all + i], there && sample[0] != '\0');
+				AssertEq("his class", StrContains(g_sMerchantVoice[all + i], g_sMerchantClass[who], false), 0);
+			}
+			all += g_iMerchantVoices[who][say];
+		}
+	}
+	AssertEq("no voice line is left over", all, sizeof(g_sMerchantVoice));
 }
 
 void Test_Lines()

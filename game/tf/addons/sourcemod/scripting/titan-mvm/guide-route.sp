@@ -7,7 +7,7 @@
 
 #include "guide-way.sp"
 
-#define GUIDE_ANNOTATION_WAY 88434 // the second marker, at the next door or stairs
+#define GUIDE_ANNOTATION_WAY 88435 // the second marker, at the next door or stairs
 #define GUIDE_WAY_POINTS 33      // the player and the next 32 points
 #define GUIDE_WAY_TICK 0.1       // seconds between the ways of two players
 #define GUIDE_WAY_WAIT 3.0       // seconds between two ways of one player
@@ -195,7 +195,7 @@ static void Guide_RouteText(int client, bool walk, bool second, GuideTurn turn)
 {
 	if (!walk)
 	{
-		Titan_PrintToChat(client, "Hint: You can't walk there from here yet. A door, a lift or a teleporter comes first.");
+		Titan_PrintToChat(client, "Hint: I don't know the way from here. The arrow points straight at the goal. A door, a lift or a teleporter can come first.");
 		return;
 	}
 	static const char first[][] = {

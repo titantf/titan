@@ -22,25 +22,25 @@ import {
 } from "../market/item-hold";
 import { ChemistryError } from "./errors";
 
-/** Why an item was destroyed or granted (for the ownership log). */
+/** Why an item was granted (for the ownership log). */
 export type ChemistryMovement =
-	| "chemistry.add"
 	| "chemistry.craft"
 	| "chemistry.drop"
 	| "chemistry.purchase"
-	| "chemistry.grant"
-	| "chemistry.start";
+	| "chemistry.grant";
 
 /**
  * Use up exactly `rowIds` of `owner` (all of them or none: a row that moved
  * meanwhile aborts the caller's transaction) and unequip definitions whose
- * last copy went. Returns the hold of what is made from them (#483).
+ * last copy went. `run` is the set they go into: without it the history reads
+ * like a trading card set that was crafted (medals/progress.ts, #6584). Returns
+ * the hold of what is made from them (#483).
  */
 export async function destroyRows(
 	owner: Owner,
 	itemId: Id,
 	rowIds: Id[],
-	_reason: ChemistryMovement,
+	run: Id,
 	session: ClientSession
 ): Promise<MadeFrom> {
 	if (rowIds.length === 0) {
@@ -54,7 +54,11 @@ export async function destroyRows(
 	const removed = await endCopies(
 		owner.userId,
 		rowIds,
-		{ event: "used", via: "craft" },
+		{
+			event: "used",
+			ref: { id: run, type: "ChemistrySetProgress" },
+			via: "craft",
+		},
 		session,
 		{ itemId, ...NOT_WRAPPED }
 	);
@@ -70,10 +74,7 @@ export async function destroyRows(
 }
 
 /** Item history origin of each granting movement. */
-const GRANT_ORIGIN: Record<
-	Exclude<ChemistryMovement, "chemistry.add" | "chemistry.start">,
-	ItemCause["origin"]
-> = {
+const GRANT_ORIGIN: Record<ChemistryMovement, ItemCause["origin"]> = {
 	"chemistry.craft": "craft",
 	"chemistry.drop": "drop",
 	"chemistry.grant": "staff",
@@ -93,7 +94,7 @@ interface GrantOneOptions {
 export async function grantOne(
 	owner: Owner,
 	itemId: Id,
-	reason: keyof typeof GRANT_ORIGIN,
+	reason: ChemistryMovement,
 	session: ClientSession,
 	{ actorId, heldUntil: held, noResale }: GrantOneOptions = {}
 ): Promise<string> {

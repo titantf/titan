@@ -49,7 +49,7 @@ export const RETENTION_ROWS: string[][] = [
 		"No automatic deletion today, neither for our record of them nor for the copy in useSend, which holds your address and the email. Deleting your account does not remove the copy in useSend; write to us to have it removed.",
 	],
 	[
-		"Join and leave history, notifications, posts and other content, ban history, wallet history, payment records, the record of your welcome boost",
+		"Join and leave history, notifications, posts and other content, ban history, strikes, wallet history, payment records, the record of your welcome boost",
 		"No automatic deletion today",
 	],
 ];

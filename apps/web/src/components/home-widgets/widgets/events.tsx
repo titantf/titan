@@ -14,6 +14,7 @@ import {
 	startOfDay,
 	steamConnectUrl,
 } from "@/components/events/utils";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import { announceJoin } from "@/components/servers/announce-join";
 import { durationLabel } from "@/components/supply/format";
 import { useMe } from "@/hooks/use-me";
@@ -147,6 +148,7 @@ function EventRow(props: {
 							/>
 						)}
 						<span className="truncate">{props.meta}</span>
+						{props.e.guild ? <GuildOnlyMark /> : null}
 					</span>
 				</span>
 			</Link>

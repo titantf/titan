@@ -212,6 +212,35 @@ export function mergeSeries(...series: SeriesPoint[][]): SeriesPoint[] {
 	return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/** The days of the chart of a week. */
+const CHART_DAYS = 7;
+
+/** Every bar a chart has, in order: its last whole days, hours or weekdays. */
+const BARS: Record<Bucket, () => string[]> = {
+	day: () =>
+		Array.from({ length: CHART_DAYS }, (_, i) =>
+			new Date(today() - (CHART_DAYS - i) * DAY_MS).toISOString().slice(0, 10)
+		),
+	hour: () => Array.from({ length: 24 }, (_, hour) => hourKey(hour)),
+	weekday: () => Array.from({ length: 7 }, (_, i) => String(i + 1)),
+};
+
+/**
+ * The counts with a 0 where nothing happened: a chart that leaves an hour out
+ * puts the next one in its place (#6473). No counts at all stays an empty
+ * list, and the page says so.
+ */
+function everyBar(points: SeriesPoint[], bucket: Bucket): SeriesPoint[] {
+	if (points.length === 0) {
+		return points;
+	}
+	const none = Object.fromEntries(
+		points.flatMap(({ values }) => Object.keys(values).map((name) => [name, 0]))
+	);
+	const empty = BARS[bucket]().map((key) => toPoint(key, none, bucket));
+	return mergeSeries(empty, points);
+}
+
 /* ------------------------------ games / chat ------------------------------ */
 
 /** Sessions (connect rows) and playtime (disconnect session time) by bucket. */
@@ -234,12 +263,18 @@ export async function games(): Promise<NonNullable<StatisticsData["games"]>> {
 	]);
 	return {
 		"1M": {
-			byHour: month.byHour,
-			byWeekday: mergeSeries(month.byWeekday, p1m),
+			byHour: everyBar(month.byHour, "hour"),
+			byWeekday: everyBar(mergeSeries(month.byWeekday, p1m), "weekday"),
 		},
-		"1w": { byDay: mergeSeries(d1w, p1w), byHour: h1w },
-		"24h": { byHour: h24 },
-		all: { byHour: all.byHour, byWeekday: mergeSeries(all.byWeekday, pAll) },
+		"1w": {
+			byDay: everyBar(mergeSeries(d1w, p1w), "day"),
+			byHour: everyBar(h1w, "hour"),
+		},
+		"24h": { byHour: everyBar(h24, "hour") },
+		all: {
+			byHour: everyBar(all.byHour, "hour"),
+			byWeekday: everyBar(mergeSeries(all.byWeekday, pAll), "weekday"),
+		},
 	};
 }
 
@@ -253,11 +288,15 @@ export async function chat(): Promise<NonNullable<StatisticsData["chat"]>> {
 		() => counted(ChatMessageModel, "messages", WINDOWS["1M"]),
 		() => counted(ChatMessageModel, "messages", null),
 	]);
+	const full = ({ byHour, byWeekday }: typeof all) => ({
+		byHour: everyBar(byHour, "hour"),
+		byWeekday: everyBar(byWeekday, "weekday"),
+	});
 	return {
-		"1M": month,
-		"1w": { byDay: d1w, byHour: h1w },
-		"24h": { byHour: h24 },
-		all,
+		"1M": full(month),
+		"1w": { byDay: everyBar(d1w, "day"), byHour: everyBar(h1w, "hour") },
+		"24h": { byHour: everyBar(h24, "hour") },
+		all: full(all),
 	};
 }
 

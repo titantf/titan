@@ -107,6 +107,8 @@ const LOOP_DECIDED_IN: Record<string, string> = {
 		"apps/web/src/components/core/coin/coin-3d.tsx",
 	"apps/web/src/components/core/step-player/play-mark.tsx":
 		"apps/web/src/components/core/step-player/step-player.tsx",
+	"apps/web/src/components/new-year/new-year-confetti.tsx":
+		"apps/web/src/components/seasonal/seasonal-layer.tsx",
 	"apps/web/src/components/new-year/new-year-show.tsx":
 		"apps/web/src/components/seasonal/seasonal-layer.tsx",
 	"apps/web/src/components/seasonal/snowfall.tsx":

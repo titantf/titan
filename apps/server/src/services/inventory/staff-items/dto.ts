@@ -1,7 +1,7 @@
 // Explicit DTOs of the staff Items manager: string ids, ISO dates, the stored
 // values under `values` (the editor works on raw text, with colour codes).
 
-import { itemImageUrl } from "@hype/contracts/items";
+import { itemImageUrl, MOMENT_QUALITIES } from "@hype/contracts/items";
 import { itemKindGroupOf, itemKindOf } from "@hype/contracts/staff-item-kinds";
 import {
 	STAFF_ITEM_DEFAULTS,
@@ -57,7 +57,7 @@ export function valuesOf(doc: StaffItemDoc): StaffItemValues {
 /**
  * Sold in the shop now, kept out of it (a price of 0, it gives a random item:
  * ../../commerce/random-items, it looks the same as another pose:
- * ../../commerce/unsold-looks, or this is not the time it is sold:
+ * ../../commerce/unsold-looks, no shop sells its rarity (#299), or this is not the time it is sold:
  * ../../commerce/sale-window), or retired.
  */
 export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
@@ -70,7 +70,8 @@ export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
 	return priced &&
 		isOnSaleNow(values) &&
 		!givesRandomItem({ function: fn }) &&
-		!LOOKALIKE_FUNCTION.test(fn)
+		!LOOKALIKE_FUNCTION.test(fn) &&
+		!(MOMENT_QUALITIES as readonly string[]).includes(values.quality)
 		? "shop"
 		: "hidden";
 }

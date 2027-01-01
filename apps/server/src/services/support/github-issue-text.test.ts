@@ -34,6 +34,7 @@ describe("personal data", () => {
 		const out = scrubPersonalData(
 			[
 				STEAM_ID,
+				"76561200000000000",
 				"STEAM_0:1:2345678",
 				"[U:1:4691357]",
 				"198.51.100.20:27016 and 2001:db8:85a3:0:0:8a2e:370:7334",
@@ -45,6 +46,7 @@ describe("personal data", () => {
 		);
 		for (const leak of [
 			STEAM_ID,
+			"76561200000000000",
 			"STEAM_0",
 			"U:1:",
 			"198.51.100.20",

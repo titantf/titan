@@ -239,6 +239,25 @@ void Http_Post(Handle plugin, const char[] path, JSON body, Function fn, any dat
 	request.Post(body, OnHttpGetResponse, pack);
 }
 
+/**
+ * The JSON of an answer, or null when it is broken. Data throws on a broken one, which would end the whole callback:
+ * the plugin that asked was never told, and a listen call (private messages, website commands) stayed closed for good.
+ * Called this way the error ends, and is logged, in Http_ReadData only.
+ */
+static JSON Http_Read(HTTPResponse response)
+{
+	JSON body = null;
+	Call_StartFunction(null, Http_ReadData);
+	Call_PushCell(response);
+	Call_PushCellRef(body);
+	return Call_Finish() == SP_ERROR_NONE ? body : null;
+}
+
+public void Http_ReadData(HTTPResponse response, JSON &body)
+{
+	body = response.Data;
+}
+
 public void OnHttpGetResponse(HTTPResponse response, any value, const char[] error)
 {
 	DataPack pack = view_as<DataPack>(value);
@@ -264,7 +283,7 @@ public void OnHttpGetResponse(HTTPResponse response, any value, const char[] err
 	if ((status == 200 || status == 201 || status == 400 || status == 404 || status == 409 || status == 429)
 		&& IsJsonResponse(response))
 	{
-		body = response.Data;
+		body = Http_Read(response);
 	}
 	if (status == 200 && body != null && cacheSeconds > 0
 		&& body.ToString(s_Body, sizeof(s_Body), JSON_COMPACT) && Http_BodyWhole())

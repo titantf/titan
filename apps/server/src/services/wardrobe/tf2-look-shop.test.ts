@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { SITE_ITEM_TYPE } from "@hype/contracts/site-items";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+import { sleep } from "bun";
 
 import { setTestEnv } from "../../testing/test-env";
 import {
@@ -79,6 +81,25 @@ describe("a TF2 look", () => {
 		await equipWardrobe(userId, "taunt", "taunt-463");
 		await InventoryItemModel.deleteMany({ userId });
 		expect(await takeOffLostWardrobe(userId)).toBe(1);
+		expect((await getWardrobe(userId)).equipped).toEqual({});
+	});
+
+	test("one that is sold while it is put on is not worn", async () => {
+		const userId = await makeUser({ credits: 100_000 });
+		await unlockItem(userId, "taunt-463", key());
+		await itemiseWardrobeUnlocks(userId);
+		let worn: Promise<string | undefined> = Promise.resolve("never ran");
+		await withTransaction(async (session) => {
+			await InventoryItemModel.deleteMany({ userId }, { session });
+			await takeOffLostWardrobe(userId, session);
+			worn = equipWardrobe(userId, "taunt", "taunt-463").then(
+				() => "worn",
+				(error: { code?: string }) => error.code
+			);
+			// Time to put it on before the sale commits.
+			await Promise.race([worn, sleep(150)]);
+		});
+		expect(await worn).toBe("NOT_OWNED");
 		expect((await getWardrobe(userId)).equipped).toEqual({});
 	});
 

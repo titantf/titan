@@ -17,6 +17,8 @@ import type {
 import {
 	ExchangeOrderModel,
 	type ExchangeOrderType,
+	StockModel,
+	type StockType,
 	TradeBotStockModel,
 } from "@hype/db";
 
@@ -188,7 +190,8 @@ export async function readBotItems(
 
 /**
  * Keys and Refined Metal the bot still owes, by defindex: to withdrawals of
- * metal, and to orders paid by card. Neither names its copies.
+ * metal, and to orders by card, paid or with the payment page still open
+ * (then what the order holds). None of them names its copies.
  * A failed order still counts: staff can deliver it later.
  */
 async function owedCopies(
@@ -201,11 +204,24 @@ async function owedCopies(
 		{
 			$match: {
 				"items.assetId": { $exists: false },
-				status: { $in: ["pending", "failed"] },
+				status: { $in: ["awaiting_payment", "pending", "failed"] },
 				type: { $in: ["Withdraw Gems", "Buy Refined", "Buy Keys"] },
 			},
 		},
-		{ $group: { _id: "$type", amount: { $sum: "$amount" } } },
+		{
+			$group: {
+				_id: "$type",
+				amount: {
+					$sum: {
+						$cond: [
+							{ $eq: ["$status", "awaiting_payment"] },
+							{ $ifNull: ["$stockReserved", 0] },
+							"$amount",
+						],
+					},
+				},
+			},
+		},
 	]).session(session ?? null);
 	const amountOf = (type: ExchangeOrderType) =>
 		rows.find((row) => row._id === type)?.amount ?? 0;
@@ -253,6 +269,35 @@ export async function freeCopies(
 		}
 		return due <= 0;
 	});
+}
+
+/** What a copy is sold as by card: a key, refined metal, or not at all. */
+export function stockTypeOf({ item }: StockCopy): StockType | null {
+	if (item.spec.defindex === TF2_KEY) {
+		return "key";
+	}
+	return item.spec.defindex === REFINED_METAL ? "refined" : null;
+}
+
+/**
+ * Card orders hold keys and metal by number, item orders hold exact copies.
+ * Both write the stock row, so of two at the same moment one waits for the
+ * other and counts again.
+ */
+export async function lockCardStock(
+	copies: readonly StockCopy[],
+	session: ClientSession
+): Promise<void> {
+	const types = new Set(
+		copies.map(stockTypeOf).filter((type) => type !== null)
+	);
+	if (types.size > 0) {
+		await StockModel.updateMany(
+			{ type: { $in: [...types] } },
+			{ $inc: { __v: 1 } },
+			{ session }
+		);
+	}
 }
 
 /** Copies of one key as one row, in the order they are held. */

@@ -1,6 +1,10 @@
 // A page hands its first answer to TanStack Query as `initialData`. Pure
 // (bun-tested).
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type {
+	InfiniteData,
+	QueryClient,
+	QueryKey,
+} from "@tanstack/react-query";
 
 const firstSeen = new WeakMap<object, number>();
 
@@ -19,6 +23,41 @@ export function seenAt(answer: object, now: number = Date.now()): number {
 	}
 	firstSeen.set(answer, now);
 	return now;
+}
+
+/** The answer inside `initialData`: of an endless list, its first page. */
+function answerIn(initialData: unknown): object | undefined {
+	if (typeof initialData !== "object" || initialData === null) {
+		return;
+	}
+	const { pageParams, pages } = initialData as Partial<InfiniteData<unknown>>;
+	return Array.isArray(pageParams) && Array.isArray(pages)
+		? answerIn(pages[0])
+		: initialData;
+}
+
+interface FirstAnswer {
+	initialData?: unknown;
+	initialDataUpdatedAt?: unknown;
+}
+
+/**
+ * Every query of `client` knows how old its first answer is (`seenAt`), also
+ * where the page does not say so. A page that says it itself keeps its word.
+ */
+export function keepAnswerAges(client: QueryClient): void {
+	const withDefaults = client.defaultQueryOptions.bind(client) as unknown as (
+		options: FirstAnswer
+	) => FirstAnswer;
+	const withAge = (given: FirstAnswer): FirstAnswer => {
+		const options = withDefaults(given);
+		const answer = answerIn(options.initialData);
+		return answer && options.initialDataUpdatedAt === undefined
+			? { ...options, initialDataUpdatedAt: seenAt(answer) }
+			: options;
+	};
+	client.defaultQueryOptions =
+		withAge as unknown as QueryClient["defaultQueryOptions"];
 }
 
 /**

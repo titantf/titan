@@ -1,6 +1,7 @@
 import { hasRole, highestRole, type Role } from "@hype/auth";
 import { ProfileModel, RoleGrantModel, UserModel } from "@hype/db";
 
+import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 
 /** Split a SourceMod flag string "abc:80" → { flags: "abc", immunity: 80 }. */
@@ -81,7 +82,13 @@ export async function syncRoleGrant(
 			{ steamId },
 			{ $max: { plusUntil: grant.expiresAt ?? PERMANENT_PLUS } }
 		);
-		changed ||= plus.modifiedCount > 0;
+		if (plus.modifiedCount > 0) {
+			changed = true;
+			if (user?._id) {
+				// The Discord Titan+ role follows within a minute or two.
+				checkRolesOfUser(user._id);
+			}
+		}
 	}
 	// The Admin / Mod and Titan+ titles follow (#945).
 	if (changed) {

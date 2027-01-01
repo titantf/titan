@@ -12,6 +12,7 @@ import {
 } from "@hype/game-contract";
 
 import { notify } from "../core/notifications";
+import { type EarlyRead, earlyAnswer } from "../game/core/early-reads";
 import type { EventCtx } from "../game/core/registry";
 import type { PlaytimeSeconds } from "../game/players-chat/playtime";
 import { DAY_MS, dollarsText, minutesText, untilText } from "./give";
@@ -99,6 +100,12 @@ export async function payWelcomeStart(
 	};
 }
 
+/** Do starting credits still wait for this player? Read before the transaction (#1459). */
+export const earlyStart: EarlyRead<boolean> = {
+	load: async ({ steamId }) =>
+		(await WelcomeBoostModel.exists({ ...START_WAITING, steamId })) !== null,
+};
+
 /** Counts the active play of one counter flush, and pays at the threshold. */
 export async function countWelcomePlay(
 	ctx: EventCtx,
@@ -107,6 +114,10 @@ export async function countWelcomePlay(
 	const { session, steamId, userId } = ctx;
 	const active = activeSecondsOf({ ...team, afk });
 	if (!(steamId && userId && active > 0 && ctx.server.trust === "official")) {
+		return;
+	}
+	// Nearly everyone got them long ago.
+	if (earlyAnswer(ctx, earlyStart) === false) {
 		return;
 	}
 	// By both: the row of a deleted account stays, and pays nobody who comes

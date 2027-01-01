@@ -15,6 +15,7 @@ const loadSheet = () => import("./coin-sheet");
 export function ShelfCoin({
 	children,
 	id,
+	tier,
 	title,
 	value,
 	who,
@@ -23,6 +24,8 @@ export function ShelfCoin({
 	children: ReactNode;
 	/** The achievement's id. */
 	id: string;
+	/** The coin the player has. */
+	tier: number;
 	title: string;
 	/** The player's number for it. */
 	value: number;
@@ -39,7 +42,7 @@ export function ShelfCoin({
 			className="ach-shelf-item"
 			onClick={async () => {
 				const { coinRequest } = await loadSheet();
-				const request = coinRequest(id, value, who);
+				const request = coinRequest(id, value, who, tier);
 				if (request) {
 					openBadgeWindow(request);
 				}

@@ -10,6 +10,9 @@
 // `comms` section carries it to every titan server. By a player vote or the
 // server console: this server only. Lifting one always tells the website.
 //
+// For a whole group (`sm_mute @all`) it is quiet on this server only: a longer
+// mute of one player stays, and `sm_unmute @all` lifts only what a group got.
+//
 // `s_hHolds` keeps what changed on this server, so it counts at once and also
 // while the API is down. When the website has answered, its section decides,
 // so an ungag on another server works here too. It is also in a file: each
@@ -33,6 +36,8 @@
 #define COMMS_TELL_SECONDS 8.0
 /** s_iChange: lifted in this frame (a positive value is the minutes of a new one). */
 #define COMMS_LIFTED -1
+/** CommsHold.sent of a mute for a whole group: it never goes to the website. */
+#define COMMS_GROUP -1
 /** The file of s_hHolds. */
 #define COMMS_HOLD_FILE "comms"
 
@@ -41,7 +46,7 @@ enum struct CommsHold
 {
 	bool on;
 	int end;    // unix seconds
-	int sent;   // when the website accepted it, 0 = not (yet)
+	int sent;   // when the website accepted it, 0 = not (yet), COMMS_GROUP = stays here
 	bool asked; // the website was told and has not answered yet
 }
 
@@ -53,6 +58,7 @@ static bool s_bApplying;                               // the change comes from 
 static bool s_bFrame;                                  // Comms_OnFrame is on its way
 static int s_iMinutes;                                 // length typed in the command that runs now
 static bool s_bSilence;                                // that command is sm_silence
+static bool s_bGroup;                                  // that command is for a whole group, such as @all
 static bool s_bHeld[MAXPLAYERS + 1][COMMS_KINDS];      // muted or gagged with a known end
 static bool s_bTelling[MAXPLAYERS + 1];                // Timer_CommsTell is on its way
 static int s_iChange[MAXPLAYERS + 1][COMMS_KINDS];     // changed in this frame, 0 = no
@@ -65,6 +71,9 @@ void Comms_Init()
 	AddCommandListener(Comms_OnCommand, "sm_mute");
 	AddCommandListener(Comms_OnCommand, "sm_gag");
 	AddCommandListener(Comms_OnCommand, "sm_silence");
+	AddCommandListener(Comms_OnCommand, "sm_unmute");
+	AddCommandListener(Comms_OnCommand, "sm_ungag");
+	AddCommandListener(Comms_OnCommand, "sm_unsilence");
 	CreateTimer(COMMS_CHECK_SECONDS, Timer_CommsCheck, _, TIMER_REPEAT);
 }
 
@@ -132,12 +141,12 @@ static bool Comms_Key(int client, int kind, char[] key, int maxlen)
 	return true;
 }
 
-static void Comms_Hold(const char[] key, bool on, int end)
+static void Comms_Hold(const char[] key, bool on, int end, int sent = 0)
 {
 	CommsHold hold;
 	hold.on = on;
 	hold.end = end;
-	hold.sent = 0;
+	hold.sent = sent;
 	hold.asked = false;
 	s_hHolds.SetArray(key, hold, sizeof(hold));
 	s_bUnsaved = true;
@@ -265,6 +274,11 @@ public Action Comms_OnCommand(int client, const char[] command, int argc)
 {
 	s_iMinutes = 0;
 	s_bSilence = StrEqual(command, "sm_silence", false);
+	s_bGroup = CommsGroup_Begin(client, argc);
+	if (s_bGroup)
+	{
+		Comms_NextFrame(); // forgets it
+	}
 	if (argc < 2 || (client != 0 && !CheckCommandAccess(client, command, ADMFLAG_CHAT)))
 	{
 		return Plugin_Continue;
@@ -298,10 +312,45 @@ static void Comms_OnChange(int client, int kind, bool on)
 		return;
 	}
 	int minutes = s_iMinutes > 0 ? s_iMinutes : COMMS_DEFAULT_MINUTES;
+	if (s_bGroup)
+	{
+		Comms_OnGroupChange(client, kind, key, on, minutes);
+		return;
+	}
 	Comms_Hold(key, on, Comms_Now() + (on ? minutes * 60 : COMMS_LIFTED_SECONDS));
 	s_bHeld[client][kind] = on;
 	s_iChange[client][kind] = on ? minutes : COMMS_LIFTED;
 	Comms_NextFrame();
+}
+
+/**
+ * One player of a group: what they got on their own stays, and Comms_Sync gives it back when the group's is lifted.
+ * s_iChange stays 0, so the website is not told.
+ */
+static void Comms_OnGroupChange(int client, int kind, const char[] key, bool on, int minutes)
+{
+	int end, until = Comms_Now() + minutes * 60;
+	CommsHold hold;
+	if (on)
+	{
+		CommsGroup_Muted(minutes);
+		s_bHeld[client][kind] = true;
+		if (!Comms_Wanted(client, kind, key, end) || end < until)
+		{
+			Comms_Hold(key, true, until, COMMS_GROUP);
+		}
+		return;
+	}
+	if (s_hHolds.GetArray(key, hold, sizeof(hold)) && hold.on && hold.sent == COMMS_GROUP)
+	{
+		s_hHolds.Remove(key);
+		s_bUnsaved = true;
+	}
+	s_bHeld[client][kind] = false;
+	if (Comms_Wanted(client, kind, key, end))
+	{
+		CommsGroup_Kept();
+	}
 }
 
 /**
@@ -326,6 +375,10 @@ void Comms_OnStaffAction(int staff, int target)
 			}
 		}
 	}
+	if (s_bGroup)
+	{
+		CommsGroup_Tell(staff);
+	}
 	if (s_iChange[target][COMMS_GAG] != 0 || s_iChange[target][COMMS_MUTE] != 0)
 	{
 		s_iStaff[target] = GetClientUserId(staff);
@@ -346,6 +399,7 @@ public void Comms_OnFrame(any data)
 {
 	s_bFrame = false;
 	s_iMinutes = 0;
+	s_bGroup = false;
 	int told;
 	for (int target = 1; target <= MaxClients; target++)
 	{

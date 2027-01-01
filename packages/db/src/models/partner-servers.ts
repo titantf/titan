@@ -30,6 +30,8 @@ const partnerServerSchema = new Schema(
 		lastReportAt: { default: null, type: Date },
 		name: { maxlength: 64, required: true, trim: true, type: String },
 		note: { default: "", maxlength: 300, trim: true, type: String },
+		/** The UTC hour it was last paused for going over the limit (#6434). */
+		overHour: { default: null, type: Date },
 		/** Why it was paused (staff, or the hourly XP anomaly check). */
 		pausedReason: { default: "", type: String },
 		reports: { default: 0, type: Number },

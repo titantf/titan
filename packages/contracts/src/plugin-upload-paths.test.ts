@@ -111,6 +111,9 @@ describe("locks", () => {
 			"configs/titan/api.cfg",
 			"configs/admins_simple.ini",
 			"configs/x10.default.txt",
+			"configs/x1000.pvp.txt",
+			"configs/sb_weapons.cfg",
+			"gamedata/custom/rocket.txt",
 			"data/sqlite/x.txt",
 		]) {
 			expect(lockedReason(path)).toBeTruthy();

@@ -120,6 +120,8 @@ const removedOnly = () => ({
 const postSchema = new Schema(
 	{
 		...legacyField, // id
+		/** (new, #6345) Others may react to it and its comments. Left out: no. */
+		allowReactions: { type: Boolean },
 		/** (new, #788) Replies wait for the author's approval. Left out: no. */
 		approveReplies: { type: Boolean },
 		/** Author; undefined for system posts (legacy steamid '0'). */
@@ -195,6 +197,8 @@ const postSchema = new Schema(
 		postId: { ref: "Post", type: ObjectId },
 		/** (new, #789) A quote post: the post shown as a card under its text. */
 		quotedPostId: { ref: "Post", type: ObjectId },
+		/** (new, #6345) Reactions on it, all kinds together. Left out: none. */
+		reactionCount: { min: 0, type: Number },
 		/** Referenced document for system posts, e.g. ("BlogPost", id). */
 		refId: { type: String },
 		refType: { type: String },

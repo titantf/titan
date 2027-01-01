@@ -66,23 +66,54 @@ export function CreateMysteryboxDialog({
 			api.get<Items<StakeItem>>("/api/market/mysteryboxes/stake-items"),
 		queryKey: [...MARKET_KEY, "stake-items"],
 	});
-	// Every item seen so far: a packed item stays known after the inventory
-	// reloads without it (the box is created while it is being sealed).
-	const known = useRef(new Map<string, StakeItem>());
-	const packed = useMemo(() => {
-		for (const b of stake.data?.items ?? []) {
-			known.current.set(b.id, b);
-		}
-		return selected.flatMap((id) => known.current.get(id) ?? []);
-	}, [stake.data, selected]);
-	// A kept draft can name items that left the inventory since.
-	const chosen = useMemo(() => packed.map((b) => b.id), [packed]);
 	// Where a picked item was on screen, for its flight into the box.
 	const origins = useRef(new Map<string, DOMRect>());
 	// The box is created: it closes and is taped before the dialog goes.
 	const [sealed, setSealed] = useState(false);
 	const sealTimer = useRef<number | undefined>(undefined);
 	useEffect(() => () => window.clearTimeout(sealTimer.current), []);
+	const attempt = useAttemptKey();
+	const create = useMarketAction(
+		(vars: CreateMysteryboxBody) =>
+			api.post<{ id: string }>("/api/market/mysteryboxes", vars, {
+				idempotencyKey: attempt.keyFor(vars),
+			}),
+		{
+			onSuccess: () => {
+				attempt.reset();
+				clearDraft();
+				setSealed(true);
+				sealTimer.current = window.setTimeout(
+					() => {
+						setName("");
+						setMessage("");
+						setPrice("");
+						setSelected([]);
+						setSealed(false);
+						onOpenChange(false);
+					},
+					stillPage() ? 0 : SEAL_MS
+				);
+			},
+			success: () => t("Your bundle is now for sale."),
+		}
+	);
+	// Every item seen so far: a packed item stays known after the inventory
+	// reloads without it, but only while the box is created and sealed. At any
+	// other time it was sold or traded elsewhere: a bundle with it is refused.
+	const packing = create.isPending || sealed;
+	const known = useRef(new Map<string, StakeItem>());
+	const packed = useMemo(() => {
+		for (const b of stake.data?.items ?? []) {
+			known.current.set(b.id, b);
+		}
+		const here = new Set(stake.data?.items.map((b) => b.id));
+		return selected.flatMap((id) =>
+			packing || here.has(id) ? (known.current.get(id) ?? []) : []
+		);
+	}, [packing, stake.data, selected]);
+	// A kept draft can name items that left the inventory since.
+	const chosen = useMemo(() => packed.map((b) => b.id), [packed]);
 	const items = useMemo(
 		() => stake.data?.items.map((b) => marketPickerItem(b.id, b.item)),
 		[stake.data]
@@ -118,33 +149,6 @@ export function CreateMysteryboxDialog({
 		}
 		setSelected((s) => [...s, id]);
 	};
-
-	const attempt = useAttemptKey();
-	const create = useMarketAction(
-		(vars: CreateMysteryboxBody) =>
-			api.post<{ id: string }>("/api/market/mysteryboxes", vars, {
-				idempotencyKey: attempt.keyFor(vars),
-			}),
-		{
-			onSuccess: () => {
-				attempt.reset();
-				clearDraft();
-				setSealed(true);
-				sealTimer.current = window.setTimeout(
-					() => {
-						setName("");
-						setMessage("");
-						setPrice("");
-						setSelected([]);
-						setSealed(false);
-						onOpenChange(false);
-					},
-					stillPage() ? 0 : SEAL_MS
-				);
-			},
-			success: () => t("Your bundle is now for sale."),
-		}
-	);
 	const empty =
 		stake.data && stake.data.items.length === 0 && chosen.length === 0;
 

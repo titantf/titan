@@ -111,6 +111,7 @@ const HOLDERS: Record<string, string> = {
 	challengeset: "an event campaign",
 	coinflip: "a coinflip",
 	giveaway: "a giveaway",
+	guildpool: "a guild prize pool",
 	jackpot: "the jackpot",
 	lottery: "the lottery",
 	mysterybox: "a bundle",

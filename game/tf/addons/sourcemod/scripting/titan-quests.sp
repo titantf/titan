@@ -51,6 +51,7 @@
 #include <titan/common/wrap>
 #include <titan/common/utf8>
 #include <titan/common/contract-hint>
+#include <titan/common/contract-chat>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>

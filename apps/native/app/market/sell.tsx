@@ -101,14 +101,17 @@ function useCreateListing() {
 
 function PriceForm({
 	entry,
+	onChangePrice,
 	onSubmit,
 	pending,
+	price,
 }: {
 	entry: InventoryEntry;
+	onChangePrice: (price: string) => void;
 	onSubmit: (body: CreateListingBody) => void;
 	pending: boolean;
+	price: string;
 }) {
-	const [price, setPrice] = useState("");
 	const cents = parseDollars(price);
 	const name = copyName(entry.item);
 	const cap = listingCap(entry.item);
@@ -156,7 +159,7 @@ function PriceForm({
 				inputMode="decimal"
 				isInvalid={priceError !== null}
 				keyboardType="decimal-pad"
-				onChangeText={setPrice}
+				onChangeText={onChangePrice}
 				onSubmitEditing={submit}
 				placeholder="Price in $, e.g. 4.20"
 				returnKeyType="done"
@@ -247,11 +250,20 @@ export default function SellScreen() {
 	const [selectedId, setSelectedId] = useState<string | null>(
 		params.item ?? null
 	);
+	// Here, not in the form: that one is gone while the listing is sent, and a
+	// refused listing must come back with its price.
+	const [price, setPrice] = useState("");
 	const [search, setSearch] = useState("");
 	const inventory = useApi<Items<InventoryEntry>>(
 		userId ? paths.marketInventory : null
 	);
 	const create = useCreateListing();
+	const select = (id: string) => {
+		if (id !== selectedId) {
+			setPrice("");
+			setSelectedId(id);
+		}
+	};
 
 	if (!userId) {
 		return <SignInPrompt message="Sign in to sell items." />;
@@ -293,6 +305,7 @@ export default function SellScreen() {
 						<PriceForm
 							entry={selected}
 							key={selected.inventoryItemId}
+							onChangePrice={setPrice}
 							onSubmit={(body) =>
 								create.mutate(body, {
 									// Per-call: skipped if the modal was already dismissed.
@@ -304,6 +317,7 @@ export default function SellScreen() {
 								})
 							}
 							pending={create.isPending}
+							price={price}
 						/>
 					) : (
 						<Text className="text-muted text-sm">
@@ -330,7 +344,7 @@ export default function SellScreen() {
 			renderItem={({ item: entry }) => (
 				<EntryRow
 					entry={entry}
-					onSelect={() => setSelectedId(entry.inventoryItemId)}
+					onSelect={() => select(entry.inventoryItemId)}
 					selected={entry.inventoryItemId === selectedId}
 				/>
 			)}

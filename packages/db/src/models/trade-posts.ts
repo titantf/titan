@@ -10,6 +10,7 @@ import { SOLD_VIA, SOLD_VIA_TEXT_MAX } from "@hype/contracts/trade-close";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
+import { hideGuildOnly } from "./social-post-visibility";
 
 const { ObjectId } = Schema.Types;
 
@@ -19,6 +20,7 @@ export const TRADE_POST_CLOSE_REASON_VALUES = [
 	"expired",
 	"items_gone",
 	"staff",
+	"guild",
 ] as const;
 export const TRADE_POST_WANT_KIND_VALUES = [
 	"item",
@@ -63,6 +65,9 @@ const tradePostSchema = new Schema(
 		code: { required: true, type: String },
 		/** bumpedAt + 14 days: the sweep closes the post after it. */
 		expiresAt: { required: true, type: Date },
+		/** The guild whose members alone see it (#6340), with `guildOnly`. */
+		guildId: { ref: "Guild", type: ObjectId },
+		guildOnly: { type: Boolean },
 		has: { default: [], type: [hasItemSchema] },
 		/** Credits (cents) the poster says they have. Not held. */
 		hasCredits: { default: 0, min: 0, type: Number },
@@ -129,6 +134,14 @@ tradePostSchema.index(
 );
 // Admin counts: what closed since a date.
 tradePostSchema.index({ status: 1, closedAt: -1 });
+// The posts of one guild for its members alone (#6340).
+tradePostSchema.index(
+	{ guildId: 1, status: 1, bumpedAt: -1, _id: -1 },
+	{ partialFilterExpression: { guildOnly: true } }
+);
+// Guild-only posts are left out of every read that does not ask for them
+// (WITH_GUILD_ONLY). Whoever asks checks the reader first.
+hideGuildOnly(tradePostSchema);
 
 export const TradePostModel = defineModel("TradePost", tradePostSchema);
 export type TradePostDoc = InferSchemaType<typeof tradePostSchema>;

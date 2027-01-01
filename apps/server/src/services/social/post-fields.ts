@@ -7,6 +7,7 @@ type ObjectIdT = mongoose.Types.ObjectId;
 
 export interface PostLean {
 	_id: ObjectIdT;
+	allowReactions?: boolean | null;
 	approveReplies?: boolean | null;
 	authorId?: ObjectIdT | null;
 	/** News bot of a kind "news" post (never set with `authorId`). */
@@ -50,4 +51,4 @@ export interface PostLean {
 }
 
 export const POST_FIELDS =
-	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff pageId pageType quotedPostId repostOfId highlightedUntil highlightRemovedAt pollId";
+	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId allowReactions approveReplies reactionCount replyAudience linkCardOff pageId pageType quotedPostId repostOfId highlightedUntil highlightRemovedAt pollId";

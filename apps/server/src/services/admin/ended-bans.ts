@@ -8,6 +8,7 @@ import { type mongoose, UserModel } from "@hype/db";
 import { longestActiveBan, raiseUserBan } from "@hype/db/lib/bans";
 
 import { forgetBanLockouts } from "../../lib/ban-gate";
+import { checkRolesOfUser } from "../discord-bot/role-nudge";
 
 /** Users handled per run; the rest follow in the next one. */
 const BATCH = 500;
@@ -53,6 +54,8 @@ export async function clearEndedBans(now = new Date()): Promise<number> {
 		);
 		cleared += modifiedCount;
 		forgetBanLockouts(steamId);
+		// A ban takes the Discord roles; its end gives them back.
+		checkRolesOfUser(_id);
 	}
 	return cleared;
 }

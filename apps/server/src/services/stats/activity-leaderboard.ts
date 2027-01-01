@@ -93,6 +93,8 @@ async function rankedPosters(): Promise<string[]> {
 /** Region and country boards share one poster list for this long. */
 export const POSTER_DIRECTORY_TTL_MS = 5 * 60_000;
 const DIRECTORY_CHUNK = 1000;
+/** Posters whose profiles one read of the Global board asks for. */
+const GLOBAL_CHUNK = 50;
 
 /**
  * Every poster in board order with the country on their profile. Built once
@@ -128,10 +130,31 @@ function posterDirectory(): Promise<{ country: string; id: string }[]> {
 	});
 }
 
+/**
+ * The first `limit` posters of everyone who have a profile: the threads of a
+ * deleted account stay, and its place goes to the next player.
+ */
+async function topWithProfile(limit: number): Promise<string[]> {
+	const ranked = (await rankedPosters()).filter(isObjectIdString);
+	const ids: string[] = [];
+	for (
+		let start = 0;
+		start < ranked.length && ids.length < limit;
+		start += GLOBAL_CHUNK
+	) {
+		const chunk = ranked.slice(start, start + GLOBAL_CHUNK);
+		// biome-ignore lint/performance/noAwaitInLoops: the next read is needed only when this one had too few
+		const profiles = await profilesByUserIds(chunk);
+		const known = new Set(profiles.map((p) => String(p.userId)));
+		ids.push(...chunk.filter((id) => known.has(id)));
+	}
+	return ids.slice(0, limit);
+}
+
 /** Top `limit` users by visible posts + threads, of everyone or of a scope. */
 async function topPosters(limit: number, scope: Scope): Promise<string[]> {
 	if (scope.kind === "global") {
-		return (await rankedPosters()).slice(0, limit);
+		return await topWithProfile(limit);
 	}
 	const directory = await posterDirectory();
 	const ids: string[] = [];

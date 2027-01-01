@@ -10,6 +10,7 @@ import {
 } from "@hype/contracts/profile-insights";
 
 import { deltaOf } from "@/components/admin/overview/format";
+import { zoneOffset } from "@/lib/zone";
 
 export type InsightMetricKey = keyof ProfileInsights["totals"];
 
@@ -129,6 +130,13 @@ export function localHours(hours: number[], offset: number): number[] {
 	const shift = Math.round(offset / 60);
 	return hours.map((_, hour) => hours[(((hour - shift) % 24) + 24) % 24] ?? 0);
 }
+
+/** UTC hours moved to the clock of `zone`, as it is ahead of UTC at `now`. */
+export const hoursIn = (
+	zone: string,
+	hours: number[],
+	now = Date.now()
+): number[] => localHours(hours, zoneOffset(now, zone));
 
 export interface InsightChange {
 	text: string;

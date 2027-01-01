@@ -20,6 +20,7 @@ import {
 	QueryState,
 	SkeletonList,
 } from "@/components/site/query-state";
+import { useSavedForm } from "@/hooks/use-saved-form";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -67,7 +68,8 @@ const toDraft = (s: BanReviewSettings): Draft => ({
 function SettingsEditor({ data }: { data: BanReviewSettingsResponse }) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
-	const [draft, setDraft] = useState<Draft>(() => toDraft(data));
+	// The page shows its last copy first: the fields follow the newer rules.
+	const { draft, saved, setDraft } = useSavedForm(data, toDraft);
 	const [reason, setReason] = useState("");
 	const save = useMutation({
 		mutationFn: (body: BanReviewSettingsInput) =>
@@ -78,10 +80,10 @@ function SettingsEditor({ data }: { data: BanReviewSettingsResponse }) {
 			attempt.settle(error);
 			toastError(error);
 		},
-		onSuccess: (res) => {
+		onSuccess: (res, sent) => {
 			attempt.reset();
 			setReason("");
-			setDraft(toDraft(res));
+			saved(toDraft(sent), res);
 			queryClient.setQueryData(KEY, res);
 			toast.success(
 				`Saved. New cases need ${res.percent}% of the voters, at least ${res.minimum}.`

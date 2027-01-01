@@ -1,7 +1,7 @@
 // Browser-only stand-in for private messages, the guild chat and groups
 // (#2034), held in memory. `?mock=messages` has made-up chats; without it the
-// signed-in viewer has none. The window event `mock:chats` does what others
-// do meanwhile, so a test sees it arrive: `{ from, text }` writes a message,
+// signed-in viewer has none; `emotes-error`: no emotes load. The window event
+// `mock:chats` does what others do: `{ from, text }` writes a message,
 // `{ kick }` takes the viewer out of a chat, `{ block }` blocks them.
 import type {
 	GroupChatCard,
@@ -14,6 +14,7 @@ import type {
 	PrivateMessageStop,
 } from "@hype/contracts/private-messages";
 
+import { mockEmoteItems } from "../lib/mock-emotes";
 import type { SiteAnswer, SiteCall } from "./answer";
 import {
 	ago,
@@ -419,7 +420,9 @@ function listAnswer(path: string): SiteAnswer | null {
 		});
 	}
 	if (path === "/api/chat/emotes") {
-		return json(200, { items: [], quota: null, waiting: [] });
+		return mocked("emotes-error")
+			? json(500, { error: "Internal error" })
+			: json(200, { items: mockEmoteItems(), quota: null, waiting: [] });
 	}
 	return null;
 }

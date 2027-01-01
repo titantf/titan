@@ -12,6 +12,7 @@ import type {
 import type { BatchState } from "./batch-state";
 import type { EventParts } from "./batch-times";
 import { type BudgetUsage, budgetMeter } from "./budgets";
+import type { EarlyAnswers } from "./early-reads";
 import { GameRejection, GameRetry } from "./errors";
 import { flatValue, hotOnlySections, isHotPath } from "./hot-values";
 import type { EventCtx } from "./registry";
@@ -49,6 +50,7 @@ export const newAttemptState = (
 export function makeCtx(input: {
 	b: BatchState;
 	def: GameEventDef;
+	early?: EarlyAnswers;
 	env: EventEnvelope;
 	gameEventId: ObjectId;
 	parts?: EventParts;
@@ -70,6 +72,7 @@ export function makeCtx(input: {
 		budget(field: BudgetField, amount: number) {
 			state.meter.add(field, amount);
 		},
+		early: input.early,
 		eventId: env.id,
 		gameEventId: input.gameEventId,
 		hot(steamId, path, value) {

@@ -21,6 +21,7 @@ import { linkedPreset } from "../../inventory/loadout-servers";
 import { activeLoadoutPreset } from "../../inventory/name-tags";
 import { PET_ROW_FIELDS, type PetRow } from "../../inventory/pets/views";
 import { livePets, shownPets } from "../../inventory/pets/worn";
+import { type EarlyRead, earlyAnswer } from "../core/early-reads";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 
@@ -30,19 +31,42 @@ export const PET_ACTIVE_MS = 60_000;
 /** Tenths of a percent in the whole. */
 const WHOLE = 1000;
 
-type WornCtx = Pick<EventCtx, "profile" | "server" | "session">;
+type WornCtx = Pick<EventCtx, "early" | "profile" | "server" | "session">;
+
+type PetsByClass = Map<number, ObjectId>;
+
+/** The pets shown for this profile on this server. */
+const petsOf = (
+	userId: ObjectId,
+	profile: { gameSettings?: unknown; serverPresets?: unknown } | null,
+	server: EventCtx["server"],
+	session?: EventCtx["session"]
+): Promise<PetsByClass> =>
+	shownPets(
+		userId,
+		// A preset tied to this server (#169) is the one they wear here.
+		linkedPreset(profile, server) ?? activeLoadoutPreset(profile?.gameSettings),
+		session
+	);
+
+/** The pets of the event's own player, read before the transaction (#1459). */
+export const earlyPets: EarlyRead<PetsByClass | undefined> = {
+	load: async ({ profile, server, userId }) =>
+		profile && userId ? await petsOf(userId, profile, server) : undefined,
+};
 
 /** The pets `userId` wears on this server, by class (0 is every class). */
-async function petsHere(
-	ctx: WornCtx,
-	userId: ObjectId
-): Promise<Map<number, ObjectId>> {
+async function petsHere(ctx: WornCtx, userId: ObjectId): Promise<PetsByClass> {
 	// The event's own player was read just before its transaction, as for the
 	// items they wear (./item-play.ts); a reward for another player reads theirs.
 	const own =
 		ctx.profile && String(ctx.profile.userId) === String(userId)
 			? ctx.profile
 			: null;
+	const early = own ? earlyAnswer(ctx, earlyPets) : undefined;
+	if (early) {
+		return early;
+	}
 	const profile =
 		own ??
 		(await ProfileModel.findOne(
@@ -50,11 +74,7 @@ async function petsHere(
 			{ "gameSettings.loadoutPreset": 1, serverPresets: 1 },
 			{ session: ctx.session }
 		).lean());
-	// A preset tied to this server (#169) is the one they wear here.
-	const preset =
-		linkedPreset(profile, ctx.server) ??
-		activeLoadoutPreset(profile?.gameSettings);
-	return await shownPets(userId, preset, ctx.session);
+	return await petsOf(userId, profile, ctx.server, ctx.session);
 }
 
 const petRow = async (

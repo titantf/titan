@@ -55,6 +55,9 @@ const press = (act: () => void) => (event: MouseEvent<HTMLElement>) => {
 	act();
 };
 
+/** What the row says about a slip that got no answer. */
+export const HELD_WORDS = "No answer came. Press again, you never pay twice.";
+
 /**
  * The row under the chips: what is on the slip, and what can be done with it.
  * Nothing is paid until the button `placeLabel`.
@@ -63,6 +66,7 @@ export function SlipRow({
 	busy,
 	children,
 	filled,
+	held = false,
 	locked,
 	onClear,
 	onPlace,
@@ -76,6 +80,8 @@ export function SlipRow({
 	children: ReactNode;
 	/** Something is on the slip and not placed yet. */
 	filled: boolean;
+	/** The slip got no answer: it can be sent again or dropped, not changed. */
+	held?: boolean;
 	locked: boolean;
 	onClear: () => void;
 	onPlace: () => void;
@@ -94,7 +100,7 @@ export function SlipRow({
 				<>
 					<Button
 						aria-label="Undo"
-						disabled={busy}
+						disabled={busy || held}
 						onClick={press(onUndo)}
 						size="icon-lg"
 						title="Undo"

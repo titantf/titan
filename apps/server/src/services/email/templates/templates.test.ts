@@ -194,6 +194,54 @@ describe("email copy", () => {
 		expect(mail.text).not.toContain("SO FAR");
 	});
 
+	test("recap: a few seconds more or less is the same time played", () => {
+		const played = (before: number) =>
+			renderEmail(
+				"monthly-recap",
+				{
+					...SAMPLE_DATA["monthly-recap"],
+					playSeconds: 7230,
+					previous: {
+						creditsEarnedCents: null,
+						playSeconds: before,
+						xpGained: null,
+					},
+				},
+				SAMPLE_CONTEXT
+			).text;
+		expect(played(7200)).toContain("Played: 2 h (same as October)");
+		expect(played(7140)).toContain("Played: 2 h (1 min more than October)");
+	});
+
+	test("the code mail does not call its address confirmed", () => {
+		expect(render("verify-address").text).toContain(
+			"This is a required account email, sent to the address someone typed in on titan.tf."
+		);
+		expect(render("sign-in-link").text).toContain(
+			"sent to the address you confirmed on titan.tf."
+		);
+	});
+
+	test("a closed ticket keeps its subject apart from the sentence", () => {
+		const { text } = renderEmail(
+			"ticket-reply",
+			{ closed: true, subject: "Where is my hat?", ticketNumber: 7 },
+			SAMPLE_CONTEXT
+		);
+		expect(text).toContain(
+			"Staff answered ticket #7 (Where is my hat?) and closed it."
+		);
+	});
+
+	test("the news preview ends at a whole word", () => {
+		const { html } = renderEmail(
+			"news",
+			{ body: "winter ".repeat(30), title: "News" },
+			SAMPLE_CONTEXT
+		);
+		expect(html).toContain(`>${"winter ".repeat(17).trim()}\u2026`);
+	});
+
 	test("birthday: the hat, and years on Titan only from the first year", () => {
 		const base = { hatName: "Candle Cone", year: 2027 };
 		const one = renderEmail(
@@ -224,9 +272,7 @@ describe("email copy", () => {
 		expect(three.text).toContain("YOUR YEARS IN NUMBERS");
 		expect(three.text).toContain("Hours played: 412 h");
 		expect(three.text).toContain("Level: 27 (48,210 XP)");
-		expect(three.text).toContain(
-			"Most played map: pl_upward (96 h, 540 rounds)"
-		);
+		expect(three.text).toContain("Most played map: Upward (96 h, 540 rounds)");
 		expect(three.text).toContain(
 			"You get this because you saved your birthday on titan.tf and recap emails are on."
 		);
@@ -330,6 +376,26 @@ describe("email copy", () => {
 		expect(text).not.toContain("the whole offer");
 		expect(text).toContain("the full list of items is on the site");
 		expect(render("trade-offer").text).toContain("Here is the whole offer");
+	});
+
+	test("an offer that gives nothing says so; one gem is not plural", () => {
+		const offer = (data: object) =>
+			renderEmail(
+				"trade-offer",
+				{ ...SAMPLE_DATA["trade-offer"], ...data },
+				SAMPLE_CONTEXT
+			);
+		const { text } = offer({ offered: [] });
+		expect(text).toContain("an offer that gives nothing back");
+		expect(text).not.toContain("both sides");
+		const gem = offer({ offered: [{ amount: 1, currency: "gems" }] });
+		expect(gem.html).toContain("They offer 1 gem. They want");
+	});
+
+	test("plain text links a traded item to its page, like the html", () => {
+		expect(render("trade-completed").text).toContain(
+			`\n  ${linkUrl("/item/18302")}\n`
+		);
 	});
 
 	test("a sale for items says the items are there", () => {

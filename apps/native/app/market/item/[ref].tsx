@@ -5,7 +5,7 @@ import type {
 	Listing,
 } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
 import { FlatList, Text, View } from "react-native";
 
@@ -37,7 +37,7 @@ import {
 } from "@/lib/format";
 import { copyMarks, copyName } from "@/lib/item-copy";
 import { forItemsNote } from "@/lib/listings";
-import { openTarget } from "@/lib/navigate";
+import { openScreen, openTarget } from "@/lib/navigate";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -52,11 +52,21 @@ function useItemListings(ref: string | undefined) {
 	const sellers = useInfiniteApi<Listing>(ref ? paths.itemSellers(ref) : null, {
 		limit: 50,
 	});
-	const pull = usePullToRefresh(page.refresh, sellers.refresh);
+	// Only counted: the app cannot offer items for them.
+	const forItems = useInfiniteApi<Listing>(
+		ref ? paths.itemSellers(ref) : null,
+		{ kind: "items", limit: 50 }
+	);
+	const pull = usePullToRefresh(
+		page.refresh,
+		sellers.refresh,
+		forItems.refresh
+	);
 	return {
-		error: page.error ?? sellers.error,
+		error: page.error ?? sellers.error ?? forItems.error,
+		forItems,
 		item: page.data?.item,
-		loading: page.loading || sellers.loading,
+		loading: page.loading || sellers.loading || forItems.loading,
 		pull,
 		sellers,
 		stopped: page.data?.stopped,
@@ -103,8 +113,16 @@ function useBuyListing(ref: string) {
 }
 
 /** The sellers who ask for items: this page has only the ones for credits. */
-function ForItems({ count, itemId }: { count: number; itemId: string }) {
-	const note = forItemsNote(count);
+function ForItems({
+	count,
+	itemId,
+	more,
+}: {
+	count: number;
+	itemId: string;
+	more: boolean;
+}) {
+	const note = forItemsNote(count, more);
 	return note ? (
 		<View className="gap-2 px-4 pb-3">
 			<Text className="text-muted text-sm">{note}</Text>
@@ -130,15 +148,11 @@ function copyLines({ item }: Listing): string[] {
 }
 
 export default function ItemListingsScreen() {
-	const { forItems, ref } = useLocalSearchParams<{
-		/** From the market list: how many sellers ask for items. */
-		forItems?: string;
-		ref: string;
-	}>();
-	const wantItems = Number(forItems ?? 0);
+	const { ref } = useLocalSearchParams<{ ref: string }>();
 	const me = useMe();
 	const now = useNow();
-	const { error, item, loading, pull, sellers, stopped } = useItemListings(ref);
+	const { error, forItems, item, loading, pull, sellers, stopped } =
+		useItemListings(ref);
 	const buy = useBuyListing(ref ?? "");
 	const balance = me.data?.balances.credits;
 
@@ -178,7 +192,7 @@ export default function ItemListingsScreen() {
 					empty={{
 						icon: "pricetags-outline",
 						title:
-							wantItems > 0
+							forItems.items.length > 0
 								? "Nobody sells this for credits"
 								: "No active listings",
 					}}
@@ -224,11 +238,15 @@ export default function ItemListingsScreen() {
 						{stopped ? (
 							<Text className="px-4 pb-2 text-muted text-sm">{stopped}</Text>
 						) : null}
-						<ForItems count={wantItems} itemId={item.id} />
+						<ForItems
+							count={forItems.items.length}
+							itemId={item.id}
+							more={forItems.hasMore}
+						/>
 						{canSignIn ? (
 							<View className="px-4 pb-3">
 								<Button
-									onPress={() => router.push("/me")}
+									onPress={() => openScreen("/me")}
 									size="sm"
 									variant="secondary"
 								>

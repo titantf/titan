@@ -27,6 +27,7 @@ const run = (tf: string, args: string[], env = {}, stdin?: Uint8Array) =>
 			...process.env,
 			TITAN_TF: join(dir, tf),
 			TITAN_ENV: join(dir, "none.env"),
+			TITAN_PULL: join(dir, "pull"),
 			...env,
 		},
 		stdin: stdin ?? "ignore",
@@ -40,6 +41,7 @@ const has = (tf: string, path: string) => existsSync(join(dir, tf, path));
 
 beforeAll(() => {
 	dir = mkdtempSync(join(tmpdir(), "server-archive-"));
+	put("pull", "mvm.env");
 	for (const tf of ["old", "new"]) {
 		put(tf, `${SM}/plugins/disabled/rtd.smx`, tf);
 		put(tf, `${SM}/extensions/a.ext.so`, tf);
@@ -116,6 +118,15 @@ describe("server-archive.sh", () => {
 			"3 navigation meshes only a running server has: cp_steel cp_degrootkeep cp_yukon_final"
 		);
 		expect(run("empty", ["check", "mvm"]).stdout.toString()).toMatch(MISSIONS);
+	});
+
+	test("check names a server without plugin updates", () => {
+		put("empty", `${SM}/plugins/titan-api.smx`);
+		const r = run("empty", ["check"], { TITAN_PULL: join(dir, "no-pull") });
+		expect([r.exitCode, r.stdout.toString()]).toEqual([
+			0,
+			"no plugin updates: plugin-pull-install.sh never ran here\n",
+		]);
 	});
 
 	test("check is content with a plugin that is always loaded", () => {

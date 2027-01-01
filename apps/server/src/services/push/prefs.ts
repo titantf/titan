@@ -16,6 +16,7 @@ export interface StoredNotificationPrefs {
 	activity?: boolean | null;
 	categories?: Partial<Record<PushCategory, boolean | null>> | null;
 	eventReminders?: boolean | null;
+	guildGiveaways?: boolean | null;
 	launcher?: boolean | null;
 	launcherQuietInGame?: boolean | null;
 	newVotes?: boolean | null;
@@ -49,6 +50,7 @@ const LIKE_TYPES: ReadonlySet<string> = new Set([
 	"social.award",
 	"social.comment_like",
 	"social.like",
+	"social.reaction",
 	"social.repost",
 ]);
 /**
@@ -81,6 +83,7 @@ const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"flair.season-reward",
 	"medal.earned",
 	"season.reward",
+	"social.temperature_of_love",
 	"title.awarded",
 	"title.granted",
 	"tournament.advanced",
@@ -90,14 +93,15 @@ const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"tournament.won",
 ]);
 /**
- * Asked for one by one (the event, Storm and wishlist switches, a server's own
- * bell, the Interested button), so no category switch applies. ./alerts.ts,
- * storms/notices, servers/interested and wishlist/notices create them only
- * when wanted.
+ * Asked for one by one (the event, Storm, wishlist and guild giveaway switches,
+ * a server's own bell, the Interested button), so no category switch applies.
+ * ./alerts.ts, storms/notices, servers/interested, wishlist/notices and
+ * casino/giveaway-guild create them only when wanted.
  */
 const OWN_SWITCH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
 	"event.storm_soon",
+	"guild.giveaway",
 	"server.seeding",
 	"servers.interested",
 	"wishlist.back",
@@ -107,6 +111,36 @@ const OWN_SWITCH_TYPES: ReadonlySet<string> = new Set([
 interface NotificationKind {
 	category?: string | null;
 	type: string;
+}
+
+/**
+ * Rows stored as `system` or `support` say who wrote them, not what they are
+ * about. These types have a switch of their own: what the shop brought, and
+ * rewards.
+ */
+const GENERAL_SWITCHES: readonly (readonly [string, PushCategory])[] = [
+	["exchange.", "store"],
+	["gempack.", "store"],
+	["giftcard.", "store"],
+	["plus.", "store"],
+	["casino.giveaway.won", "items"],
+	["legends.", "items"],
+	["referral.", "items"],
+];
+
+/** What the Support switch names: answers to tickets and ban appeals. */
+const SUPPORT_TYPES = ["ban-appeal.", "support."] as const;
+
+/** The switch of a row stored as `system` or `support`. */
+function generalSwitchOf({ category, type }: NotificationKind): PushCategory {
+	const own = GENERAL_SWITCHES.find(([start]) => type.startsWith(start));
+	if (own) {
+		return own[1];
+	}
+	return category === "support" &&
+		SUPPORT_TYPES.some((start) => type.startsWith(start))
+		? "support"
+		: "system";
 }
 
 /** The category whose switch a notification obeys (also its group on a device). */
@@ -120,7 +154,13 @@ export function switchCategoryOf(row: NotificationKind): PushCategory {
 	if (REWARD_TYPES.has(row.type)) {
 		return "items";
 	}
-	return row.category && isPushCategory(row.category) ? row.category : "system";
+	const { category } = row;
+	return category &&
+		isPushCategory(category) &&
+		category !== "support" &&
+		category !== "system"
+		? category
+		: generalSwitchOf(row);
 }
 
 /**
@@ -139,6 +179,7 @@ export function resolvePrefs(
 	return {
 		categories,
 		eventReminders: stored?.eventReminders ?? true,
+		guildGiveaways: stored?.guildGiveaways ?? true,
 		launcher: stored?.launcher ?? true,
 		launcherQuietInGame: stored?.launcherQuietInGame ?? true,
 		newVotes: stored?.newVotes ?? true,
@@ -160,6 +201,7 @@ export function resolvePrefs(
 /** Switches that are one stored field each. */
 const FLAGS = [
 	"eventReminders",
+	"guildGiveaways",
 	"launcher",
 	"launcherQuietInGame",
 	"newVotes",

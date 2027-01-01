@@ -303,6 +303,23 @@ describe("at the table", () => {
 		expect(await readTable(id, stranger.userId)).toBeNull();
 	});
 
+	test("an old stack stays off the table (#6582)", async () => {
+		const red = await onlineUser("red");
+		const blu = await onlineUser("blu");
+		const hat = await makeItem();
+		const row = await giveItem(red, hat._id);
+		await InventoryItemModel.updateOne(
+			{ _id: row._id },
+			{ $set: { quantity: 3 } }
+		);
+		const id = await openTable(red, blu);
+		expect(
+			await codeOf(
+				press(red, id, { itemId: String(row._id), type: "add_item" })
+			)
+		).toBe("ITEM_STACK");
+	});
+
 	test("changes at the same moment are all kept", async () => {
 		const { blu, id, red } = await dealt();
 		await Promise.all([
@@ -329,6 +346,31 @@ describe("at the table", () => {
 		});
 		expect(mine?.items).toHaveLength(2);
 		expect(mine?.items[0]).toMatchObject({ tradable: true, value: 1000 });
+	});
+
+	test("an item the shop sells for gems counts for what the gems are worth", async () => {
+		const red = await onlineUser("red");
+		const gems = { currency: "gems", currencyPrice: 20 };
+		const inGems = await giveItem(red, (await makeItem(0, gems))._id);
+		const notSold = await giveItem(red, (await makeItem(0))._id);
+		const id = await openTable(red, await onlineUser("blu"));
+		await press(
+			red,
+			id,
+			{ itemId: String(inGems._id), type: "add_item" },
+			{ itemId: String(notSold._id), type: "add_item" }
+		);
+		const items = (await readTable(id, red.userId))?.items ?? [];
+		const byId = new Map(items.map((one) => [one.inventoryItemId, one]));
+		// 20 gems are worth $6.00.
+		expect(byId.get(String(inGems._id))).toMatchObject({
+			value: 600,
+			valueSource: "shop",
+		});
+		expect(byId.get(String(notSold._id))).toMatchObject({
+			value: null,
+			valueSource: null,
+		});
 	});
 
 	test("a report without news writes no new revision; a new presence does", async () => {

@@ -26,6 +26,10 @@ export const PLAYER_TAB_LABEL: Record<PlayerTab, string> = {
 export const playerTabPath = (id: string, tab: PlayerTab) =>
 	tab === "overview" ? `/admin/users/${id}` : `/admin/users/${id}/${tab}`;
 
+/** The staff page of a Steam account, also without a titan.tf account (#6454). */
+export const steamAccountPath = (steamId: string) =>
+	`/admin/users/steam/${steamId}`;
+
 const pageOf = (id: string, tab: PlayerTab) => ({
 	path: playerTabPath(id, tab),
 	title: tab === "overview" ? "Player" : `${PLAYER_TAB_LABEL[tab]} · Player`,

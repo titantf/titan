@@ -8,7 +8,7 @@
 #
 # none      cp_dustbowl, which has no mode of its own: once before any mode ran (-before), once after all of them (-after)
 # switch    a minute from each change on: -none-to-none is cp_dustbowl to cp_dustbowl, to compare the others with
-# x1000, ff2, slender, zombie   a minute of play in that mode
+# x1000, ff2, slender, zombie   a minute of play in that mode, with 32 bots. ff2 is Freak Fortress x10: its maps load tf2x10 too
 #
 # Only this differs from the live server:
 # - Plugins that are only on the server's own disk are missing. Each switch has fewer to load, and the names of those not
@@ -20,12 +20,12 @@
 # stay after a mode are the question of game/tests/mode-leftovers.
 
 # mode, map, a plugin that must run then, what a round looks like in the lines of plugin-cost.sp
-MODES=('x1000 ctf_2fort tf2x1000 alive=([6-9]|[12][0-9]) on=1'
-	'ff2 vsh_2fortdesk_v8 freakfortress/freak_fortress_2 alive=([6-9]|[12][0-9])'
+MODES=('x1000 ctf_2fort tf2x1000 alive=([6-9]|[1-3][0-9]) on=1'
+	'ff2 vsh_2fortdesk_v8 freakfortress/freak_fortress_2 alive=([6-9]|[1-3][0-9])'
 	'slender slender_mansion_b3b slender/sf2 on=1 boss=[1-9]'
-	'zombie cp_badlands zombiemod alive=([6-9]|[12][0-9])')
+	'zombie cp_badlands zombiemod alive=([6-9]|[1-3][0-9])')
 
-modes_server() { MAP=cp_dustbowl SLOTS=24; }
+modes_server() { MAP=cp_dustbowl SLOTS=32; } # a full server
 
 modes_sources() {
 	(cd $WORK && $SPCOMP "$HERE/modes.sp" -i"${SPCOMP%/*}/include" -o$WORK/plugin-cost-modes.smx) || die "the test plugin modes does not compile"
@@ -78,7 +78,7 @@ modes_none() { # before or after, seconds before it is measured
 }
 
 modes_scenes() {
-	local line mode map plugin ready on='alive=([6-9]|[12][0-9]) on=1'
+	local line mode map plugin ready on='alive=([6-9]|[1-3][0-9]) on=1'
 	modes_none before 0 || return 1
 	modes_change none-to-none $MAP || return 1
 	modes_play "$on" || return 1

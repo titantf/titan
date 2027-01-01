@@ -18,6 +18,7 @@ import { TICKET_CATEGORIES } from "../../services/support/categories";
 import { MAX_TEXT } from "../../services/support/constants";
 import { readTicketFile } from "../../services/support/ticket-attachments";
 import { listUserTickets } from "../../services/support/ticket-list";
+import { readTicketNotices } from "../../services/support/ticket-notices";
 import {
 	closeTicket,
 	createUserTicket,
@@ -128,6 +129,29 @@ export const ticketRoutes = new Hono<AppEnv>()
 				),
 				201
 			)
+	)
+	/**
+	 * POST /tickets/:number/read { at }: the player has the ticket open as it
+	 * was at `at`, so their notices about it up to then are read.
+	 */
+	.post(
+		"/:number/read",
+		describe({
+			response: z.object({ ok: z.literal(true) }),
+			summary: "Mark your notifications about a ticket read",
+		}),
+		rateLimit({ key: "support.ticket.read", max: 60, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("param", numberParam),
+		validate("json", z.object({ at: z.iso.datetime() })),
+		async (c) => {
+			await readTicketNotices(
+				actorOf(c).userId,
+				c.req.valid("param").number,
+				new Date(c.req.valid("json").at)
+			);
+			return c.json({ ok: true } as const);
+		}
 	)
 	/** POST /tickets/:number/close */
 	.post(

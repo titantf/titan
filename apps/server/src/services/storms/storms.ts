@@ -11,8 +11,10 @@ import {
 	type Storm,
 	type StormKind,
 	type StormSettings,
+	type StormSettingsSave,
 	type StormState,
 	type StormsAnswer,
+	stormSettingsSchema,
 } from "@hype/contracts/overcharge-storm";
 import {
 	type mongoose,
@@ -25,7 +27,9 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { STORMS_MAX, type StormsGameResponse } from "@hype/game-contract";
 
 import { conflict, notFound } from "../../lib/errors";
+import { nowText } from "../../lib/unseen-changes";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { mergeSettings } from "../commerce/settings-conflict";
 import { hoursOfDay, readStormHours, type StormHours } from "./hours";
 import {
 	keepsGap,
@@ -320,21 +324,39 @@ export async function staffStorms(
 const settingsText = (s: StormSettings): string =>
 	`${s.enabled ? "on" : "off"}, ${s.perDay} a day, ${s.minutes} min each, ${s.gapMinutes} min apart`;
 
+/** What a refused save says of a setting that somebody else changed. */
+const SETTING_NOW: Record<string, (value: unknown) => string> = {
+	enabled: (on) => nowText("Planned Storms", on ? "on" : "off"),
+	gapMinutes: (n) => nowText("Shortest gap", `${n} minutes`),
+	minutes: (n) => nowText("Length", `${n} minutes`),
+	perDay: (n) => nowText("Storms a day", String(n)),
+};
+
 const clock = (at: Date): string =>
 	`${at.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 /**
  * Saves the settings and plans today and tomorrow again. A Storm players were
  * told about stays as it is, unless Storms are switched off: then every one
- * that has not started is called off. A running Storm always goes on.
+ * that has not started is called off. A running Storm always goes on. With
+ * `seen` a setting that somebody else changed meanwhile refuses the save, and
+ * the others stay as they are stored.
  */
 export async function setStormSettings(
 	actor: StaffActor,
-	settings: StormSettings,
+	{ seen, ...sent }: StormSettingsSave,
 	now: Date = new Date()
 ): Promise<StaffStorms> {
 	const hours = await readStormHours(now);
 	await changePlan(async (before, session) => {
+		const settings = mergeSettings<StormSettings>({
+			contract: stormSettingsSchema,
+			nowText: (name, value) =>
+				SETTING_NOW[name]?.(value) ?? nowText(name, String(value)),
+			seen,
+			sent,
+			stored: before,
+		});
 		await NetworkStormSettingsModel.updateOne(
 			{ key: STORM_SETTINGS_KEY },
 			{ $set: settings },

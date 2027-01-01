@@ -42,7 +42,11 @@ def choose(path, part, only):
     if wanted <= groups:
         maps = {name: value for name, value in maps.items() if wanted & set(value[1])}
     elif only:
-        maps = {name: maps.get(name, (name, ["not in the vote"])) for name in only.split()}
+        if odd := [name for name in only.split() if not re.fullmatch(r"\w[\w.()-]*", name)]:
+            sys.exit(f"not a map name: {' '.join(odd)}") # the name is a file name too, and one bad one costs all the logs
+        spelled = {name.lower(): name for name in maps} # any capitals will do
+        names = [spelled.get(name.lower(), name) for name in only.split()]
+        maps = {name: maps.get(name, (name, ["not in the vote"])) for name in names}
     at, parts = map(int, part.split("/"))
     names = sorted(maps, key=str.lower)
     random.Random(6320).shuffle(names)

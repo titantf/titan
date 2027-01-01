@@ -171,7 +171,8 @@ function itemRow(row: ItemRow, first: boolean): string {
 
 const rowText = (row: ItemRow) => {
 	const facts = itemFacts(row);
-	return `- ${row.name}${facts ? ` (${facts})` : ""}${row.meta ? `: ${row.meta}` : ""}`;
+	const href = sitePath(row.href);
+	return `- ${row.name}${facts ? ` (${facts})` : ""}${row.meta ? `: ${row.meta}` : ""}${href ? `\n  ${href}` : ""}`;
 };
 
 /** Item rows shown before "And n more." */

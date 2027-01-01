@@ -13,11 +13,23 @@ import type { FeedTestItem, FeedTestResult } from "./types";
 
 export type TestState =
 	| { status: "idle" }
-	| { status: "pending" }
+	| { status: "pending"; url: string }
 	/** The test ran; `url` is the address it ran for. */
 	| { result: FeedTestResult; status: "done"; url: string }
 	/** The test itself could not run (network, server). */
 	| { message: string; status: "error" };
+
+/**
+ * The state once the test of `url` has answered. An answer that comes after
+ * another feed's test started is not that feed's answer.
+ */
+export function answered(
+	now: TestState,
+	url: string,
+	answer: TestState
+): TestState {
+	return now.status === "pending" && now.url === url ? answer : now;
+}
 
 type PreviewBot = Pick<NewsBotSummary, "name" | "picture">;
 

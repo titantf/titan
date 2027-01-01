@@ -32,6 +32,9 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
   (titantf/titan#2661), and the menu says when nothing changed and why (titantf/titan#2662). Upstream only writes its own log.
 - `umc-core.sp` keeps more than one nomination of a player on a server with a high boost level (titantf/titan#6311):
   `titan_extra_nominations`, set by titan-server, says how many more. The oldest one goes when a player has them all. Upstream keeps one.
+- A runoff or tiered vote that is cancelled before its second round stops without an error (titantf/titan#6645). Upstream cleans the
+  vote up twice, which is a script error every second until the map ends. The retry of a vote and "Back" in the admin menu
+  close what they opened (titantf/titan#6646).
 - Built by `game/scripts/compile-umc.sh` (setup.sh on the server, the `game` CI job, and each plugin release since
   titantf/titan#3341: a changed file reaches the server like Titan's own plugins). The archive's
   copies in `plugins/disabled` are no longer used.

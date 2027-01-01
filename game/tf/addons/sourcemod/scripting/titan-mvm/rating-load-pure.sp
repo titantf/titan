@@ -109,7 +109,10 @@ float Load_SpawnSeconds(int total, int together, float before, float between)
 	return before + (groups > 1 ? float(groups - 1) * between : 0.0);
 }
 
-/** Seconds until the last robot of a wave can be out when each one dies at once, -1 when groups wait for each other. */
+/**
+ * Seconds until the last robot of a wave can be out when each one dies at once, -1 when groups wait for each other.
+ * A group without robots only waits (#6763): TF2 waits its WaitBeforeStarting, and the wave does not end before.
+ */
 int Load_WaveSeconds(ArrayList spawns)
 {
 	int count = spawns.Length;
@@ -136,7 +139,8 @@ int Load_WaveSeconds(ArrayList spawns)
 					start = end[j];
 				}
 			}
-			float done = start + Load_SpawnSeconds(spawn.total, spawn.together, spawn.before, spawn.between);
+			int total = spawn.units.Count() > 0.0 ? spawn.total : 0;
+			float done = start + Load_SpawnSeconds(total, spawn.together, spawn.before, spawn.between);
 			if (done != end[i])
 			{
 				end[i] = done;

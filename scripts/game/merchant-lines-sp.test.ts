@@ -4,7 +4,9 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { merchantById } from "../../packages/contracts/src/merchants";
 import {
+	clothesOf,
 	MERCHANT_LINES_SP,
 	renderMerchantLines,
 	SAYS,
@@ -33,6 +35,21 @@ test("the plugin says every kind of line it carries", () => {
 	for (const [name] of SAYS) {
 		expect(code).toContain(`Say_${name}`);
 	}
+});
+
+test("they speak only to players who want it", () => {
+	expect(source).toContain('TitanAPI_GetSetting(client, "merchantVoices", on)');
+	expect(source).toContain("Voice_Say(who, say, near, count)");
+});
+
+test("he wears what he wears on the website, not his weapon", () => {
+	const handler = merchantById("handler");
+	expect(clothesOf(handler)).toHaveLength(handler.look.items.length - 1);
+	expect(clothesOf(handler)[0]).toContain("straw_hat");
+	const { look } = handler;
+	expect(() =>
+		clothesOf({ ...handler, look: { ...look, items: [14, 1] } })
+	).toThrow("handler wears 1");
 });
 
 test("every menu is a command another plugin has", () => {

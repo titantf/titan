@@ -18,20 +18,22 @@
 // the join is DEV_SERVER_RESTRICTED: a dev-trust server only serves its dev
 // list, so everyone else is told this is a staff test server.
 //
-// Mirroring (official servers): SourceBans++ bans (`SBPP_OnBanPlayer`, until
+// Mirroring (official servers): SourceBans++ bans (`SBPP_OnBanPlayer` in sbpp.sp, until
 // SBPP is retired at cutover) and, without SBPP, basebans bans/unbans
 // (`OnBanClient`, `OnBanIdentity`, `OnRemoveBan`) become `admin.ban` /
 // `admin.unban` of the acting admin. A basebans ban that the website accepts
 // is not stored locally (so a website unban lifts it): until the website
 // accepts it the account is held in memory (IpBans_Hold), then the local ban
 // of `sm_addban` is taken away. When the website cannot be reached the local
-// ban is written as a fallback (Bans_Fallback); a refusal writes none. Bans by
+// ban is written as a fallback (Bans_Fallback); a refusal writes none. Every
+// ban of an account that stays on this server is noted in localbans.sp, so a
+// lift on the website takes it away too. Bans by
 // address go through ipbans.sp, StAC's own bans through anticheat.sp.
 //
 // What the admin and everyone read about a ban is in ban_texts.sp.
 
 #define BAN_FALLBACK_COMMAND "titan-admin-fallback"
-/** A local fallback ban ends, 7 days at most (ADMIN_INGAME_BAN_MAX_MINUTES): the website can not lift it (#5086). */
+/** A local fallback ban ends, 7 days at most (ADMIN_INGAME_BAN_MAX_MINUTES), also when nobody lifts it (#5086). */
 #define BAN_FALLBACK_MAX_MINUTES 10080
 #define BAN_DEV_RESTRICTED "DEV_SERVER_RESTRICTED"
 #define BAN_RETRY_FIRST_SECONDS 15.0
@@ -339,6 +341,7 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 		{
 			// Else a website unban would not lift the ban on this server.
 			RemoveBan(fallback, BANFLAG_AUTHID, BAN_FALLBACK_COMMAND, actor);
+			LocalBans_Forget(steamId);
 		}
 		Bans_TellRecorded(actor, result);
 		return;
@@ -372,6 +375,7 @@ void Bans_Fallback(TitanEventStatus status, const char[] identity, int minutes, 
 		minutes = BAN_FALLBACK_MAX_MINUTES;
 	}
 	BanIdentity(identity, minutes, byIp ? BANFLAG_IP : BANFLAG_AUTHID, reason, BAN_FALLBACK_COMMAND, actor);
+	LocalBans_Note(identity, minutes); // not an address
 }
 
 static void Bans_EmitUnban(int actor, const char[] targetSteamId)
@@ -394,30 +398,6 @@ static void Bans_EmitUnban(int actor, const char[] targetSteamId)
 	}
 }
 
-/* ------------------------------- SourceBans++ ------------------------------- */
-
-public void SBPP_OnBanPlayer(int admin, int target, int time, const char[] reason)
-{
-	if (!Admin_IsHuman(target))
-	{
-		return;
-	}
-	if (Anticheat_IsBan(admin, "", reason))
-	{
-		Anticheat_BanClient(target, time, reason);
-		return;
-	}
-	char steamId[32], targetName[MAX_NAME_LENGTH], styled[TITAN_CHAT_NAME_BYTES];
-	GetClientName(target, targetName, sizeof(targetName));
-	TitanChat_StyledName(target, styled, sizeof(styled));
-	Bans_Announce(styled, targetName); // SourceBans++ has the ban already
-	if (g_bApi && TitanAPI_GetSteamId64(target, steamId, sizeof(steamId)))
-	{
-		// SourceBans++ keeps its own ban row: no local fallback needed.
-		Bans_EmitBan(admin, steamId, targetName, time, reason, "sbpp", "");
-	}
-}
-
 /* ------------------------- basebans (after cutover) ------------------------- */
 
 public Action OnBanClient(int client, int time, int flags, const char[] reason, const char[] kickMessage, const char[] command, any source)
@@ -426,18 +406,25 @@ public Action OnBanClient(int client, int time, int flags, const char[] reason, 
 	{
 		return Plugin_Continue;
 	}
+	char steamId[32], steam2[64], targetName[MAX_NAME_LENGTH], styled[TITAN_CHAT_NAME_BYTES];
+	bool known = GetClientAuthId(client, AuthId_Steam2, steam2, sizeof(steam2));
 	if (Anticheat_IsBan(view_as<int>(source), command, reason))
 	{
-		return Anticheat_BanClient(client, time, reason) ? Plugin_Handled : Plugin_Continue;
+		if (Anticheat_BanClient(client, time, reason))
+		{
+			return Plugin_Handled;
+		}
+		LocalBans_Note(steam2, time);
+		return Plugin_Continue;
 	}
-	char steamId[32], steam2[64], targetName[MAX_NAME_LENGTH], styled[TITAN_CHAT_NAME_BYTES];
 	GetClientName(client, targetName, sizeof(targetName));
 	TitanChat_StyledName(client, styled, sizeof(styled));
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
-		|| !GetClientAuthId(client, AuthId_Steam2, steam2, sizeof(steam2))
+		|| !known
 		|| !Bans_EmitBan(view_as<int>(source), steamId, targetName, time, reason, "titan", steam2, false, false, styled))
 	{
 		Bans_LocalOnly(view_as<int>(source), targetName);
+		LocalBans_Note(steam2, time);
 		return Plugin_Continue;
 	}
 	// Website ban queued: skip the local banned_user.cfg entry (the kick still happens),
@@ -454,7 +441,12 @@ public Action OnBanIdentity(const char[] identity, int time, int flags, const ch
 	}
 	if (Anticheat_IsBan(view_as<int>(source), command, reason))
 	{
-		return Anticheat_BanIdentity(identity, time, reason) ? Plugin_Handled : Plugin_Continue;
+		if (Anticheat_BanIdentity(identity, time, reason))
+		{
+			return Plugin_Handled;
+		}
+		LocalBans_Note(identity, time);
+		return Plugin_Continue;
 	}
 	if (flags & BANFLAG_IP)
 	{
@@ -468,6 +460,7 @@ public Action OnBanIdentity(const char[] identity, int time, int flags, const ch
 	char steamId[32];
 	if (SteamId_To64(identity, steamId, sizeof(steamId)))
 	{
+		LocalBans_Note(identity, time);
 		// Offline ban: the website accepts it only for players who left this server < 1 h ago.
 		if (!Bans_EmitBan(view_as<int>(source), steamId, "", time, reason, "titan", identity, false, true))
 		{
@@ -487,6 +480,7 @@ public Action OnRemoveBan(const char[] identity, int flags, const char[] command
 	if (SteamId_To64(identity, steamId, sizeof(steamId)))
 	{
 		IpBans_Forget(steamId);
+		LocalBans_Forget(steamId);
 		Bans_EmitUnban(view_as<int>(source), steamId);
 	}
 	else if (flags & BANFLAG_IP)

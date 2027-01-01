@@ -10,7 +10,7 @@ import {
 	RotateCcwIcon,
 	ScrollTextIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { AccountNote } from "../components/account-note";
 import { ChatPrefixRow } from "../components/chat-prefix-row";
@@ -52,6 +52,7 @@ import { setSeasonalEffects, useSeasonalEffects } from "../lib/season-effects";
 import { SETTING_MARKS } from "../lib/setting-dates";
 import { SETTINGS, type SettingKey } from "../lib/settings-index";
 import { errorMessage, pickFolder } from "../lib/tauri";
+import { useTypedOptions } from "../lib/typed-options";
 import type { PcSetting } from "../lib/types";
 import { updateDescription, useUpdateStatus } from "../lib/updates";
 import { useChatPrefix } from "../lib/use-chat-prefix";
@@ -80,18 +81,10 @@ export function SettingsPage() {
 	const effects = useSeasonalEffects();
 	const othersFlair = useOthersFlair();
 	const chooseFlair = useChooseFlair();
-	const [launchOptions, setLaunchOptions] = useState("");
 	const s = settings.data;
 	const g = game.data;
 	// One by one: a change elsewhere must not undo what is being typed.
-	const savedOptions = s?.launchOptions;
-
-	useEffect(() => {
-		if (savedOptions !== undefined) {
-			setLaunchOptions(savedOptions);
-		}
-	}, [savedOptions]);
-
+	const [launchOptions, setLaunchOptions] = useTypedOptions(s?.launchOptions);
 	const twoInstalls = Boolean(g?.install && g.candidates.length > 1);
 	const portable = Boolean(info.data?.portable);
 	const notices = useNoticeSettings();
@@ -212,7 +205,7 @@ export function SettingsPage() {
 							/>
 							<Button
 								className="min-w-24"
-								disabled={!s || launchOptions === s.launchOptions}
+								disabled={!s || launchOptions.trim() === s.launchOptions.trim()}
 								onClick={() => update.mutate({ patch: { launchOptions } })}
 								variant="outline"
 							>

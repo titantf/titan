@@ -162,6 +162,46 @@ describe("syncSponsoredServers", () => {
 		]);
 	});
 
+	test("a sponsor staff edited and then removed stays off until a new order", async () => {
+		const now = Date.now();
+		const other = new mongoose.Types.ObjectId();
+		const removed = async (address: string, userId: typeof OWNER) => {
+			const s = await server(address);
+			const o = await order(address, { startedAt: new Date(now - 9 * DAY) });
+			// As "Edit sponsor" and then "Remove" leave it: without the order.
+			await SponsoredServerModel.create({
+				active: false,
+				endedAt: new Date(now - DAY),
+				gameServerId: s._id,
+				removedById: new mongoose.Types.ObjectId(),
+				source: "adopted",
+				userId,
+			});
+			const row = () =>
+				SponsoredServerModel.findOne({ gameServerId: s._id }).lean();
+			return { order: o, row };
+		};
+		const same = await removed("203.0.113.32:27015", OWNER);
+		// Staff had given this one to another player: it goes back to who pays.
+		const given = await removed("203.0.113.33:27015", other);
+		expect(await syncSponsoredServers()).toMatchObject({
+			skipped: 1,
+			updated: 1,
+		});
+		expect((await same.row())?.active).toBe(false);
+		const back = await given.row();
+		expect(back?.active).toBe(true);
+		expect(String(back?.userId)).toBe(String(OWNER));
+
+		await StartupOrderModel.updateOne(
+			{ _id: same.order._id },
+			{ $set: { status: "expired" } }
+		);
+		await order("203.0.113.32:27015", { startedAt: new Date(now) });
+		await syncSponsoredServers();
+		expect(await same.row()).toMatchObject({ active: true, source: "order" });
+	});
+
 	test("an adopted row past its paid time ends", async () => {
 		const s = await server("203.0.113.40:27015");
 		await SponsoredServerModel.create({

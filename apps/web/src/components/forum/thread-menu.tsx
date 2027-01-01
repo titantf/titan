@@ -1,16 +1,52 @@
 "use client";
 
-import { CodeIcon, FlagIcon, LinkIcon, Trash2Icon } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import {
+	CodeIcon,
+	FlagIcon,
+	LinkIcon,
+	SmilePlusIcon,
+	Trash2Icon,
+} from "lucide-react";
 import { type ComponentProps, type ReactElement, useState } from "react";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { useAwardMenu } from "@/components/social/use-award";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import { api } from "@/lib/api-client";
+import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import type { ThreadDetail } from "./types";
 import type { ThreadActions } from "./use-thread-actions";
 
 const when = (ok: boolean, action: MenuAction) => (ok ? [action] : []);
+
+/** The author turns the thread's reactions off, and on again (#6345). */
+function useReactionsSwitch({ thread }: ThreadDetail, actions: ThreadActions) {
+	const id = `thread-reactions-${thread.id}`;
+	return useMutation({
+		mutationFn: (allowReactions: boolean) =>
+			api.patch<{ allowReactions: boolean }>(
+				`/api/forum/threads/${thread.id}/options`,
+				{ allowReactions }
+			),
+		onError: (error) => toast.error(errorMessage(error), { id }),
+		// The menu is gone by now: say that it runs (#1533).
+		onMutate: () => {
+			toast.loading("Saving", { id });
+		},
+		onSuccess: ({ allowReactions }) => {
+			toast.success(
+				allowReactions
+					? "Reactions are on."
+					: "Reactions are off. The ones there are kept.",
+				{ id }
+			);
+			// The replies follow the thread, and the forum's lists count them.
+			actions.changed();
+		},
+	});
+}
 
 /**
  * A thread's "…" menu (a bottom sheet on phones) and the dialogs it opens
@@ -33,6 +69,8 @@ export function ThreadMenu({
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const { thread, viewer } = detail;
+	const reactions = useReactionsSwitch(detail, actions);
+	const reactsOn = thread.allowReactions !== false;
 	const award = useAwardMenu({
 		address: `/api/forum/threads/${thread.id}`,
 		canAward: Boolean(viewer.canAward),
@@ -63,6 +101,12 @@ export function ThreadMenu({
 						onSelect: () => setSource((s) => !s),
 					},
 					...award.actions,
+					...when(viewer.isAuthor && viewer.canEdit, {
+						icon: <SmilePlusIcon />,
+						id: "reactions",
+						label: reactsOn ? "Turn reactions off" : "Turn reactions on",
+						onSelect: () => reactions.mutate(!reactsOn),
+					}),
 					...when(viewer.signedIn && !viewer.isAuthor, {
 						icon: <FlagIcon />,
 						id: "report",

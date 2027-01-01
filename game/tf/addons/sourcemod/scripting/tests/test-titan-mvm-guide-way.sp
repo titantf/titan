@@ -50,6 +50,10 @@ static const char TEST_SCRIPT[] =
 ... "	local s = ttFrom.GetCenter(), g = ttTo.GetCenter()\n"
 ... "	TG_Path(s.x, s.y, s.z, g.x, g.y, g.z, 2, 32)\n"
 ... "}\n"
+... "function TT_Floor(up) {\n"
+... "	local p = ttTo.GetCenter() + Vector(0, 0, up), a = TG_Area(p)\n"
+... "	TG_Send(\"tgw \" + (a == null ? 0 : 1) + \" \" + (a != null && a.GetZ(p) > p.z + 200 ? 1 : 0) + \" 0\")\n"
+... "}\n"
 ... "function TT_State() {\n"
 ... "	local all = {}, closed = 0, free = 0\n"
 ... "	NavMesh.GetAllAreas(all)\n"
@@ -68,6 +72,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-mvm-guide-way");
 	Tests_Run("the script runs", Test_Script);
+	Tests_Run("a floor without a nav mesh", Test_Floor);
 	Tests_Run("a way with nothing closed", Test_Open);
 	Tests_Run("a way through closed places", Test_Closed);
 	Tests_End();
@@ -106,6 +111,18 @@ void Test_Script()
 	Ask("TT_Pick()");
 	PrintToServer("guide way: %d areas", s_iLength);
 	AssertEq("a start and a goal on this map", s_iFirst, 1);
+}
+
+/** A goal high over the ground has a way, a place far under the nearest area is another floor. */
+void Test_Floor()
+{
+	Ask("TT_Floor(0)");
+	AssertEq("on the ground", s_iFirst, 1);
+	Ask("TT_Floor(350)");
+	AssertEq("over the ground", s_iFirst, 1);
+	Ask("TT_Floor(-450)");
+	AssertTrue("under the ground: an answer", s_iFirst >= 0);
+	AssertEq("under the ground: not the floor above", s_iLength, 0);
 }
 
 void Test_Open()

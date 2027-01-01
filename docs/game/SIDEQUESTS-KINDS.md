@@ -96,7 +96,8 @@ vote, a boss fight, setup or another contract.
 ## Goals on MvM
 
 A random goal contract that asks for giants, tanks or Sentry Busters is only drawn when the waves
-still to come have enough of them for a full team (`titan-missions/goal-fit.sp`, #4444). `titan-mvm`
+still to come have enough of them for a full team (`titan-missions/goal-fit.sp`, #4444). A destroyed
+tank counts for every player, so one tank can be enough for a whole team (#6425). `titan-mvm`
 reads them from the mission file and counts the waves that fit into the contract's 25 minutes, not
 the wave that runs. When the file can not be read, and on Machine Attacks, these goals are left out.
 The server log says why: `Goal contract "Eliminate Giant Robots" (...) left out: the waves still to

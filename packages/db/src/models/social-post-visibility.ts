@@ -101,6 +101,26 @@ export function hideRestrictedPosts(schema: Schema): void {
 	});
 }
 
+/**
+ * The guild-only rule alone, for a model whose rows only carry `guildOnly`
+ * (giveaways, #6337): every read leaves those rows out unless it passes
+ * WITH_GUILD_ONLY. Writes are not filtered.
+ */
+export function hideGuildOnly(schema: Schema): void {
+	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
+		schema.pre(op, function hideRow(this: Query<unknown, unknown>) {
+			if ((this.getOptions() as ReadOptions).withGuildOnly !== true) {
+				this.and([NOT_GUILD_ONLY]);
+			}
+		});
+	}
+	schema.pre("aggregate", function hideRow(this: Aggregate<unknown>) {
+		if ((this.options as ReadOptions).withGuildOnly !== true) {
+			matchFirst(this, [NOT_GUILD_ONLY]);
+		}
+	});
+}
+
 /** Every read of the model sees the rows that match `clause`, and no other. */
 function keepOnly(schema: Schema, clause: Record<string, unknown>): void {
 	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {

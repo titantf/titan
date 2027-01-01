@@ -3,6 +3,7 @@
 // its cache is dropped. The market it looks at is ./browse-fixture.ts.
 import { describe, expect, test } from "bun:test";
 import type { MarketPulse } from "@hype/contracts/market-browse";
+import { PULSE_SHELF_LIMIT } from "@hype/contracts/market-browse-limits";
 
 import {
 	browse,
@@ -114,6 +115,39 @@ describe("GET /pulse", () => {
 			expect(body.wanted).toEqual([]);
 		} finally {
 			await setMarketable(true);
+		}
+	});
+
+	test("the newest listings are of a switched-off item: the next ones are just listed", async () => {
+		const { beta, seller } = fx();
+		const newest = await MarketListingModel.insertMany(
+			Array.from({ length: PULSE_SHELF_LIMIT }, () => ({
+				itemId: beta,
+				price: 1200,
+				sellerId: seller.id,
+			}))
+		);
+		dropMarketCache();
+		try {
+			// On sale they fill the shelf, and it shows no more than its limit.
+			expect((await pulse()).justListed.map((l) => l.item.name)).toEqual(
+				new Array(PULSE_SHELF_LIMIT).fill("Beta Tag")
+			);
+			await StoreItemModel.updateOne({ _id: beta }, { isMarketable: false });
+			dropMarketCache();
+			expect((await pulse()).justListed.map((l) => l.item.name)).toEqual([
+				"Delta Trail",
+				"Alpha Trail",
+				"Delta Trail",
+				"Gamma Dye",
+				"Alpha Trail",
+			]);
+		} finally {
+			await StoreItemModel.updateOne({ _id: beta }, { isMarketable: true });
+			await MarketListingModel.deleteMany({
+				_id: { $in: newest.map((l) => l._id) },
+			});
+			dropMarketCache();
 		}
 	});
 });

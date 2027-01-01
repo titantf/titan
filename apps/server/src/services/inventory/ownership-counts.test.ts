@@ -136,6 +136,16 @@ describe("a copy counts once and stays counted", () => {
 		expect(await mine(player, hat._id)).toEqual([1, 2]);
 	});
 
+	test("an old stack counts every copy in it (#6583)", async () => {
+		const player = await makePlayer("Collector");
+		const hat = await makeStoreItem();
+		const id = await oldRow(player, hat._id);
+		await InventoryItemModel.updateOne({ _id: id }, { $set: { quantity: 3 } });
+		expect(await mine(player, hat._id)).toEqual([3, 3]);
+		await deleteItem(player, id);
+		expect(await mine(player, hat._id)).toEqual([2, 3]);
+	});
+
 	test("a game or a parcel that holds the copy does not take it off", async () => {
 		const player = await makePlayer("Gambler");
 		const hat = await makeStoreItem();

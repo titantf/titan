@@ -18,7 +18,10 @@ import {
 	SponsoredServerModel,
 } from "@hype/db";
 
-import { forgetHeadVictim } from "../../inventory/item-gateway-steam";
+import {
+	forgetGiver,
+	forgetHeadVictim,
+} from "../../inventory/item-gateway-steam";
 import type { Subject } from "./policy";
 
 type Step = (subject: Subject) => Promise<number>;
@@ -207,6 +210,7 @@ async function clearFeedNames(steamId: string): Promise<number> {
 
 /** Every step, by the collection it changes. */
 export const NAME_TRACES: readonly (readonly [string, Step])[] = [
+	["bank", ({ userId }) => forgetGiver(userId)],
 	["store_inventory", bySteamId(clearHeads)],
 	["hunts", clearHuntWins],
 	["hunt_cards", clearHuntCards],

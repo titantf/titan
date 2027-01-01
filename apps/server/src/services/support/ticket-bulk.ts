@@ -57,6 +57,7 @@ import {
 	statusFilter,
 } from "./ticket-query";
 import { tellsAuthor, ticketClosedNotification } from "./ticket-replies";
+import { unseenReason } from "./ticket-unseen";
 
 /** Who runs the action (resolved by the route from the session). */
 export interface BulkActor {
@@ -72,6 +73,7 @@ interface TicketDoc {
 	assigneeId?: ObjectIdType | null;
 	attachments?: StoredAttachment[] | null;
 	category: string;
+	createdAt?: Date | null;
 	message?: string;
 	number: number;
 	priority?: string | null;
@@ -317,28 +319,6 @@ async function deleteStep(
 	};
 }
 
-/**
- * Whether the player answered after the staff list showed this ticket. An
- * answer that is stored at this very moment writes the same ticket, so one of
- * the two transactions runs again and sees the other.
- */
-async function answeredSince(
-	input: TicketBulkInput,
-	t: TicketDoc,
-	session: ClientSession
-): Promise<boolean> {
-	const shown = input.shown?.[t.number];
-	if (!shown || (input.action !== "close" && input.action !== "delete")) {
-		return false;
-	}
-	const answer = await SupportReplyModel.exists({
-		createdAt: { $gt: new Date(shown) },
-		staff: { $ne: true },
-		ticketId: t._id,
-	}).session(session);
-	return answer !== null;
-}
-
 /** Check and change one ticket inside its transaction. */
 function stepFor(
 	actor: BulkActor,
@@ -393,8 +373,9 @@ function changeTicket(
 		if (!t) {
 			return { skip: "not found" };
 		}
-		if (await answeredSince(input, t, session)) {
-			return { skip: "has a new answer from the player, read it first" };
+		const unseen = await unseenReason(input, t, session);
+		if (unseen) {
+			return { skip: unseen };
 		}
 		const out = await change(t, session);
 		if ("done" in out) {

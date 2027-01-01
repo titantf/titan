@@ -52,6 +52,7 @@ import {
 import { cancelWithdrawal } from "../../services/commerce/exchange-cancel";
 import { createTf2Order } from "../../services/commerce/exchange-tf2";
 import {
+	readBotItems,
 	sharedBotItems,
 	withdrawStock,
 } from "../../services/commerce/item-stock";
@@ -234,6 +235,7 @@ export const exchangeRoutes = new Hono<AppEnv>()
 				{ code: "TRADE_URL_REQUIRED", status: 400 },
 				{ code: "ORDER_TOO_LARGE", status: 400 },
 				{ code: "REQUIREMENTS_NOT_MET", status: 403 },
+				{ code: "DELETION_STARTED", status: 409 },
 				{ code: "ITEMS_TAKEN", status: 409 },
 				{ code: "PRICE_CHANGED", status: 409 },
 				{ code: "ITEM_DELIVERY_CLOSED", status: 503 },
@@ -302,7 +304,12 @@ export const exchangeRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const b = c.req.valid("json");
-			const order = await createTf2Order(user.id, b.type, b.quantity);
+			const order = await createTf2Order(
+				user.id,
+				b.type,
+				b.quantity,
+				await readBotItems(tradebot)
+			);
 			const { url } = await startExchangeCheckout(
 				order,
 				user.id,

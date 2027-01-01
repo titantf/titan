@@ -124,7 +124,15 @@ export function useSetBlock(steamId: string, name?: string) {
 			api.put<BlockStatus>(`/api/social/blocks/${steamId}`, { blocked }),
 		mutationKey: blockKeys.set(steamId),
 		onError: (error, blocked, context) => {
-			queryClient.setQueryData(key, context?.before);
+			if (context?.before) {
+				queryClient.setQueryData(key, context.before);
+				// The block may be saved and only its answer lost: read it again.
+				queryClient.invalidateQueries({ queryKey: key });
+			} else {
+				// Nothing was read yet, and setQueryData(undefined) keeps the guess:
+				// drop it, so the page shows what the server sent (#6666).
+				queryClient.resetQueries({ queryKey: key });
+			}
 			errorToast(
 				error,
 				blocked

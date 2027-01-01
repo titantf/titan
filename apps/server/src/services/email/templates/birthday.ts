@@ -6,6 +6,7 @@
 // player's own all-time numbers, the hat on their avatar and one "Wear it"
 // button. Every number is real: a missing or 0 stat drops its tile, and with
 // no stats at all the section is left out.
+import { playedMapName } from "@hype/contracts/map-names";
 import { z } from "zod";
 import { hatAvatarUrl } from "../hat-avatar";
 import { PANEL_CLOSE, panelOpen } from "./blocks";
@@ -133,7 +134,7 @@ function statBlocks(
 						? `${n(map.hours)} h, ${n(map.rounds)} ${map.rounds === 1 ? "round" : "rounds"}`
 						: `${n(map.hours)} h`,
 					label: "Most played map",
-					value: map.name,
+					value: playedMapName(map.name),
 				},
 			]
 		: [];

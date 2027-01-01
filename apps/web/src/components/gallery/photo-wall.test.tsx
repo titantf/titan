@@ -37,4 +37,7 @@ test("the server's HTML shows every picture without the page's script", () => {
 	for (const one of pictures) {
 		expect(one).not.toContain("opacity-0");
 	}
+	// The top of the page is asked for before the scripts (#1459).
+	expect(pictures[0]).toContain('fetchPriority="high"');
+	expect(pictures[1]).not.toContain("fetchPriority");
 });

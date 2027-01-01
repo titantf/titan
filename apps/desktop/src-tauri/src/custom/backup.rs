@@ -9,9 +9,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-use self::restore::{restore_blocking, MAX_ENTRIES};
+use self::restore::{all_cut_off, drop_dirs, restore_blocking, MAX_ENTRIES};
 use self::running::Run;
-use super::archive;
+use super::{archive, huds};
 use crate::content::manifest::{is_valid_key, PACK_PREFIX, STATE_FILE};
 use crate::content::queue::late::{self, Ended, Late};
 use crate::error::{AppError, AppResult};
@@ -39,6 +39,9 @@ pub struct RestoreReport {
     /// Where the previous folders were moved (kept for safety). Two places
     /// when one of them is a link to another drive.
     pub previous: Vec<PathBuf>,
+    /// What stayed in `tf/custom` because the backup doesn't have it.
+    #[serde(skip)]
+    pub kept: Vec<String>,
 }
 
 fn now_secs() -> u64 {
@@ -238,7 +241,7 @@ pub async fn restore_custom_backup(app: AppHandle, state: State<'_, AppState>, p
 
 async fn put_back(app: &AppHandle, state: &AppState, path: PathBuf) -> AppResult<RestoreReport> {
     let tf2 = state.tf2().await?;
-    let _guard = state.begin_job(crate::state::JOB_BACKUP)?;
+    let guard = state.begin_job(crate::state::JOB_BACKUP)?;
     let run = Run::start(app, true);
     let report = tokio::task::spawn_blocking(move || {
         // It brings back the HUDs of the backup.
@@ -247,7 +250,23 @@ async fn put_back(app: &AppHandle, state: &AppState, path: PathBuf) -> AppResult
     })
     .await??;
     log::info!("restored {} files", report.files);
+    drop(guard);
+    if let Err(e) = huds::make_room(state, &report.kept, tf2_running).await {
+        log::warn!("restore: two HUDs are on: {e}");
+    }
     Ok(report)
+}
+
+/// At start: what a restore left that was cut off while it unpacked.
+pub async fn drop_cut_off(state: &AppState) {
+    let Ok(tf2) = state.tf2().await else { return };
+    // The job keeps every other one waiting, so only when there is something.
+    let dirs = tokio::task::spawn_blocking(move || all_cut_off(&tf2)).await.unwrap_or_default();
+    if dirs.is_empty() {
+        return;
+    }
+    let Ok(_guard) = state.begin_job(crate::state::JOB_BACKUP) else { return };
+    let _ = tokio::task::spawn_blocking(move || drop_dirs(&dirs)).await;
 }
 
 #[cfg(test)]

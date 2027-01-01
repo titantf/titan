@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-import { isSteamId64 } from "./steam-id64";
+import { isSteamId64, STEAM_ID64_RE } from "./steam-id64";
 
 /** A MongoDB ObjectId as the server writes it: 24 lowercase hex digits. */
 export const objectIdSchema = z
@@ -15,5 +15,5 @@ export const steamId64Schema = z
 	.string()
 	// abort: zod runs later checks after a failed one unless told not to, and
 	// the account id check below needs digits.
-	.regex(/^7656119\d{10}$/, { abort: true, error: "Not a SteamID64" })
+	.regex(STEAM_ID64_RE, { abort: true, error: "Not a SteamID64" })
 	.refine(isSteamId64, "Not a SteamID64 in the public universe");

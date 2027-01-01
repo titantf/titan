@@ -115,7 +115,7 @@ export function ownPetView(
 	row: PetRow,
 	item: StoreItemLike,
 	title: PetTitleView | null,
-	equipped: boolean
+	{ equipped, inLoadout }: Pick<OwnPet, "equipped" | "inLoadout">
 ): OwnPet | null {
 	const view = petView(row, item, title);
 	if (!view) {
@@ -130,6 +130,7 @@ export function ownPetView(
 		favourite: Boolean(row.favourite),
 		food: shownPetFood(food),
 		hunger,
+		inLoadout,
 		perksNow: perkViews(petPerks(genes, view.level, hunger)),
 	};
 }

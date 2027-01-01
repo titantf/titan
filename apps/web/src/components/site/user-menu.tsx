@@ -42,6 +42,7 @@ import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
 import { useCloseOnNewPage } from "@/hooks/use-close-on-new-page";
 import { useLook } from "@/hooks/use-look";
+import { useShownBalances } from "@/hooks/use-shown-balances";
 import { useI18n, useT } from "@/i18n/provider";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { leaveSignedOut } from "@/lib/leave-signed-out";
@@ -143,6 +144,11 @@ function Levels({ className, me }: { className: string; me: Me }) {
 		/>
 	);
 }
+
+/** The player's own balances, without a win the board still has to show. */
+const OwnBalanceTiles = ({ balances }: Pick<Me, "balances">) => (
+	<BalanceTiles balances={useShownBalances(balances)} className="mt-2" />
+);
 
 export function UserMenu({
 	me,
@@ -271,7 +277,7 @@ function AccountDropdown({
 						<Identity chevron="size-3.5" me={me} />
 					</DropdownMenuItem>
 					<Levels className="mt-1 px-1.5" me={me} />
-					<BalanceTiles balances={me.balances} className="mt-2" />
+					<OwnBalanceTiles balances={me.balances} />
 				</div>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
@@ -380,7 +386,7 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						<Identity chevron="size-4" me={me} />
 					</Link>
 					<Levels className="mt-1.5 px-1.5" me={me} />
-					<BalanceTiles balances={me.balances} className="mt-2" />
+					<OwnBalanceTiles balances={me.balances} />
 				</div>
 				<div className="flex flex-col gap-0.5 rounded-2xl bg-muted/70 p-1">
 					<button

@@ -51,6 +51,21 @@ export function setInstallsView(patch: Partial<InstallsView>) {
 export const rowId = (entry: { enabled: boolean; name: string }) =>
 	`${entry.enabled ? "on" : "off"}:${entry.name}`;
 
+/**
+ * Each row's key in the list: its name, so a row that is turned on or off stays
+ * the same one and the keyboard stays on its switch. A name in both folders
+ * takes its `rowId`.
+ */
+export function rowKeys(entries: readonly { name: string }[]) {
+	const names = new Set<string>();
+	const twice = new Set<string>();
+	for (const { name } of entries) {
+		(names.has(name) ? twice : names).add(name);
+	}
+	return (entry: { enabled: boolean; name: string }) =>
+		twice.has(entry.name) ? rowId(entry) : entry.name;
+}
+
 function changeRows(change: (rows: Map<string, OpenRow>) => void) {
 	const rows = new Map(view.rows);
 	change(rows);

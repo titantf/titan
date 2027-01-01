@@ -27,7 +27,7 @@ export const LOCKED_PLUGINS = words(`
 	translationhook unrestricted_fov votemute vshbots_move
 	auto_steam_update autorecorder autoreload calladmin clientprefs discord
 	givebotscosmetics givebotsweapons idlesystem maprate nativevotes spec
-	supersprayhandler tf2spafixer tf_econ_data updater voicepitch
+	supersapper supersprayhandler tf2spafixer tf_econ_data updater voicepitch
 	workshopbrowserstrip zombiemod
 	admin-flatfile admin-sql-prefetch admin-sql-threaded adminhelp adminmenu
 	antiflood basebans basechat basecomm basecommands basetriggers basevotes
@@ -39,7 +39,7 @@ export const LOCKED_PLUGINS = words(`
 
 /** Names right under `gamedata/`, without `.txt`. */
 const LOCKED_GAMEDATA = words(`
-	cbasenpc command_buffer.games core.games equipwearable ff2
+	cbasenpc command_buffer.games core.games custom equipwearable ff2
 	funcommands.games give.bots.cosmetics give.bots.weapons jse.buildings
 	jse.regen jse.scores mannvsmann microtf2 randomizer royale scp_sf
 	sdkhooks.games sdktools.games sendproxy sf2 szf tank tf2-comp-fixes.games
@@ -63,15 +63,16 @@ const LOCKED_CONFIGS = words(`
 	adminmenu_grouping.txt adminmenu_maplist.ini adminmenu_sorting.txt
 	banreasons.txt buildinghats.cfg chat_processor.cfg cleaner.cfg colorvariables
 	core.cfg databases.cfg dbi discord.cfg freak_fortress_2 geoip gvreasons.txt
-	languages.cfg maplists.cfg metamod mvm-challenges pets.cfg ripext sf2
-	sm_textcolors.cfg sql-init-scripts strange_config.txt tf2projectiles
+	languages.cfg maplists.cfg metamod mvm-challenges pets.cfg ripext
+	sb_weapons.cfg sf2 sm_textcolors.cfg sql-init-scripts strange_config.txt tf2projectiles
 	trails-colors.cfg
 `);
 
 const LOCKED_DATA = words("freak_fortress_2 sqlite");
 
 const TITAN = "Titan's releases manage this file";
-const LOCKED_CONFIG_PREFIX_RE = /^x10{1,2}\./;
+/** The weapon lists: `x10.`, `x100.` and `x1000.` */
+const LOCKED_CONFIG_PREFIX_RE = /^x10{1,3}\./;
 const TXT_RE = /\.txt$/;
 const PHRASES_RE = /(?:\.phrases)?\.txt$/;
 

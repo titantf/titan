@@ -4,12 +4,13 @@ import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
 import type { GuildRivalTrophies } from "@hype/contracts/guild-rivals";
 import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail } from "@hype/contracts/guilds";
+import { guildCan } from "@hype/contracts/guilds-limits";
 import { Button } from "@hype/ui/components/button";
 import { MessagesSquareIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo } from "react";
+import { type ComponentProps, useMemo } from "react";
 
 import { TodoMark } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
@@ -18,7 +19,11 @@ import { MoreByButton } from "@/components/updates/more-by-button";
 import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
 import { activityFrom } from "./activity-from";
+import type { GuildEvents as Events } from "./guild-events";
+import type { GuildGiveaways as Giveaways } from "./guild-giveaways";
+import type { GuildPool as Pool } from "./guild-pool";
 import { GuildPosts, type GuildPostsPage } from "./guild-posts";
+import type { GuildTradePosts as TradePosts } from "./guild-trade-posts";
 import { hqFromDetail } from "./hq-from-detail";
 import { hqRivalParts } from "./rival-trophies";
 import { withoutViewer } from "./without-viewer";
@@ -33,6 +38,22 @@ const GuildActions = dynamic(() =>
 );
 const MyGuildContracts = dynamic(() =>
 	import("./my-guild-contracts").then((m) => m.MyGuildContracts)
+);
+/* Members only: the events the guild plans for itself (#6338). */
+const GuildEvents = dynamic(() =>
+	import("./guild-events").then((m) => m.GuildEvents)
+);
+/* Members only: the giveaways of the guild that run now (#6337). */
+const GuildGiveaways = dynamic(() =>
+	import("./guild-giveaways").then((m) => m.GuildGiveaways)
+);
+/* Members only: the items they put together to give away (#6339). */
+const GuildPool = dynamic(() =>
+	import("./guild-pool").then((m) => m.GuildPool)
+);
+/* Members only: the trade posts that are for the guild alone (#6340). */
+const GuildTradePosts = dynamic(() =>
+	import("./guild-trade-posts").then((m) => m.GuildTradePosts)
 );
 /* Root in a guild they are not in: the same cards, nothing to take. */
 const GuildContractsLive = dynamic(() =>
@@ -55,9 +76,13 @@ export function GuildHqLive({
 	boardTotal = null,
 	contracts = null,
 	detail,
+	events = null,
+	giveaways = null,
 	nowMs,
+	pool = null,
 	posts = null,
 	rivalTrophies = null,
+	tradePosts = null,
 }: {
 	/** The newest lines of the guild log; null when it was not read. */
 	activity?: GuildActivity | null;
@@ -66,11 +91,19 @@ export function GuildHqLive({
 	/** This week's picked contracts; null for a viewer who may not read them. */
 	contracts?: GuildContractWeek | null;
 	detail: GuildDetail;
+	/** The coming events of the guild alone; null when they were not read. */
+	events?: ComponentProps<typeof Events>["initial"];
+	/** The running guild-only giveaways; null when they were not read. */
+	giveaways?: ComponentProps<typeof Giveaways>["initial"];
 	nowMs: number;
+	/** The prize pool; null when it was not read. */
+	pool?: ComponentProps<typeof Pool>["initial"];
 	/** The newest guild posts; null when they were not read. */
 	posts?: GuildPostsPage | null;
 	/** This week's rival and the shelf; null for a viewer who may not read them. */
 	rivalTrophies?: GuildRivalTrophies | null;
+	/** The guild-only trade posts; null when they were not read. */
+	tradePosts?: ComponentProps<typeof TradePosts>["initial"];
 }) {
 	const { guild, viewer } = detail;
 	const hq = useMemo(
@@ -150,6 +183,19 @@ export function GuildHqLive({
 			headerActions={header}
 			hq={hq}
 			links={links}
+			membersSlot={
+				own ? (
+					<>
+						<GuildEvents
+							initial={events}
+							plans={guildCan(viewer.rank, "events")}
+						/>
+						<GuildGiveaways initial={giveaways} />
+						<GuildPool initial={pool} />
+						<GuildTradePosts initial={tradePosts} />
+					</>
+				) : null
+			}
 			postsSlot={
 				posts ? (
 					<SectionVisit section={viewer.rank ? "guild-posts" : null}>

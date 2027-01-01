@@ -7,6 +7,8 @@ import type {
 export type CoinStatus =
 	/** Today's coin is waiting. */
 	| { kind: "claim" }
+	/** A game was started and not finished. No other can start before it ends. */
+	| { game: GameId; kind: "unfinished" }
 	/** Today's coin is waiting but the pocket is full: play one first. */
 	| { kind: "pocket-full" }
 	/** There is a coin and a game left to play today. */
@@ -20,13 +22,17 @@ export const gamesLeftToday = (state: DailyGamesState): GameId[] =>
 	state.games.filter((game) => !game.playedToday).map((game) => game.id);
 
 export function coinStatus(state: DailyGamesState, now: number): CoinStatus {
-	const left = gamesLeftToday(state).length;
-	if (!state.claimedToday) {
-		return state.coins >= state.maxCoins
-			? { kind: "pocket-full" }
-			: { kind: "claim" };
+	const full = state.coins >= state.maxCoins;
+	if (!(state.claimedToday || full)) {
+		return { kind: "claim" };
 	}
-	if (left === 0) {
+	if (state.openPlay) {
+		return { game: state.openPlay.game, kind: "unfinished" };
+	}
+	if (!state.claimedToday) {
+		return { kind: "pocket-full" };
+	}
+	if (gamesLeftToday(state).length === 0) {
 		return { coins: state.coins, kind: "all-played" };
 	}
 	if (state.coins > 0) {

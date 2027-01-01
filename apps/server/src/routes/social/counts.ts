@@ -1,6 +1,7 @@
 // GET /api/social/counts?ids=...: the likes and comments of posts and comments
 // right now, for the ones on a reader's screen in one request (#1567). A live
 // hint names what moved; the numbers come from here.
+import { reactionGroupSchema } from "@hype/contracts/reactions";
 import { POST_COUNTS_MAX } from "@hype/contracts/social-limits";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -23,10 +24,11 @@ export const countRoutes = new Hono<AppEnv>().get(
 					commentCount: z.number(),
 					id: z.string(),
 					likeCount: z.number(),
+					reactions: z.array(reactionGroupSchema).optional(),
 				})
 			),
 		}),
-		summary: `Likes and comment counts now, for up to ${POST_COUNTS_MAX} posts and comments (comma-separated ids); those the viewer may not read are left out`,
+		summary: `Likes, comment counts and reactions now, for up to ${POST_COUNTS_MAX} posts and comments (comma-separated ids); those the viewer may not read are left out`,
 		tags: ["social"],
 	}),
 	validate(

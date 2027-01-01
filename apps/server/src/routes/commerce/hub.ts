@@ -16,7 +16,11 @@
 // Every route is for the signed-in player's own data. Nothing here moves a
 // balance: the reads are reads, the gift setting is a preference and a metal
 // order is only a record until staff confirm it (./admin-metal.ts).
-import type { GiftSetting, MetalDesk } from "@hype/contracts/exchange-hub";
+import type {
+	GiftAccess,
+	GiftSetting,
+	MetalDesk,
+} from "@hype/contracts/exchange-hub";
 import {
 	giftSettingSchema,
 	hubIdSchema,
@@ -55,8 +59,8 @@ import {
 } from "../../services/commerce/metal-orders";
 import { profitReport } from "../../services/commerce/profit";
 import {
-	acceptsOpenGifts,
 	getGiftSetting,
+	giftAccess,
 	setGiftSetting,
 } from "../../services/market/gift-partner";
 import { purchaseLimit, requestKey } from "./common";
@@ -121,6 +125,10 @@ const profitResponse = z.object({
 });
 
 const giftSettingResponse = z.object({ openGifts: z.boolean() });
+const giftAccessResponse = z.object({
+	needsLink: z.boolean(),
+	...giftSettingResponse.shape,
+});
 
 const metalOrderResponse = z.object({
 	amount: z.number().int(),
@@ -306,8 +314,9 @@ export const hubRoutes = new Hono<AppEnv>()
 	.get(
 		"/gift-setting/:userId",
 		describe({
-			response: giftSettingResponse,
-			summary: "Whether a player takes gift-only trade offers from anyone",
+			response: giftAccessResponse,
+			summary:
+				"Whether a player takes gift-only trade offers from anyone, and if the caller needs their trade URL",
 			tags: ["commerce"],
 		}),
 		requireUser,
@@ -319,8 +328,9 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		validate("param", z.object({ userId: hubIdSchema })),
 		async (c) => {
-			const body: GiftSetting = await acceptsOpenGifts(
-				c.req.valid("param").userId
+			const body: GiftAccess = await giftAccess(
+				c.req.valid("param").userId,
+				currentUser(c).id
 			);
 			return c.json(body);
 		}

@@ -255,6 +255,38 @@ describe("birthday email job", () => {
 		});
 	});
 
+	test("a failed notification takes the hat with it, the next run does both (#6445)", async () => {
+		const p = await player({ confirmed: false });
+		const armed = failOnCall(NotificationModel, "insertMany");
+		try {
+			await expect(sendBirthdayEmails({ now: SG_NINE })).rejects.toThrow(
+				"1 birthdays could not be celebrated"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await hats(p.steamId)).toHaveLength(0);
+
+		expect(await sendBirthdayEmails({ now: SG_NINE })).toMatchObject({
+			hats: 1,
+		});
+		expect(await hats(p.steamId)).toHaveLength(1);
+		expect(await notices()).toHaveLength(1);
+	});
+
+	test("a player who has the hat already is not told again", async () => {
+		const p = await player({ confirmed: false });
+		await FlairUnlockModel.create({
+			itemId: "hat-birthday-2026",
+			source: "birthday",
+			steamId: p.steamId,
+		});
+		expect(await sendBirthdayEmails({ now: SG_NINE })).toMatchObject({
+			hats: 0,
+		});
+		expect(await notices()).toHaveLength(0);
+	});
+
 	test("a banned player: the hat, no mail; a ban that ended does not count", async () => {
 		const p = await player();
 		await UserModel.create({

@@ -1,7 +1,8 @@
 // The copies a player can trade up (#342), each with what it counts for. A copy
 // with paint, a name, a kill count or an effect, or a Shiny one, is not one of them.
 // Equipped, favourite and traded ones are, with that reason, as in
-// ./inventory.ts.
+// ./inventory.ts. The copy of a look worn on the website is left out (#6703): it
+// comes off on the page where the player put it on, not here.
 import type { OwnedItem } from "@hype/contracts/blueprints";
 import { TRADE_UP_STEPS } from "@hype/contracts/item-upgrades";
 import type { MarketPrice } from "@hype/contracts/trade-posts";
@@ -15,6 +16,7 @@ import {
 	isUpgradeable,
 	PLAIN_COPY,
 } from "../inventory/upgrade-rules";
+import { wornLookCopies } from "../inventory/worn-looks";
 import { wornCopyIds } from "../inventory/worn-now";
 import { marketPrices } from "../market/item-prices";
 import type { CraftCopy } from "./inventory";
@@ -106,14 +108,15 @@ export async function tradeUpCopies(
 	const itemIds = rows.map(({ itemId }) => itemId);
 	const session = picked?.session ?? null;
 	const worn = await wornCopyIds(userId, itemIds, session);
+	const looks = await wornLookCopies(userId, itemIds, picked?.session);
 	const traded = await tradedCopies(userId, session);
 	const prices = picked?.prices ?? (await marketPrices(itemIds));
 	return rows.flatMap((row) => {
 		const def = catalog.get(String(row.itemId));
-		if (!def) {
+		const id = String(row._id);
+		if (!def || looks.has(id)) {
 			return [];
 		}
-		const id = String(row._id);
 		const basis = copyBasis(def, row.paidPrice);
 		const item: OwnedItem = {
 			...craftItemDef(def),

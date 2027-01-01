@@ -1,16 +1,16 @@
 // Accepting a Workshop submission (#646): an item is listed in the shop, or
 // where its creator meant it to go, in the accept's transaction, and its
 // files are asked to be published (#679). Its creator gets a copy (#473,
-// ./workshop-creator-copy). The listing itself: ./submission.
+// ./workshop-creator-copy). The listing itself: ./submission. One that was
+// taken down and is accepted again: ./workshop-accept-again.
 //
 // Only the staff vote accepts (#1824, ../../workshop-reviews/vote.ts): what
 // is here runs in the transaction of the vote that decided it.
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
 import type { StaffItemSaveInput } from "@hype/contracts/staff-items";
 import { acceptedItemImage } from "@hype/contracts/workshop-item-image";
-import { mongoose, WorkshopSubmissionModel } from "@hype/db";
+import { type mongoose, WorkshopSubmissionModel } from "@hype/db";
 
-import { filesOf, requestPublish } from "../../workshop/publish/request";
 import { acceptSubmission } from "../../workshop/submissions";
 import type { ItemActor } from "./audit";
 import { checkNewStaffItem, createStaffItem } from "./mutations";
@@ -21,6 +21,7 @@ import {
 	WORKSHOP_LISTING_REASON,
 	workshopListing,
 } from "./submission";
+import { acceptAgain } from "./workshop-accept-again";
 import { giveCreatorCopy } from "./workshop-creator-copy";
 import {
 	holdForFiles,
@@ -128,7 +129,7 @@ export async function acceptWorkshopSubmission(
 	if (!doc) {
 		const { type } = await acceptSubmission(reviewer, submissionId, session);
 		if (type === "Item") {
-			await publishAgain(submissionId, session);
+			await acceptAgain(actor, submissionId, fromStaff, session);
 		}
 		return;
 	}
@@ -151,24 +152,4 @@ export async function acceptWorkshopSubmission(
 			submissionId,
 		}
 	);
-}
-
-/** Its item is there already: publish it, or bring it back (#679). */
-async function publishAgain(
-	submissionId: string,
-	session: Session
-): Promise<void> {
-	const made = await usedBy([new mongoose.Types.ObjectId(submissionId)]);
-	const itemId = made.get(submissionId);
-	if (!itemId) {
-		return;
-	}
-	await requestPublish(session, {
-		heldCurrency: "credits",
-		heldPrice: null,
-		itemId,
-		submissionId,
-		...(await filesOf(submissionId)),
-	});
-	await giveCreatorCopy(session, submissionId);
 }

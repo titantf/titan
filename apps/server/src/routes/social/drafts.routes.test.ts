@@ -149,10 +149,11 @@ describe("saving", () => {
 		);
 	});
 
-	test("a draft keeps who may read and answer the post", async () => {
+	test("a draft keeps who may read, answer and react to the post", async () => {
 		const user = await makeUser();
 		const id = randomUUID();
 		const options = {
+			allowReactions: true,
 			approveReplies: true,
 			audience: "guild",
 			replyAudience: "followers",
@@ -167,6 +168,7 @@ describe("saving", () => {
 		}
 		// Left out, or a row from before the options: the defaults.
 		const open = {
+			allowReactions: false,
 			approveReplies: false,
 			audience: "public",
 			replyAudience: "anyone",
@@ -174,7 +176,14 @@ describe("saving", () => {
 		expect(await saved(user, id)).toMatchObject(open);
 		await db.PostDraftModel.collection.updateOne(
 			{ userId: oid(user.id) },
-			{ $unset: { approveReplies: 1, audience: 1, replyAudience: 1 } }
+			{
+				$unset: {
+					allowReactions: 1,
+					approveReplies: 1,
+					audience: 1,
+					replyAudience: 1,
+				},
+			}
 		);
 		expect((await listed(user))[0]).toMatchObject(open);
 	});

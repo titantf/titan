@@ -1,16 +1,13 @@
-// titan-maps: `maps.loaded` with the BSP's CRC32 (IEEE 802.3 / zlib, the
-// same value as `Bun.hash.crc32` of the file, 8 lower-case hex digits) and
-// size. The file is read through the Valve file system (custom folders and
-// Workshop maps included) in BSP_CHUNK bytes per frame, so a 100 MB map costs
-// a few milliseconds per frame for about a minute and a half instead of one
-// long stall at map start. A map change stops the read. The result is kept
-// per map, size and file time, so a reload of the same map is not read again.
+// titan-maps: `maps.loaded` with the BSP's CRC32 (crc.sp; 8 lower-case hex
+// digits) and size. The file is read through the Valve file system (custom
+// folders and Workshop maps included), BSP_WORDS cells of four bytes per frame,
+// so a 100 MB map takes about a minute and a half instead of one long stall at
+// map start. A map change stops the read. The result is kept per map, size and
+// file time in data/titan-maps-crc.txt, so a server reads each version of a map
+// once, and not again after a map change or a restart (titantf/titan#6833).
 
-#define BSP_CHUNK 16384
-
-int g_iCrcTable[256];
-/** "<map>|<size>|<mtime>" -> CRC as int (until the plugin reloads). */
-StringMap g_hBspCrcs;
+#define BSP_WORDS 4096
+#define BSP_CRC_FILE "data/titan-maps-crc.txt"
 
 File g_hBspFile;
 int g_iBspCrc;
@@ -18,32 +15,15 @@ int g_iBspSize;
 int g_iBspRead;
 char g_sBspKey[192];
 int g_iBspSerial;
-/** One chunk of the file, one byte per cell (global: too big for the plugin stack). */
-int g_iBspBytes[BSP_CHUNK];
+/** One chunk of the file (global: too big for the plugin stack). */
+int g_iBspWords[BSP_WORDS];
 
 void Bsp_Init()
 {
-	for (int n = 0; n < 256; n++)
-	{
-		int c = n;
-		for (int k = 0; k < 8; k++)
-		{
-			c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-		}
-		g_iCrcTable[n] = c;
-	}
-	g_hBspCrcs = new StringMap();
-}
-
-/** CRC32 of `bytes` (one byte per cell) continued from `crc` (start with 0). */
-int Bsp_Crc32(int crc, const int[] bytes, int count)
-{
-	int c = ~crc;
-	for (int i = 0; i < count; i++)
-	{
-		c = g_iCrcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-	}
-	return ~c;
+	char path[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof(path), BSP_CRC_FILE);
+	Crc_Init();
+	Crc_Load(path);
 }
 
 void Bsp_OnMapStart()
@@ -57,7 +37,7 @@ void Bsp_OnMapStart()
 	int mtime = GetFileTime(path, FileTime_LastChange);
 	Format(g_sBspKey, sizeof(g_sBspKey), "%s|%d|%d", map, size, mtime);
 	int crc;
-	if (size > 0 && g_hBspCrcs.GetValue(g_sBspKey, crc))
+	if (size > 0 && Crc_Get(g_sBspKey, crc))
 	{
 		Bsp_Send(crc, size);
 		return;
@@ -81,27 +61,35 @@ public void Frame_BspRead(int serial)
 	{
 		return;
 	}
-	int got = g_hBspFile.Read(g_iBspBytes, sizeof(g_iBspBytes), 1);
-	if (got > 0)
+	int left = g_iBspSize - g_iBspRead;
+	int want = left / 4 > BSP_WORDS ? BSP_WORDS : left / 4;
+	int got;
+	if (want > 0)
 	{
-		g_iBspCrc = Bsp_Crc32(g_iBspCrc, g_iBspBytes, got);
-		g_iBspRead += got;
+		got = g_hBspFile.Read(g_iBspWords, want, 4);
+		if (got == want)
+		{
+			g_iBspCrc = Crc_Words(g_iBspCrc, g_iBspWords, got);
+			g_iBspRead += got * 4;
+			RequestFrame(Frame_BspRead, serial);
+			return;
+		}
 	}
-	if (got == sizeof(g_iBspBytes))
+	else
 	{
-		RequestFrame(Frame_BspRead, serial);
-		return;
+		got = left > 0 ? g_hBspFile.Read(g_iBspWords, left, 1) : 0;
+		if (got == left)
+		{
+			g_iBspCrc = Crc_Bytes(g_iBspCrc, g_iBspWords, got);
+			Bsp_Stop();
+			Crc_Keep(g_sBspKey, g_iBspCrc);
+			Bsp_Send(g_iBspCrc, g_iBspSize);
+			return;
+		}
 	}
-	bool complete = g_iBspRead == g_iBspSize;
 	Bsp_Stop();
-	if (!complete)
-	{
-		LogError("Read %d of %d bytes of the map file; its version is sent as unknown.", g_iBspRead, g_iBspSize);
-		Events_Loaded("", g_iBspSize);
-		return;
-	}
-	g_hBspCrcs.SetValue(g_sBspKey, g_iBspCrc);
-	Bsp_Send(g_iBspCrc, g_iBspSize);
+	LogError("The map file ends after %d of %d bytes; its version is sent as unknown.", g_iBspRead, g_iBspSize);
+	Events_Loaded("", g_iBspSize);
 }
 
 static void Bsp_Send(int crc, int size)

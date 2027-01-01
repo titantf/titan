@@ -16,15 +16,7 @@ import {
 	threadPath,
 	titleMark,
 } from "./forum-kit";
-import {
-	onlyLocal,
-	pressToOpen,
-	pressUntil,
-	SLOW,
-	SOON,
-	WIDTHS,
-	write,
-} from "./kit";
+import { onlyLocal, pressUntil, SLOW, SOON, WIDTHS, write } from "./kit";
 import {
 	endPoll,
 	expectHighlight,
@@ -41,6 +33,7 @@ import {
 	postRow,
 	refusedPost,
 } from "./post-kit";
+import { openAll, pickerOf } from "./reactions-kit";
 
 // One after the other: they share players, whose posts and gems are counted.
 test.describe.configure({ mode: "default" });
@@ -374,12 +367,10 @@ test("players react to a reply with an emote until the thread is locked (#1235)"
 			await expect(reactButton(player)).toBeVisible(SLOW);
 			await expect(mark(player)).toHaveCount(0);
 			await centre(replyRow(player, id));
-			const picker =
-				width === "phone"
-					? player.page.getByRole("dialog", { name: "Emotes" })
-					: player.page.locator('[data-slot="popover-content"]');
+			await openAll(player, reactButton(player));
+			const picker = pickerOf(player);
 			const emote = picker.getByTitle(`:${EMOTE}:`, { exact: true });
-			await pressToOpen(player, reactButton(player), emote);
+			await expect(emote).toBeVisible(SLOW);
 			await player.shoot("1235-picker");
 			await player.press(emote);
 			await expect(picker).toHaveCount(0);

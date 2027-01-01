@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 
 import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { SubNav, SubNavCount } from "@/components/site/sub-nav";
@@ -13,9 +14,13 @@ import { livePoll } from "@/lib/query-policy";
 
 import type { OfferCounts } from "./types";
 
-/** The tabs of the trade offers: the one of the page's address is lit. */
+/**
+ * The tabs of the trade offers: the one of the page's address is lit. "Live"
+ * has its tab on its own page also before the feature flags have loaded.
+ */
 export function TradingNav() {
 	const { liveTrades } = useFlags();
+	const showLive = usePathname() === TRADING_PAGES.live.path || liveTrades;
 	const t = useT();
 	const { data: counts } = useQuery({
 		queryFn: () => api.get<OfferCounts>("/api/market/trades/counts"),
@@ -24,7 +29,7 @@ export function TradingNav() {
 	});
 	return (
 		<SubNav
-			items={TRADING_TABS.filter((view) => view !== "live" || liveTrades).map(
+			items={TRADING_TABS.filter((view) => view !== "live" || showLive).map(
 				(view) => {
 					const count =
 						view === "received" || view === "sent" ? counts?.[view] : undefined;

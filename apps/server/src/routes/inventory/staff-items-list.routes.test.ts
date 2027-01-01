@@ -260,6 +260,22 @@ describe("GET /api/inventory/admin/items", () => {
 		await db.StoreItemModel.deleteOne({ _id: pose });
 	});
 
+	test("an Iconic item is not in the shop, whatever its price (#6707)", async () => {
+		const iconic = await seedItem({
+			name: "Golf Prize",
+			price: 6000,
+			quality: "Iconic",
+			sale: 0.5,
+		});
+		const page = await list("?q=golf");
+		expect(page.items[0]?.state).toBe("hidden");
+		expect(page.stats.shop).toBe(3);
+		expect(await names("?q=golf&state=hidden")).toEqual(["Golf"]);
+		expect(await names("?q=golf&state=shop")).toEqual([]);
+		expect(await names("?q=golf&state=discounted")).toEqual([]);
+		await db.StoreItemModel.deleteOne({ _id: iconic });
+	});
+
 	test("an item outside its first and last day is not in the shop", async () => {
 		const DAY_MS = 86_400_000;
 		const seasonal = { price: 500, sale: 0.25, type: "Name Tag" };

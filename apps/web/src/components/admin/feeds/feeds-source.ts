@@ -17,7 +17,8 @@ export interface FeedsSource {
 	setPaused: (id: string, paused: boolean) => Promise<void>;
 	/** Fetches the feed once. Posts nothing, saves nothing. */
 	test: (url: string) => Promise<FeedTestResult>;
-	update: (id: string, draft: FeedDraft) => Promise<AdminFeed>;
+	/** `changes`: only what the form changed, so it undoes nobody else's edit. */
+	update: (id: string, changes: Partial<FeedDraft>) => Promise<AdminFeed>;
 	/** Stores a picture on the media storage and returns its address. */
 	uploadPicture: (file: File) => Promise<string>;
 }
@@ -29,7 +30,7 @@ export interface FeedsSource {
  * GET    /api/admin/feeds              → FeedsSnapshot (feeds + their log lines)
  * POST   /api/admin/feeds/test { url } → FeedTestResult  (logged as feeds.test)
  * POST   /api/admin/feeds  FeedDraft   → AdminFeed       (feeds.create)
- * PATCH  /api/admin/feeds/:id  FeedDraft | { paused }    (feeds.update / .pause / .resume)
+ * PATCH  /api/admin/feeds/:id  part of FeedDraft | { paused } (feeds.update / .pause / .resume)
  * DELETE /api/admin/feeds/:id { removePosts }            (feeds.delete)
  * POST   /api/admin/feeds/picture  (form: file) → { url } on the media storage
  */
@@ -43,7 +44,8 @@ export const apiFeedsSource: FeedsSource = {
 		await api.patch(`/api/admin/feeds/${id}`, { paused });
 	},
 	test: (url) => api.post<FeedTestResult>("/api/admin/feeds/test", { url }),
-	update: (id, draft) => api.patch<AdminFeed>(`/api/admin/feeds/${id}`, draft),
+	update: (id, changes) =>
+		api.patch<AdminFeed>(`/api/admin/feeds/${id}`, changes),
 	uploadPicture: async (file) => {
 		const form = new FormData();
 		form.set("file", file);

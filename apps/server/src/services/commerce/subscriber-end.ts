@@ -190,7 +190,7 @@ export async function endPlus(
 				throw conflict("PLUS_CHANGED", "Titan Plus changed. Reload the list.");
 			}
 			// shortenPlus does this for timed Titan+.
-			checkRolesOfUser(userId);
+			checkRolesOfUser(userId, session);
 			syncRoleTitlesSoon(userId, session);
 		} else {
 			const removed = await shortenPlus(

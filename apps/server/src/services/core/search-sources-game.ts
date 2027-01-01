@@ -237,9 +237,10 @@ registerNameSource({
 	key: "titles",
 	load: () =>
 		Promise.resolve(
-			ALL_TITLES.map(({ how, id, label }) => ({
+			ALL_TITLES.map(({ how, id, label, period }) => ({
 				description: how,
-				href: `/titles#${id}`,
+				// The region owners of the week have a page of their own.
+				href: `${period === "week" ? "/titles/weekly" : "/titles"}#${id}`,
 				id,
 				name: label,
 			}))

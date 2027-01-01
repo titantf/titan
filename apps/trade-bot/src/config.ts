@@ -11,7 +11,8 @@
 import { readFileSync, statSync } from "node:fs";
 import { z } from "zod";
 
-const STEAMID64 = /^7656119\d{10}$/;
+/** The same rule as STEAM_ID64_RE in @hype/contracts, which the bot does without. */
+const STEAMID64 = /^7656(?:119\d|120[0-2])\d{9}$/;
 /** http is only allowed to these hosts (local / compose network). */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "server"]);
 /** shared_secret from the maFile: base64 of 20 bytes. */

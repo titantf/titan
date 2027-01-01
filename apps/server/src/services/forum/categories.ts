@@ -62,10 +62,26 @@ export interface CategoryInput {
 const label = (c: { _id: unknown; name: string }) =>
 	`forum category "${c.name}" (${String(c._id)})`;
 
+/** Refuses a name another category has, in capitals or not (#6765). */
+async function assertNameFree(name: string, own?: ObjectId): Promise<void> {
+	const taken = await ForumCategoryModel.exists({
+		name,
+		...(own ? { _id: { $ne: own } } : {}),
+	}).collation({ locale: "en", strength: 2 });
+	if (taken) {
+		throw new ForumError(
+			409,
+			"CATEGORY_NAME_TAKEN",
+			"There is already a category with this name."
+		);
+	}
+}
+
 export async function createCategory(
 	input: CategoryInput,
 	staff?: StaffActor
 ): Promise<CategoryDto> {
+	await assertNameFree(input.name);
 	const doc = await ForumCategoryModel.create(input);
 	if (staff) {
 		await logStaffAction(staff, `created ${label(doc)}`);
@@ -91,6 +107,10 @@ export async function updateCategory(
 	staff?: StaffActor
 ): Promise<CategoryDto> {
 	const category = await findCategory(param);
+	// The form sends the name with every change: only a new one is checked.
+	if (input.name !== undefined && input.name !== category.name) {
+		await assertNameFree(input.name, category._id);
+	}
 	const updated = await ForumCategoryModel.findByIdAndUpdate(
 		category._id,
 		{ $set: input },

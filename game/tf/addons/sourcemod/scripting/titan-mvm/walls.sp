@@ -135,14 +135,14 @@ static bool Walls_Free(int client)
 }
 
 /** The hull TF2 moves this robot with: a normal robot's, times its size. */
-void Walls_Hull(int client, float mins[3], float maxs[3])
+void Walls_Hull(int client, float mins[3], float maxs[3], bool standing = false)
 {
 	mins[0] = -24.0;
 	mins[1] = -24.0;
 	mins[2] = 0.0;
 	maxs[0] = 24.0;
 	maxs[1] = 24.0;
-	maxs[2] = (GetEntityFlags(client) & FL_DUCKING) ? 62.0 : 82.0;
+	maxs[2] = !standing && (GetEntityFlags(client) & FL_DUCKING) ? 62.0 : 82.0;
 	float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
 	if (scale > 0.0)
 	{

@@ -269,6 +269,33 @@ describe("a connection that never says HELLO", () => {
 		expect(h.socket.url).toBe(GATEWAY_URL);
 	});
 
+	test("one that says HELLO but never answers the login is given up too", () => {
+		h.randomValue = 0;
+		const hello = { d: { heartbeat_interval: 40_000 }, op: Op.Hello };
+		h.socket.receive(hello);
+		h.advance(0);
+		// The heartbeats work, so nothing else finds it.
+		h.socket.receive({ op: Op.HeartbeatAck });
+		const silent = h.socket;
+		h.advance(HELLO_TIMEOUT_MS);
+		expect(silent.closedWith?.code).toBe(RESUME_CLOSE_CODE);
+		expect(h.logs.at(-1)).toContain("no READY");
+		h.advance(BACKOFF_BASE_MS);
+		expect(h.sockets).toHaveLength(2);
+		// The same for a RESUME without an answer.
+		h.goOnline();
+		h.socket.serverClose(1006);
+		h.advance(BACKOFF_BASE_MS);
+		h.socket.receive(hello);
+		h.advance(HELLO_TIMEOUT_MS + 2 * BACKOFF_BASE_MS);
+		expect(h.sockets).toHaveLength(4);
+		h.socket.receive(hello);
+		h.socket.receive({ d: {}, op: Op.Dispatch, s: 2, t: "RESUMED" });
+		h.advance(HELLO_TIMEOUT_MS);
+		expect(h.sockets).toHaveLength(4);
+		expect(h.client.connected).toBe(true);
+	});
+
 	test("one that said HELLO in time is kept", () => {
 		h.goOnline(10 * HELLO_TIMEOUT_MS);
 		h.advance(2 * HELLO_TIMEOUT_MS);

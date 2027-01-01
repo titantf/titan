@@ -221,13 +221,6 @@ pub async fn chat_delete(state: State<'_, AppState>, id: String) -> AppResult<Va
     api::send_json(&state, reqwest::Method::DELETE, &path, None, &api::new_idempotency_key()).await
 }
 
-/// `GET /api/chat/emotes`: the whole catalogue, for the composer's emote menu.
-#[tauri::command]
-pub async fn chat_emotes(state: State<'_, AppState>) -> AppResult<Value> {
-    require_session(&state).await?;
-    api::get_json_limited(&state, "/chat/emotes", api::MAX_JSON_BYTES).await
-}
-
 /// Streams `GET /api/chat/stream` of `target` to the webview as stream `id`;
 /// resolves when it ends (dropped, closed by the server, or ended by
 /// `chat_stream_close` or the next `chat_stream` of its kind).

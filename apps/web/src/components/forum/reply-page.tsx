@@ -131,12 +131,12 @@ export function ForumReplyPage({
 	const openPage = (c: FeedComment) => router.push(replyHref(threadId, c.id));
 	// The rows above answer nothing here: a quote of one goes in an answer to
 	// the reply this page is about, as a quote of that reply does.
-	const actsAbove: ReplyActs = viewer.canComment
-		? {
-				onQuote: (c) => replies.quoteWords(c, c.html, null),
-				onReact: replies.react,
-			}
-		: {};
+	const actsAbove: ReplyActs = {
+		onQuote: viewer.canComment
+			? (c) => replies.quoteWords(c, c.html, null)
+			: undefined,
+		onReact: viewer.canReact ? replies.react : undefined,
+	};
 	const quoteWords = (from: string, html: string) => {
 		const under = below.find((c) => c.id === from);
 		const above = [
@@ -209,6 +209,7 @@ export function ForumReplyPage({
 						) : null}
 					</h2>
 					<ReplyList
+						canReact={Boolean(viewer.canReact)}
 						canReply={viewer.canComment}
 						items={below}
 						listId={id}

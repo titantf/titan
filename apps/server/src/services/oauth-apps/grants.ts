@@ -20,6 +20,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { log } from "evlog";
 
 import { banLockoutOf } from "../../lib/ban-gate";
+import { shownName } from "../core/user-cards";
 import { appNotFound } from "./apps";
 
 interface AccountDoc {
@@ -143,13 +144,13 @@ export async function consentInfo(
 			clientId: app.clientId,
 			name: app.name,
 			owner: owner
-				? { name: owner.name || "Unknown", steamId: owner.steamId }
+				? { name: shownName(owner.name) || "Unknown", steamId: owner.steamId }
 				: null,
 			website: app.uri ?? "",
 		},
 		player: {
 			avatar: user.image ?? null,
-			name: user.name ?? "",
+			name: shownName(user.name),
 			steamId: user.steamId ?? null,
 		},
 	};

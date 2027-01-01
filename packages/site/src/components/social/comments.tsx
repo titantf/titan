@@ -61,6 +61,13 @@ import { countOwnComment, readCountsAgain } from "./use-live-counts";
 
 /** The "Couldn't load comments" frame ends where the rows do in the phone's sheet. */
 const SHEET_ERROR_FRAME = "mx-4 w-auto border border-dashed";
+/** On a page: in line with the heading and the comment box above it. */
+const PAGE_ERROR_FRAME = `${SHEET_ERROR_FRAME} mt-3`;
+const ERROR_FRAMES: Record<CommentsLayout, string | undefined> = {
+	inline: undefined,
+	page: PAGE_ERROR_FRAME,
+	sheet: SHEET_ERROR_FRAME,
+};
 
 interface CommentBody {
 	content: string;
@@ -431,7 +438,7 @@ export function Comments({
 			data={comments.data?.items}
 			empty={<NoComments layout={layout} />}
 			error={comments.error}
-			errorClassName={layout === "sheet" ? SHEET_ERROR_FRAME : undefined}
+			errorClassName={ERROR_FRAMES[layout]}
 			errorTitle="Couldn't load comments"
 			isEmpty={(rows) => rows.length === 0}
 			label="Loading comments"

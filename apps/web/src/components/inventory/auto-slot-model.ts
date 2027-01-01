@@ -16,7 +16,7 @@ import type {
 	CollectionItem,
 	CollectionSection,
 } from "@hype/contracts/inventory";
-import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 
 import { formatNumber } from "@/lib/format";
 
@@ -122,6 +122,37 @@ export function saveChoices(choices: AutoSlotChoices): void {
 	} catch {
 		// Private mode: the choices hold while the window is open.
 	}
+}
+
+/** The sections and rarities the window has a button for now. */
+interface Offered {
+	qualities: readonly { value: ItemQuality }[];
+	sections: readonly { value: string }[];
+}
+
+/**
+ * The choices as the window shows them. A remembered section or rarity with
+ * nothing left to slot has no button, so it does not count; without any other,
+ * "All" is on and all of them are asked for.
+ */
+export function shownChoices(
+	choices: AutoSlotChoices,
+	{ qualities, sections }: Offered
+): AutoSlotChoices {
+	const some = <T extends string>(
+		chosen: readonly T[] | null,
+		options: readonly { value: T }[]
+	): T[] | null => {
+		const on = (chosen ?? []).filter((one) =>
+			options.some(({ value }) => value === one)
+		);
+		return on.length > 0 ? on : null;
+	};
+	return {
+		...choices,
+		qualities: some(choices.qualities, qualities),
+		sections: some(choices.sections, sections),
+	};
 }
 
 /** The query of the preview route. */

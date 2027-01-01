@@ -17,6 +17,7 @@ import {
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
 
+import { creditPrice } from "./browse/price-words";
 import type { InventoryEntry, MarketItem } from "./types";
 
 /** A market item as the picker shows it, whole; `id` is the inventory row. */
@@ -25,7 +26,7 @@ export const marketPickerItem = (id: string, item: MarketItem): PickerItem => ({
 	function: item.effect ?? null,
 	id,
 	itemId: item.id,
-	valueCents: item.price > 0 ? item.price : null,
+	valueCents: creditPrice(item) > 0 ? creditPrice(item) : null,
 });
 
 /** An inventory entry in the picker, kept whole for the feature. */
@@ -43,7 +44,10 @@ export const entryPickerItem = (
 	entry,
 });
 
-/** The shop price under a tile, when the shop sells the item. */
+/**
+ * The shop price under a tile, when the shop sells the item; a price in gems
+ * shows as the credits it is worth.
+ */
 export const shopPrice = (item: PickerItem): ReactNode =>
 	item.valueCents ? <Credits cents={item.valueCents} /> : null;
 

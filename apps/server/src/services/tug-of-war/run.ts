@@ -2,6 +2,7 @@
 import { tugPulled } from "@hype/contracts/tug-of-war-rules";
 import { type TugEvent, TugEventModel } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { queueInGameBroadcast } from "../casino/common";
 import { scoreLine } from "./chat";
 import { foldUntil } from "./fold";
@@ -57,18 +58,29 @@ async function sayScore(event: TugEvent, now: Date): Promise<void> {
 	}
 }
 
+/**
+ * One run: the live event, then the rewards of the events that are over. An
+ * event that fails does not keep back the others; the run still fails, and the
+ * next one does what is left (#6526).
+ */
 export async function runTugOfWar(
 	now: Date = new Date(),
 	signal?: AbortSignal
 ): Promise<{ ended: boolean; rewarded: number }> {
 	const live = await TugEventModel.findOne({ status: "live" }).lean<TugEvent>();
+	const failures = new Failures();
 	let ended = false;
 	if (live) {
-		const moved = await moveRope(live, now, signal);
-		({ ended } = moved);
-		if (!ended) {
-			await sayScore(moved.event, now);
-		}
+		await failures.run(
+			{ action: "tug.live_failed", event: String(live._id) },
+			async () => {
+				const moved = await moveRope(live, now, signal);
+				({ ended } = moved);
+				if (!ended) {
+					await sayScore(moved.event, now);
+				}
+			}
+		);
 	}
 	const owed = await TugEventModel.find({
 		rewardsPaidAt: null,
@@ -77,7 +89,12 @@ export async function runTugOfWar(
 	let rewarded = 0;
 	for (const event of owed) {
 		// biome-ignore lint/performance/noAwaitInLoops: one event after the other
-		rewarded += await payTug(event, now, signal);
+		const given = await failures.run(
+			{ action: "tug.rewards_failed", event: String(event._id) },
+			() => payTug(event, now, signal)
+		);
+		rewarded += given ?? 0;
 	}
+	failures.throwIfAny("steps of Black vs White failed");
 	return { ended, rewarded };
 }

@@ -2,8 +2,8 @@
 // the first read, then the live stream (chat-stream.ts) for new messages,
 // deletions, joins/leaves, map changes (#802) and who is in the channel;
 // polling (every 3 s, every minute while hidden or behind a running TF2) only
-// while the stream is down; paging back through history. Mount it keyed by
-// the channel id.
+// while the stream is down or what it missed is not all read; paging back
+// through history. Mount it keyed by the channel id.
 import type {
 	ChatAuthor,
 	ChatMapChange,
@@ -83,6 +83,12 @@ export function useChatFeed(channel: string) {
 	const shownIds = useRef<string[]>([]);
 	/** Live updates were away: lines deleted meanwhile may still show (#6209). */
 	const unchecked = useRef(false);
+	/** The last catch-up left something: polling goes on until it is read. */
+	const [behind, setBehind] = useState(false);
+	const checkBehind = useCallback(
+		() => setBehind(gap.current !== null || unchecked.current),
+		[]
+	);
 	useEffect(() => {
 		shownIds.current = items.map((item) => item.id);
 	}, [items]);
@@ -252,10 +258,16 @@ export function useChatFeed(channel: string) {
 
 	const activity = useActivity();
 	const poll = useQuery({
-		enabled: ready && status === "fallback",
+		enabled: ready && (status === "fallback" || behind),
 		gcTime: 0,
 		queryFn: async ({ signal }) => {
-			await catchUp(() => signal.aborted);
+			try {
+				await catchUp(() => signal.aborted);
+			} finally {
+				if (!signal.aborted) {
+					checkBehind();
+				}
+			}
 			return null;
 		},
 		queryKey: ["chat", "poll", channel],
@@ -271,7 +283,6 @@ export function useChatFeed(channel: string) {
 		setItems((prev) => prev.filter((m) => m.id !== id));
 	}, []);
 
-	const refetchPoll = poll.refetch;
 	useEffect(() => {
 		if (!ready) {
 			return;
@@ -298,11 +309,13 @@ export function useChatFeed(channel: string) {
 			onResync: () => {
 				unchecked.current = true;
 				gap.current ??= cursor.current.after;
-				catchUp(() => stopped).catch(() => {
-					if (!stopped) {
-						refetchPoll();
-					}
-				});
+				catchUp(() => stopped)
+					.catch(() => undefined)
+					.then(() => {
+						if (!stopped) {
+							checkBehind();
+						}
+					});
 			},
 			onStatus: setStatus,
 		});
@@ -318,7 +331,7 @@ export function useChatFeed(channel: string) {
 		addEvents,
 		addMaps,
 		catchUp,
-		refetchPoll,
+		checkBehind,
 		remove,
 		rereadShown,
 	]);

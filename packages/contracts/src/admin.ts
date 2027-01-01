@@ -213,6 +213,14 @@ export const staffInputSchema = z.object({
 	flags: z.string().trim().regex(STAFF_FLAGS_RE, "Invalid flags").optional(),
 	nickname: z.string().trim().max(64).default(""),
 	role: z.enum(STAFF_ROLE_VALUES),
+	/** The role the form started from: refused when it is another one by now. */
+	seen: z
+		.object({
+			expiresAt: isoDateTimeSchema.nullable(),
+			flags: z.string().max(64),
+			servers: z.array(z.string().max(64)).max(100),
+		})
+		.optional(),
 	/** Where the in-game flags apply; omitted keeps the current scope (new: every server). */
 	servers: serverScopeSchema.optional(),
 });

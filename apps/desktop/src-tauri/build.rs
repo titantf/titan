@@ -108,7 +108,6 @@ const COMMANDS: &[&str] = &[
     "chat_messages",
     "chat_send",
     "chat_delete",
-    "chat_emotes",
     "chat_stream",
     "chat_stream_close",
     "window_chrome",
@@ -119,6 +118,7 @@ const COMMANDS: &[&str] = &[
     "window_in_front",
     "update_status",
     "check_for_update",
+    "dismiss_update",
     "install_update",
 ];
 

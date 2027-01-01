@@ -8,8 +8,6 @@ import {
 	layersOf,
 	PRESET_ID_MAX,
 } from "@hype/contracts/loadout-presets";
-import { isMiniHatSlot, MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hats";
-import { otherNameTagSlot } from "@hype/contracts/name-tags";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { isWornMedal, WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
@@ -46,6 +44,7 @@ import {
 } from "./pets/pet-slot";
 import { takeOffLostPetTitles } from "./pets/title-slot";
 import { assertOwnPreset, invalidPreset } from "./presets/list";
+import { chosenAfter, partnerSlots } from "./slot-choice";
 import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -132,12 +131,14 @@ async function upsertSlot(
 	preset: number,
 	slot: number,
 	copy: { _id: ObjectId; itemId: ObjectId } | null,
-	session?: ClientSession
+	session?: ClientSession,
+	chosenAt = new Date()
 ) {
 	await LoadoutSlotModel.updateOne(
 		{ preset, slot, userId: owner.userId },
 		{
 			$set: {
+				chosenAt,
 				itemId: copy?.itemId ?? null,
 				steamId: owner.steamId,
 				...(copy ? { inventoryId: copy._id } : {}),
@@ -174,14 +175,15 @@ export async function moveRememberedSlot(
  * legacy, and the copy. Runs in a transaction that also writes the inventory
  * row, so it conflicts with a concurrent sell/delete/deposit of that row instead of
  * equipping an item that is being removed. With a session already in a
- * transaction it joins that one, so it sees a copy granted there.
+ * transaction it joins that one, so it sees a copy granted there. `chosenAt` is
+ * when the player did it, for a change that a game server sends later.
  */
 export function equipItem(
 	owner: Owner,
 	inventoryId: Id,
 	preset: number,
 	slot: number,
-	options?: TxOptions
+	{ chosenAt, ...options }: TxOptions & { chosenAt?: Date } = {}
 ) {
 	return withTransaction(async (session) => {
 		const def = assertSlot(preset, slot);
@@ -237,7 +239,7 @@ export function equipItem(
 			row,
 			session
 		);
-		await upsertSlot(owner, preset, slot, row, session);
+		await upsertSlot(owner, preset, slot, row, session, chosenAt);
 		if (slot === TITLE_SLOT_ID) {
 			forgetEquippedTitle(owner.userId);
 		}
@@ -261,10 +263,8 @@ export function equipItem(
 }
 
 /**
- * One name tag is never worn in both name tag slots, and one mini hat copy
- * (#1998) never in two of the six hat slots: equipping it into one takes it out
- * of the other (same preset), in the same transaction. Returns the slot it was
- * taken from, or null.
+ * Takes a name tag or mini hat out of the other slot it is in (`partnerSlots`),
+ * in the same transaction. Returns that slot, or null.
  */
 async function moveFromPartnerSlot(
 	owner: Owner,
@@ -273,24 +273,15 @@ async function moveFromPartnerSlot(
 	copy: { _id: ObjectId; itemId: ObjectId },
 	session: ClientSession
 ): Promise<number | null> {
-	const inPreset = { preset, userId: owner.userId };
-	if (isMiniHatSlot(slot)) {
-		const others = MINI_HAT_SLOT_IDS.filter((one) => one !== slot);
-		const taken = await LoadoutSlotModel.findOneAndDelete(
-			{ ...inPreset, inventoryId: copy._id, slot: { $in: others } },
-			{ session }
-		).lean();
-		return taken?.slot ?? null;
-	}
-	const other = otherNameTagSlot(slot);
-	if (other === null) {
+	const partner = partnerSlots(slot, copy);
+	if (!partner) {
 		return null;
 	}
-	const res = await LoadoutSlotModel.deleteOne(
-		{ ...inPreset, itemId: copy.itemId, slot: other },
+	const taken = await LoadoutSlotModel.findOneAndDelete(
+		{ ...partner, preset, userId: owner.userId },
 		{ session }
-	);
-	return res.deletedCount > 0 ? other : null;
+	).lean();
+	return taken?.slot ?? null;
 }
 
 /**
@@ -302,7 +293,8 @@ export async function randomizeSlot(
 	owner: Owner,
 	preset: number,
 	slot: number,
-	session?: ClientSession
+	session?: ClientSession,
+	chosenAt?: Date
 ) {
 	const def = assertSlot(preset, slot);
 	if (!canRandomizeSlot(slot)) {
@@ -313,7 +305,7 @@ export async function randomizeSlot(
 		);
 	}
 	await assertOwnPreset(owner.userId, preset, session);
-	await upsertSlot(owner, preset, slot, null, session);
+	await upsertSlot(owner, preset, slot, null, session, chosenAt);
 	return { ...def, favourite: false, item: null, random: true };
 }
 
@@ -384,14 +376,20 @@ export async function takeOffEverywhere(
 
 /** Empties a preset for the game: the slots of everyone and of each class, and
  * its weapon picks. The TF2 loadouts it wears stay (#4284): the game has no
- * Undo. The website's Clear takes them off too (./presets/edit.ts). */
-export async function clearPreset(owner: Owner, preset: number) {
+ * Undo. The website's Clear takes them off too (./presets/edit.ts). What was
+ * chosen after `at` stays. */
+export async function clearPreset(
+	owner: Owner,
+	preset: number,
+	at = new Date()
+) {
 	if (!isUpTo(PRESET_ID_MAX, preset)) {
 		throw invalidPreset();
 	}
 	const { userId } = owner;
 	// One after the other: a game event runs this in its transaction.
 	const slots = await LoadoutSlotModel.deleteMany({
+		chosenAt: { $not: chosenAfter(at) },
 		preset: { $in: layersOf(preset) },
 		userId,
 	});

@@ -1,13 +1,28 @@
 "use client";
 
+import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
+import { InfoIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 // The building blocks of the event form's layout: numbered sections, labelled
 // fields, switches with a note, and the date-time input with a Now button.
+
+/** Tells players that staff look at their event first. */
+export function ReviewNotice() {
+	return (
+		<Alert>
+			<InfoIcon />
+			<AlertDescription>
+				Events created by players must go through a review process by the
+				moderation team before they appear to the public in the calendar.
+			</AlertDescription>
+		</Alert>
+	);
+}
 
 /** A numbered step of the form; its fields sit in a two-column grid. */
 export function Section({

@@ -150,6 +150,8 @@ export interface NotificationPreferences {
 	 * Going or Maybe. Off = no reminder at all, in-app or push.
 	 */
 	eventReminders: boolean;
+	/** A guild-only giveaway started in your guild (#6337). Off = no notification at all. */
+	guildGiveaways: boolean;
 	/** Notifications of the launcher (#1532). */
 	launcher: boolean;
 	/** The launcher shows nothing while a game runs. */
@@ -189,6 +191,7 @@ export const updateNotificationPreferencesSchema = z
 	.object({
 		categories: z.partialRecord(z.enum(PUSH_CATEGORIES), z.boolean()),
 		eventReminders: z.boolean(),
+		guildGiveaways: z.boolean(),
 		launcher: z.boolean(),
 		launcherQuietInGame: z.boolean(),
 		newVotes: z.boolean(),

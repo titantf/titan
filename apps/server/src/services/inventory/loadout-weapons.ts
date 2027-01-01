@@ -342,6 +342,7 @@ export async function setWeapon(
 		{ preset, slot: slotId, userId: owner.userId },
 		{
 			$set: {
+				chosenAt: new Date(),
 				inventoryId: copy._id,
 				itemId: copy.itemId,
 				steamId: owner.steamId,

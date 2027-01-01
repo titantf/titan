@@ -21,6 +21,7 @@ pub mod failed;
 mod forget;
 mod loopback;
 mod pending;
+mod restore;
 mod store;
 
 use std::time::{Duration, Instant};
@@ -35,11 +36,11 @@ use tauri_plugin_opener::OpenerExt;
 use self::failed::{link_refused, sign_in_failed};
 pub(crate) use self::forget::forget_session;
 use self::forget::{drop_session, forget_account};
-use self::pending::{cancel, cancels, take_pending, waiting_url};
+use self::pending::{begin, cancel, cancels, take_pending, waiting_url};
+pub use self::restore::restore_session;
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::offline::{check_now, Keep, Reach};
-use crate::settings::moved_site;
 use crate::state::{AppState, PendingSignIn, Session};
 
 pub const DEEP_LINK_SCHEME: &str = "titan-desktop";
@@ -142,53 +143,6 @@ pub fn code_challenge(verifier: &str) -> String {
     b64(&Sha256::digest(verifier.as_bytes()))
 }
 
-/// Loads the stored session into memory (startup). Never overwrites a
-/// session set meanwhile (e.g. by a sign-in completing at launch).
-pub async fn restore_session(state: &AppState) {
-    let restored = match store::get().await {
-        Ok(Some(raw)) => match serde_json::from_str::<Session>(&raw) {
-            Ok(session) => Some(moved_session(session).await),
-            Err(_) => {
-                log::info!("discarding a stored session without origin binding");
-                None
-            }
-        },
-        Ok(None) => None,
-        Err(e) => {
-            log::warn!("cannot read session from keyring: {e}");
-            None
-        }
-    };
-    let mut current = state.session.write().await;
-    if current.is_none() {
-        *current = restored;
-    }
-}
-
-/// A session from a site address that moved belongs to the new address: the
-/// same site issued it (#677). Saved again so this happens once.
-async fn moved_session(session: Session) -> Session {
-    let session = match rebind_moved(&session) {
-        Some(moved) => moved,
-        None => return session,
-    };
-    match serde_json::to_string(&session) {
-        Ok(json) => {
-            if let Err(e) = store::set(json).await {
-                log::warn!("cannot save the session for the new site address: {e}");
-            }
-        }
-        Err(e) => log::warn!("cannot save the session for the new site address: {e}"),
-    }
-    log::info!("the saved session moved to {}", session.origin);
-    session
-}
-
-fn rebind_moved(session: &Session) -> Option<Session> {
-    let origin = moved_site(&session.origin)?.to_owned();
-    Some(Session { origin, cookie: session.cookie.clone() })
-}
-
 /// The session, when it belongs to the configured site.
 async fn session_for_site(state: &AppState) -> Option<Session> {
     let origin = state.settings.read().await.site_origin();
@@ -270,6 +224,8 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
             log::info!("signed in");
             if let Some(replaced) = replaced {
                 revoke(app, replaced, false);
+                crate::site_view::forget_drafts();
+                crate::unload::forget_typed(app);
             }
             let _ = app.emit(EVENT_AUTH_CHANGED, true);
             crate::favorite_sync::spawn(app, true);
@@ -410,9 +366,13 @@ pub struct AccountPlaying {
 
 #[tauri::command]
 pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    let before = cancels();
     // Better a message here than a browser tab that can't load.
     if check_now(&app, &state).await.state != Reach::Online {
         return Err(AppError::Offline);
+    }
+    if cancels() != before {
+        return Ok(());
     }
     let settings = state.settings().await;
     let origin = settings.site_origin();
@@ -428,15 +388,16 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
         .append_pair("callbackURL", &format!("{callback}?state={link_state}"))
         .append_pair("codeChallenge", &code_challenge(&verifier))
         .append_pair("codeChallengeMethod", "S256");
-    if let Ok(mut slot) = state.pending_sign_in.lock() {
-        *slot = Some(PendingSignIn {
-            state: link_state.clone(),
-            verifier,
-            origin,
-            url: url.clone(),
-            started: Instant::now(),
-            over: false,
-        });
+    let started = PendingSignIn {
+        state: link_state.clone(),
+        verifier,
+        origin,
+        url: url.clone(),
+        started: Instant::now(),
+        over: false,
+    };
+    if !begin(&state.pending_sign_in, started, before) {
+        return Ok(());
     }
     if let Some(listener) = listener {
         loopback::spawn(app.clone(), listener, link_state);

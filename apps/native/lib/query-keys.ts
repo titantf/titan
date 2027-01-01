@@ -48,6 +48,7 @@ export const paths = {
 	contractsMine: "/api/progression/contracts/mine",
 	dailies: "/api/progression/dailies",
 	dailyClaim: (task: string) => `/api/progression/dailies/${enc(task)}/claim`,
+	emotes: "/api/chat/emotes",
 	event: (id: string) => `/api/events/${enc(id)}`,
 	eventRsvp: (id: string) => `/api/events/${enc(id)}/rsvp`,
 	events: "/api/events",
@@ -55,10 +56,16 @@ export const paths = {
 	favoriteServer: (id: string) => `/api/servers/${enc(id)}/favorite`,
 	favoriteServers: "/api/servers/favorites",
 	forumCategories: "/api/forum/categories",
+	forumCommentLike: (id: string) => `/api/forum/comments/${enc(id)}/like`,
+	forumCommentReactions: (id: string) =>
+		`/api/forum/comments/${enc(id)}/reactions`,
 	forumComments: (id: string) => `/api/forum/threads/${enc(id)}/comments`,
 	forumPinned: "/api/forum/threads/pinned",
 	forumPollVote: (id: string) => `/api/forum/threads/${enc(id)}/poll/vote`,
 	forumThread: (id: string) => `/api/forum/threads/${enc(id)}`,
+	forumThreadOptions: (id: string) => `/api/forum/threads/${enc(id)}/options`,
+	forumThreadReactions: (id: string) =>
+		`/api/forum/threads/${enc(id)}/reactions`,
 	forumThreads: "/api/forum/threads",
 	giveaway: (id: string) => `/api/casino/giveaways/${enc(id)}`,
 	giveawayJoin: (id: string) => `/api/casino/giveaways/${enc(id)}/join`,
@@ -67,6 +74,8 @@ export const paths = {
 	inventoryFavourite: (id: string) =>
 		`/api/inventory/items/${enc(id)}/favourite`,
 	inventoryItem: (id: string) => `/api/inventory/items/${enc(id)}`,
+	/** Takes the "new" mark off the copies in `ids`. */
+	inventorySeen: "/api/inventory/items/seen",
 	inventorySell: (id: string) => `/api/inventory/items/${enc(id)}/sell`,
 	itemListings: (ref: string) => `/api/market/listings/item/${enc(ref)}`,
 	/** The sellers of one item for credits, page by page. */

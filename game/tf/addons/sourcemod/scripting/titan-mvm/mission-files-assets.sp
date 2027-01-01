@@ -44,6 +44,11 @@ void MissionFiles_Download(const char[] name)
 		g_iMissionFilesLater++;
 		return;
 	}
+	if (g_bMissionFilesBare && StrContains(name, STOCK_PICTURE, false) == 0)
+	{
+		g_iMissionFilesLater++;
+		return;
+	}
 	if (!MissionFiles_Room("downloadables", name))
 	{
 		return;

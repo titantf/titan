@@ -1,9 +1,11 @@
 // What a new process reads before it says it is ready, so its first visitors do
-// not pay for it: the XP of every player (each profile page waits for it) and
-// the emotes (a text drawn without them shows `:name:`).
+// not pay for it: the XP of every player (each profile page waits for it), the
+// item catalog (each item page waits for it) and the emotes (a text drawn
+// without them shows `:name:`).
 import { log } from "evlog";
 
 import { ensureEmoteCache } from "../services/core/format";
+import { catalogNames } from "../services/item-catalog";
 import { rankTable } from "../services/stats/rank-table";
 
 /** A slow database holds a start back this long at most. */
@@ -11,8 +13,9 @@ export const WARM_START_LIMIT_MS = 15_000;
 
 type Load = () => Promise<unknown>;
 
-const LOADS: Record<string, Load> = {
+export const WARM_LOADS: Record<string, Load> = {
 	emotes: ensureEmoteCache,
+	"item-catalog": catalogNames,
 	"rank-table": rankTable,
 };
 
@@ -22,7 +25,7 @@ const LOADS: Record<string, Load> = {
  * visitor: neither stops the start.
  */
 export async function warmStart(
-	loads: Record<string, Load> = LOADS,
+	loads: Record<string, Load> = WARM_LOADS,
 	limitMs = WARM_START_LIMIT_MS
 ): Promise<void> {
 	const waiting = new Set(Object.keys(loads));

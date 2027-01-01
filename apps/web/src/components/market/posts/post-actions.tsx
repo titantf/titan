@@ -3,7 +3,12 @@
 import { OUTPOST_BUMP_MINUTES } from "@hype/contracts/outpost-limits";
 import type { CloseAnswer } from "@hype/contracts/trade-close";
 import { Button, buttonVariants } from "@hype/ui/components/button";
-import { ArrowUpToLineIcon, PencilIcon, ShieldXIcon } from "lucide-react";
+import {
+	ArrowUpToLineIcon,
+	GlobeIcon,
+	PencilIcon,
+	ShieldXIcon,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -49,6 +54,34 @@ export function BumpButton({ post }: { post: TradePost }) {
 	);
 }
 
+/** Shows a guild-only post to everyone from now on (#6340). */
+function OpenToEveryone({ post }: { post: TradePost }) {
+	const open = useMarketAction(
+		(_: undefined, attempt) =>
+			api.post<TradePost>(`/api/market/posts/${post.id}/open`, undefined, {
+				idempotencyKey: attempt.idempotencyKey,
+			}),
+		{ success: () => "Everyone can see your post now." }
+	);
+	return (
+		<div className="space-y-2 rounded-lg bg-tint p-3">
+			<p className="text-muted-foreground text-xs">
+				Only members of your guild see this post and can make an offer. When you
+				open it to everyone, it stays that way.
+			</p>
+			<Button
+				busy={open.isPending}
+				onClick={() => open.mutate(undefined)}
+				size="sm"
+				variant="secondary"
+			>
+				<GlobeIcon data-icon="inline-start" />
+				Open to everyone
+			</Button>
+		</div>
+	);
+}
+
 /** Bump, Edit and Close for the owner of an open post. */
 export function OwnerActions({ post }: { post: TradePost }) {
 	const [closing, setClosing] = useState(false);
@@ -89,6 +122,7 @@ export function OwnerActions({ post }: { post: TradePost }) {
 					title="Close this trade post?"
 				/>
 			</div>
+			{post.guildOnly ? <OpenToEveryone post={post} /> : null}
 			<PostAutoBump post={post} />
 			<p className="text-muted-foreground text-xs">
 				One bump per post every {OUTPOST_BUMP_MINUTES} minutes, free for
@@ -102,7 +136,9 @@ const OFFER_COPY: Record<
 	Exclude<TradePostOfferState, "ok" | "self">,
 	string
 > = {
+	blocked: "One of you blocked the other, so you can't trade with this player.",
 	closed: "This post is closed. Offers can no longer be made from it.",
+	guild: "Only members of the poster's guild can make an offer.",
 	offers_off:
 		"The poster does not take offers from this post. Ask them for their trade link to send an ordinary trade offer.",
 	pending:

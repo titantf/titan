@@ -105,6 +105,35 @@ describe("titan-mapfetch and UMC votes", () => {
 	});
 });
 
+describe("a map of the rotation that is not on disk", () => {
+	const fetch = fn(NEXT, "void FetchCycle()");
+
+	test("each map start downloads the first one, except where votes download their winner", () => {
+		expect(fn(PLUGIN, "public void OnConfigsExecuted()")).toContain(
+			"LoadCycle();\n\tFetchCycle();"
+		);
+		expect(fetch).toContain('FindPluginByFile("umc-core.smx")');
+		expect(fetch).toContain("g_hJobs.Length > 0");
+		expect(fetch).toContain("!NeedsFetch(map) || HeldAt(map) != -1");
+		expect(fetch).toContain(
+			"job.kind = Job_Prefetch;\n\t\tEnqueue(job, false);\n\t\treturn;"
+		);
+	});
+
+	test("a map that did not come waits before it is asked for again", () => {
+		expect(fetch).toContain("now - last < CYCLE_RETRY");
+		expect(fetch.indexOf("asked.SetValue(map, now);")).toBeLessThan(
+			fetch.indexOf("Enqueue(job, false);")
+		);
+	});
+
+	test("staff can still make it the next map while it downloads", () => {
+		expect(fn(NEXT, "public void OnNextmapChanged(")).toContain(
+			"if (!StrEqual(missing, g_sVoted, false))"
+		);
+	});
+});
+
 describe("Hub UMC map cycle", () => {
 	const cycle = read("custom/hub/umc_mapcycle.txt");
 	const maps = [...cycle.matchAll(/^\s*"([^"]+)"\s*\{\s*\}/gm)].map(

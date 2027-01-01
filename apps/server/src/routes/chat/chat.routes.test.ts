@@ -358,6 +358,21 @@ describe("chat create paths", () => {
 		expect((await post()).status).toBe(201);
 	});
 
+	test("a long message is never cut in half an emoji", async () => {
+		const user = await makeUser();
+		const start = "x".repeat(499);
+		const res = await call("POST", "/api/chat/messages", {
+			body: { channel: "global", message: `${start}😀` },
+			key: randomUUID(),
+			user,
+		});
+		expect(res.status).toBe(201);
+		const stored = await ChatMessageModel.findOne({
+			steamId: user.steamId,
+		}).lean();
+		expect(stored?.message).toBe(start);
+	});
+
 	test("posting requires sign-in", async () => {
 		const res = await call("POST", "/api/chat/messages", {
 			body: { channel: "global", message: "hi" },

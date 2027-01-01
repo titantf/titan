@@ -86,6 +86,23 @@ describe("precache table room (#1579)", () => {
 		);
 	});
 
+	test("a mission of many files leaves its robot pictures out of the download list (#1690)", () => {
+		const files = read("titan-mvm/mission-files.sp");
+		// After a switch, and for the mission a map starts with. Counting resets the search, so it comes first.
+		expect(files).toContain(
+			"g_bMissionFilesBare = MissionFiles_Weigh(popfile) > OFFER_MOST;\n\tMissionFiles_Reset();"
+		);
+		expect(files).toContain(
+			"if (MissionOffer_Wants(name) && MissionFiles_Weigh(name) > OFFER_MOST)\n\t\t{\n\t\t\tg_bMissionFilesBare = true;\n\t\t}\n\t}\n\tMissionFiles_Reset();"
+		);
+		const assets = read("titan-mvm/mission-files-assets.sp");
+		const bare = assets.indexOf(
+			"if (g_bMissionFilesBare && StrContains(name, STOCK_PICTURE, false) == 0)\n\t{\n\t\tg_iMissionFilesLater++;\n\t\treturn;"
+		);
+		expect(bare).toBeGreaterThan(-1);
+		expect(bare).toBeLessThan(assets.indexOf("AddFileToDownloadsTable(name);"));
+	});
+
 	test("the robot pictures TF2 has are not downloads (#1690)", () => {
 		const stock = read("titan-mvm/mission-files-stock.sp");
 		const names = [...stock.matchAll(STOCK_NAMES)]

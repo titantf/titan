@@ -71,6 +71,7 @@ const guestbookPath = (guestbook: GuestbookTarget) =>
 
 /** The reply settings a post is sent with: only the changed ones (#788). */
 const changedOptions = (settings: ReplySettings) => ({
+	...(settings.allowReactions ? { allowReactions: true } : {}),
 	...(settings.approveReplies ? { approveReplies: true } : {}),
 	...(settings.replyAudience === "anyone"
 		? {}
@@ -221,6 +222,7 @@ export function Composer({
 			: publicPath;
 	// Who can reply and quote, and approval (#788): sent only when changed.
 	const settings: ReplySettings = {
+		allowReactions: words.allowReactions,
 		approveReplies: words.approveReplies,
 		replyAudience: words.replyAudience,
 	};

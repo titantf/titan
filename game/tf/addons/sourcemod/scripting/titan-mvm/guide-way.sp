@@ -5,12 +5,32 @@
 // through every closed door (TG_Shut, #5448). For that last one the game knows no switch: CTFNavArea::IsBlocked is true
 // for an area with TF_NAV_BLOCKED whatever is asked, unless it has TF_NAV_UNBLOCKABLE (1 << 30). So the closed areas get
 // that for the search and lose it again in the same call: no bot moves in between, and nothing is left behind.
+//
+// Some maps have a nav mesh for a part of the floors only (#6719). TG_Area takes no area far above a point: that is
+// another floor, and a way from there is wrong. It looks for one below (TG_Under): many goals hang on a wall.
 
 stock const char GUIDE_WAY_SCRIPT[] =
 	"function TG_Send(s) { SendGlobalGameEvent(tgEvent, { text = s }) }\n"
+... "tgAll <- null\n"
+... "function TG_All() {\n"
+... "	if (tgAll == null) { tgAll = {}; NavMesh.GetAllAreas(tgAll) }\n"
+... "	return tgAll\n"
+... "}\n"
+... "function TG_Under(p) {\n"
+... "	local best = null, near = 700.0\n"
+... "	foreach (c in TG_All()) {\n"
+... "		local m = c.GetCenter(), z = c.GetZ(p) - p.z\n"
+... "		local x = fabs(m.x - p.x) - c.GetSizeX() / 2, y = fabs(m.y - p.y) - c.GetSizeY() / 2\n"
+... "		if (z > 200) continue\n"
+... "		local d = sqrt((x > 0 ? x * x : 0) + (y > 0 ? y * y : 0) + z * z)\n"
+... "		if (d < near) { best = c; near = d }\n"
+... "	}\n"
+... "	return best\n"
+... "}\n"
 ... "function TG_Area(p) {\n"
 ... "	local a = NavMesh.GetNavArea(p + Vector(0, 0, 16), 160.0)\n"
-... "	return a != null ? a : NavMesh.GetNearestNavArea(p, 700.0, false, false)\n"
+... "	if (a == null) a = NavMesh.GetNearestNavArea(p, 700.0, false, false)\n"
+... "	return a != null && a.GetZ(p) > p.z + 200 ? TG_Under(p) : a\n"
 ... "}\n"
 ... "function TG_Mid(v, lo, hi) {\n"
 ... "	if (hi - lo < 50) return (lo + hi) / 2\n"
@@ -25,12 +45,10 @@ stock const char GUIDE_WAY_SCRIPT[] =
 ... "	r.z = b.GetZ(r)\n"
 ... "	return r\n"
 ... "}\n"
-... "tgAll <- null\n"
 ... "function TG_Shut(a, b, g, team) {\n"
-... "	if (tgAll == null) { tgAll = {}; NavMesh.GetAllAreas(tgAll) }\n"
 ... "	local open = [], t = {}, found = false\n"
 ... "	try {\n"
-... "		foreach (c in tgAll) if (c.IsBlocked(team, true)) open.append(c)\n"
+... "		foreach (c in TG_All()) if (c.IsBlocked(team, true)) open.append(c)\n"
 ... "		foreach (c in open) c.SetAttributeTF(1073741824)\n"
 ... "		found = NavMesh.GetNavAreasFromBuildPath(a, b, g, 0.0, team, true, t) && \"area0\" in t\n"
 ... "	} catch (e) { found = false }\n"

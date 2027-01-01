@@ -16,6 +16,7 @@ bool g_bMapEnds;
 public void OnPluginStart()
 {
 	RegServerCmd("hk_weapons", Cmd_Weapons);
+	RegServerCmd("hk_short", Cmd_Short);
 	RegServerCmd("hk_reuse", Cmd_Reuse);
 	RegServerCmd("hk_reuse_next", Cmd_ReuseNext);
 	RegServerCmd("hk_say", Cmd_Say);
@@ -34,6 +35,13 @@ public Action Cmd_Weapons(int args)
 		CreateEntityByName(WEAPONS[i]);
 	}
 	LogMessage("STEP weapons");
+	return Plugin_Handled;
+}
+
+/** A weapon that is gone at once, as on TF2Ware (#6341). */
+public Action Cmd_Short(int args)
+{
+	RemoveEntity(CreateEntityByName("tf_weapon_knife"));
 	return Plugin_Handled;
 }
 

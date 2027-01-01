@@ -29,11 +29,24 @@ export const HELD_MAPS: HeldMap[] = [
 ];
 
 const MAP_PATH_RE = /^maps\/|\.bsp$/g;
+/** "map (group)", as a vote list shows a map. */
+const MAP_GROUP_RE = / \(.*$/;
+/** What the game calls a Workshop map: "workshop/<id>" or "workshop/<map>.ugc<id>". */
+const WORKSHOP_PATH_RE = /^workshop\/(?:(.+)\.ugc)?(\d+)$/;
 
-/** The hold on a map, whatever the case, with or without `maps/` and `.bsp`. */
+/**
+ * The hold on a map, whatever the case, with or without `maps/` and `.bsp`. A
+ * Workshop map is on hold by its id and by the map's own name.
+ */
 export function heldMap(name: string): HeldMap | null {
-	const map = name.trim().toLowerCase().replace(MAP_PATH_RE, "");
-	return HELD_MAPS.find((held) => held.map === map) ?? null;
+	const map = name
+		.trim()
+		.toLowerCase()
+		.replace(MAP_GROUP_RE, "")
+		.replace(MAP_PATH_RE, "");
+	const workshop = WORKSHOP_PATH_RE.exec(map);
+	const names = workshop ? [`workshop_${workshop[2]}`, workshop[1]] : [map];
+	return HELD_MAPS.find((held) => names.includes(held.map)) ?? null;
 }
 
 /** "This map is on hold because it crashes the server". */

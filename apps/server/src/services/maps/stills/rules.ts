@@ -57,7 +57,7 @@ const WORKSHOP_PICK = /^workshop:(\d{1,20})(?:#(\d{1,3}))?$/u;
 const GAMEBANANA_PICK =
 	/^gamebanana:(\d{1,12})#([0-9a-z]+\.(?:jpe?g|png))(?:@([1-9]\d{0,4})x([1-9]\d{0,4})\+(\d{1,5})\+(\d{1,5}))?$/iu;
 /** A BSP name (`MAP_NAME_RE` of @hype/contracts/maps-limits). */
-const MAP_NAME = /^\w[\w.-]{0,127}$/u;
+const MAP_NAME = /^\w[\w.!-]{0,127}$/u;
 /** `workshop/<name>.ugc<id>`, as servers name a Workshop map. */
 const WORKSHOP_MAP = /^workshop\/([^/]+?)(?:\.ugc(\d{1,20}))?$/u;
 const WORKSHOP_ID = /^\d{1,20}$/u;

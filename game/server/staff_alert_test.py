@@ -57,6 +57,14 @@ class StaffAlert(unittest.TestCase):
         self.assertNotIn("SECRET", " ".join(self.said))
         self.assertNotIn("gs_abc", " ".join(self.said))
 
+    def test_a_late_alert_says_when_it_happened(self):
+        sa.send("stacOff", "off", at=1700000000)
+        self.assertEqual(self.calls[0][1]["at"], 1700000000)
+        self.assertEqual(self.calls[0][1]["message"], "off")
+        self.down, self.calls = {API}, []
+        sa.send("stacOff", "off", at=1700000000)
+        self.assertEqual(self.calls[2][1]["content"], "off (at 14 Nov 22:13 UTC)")
+
     def test_the_website_is_not_asked_to_say_that_it_is_down(self):
         self.assertEqual(sa.send("site", "titan.tf does not answer"), "webhook")
         self.assertEqual([c[0] for c in self.calls], [HOOK])

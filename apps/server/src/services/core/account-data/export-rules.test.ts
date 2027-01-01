@@ -188,6 +188,58 @@ describe("an export", () => {
 		expect(JSON.stringify(file)).not.toContain(other.id);
 	});
 
+	test("does not tell what is inside a present that is still wrapped", async () => {
+		const [user, other] = [await makeUser(), await makeUser()];
+		const [me, them] = [oid(user.id), oid(other.id)];
+		const newId = () => new mongoose.Types.ObjectId();
+		const [surprise, opened, sent] = [newId(), newId(), newId()];
+		const gift = (itemId: typeof me, state: string, mine = false) => ({
+			birthdayYear: 2026,
+			items: [{ itemId, quantity: 1 }],
+			note: `note of ${itemId}`,
+			receiverId: mine ? them : me,
+			receiverSteamId: mine ? other.steamId : user.steamId,
+			senderId: mine ? me : them,
+			senderSteamId: mine ? user.steamId : other.steamId,
+			state,
+		});
+		await BirthdayGiftModel.collection.insertMany([
+			gift(surprise, "wrapped"),
+			{ ...gift(opened, "opened"), birthdayYear: 2025 },
+			gift(sent, "wrapped", true),
+		]);
+		const [given, own] = [newId(), newId()];
+		const copy = (itemId: typeof me, by: typeof me, serial: number) => ({
+			itemId,
+			quantity: 1,
+			serial,
+			steamId: user.steamId,
+			userId: me,
+			wrap: { at: new Date(), by },
+		});
+		await InventoryItemModel.collection.insertMany([
+			copy(given, them, 6448),
+			copy(own, me, 6449),
+		]);
+
+		const file = await exportOf(user);
+		expect(file.failed).toEqual([]);
+		const gifts = JSON.stringify(
+			file.collections.birthday_gifts?.rows.map((row) => row.items ?? null)
+		);
+		expect(gifts).not.toContain(String(surprise));
+		expect(gifts).toContain(String(opened));
+		expect(gifts).toContain(String(sent));
+		expect(JSON.stringify(file)).toContain(`note of ${surprise}`);
+
+		const copies = file.collections.store_inventory?.rows ?? [];
+		expect(copies).toHaveLength(2);
+		expect(copies.flatMap((row) => row.serial ?? [])).toEqual([6449]);
+		const text = JSON.stringify(copies);
+		expect(text).not.toContain(String(given));
+		expect(text).toContain(String(own));
+	});
+
 	test("does not name the staff who checked an order or a contract", async () => {
 		const user = await makeUser();
 		const now = new Date();

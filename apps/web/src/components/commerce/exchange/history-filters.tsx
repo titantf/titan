@@ -9,7 +9,11 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { addDays } from "@/components/events/utils";
 import { FiltersButton } from "@/components/site/filters-button";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
+import { fromViewerInput } from "@/lib/utc";
+import { viewerZone, zoneOffset } from "@/lib/zone";
 
 import {
 	CURRENCY_LABELS,
@@ -43,30 +47,50 @@ export interface HistoryFilters {
 	to: string;
 }
 
+const MINUTE_MS = 60_000;
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A URL value to an ISO date-time: a day is that local day's start or end. */
+/** The first or last moment of a day in `zone`; "" for a day that is not one. */
+function dayEdge(day: string, edge: "start" | "end", zone: string): string {
+	const noon = fromViewerInput(`${day}T12:00`, zone);
+	if (!noon) {
+		return "";
+	}
+	const at =
+		edge === "start"
+			? addDays(new Date(noon), 0, zone)
+			: new Date(addDays(new Date(noon), 1, zone).getTime() - 1);
+	return at.toISOString();
+}
+
+/**
+ * A URL value to an ISO date-time: a day is its start or end in the viewer's
+ * zone, the one the rows show their times in.
+ */
 export function toIso(
 	value: string | undefined,
-	edge: "start" | "end"
+	edge: "start" | "end",
+	zone = viewerZone()
 ): string {
 	if (!value) {
 		return "";
 	}
-	const date = DAY_ONLY.test(value)
-		? new Date(`${value}T${edge === "start" ? "00:00:00.000" : "23:59:59.999"}`)
-		: new Date(value);
+	if (DAY_ONLY.test(value)) {
+		return dayEdge(value, edge, zone);
+	}
+	const date = new Date(value);
 	return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
 
-/** ISO date-time to the `yyyy-mm-dd` an `<input type="date">` shows (local day). */
-function toDayInput(iso: string): string {
+/** ISO date-time to the `yyyy-mm-dd` of a date field: its day in `zone`. */
+export function toDayInput(iso: string, zone: string): string {
 	if (!iso) {
 		return "";
 	}
-	const d = new Date(iso);
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+	const ms = Date.parse(iso);
+	// The wall time of the zone, written as UTC.
+	const wall = new Date(ms + zoneOffset(ms, zone) * MINUTE_MS);
+	return wall.toISOString().slice(0, 10);
 }
 
 /** A day with a whole year: while one is typed, the year is 0002, 0020, 0202. */
@@ -193,6 +217,7 @@ function Fields({
 	mounted,
 }: FormProps & { mounted: boolean }) {
 	const id = useId();
+	const zone = useViewerZone();
 	// Without the currency, the kind takes the first row on phones.
 	const kindField = currencies
 		? "space-y-1"
@@ -227,7 +252,7 @@ function Fields({
 				id={`${id}-from`}
 				label="From"
 				onChange={(from) => onChange({ from })}
-				value={mounted ? toDayInput(filters.from) : ""}
+				value={mounted ? toDayInput(filters.from, zone) : ""}
 			/>
 			<DayField
 				edge="end"
@@ -235,7 +260,7 @@ function Fields({
 				id={`${id}-to`}
 				label="To"
 				onChange={(to) => onChange({ to })}
-				value={mounted ? toDayInput(filters.to) : ""}
+				value={mounted ? toDayInput(filters.to, zone) : ""}
 			/>
 			{invalidRange ? (
 				<p
@@ -257,8 +282,9 @@ function Fields({
  */
 export function HistoryFilterForm(props: FormProps) {
 	const { currencies = true, filters, onChange } = props;
-	// The date fields show the viewer's local day, which the server cannot
-	// know: they are filled after mount so the first render matches the HTML.
+	// The date fields show the day in the viewer's zone, which the server
+	// cannot know: they are filled after mount so the first render matches the
+	// HTML.
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 	const [sheetOpen, setSheetOpen] = useState(false);

@@ -61,6 +61,7 @@ const pet = (over: Partial<OwnPet> = {}): OwnPet => ({
 	nextLevelXp: null,
 	parents: [],
 	perks: [],
+	inLoadout: false,
 	perksNow: [],
 	rarity: "Rare",
 	restsUntil: null,

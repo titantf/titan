@@ -149,6 +149,23 @@ describe("staff changes", () => {
 		expect(JSON.stringify(line)).toContain("6 a day, 20 min each");
 	});
 
+	test("an old form does not undo what somebody else saved", async () => {
+		// Opened while the Storms were on; then somebody switched them off.
+		await setStormSettings(actor, { ...ON, enabled: false }, NOON);
+		await setStormSettings(actor, { ...ON, minutes: 20, seen: ON }, NOON);
+		const stored = { ...ON, enabled: false, minutes: 20 };
+		expect(await readStormSettings()).toEqual(stored);
+		expect(await NetworkStormModel.countDocuments()).toBe(0);
+		await expect(
+			setStormSettings(actor, { ...ON, minutes: 25, seen: ON }, NOON)
+		).rejects.toMatchObject({
+			code: "CHANGED_MEANWHILE",
+			details: { stored },
+			message: expect.stringContaining("Length is now 20 minutes"),
+		});
+		expect(await readStormSettings()).toEqual(stored);
+	});
+
 	test("switching off calls off what comes and lets the running one end", async () => {
 		await addStorm("ocs-20261225-1", after(NOON, -5));
 		await addStorm("ocs-20261225-2", after(NOON, 45), { noticedAt: NOON });

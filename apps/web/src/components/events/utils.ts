@@ -184,6 +184,14 @@ export const isOver = (
 	now = Date.now()
 ): boolean => endTime(e) < now;
 
+/** Asks `/api/events/range` for the coming events of the viewer's guild (#6338). */
+export const guildEventsRange = (now: number) => ({
+	filter: "guild",
+	from: new Date(now).toISOString(),
+	// The longest range the API takes.
+	to: new Date(now + 100 * DAY_MS).toISOString(),
+});
+
 /**
  * The event as it is at `now`. `live` is what it was when the server answered:
  * on a page left open it gets old. Same rule as `isLive` of the server.
@@ -236,6 +244,18 @@ export const RSVP_LABELS: Record<RsvpResponse, string> = {
 	no: "Can't go",
 	yes: "Going",
 };
+
+/** Kept by the push-event-reminders job (EVENT_REMINDER_LEAD_MS). */
+export const REMINDER_NOTE = "We will remind you 30 minutes before it starts.";
+
+/** True when that moment has passed and the event has not started (#6443). */
+export function startsSoon(
+	event: Pick<EventItem, "startAt">,
+	now: number
+): boolean {
+	const left = Date.parse(event.startAt) - now;
+	return left > 0 && left < 30 * 60_000;
+}
 
 export { steamConnectUrl } from "@/lib/steam-connect";
 

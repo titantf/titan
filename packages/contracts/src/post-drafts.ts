@@ -46,6 +46,8 @@ const threadPartSchema = z.object({
 });
 
 export const postDraftSchema = z.object({
+	/** Others may react to it (#6345); on by default for a thread only. */
+	allowReactions: z.boolean(),
 	/** Replies wait for the writer's approval. */
 	approveReplies: z.boolean(),
 	/** Who the post is for, so a guild post never comes back as a public one. */
@@ -78,6 +80,7 @@ export type PostDraftList = z.infer<typeof postDraftListSchema>;
 /** The whole draft as it stands; needs text, a picture or a title. */
 export const postDraftBodySchema = z
 	.object({
+		allowReactions: z.boolean().optional(),
 		approveReplies: z.boolean().default(false),
 		audience: z.enum(POST_AUDIENCES).default("public"),
 		box: boxName.nullable().default(null),

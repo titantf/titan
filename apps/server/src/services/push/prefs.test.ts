@@ -29,6 +29,46 @@ describe("notification switches", () => {
 		expect(switchOf("nope", "x")).toBe("system");
 	});
 
+	test("what is stored as support or system obeys the switch that names it (#6678)", () => {
+		const switchOf = (category: string, type: string) =>
+			switchCategoryOf({ category, type });
+		expect(switchOf("support", "support.ticket.reply")).toBe("support");
+		expect(switchOf("support", "ban-appeal.reply")).toBe("support");
+		for (const type of [
+			"admin.balance",
+			"balance.suggestion",
+			"emote.approved",
+			"event.approved",
+			"vote.accepted",
+			"workshop.accepted",
+		]) {
+			expect(switchOf("support", type)).toBe("system");
+		}
+		expect(switchOf("support", "referral.reward")).toBe("items");
+		expect(switchOf("system", "legends.loot")).toBe("items");
+		expect(switchOf("system", "casino.giveaway.won")).toBe("items");
+		for (const type of [
+			"exchange.delivered",
+			"gempack.delivered",
+			"giftcard.issued",
+			"plus.renewed",
+		]) {
+			expect(switchOf("system", type)).toBe("store");
+		}
+		// An invoice, and a category that says it already.
+		expect(switchOf("system", "support.invoice.due")).toBe("system");
+		expect(switchOf("items", "plus.chest")).toBe("items");
+
+		const noReplies = { notificationPrefs: { categories: { support: false } } };
+		expect(
+			deliveryDecision(
+				noReplies,
+				{ category: "support", type: "workshop.accepted" },
+				NOON
+			).allowed
+		).toBe(true);
+	});
+
 	test("with every default, likes stay off and rewards arrive", () => {
 		const allowed = (category: string, type: string) =>
 			deliveryDecision(null, { category, type }, NOON).allowed;
@@ -39,6 +79,7 @@ describe("notification switches", () => {
 		expect(allowed("activity", "achievement.tier")).toBe(true);
 		expect(allowed("activity", "medal.earned")).toBe(true);
 		expect(allowed("activity", "season.reward")).toBe(true);
+		expect(allowed("activity", "social.temperature_of_love")).toBe(true);
 		expect(allowed("activity", "title.awarded")).toBe(true);
 	});
 

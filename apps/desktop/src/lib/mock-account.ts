@@ -1,7 +1,7 @@
 // Browser mock of src-tauri/src/{account,chat,window_chrome}.rs. Scenarios:
 // `notifications-error`, `chat-error`, `chat-offline`, `chat-send-fails`,
 // `chat-answer-lost` (the first line is posted, its answer never comes),
-// `chat-blocked`, `chat-empty`, `chat-no-channels`, `emotes-error`, `caption-custom` (the UI
+// `chat-blocked`, `chat-empty`, `chat-no-channels`, `caption-custom` (the UI
 // draws the window buttons over the page, Windows), `caption-overlay`
 // (macOS), `big-balances`, `sign-in-waits` (the browser never comes back),
 // `sign-in-late` (the window opens for a link that came too late).
@@ -9,8 +9,8 @@ import type { ChatAuthor, ChatMessage } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
 import { mockBlocks } from "./mock-blocks";
-import { mockLines } from "./mock-chat-lines";
-import { mockEmoteItems } from "./mock-emotes";
+import { isReadMissed, mockLines } from "./mock-chat-lines";
+import { EMOTE_SVG } from "./mock-emotes";
 import { mockNotifications, notificationPage } from "./mock-notifications";
 import type { Account, Commands } from "./types";
 
@@ -18,7 +18,6 @@ type Names =
 	| "cancel_sign_in"
 	| "chat_channels"
 	| "chat_delete"
-	| "chat_emotes"
 	| "chat_messages"
 	| "chat_open"
 	| "chat_send"
@@ -46,10 +45,6 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 /** Increasing 24-hex ids, like Mongo object ids. */
 const oid = (n: number) => `6ade8b36${n.toString(16).padStart(16, "0")}`;
 
-/** A small inline emote, so the preview needs no network. */
-const EMOTE_SVG = `data:image/svg+xml,${encodeURIComponent(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#e7b53b"/><circle cx="5.5" cy="6.5" r="1" fill="#1c1a17"/><circle cx="10.5" cy="6.5" r="1" fill="#1c1a17"/><path d="M4.5 9.5q3.5 3.5 7 0" stroke="#1c1a17" fill="none"/></svg>'
-)}`;
 // Keyed like the API: the emote's name in lower case, without the colons.
 const EMOTES = { happy: EMOTE_SVG };
 
@@ -129,8 +124,6 @@ const CHANNELS: Channel[] = [
 
 const playersIn = (channel: string) =>
 	channel === "global" ? [RIVET, KIWI, BOLT] : [RIVET, KIWI];
-
-const EMOTE_ITEMS = mockEmoteItems(EMOTE_SVG, ME, KIWI, RIVET);
 
 const DE = "DE - MvM x1000";
 const US = "US - MvM x100";
@@ -316,13 +309,6 @@ export function createAccountMock(
 			}
 			return { ok: true };
 		},
-		chat_emotes: () => {
-			requireSession();
-			if (scenarios.has("emotes-error")) {
-				throw noAnswer();
-			}
-			return { items: EMOTE_ITEMS, quota: null, waiting: [] };
-		},
 		chat_messages: ({ after, before, channel }) => {
 			requireSession();
 			channelOf(channel);
@@ -342,7 +328,7 @@ export function createAccountMock(
 					items: visible(all.slice(start, Math.max(end, 0))),
 				};
 			}
-			if (scenarios.has("chat-offline")) {
+			if (scenarios.has("chat-offline") || isReadMissed()) {
 				throw noAnswer();
 			}
 			const fresh = pending.get(channel) ?? [];

@@ -10,6 +10,7 @@ import { applyDeltas, InsufficientFunds } from "@hype/db/lib/wallet";
 import { TEST_VIA } from "../core/test-accounts";
 import { handOver, pruneLoadout } from "../inventory";
 import { originOfTradeGift, TRADE_GIFT_VIA } from "../inventory/item-origin";
+import { NOT_STACK } from "../inventory/old-stack";
 
 import type { ObjectId, Session } from "./common";
 import { hasLesserItem } from "./trade-agreed";
@@ -117,7 +118,9 @@ export async function executeOffer(
 				ref,
 				via: movedVia(offer, given !== null),
 			},
-			session
+			session,
+			// An offer from before old stacks were refused moves none whole.
+			NOT_STACK
 		);
 		if (serial === null) {
 			throw new TradeInvalid();

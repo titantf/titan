@@ -3,6 +3,7 @@
 // while. No answer is never read as "not banned": the caller gets "unknown".
 //
 // This may ask Steam, so call it before a transaction, never inside one.
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 import { SteamBanCheckModel } from "@hype/db";
 
 import { ENV } from "../../env.server";
@@ -16,11 +17,10 @@ export const STEAM_BAN_MAX_AGE_MS = 10 * 60_000;
 
 /** The bot and the player both wait for this answer. */
 const TIMEOUT_MS = 5000;
-const STEAM_ID = /^7656119\d{10}$/;
 
 /** True for an individual account's SteamID64. */
 export const isPlayerSteamId = (steamId: string | null | undefined): boolean =>
-	STEAM_ID.test(steamId ?? "");
+	isSteamId64(steamId ?? "");
 
 /** GetPlayerBans for one account, as Steam sent it. */
 export type SteamBanReader = (steamId: string) => Promise<unknown>;

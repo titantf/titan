@@ -5,8 +5,10 @@ import { TextArea, type TextAreaRef } from "heroui-native/text-area";
 import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { EmojiButton } from "@/components/forum/emoji-picker";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useDraft } from "@/hooks/use-draft";
+import { useInsertAtCursor } from "@/hooks/use-insert-at-cursor";
 import { COMMENT_MAX, rewardMessage } from "@/lib/forum";
 import { keys, paths } from "@/lib/query-keys";
 import type { CreateCommentResponse, ForumComment } from "@/lib/types";
@@ -60,10 +62,10 @@ export function ReplyComposer({
 		],
 		once: true,
 		onError: failed,
-		onMutate: sending,
+		onMutate: (body) => sending({ text: body.content }),
 		// Also after the toast's "Try again": the text must not be sent twice.
-		onSuccess: ({ comment }) => {
-			clear();
+		onSuccess: ({ comment }, body) => {
+			clear({ text: body.content });
 			onPosted(comment);
 		},
 		request: (body) => ({
@@ -93,6 +95,15 @@ export function ReplyComposer({
 		}
 	});
 
+	const write = (text: string) =>
+		update(text.trim() ? { ...target, text } : { ...EMPTY, text });
+	const { insert, onSelectionChange } = useInsertAtCursor({
+		box: input,
+		max: COMMENT_MAX,
+		onChange: write,
+		text: draft.text,
+	});
+
 	return (
 		<View className="gap-2 px-4 py-2">
 			{replyTo ? (
@@ -110,7 +121,7 @@ export function ReplyComposer({
 					</Pressable>
 				</View>
 			) : null}
-			<View className="flex-row items-end gap-2">
+			<View className="flex-row items-end gap-1">
 				<TextArea
 					accessibilityLabel={
 						replyTo ? `Reply to ${replyTo.name}` : "Write a comment"
@@ -119,13 +130,13 @@ export function ReplyComposer({
 					containerClassName="flex-1"
 					editable={!post.isPending}
 					maxLength={COMMENT_MAX}
-					onChangeText={(text) =>
-						update(text.trim() ? { ...target, text } : { ...EMPTY, text })
-					}
+					onChangeText={write}
+					onSelectionChange={onSelectionChange}
 					placeholder={replyTo ? "Write a reply" : "Write a comment"}
 					ref={input}
 					value={draft.text}
 				/>
+				<EmojiButton disabled={post.isPending} onInsert={insert} />
 				<Button
 					accessibilityLabel="Post reply"
 					isDisabled={!content || post.isPending}

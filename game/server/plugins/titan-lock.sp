@@ -13,6 +13,8 @@
 // StAC watchdog (#995): StAC unloads itself when sv_cheats goes on and stays unloaded after this
 // plugin turns it back off. A few seconds after an sv_cheats change, and once each map, this loads
 // StAC again when its file is there, sv_cheats is 0 and it is not running, and logs that it did.
+// StAC logs "loaded" before it can still fail, so this looks once more and logs when it does not run
+// (#6449). game/server/stac-watch.py tells staff; it knows both lines by their text.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -67,17 +69,30 @@ public Action Timer_StacCheck(Handle timer)
 	return Plugin_Stop;
 }
 
+// StAC should run but does not.
+bool StacDown()
+{
+	if (g_cv[0] != null && g_cv[0].BoolValue) return false;   // StAC would only unload again
+	char path[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof(path), "plugins/stac.smx");
+	if (!FileExists(path)) return false;
+	Handle pl = FindPluginByFile("stac.smx");
+	return pl == null || GetPluginStatus(pl) != Plugin_Running;
+}
+
 // Loads StAC again when it should run but does not (#995).
 void StacCheck()
 {
-	if (g_cv[0] != null && g_cv[0].BoolValue) return;   // StAC would only unload again
-	char path[PLATFORM_MAX_PATH];
-	BuildPath(Path_SM, path, sizeof(path), "plugins/stac.smx");
-	if (!FileExists(path)) return;
-	Handle pl = FindPluginByFile("stac.smx");
-	if (pl != null && GetPluginStatus(pl) == Plugin_Running) return;
+	if (!StacDown()) return;
 	LogMessage("StAC is not running: loading it again");
 	ServerCommand("sm plugins load stac");
+	CreateTimer(5.0, Timer_StacStill, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_StacStill(Handle timer)
+{
+	if (StacDown()) LogMessage("StAC still does not run: this server has no anti-cheat");
+	return Plugin_Stop;
 }
 
 public Action Timer_Enforce(Handle timer)

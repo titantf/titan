@@ -74,8 +74,9 @@ async function stillWorn(
 
 /**
  * After these rows changed or went: a draft that nothing wears any more is
- * listed for its owner, unless it is empty or the same as the loadout it began
- * with. That one waits unseen for an Undo.
+ * listed for its owner, unless it is empty, the same as the loadout it began
+ * with, or a copy of somebody else's without a pick, whatever became of theirs
+ * (#6704). That one waits unseen for an Undo.
  */
 export async function leaveDrafts(
 	userId: string | Id,
@@ -122,6 +123,7 @@ export async function leaveDrafts(
 			({ _id }) => beganWith && _id.equals(beganWith)
 		);
 		return (
+			!draft.untouched &&
 			wearsAnything(draft.payload as Loadout["Payload"]) &&
 			!(source && sameItems(source, draft))
 		);

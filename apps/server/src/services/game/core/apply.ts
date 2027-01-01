@@ -23,6 +23,7 @@ import { runAfterCommit } from "./after-commit";
 import type { BatchState } from "./batch-state";
 import type { EventParts } from "./batch-times";
 import { currentUsage } from "./budgets";
+import { readEarly } from "./early-reads";
 import { resolveActor } from "./event-actor";
 import { firstSeen } from "./event-attempts";
 import {
@@ -90,7 +91,16 @@ export async function applyEvent(
 				: b.receivedAt;
 		const profile = await resolveActor(b, env, payload, occurredAt, seenAt);
 		userId = (profile?.userId as ObjectId | undefined) ?? null;
-		const serverKey = await checkLimits(b, env, d, payload, occurredAt, seenAt);
+		const [serverKey, early] = await Promise.all([
+			checkLimits(b, env, d, payload, occurredAt, seenAt),
+			readEarly(env.type, payload, {
+				profile,
+				receivedAt: b.receivedAt,
+				server: b.server,
+				steamId: env.steamId,
+				userId,
+			}),
+		]);
 
 		// The effect.
 		const started = performance.now();
@@ -138,6 +148,7 @@ export async function applyEvent(
 				const ctx = makeCtx({
 					b,
 					def: d,
+					early,
 					env,
 					gameEventId,
 					parts,

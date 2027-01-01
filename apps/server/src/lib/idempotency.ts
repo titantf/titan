@@ -55,6 +55,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import { HttpError } from "./errors";
 import type { AppEnv } from "./http";
+import { hashBody } from "./idempotency-body";
 import { tagRoute } from "./route-meta";
 
 export interface IdempotentOptions {
@@ -112,10 +113,10 @@ async function hashRequest(c: Context<AppEnv>): Promise<string> {
 	if (c.req.raw.bodyUsed) {
 		// A middleware before this one (a bot's signature check) read it
 		// already: Hono keeps that copy for the validators too.
-		hash.update(new Uint8Array(await c.req.arrayBuffer()));
+		hashBody(hash, c.req, await c.req.arrayBuffer());
 	} else if (c.req.raw.body) {
 		// Clone so validators downstream can still read the body.
-		hash.update(new Uint8Array(await c.req.raw.clone().arrayBuffer()));
+		hashBody(hash, c.req, await c.req.raw.clone().arrayBuffer());
 	}
 	return hash.digest("hex");
 }

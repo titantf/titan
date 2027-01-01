@@ -21,6 +21,7 @@ import {
 	blogDraftPatchBodySchema,
 	blogDraftResponseSchema,
 	blogDraftSchema,
+	blogDraftSubmitBodySchema,
 } from "@hype/contracts/blog-drafts-schemas";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -177,7 +178,15 @@ export const blogDraftRoutes = new Hono<AppEnv>()
 	.post(
 		"/:id/submit",
 		describe({
-			errors: [BANNED, NOT_A_WRITER, NOT_FOUND, ...LOCKED],
+			description:
+				"With the `updatedAt` of the version the writer read, it is refused when the draft was saved again since.",
+			errors: [
+				BANNED,
+				NOT_A_WRITER,
+				NOT_FOUND,
+				...LOCKED,
+				{ code: CODES.changed, status: 409 },
+			],
 			response: blogDraftSchema,
 			summary: "Send your blog draft to staff for review",
 			tags,
@@ -186,10 +195,15 @@ export const blogDraftRoutes = new Hono<AppEnv>()
 		sendLimit,
 		idempotent(),
 		validate("param", idParam),
+		validate("json", blogDraftSubmitBodySchema),
 		async (c) => {
 			assertNotBanned(c);
 			const { id: userId } = currentUser(c);
-			const draft = await submitDraft(userId, c.req.valid("param").id);
+			const draft = await submitDraft(
+				userId,
+				c.req.valid("param").id,
+				c.req.valid("json").updatedAt
+			);
 			await alertWriterPost(draft.title, userId);
 			return c.json(draft);
 		}

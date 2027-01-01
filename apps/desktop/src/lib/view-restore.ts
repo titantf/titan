@@ -1,3 +1,4 @@
+import { onMemoryChange, pageMemory, startPageMemory } from "./page-memory";
 import { call, isTauri } from "./tauri";
 
 /*
@@ -10,6 +11,8 @@ import { call, isTauri } from "./tauri";
 
 interface SavedView {
 	hash: string;
+	/** What was typed and not sent (lib/page-memory.ts). */
+	memory?: string;
 	scroll: number;
 }
 
@@ -30,19 +33,25 @@ export function startViewRestore() {
 	if (saved && !window.location.hash && saved.hash.startsWith("#")) {
 		window.history.replaceState(window.history.state, "", saved.hash);
 		pendingScroll = saved.scroll;
+		if (saved.memory) {
+			startPageMemory(saved.memory);
+		}
 	}
 	if (!isTauri()) {
 		return;
 	}
-	document.addEventListener("visibilitychange", () => {
+	const save = () => {
 		if (document.visibilityState !== "hidden") {
 			return;
 		}
-		const scroll = document.querySelector(BODY)?.scrollTop ?? 0;
-		call("save_view", { hash: window.location.hash || "#home", scroll }).catch(
-			() => undefined
-		);
-	});
+		call("save_view", {
+			hash: window.location.hash || "#home",
+			memory: pageMemory(),
+			scroll: document.querySelector(BODY)?.scrollTop ?? 0,
+		}).catch(() => undefined);
+	};
+	document.addEventListener("visibilitychange", save);
+	onMemoryChange(save);
 }
 
 /** How long the content may take to grow tall enough for the old scroll. */

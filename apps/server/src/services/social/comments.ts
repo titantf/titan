@@ -330,7 +330,7 @@ export async function publishComment(
 }
 
 /** Visible comment, or null. */
-const findComment = async (commentId: string) =>
+export const findComment = async (commentId: string) =>
 	validId(commentId)
 		? await ReplyModel.findOne({
 				_id: commentId,

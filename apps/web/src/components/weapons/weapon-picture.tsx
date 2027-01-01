@@ -10,11 +10,14 @@ export function WeaponPicture({
 	className,
 	id,
 	name,
+	priority,
 }: {
 	className?: string;
 	/** TF2's number of the weapon. */
 	id: number;
 	name: string;
+	/** The large picture at the top of a page. */
+	priority?: boolean;
 }) {
 	return (
 		<span
@@ -22,7 +25,7 @@ export function WeaponPicture({
 			className={cn("block size-full overflow-hidden rounded-lg", className)}
 			role="img"
 		>
-			<WeaponStage className="size-full" id={String(id)} />
+			<WeaponStage className="size-full" id={String(id)} priority={priority} />
 		</span>
 	);
 }

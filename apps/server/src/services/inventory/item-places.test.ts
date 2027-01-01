@@ -45,6 +45,23 @@ describe("what everyone sees", () => {
 		]);
 	});
 
+	test("a sold-out item is in no shop, one sold for gems is (#6705)", async () => {
+		const limited = { limitSold: 3, shopLimit: 3 };
+		const gone = await trail(limited);
+		const left = await trail({ ...limited, shopLimit: 4 });
+		const gems = await trail({ currency: "gems", currencyPrice: 50, price: 0 });
+		const shops = await Promise.all(
+			[gone, left, gems].map(
+				async (item) => (await itemPlaces(String(item._id), null))?.shop
+			)
+		);
+		expect(shops).toEqual([
+			null,
+			`/shop?item=${left._id}`,
+			`/shop?item=${gems._id}`,
+		]);
+	});
+
 	test("how many are on the market, and the cheapest", async () => {
 		const item = await trail();
 		expect((await itemPlaces(String(item._id), null))?.market).toEqual({

@@ -11,6 +11,8 @@
 // so this lowers that attribute the frame after. Only while TF2x1000 is on: normal MvM and Machine
 // Attacks maps never get here. Legends, tanks and guests have their own health.
 //
+// On Attack on Teufort maps such a robot keeps its mission health for a small team (scale-aot.sp, #6343).
+//
 // Included after charge.sp by titan-mvm.sp (g_bChargeGuest).
 #include <tf2attributes>
 
@@ -29,7 +31,7 @@ void ScaleBig_Init()
 
 public void Event_ScaleBigSpawn(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_bScaleX1000 && g_iScaleDefenders > 0 && s_cvBig.FloatValue > 0.0)
+	if (g_bScaleX1000 && (g_iScaleDefenders > 0 || g_iScaleAot > 0) && s_cvBig.FloatValue > 0.0)
 	{
 		RequestFrame(Frame_ScaleBig, event.GetInt("userid"));
 	}
@@ -39,7 +41,7 @@ public void Frame_ScaleBig(any userid)
 {
 	int client = GetClientOfUserId(userid);
 	float factor = ScaleX1000_Multiplier();
-	if (client == 0 || !g_bScaleX1000 || factor <= 1.0 || !Scale_IsRobot(client) || !IsPlayerAlive(client) || g_bChargeGuest[client])
+	if (client == 0 || !g_bScaleX1000 || factor <= 1.0 || !(Scale_IsRobot(client) || ScaleAot_IsRobot(client)) || !IsPlayerAlive(client) || g_bChargeGuest[client])
 	{
 		return;
 	}
@@ -51,7 +53,7 @@ public void Frame_ScaleBig(any userid)
 	}
 	int health = GetClientHealth(client);
 	float base = float(health) / factor;
-	int next = Scale_BigHealth(base, factor, s_cvBig.FloatValue, s_cvBigShare.FloatValue);
+	int next = g_iScaleAot > 0 ? Scale_BossHealth(base, factor, s_cvBig.FloatValue) : Scale_BigHealth(base, factor, s_cvBig.FloatValue, s_cvBigShare.FloatValue);
 	if (base <= s_cvBig.FloatValue || next >= health)
 	{
 		return;
@@ -65,5 +67,5 @@ public void Frame_ScaleBig(any userid)
 	float value = own == Address_Null ? 0.0 : TF2Attrib_GetValue(own);
 	TF2Attrib_SetByDefIndex(client, SCALE_BIG_ATTRIBUTE, value - float(health - next));
 	SetEntityHealth(client, next);
-	LogMessage("MvM scale big robot %s: %d health instead of %d (%d in the mission, x%.2f instead of x%.2f), %d defenders", title, next, health, RoundToNearest(base), float(next) / base, factor, g_iScaleDefenders);
+	LogMessage("MvM scale big robot %s: %d health instead of %d (%d in the mission, x%.2f instead of x%.2f), %d defenders", title, next, health, RoundToNearest(base), float(next) / base, factor, g_iScaleAot > 0 ? g_iScaleAot : g_iScaleDefenders);
 }

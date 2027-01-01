@@ -2,19 +2,22 @@ import type { Items } from "@hype/contracts/market";
 import { router } from "expo-router";
 import { Button } from "heroui-native/button";
 import { Input } from "heroui-native/input";
-import { TextArea } from "heroui-native/text-area";
+import { TextArea, type TextAreaRef } from "heroui-native/text-area";
 import { cn } from "heroui-native/utils";
 import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { EmojiButton } from "@/components/forum/emoji-picker";
 import { KeyboardScreen } from "@/components/keyboard-screen";
-import { SignInPrompt } from "@/components/ui";
+import { SignInPrompt, ToggleRow } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useDraft } from "@/hooks/use-draft";
+import { useInsertAtCursor } from "@/hooks/use-insert-at-cursor";
 import { useUserId } from "@/hooks/use-me";
 import {
 	FORUM_MAX_TAGS,
+	knownTags,
 	rewardMessage,
 	THREAD_MESSAGE_MAX,
 	THREAD_TITLE_MAX,
@@ -27,21 +30,28 @@ import type { CreateThreadResponse, ForumCategoryDto } from "@/lib/types";
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-const EMPTY: { message: string; tagIds: string[]; title: string } = {
+const EMPTY: {
+	message: string;
+	/** "off": nobody can react to it (#6345). */
+	reactions: string;
+	tagIds: string[];
+	title: string;
+} = {
 	message: "",
+	reactions: "",
 	tagIds: [],
 	title: "",
 };
 
 function Categories({
+	items,
 	onChange,
 	value,
 }: {
+	items: ForumCategoryDto[];
 	onChange: (ids: string[]) => void;
 	value: string[];
 }) {
-	const categories = useApi<Items<ForumCategoryDto>>(paths.forumCategories);
-	const items = categories.data?.items ?? [];
 	if (items.length === 0) {
 		return null;
 	}
@@ -89,7 +99,16 @@ function Categories({
 export default function NewThreadScreen() {
 	const userId = useUserId();
 	const { clear, draft, failed, sending, update } = useDraft("thread", EMPTY);
-	const { message, tagIds, title } = draft;
+	const { message, reactions, title } = draft;
+	const categories = useApi<Items<ForumCategoryDto>>(paths.forumCategories);
+	const tagIds = knownTags(draft.tagIds, categories.data?.items);
+	const box = useRef<TextAreaRef | null>(null);
+	const { insert, onSelectionChange } = useInsertAtCursor({
+		box,
+		max: THREAD_MESSAGE_MAX,
+		onChange: (text) => update({ message: text }),
+		text: message,
+	});
 	const open = useRef<boolean>(false);
 	useEffect(() => {
 		open.current = true;
@@ -99,17 +118,22 @@ export default function NewThreadScreen() {
 	}, []);
 
 	const create = useApiMutation<
-		{ message: string; tagIds: string[]; title: string },
+		{
+			allowReactions?: false;
+			message: string;
+			tagIds: string[];
+			title: string;
+		},
 		CreateThreadResponse
 	>({
 		invalidate: () => [keys.forumThreads()],
 		once: true,
 		onError: failed,
-		onMutate: sending,
+		onMutate: (body) => sending({ message: body.message, title: body.title }),
 		// Here, not per call: the toast's "Try again" must also leave the form,
 		// or the same thread could be posted twice.
-		onSuccess: ({ id }) => {
-			clear();
+		onSuccess: ({ id }, body) => {
+			clear({ message: body.message, title: body.title });
 			if (open.current) {
 				router.replace({ params: { id }, pathname: "/forum/[id]" });
 			}
@@ -140,6 +164,7 @@ export default function NewThreadScreen() {
 					value={title}
 				/>
 				<Categories
+					items={categories.data?.items ?? []}
 					onChange={(ids) => update({ tagIds: ids })}
 					value={tagIds}
 				/>
@@ -149,14 +174,29 @@ export default function NewThreadScreen() {
 					editable={!create.isPending}
 					maxLength={THREAD_MESSAGE_MAX}
 					onChangeText={(text) => update({ message: text })}
+					onSelectionChange={onSelectionChange}
 					placeholder="What do you want to talk about?"
+					ref={box}
 					value={message}
 				/>
+				<View className="-my-2 -ml-2.5 flex-row">
+					<EmojiButton disabled={create.isPending} onInsert={insert} />
+				</View>
+				<View className="-mx-4">
+					<ToggleRow
+						description="Players can add an emoji or emote to it and its replies"
+						disabled={create.isPending}
+						label="Allow reactions"
+						onChange={(on) => update({ reactions: on ? "" : "off" })}
+						value={reactions !== "off"}
+					/>
+				</View>
 				<Button
 					accessibilityHint={missing ?? undefined}
 					isDisabled={missing !== null || create.isPending}
 					onPress={() =>
 						create.mutate({
+							...(reactions === "off" ? { allowReactions: false } : {}),
 							message: message.trim(),
 							tagIds,
 							title: title.trim(),

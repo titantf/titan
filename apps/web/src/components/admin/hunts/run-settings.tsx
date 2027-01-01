@@ -1,17 +1,21 @@
 "use client";
 
-import type { HuntItem, HuntRunView } from "@hype/contracts/hunt";
+import type { HuntItem, HuntRunView, StaffHunts } from "@hype/contracts/hunt";
 import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
-import { HUNT_RUN_LIMITS, type HuntSettings } from "@hype/contracts/hunt-run";
+import {
+	HUNT_RUN_LIMITS,
+	type HuntSettingsSave,
+} from "@hype/contracts/hunt-run";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
-import { useState } from "react";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { ItemPicture } from "@/components/items/item-picture";
+import { useSavedForm } from "@/hooks/use-saved-form";
+import { storedMeanwhile } from "@/lib/edit-conflict";
 import { formatViewerDateTime } from "@/lib/utc";
 
 import {
@@ -210,23 +214,40 @@ function nextLine(run: HuntRunView): string {
 
 /**
  * What the hunts do by themselves (#2027): both switches, the days and the
- * queue of prizes, saved together. Mount it again when `run` changes.
+ * queue of prizes, saved together. What is typed stays when `run` changes.
  */
 export function HuntRunSettings({
 	busy,
 	onSave,
 	prizes,
+	reload,
 	run,
 }: {
 	busy: boolean;
-	onSave: (input: HuntSettings) => void;
+	onSave: (
+		input: HuntSettingsSave,
+		then: {
+			onError: (error: unknown) => void;
+			onSuccess: (answer: StaffHunts) => void;
+		}
+	) => void;
 	prizes: readonly HuntItem[];
+	/** The settings as they are stored now. */
+	reload: () => Promise<HuntRunView | undefined>;
 	run: HuntRunView;
 }) {
-	const [draft, setDraft] = useState(() => runDraftOf(run));
+	const edit = useSavedForm(run, runDraftOf);
+	const { base, draft, setDraft } = edit;
 	const set = (change: Partial<RunDraft>) =>
 		setDraft((old) => ({ ...old, ...change }));
 	const next = runInputOf(draft);
+	/** Somebody else was faster: start from theirs, with what is typed here. */
+	const refused = async (error: unknown) => {
+		const now = storedMeanwhile(error) && (await reload());
+		if (now) {
+			edit.saved(runDraftOf(base), now);
+		}
+	};
 	return (
 		<SettingsCard
 			description={run.auto ? nextLine(run) : "Hunts only start by hand now."}
@@ -238,7 +259,13 @@ export function HuntRunSettings({
 				onSubmit={(event) => {
 					event.preventDefault();
 					if (next) {
-						onSave(next);
+						onSave(
+							{ ...next, seen: runInputOf(runDraftOf(base)) ?? undefined },
+							{
+								onError: refused,
+								onSuccess: (answer) => edit.saved(draft, answer.run),
+							}
+						);
 					}
 				}}
 			>
@@ -275,7 +302,7 @@ export function HuntRunSettings({
 					<Button
 						busy={busy}
 						className="h-10 px-4"
-						disabled={!next || sameRun(next, run)}
+						disabled={!next || sameRun(next, base)}
 						type="submit"
 					>
 						Save

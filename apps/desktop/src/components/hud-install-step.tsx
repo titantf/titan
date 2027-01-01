@@ -48,35 +48,45 @@ export function HudInstallStep({
 }) {
 	// The layout TF2 has now: a change after it can be installed again.
 	const [installed, setInstalled] = useState<string | null>(null);
+	/** From the click on: reading the design comes before the install. */
+	const [installing, setInstalling] = useState(false);
 	const running = useTf2Running(shown).data;
+	const { name } = layout;
 	const install = useCommand(
 		"install_built_hud",
 		[keys.custom, keys.content, keys.tf2Running],
 		// TF2 started meanwhile: the check above the button says it.
 		{ quiet: (error) => errorCode(error) === "GAME_RUNNING" }
 	);
-	const save = useCommand("save_built_hud");
-	const { name } = layout;
+	const save = useCommand("save_built_hud", [], {
+		success: () => `Saved ${name} as a file.`,
+	});
 	const text = layoutText(layout);
 	const others = makingRoom(inUse, name);
 	const missing = fonts.missing(layout);
-	const blocked = missing.length > 0 || install.isPending || save.isPending;
+	const blocked = missing.length > 0 || installing || save.isPending;
 
 	const put = async () => {
-		const design = await designOf(text, fonts.uploads(layout));
-		install.mutate(
-			{ design },
-			{
-				onSuccess: () => {
-					setInstalled(text);
-					toast.success(
-						others.length > 0
-							? `${name} is in use. Parked: ${others.join(", ")}.`
-							: `${name} is in use.`
-					);
-				},
+		setInstalling(true);
+		try {
+			const design = await designOf(text, fonts.uploads(layout));
+			// useCommand has already said what went wrong. Also on another page by
+			// then, the player hears how it ended.
+			const done = await install.mutateAsync({ design }).then(
+				() => true,
+				() => false
+			);
+			if (done) {
+				setInstalled(text);
+				toast.success(
+					others.length > 0
+						? `${name} is in use. Parked: ${others.join(", ")}.`
+						: `${name} is in use.`
+				);
 			}
-		);
+		} finally {
+			setInstalling(false);
+		}
 	};
 	const saveFile = async () => {
 		const dest = await pickZip(
@@ -85,10 +95,7 @@ export function HudInstallStep({
 		);
 		if (dest) {
 			const design = await designOf(text, fonts.uploads(layout));
-			save.mutate(
-				{ design, dest },
-				{ onSuccess: () => toast.success(`Saved ${name} as a file.`) }
-			);
+			save.mutate({ design, dest });
 		}
 	};
 
@@ -131,7 +138,7 @@ export function HudInstallStep({
 						size="lg"
 					>
 						<PackagePlusIcon />
-						{install.isPending ? "Installing" : "Install in TF2"}
+						{installing ? "Installing" : "Install in TF2"}
 					</Button>
 				</>
 			)}

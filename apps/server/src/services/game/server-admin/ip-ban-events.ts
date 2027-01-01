@@ -24,7 +24,7 @@ import {
 } from "./ip-bans";
 import { postAdminDiscord } from "./notify";
 import { staffRights } from "./roles";
-import { toUnix } from "./util";
+import { givenUpTo, toUnix } from "./util";
 
 const HOUR_MS = 3_600_000;
 
@@ -104,7 +104,7 @@ export function registerIpBanEvents(): void {
 			_id: ObjectId;
 			bannedById?: ObjectId;
 		}>([
-			{ $match: { ip: p.ip } },
+			{ $match: { ...givenUpTo(ctx.occurredAt), ip: p.ip } },
 			...activeIpBanStages(ctx.occurredAt),
 			{ $project: { bannedById: 1 } },
 		]).session(session);

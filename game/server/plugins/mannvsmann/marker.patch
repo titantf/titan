@@ -1,0 +1,21 @@
+diff --git a/addons/sourcemod/scripting/mannvsmann/events.sp b/addons/sourcemod/scripting/mannvsmann/events.sp
+--- a/addons/sourcemod/scripting/mannvsmann/events.sp
++++ b/addons/sourcemod/scripting/mannvsmann/events.sp
+@@ -178,5 +177,0 @@ static void EventHook_PlayerDeath(Event event, const char[] name, bool dontBroad
+-
+-						SetEntProp(marker, Prop_Send, "m_nModelIndex", PrecacheModel(MARKER_MODEL_TEAMCOLOR));
+-
+-						int skin = GetEntProp(marker, Prop_Send, "m_iTeamNum") - 2;
+-						DispatchKeyValueInt(marker, "skin", skin);
+diff --git a/addons/sourcemod/scripting/mannvsmann.sp b/addons/sourcemod/scripting/mannvsmann.sp
+--- a/addons/sourcemod/scripting/mannvsmann.sp
++++ b/addons/sourcemod/scripting/mannvsmann.sp
+@@ -278,8 +277,0 @@ public void OnMapStart()
+-	SuperPrecacheModel(MARKER_MODEL_TEAMCOLOR);
+-	AddFileToDownloadsTable("materials/models/props_mvm/mvm_revive_heavy_blue.vmt");
+-	AddFileToDownloadsTable("materials/models/props_mvm/mvm_revive_heavy_darker_blue.vmt");
+-	AddFileToDownloadsTable("materials/models/props_mvm/mvm_revive_heavy_rim_blue.vmt");
+-	AddFileToDownloadsTable("materials/models/props_mvm/mvm_revive_hologram_blue.vtf");
+-	AddFileToDownloadsTable("materials/models/props_mvm/mvm_revive_tombstone_base_blue.vmt");
+-	AddFileToDownloadsTable("materials/models/props_mvm/mvm_revive_tombstone_base_blue.vtf");
+-	

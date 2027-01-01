@@ -134,3 +134,18 @@ export function addQuote(draft: string, quote: string): string {
 	const written = draft.replaceAll(EMPTY_LINE, "").trimEnd();
 	return `${written ? `${written}\n\n` : ""}${quote}\n\n${EMPTY_LINE}`;
 }
+
+/**
+ * Who the reply box answers once a reply is `picked`. With a quote on its way
+ * in, the reply that the draft answers already (`drafted`) stays: a draft that
+ * came back after a reload knows it, the page does not.
+ */
+export const answeredAfter = ({
+	drafted,
+	picked,
+	quoted,
+}: {
+	drafted: string | null;
+	picked: string | null;
+	quoted: string | null;
+}): string | null => (quoted === null ? picked : (drafted ?? picked));

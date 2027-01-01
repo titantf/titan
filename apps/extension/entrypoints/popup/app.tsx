@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, EXTENSION_VERSION, siteUrl } from "@/lib/api";
@@ -35,7 +36,9 @@ function Account({ data, onRetry }: { data: PopupData; onRetry: () => void }) {
 			<>
 				<div className="row">
 					<strong className="name truncate">
-						{me.profile?.name || me.user.name}
+						{plainPlayerName(me.profile?.name) ||
+							plainPlayerName(me.user.name) ||
+							"Player"}
 					</strong>
 					<button
 						className="pill"

@@ -1,7 +1,11 @@
 // The staff board (#497): the column of every item state, and the moves that
 // are offered from there.
 import { describe, expect, test } from "bun:test";
-import type { BoardCard } from "@hype/contracts/staff-board";
+import {
+	type BoardCard,
+	type BoardMoveInput,
+	boardMoveInput,
+} from "@hype/contracts/staff-board";
 import { TICKET_STATUS } from "@hype/db";
 
 import { boardOrder, boardSearch, buildBoard } from "./board";
@@ -9,6 +13,7 @@ import {
 	type CaseState,
 	caseColumn,
 	caseMoves,
+	columnChanged,
 	issueColumn,
 	issueLabelChange,
 	issueMoves,
@@ -48,6 +53,18 @@ describe("tickets and reports", () => {
 			"waiting",
 			"done",
 		]);
+	});
+
+	test("a card the player answered since the board was read is not where it was", () => {
+		const now = caseColumn(state(userReply));
+		expect(columnChanged(now, "waiting")).toBe(true);
+		expect(columnChanged(now, "in-progress")).toBe(false);
+		expect(columnChanged(now)).toBe(false);
+		const move = { kind: "ticket", number: 12, to: "done" };
+		expect(boardMoveInput.parse(move)).toEqual(move as BoardMoveInput);
+		expect(boardMoveInput.parse({ ...move, from: "waiting" }).from).toBe(
+			"waiting"
+		);
 	});
 
 	test("a report has no way to be taken, only a status", () => {

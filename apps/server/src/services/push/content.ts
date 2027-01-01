@@ -57,6 +57,7 @@ const TEMPLATES: Record<string, PushText> = {
 	},
 	"forum.mention": { body: OPEN, title: "You were mentioned in the forum" },
 	"forum.reply": { body: OPEN, title: "New reply in the forum" },
+	"guild.giveaway": { body: OPEN, title: "New giveaway in your guild" },
 	"hunt.card.leaves": { body: OPEN, title: "Play to keep your Hunt Card" },
 	"hunt.card.left": { body: OPEN, title: "Your Hunt Card is back in play" },
 	"items.": { body: OPEN, title: "You have a new item" },

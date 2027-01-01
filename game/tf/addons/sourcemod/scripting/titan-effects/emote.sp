@@ -90,6 +90,7 @@ public Action Command_Emotes(int client, int args)
 		}
 		else
 		{
+			g_bRandomEmote[client] = false; // a pick, as in the menu
 			Emote_Use(client, g_sEmote[client][slot - 1]);
 		}
 		return Plugin_Handled;
@@ -160,6 +161,7 @@ public int Emote_RandomOrRemoveHandler(Menu menu, MenuAction action, int client,
 	else if (item == 2)
 	{
 		PrintToChat(client, "%s Emote removed.", CHAT_TAG);
+		g_bRandomEmote[client] = false; // else the next spawn brings one back
 		AfkSprite_Forget(client);
 		Emote_Remove(client, true);
 	}

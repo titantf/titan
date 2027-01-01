@@ -35,6 +35,8 @@ describe("durations", () => {
 		expect(durationSeconds("date:2027-02-31", NOW)).toBeUndefined();
 		expect(durationSeconds("date:2040-01-01", NOW)).toBeUndefined();
 		expect(durationSeconds("date:soon" as "date:x", NOW)).toBeUndefined();
+		// The date box while staff are still typing.
+		expect(durationSeconds("date:", NOW)).toBeUndefined();
 		const last = new Date(
 			NOW.getTime() + (MAX_DURATION_SECONDS - 86_400) * 1000
 		);

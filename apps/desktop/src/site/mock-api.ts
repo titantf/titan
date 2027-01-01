@@ -184,6 +184,7 @@ let prefs: NotificationPreferences = {
 		PUSH_CATEGORIES.map((category) => [category, true])
 	) as Record<PushCategory, boolean>,
 	eventReminders: true,
+	guildGiveaways: true,
 	launcher: true,
 	launcherQuietInGame: true,
 	newVotes: true,

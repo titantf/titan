@@ -56,6 +56,23 @@ describe("app forms", () => {
 		expect(parsed.name).toBe("Frags");
 	});
 
+	test("a name is stored without characters that draw nothing", () => {
+		const nameOf = (name: string) =>
+			oauthAppCreateSchema.safeParse({ ...app, name }).data?.name;
+		expect(nameOf("Fra\u200Bg \u202E Tracker")).toBe("Frag Tracker");
+		expect(nameOf("\uFF26rags")).toBe("Frags");
+		expect(nameOf("Фраги Élan №7")).toBe("Фраги Élan No7");
+		// Three characters a player can see, not three of any kind.
+		for (const name of [
+			"\u200B\u200B\u200B",
+			"a\u2060\u2060b",
+			"\u3164\u3164\u3164",
+		]) {
+			expect(nameOf(name)).toBeUndefined();
+			expect(oauthAppUpdateSchema.safeParse({ name }).success).toBe(false);
+		}
+	});
+
 	test("addresses: at least one, no doubles, not too many", () => {
 		const ok = (redirectUris: string[]) =>
 			oauthAppCreateSchema.safeParse({ ...app, redirectUris }).success;

@@ -119,3 +119,28 @@ describe("saving battle pass rewards that changed (#5053)", () => {
 		]);
 	});
 });
+
+describe("what a battle pass's rewards may be (#6591)", () => {
+	test("the rewards of a pass that is on cannot be emptied", async () => {
+		const { campaignId, item, read, save } = await pass("rewards-empty");
+		const itemId = await item("Only");
+		await save([{ itemId, level: 1 }], (await read()).version);
+		const { version } = await read();
+		const refused = await save([], version);
+		expect(refused.status).toBe(409);
+		expect(await codeOf(refused)).toBe("PASS_NEEDS_REWARDS");
+		expect(await BattlepassRewardModel.countDocuments({ campaignId })).toBe(1);
+
+		await CampaignModel.updateOne({ _id: campaignId }, { enabled: false });
+		expect((await save([], version)).status).toBe(200);
+		expect(await BattlepassRewardModel.countDocuments({ campaignId })).toBe(0);
+	});
+
+	test("a reward at level 0 is refused: it is never paid", async () => {
+		const { campaignId, item, read, save } = await pass("rewards-zero");
+		const itemId = await item("Zero");
+		const { version } = await read();
+		expect((await save([{ itemId, level: 0 }], version)).status).toBe(400);
+		expect(await BattlepassRewardModel.countDocuments({ campaignId })).toBe(0);
+	});
+});

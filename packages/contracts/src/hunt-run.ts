@@ -55,10 +55,27 @@ export const huntSettingsSchema = z.object({
 });
 export type HuntSettings = z.infer<typeof huntSettingsSchema>;
 
+const noticeFirst = ({ returnDays, warnDays }: HuntSettings): boolean =>
+	warnDays < returnDays;
+const NOTICE_FIRST = {
+	message: "The notice must come before the card goes back.",
+	path: ["warnDays"],
+};
+
 export const huntSettingsInputSchema = huntSettingsSchema.refine(
-	({ returnDays, warnDays }) => warnDays < returnDays,
-	{
-		message: "The notice must come before the card goes back.",
-		path: ["warnDays"],
-	}
+	noticeFirst,
+	NOTICE_FIRST
 );
+
+/** PUT /api/admin/hunts/settings (admin). */
+export const huntSettingsSaveSchema = huntSettingsSchema
+	.extend({
+		/**
+		 * The settings the form started from. With them only what differs from
+		 * them is saved, and a setting somebody else changed meanwhile refuses
+		 * the save: 409 CHANGED_MEANWHILE.
+		 */
+		seen: huntSettingsSchema.optional(),
+	})
+	.refine(noticeFirst, NOTICE_FIRST);
+export type HuntSettingsSave = z.infer<typeof huntSettingsSaveSchema>;

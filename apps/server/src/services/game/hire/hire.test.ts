@@ -149,6 +149,16 @@ describe("the deal in game", () => {
 		expect(state.offers).toEqual([]);
 	});
 
+	test("a new price from the game keeps the note written on the site", async () => {
+		const { sim } = await twoPlayers();
+		await send(sim, "hire.offer", TARGET, OFFER);
+		const { note, ...terms } = OFFER;
+		await send(sim, "hire.offer", TARGET, { ...terms, pricePerMinute: 40 });
+		expect((await stateOf(sim)).offers).toMatchObject([
+			{ note, pricePerMinute: 40 },
+		]);
+	});
+
 	test("the yes sent twice, in parallel and with a lost answer holds the gems once", async () => {
 		const { hirer, sim } = await twoPlayers();
 		const { id } = jobIn(await ask(sim));

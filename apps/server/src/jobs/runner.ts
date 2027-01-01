@@ -6,6 +6,7 @@ import { hostname } from "node:os";
 import { JobRunModel } from "@hype/db";
 import { log } from "evlog";
 
+import { trackWork } from "../lib/memory-watch";
 import { incCounter } from "../lib/metrics";
 import {
 	alertJobFailure,
@@ -229,6 +230,7 @@ async function execute(
 		trigger,
 	};
 	const stopHeartbeat = startHeartbeat(job.name, timeoutMs);
+	const done = trackWork("job", () => job.name);
 	try {
 		const result = await job.run(ctx);
 		if (job.resume || job.catchUp || trigger === "queue") {
@@ -289,6 +291,7 @@ async function execute(
 		}
 		return { durationMs, error: message, ran: true, status };
 	} finally {
+		done();
 		stopHeartbeat();
 	}
 }

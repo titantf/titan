@@ -273,6 +273,8 @@ describe("statistics overview", () => {
 			{ createdAt: ago(3 * days), ip, server: "titan.tf HK | MvM" },
 			{ createdAt: ago(2 * days), ip: gone, server: "titan.tf EU | Old" },
 			{ createdAt: ago(days), ip: gone, server: "titan.tf EU | New" },
+			// It could not read its own name yet: an address is no name.
+			{ createdAt: ago(days / 2), ip: gone, server: gone },
 		].map((row) => ({ ...row, steamId: "1" }));
 		await seed(ServerConnectModel, rows);
 		await seed(
@@ -345,31 +347,37 @@ describe("statistics over time", () => {
 		values,
 	});
 
-	test("chat lines and sessions of all time by hour and weekday", async () => {
+	/** Every hour with 0 of `name`, but for the ones given. */
+	const hours = (name: string, counts: Record<string, number>) =>
+		Array.from({ length: 24 }, (_, hour) => {
+			const key = `${String(hour).padStart(2, "0")}:00`;
+			return point(key, key, { [name]: counts[key] ?? 0 });
+		});
+	/** Monday to Sunday with 0 of each name, but for the days given first. */
+	const weekdays = (none: Record<string, number>, ...by: (typeof none)[]) => {
+		const week = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday";
+		return week
+			.split(" ")
+			.map((label, i) => point(String(i + 1), label, { ...none, ...by[i] }));
+	};
+
+	test("chat lines and sessions of all time by every hour and weekday (#6473)", async () => {
 		await seed(ChatMessageModel, OLD_ROWS);
 		await seed(ServerConnectModel, OLD_ROWS);
 		await seed(ServerDisconnectModel, [{ ...OLD_ROWS[0], sessionTime: 5400 }]);
 		const [lines, sessions] = [await chat(), await gamesPlayed()];
 		expect(lines.all).toEqual({
-			byHour: [
-				point("05:00", "05:00", { messages: 2 }),
-				point("23:00", "23:00", { messages: 1 }),
-			],
-			byWeekday: [
-				point("1", "Monday", { messages: 2 }),
-				point("2", "Tuesday", { messages: 1 }),
-			],
+			byHour: hours("messages", { "05:00": 2, "23:00": 1 }),
+			byWeekday: weekdays({ messages: 0 }, { messages: 2 }, { messages: 1 }),
 		});
 		expect(lines["1M"]).toEqual({ byHour: [], byWeekday: [] });
 		expect(sessions.all).toEqual({
-			byHour: [
-				point("05:00", "05:00", { sessions: 2 }),
-				point("23:00", "23:00", { sessions: 1 }),
-			],
-			byWeekday: [
-				point("1", "Monday", { playtimeHours: 1.5, sessions: 2 }),
-				point("2", "Tuesday", { sessions: 1 }),
-			],
+			byHour: hours("sessions", { "05:00": 2, "23:00": 1 }),
+			byWeekday: weekdays(
+				{ playtimeHours: 0, sessions: 0 },
+				{ playtimeHours: 1.5, sessions: 2 },
+				{ sessions: 1 }
+			),
 		});
 	});
 
@@ -392,10 +400,12 @@ describe("statistics over time", () => {
 		);
 		const keys = (points?: SeriesPoint[]) => points?.map(({ key }) => key);
 		const week = [day(7), day(1)];
-		expect(keys((await chat())["1w"]?.byDay)).toEqual(week);
+		const everyDay = [7, 6, 5, 4, 3, 2, 1].map(day);
+		expect(keys((await chat())["1w"]?.byDay)).toEqual(everyDay);
 		const games = (await gamesPlayed())["1w"]?.byDay;
-		expect(keys(games)).toEqual(week);
-		expect(games?.[1]?.values).toEqual({ playtimeHours: 1, sessions: 1 });
+		expect(keys(games)).toEqual(everyDay);
+		expect(games?.[1]?.values).toEqual({ playtimeHours: 0, sessions: 0 });
+		expect(games?.[6]?.values).toEqual({ playtimeHours: 1, sessions: 1 });
 		const counts = await players();
 		expect(keys(counts.windows["1w"]?.byDay)).toEqual(week);
 		expect(keys(counts.daily)).toEqual([day(8), ...week]);

@@ -2,7 +2,11 @@
 // accepted. How often a pair may cause one is decided by the callers.
 import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
 
-import { markSeenElsewhere } from "../core/notifications-read";
+import { logEvent } from "../../lib/request-log";
+import {
+	markNotifications,
+	markSeenElsewhere,
+} from "../core/notifications-read";
 import { notify } from "./notify";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -12,6 +16,15 @@ export const FRIEND_ACCEPT_NOTICE = "social.friend_accept";
 
 /** One "accepted your request" per pair a day, as for "followed you". */
 const ACCEPT_NOTICE_GAP_MS = 24 * 60 * 60 * 1000;
+
+/** The change stands even when the bell could not be written. */
+export async function quietly(notice: Promise<unknown>): Promise<void> {
+	try {
+		await notice;
+	} catch (error) {
+		logEvent("warn", { action: "social.friend.notice_failed" }, error);
+	}
+}
 
 async function send(
 	senderId: ObjectId,
@@ -49,12 +62,38 @@ export const noticeFriendRequest = (
 		type: FRIEND_REQUEST_NOTICE,
 	});
 
-/** `recipientId` answered the request of `senderId`: its notice is read (#4453). */
+/**
+ * The request of `senderId` is no longer open: `recipientId` answered it
+ * (#4453), or it was taken back (#6664). Its notice is read.
+ */
 export const clearFriendRequestBell = (
 	senderId: ObjectId,
 	recipientId: ObjectId
 ): Promise<void> =>
 	markSeenElsewhere(recipientId, { senderId, type: FRIEND_REQUEST_NOTICE });
+
+/**
+ * `senderId` asks again while `recipientId` may not get a second notice: the
+ * one they have is unread again. No push and no email go out (#6664).
+ */
+export async function reopenFriendRequestBell(
+	senderId: ObjectId,
+	recipientId: ObjectId
+): Promise<void> {
+	const last = await NotificationModel.findOne(
+		{ recipientId, senderId, type: FRIEND_REQUEST_NOTICE },
+		{ _id: 1 }
+	)
+		.sort({ createdAt: -1 })
+		.lean<{ _id: ObjectId }>();
+	if (last) {
+		await markNotifications(
+			{ sessionId: null, userId: String(recipientId) },
+			[String(last._id)],
+			false
+		);
+	}
+}
 
 /** Tells `recipientId` that `senderId` accepted their request. */
 export async function noticeFriendAccept(

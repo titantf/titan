@@ -1244,6 +1244,12 @@
 		"dmg bonus while half dead"	"251"
 		"dmg penalty while half alive"	"0"
 	}
+	"402" //Bazaar Bargain
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+	}
 	"404" //Persian Persuader
 	{
 		"charge recharge rate increased"	"101"
@@ -1581,6 +1587,7 @@
 	{
 		"airblast cost decreased"	"0.001"
 		"mult airblast refire time"	"0.02"
+		"airblast vertical pushback scale"	"1000"
 		"airblast_destroy_projectile"	"1"
 	}
 	"751" //Cleaner's Carbine

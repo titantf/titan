@@ -143,13 +143,13 @@ static void Progress_CheckGoal(int client, int n)
 	{
 		// A contract made by a player has no notice: its status is the answer.
 		Titan_GoalConfirmed(client, g_Contract[client][n].runId);
-		Titan_PrintToChat(client, "Your contract '%s' is ready to turn in.", g_Contract[client][n].name);
+		Titan_PrintToChat(client, "Your contract " ... TITAN_CONTRACT_NAME ... " is ready to turn in.", g_Contract[client][n].name);
 	}
 	else if (g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE && !Progress_Pending(client, n) && !Progress_GoalReached(client, n))
 	{
 		Titan_GoalRefused(client, g_Contract[client][n].runId);
 		g_Contract[client][n].completing = false;
-		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", g_Contract[client][n].name);
+		Titan_PrintToChat(client, "The server counted fewer points for " ... TITAN_CONTRACT_NAME ... ", so it is not complete yet. Keep going.", g_Contract[client][n].name);
 	}
 }
 
@@ -209,7 +209,7 @@ static bool Progress_TaskHit(int client, int n, int i, bool late, const char[] c
 static void Progress_BonusDone(int client, int n, int task)
 {
 	TitanAPI_FlushCounters(client, true);
-	Titan_PrintToChat(client, "Bonus done for '%s': %d more Credits when you turn it in.", g_Contract[client][n].name, g_Tasks[client][task].bonusCents / 100);
+	Titan_PrintToChat(client, "Bonus done for " ... TITAN_CONTRACT_NAME ... ": " ... TITAN_COLOR_GOOD ... "%d more Credits" ... TITAN_COLOR_DEFAULT ... " when you turn it in.", g_Contract[client][n].name, g_Tasks[client][task].bonusCents / 100);
 }
 
 /** Count one event for contract `n` and add its lines to `hint`. False when none of its tasks moved. */
@@ -313,10 +313,11 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 /** Told at once (#1516); the server's answer makes it ready to turn in (Actions_OnCompleted). */
 static void Progress_TellReached(int client, int n, bool sound)
 {
-	char label[32];
+	char label[32], done[192];
 	Progress_Label(client, n, label, sizeof(label));
+	Titan_ContractChatDone(done, sizeof(done), label, g_Contract[client][n].name);
 	if (Titan_GoalReached(client, g_Contract[client][n].runId, g_Contract[client][n].name, "",
-		"%s complete: '%s'. You can turn it in for the rewards in a moment.", label, g_Contract[client][n].name) && sound)
+		"%s. You can turn it in for the rewards in a moment.", done) && sound)
 	{
 		Contracts_PlayComplete(client, g_Contract[client][n].level);
 	}

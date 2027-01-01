@@ -269,6 +269,29 @@ describe("writing", () => {
 		);
 	});
 
+	test("an older tab does not send what was saved since (#6749)", async () => {
+		const { id, updatedAt } = await create(ana);
+		const newer = await read<BlogDraft>(
+			await call("PATCH", url(id), ana, {
+				...BODY,
+				content: "From the second tab",
+				updatedAt,
+			})
+		);
+		await refused(
+			await call("POST", url(id, "submit"), ana, { updatedAt }),
+			409,
+			CODES.changed
+		);
+		expect((await stored(id))?.status).toBe("draft");
+		const sent = await read<BlogDraft>(
+			await call("POST", url(id, "submit"), ana, {
+				updatedAt: newer.updatedAt,
+			})
+		);
+		expect(sent.status).toBe("review");
+	});
+
 	test("nothing in the body can publish or pin", async () => {
 		const { id } = await create(ana);
 		for (const extra of [

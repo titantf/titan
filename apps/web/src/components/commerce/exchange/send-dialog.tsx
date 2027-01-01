@@ -31,7 +31,7 @@ import { useInvalidateCommerce } from "../hooks";
 import type { Recipient } from "../types";
 import { toastError } from "../use-api-error";
 import { SendItems } from "./send-items";
-import type { GiftSetting } from "./types";
+import type { GiftAccess } from "./types";
 
 const SECRET_ONLY = /^[0-9a-zA-Z]{6,64}$/;
 const DIGITS = /^\d+$/;
@@ -133,11 +133,11 @@ export function SendDialog({
 	const setting = useQuery({
 		enabled: Boolean(recipient),
 		queryFn: () =>
-			api.get<GiftSetting>(`/api/commerce/gift-setting/${recipient?.id}`),
+			api.get<GiftAccess>(`/api/commerce/gift-setting/${recipient?.id}`),
 		queryKey: ["commerce", "gift-setting", recipient?.id],
 		staleTime: 30_000,
 	});
-	const needsLink = Boolean(recipient) && setting.data?.openGifts === false;
+	const needsLink = Boolean(recipient) && setting.data?.needsLink === true;
 	const balance = me?.balances;
 	const cents = credits.trim() ? dollarInputToCents(credits) : 0;
 	const gemCount = gems.trim() ? Number(gems) : 0;

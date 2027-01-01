@@ -36,6 +36,7 @@ import {
 	previewQuery,
 	readChoices,
 	saveChoices,
+	shownChoices,
 	xpOfCopies,
 } from "./auto-slot-model";
 import { AutoSlotCopies } from "./auto-slot-preview";
@@ -106,7 +107,7 @@ function ChoicesStep({
 }) {
 	const options = useMemo(() => readyOptions(sections), [sections]);
 	const asked = useDebounced(choices, 300);
-	const query = previewQuery(asked);
+	const query = previewQuery(shownChoices(asked, options));
 	const preview = useQuery({
 		// A copy can leave the backpack at any time: always as it is now.
 		gcTime: 0,

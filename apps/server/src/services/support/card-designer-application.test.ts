@@ -14,6 +14,7 @@ import {
 	test,
 } from "bun:test";
 import {
+	CARD_DESIGNER_DEADLINE,
 	CARD_DESIGNER_DEADLINE_LABEL,
 	CARD_DESIGNER_TITLE_KEY,
 } from "@hype/contracts/card-designers";
@@ -75,6 +76,13 @@ const designerInput = (): StaffApplicationInput => ({
 	pitch: "Vote for my card!",
 });
 
+/** The last moment of the call for designers, and the first one after it. */
+const OPEN = new Date(`${CARD_DESIGNER_DEADLINE}T23:59:59.999Z`);
+const CLOSED = new Date(OPEN.getTime() + 1);
+
+const apply = (user: Actor, now = OPEN) =>
+	submitStaffApplication(user, "card-designer", designerInput(), now);
+
 const code = async (p: Promise<unknown>) => {
 	try {
 		await p;
@@ -108,20 +116,30 @@ describe("a card designer application", () => {
 	test("any signed-in player may apply, staff included", async () => {
 		for (const role of ["user", "mod"]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the cases readable
-			const state = (await applicationOverview(await player(role))).positions[
-				"card-designer"
-			];
-			expect(state).toMatchObject({ canApply: true, reason: null });
+			const { positions } = await applicationOverview(await player(role), OPEN);
+			expect(positions["card-designer"]).toMatchObject({
+				canApply: true,
+				reason: null,
+			});
 		}
+	});
+
+	test("nobody can apply once the last day to send art is over", async () => {
+		const user = await player();
+		const { positions } = await applicationOverview(user, CLOSED);
+		expect(positions["card-designer"]).toMatchObject({
+			canApply: false,
+			reason: "Card designer applications are closed.",
+		});
+		expect(await code(apply(user, CLOSED))).toBe("FORBIDDEN");
+		expect(
+			await StaffApplicationModel.countDocuments({ userId: user.userId })
+		).toBe(0);
 	});
 
 	test("opens a Card designer ticket in the applications queue, off the candidate board", async () => {
 		const user = await player();
-		const res = await submitStaffApplication(
-			user,
-			"card-designer",
-			designerInput()
-		);
+		const res = await apply(user);
 		expect(res.candidateId).toBeNull();
 		const ticket = await ApplicationThreadModel.findOne({
 			number: res.number,
@@ -138,9 +156,7 @@ describe("a card designer application", () => {
 		expect(
 			(await listCandidates(null)).items.some((c) => c.id === String(row?._id))
 		).toBe(false);
-		expect(
-			await code(submitStaffApplication(user, "card-designer", designerInput()))
-		).toBe("APPLICATION_PENDING");
+		expect(await code(apply(user))).toBe("APPLICATION_PENDING");
 	});
 
 	test("the ticket has the art answers and no pitch or availability", () => {
@@ -161,11 +177,7 @@ describe("accepting a card designer", () => {
 	test("a rejected application gives no title and gets no brief", async () => {
 		const user = await player();
 		const admin = await player("admin");
-		const { number } = await submitStaffApplication(
-			user,
-			"card-designer",
-			designerInput()
-		);
+		const { number } = await apply(user);
 		const ticket = await ApplicationThreadModel.findOne({ number }).lean();
 		const ofTicket = { ticketId: ticket?._id };
 		await StaffApplicationModel.updateOne(ofTicket, {
@@ -191,11 +203,7 @@ describe("accepting a card designer", () => {
 	test("one that staff decline after the accept is no longer accepted, and can be again", async () => {
 		const user = await player();
 		const admin = await player("admin");
-		const { number } = await submitStaffApplication(
-			user,
-			"card-designer",
-			designerInput()
-		);
+		const { number } = await apply(user);
 		await acceptCardDesigner(number, admin);
 		const ticket = await ApplicationThreadModel.findOne({ number }).lean();
 		const ofTicket = { ticketId: ticket?._id };
@@ -223,11 +231,7 @@ describe("accepting a card designer", () => {
 	test("when the brief cannot be posted nothing is accepted, so it can be tried again", async () => {
 		const user = await player();
 		const admin = await player("admin");
-		const { number } = await submitStaffApplication(
-			user,
-			"card-designer",
-			designerInput()
-		);
+		const { number } = await apply(user);
 		const broken = spyOn(
 			ApplicationMessageModel,
 			"create"
@@ -249,11 +253,7 @@ describe("accepting a card designer", () => {
 	test("gives the title once and sends the brief on the ticket", async () => {
 		const user = await player();
 		const admin = await player("admin");
-		const { number } = await submitStaffApplication(
-			user,
-			"card-designer",
-			designerInput()
-		);
+		const { number } = await apply(user);
 		expect((await getCardDesignerReview(number)).status).toBe("pending");
 		expect(await code(acceptCardDesigner(number, user))).toBe("FORBIDDEN");
 

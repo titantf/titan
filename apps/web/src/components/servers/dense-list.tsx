@@ -199,15 +199,12 @@ export function DenseList({
 	none,
 	rows,
 	onPick,
-	thumbnails,
 	favorites,
 }: {
 	/** What to say when nothing is up (lobby-model `noServer`). */
 	none: NoServer;
 	rows: readonly Row[];
 	onPick: (row: Row) => void;
-	/** Staff map thumbnails by map, for each row's cover. */
-	thumbnails?: ReadonlyMap<string, string>;
 	/** The page's one read of the account's favourites (server-lobby.tsx). */
 	favorites?: ListFavorites;
 }) {
@@ -256,12 +253,7 @@ export function DenseList({
 			</div>
 			{waiting ? <FavoritesWaiting favorites={waiting} /> : null}
 			{!waiting && shown.length > 0 ? (
-				<ServerList
-					favorites={favorites}
-					onPick={onPick}
-					rows={shown}
-					thumbnails={thumbnails}
-				/>
+				<ServerList favorites={favorites} onPick={onPick} rows={shown} />
 			) : null}
 			{!waiting && shown.length === 0 ? (
 				<EmptyList
@@ -288,7 +280,6 @@ export function DenseList({
 								onPick={onPick}
 								row={row}
 								statusKnown={none.statusKnown}
-								thumbnails={thumbnails}
 							/>
 						))}
 					</ul>

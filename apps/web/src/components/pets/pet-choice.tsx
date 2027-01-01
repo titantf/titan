@@ -6,6 +6,7 @@ import {
 	type PetsResponse,
 } from "@hype/contracts/pets/api";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
+import { Empty, EmptyHeader } from "@hype/ui/components/empty";
 import Link from "next/link";
 
 import type { PickerItem } from "@/components/items/picker/item-picker";
@@ -121,5 +122,16 @@ export function NoPetYet() {
 			</Link>
 			, or wait until one is back from an expedition or a stadium.
 		</p>
+	);
+}
+
+/** The same words in a box, where they are all a page has to show. */
+export function NoPetBox() {
+	return (
+		<Empty className="border border-dashed">
+			<EmptyHeader>
+				<NoPetYet />
+			</EmptyHeader>
+		</Empty>
 	);
 }

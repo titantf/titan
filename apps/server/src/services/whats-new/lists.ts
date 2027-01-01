@@ -137,16 +137,26 @@ export const newCampaigns = list("campaign", async (now) => {
 		.filter(({ id }) => playable.has(id));
 });
 
-/** Items that joined the shop's catalogue. */
+/**
+ * Items that joined the shop's catalogue. One with a planned first day is new
+ * from that day on, not from when staff made it.
+ */
 export const newInShop = list("shop", async (now) => {
+	const oldest = oldestNews(now);
 	const rows = await StoreItemModel.find(
 		{
 			...inShopFilter(now.getTime()),
-			createdAt: { $gt: oldestNews(now), $lte: now },
+			$or: [
+				{ createdAt: { $gt: oldest, $lte: now } },
+				{ saleStartsAt: { $gt: oldest.getTime(), $lte: now.getTime() } },
+			],
 		},
-		{ createdAt: 1 }
-	).lean<{ _id: Id; createdAt: Date }[]>();
-	return rows.map((row) => ({ at: row.createdAt, id: String(row._id) }));
+		{ createdAt: 1, saleStartsAt: 1 }
+	).lean<{ _id: Id; createdAt?: Date; saleStartsAt?: number | null }[]>();
+	return rows.map(({ _id, createdAt, saleStartsAt }) => ({
+		at: new Date(Math.max(createdAt?.getTime() ?? 0, saleStartsAt ?? 0)),
+		id: String(_id),
+	}));
 });
 
 /**

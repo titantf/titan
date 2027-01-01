@@ -26,13 +26,11 @@ import { sameServersNow, useLiveServers } from "./use-live-servers";
 export function ServerList({
 	rows,
 	onPick,
-	thumbnails,
 	favorites,
 	statusKnown,
 }: {
 	rows: readonly Row[];
 	onPick?: (row: Row) => void;
-	thumbnails?: ReadonlyMap<string, string>;
 	favorites?: ListFavorites;
 	/** The status check runs: a row without a state is down (server-row.tsx). */
 	statusKnown?: boolean;
@@ -51,7 +49,6 @@ export function ServerList({
 						quietPing={outage !== null}
 						row={row}
 						statusKnown={statusKnown}
-						thumbnails={thumbnails}
 					/>
 				))}
 			</ul>

@@ -474,12 +474,12 @@ void Actions_OnCompleted(int client, JSONObject data)
 	{
 		// Legacy also progressed finish_job_single for on-time completions.
 		Law_Progress(client, 0, LAW_FINISH_JOB_SINGLE);
-		Titan_PrintNamed(0, "%s finished their %s '%s' on time", who, label, name);
+		Titan_PrintNamed(0, "%s finished their %s " ... TITAN_CONTRACT_NAME ... " on time", who, label, name);
 	}
 	else if (data.GetBool("late"))
 	{
 		Law_Progress(client, 0, LAW_FINISH_JOB_LATE);
-		Titan_PrintNamed(0, "%s finished their %s '%s' late", who, label, name);
+		Titan_PrintNamed(0, "%s finished their %s " ... TITAN_CONTRACT_NAME ... " late", who, label, name);
 	}
 	Actions_Refresh(client);
 	Actions_ShowDone(client, runId, name);

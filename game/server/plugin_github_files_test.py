@@ -3,7 +3,7 @@
 
     python3 game/server/plugin_github_files_test.py
 """
-import os, sys, unittest
+import os, sys, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -31,17 +31,68 @@ class FilesTest(base.TitanZip, unittest.TestCase):
 
     def test_titan_brings_the_lists_its_plugins_read(self):
         pets, sounds, mode = "configs/pets.cfg", "configs/titan/precache.default.txt", "configs/titan/modes/vsh.ini"
-        key, x1000 = "configs/titan/api.cfg", "configs/x1000.default.txt"
-        for name in (pets, sounds, key, x1000):
+        smash, key, x1000 = "configs/sb_weapons.cfg", "configs/titan/api.cfg", "configs/x1000.default.txt"
+        for name in (pets, sounds, smash, key, x1000):
             self.sm(name, b"old")
         self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"},
-                            {n: b"new" for n in (pets, sounds, mode, key, x1000)})
+                            {n: b"new" for n in (pets, sounds, smash, mode, key, x1000)})
         self.assertEqual(self.run_pull(TITAN)[0], 0)
-        self.assertEqual([self.sm(n) for n in (pets, sounds, mode, key, x1000)], [b"new", b"new", None, b"old", b"old"],
+        self.assertEqual([self.sm(n) for n in (pets, sounds, smash, mode, key, x1000)], [b"new", b"new", b"new", None, b"old", b"old"],
                          "a list is replaced, never added; the key and the staff's weapon list stay")
         self.assertIn("0 changed", self.run_pull(TITAN)[1])
         self.assertEqual((self.run_pull(TITAN, "--rollback")[0], self.sm(pets), self.sm(sounds)),
                          (0, b"old", b"old"))
+
+    def test_titan_brings_the_weapon_lists_of_x10_and_x1000(self):
+        x10, mvm, pvp, staff = (f"configs/x10{n}.txt" for n in (".default", "00.mvm", "00.pvp", "00.default"))
+        for name in (x10, mvm, staff):
+            self.sm(name, b"old")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {n: b"new" for n in (x10, mvm, pvp, staff)})
+        code, out = self.run_pull(TITAN)
+        self.assertEqual((code, [self.sm(n) for n in (x10, mvm, pvp, staff)]), (0, [b"new", b"new", None, b"old"]), out)
+        self.assertEqual((self.run_pull(TITAN, "--rollback")[0], self.sm(x10), self.sm(mvm)), (0, b"old", b"old"))
+
+    def test_every_weapon_list_of_the_repo_is_taken(self):
+        """All but x1000.default.txt: weapon-config-pull.py keeps that one on its own release (#60)."""
+        names = [n for n in os.listdir(os.path.join(HERE, "..", "tf", "addons", "sourcemod", "configs")) if n.startswith("x10")]
+        self.assertGreater(len(names), 3)
+        for name in names:
+            took = [bool(github.LISTS_RE.match(f"addons/sourcemod/configs/{name}")), bool(base.pull.EXTRA_RE.match(f"configs/{name}"))]
+            self.assertEqual(took, [name != "x1000.default.txt"] * 2, name)
+
+    def test_titan_brings_the_texts_of_its_builds_of_other_plugins(self):
+        votes, other = "translations/customvotes.phrases.txt", "translations/common.phrases.txt"
+        self.sm(votes, b"old texts")
+        self.sm(other, b"server's own")
+        names = ("tradechat", "gamevoting", "rockthevote", "ultimate-mapchooser")
+        files = {f"translations/{n}.phrases.txt": n.encode() for n in names}
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {votes: b"new texts", other: b"release copy", **files})
+        code, out = self.run_pull(TITAN)
+        self.assertEqual((code, self.sm(votes), self.sm(other)), (0, b"new texts", b"server's own"), out)
+        self.assertEqual([self.sm(n) for n in files], list(files.values()))
+        self.assertEqual((self.run_pull(TITAN, "--rollback")[0], self.sm(votes)), (0, b"old texts"))
+
+    def test_titan_brings_the_values_over_sourcemods_own_gamedata(self):
+        name, left = "gamedata/custom/sm-tf2.games.txt", "gamedata/custom/.plugin-pull.x.part"
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {name: b"141"})
+        self.assertEqual((self.run_pull(TITAN)[0], self.sm(name)), (0, b"141"), "also without the folder")
+        self.sm(left, b"half")
+        self.assertIn("0 changed", self.run_pull(TITAN)[1])
+        self.assertIsNone(self.sm(left), "left by a killed run")
+        for path in ("gamedata/other/x.txt", "gamedata/custom/../x.txt", "gamedata/custom/a/b.txt"):
+            self.assertIsNone(github.EXTRA_RE.match(f"addons/sourcemod/{path}"), path)
+            with self.assertRaises(ValueError):
+                base.pull.dest_of(None, path)
+
+    def test_a_pull_records_when_its_files_were_in_place(self):
+        before = int(time.time())
+        self.sm("configs/pets.cfg", b"old")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {"configs/pets.cfg": b"new"})
+        self.assertEqual(self.run_pull(TITAN)[0], 0)
+        run = base.pull.last_run(os.path.join(self.root, "sourcemod", "plugin-pull-backup"))
+        info = base.pull.read_json(os.path.join(run, "pull.json"))
+        self.assertTrue(before <= info["swapped"] <= time.time(), info)
+        self.assertNotIn("unfinished", info)
 
     def test_titan_brings_the_slender_bosses_where_the_folder_is(self):
         packs, old = "configs/sf2/profiles_packs.cfg", "configs/sf2/profiles/packs/classic/ben.cfg"

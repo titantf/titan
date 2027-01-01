@@ -177,16 +177,27 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 		editor.selection ? editor.api.string(editor.selection) : "";
 	// A menu or popover that just closed hands the focus back to its own
 	// button a moment later; the caret belongs in the text, so take it back.
+	// Until the next press: that can open another one, which must stay (#6344).
 	const focus = () => {
 		editor.tf.focus();
 		const until = performance.now() + 400;
+		const done = new AbortController();
+		document.addEventListener("pointerdown", () => done.abort(), {
+			capture: true,
+			signal: done.signal,
+		});
 		const check = () => {
+			if (done.signal.aborted) {
+				return;
+			}
 			const active = document.activeElement;
 			if (active instanceof HTMLButtonElement || active === document.body) {
 				editor.tf.focus();
 			}
 			if (performance.now() < until) {
 				requestAnimationFrame(check);
+			} else {
+				done.abort();
 			}
 		};
 		requestAnimationFrame(check);

@@ -12,6 +12,7 @@ import {
 	SCENE_SCHEMA_VERSION,
 	type SceneGaze,
 	type SceneInput,
+	type TeamId,
 	type TfClass,
 	type UnusualEffectId,
 } from "@hype/tf-stage";
@@ -58,9 +59,9 @@ export function clipLength(clip: ClipInfo): string {
 	return clip.loop ? "Loop" : `${Math.max(1, Math.round(clip.length))} s`;
 }
 
-/** A kit as the scene stores it: each pick with its catalog slot, and a
- * cosmetic with its unusual effect. An older link's effect goes on the first
- * cosmetic, as TF2 keeps it on the hat. */
+/** A kit as the scene stores it: each pick with its catalog slot and all the
+ * stage can draw on it, and a cosmetic with its unusual effect. An older
+ * link's effect goes on the first cosmetic, as TF2 keeps it on the hat. */
 function sceneLoadout(
 	catalog: ClassCatalog,
 	kit: Kit,
@@ -72,10 +73,15 @@ function sceneLoadout(
 		const item = loadoutItemSchema.safeParse({
 			australium: pick.australium,
 			defindex: pick.defindex,
+			festive: pick.festive,
+			killstreaker: pick.killstreaker,
 			paint: pick.paint,
+			sheen: pick.sheen,
+			skin: pick.skin,
 			slot,
 			style: pick.style,
 			unusual: slot === "cosmetic" ? pick.unusual : undefined,
+			wear: pick.wear,
 		});
 		if (item.success) {
 			items.push(item.data);
@@ -100,6 +106,8 @@ interface CallSheet {
 	reel: readonly ReelShot[];
 	/** Where it is shot: a map spot or a studio set. */
 	stand: Stand;
+	/** The team he is filmed in; RED when left out. */
+	team?: TeamId;
 }
 
 /** The scene a call sheet makes: one merc on his mark on the stand, and
@@ -138,6 +146,7 @@ export function sheetScene(
 				id: LEAD,
 				loadout: sceneLoadout(catalog, sheet.kit, sheet.effect),
 				position: sheet.mark.position,
+				team: sheet.team,
 			},
 		],
 		schemaVersion: SCENE_SCHEMA_VERSION,

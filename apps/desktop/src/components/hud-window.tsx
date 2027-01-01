@@ -20,6 +20,7 @@ import {
 import type { ReactNode } from "react";
 
 import type { HudPlan, PlanCheck } from "../lib/huds";
+import { useKeepWindow } from "../lib/keep-window";
 import { useTf2Running } from "../lib/queries";
 import { ConfirmAction } from "./confirm-action";
 
@@ -74,7 +75,10 @@ export function HudWindow({
 	open: boolean;
 	plan: HudPlan;
 }) {
-	const said = useTf2Running(open && !plan.parked).data;
+	const waits = open && !plan.parked;
+	const said = useTf2Running(waits).data;
+	// It says that it waits while TF2 runs, so it has to be there afterwards.
+	useKeepWindow(waits);
 	const running = plan.parked ? false : said;
 	const checks = plan.parked
 		? plan.checks

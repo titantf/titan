@@ -4,9 +4,10 @@
 // counts only a player's challenge rows, so the `challenges-auto-start` job
 // gives each player on a game server a row per challenge of those sets (once
 // the sets they need first are done) and brings back the sets a player had
-// disabled. Event sets (an event code) are never touched: a player starts
-// one by redeeming its code (event-codes.ts). A set players unlock with gems
-// (gem-unlock.ts) goes on for those who have it only. The one for new players
+// disabled. A set with an event code starts when a player redeems it
+// (event-codes.ts), and one to unlock with gems when they pay (gem-unlock.ts):
+// here those go on for who has them, with the steps staff added since. One with
+// a code that the player turned off stays off. The one for new players
 // (./first-steps.ts) starts with their first join, and here for who is still in
 // their first days (one that staff switched on after they joined). A run with nothing new
 // writes nothing.
@@ -25,7 +26,13 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { syncRunningCampaigns } from "../events/campaign-dates";
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { newPlayersAmong } from "./first-steps";
-import { isEventSet, isLive, needsGems, startsOnItsOwn } from "./rules";
+import {
+	type EventLink,
+	isEventSet,
+	isLive,
+	needsGems,
+	startsOnItsOwn,
+} from "./rules";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -33,9 +40,11 @@ export interface StartableSet {
 	/** Its challenges, in id order. */
 	challengeIds: string[];
 	id: string;
+	/** Of an event code: once the player turned it off, it stays off. */
+	keepsOff?: boolean;
 	/** Starts for new players, and goes on for who has challenges of it (#2089). */
 	newPlayersOnly?: boolean;
-	/** Unlocked with gems (#190): only for players who have challenges of it. */
+	/** Unlocked with gems (#190) or a code: only for who has challenges of it. */
 	ownersOnly?: boolean;
 	/** Sets to finish first (challenge_requirements). */
 	requiredSetIds: string[];
@@ -85,6 +94,9 @@ export function planPlayerStart(
 		if (closed && !started.has(set.id)) {
 			continue;
 		}
+		if (set.keepsOff && disabled.has(set.id)) {
+			continue;
+		}
 		if (!set.requiredSetIds.every(done)) {
 			continue;
 		}
@@ -116,6 +128,10 @@ export const setsFor = (
 ): StartableSet[] =>
 	sets.filter((s) => !s.serverId || serverIds.has(s.serverId));
 
+/** Players start it with an event code, and with nothing else. */
+const hasCode = (set: EventLink): boolean =>
+	(set.code ?? "") !== "" && !(set.eventId || set.tournamentId);
+
 interface LiveSets {
 	challengesBySet: Map<string, string[]>;
 	names: Map<string, string>;
@@ -125,8 +141,8 @@ interface LiveSets {
 }
 
 /**
- * The sets that start on their own now, with their challenges, and the
- * campaigns of the events that run now.
+ * The sets that start on their own now, with their challenges, the campaigns of
+ * the events that run now, and the sets that go on for who has them.
  */
 async function liveSets(now: Date): Promise<LiveSets | null> {
 	const categories = await ChallengeCategoryModel.find(
@@ -158,6 +174,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 		(s) =>
 			startsOnItsOwn({ ...s, newPlayersOnly: false }, now) ||
 			(!isEventSet(s) && needsGems(s, now)) ||
+			(hasCode(s) && isLive(s, now)) ||
 			(s.eventId && s.serverId && isLive(s, now))
 	);
 	if (live.length === 0) {
@@ -194,8 +211,9 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 					{
 						challengeIds,
 						id: String(s._id),
+						keepsOff: hasCode(s),
 						newPlayersOnly: s.newPlayersOnly,
-						ownersOnly: !s.eventId && needsGems(s, now),
+						ownersOnly: hasCode(s) || (!s.eventId && needsGems(s, now)),
 						requiredSetIds: requirements
 							.filter((r) => String(r.setId) === String(s._id))
 							.map((r) => String(r.requiredSetId)),

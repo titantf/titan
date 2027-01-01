@@ -5,7 +5,10 @@ import { type ItemSource, sourceKindOf } from "@hype/contracts/item-source";
 import { mongoose, ProfileModel } from "@hype/db";
 import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 import { ENV } from "../../../env.server";
-import { payColouredGems } from "../../coloured-gems/earn";
+import {
+	type ColouredGemEarning,
+	payColouredGems,
+} from "../../coloured-gems/earn";
 import { careerHotValues, raiseCareerXp } from "../../core/career-xp";
 import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
@@ -94,6 +97,8 @@ export interface GrantOpts {
 	/** Granted items: from a repeat set crate, the shop does not buy them (#2038). */
 	noResale?: boolean;
 	reason: string;
+	/** What it is for, if one event can pay for more than one (coloured gems). */
+	ref?: ColouredGemEarning["ref"];
 	/** The chest or fragment granted items came out of (item history, drops feed). */
 	sourceItemId?: ObjectId | string;
 }
@@ -436,7 +441,7 @@ export async function grantRewards(
 		}
 	}
 	await recordGameFound(ctx, user, found);
-	await payColouredGems(ctx, userId, opts.reason);
+	await payColouredGems(ctx, userId, opts);
 	return summary;
 }
 

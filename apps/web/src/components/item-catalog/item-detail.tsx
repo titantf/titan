@@ -154,7 +154,7 @@ function AttributeLines({ lines }: { lines: readonly PreviewLine[] }) {
 }
 
 /** Buy it in the Shop, see its market listings, open the Collection book. */
-function ItemLinks({ item }: { item: CatalogRow }) {
+function ItemLinks({ inBook, item }: { inBook: boolean; item: CatalogRow }) {
 	const shop = inShop(item);
 	return (
 		<div className="flex flex-wrap gap-2 pt-1">
@@ -178,13 +178,15 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 						: "Market"}
 				</Link>
 			) : null}
-			<Link
-				className={buttonVariants({ size: "sm", variant: "outline" })}
-				href={`/collection?item=${item.id}` as Route}
-			>
-				<BookOpenIcon />
-				Collection book
-			</Link>
+			{inBook ? (
+				<Link
+					className={buttonVariants({ size: "sm", variant: "outline" })}
+					href={`/collection?item=${item.id}` as Route}
+				>
+					<BookOpenIcon />
+					Collection book
+				</Link>
+			) : null}
 			<WishButton itemId={item.id} withLabel />
 			<ShareToFeedButton
 				name={item.name}
@@ -321,7 +323,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 						</p>
 					) : null}
 					<ItemPreview item={preview} />
-					<ItemLinks item={item} />
+					<ItemLinks inBook={detail.inBook} item={item} />
 				</div>
 			</div>
 

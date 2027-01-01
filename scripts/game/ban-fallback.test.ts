@@ -6,7 +6,10 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ADMIN_INGAME_BAN_MAX_MINUTES } from "../../packages/game-contract/src";
+import {
+	ADMIN_INGAME_BAN_MAX_MINUTES,
+	banLiftsSection,
+} from "../../packages/game-contract/src";
 
 const ADMIN = join(
 	import.meta.dir,
@@ -57,6 +60,27 @@ describe("titan-admin local ban fallback", () => {
 		expect(fallback.match(BAN_IDENTITY_RE)).toHaveLength(1);
 		expect(fn(bans, "public void Bans_OnBanResult(")).toContain(
 			"Bans_Fallback(status, fallback, minutes, reason, actor);"
+		);
+	});
+
+	test("every ban that stays on the server is noted, so a lift on the website takes it away (#5086)", () => {
+		expect(fallback).toContain("LocalBans_Note(identity, minutes);");
+		const client = fn(bans, "public Action OnBanClient(");
+		const identity = fn(bans, "public Action OnBanIdentity(");
+		expect(client.split("LocalBans_Note(steam2, time);")).toHaveLength(3);
+		expect(identity.split("LocalBans_Note(identity, time);")).toHaveLength(3);
+		for (const header of [
+			"public void Bans_OnBanResult(",
+			"public Action OnRemoveBan(",
+		]) {
+			expect(fn(bans, header)).toContain("LocalBans_Forget(steamId);");
+		}
+		const main = readFileSync(join(ADMIN, "..", "titan-admin.sp"), "utf8");
+		expect(fn(main, "public void TitanAPI_OnBootstrap(")).toContain(
+			"LocalBans_OnBootstrap();"
+		);
+		expect(fn(read("localbans.sp"), "void LocalBans_OnBootstrap(")).toContain(
+			`"${banLiftsSection.name}.accounts.%s"`
 		);
 	});
 

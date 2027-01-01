@@ -7,6 +7,7 @@ import {
 	type TradeEvent,
 	type TradeState,
 } from "@hype/contracts/live-trade-rules";
+import { dollarInputToCents } from "@hype/contracts/money";
 import { countLabel, formatCredits } from "@/lib/format";
 import {
 	diffOffers,
@@ -226,23 +227,19 @@ export function eventLine(
 	}
 }
 
-const MONEY = /^\$?\s*(\d+)?(?:[.,](\d{1,2}))?$/;
+/** ".5", without the nought that the shared grammar asks for. */
+const NO_WHOLE = /^(\$?\s*)(?=[.,]\d)/;
 
 /**
- * A typed credits amount in cents: "2.5", "2,50" and "$2.50" are 250, an
- * empty field is 0. Null when it is not an amount (letters, a minus, more
- * than two decimals).
+ * A typed credits amount in cents: "2.5", "2,50" and "$2.50" are 250, "1,000"
+ * is a thousand credits, an empty field is 0. Null when it is not an amount
+ * (letters, a minus, more than two decimals).
  */
 export function parseCents(text: string): number | null {
 	const typed = text.trim();
-	if (typed === "") {
-		return 0;
-	}
-	const match = MONEY.exec(typed);
-	if (!match || (match[1] === undefined && match[2] === undefined)) {
-		return null;
-	}
-	return Number(match[1] ?? 0) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+	return typed === ""
+		? 0
+		: dollarInputToCents(typed.replace(NO_WHOLE, (start) => `${start}0`));
 }
 
 /** "Joined 2 days ago, no finished trades yet." for a new account, else null. */

@@ -138,6 +138,14 @@ describe("legacy redirects", () => {
 		}
 	});
 
+	test("the old feed of patch notes leads to today's updates", () => {
+		const to = new Map(
+			LEGACY_REDIRECTS.map(([source, destination]) => [source, destination])
+		);
+		expect(to.get("/rss_patches")).toBe("/updates/rss.xml");
+		expect(to.get("/rss_patches.php")).toBe("/updates/rss.xml");
+	});
+
 	test("a redirect to a docs page leads to one that exists", () => {
 		const pages = docsPages();
 		for (const [source, destination] of LEGACY_REDIRECTS) {

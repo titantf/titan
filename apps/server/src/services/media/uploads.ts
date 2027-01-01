@@ -265,7 +265,9 @@ export async function removeMedia(
 			"This picture is part of a Workshop item, so it stays with it. Take the item back first if staff have not accepted it yet."
 		);
 	}
-	if (!actor.staff && (await shownInContest(id))) {
+	// Staff too, for a picture of their own: the form drops one it thinks was
+	// never sent in, and that must not take a standing entry out.
+	if ((own || !actor.staff) && (await shownInContest(id))) {
 		throw new DomainError(
 			409,
 			CODES.inContest,

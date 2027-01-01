@@ -30,6 +30,7 @@ import {
 
 import { tierStepsSoon } from "../../achievements/sync-soon";
 import { sharePlaytime } from "../../social/moment-events-more";
+import { registerEarlyRead } from "../core/early-reads";
 import { type PlayerState, playerStateOf } from "../core/player-state";
 import {
 	type CounterWindow,
@@ -51,6 +52,7 @@ import {
 	settleBattleDay,
 } from "./battle-streak";
 import { bucketExpiresAt, daysBefore, hoursOf, utcDay } from "./util";
+import { earlyWeek, weekBefore } from "./week-play";
 import { claimEarnedTiers, isTierClaimed } from "./weekly-claim";
 
 /** Seconds per day that may count (24 h across every server). */
@@ -218,7 +220,7 @@ async function handlePlaytime(
 	const to = Math.min(window.to.getTime(), ctx.occurredAt.getTime());
 	const elapsed = Math.max(0, (to - window.from.getTime()) / 1000);
 	const day = utcDay(ctx.receivedAt);
-	const before = await secondsBefore(ctx, steamId, day);
+	const before = await weekBefore(ctx, steamId, MAX_SECONDS_PER_DAY / 2);
 	const leftToday = MAX_SECONDS_PER_DAY - before.today;
 	let budget = Math.max(0, Math.min(elapsed + cap.burst, leftToday));
 	// Cross-key, session-cumulative: one burst per session, never per event.
@@ -253,12 +255,12 @@ async function handlePlaytime(
 			$setOnInsert: { expiresAt: bucketExpiresAt(day), userId: ctx.userId },
 		},
 		{
-			projection: BATTLE_DAY_FIELDS,
+			projection: { ...BATTLE_DAY_FIELDS, total: 1 },
 			returnDocument: "after",
 			session: ctx.session,
 			upsert: true,
 		}
-	).lean<BattleDay>();
+	).lean<BattleDay & { total?: number }>();
 	if (kept.total > 0) {
 		const played = await ServerPlaytimeModel.findOneAndUpdate(
 			{ steamId },
@@ -292,7 +294,7 @@ async function handlePlaytime(
 			);
 		}
 	}
-	const weekly = before.week + kept.total;
+	const weekly = before.earlier + (today?.total ?? 0);
 	ctx.hot(steamId, "social.weeklyHours", hoursOf(weekly));
 	if ((await claimEarnedTiers(ctx, steamId, weekly)).length > 0) {
 		ctx.touch(steamId, "social");
@@ -304,23 +306,7 @@ async function handlePlaytime(
 	return { ignored };
 }
 
-/** Seconds of `day` and of the 7 days up to it, before this event adds its own. */
-async function secondsBefore(
-	ctx: EventCtx,
-	steamId: string,
-	day: string
-): Promise<{ today: number; week: number }> {
-	const rows = await GamePlaytimeDayModel.find(
-		{ day: { $gte: daysBefore(ctx.receivedAt, 6) }, steamId },
-		{ day: 1, total: 1 },
-		{ session: ctx.session }
-	).lean<{ day: string; total?: number }[]>();
-	return {
-		today: rows.find((r) => r.day === day)?.total ?? 0,
-		week: rows.reduce((sum, r) => sum + (r.total ?? 0), 0),
-	};
-}
-
 export function registerPlaytime(): void {
 	registerCounterPrefix("playtime", handlePlaytime);
+	registerEarlyRead(earlyWeek);
 }

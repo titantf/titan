@@ -43,6 +43,8 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"gallery_submit_bans",
 	"trade_bans",
 	"shadow_bans",
+	// Strikes never expire, and the third one is a permanent ban (#6444).
+	"strikes",
 	// The starting credits are once per Steam account (#1716): without its row
 	// a deleted account that comes back is a new player again.
 	"welcome_boosts",

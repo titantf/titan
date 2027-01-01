@@ -16,6 +16,7 @@ import { field, snowflake } from "./dm-reply";
 import {
 	descriptionParts,
 	editFields,
+	fileNames,
 	NO_TEXT,
 	TEXT_MAX,
 	textFields,
@@ -124,6 +125,8 @@ interface Cached {
 	authorId: string;
 	authorName: string;
 	content: string;
+	/** The names of its files. */
+	files: string;
 }
 
 export interface GuildLogsConfig {
@@ -231,6 +234,7 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 				authorId: m.authorId,
 				authorName: userName(m.author),
 				content,
+				files: fileNames(data),
 			});
 		}
 	}
@@ -252,6 +256,7 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			authorId: m.authorId,
 			authorName: userName(m.author),
 			content,
+			files: fileNames(data),
 		});
 		// Discord also sends old messages again, with their old edit time, when
 		// it only refreshed a picture or a link.
@@ -286,7 +291,10 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 				{
 					color: Color.delete,
 					description: `<@${before.authorId}> ${before.authorName} in <#${channelId}>`,
-					fields: textFields("Text", before.content),
+					fields: [
+						...textFields("Text", before.content),
+						...(before.files ? [{ name: "Files", value: before.files }] : []),
+					],
 					footer: footer(before.authorId),
 					timestamp: new Date().toISOString(),
 					title: "Message deleted",
@@ -307,8 +315,9 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			const before = id ? cache.get(id) : undefined;
 			if (id && before) {
 				forget(id);
+				const words = before.content.replace(WHITESPACE, " ");
 				lines.push(
-					`<@${before.authorId}>: ${before.content.replace(WHITESPACE, " ") || NO_TEXT}`
+					`<@${before.authorId}>: ${[words, before.files].filter(Boolean).join(" ") || NO_TEXT}`
 				);
 			}
 		}

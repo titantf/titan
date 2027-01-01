@@ -289,6 +289,22 @@ describe("wear", () => {
 		);
 	});
 
+	test("an untouched copy is never listed, whatever became of theirs (#6704)", async () => {
+		const [ann, bob] = await Promise.all([makeUser(), makeUser()]);
+		const { slug } = await saveLoadout(bob, { visibility: "unlisted" });
+		const wears: Wear[] = [{ class: "scout", slug }];
+		const takeOff = () => wear(ann, [{ class: "scout", slug: null }]);
+		await wear(ann, wears);
+		await patch(bob, slug, { payload: PISTOL_ONLY });
+		await takeOff();
+		expect(await mine(ann)).toEqual([]);
+		// With a pick of Ann's own it is.
+		await wear(ann, wears);
+		await pick(ann, BAT_ONLY);
+		await takeOff();
+		expect(await mine(ann)).toHaveLength(1);
+	});
+
 	test("many classes at once, all or none", async () => {
 		const ann = await makeUser();
 		const { loadouts } = await wear(

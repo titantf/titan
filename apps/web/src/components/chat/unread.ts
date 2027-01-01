@@ -146,11 +146,3 @@ export function deletedSince(
 				.map((item) => item.id)
 				.filter((id) => id >= start && !has.has(id));
 }
-
-/** "3 new messages", "99+ new messages" for the jump button. */
-export function newMessagesLabel(count: number): string {
-	if (count > 99) {
-		return "99+ new messages";
-	}
-	return `${count} new ${count === 1 ? "message" : "messages"}`;
-}

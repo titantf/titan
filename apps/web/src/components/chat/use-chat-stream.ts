@@ -9,6 +9,7 @@ import {
 	STREAM_CHECK_MS,
 	STREAM_HIDDEN_MS,
 	type StreamStatus,
+	streamLoss,
 	streamRetryDelay,
 	streamStale,
 	streamUrl,
@@ -46,9 +47,9 @@ interface Options {
 
 /**
  * Listen to one channel's live stream. The browser reconnects by itself and
- * resumes from the last event it saw; after a few failed connects in a row
- * the status turns `fallback` (the caller polls instead) and the stream is
- * tried again within a minute.
+ * resumes from the last event it saw; after a few failed or silent connects in
+ * a row the status turns `fallback` (the caller polls instead) until the
+ * stream is back; it is tried again within a minute.
  *
  * The browser does not notice a connection that died without closing (a
  * laptop waking from sleep, a phone that changed networks): the stream is
@@ -89,6 +90,7 @@ export function useChatStream({
 		let pause: ReturnType<typeof setTimeout> | undefined;
 		/** The tab has been hidden for a while: no stream until it is shown. */
 		let paused = false;
+		/** Failed or silent connections since the last `ready`. */
 		let failures = 0;
 		let stopped = false;
 		/** When the current connection last sent anything (or was opened). */
@@ -120,7 +122,9 @@ export function useChatStream({
 			if (stopped) {
 				return;
 			}
-			setStatus("connecting");
+			// A try from the fallback stays `fallback`: the caller polls until
+			// the stream is back.
+			setStatus(afterFailure(failures).status);
 			lastEvent = Date.now();
 			const es = new EventSource(
 				streamUrl(channelId, lastId.current ?? liveRef.current, list),
@@ -157,14 +161,7 @@ export function useChatStream({
 				if (next.fallback || es.readyState === EventSource.CLOSED) {
 					es.close();
 					source = null;
-					if (next.fallback) {
-						retry = setTimeout(() => {
-							failures = 0;
-							connect();
-						}, streamRetryDelay(true));
-					} else {
-						retry = setTimeout(connect, streamRetryDelay(false));
-					}
+					retry = setTimeout(connect, streamRetryDelay(next.fallback));
 				}
 			});
 		};
@@ -177,7 +174,6 @@ export function useChatStream({
 			clearTimeout(retry);
 			source?.close();
 			source = null;
-			failures = 0;
 			paused = false;
 			connect();
 		};
@@ -186,11 +182,17 @@ export function useChatStream({
 		// arrive): judge the stream only while the page is shown.
 		const check = setInterval(() => {
 			const now = Date.now();
-			const stale = streamStale(lastEvent, lastCheck, now);
+			const loss = streamLoss(lastEvent, lastCheck, now);
 			lastCheck = now;
-			if (!document.hidden && source && stale) {
-				reconnect();
+			if (document.hidden || !source || !loss) {
+				return;
 			}
+			// Silent while the device was awake: something on the way holds the
+			// stream back without an error. It counts as a failed connect.
+			if (loss === "silent") {
+				failures += 1;
+			}
+			reconnect();
 		}, STREAM_CHECK_MS);
 
 		/** Hidden for long enough: let go of the stream. */

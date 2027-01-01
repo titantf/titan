@@ -1,7 +1,7 @@
 // The old Freak Fortress 2 natives that plugins/tf2x10.sp calls (#tryinclude <freak_fortress_2>):
 // without it tf2x10 compiled its FF2 code out, so the boss team got x10 weapon stats on top of the
-// boss configs. With it x10 leaves the boss team alone while FF2 runs (ShouldDisableWeapons) and keeps
-// its Backburner airblast rage rule. The outline natives are for tf2x10/boss.sp (titantf/titan#6298).
+// boss configs. With it x10 leaves the boss team alone while FF2 runs (ShouldDisableWeapons). The charge
+// (rage) and outline natives are for tf2x10/boss.sp (titantf/titan#6298).
 // FF2 Rewrite 1.3.319 still registers them (core/natives_old.sp, library "freak_fortress_2").
 // tf2x10 includes this with REQUIRE_PLUGIN off and marks every native optional (titantf/titan#626).
 #if defined _FF2_included

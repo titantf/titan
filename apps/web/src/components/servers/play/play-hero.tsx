@@ -55,6 +55,9 @@ const PHONE = "(max-width: 767.98px), (max-height: 480px)";
 
 const never = () => () => undefined;
 
+/** A server brings its map's picture itself (`state.mapCover`). */
+const NO_COVERS: ReadonlyMap<string, string> = new Map();
+
 /**
  * Fades a backdrop picture in once it has loaded. One that is in the server's
  * HTML shows as it comes in: it is the largest thing on the page, and to fade
@@ -366,7 +369,6 @@ export function PlayHero({
 	slots,
 	heroRef,
 	menu,
-	thumbnails,
 	rail,
 	card,
 }: {
@@ -394,8 +396,6 @@ export function PlayHero({
 	heroRef: RefObject<HTMLElement | null>;
 	/** The menu background the server sent, for a map without a picture. */
 	menu: MenuBackdrop;
-	/** Staff map thumbnails by map, for the picture. */
-	thumbnails: ReadonlyMap<string, string>;
 	/** The playlist tiles on the stage's foot (playlists/playlist-lobby.tsx, #994). */
 	rail?: ReactNode;
 	/** A card in place of the server card (the picked playlist, #994). */
@@ -416,7 +416,7 @@ export function PlayHero({
 				<HeroPicture
 					map={mapBackdrop(
 						row?.server.state?.map,
-						thumbnails,
+						NO_COVERS,
 						row?.server.state?.mapCover
 					)}
 					menu={menu}

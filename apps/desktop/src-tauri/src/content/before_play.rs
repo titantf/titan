@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
 
+use super::auto_update::to_queue;
 use super::listing::list_titan_packs_in;
 use super::manifest::{PackStatus, PackTarget};
 use super::queue::{push_first, skip_updates, Item, Queue};
@@ -64,22 +65,24 @@ fn is_behind(pack: &PackView) -> bool {
     pack.status == PackStatus::Outdated && pack.target == PackTarget::Tf && mods::find(&pack.key).is_none()
 }
 
-async fn outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> {
+async fn outdated(app: &AppHandle, state: &AppState) -> Vec<Item> {
     let on = crate::account_settings::settings_ready(app.state::<AppState>())
         .await
         .is_ok_and(|settings| settings.auto_update_content);
+    if !on {
+        return Vec::new();
+    }
+    behind(state, &app.state::<Queue>()).await
+}
+
+async fn behind(state: &AppState, queue: &Queue) -> Vec<Item> {
     let Ok(tf2) = state.tf2().await else { return Vec::new() };
     // Without a turned on pack there is nothing to ask titan.tf for.
-    if !on || local_packs(&tf2).await.iter().all(|(_, disabled)| *disabled) {
+    if local_packs(&tf2).await.iter().all(|(_, disabled)| *disabled) {
         return Vec::new();
     }
     match list_titan_packs_in(state).await {
-        Ok(list) if list.offline_reason.is_none() => list
-            .packs
-            .into_iter()
-            .filter(is_behind)
-            .map(|pack| Updating { key: pack.key, name: pack.name })
-            .collect(),
+        Ok(list) if list.offline_reason.is_none() => to_queue(list.packs.into_iter().filter(is_behind), queue),
         _ => Vec::new(),
     }
 }
@@ -100,16 +103,17 @@ pub async fn queue_outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> 
         return Vec::new();
     }
     let start = Instant::now();
-    let Ok(packs) = tokio::time::timeout(LOOK_LIMIT, outdated(app, state)).await else {
+    let Ok(items) = tokio::time::timeout(LOOK_LIMIT, outdated(app, state)).await else {
         log::warn!("before TF2: no answer about newer packs after {} s", LOOK_LIMIT.as_secs());
         return Vec::new();
     };
-    log::info!("before TF2: {} outdated packs, asked for {} ms", packs.len(), start.elapsed().as_millis());
-    if packs.is_empty() {
-        return packs;
+    log::info!("before TF2: {} outdated packs, asked for {} ms", items.len(), start.elapsed().as_millis());
+    if items.is_empty() {
+        return Vec::new();
     }
-    let items = packs.iter().map(|pack| Item { auto: Some(pack.name.clone()), ..Item::new(pack.key.clone()) });
-    push_first(app, items.collect());
+    let name = |item: &Item| item.auto.clone().unwrap_or_else(|| item.key.clone());
+    let packs = items.iter().map(|item| Updating { key: item.key.clone(), name: name(item) }).collect();
+    push_first(app, items);
     left(app, packs)
 }
 
@@ -160,8 +164,36 @@ pub async fn skip(app: &AppHandle, state: &AppState) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::moved::tests::{Player, Published, Site};
+    use super::super::queue::push;
     use super::*;
     use crate::settings::Settings;
+
+    #[tokio::test]
+    async fn a_pack_that_loses_its_files_again_is_repaired_once() {
+        let site = Site::start().await;
+        let player = Player::new(&site);
+        let packs: [Published<'_>; 1] = [("core", "1", &[("sound/a.wav", "a"), ("sound/b.wav", "bb")])];
+        site.publish_as(&packs, "tf");
+        player.install("core").await.expect("install");
+        let app = tauri::test::mock_app();
+        app.manage(Queue::default());
+        app.manage(player.state);
+        let (state, queue) = (app.state::<AppState>(), app.state::<Queue>());
+        assert!(behind(&state, &queue).await.is_empty());
+
+        let sound = player.dir.path().join("tf/custom/titan-core/sound/a.wav");
+        std::fs::remove_file(&sound).expect("damage");
+        let items = behind(&state, &queue).await;
+        assert!(items.len() == 1 && items[0].repair);
+        push(app.handle(), items);
+        while queue.has("core") {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(sound.is_file());
+        std::fs::remove_file(&sound).expect("damage");
+        assert!(behind(&state, &queue).await.is_empty(), "TF2 doesn't wait for it on every click");
+    }
 
     #[test]
     fn tf2_waits_for_an_update_the_player_started() {

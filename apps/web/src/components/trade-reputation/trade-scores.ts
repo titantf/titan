@@ -54,6 +54,9 @@ async function readScore(steamId: string): Promise<TradeReputation | null> {
 	return (await answer)[steamId] ?? null;
 }
 
+export const tradeScoreKey = (steamId: string | null) =>
+	["trade-score", steamId] as const;
+
 /**
  * Undefined while it is read; null for a player without a profile. `initial`
  * is the answer a page already has from the server.
@@ -67,7 +70,7 @@ export function useTradeScore(
 		enabled: id !== null,
 		initialData: initial,
 		queryFn: () => readScore(id ?? ""),
-		queryKey: ["trade-score", id],
+		queryKey: tradeScoreKey(id),
 		// Decoration only: without an answer the row stays without a score.
 		retry: false,
 		staleTime: FRESH_MS,

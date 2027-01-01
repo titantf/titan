@@ -86,6 +86,8 @@ export function useLiveCounts<T extends Element>(
 ): {
 	counts: LiveCounts | null;
 	row: RefObject<T | null>;
+	/** When the server said them (0: not yet). */
+	saidAt: number;
 } {
 	const saved = of !== undefined && SAVED_ID.test(of.id);
 	const { onScreen, ref } = useOnScreen<T>(saved);
@@ -95,7 +97,11 @@ export function useLiveCounts<T extends Element>(
 		refetchInterval: livePoll(POLL_MS),
 		refetchIntervalInBackground: false,
 	});
-	return { counts: query.data ?? null, row: ref };
+	return {
+		counts: query.data ?? null,
+		row: ref,
+		saidAt: query.dataUpdatedAt,
+	};
 }
 
 type Ids = readonly (string | null | undefined)[];

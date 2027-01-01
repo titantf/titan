@@ -17,6 +17,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 
+import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import {
 	type FilterMemory,
 	useUrlFilters,
@@ -102,6 +103,8 @@ export function useReportWrite<I, O>(
 			attempt.reset();
 			onDone(out);
 			client.invalidateQueries({ queryKey: [...section, "list"] });
+			// The counts in the menu and on the home page.
+			client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
 		},
 	});
 }

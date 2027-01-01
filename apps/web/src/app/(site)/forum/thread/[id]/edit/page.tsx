@@ -46,6 +46,7 @@ export default async function EditThreadPage({
 			<ThreadForm
 				categories={categories.items}
 				initial={{
+					allowReactions: thread.allowReactions !== false,
 					id: thread.id,
 					locked: thread.locked,
 					message: thread.message,

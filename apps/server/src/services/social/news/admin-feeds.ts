@@ -247,11 +247,11 @@ async function loadForChange(id: string) {
 	return { bot, feed };
 }
 
-/** PATCH /api/admin/feeds/:id with a full draft. */
+/** PATCH /api/admin/feeds/:id with the changed settings; the others stay. */
 export async function updateFeed(
 	actor: StaffActor,
 	id: string,
-	draft: FeedDraft,
+	changes: Partial<FeedDraft>,
 	opts: AdminOptions = {}
 ): Promise<AdminFeed> {
 	const { bot, feed } = await loadForChange(id);
@@ -262,6 +262,7 @@ export async function updateFeed(
 		picture: bot.picture ?? null,
 		url: feed.url,
 	};
+	const draft: FeedDraft = { ...before, ...changes };
 	const name = draft.name.trim();
 	await assertStoredPicture(draft.picture);
 	await assertUnique({ name, url: draft.url }, feed._id);

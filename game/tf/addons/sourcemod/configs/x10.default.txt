@@ -10,6 +10,16 @@
 		"fire rate bonus" "0.9" //+10% Firing Rate
 		"damage bonus" "1.1" //+10% Damage
 	}
+	"221" //Holy Mackerel
+	{
+		"fire rate bonus" "0.9" //+10% Firing Rate
+		"damage bonus" "1.1" //+10% Damage
+	}
+	"999" //Festive Holy Mackerel
+	{
+		"fire rate bonus" "0.9" //+10% Firing Rate
+		"damage bonus" "1.1" //+10% Damage
+	}
 	"660" //Festive Bat
 	{
 		"fire rate bonus" "0.9" //+10% Firing Rate

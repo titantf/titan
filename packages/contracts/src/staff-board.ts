@@ -63,6 +63,8 @@ export type BoardQuery = z.output<typeof boardQuery>;
 
 /** POST /api/admin/board/move */
 export const boardMoveInput = z.object({
+	/** Where the board showed it: refused when it is somewhere else by now. */
+	from: columnSchema.optional(),
 	kind: z.enum(BOARD_MOVE_KINDS),
 	number: z.number().int().positive().max(2_147_483_647),
 	to: columnSchema,

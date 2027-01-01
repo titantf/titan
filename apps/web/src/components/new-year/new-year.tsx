@@ -4,6 +4,7 @@ import "./new-year.css";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useUsable } from "@/hooks/use-usable";
 import { useViewerZone } from "@/hooks/use-viewer-zone";
 import {
 	claimMidnight,
@@ -23,6 +24,7 @@ import {
 	writeNewYearPreview,
 } from "@/lib/new-year-gate";
 
+import { NewYearConfetti } from "./new-year-confetti";
 import { NewYearShow } from "./new-year-show";
 
 /** The clock is read this often: laptops sleep, and the look has an end. */
@@ -56,14 +58,16 @@ function shownStorage(): ShownStorage | null {
 }
 
 /**
- * The New Year on the site: the look of 31 December and 1 January, and
- * fireworks at each midnight on Earth and at the visitor's own. A preview shows
+ * The New Year on the site: the look of 31 December and 1 January with light
+ * confetti falling all day, and fireworks at each midnight on Earth and at the visitor's own. A preview shows
  * the look and plays its midnight once on every page load. The seasonal layer
  * loads this chunk only then (lib/new-year-gate.ts), and not at all with
  * reduced motion or the quiet look.
  */
 export function NewYear() {
 	const zone = useViewerZone();
+	// As the snow: measuring a page that still loads is one more layout of it.
+	const usable = useUsable();
 	const [preview] = useState(startPreview);
 	const [realLook, setRealLook] = useState<number | null>(null);
 	const [show, setShow] = useState<Midnight | null>(() =>
@@ -121,6 +125,7 @@ export function NewYear() {
 					data-season-decor=""
 				/>
 			)}
+			{look !== null && usable ? <NewYearConfetti /> : null}
 			{show ? (
 				<NewYearShow key={show.at} midnight={show} onDone={onDone} />
 			) : null}

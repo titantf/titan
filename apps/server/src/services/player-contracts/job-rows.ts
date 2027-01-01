@@ -17,7 +17,7 @@ export interface PlayerJobRow {
 
 /** The player jobs among `contractIds`; a staff contract has no row. */
 export async function playerJobRows(
-	contractIds: readonly Id[]
+	contractIds: readonly (Id | string)[]
 ): Promise<PlayerJobRow[]> {
 	return contractIds.length > 0
 		? await PlayerContractModel.find(

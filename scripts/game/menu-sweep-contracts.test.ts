@@ -157,9 +157,17 @@ describe("MvM and raids", () => {
 	});
 
 	test("!times opens the records", () => {
-		expect(fn(read("titan-mvm/times.sp"), "Times_OnMenu")).toContain(
+		expect(fn(read("titan-mvm/times-menu.sp"), "Times_OnMenu")).toContain(
 			"Records_OpenHere(client);"
 		);
+	});
+
+	test("!times never rates a run of another mission (#6379)", () => {
+		const menu = fn(read("titan-mvm/times-menu.sp"), "Times_Menu");
+		const plain = menu.indexOf("if (shown && other)");
+		expect(plain).toBeGreaterThan(-1);
+		expect(menu.indexOf("Rating_WaveLine(")).toBeGreaterThan(plain);
+		expect(menu).toContain("!(shown && other) && Rating_Times(");
 	});
 
 	test("two team sizes or difficulties switch in place", () => {

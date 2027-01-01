@@ -14,29 +14,26 @@ import {
 	wantFreshCopy,
 } from "../lib/fresh-copy";
 import { keys, useCommand, useContent, useLegacy } from "../lib/queries";
+import { saveChoice, savedText } from "../lib/saved-choice";
 import { call } from "../lib/tauri";
 import type { LegacyCleanup } from "../lib/types";
 import { useInstalls } from "./install-provider";
 
 /** Set once the player undid a move: from then on only offer it. */
 const KEPT_KEY = "titan.legacy-dlc.kept";
+const MOVED_KEY = "titan.legacy-dlc.moved";
 const INVALIDATE = [keys.legacy, keys.custom, keys.content];
 
 const items = (n: number) => (n === 1 ? "1 item" : `${n} items`);
 
-function isKept() {
-	try {
-		return localStorage.getItem(KEPT_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
+const isKept = () => savedText(KEPT_KEY) === "1";
 
-function keep() {
+/** The last move: its Undo stays, also after a restart, until it is answered. */
+function savedMove(): LegacyCleanup | null {
 	try {
-		localStorage.setItem(KEPT_KEY, "1");
+		return JSON.parse(savedText(MOVED_KEY) ?? "null");
 	} catch {
-		// No storage: the launcher asks again next launch.
+		return null;
 	}
 }
 
@@ -91,14 +88,18 @@ const FRESH_TEXT: Record<FreshPhase, string> = {
 export function LegacyDlc() {
 	const tf2Found = useContent().data?.tf2Found ?? false;
 	const legacy = useLegacy(tf2Found);
-	const [moved, setMoved] = useState<LegacyCleanup | null>(null);
+	const [moved, setMoved] = useState(savedMove);
+	const keepMove = (move: LegacyCleanup | null) => {
+		saveChoice(MOVED_KEY, move && JSON.stringify(move));
+		setMoved(move);
+	};
 	const [hidden, setHidden] = useState<string | null>(null);
 	const tried = useRef(false);
 	const fresh = useFreshContent();
 	const { drop, running } = useInstalls();
 	const remove = useCommand("remove_legacy_content", INVALIDATE, {
 		success: (r) => {
-			setMoved(r);
+			keepMove(r);
 			wantFreshCopy();
 			return null;
 		},
@@ -107,8 +108,8 @@ export function LegacyDlc() {
 		// The old DLC stays away, so its packs are still needed.
 		error: wantFreshCopy,
 		success: () => {
-			keep();
-			setMoved(null);
+			saveChoice(KEPT_KEY, "1");
+			keepMove(null);
 			return "Moved the old Titan 2 DLC back to tf/custom";
 		},
 	});
@@ -152,7 +153,7 @@ export function LegacyDlc() {
 						<Button
 							className="rounded-full"
 							disabled={restore.isPending}
-							onClick={() => setMoved(null)}
+							onClick={() => keepMove(null)}
 							size="sm"
 							variant="ghost"
 						>

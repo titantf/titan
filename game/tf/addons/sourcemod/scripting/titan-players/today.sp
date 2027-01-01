@@ -378,7 +378,8 @@ static bool Today_IsSteamId64(const char[] text)
 			return false;
 		}
 	}
-	return strlen(text) == 17 && strncmp(text, "7656119", 7) == 0;
+	// 7656120: the accounts made since number 2,039,734,272 (#6680)
+	return strlen(text) == 17 && (strncmp(text, "7656119", 7) == 0 || strncmp(text, "7656120", 7) == 0);
 }
 
 /** First unclaimed weekly tier of the feed (`weeklyTiers`, absent on older APIs): its reward label in `out`, its hours, or 0. */

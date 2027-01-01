@@ -69,6 +69,8 @@ export interface StaffEventRow {
 	startAt: string;
 	state: StaffEventState;
 	title: string;
+	/** Its last change, sent back with an approval. Absent from an older server. */
+	version?: string;
 }
 
 export type StaffEventCounts = Record<StaffEventStatus, number>;

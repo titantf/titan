@@ -102,6 +102,24 @@ describe("offers", () => {
 		expect((await offerOf(player))?.active).toBe(false);
 	});
 
+	test("a change without a note keeps the note, an empty note clears it", async () => {
+		const player = await makePlayer();
+		const change = async (
+			over: Parameters<typeof offerInput>[0]
+		): Promise<string> =>
+			(await saveOffer(player.userId, offerInput(over), ctx)).note;
+		const note = "Любой класс, кроме шпиона".repeat(3);
+		expect(await change({ note })).toBe(note);
+		expect(await change({ note: undefined, pricePerMinute: 20 })).toBe(note);
+		// Who pays changed in game: a new offer, the same note.
+		expect(await change({ kind: "hirer", note: undefined })).toBe(note);
+		expect(await change({ kind: "hirer", note: "" })).toBe("");
+		// Taken down, then put up again in game: a note nobody sees does not come back.
+		await change({ note });
+		await closeOffer(player.userId, ctx);
+		expect(await change({ note: undefined })).toBe("");
+	});
+
 	test("a new, a low level and a banned account cannot make one", async () => {
 		const low = await makePlayer({ level: 1 });
 		const fresh = await makePlayer({ days: 0 });

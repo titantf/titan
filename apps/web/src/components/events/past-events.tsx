@@ -25,8 +25,11 @@ import {
 import type { EventItem } from "./types";
 import { addDays, isOver, startOfDay } from "./utils";
 
-/** The range API allows 100 days; one day of slack for the zone. */
-const PAST_DAYS = 99;
+/**
+ * The range API allows 100 days of 24 hours. One day of slack is for the zone,
+ * one for the hour that a change of the clocks adds.
+ */
+const PAST_DAYS = 98;
 
 /**
  * Community events that ended in the last few months, newest first, with the

@@ -21,6 +21,7 @@ import { useGuildAction } from "@/components/guilds/use-guild-action";
 import { api, errorMessage } from "@/lib/api-client";
 
 import { PickedContracts } from "./picked-contracts-lazy";
+import { guildContractsPath, usePickContract } from "./use-pick-contract";
 
 const PoolLoading = () => (
 	<div className="flex justify-center py-6">
@@ -34,9 +35,6 @@ const PickContractList = dynamic(
 	// A boundary of its own: the page stays while this loads (#2081).
 	{ loading: PoolLoading }
 );
-
-const base = (tag: string) =>
-	`/api/guilds/${encodeURIComponent(tag)}/contracts`;
 
 /** The pool while it loads, when it failed, or as the list to pick from. */
 function PoolBody({
@@ -77,13 +75,11 @@ function PickContractDialog({
 }) {
 	const pool = useQuery({
 		enabled: open,
-		queryFn: () => api.get<GuildContractPool>(`${base(tag)}/pool`),
+		queryFn: () =>
+			api.get<GuildContractPool>(`${guildContractsPath(tag)}/pool`),
 		queryKey: ["guilds", tag, "contracts", "pool"],
 	});
-	const pick = useGuildAction(
-		(contractId: string) => api.post(base(tag), { contractId }),
-		{ onDone: () => onOpenChange(false), success: "Contract picked." }
-	);
+	const pick = usePickContract(tag, () => onOpenChange(false));
 	const left = pool.data?.picksLeft ?? picksLeft;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -125,9 +121,10 @@ export function GuildContractsLive({
 	const [pickOpen, setPickOpen] = useState(false);
 	const pin = useGuildAction(
 		({ contractId, pinned }: { contractId: string; pinned: boolean }) =>
-			api.put(`${base(tag)}/${encodeURIComponent(contractId)}/pin`, {
-				pinned,
-			}),
+			api.put(
+				`${guildContractsPath(tag)}/${encodeURIComponent(contractId)}/pin`,
+				{ pinned }
+			),
 		{
 			success: ({ pinned }) =>
 				pinned ? "Contract pinned." : "Contract unpinned.",

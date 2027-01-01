@@ -19,6 +19,7 @@ import { Input } from "@hype/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { changedFields } from "@/lib/changed-fields";
 import { toast } from "@/lib/toast";
 
 import { errorMessage } from "../shared";
@@ -91,7 +92,7 @@ function FeedForm({
 		mutationFn: (url: string) => source.test(url),
 		onError: (error) =>
 			setTest({ message: errorMessage(error), status: "error" }),
-		onMutate: () => setTest({ status: "pending" }),
+		onMutate: (url) => setTest({ status: "pending", url }),
 		onSuccess: (result, url) => {
 			setTest({ result, status: "done", url });
 			// A test writes a log line too.
@@ -108,7 +109,9 @@ function FeedForm({
 	});
 	const save = useMutation({
 		mutationFn: () =>
-			feed ? source.update(feed.id, final) : source.create(final),
+			feed
+				? source.update(feed.id, changedFields(final, draftOf(feed)))
+				: source.create(final),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (saved) => {
 			toast.success(

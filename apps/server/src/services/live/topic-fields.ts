@@ -2,6 +2,16 @@
 // are of no interest to an open page (topic-routes.ts).
 import { CURRENCY_FIELDS } from "@hype/db";
 
+/** Fields of a thread the forum's lists show, and whether it takes reactions. */
+export const THREAD_LISTING_FIELDS = [
+	"allowReactions",
+	"deleted",
+	"locked",
+	"pinned",
+	"tagIds",
+	"title",
+] as const;
+
 /** Fields of a game server the server browser shows. */
 export const SERVER_LISTING_FIELDS = [
 	"address",

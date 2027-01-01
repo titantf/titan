@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native/hooks";
 import type { ComponentProps } from "react";
 import {
@@ -15,6 +15,7 @@ import { withUniwind } from "uniwind";
 import { NewDot } from "@/components/new-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useNewMarks } from "@/hooks/use-new-marks";
+import { openScreen } from "@/lib/navigate";
 import { tabHasNew, withNews } from "@/lib/new-marks";
 import { sideSpace } from "@/lib/page-width";
 import { tabBarHeight } from "@/lib/tab-bar";
@@ -59,7 +60,7 @@ const renderForumActions = () => (
 			accessibilityRole="button"
 			className="min-h-11 min-w-11 items-center justify-center px-2.5 active:opacity-60"
 			hitSlop={8}
-			onPress={() => router.push("/forum/new")}
+			onPress={() => openScreen("/forum/new")}
 		>
 			<StyledIonicons
 				className="text-foreground"

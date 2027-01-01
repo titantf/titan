@@ -1544,10 +1544,15 @@
 		"self dmg push force decreased"	"-349"
 		"damage bonus HIDDEN"	"90"
 	}
+	"736" //Sapper
+	{
+		"sapper damage penalty hidden"	"316"
+	}
 	"741" //Rainblower
 	{
 		"airblast cost decreased"	"0.001"
 		"mult airblast refire time"	"0.02"
+		"airblast vertical pushback scale"	"1000"
 		"airblast_destroy_projectile"	"1"
 		"damage bonus HIDDEN"	"8.82"
 	}
@@ -1914,6 +1919,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15006" //Rocket Launcher Reskin, Woodland Warrior
@@ -1986,6 +1992,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15018" //Pistol Reskin, Homemade Heater
@@ -2066,6 +2073,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15031" //Minigun Reskin, War Room
@@ -2092,6 +2100,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15035" //Pistol Reskin, Hickory Hole Puncher
@@ -2191,6 +2200,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15051" //Revolver Reskin, Dead Reckoner
@@ -2219,6 +2229,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15055" //Minigun Reskin, Brick House
@@ -2304,18 +2315,21 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15067" //Flame Thrower Reskin, Pumpkin Patch
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15068" //Flame Thrower Reskin, Nutcracker
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15069" //Scattergun Reskin, Nutcracker
@@ -2455,12 +2469,14 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15090" //Flame Thrower Reskin, Rainbow
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15091" //Grenade Launcher Reskin, Rainbow
@@ -2623,6 +2639,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15116" //Grenade Launcher Reskin, Coffin Nail
@@ -2787,6 +2804,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"15142" //Grenade Launcher Reskin, War Hawk
@@ -2904,6 +2922,7 @@
 	{
 		"airblast cost decreased"	"0.1"
 		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
 		"damage bonus HIDDEN"	"8.82"
 	}
 	"30665" //The Shooting Star
@@ -2975,6 +2994,8 @@
 	}
 	"402" //Bazaar Bargain
 	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
 		"maxammo primary increased"	"1000"
 		"damage bonus HIDDEN"	"13.3"
 	}

@@ -5,6 +5,7 @@ import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
 
 import { PlusDiscordRow } from "@/components/commerce/plus-discord";
+import { PlusPrice } from "@/components/commerce/plus-price";
 import {
 	SettingsCard,
 	SettingsSkeleton,
@@ -62,8 +63,8 @@ export function PlusSettings({
 						<div className="flex flex-col items-start gap-3 py-4">
 							<p className="text-muted-foreground text-sm">
 								Custom profile URL and banner, name colour, in-game title,
-								trails and target HUD colour are available to Titan+ members,
-								from US$2.29 / month.
+								trails and target HUD colour are available to Titan+ members
+								<PlusPrice before=", for " />.
 							</p>
 							<Link className={buttonVariants({ size: "sm" })} href="/plus">
 								<SparklesIcon />

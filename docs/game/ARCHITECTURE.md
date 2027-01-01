@@ -165,7 +165,7 @@ Therefore **all `titan-api` SQLite access is synchronous on the main thread**: p
 `BEGIN`/`COMMIT`. Nothing is ever formatted into SQL text (payloads contain player text).
 `titan-api` never issues a threaded query on this connection, so no `SQL_LockDatabase`
 is needed. The file is opened once in `OnPluginStart` with
-`SQLite_UseDatabase("titan_local", err)`, then
+`Wal_Open("titan_local")` (`titan-api/wal.sp`): for the game alone, others get "database is locked". Then
 `PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=50;`. A small
 transaction costs tens of microseconds, but waits while ext4 writes its journal for other files
 (50 to 300 ms), so our servers give `data/sqlite` its own small file system
@@ -1278,9 +1278,9 @@ Each event goes through these checks:
    `newUsers` budget.
 9. **Last-write-wins** settings (`player.settings.set`, `cosmetics.set`, `plus.set`) compare
    per-key `updatedAt` (`Profile.gameSettingsUpdatedAt`, `GameCosmetics.updatedAt`,
-   `Profile.plusUpdatedAt`) against the event's `occurredAt`. The **website** settings, Plus
-   and cosmetics routes write the same per-key timestamps (foundation change, §11.3), so an
-   outage replay never overwrites a newer website edit.
+   `Profile.plusUpdatedAt`) against the event's `occurredAt`. The **website** routes write the
+   same timestamps (§11.3), so an outage replay never overwrites a newer edit. Loadout slots
+   compare `LoadoutSlot.chosenAt`, gags and mutes their last change, an unban the ban's start.
 
 ### 9.4 Idempotency
 
@@ -1378,7 +1378,7 @@ implements the UI):
 | `titan-deathrun` | presentation-gamemodes | **new**, the Deathrun run timer (#4164): start and finish area per map (`GET /deathrun/map`, staff set them with `!drarea`), one run per runner and round (`titan-deathrun/pure.sp` has the rules), `deathrun.run` for a finished one, the clock and the records in the panels, `!drrecords`. The clock and the time texts are shared with `titan-mvm` (`titan/run-clock.inc`, `titan/run-times.inc`), for Jump, Surf and Bhop later |
 | `titan-seasonal` | presentation-gamemodes | `titan/event/**`, `titan/boss/*`, `titan/misc/soldierstatue.sp` (sole owner), `titan/gamemode/{sf2,ff2,ma}.sp`, SF2 page/escape and tribute XP glue (`titan/event.sp:20,32,1129`) |
 | `titan-hunt` | presentation-gamemodes | **new**, The Hunt (#387): asks `GET /hunt` every 30 s while players are here, puts the one card that is hidden on this server at a `<titan/spots>` spot (no collision, no trigger, no hook), reports its place with `hunt.card.placed`, the player who walks into it with `hunt.card.claim`, and prints the hunt's news. No card in Mann vs. Machine (ranked runs), on servers that pay nothing or in modes with their own rules (`titan-hunt/hunt_pure.sp`): the website moves it on after five minutes. No cvars, no commands |
-| `titan-merchants` | none | **new**, the merchants on the map (#340): the Quartermaster, the Broker and the Handler as `prop_dynamic_override` class models without collision, on `<titan/spots>` spots away from the payload's track, one new spot a map. They stand still, so no CBaseNPC. +use or the Medic call from nearby runs `sm_supply`, `sm_market` or `sm_contracts`; their lines come from `packages/contracts/src/merchants.json` (`bun run game:gen-merchants`) and show as an annotation to players nearby. Rarely one calls `TitanSupply_CallDrop` (one a map at most, `titan-supply`'s loot and limits). Not in Mann vs. Machine and only in the modes of `titan_merchants_modes`; the log lines start with `[merchants]` |
+| `titan-merchants` | none | **new**, the merchants on the map (#340): the Quartermaster, the Broker and the Handler as `prop_dynamic_override` class models without collision, on `<titan/spots>` spots away from the payload's track, one new spot a map. They stand still, so no CBaseNPC. +use or the Medic call from nearby runs `sm_supply`, `sm_market` or `sm_contracts`; their lines come from `packages/contracts/src/merchants.json` (`bun run game:gen-merchants`) and show as an annotation to players nearby. His name and job float over his head as `point_worldtext` and he turns to the nearest player he can see; a TF2 voice line of his class (`sounds` in the JSON) goes with each line, for players with `merchantVoices` on. He wears `items` of his look, the outfit of the website, as props on his bones; when entities are short the clothes stay away first, then the texts (#6847). Rarely one calls `TitanSupply_CallDrop` (one a map at most, `titan-supply`'s loot and limits). Not in Mann vs. Machine and only in the modes of `titan_merchants_modes`; the log lines start with `[merchants]` |
 
 These legacy modules are **dropped** as dead code: `titan/discord/*`, `titan/farm/*`, `titan/bread/*`, `titan/loadout/equip/*`, `titan/vote/function.sp`,
 `titan/item/shop/{gift,bundle}.sp`, `titan/item/market.sp`, `titan/item/type/charge.sp`,

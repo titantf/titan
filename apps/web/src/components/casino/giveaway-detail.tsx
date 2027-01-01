@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Credits } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import { ItemTile } from "@/components/items/item-tile";
 import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
@@ -125,6 +126,34 @@ function FairCard({ g }: { g: GiveawayDetail }) {
 	);
 }
 
+/** Who can enter a guild-only giveaway, and from when a new member can. */
+function GuildOnlyLine({ g }: { g: GiveawayDetail }) {
+	if (!g.guild) {
+		return null;
+	}
+	if (g.canEnterAt && !(g.isHost || g.entered)) {
+		return (
+			<p className="text-muted-foreground">
+				{new Date(g.canEnterAt) < new Date(g.endsAt) ? (
+					<>
+						You can enter after 24 hours in the guild. That is in{" "}
+						<Countdown endedLabel="a moment" to={g.canEnterAt} />.
+					</>
+				) : (
+					"You joined the guild too late for this one. Members can enter after 24 hours in the guild."
+				)}
+			</p>
+		);
+	}
+	return (
+		<p className="text-muted-foreground">
+			{g.guild.tag
+				? `Only members of [${g.guild.tag}] ${g.guild.name} can see and enter it.`
+				: "The guild of this giveaway was disbanded."}
+		</p>
+	);
+}
+
 export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 	const query = useQuery({
 		initialData: initial,
@@ -142,9 +171,12 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 		<>
 			<PageHeader
 				badge={
-					<Badge variant={activeNow ? "default" : "secondary"}>
-						{activeNow ? "Active" : "Ended"}
-					</Badge>
+					<span className="inline-flex flex-wrap items-center gap-2">
+						<Badge variant={activeNow ? "default" : "secondary"}>
+							{activeNow ? "Active" : "Ended"}
+						</Badge>
+						{g.guild ? <GuildOnlyMark /> : null}
+					</span>
 				}
 				className="pb-0"
 				description={
@@ -223,6 +255,7 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 									Ends in <Countdown to={g.endsAt} />
 								</p>
 								<JoinGiveawayButton className="w-full" giveaway={g} />
+								<GuildOnlyLine g={g} />
 							</>
 						) : (
 							<div className="space-y-1">
@@ -231,8 +264,11 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 								</p>
 								{g.returnedToHost ? (
 									<p>
-										There was no winner. The items went back to the host's
-										inventory.
+										There was no winner. The items went back to{" "}
+										{g.fromPool
+											? "the prize pool of the guild"
+											: "the host's inventory"}
+										.
 									</p>
 								) : (
 									<p className="arcade-pop-in flex items-center gap-2">

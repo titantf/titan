@@ -16,7 +16,7 @@ import {
 	staffHuntCardsSchema,
 	staffHuntsSchema,
 } from "@hype/contracts/hunt";
-import { huntSettingsInputSchema } from "@hype/contracts/hunt-run";
+import { huntSettingsSaveSchema } from "@hype/contracts/hunt-run";
 import { Hono } from "hono";
 
 import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
@@ -41,6 +41,7 @@ const writeLimit = rateLimit({
 });
 
 const BAD_PRIZE = { code: "BAD_REQUEST", status: 400 } as const;
+const CHANGED_MEANWHILE = { code: "CHANGED_MEANWHILE", status: 409 } as const;
 const CONFLICT = { code: "CONFLICT", status: 409 } as const;
 const NOT_FOUND = { code: "NOT_FOUND", status: 404 } as const;
 
@@ -66,14 +67,14 @@ export const huntsAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/hunts/settings",
 		describe({
-			errors: [BAD_PRIZE, CONFLICT],
+			errors: [BAD_PRIZE, CONFLICT, CHANGED_MEANWHILE],
 			response: staffHuntsSchema,
 			summary: "Set what the hunts do by themselves",
 		}),
 		requireRole("admin"),
 		writeLimit,
 		idempotent(),
-		validate("json", huntSettingsInputSchema),
+		validate("json", huntSettingsSaveSchema),
 		async (c) => {
 			await saveHuntSettings(actorOf(c), c.req.valid("json"));
 			return c.json(await staffHunts());

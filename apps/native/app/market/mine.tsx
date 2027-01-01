@@ -1,6 +1,5 @@
 import type { Listing, RemoveListingResult } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { Button } from "heroui-native/button";
 import { FlatList, Text, View } from "react-native";
 
@@ -26,6 +25,7 @@ import { showAlert } from "@/lib/dialog";
 import { timeAgo } from "@/lib/format";
 import { copyMarks, copyName } from "@/lib/item-copy";
 import { wantsLine } from "@/lib/listings";
+import { openScreen } from "@/lib/navigate";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -141,7 +141,7 @@ export default function MyListingsScreen() {
 			}
 			ListHeaderComponent={
 				<View className="px-4 pt-4 pb-2">
-					<Button onPress={() => router.push("/market/sell")} size="sm">
+					<Button onPress={() => openScreen("/market/sell")} size="sm">
 						<Button.Label>Sell an item</Button.Label>
 					</Button>
 				</View>

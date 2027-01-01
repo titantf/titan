@@ -441,7 +441,7 @@ public int Menu_LostCopy(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-/** Without Titan+ only the points with a hat effect, Random or nothing are taken; the server does the same. */
+/** Without Titan+ only the points with a hat effect, Random or nothing are taken; the server does the same. A target not loaded yet has no trails here. */
 void Lost_Copy(int client, int target)
 {
 	int left = 0;
@@ -456,9 +456,9 @@ void Lost_Copy(int client, int target)
 		return;
 	}
 	char steamId[24];
-	if (!TitanAPI_GetSteamId64(target, steamId, sizeof(steamId)))
+	if (!g_Plus[target].loaded || !TitanAPI_GetSteamId64(target, steamId, sizeof(steamId)))
 	{
-		Plus_Reply(client, "No valid player found.");
+		Plus_Reply(client, "%N's account is still loading. Try again in a moment.", target);
 		Lost_Menu(client, g_iLostMenuFirst[client]);
 		return;
 	}

@@ -2,6 +2,7 @@ import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
+import { cn } from "heroui-native/utils";
 import { ScrollView, Text, View } from "react-native";
 
 import { CurrencyAmount } from "@/components/currency-amount";
@@ -25,6 +26,7 @@ import { copyMarks, copyName } from "@/lib/item-copy";
 import { paths } from "@/lib/query-keys";
 import {
 	acceptQuestion,
+	goneNote,
 	STATUS_LABEL,
 	sidesOf,
 	type TradeAction,
@@ -52,15 +54,22 @@ function SideList({
 		<View>
 			<SectionTitle>{title}</SectionTitle>
 			<View className="border-border border-t">
-				{side.items.map(({ inventoryItemId, item }) => (
+				{side.items.map(({ gone, inventoryItemId, item }) => (
 					<View
 						accessible
 						className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
 						key={inventoryItemId}
 					>
-						<ItemThumb item={item} size={40} />
+						<View className={cn(gone && "opacity-50")}>
+							<ItemThumb item={item} size={40} />
+						</View>
 						<View className="flex-1">
-							<Text className="text-foreground text-sm">
+							<Text
+								className={cn(
+									"text-sm",
+									gone ? "text-muted" : "text-foreground"
+								)}
+							>
 								{item ? copyName(item) : "Unknown item"}
 							</Text>
 							{item ? (
@@ -73,6 +82,9 @@ function SideList({
 									{mark}
 								</Text>
 							))}
+							{gone ? (
+								<Text className="text-danger text-xs">No longer available</Text>
+							) : null}
 						</View>
 					</View>
 				))}
@@ -165,6 +177,7 @@ export default function TradeScreen() {
 		]);
 	};
 	const actions = tradeActions(data);
+	const gone = data.status === "pending" ? goneNote(data) : null;
 
 	return (
 		<ScrollView
@@ -214,6 +227,9 @@ export default function TradeScreen() {
 				taxPercent={data.taxPercent}
 				title="You get"
 			/>
+			{gone ? (
+				<Text className="px-4 pt-4 text-danger text-sm">{gone}</Text>
+			) : null}
 			{actions.length > 0 ? (
 				<View className="gap-2 px-4 pt-6">
 					{actions.map((kind) => (

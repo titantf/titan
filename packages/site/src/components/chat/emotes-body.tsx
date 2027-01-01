@@ -5,10 +5,10 @@ import type { EmoteSort } from "@hype/contracts/chat-lists";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ApiError, api } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import { changeRows, instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
@@ -22,6 +22,7 @@ import {
 } from "./emote-tables";
 import { WaitingEmotes } from "./emotes-waiting";
 import { NewEmoteForm } from "./new-emote-form";
+import { useRemoveEmote } from "./use-remove-emote";
 
 interface Star {
 	id: string;
@@ -88,20 +89,7 @@ export function EmotesBody({
 			}),
 		],
 	});
-	const remove = useMutation({
-		mutationFn: (id: string) => api.delete(`/api/chat/emotes/${id}`),
-		onError: (error) => {
-			toast.error(
-				error instanceof ApiError && error.code === "DELETE_WINDOW_EXPIRED"
-					? "Emotes can no longer be deleted 1 hour after creation."
-					: error.message
-			);
-		},
-		onSuccess: () => {
-			toast.success("Emote deleted.");
-			invalidate();
-		},
-	});
+	const remove = useRemoveEmote();
 
 	const { quota } = data;
 	const items = orderEmotes(filterByWords(data.items, q, emoteText), sort);

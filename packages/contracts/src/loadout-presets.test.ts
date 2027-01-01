@@ -46,6 +46,13 @@ describe("names", () => {
 			expect(checkPresetName(raw)).toEqual({ ok: false, reason: "invalid" });
 		}
 	});
+
+	test("a short name of wide signs can be too long for the game (#6468)", () => {
+		expect(checkPresetName("亀".repeat(32))).toEqual({
+			ok: false,
+			reason: "long",
+		});
+	});
 });
 
 describe("findPreset", () => {

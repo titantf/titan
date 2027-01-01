@@ -8,20 +8,23 @@
 import { type mongoose, PlayerContractModel, StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
+import type { Reader } from "../../lib/read-ahead";
 import { rewardLabel } from "../challenges/rules";
 import {
+	type ItemLean,
 	LEGACY_REWARD_IDS,
 	type RewardRow,
 	resolveRewardLists,
 	resolveRewards,
 } from "../game/challenges-contracts/rewards";
 import { bonusCentsOf, stepDone } from "../game/challenges-contracts/steps";
-import { playerJobRows } from "./job-rows";
+import { type PlayerJobRow, playerJobRows } from "./job-rows";
 
 type Session = mongoose.ClientSession | undefined;
 
 interface CreditsItem {
 	_id: mongoose.Types.ObjectId;
+	legacyId?: unknown;
 	name?: string | null;
 	quality?: string | null;
 }
@@ -30,11 +33,17 @@ interface CreditsItem {
 const creditsItem = (session?: Session): Promise<CreditsItem | null> =>
 	StoreItemModel.findOne(
 		{ legacyId: LEGACY_REWARD_IDS.credits, type: "Display" },
-		{ name: 1, quality: 1 },
+		{ legacyId: 1, name: 1, quality: 1 },
 		session ? { session } : {}
 	)
 		.lean<CreditsItem>()
 		.exec();
+
+/** The same as rows, for a read that begins before a job needs it. */
+export async function creditsItemRows(): Promise<CreditsItem[]> {
+	const item = await creditsItem();
+	return item ? [item] : [];
+}
 
 function creditsViewOf(
 	item: CreditsItem | null,
@@ -116,6 +125,13 @@ export async function playerRewardViews(
 	];
 }
 
+/** What the caller of `playerRewardLists` reads itself. */
+export interface JobPayReads {
+	/** Asked for by the legacy id of the item. */
+	credits?: Reader<CreditsItem>;
+	items?: Reader<ItemLean>;
+}
+
 /**
  * `playerRewardViews` of the player contracts among `contractIds`, by contract
  * id, with the pictures of their items: the same reads for one as for many.
@@ -123,19 +139,25 @@ export async function playerRewardViews(
  */
 export async function playerRewardLists(
 	contractIds: readonly mongoose.Types.ObjectId[],
-	reading = playerJobRows(contractIds)
+	reading: Promise<PlayerJobRow[]> = playerJobRows(contractIds),
+	reads: JobPayReads = {}
 ): Promise<{
 	images: Map<string, string>;
 	rewards: Map<string, RewardView[]>;
 }> {
 	const jobs = await reading;
-	const [items, credits] = await Promise.all([
+	const paysCredits = jobs.some((pc) => pc.rewardCents > 0);
+	const [items, [credits = null]] = await Promise.all([
 		resolveRewardLists(
 			new Map(
 				jobs.map((pc) => [String(pc.contractId), itemRows(pc.itemRewards)])
-			)
+			),
+			reads.items
 		),
-		jobs.some((pc) => pc.rewardCents > 0) ? creditsItem() : null,
+		paysCredits
+			? (reads.credits?.([String(LEGACY_REWARD_IDS.credits)]) ??
+				creditsItemRows())
+			: [],
 	]);
 	return {
 		images: new Map(

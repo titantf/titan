@@ -84,7 +84,13 @@ export function castFocus(actors: readonly Actor[]): Focus {
  * looks. */
 export function actorKey(merc: SceneMerc): string {
 	const { facing: _facing, gaze: _gaze, position: _position, ...look } = merc;
-	return JSON.stringify(look, Object.keys(look).sort());
+	// The keys are put in order by hand: a list of keys given to stringify
+	// would also drop every field of the items he wears.
+	return JSON.stringify(
+		Object.fromEntries(
+			Object.entries(look).sort(([a], [b]) => a.localeCompare(b))
+		)
+	);
 }
 
 function propKey(prop: SceneProp): string {

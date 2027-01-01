@@ -1,6 +1,7 @@
 // The plus button in the corner of every page (#1552): it opens the post
 // composer, saves a closed one to Drafts (#240), and leaves the phone bar and
 // chat alone.
+import { cardDesignerApplicationsOpen } from "@hype/contracts/card-designers";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { type Api, me, openSession, runId } from "./helpers";
@@ -337,6 +338,11 @@ for (const [path, role, name, width, height] of [
 	test(`the last button of a page is not under the plus button: ${path} at ${width}`, async ({
 		browser,
 	}) => {
+		test.skip(
+			path === "/apply/card-designer" &&
+				!cardDesignerApplicationsOpen(new Date()),
+			"card designer applications are closed"
+		);
 		const { context, page } = await openSession(browser, "user");
 		await page.setViewportSize({ height, width });
 		await page.goto(path);

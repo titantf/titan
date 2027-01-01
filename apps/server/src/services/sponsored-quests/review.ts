@@ -49,13 +49,12 @@ const answer = async (
 	refundedCents,
 });
 
-export async function approveSponsoredQuest(
-	id: string,
+/** Staff leave the decisions that touch other players' money to others. */
+async function refuseOwnQuest(
+	quest: Parameters<typeof runBy>[0][number],
 	actor: StaffActor,
-	reason: string,
-	now = new Date()
-): Promise<SponsoredQuestActionResult> {
-	const quest = await requireQuest(id);
+	what: string
+): Promise<void> {
 	const own = await runBy([quest], {
 		steamId: actor.steamId,
 		userId: actor.id,
@@ -64,9 +63,19 @@ export async function approveSponsoredQuest(
 		throw new SponsoredQuestError(
 			E.ownQuest.status,
 			E.ownQuest.code,
-			"This is your own sponsored quest, or one of a server you run. Another staff member has to approve it."
+			`This is your own sponsored quest, or one of a server you run. Another staff member has to ${what}.`
 		);
 	}
+}
+
+export async function approveSponsoredQuest(
+	id: string,
+	actor: StaffActor,
+	reason: string,
+	now = new Date()
+): Promise<SponsoredQuestActionResult> {
+	const quest = await requireQuest(id);
+	await refuseOwnQuest(quest, actor, "approve it");
 	const sponsor = await standingOf(quest.userId, now);
 	if (!sponsor || sponsor.banned || sponsor.tradeBanned) {
 		throw questNotEligible([
@@ -143,6 +152,7 @@ export async function takeDownSponsoredQuest(
 	now = new Date()
 ): Promise<SponsoredQuestActionResult> {
 	const quest = await requireQuest(id);
+	await refuseOwnQuest(quest, actor, "take it down");
 	const cents = await withTransaction(async (session) => {
 		const closed = await closeQuest(
 			quest._id,

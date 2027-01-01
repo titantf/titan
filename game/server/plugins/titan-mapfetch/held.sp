@@ -19,13 +19,39 @@ static const char HELD[][] = {
 	"" // stays last, so the list can be empty
 };
 
-// The line of a map on hold, also for a part of its name that the engine completes; -1 = not held.
+// The line of a map on hold, also for a part of its name that the engine completes; -1 = not held. A Workshop map has
+// more names: "workshop/<id>" and "workshop/<map>.ugc<id>" are on hold by their id (workshop_<id> here) and by the map.
 int HeldAt(const char[] map)
 {
-	char name[PLATFORM_MAX_PATH], held[MAP_LEN];
+	char name[PLATFORM_MAX_PATH];
 	strcopy(name, sizeof(name), map);
 	ReplaceString(name, sizeof(name), "maps/", "", false);
 	ReplaceString(name, sizeof(name), ".bsp", "", false);
+	int cut = StrContains(name, " ("); // "map (group)", as a vote list shows it
+	if (cut > 0)
+	{
+		name[cut] = '\0';
+	}
+	if (StrContains(name, "workshop/", false) != 0)
+	{
+		return HeldName(name);
+	}
+	char own[PLATFORM_MAX_PATH], id[PLATFORM_MAX_PATH];
+	strcopy(own, sizeof(own), name[9]);
+	cut = StrContains(own, ".ugc", false);
+	FormatEx(id, sizeof(id), "workshop_%s", own[cut == -1 ? 0 : cut + 4]);
+	int at = HeldName(id);
+	if (at == -1 && cut > 0)
+	{
+		own[cut] = '\0';
+		at = HeldName(own);
+	}
+	return at;
+}
+
+static int HeldName(const char[] name)
+{
+	char held[MAP_LEN];
 	// A map on disk under exactly this name is no part of another name: comparing the names is enough. For
 	// any other name the engine looks through the whole maps folder, for every line of the list.
 	bool exact = MapHasFile(name);

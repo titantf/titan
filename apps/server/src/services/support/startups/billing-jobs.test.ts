@@ -24,7 +24,7 @@ import {
 	issueRenewalInvoices,
 	sendInvoiceReminders,
 } from "./billing-jobs";
-import { getInvoice, getServer } from "./views";
+import { getInvoice, getServer, listMyInvoices } from "./views";
 
 const DAY = 86_400_000;
 const later = (days: number) => new Date(Date.now() + days * DAY);
@@ -155,6 +155,14 @@ describe("the open invoice of a server that is over", () => {
 			pay: null,
 			payBy: null,
 		});
+		// Its lists say the same, and not that something is still to pay.
+		const shown = [{ state: "expired", status: "expired" }];
+		expect((await getServer(number, owner(user))).invoices).toMatchObject(
+			shown
+		);
+		expect((await listMyInvoices(user, { limit: 10 })).items).toMatchObject(
+			shown
+		);
 
 		const end = later(7);
 		expect(await expireOverdueInvoices(end)).toEqual({

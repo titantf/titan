@@ -72,7 +72,8 @@ function MoveMenu({
 	const move = useBoardMove(({ column }) =>
 		toast.success(`${card.label} is in "${BOARD_COLUMN_LABELS[column]}" now.`)
 	);
-	const moveTo = (to: BoardColumn) => move.mutate({ kind, number, to });
+	const moveTo = (to: BoardColumn) =>
+		move.mutate({ from: card.column, kind, number, to });
 	return (
 		<>
 			<DropdownMenu>

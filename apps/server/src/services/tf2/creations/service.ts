@@ -294,6 +294,7 @@ export function createCreationService<Contract extends CreationContract>(
 					name,
 					payload,
 					slug: newSlug(),
+					...(forkedFrom && { untouched: true }),
 					userId,
 					visibility: "private" as const,
 				})),

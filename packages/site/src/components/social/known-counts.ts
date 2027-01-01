@@ -3,6 +3,7 @@
  * what the viewer changes: a like and a comment show on them at once.
  * React-free (bun-tested in like-cache.test.ts).
  */
+import type { ReactionGroup } from "@hype/contracts/forum";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import { postCountsKey, replyCountsKey } from "@/lib/live/query-keys";
@@ -11,6 +12,8 @@ export interface LiveCounts {
 	commentCount: number;
 	id: string;
 	likeCount: number;
+	/** Absent: its author does not allow them (#6345). */
+	reactions?: ReactionGroup[];
 }
 
 type Ids = readonly (string | null | undefined)[];

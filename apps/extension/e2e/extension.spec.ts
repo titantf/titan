@@ -64,6 +64,21 @@ const SERVER = {
 	},
 };
 
+/** The same name as SERVER, as titan.tf has: one asks for a password, and one
+ * changes its map and reports no seats for a moment (#5788). */
+const LOCKED = {
+	...SERVER,
+	region: "Asia",
+	serverId: "s2",
+	state: { ...SERVER.state, locked: true, players: 2 },
+};
+const NO_SEATS = {
+	...SERVER,
+	region: "US",
+	serverId: "s3",
+	state: { ...SERVER.state, players: 0, slots: 0 },
+};
+
 /** Stub of the site API; `signedIn` flips what the session cookie would do. */
 const site: {
 	requests: string[];
@@ -94,11 +109,11 @@ test.beforeAll(async () => {
 		site.requests.push(path);
 		switch (path) {
 			case "/api/servers/playercount":
-				return json(res, 200, { ingame: 5, servers: 1, total: 9, web: 4 });
+				return json(res, 200, { ingame: 5, servers: 3, total: 9, web: 4 });
 			case "/api/servers":
 				return site.serversDown
 					? json(res, 502, "Bad gateway")
-					: json(res, 200, { servers: [SERVER] });
+					: json(res, 200, { servers: [SERVER, LOCKED, NO_SEATS] });
 			case "/api/client-versions":
 				return json(res, 200, { minimum: { extension: "0.0.1" } });
 			case "/api/core/viewer":
@@ -220,10 +235,16 @@ test("a failed server list says so and can be tried again", async () => {
 	await shoot(popup, "servers-down");
 	site.serversDown = false;
 	await popup.getByRole("button", { name: "Try again" }).click();
-	const row = popup.getByRole("link", { name: "Stub MvM" });
+	// Servers can have one name: the region and the map tell them apart.
+	const rows = popup.getByRole("link", { name: "Stub MvM" });
+	await expect(rows).toHaveCount(3);
+	const row = rows.filter({ hasText: "EU · X" });
 	await expect(row).toHaveAttribute("href", SERVER.connectUrl);
-	// Two servers can have one name: the region and the map tell them apart.
-	await expect(row).toContainText("EU · X");
+	await expect(row).toContainText("4/10");
+	await expect(row).not.toContainText("Password");
+	await expect(rows.filter({ hasText: "Asia · X · Password" })).toHaveCount(1);
+	// No seats reported yet: the count stays empty, never "0/0".
+	await expect(rows.filter({ hasText: "US · X" })).not.toContainText("0/0");
 	// A popup cannot navigate itself away: the link needs a tab.
 	await expect(row).toHaveAttribute("target", "_blank");
 	await popup.close();

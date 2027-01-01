@@ -171,6 +171,7 @@ export interface RelatedThreads {
 }
 
 export interface EmoteLite {
+	/** In a reaction also a standard emoji, which has no `image` (#6344). */
 	id: string;
 	image: string;
 	mine: boolean;
@@ -220,6 +221,8 @@ export interface ThreadDetail {
 		views: number;
 	};
 	thread: ThreadListItem & {
+		/** False: its author turned reactions off (#6345). Absent: on. */
+		allowReactions?: boolean;
 		author: ForumAuthor & { posts: number };
 		deleted: number;
 		editedAt: string | null;
@@ -236,6 +239,8 @@ export interface ThreadDetail {
 		canDelete: boolean;
 		canEdit: boolean;
 		canModerate: boolean;
+		/** May react to it and its replies (#6345). Absent: as `canComment`. */
+		canReact?: boolean;
 		isAuthor: boolean;
 		/** This thread's notification level (#1232); absent signed out. */
 		notifyLevel?: ForumNotifyLevel;

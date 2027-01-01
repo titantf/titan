@@ -11,6 +11,8 @@
 static Handle s_hRegive[MAXPLAYERS + 1];
 /* The timer that waits must not fill the player's ammo. */
 static bool s_bLimit[MAXPLAYERS + 1];
+/* The timer that waits follows a loadout that TF2 gave. */
+static bool s_bOwn[MAXPLAYERS + 1];
 
 void Regive_Start()
 {
@@ -55,7 +57,9 @@ public void TitanMvm_OnUpgradesRefunded(int client)
 /** `own`: TF2 gave the player their own loadout just now. `limit`: no free ammo. */
 void Regive_Schedule(int client, bool own, bool limit)
 {
-	bool old = Loadout_OnInventory(client, own);
+	// A refund right after a resupply: what stands in the slots is still their own.
+	s_bOwn[client] = own || (s_hRegive[client] != null && s_bOwn[client]);
+	bool old = Loadout_OnInventory(client, s_bOwn[client]);
 	Carry_Forget(client);
 	Hold_ForgetEntities(client);
 	delete s_hRegive[client];

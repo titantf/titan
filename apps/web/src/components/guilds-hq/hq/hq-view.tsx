@@ -30,6 +30,7 @@ export function HqView({
 	headerActions,
 	hq,
 	links,
+	membersSlot,
 	postsSlot,
 }: {
 	/** Picking and pinning contracts; absent, the HQ is read only. */
@@ -40,6 +41,8 @@ export function HqView({
 	headerActions?: ReactNode;
 	hq: GuildHq;
 	links: GuildLinks;
+	/** What only members find here, above the posts: events and giveaways. */
+	membersSlot?: ReactNode;
 	/** The guild's posts, drawn above the panels. */
 	postsSlot?: ReactNode;
 }) {
@@ -73,6 +76,7 @@ export function HqView({
 						week={week}
 					/>
 				) : null}
+				{membersSlot}
 				{postsSlot}
 				<HqPanels
 					actions={actions}

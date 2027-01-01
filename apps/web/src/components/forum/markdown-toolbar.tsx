@@ -36,6 +36,7 @@ import {
 	type ReactNode,
 	useSyncExternalStore,
 } from "react";
+import { EmotePicker, emoteAsText } from "@/components/chat/emote-picker";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import type { RichEditorHandle } from "@/components/core/rich-editor";
@@ -43,8 +44,6 @@ import { PicturePopover } from "@/components/core/rich-editor/picture-popover";
 import { UrlPopover } from "@/components/core/rich-editor/url-popover";
 import { useItemInsert } from "@/components/social/item-tool";
 import { usePageInsert } from "@/components/social/page-tool";
-
-import { EmotePicker } from "./emote-picker";
 
 const TOOL_CLASS = buttonVariants({ size: "icon-xs", variant: "ghost" });
 
@@ -307,8 +306,8 @@ export function MarkdownToolbar({
 				<MinusIcon />
 			</ToolButton>
 			<EmotePicker
-				onPick={(e) => insert(`:${e.name}: `)}
-				trigger={toolTrigger("Emotes")}
+				onPick={(e) => insert(emoteAsText(e))}
+				trigger={toolTrigger("Emotes and emoji")}
 			>
 				<SmileIcon />
 			</EmotePicker>

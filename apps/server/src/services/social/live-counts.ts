@@ -4,6 +4,7 @@
 // those are left out, exactly as an id that never existed. Guestbook posts
 // are left out too (the model hides them). The comments of a page (#1636) are
 // there for whoever may read the page.
+import type { ReactionGroup } from "@hype/contracts/forum";
 import {
 	DELETED,
 	mongoose,
@@ -16,6 +17,7 @@ import {
 import { guildPostAccess } from "../guilds/post-access";
 import { blockedIdsOf, notByBlocked } from "./block-checks";
 import { isDisplayablePost } from "./post-visibility";
+import { reactionsOn } from "./reactions-read";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -25,10 +27,13 @@ export interface PostCounts {
 	commentCount: number;
 	id: string;
 	likeCount: number;
+	/** What is there now (#6345); left out where reactions are off. */
+	reactions?: ReactionGroup[];
 }
 
 interface CountedRow {
 	_id: ObjectIdT;
+	allowReactions?: boolean | null;
 	commentCount?: number;
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
@@ -40,11 +45,12 @@ interface CountedRow {
 	payload?: unknown;
 	/** Set on a comment: the post it is under. */
 	postId?: ObjectIdT | null;
+	reactionCount?: number | null;
 	refId?: unknown;
 }
 
 const FIELDS =
-	"commentCount guildId guildOnly kind likeCount pageId pageType payload postId refId";
+	"allowReactions commentCount guildId guildOnly kind likeCount pageId pageType payload postId reactionCount refId";
 
 /** The rows of `ids` that are not removed and not by a player in `blocked`. */
 async function rowsOf(
@@ -117,11 +123,19 @@ export async function readCounts(
 		}
 	}
 	const readable = await readablePosts(posts.values(), viewer);
-	return rows
-		.filter((row) => readable.has(String(row.postId ?? row._id)))
-		.map((row) => ({
-			commentCount: row.commentCount ?? 0,
-			id: String(row._id),
-			likeCount: row.likeCount ?? 0,
-		}));
+	const shown = rows.filter((row) =>
+		readable.has(String(row.postId ?? row._id))
+	);
+	// A comment follows the switch of its post.
+	const withReactions = shown.filter(
+		(row) => posts.get(String(row.postId ?? row._id))?.allowReactions
+	);
+	const on = new Set(withReactions);
+	const reactions = await reactionsOn(withReactions, viewer?.id);
+	return shown.map((row) => ({
+		commentCount: row.commentCount ?? 0,
+		id: String(row._id),
+		likeCount: row.likeCount ?? 0,
+		...(on.has(row) ? { reactions: reactions.get(String(row._id)) ?? [] } : {}),
+	}));
 }

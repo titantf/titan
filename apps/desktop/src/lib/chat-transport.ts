@@ -71,7 +71,12 @@ export function listenToChannel(
 					handlers.onMessage(line);
 				}
 			}),
-			onMockResync(handlers.onResync),
+			onMockResync((isLive) => {
+				if (isLive) {
+					handlers.onStatus("live");
+				}
+				handlers.onResync();
+			}),
 		];
 		return () => {
 			for (const stop of stops) {

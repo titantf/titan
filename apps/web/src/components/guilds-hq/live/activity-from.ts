@@ -10,7 +10,19 @@ import type { ActivityEntry } from "../types";
 export const GUILD_LOG_PAGE = 30;
 
 function entryFrom(event: GuildEvent): ActivityEntry | null {
-	const { at, by, contract, drop, id, kind, level, medal, player } = event;
+	const {
+		at,
+		by,
+		contract,
+		drop,
+		giveaway,
+		id,
+		items,
+		kind,
+		level,
+		medal,
+		player,
+	} = event;
 	if (kind === "contract_done") {
 		return contract && medal
 			? { at, contract, id, kind: "medal", medal }
@@ -35,6 +47,11 @@ function entryFrom(event: GuildEvent): ActivityEntry | null {
 			return { at, by, id, kind, player };
 		case "picked":
 			return contract ? { at, contract, id, kind, player } : null;
+		case "giveaway":
+		case "giveaway_won":
+			return giveaway ? { at, giveaway, id, kind, player } : null;
+		case "pool_added":
+			return items?.length ? { at, id, items, kind, player } : null;
 		case "drop":
 			return drop
 				? { at, how: drop.how, id, item: drop.item, kind, player }

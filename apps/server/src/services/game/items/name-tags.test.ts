@@ -106,6 +106,38 @@ describe("name tag slot after the name", () => {
 		});
 	});
 
+	test("an older equip that arrives late leaves the tag where it was put since", async () => {
+		const { equipFromWebsite } = await import("./web-picks");
+		const sim = await createSimServer(app);
+		sim.connect(A, "Player", sim.now() - 120);
+		await sim.flush();
+		const id = await give((await tag("Name Tag: Sir", "e7b53b"))._id);
+		const userId = (await ProfileModel.findOne({ steamId: A }).lean())?.userId;
+		if (!userId) {
+			throw new Error("The player has no profile");
+		}
+		const { back } = NAME_TAG_SLOT;
+		await equipFromWebsite({ steamId: A, userId }, id, 0, back);
+		const inSlots = () => LoadoutSlotModel.distinct("slot", { userId });
+
+		const inFront = { inventoryId: id, slot: "nametag" };
+		const late = sim.emit("items.equip", A, inFront, {
+			occurredAt: sim.now() - 30,
+		});
+		const { results } = await sim.flush();
+		expect(results.get(sim.eventId(late.seq))).toMatchObject({
+			code: "NEWER_CHOICE",
+			status: "rejected",
+		});
+		expect(await inSlots()).toEqual([back]);
+
+		// An equip after it counts, also within the same second.
+		expect(await run(sim, "items.equip", inFront)).toMatchObject({
+			status: "applied",
+		});
+		expect(await inSlots()).toEqual([NAME_TAG_SLOT.front]);
+	});
+
 	test("a random name tag slot never rolls the tag the other slot holds", async () => {
 		const sim = await joined();
 		const sir = await tag("Name Tag: Sir", "e7b53b");

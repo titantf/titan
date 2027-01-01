@@ -4,10 +4,19 @@
 game:
   - "game/**"
   - "packages/game-contract/**"
-  # The !settings menu is generated from it (sp:check).
-  - "packages/contracts/src/player-settings.ts"
-  # So are the lines of titan-merchants (merchant-lines-sp.test.ts).
-  - "packages/contracts/src/merchant*"
+  # Everything the tests in scripts/game import or read (#6592; hygiene.test.ts
+  # checks the imports): settings, merchant lines, balance, taunts, pets, packs.
+  - "packages/contracts/src/**"
+  - "packages/site/src/components/worn-look/*.js"
+  - "apps/server/src/services/challenges/**"
+  - "apps/server/src/services/content/**"
+  - "apps/server/src/services/inventory/**"
+  - "apps/server/src/services/weapondex/**"
+  # The site pages that the game and the docs link to (site-pages.test.ts).
+  - "apps/web/src/app/**/page.tsx"
+  - "apps/web/src/config/profile-pages.ts"
+  - "apps/web/src/lib/legacy-redirects.ts"
+  - "apps/web/src/lib/testing/app-routes.ts"
   - "packages/db/src/models/game*.ts"
   - "packages/db/src/lib/tx.ts"
   - "apps/server/src/routes/game/**"
@@ -22,12 +31,9 @@ game:
   - "scripts/game/**"
   # Generated / pinned by scripts/game/docs-gen.test.ts (game:test).
   - "apps/fumadocs/content/docs/**"
-  - "apps/web/src/components/commerce/plus-perks.ts"
+  - "apps/web/src/components/commerce/plus-*.ts"
   # The words of the weapon tables in the docs (balance-docs.test.ts).
   - "apps/web/src/lib/balance/**"
-  - "packages/contracts/src/balance/**"
-  - "packages/contracts/src/mvm/catalog/**"
-  - "packages/contracts/src/stats/**"
   - "docs/game/CONVARS.md"
   - "docs/game/server-commands.txt"
   - "docs/ops/staff-commands.md"
@@ -39,6 +45,12 @@ desktop:
   - "apps/desktop/**"
   - "packages/ui/**"
   - "packages/config/**"
+  # The launcher shows parts of the site, and lists the files of our old content (#6593).
+  - "packages/contracts/src/**"
+  - "packages/site/**"
+  - "apps/web/src/components/landing/**"
+  - "apps/web/public/landing/scenes/**"
+  - "game/tf/addons/sourcemod/configs/titan/content-pack.txt"
   - "bun.lock"
   - ".github/workflows/desktop-check.yml"
   - ".github/workflows/suites.yml"

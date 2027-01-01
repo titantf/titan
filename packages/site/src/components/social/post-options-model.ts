@@ -7,11 +7,14 @@ import {
 } from "@hype/contracts/social-limits";
 
 export interface ReplySettings {
+	/** Others may react to the post and its comments (#6345). */
+	allowReactions: boolean;
 	approveReplies: boolean;
 	replyAudience: ReplyAudience;
 }
 
 export const DEFAULT_REPLY_SETTINGS: ReplySettings = {
+	allowReactions: false,
 	approveReplies: false,
 	replyAudience: "anyone",
 };

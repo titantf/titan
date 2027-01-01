@@ -13,6 +13,7 @@ import {
 	LOGIN_SCOPES,
 } from "@hype/auth/plugins/login-with-titan";
 import { DomainError } from "@hype/contracts/errors";
+import { guildLookKey } from "@hype/contracts/guild-keys";
 import type {
 	OauthApp,
 	OauthAppCreate,
@@ -32,8 +33,18 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { log } from "evlog";
 
-/** Names that would pass an app off as titan.tf itself. */
-const LOOKS_OFFICIAL = /titan\s*\.?\s*tf|official/i;
+/** Words that would pass an app off as titan.tf itself. */
+const OFFICIAL_WORDS = ["titantf", "official"];
+const NOT_LETTERS_RE = /[^\p{L}\p{N}]/gu;
+
+/** What a name reads as: look-alike letters made one, and nothing between them. */
+const readsAs = (name: string) =>
+	guildLookKey(name).replace(NOT_LETTERS_RE, "");
+
+function looksOfficial(name: string): boolean {
+	const read = readsAs(name);
+	return OFFICIAL_WORDS.some((word) => read.includes(readsAs(word)));
+}
 
 export const appNotFound = () =>
 	new DomainError(404, "APP_NOT_FOUND", "App not found");
@@ -46,7 +57,7 @@ const tooManyApps = () =>
 	);
 
 function assertNameAllowed(name: string) {
-	if (findBlockedWord(name) || LOOKS_OFFICIAL.test(name)) {
+	if (findBlockedWord(name) || looksOfficial(name)) {
 		throw new DomainError(
 			400,
 			"NAME_NOT_ALLOWED",

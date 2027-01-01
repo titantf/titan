@@ -419,7 +419,7 @@ describe("startLiveSets", () => {
 		const redeemed = await redeemEventCode(player, "party", NOW);
 		expect(redeemed.status).toBe("redeemed");
 		expect(redeemed.activeCount).toBe(MAX_GAME_CHALLENGES + 2);
-		// The job never touches event sets.
+		// The player has every step of it: the job adds nothing.
 		expect((await startLiveSets(NOW)).rows).toBe(0);
 
 		const section = await loadChallengesSection({

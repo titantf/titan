@@ -14,6 +14,7 @@ import { ROW_BUTTON, ROW_ICON, ROW_TEXT } from "./action-row";
 import { errorToast, rewardToast } from "./feedback";
 import { countAfter, type Likes, saveLike, showLike } from "./like-cache";
 import { LikeHeart } from "./like-heart";
+import { HOLD_LOOK, type HoldProps } from "./reactions/use-press-hold";
 import type { DailyReward } from "./types";
 import { readCountsAgain } from "./use-live-counts";
 
@@ -21,10 +22,14 @@ import { readCountsAgain } from "./use-live-counts";
 export const compactOrNothing = (n: number) => (n > 0 ? formatCompact(n) : "");
 export const fullOrNothing = (n: number) => (n > 0 ? formatNumberFull(n) : "");
 
-/** Likes from outside the button (a double tap on the post). */
+/** Likes from outside the button: a double tap on the post, and the tray. */
 export interface LikeControl {
 	/** Likes it, unless it is liked already (a double tap never unlikes). */
 	like: () => void;
+	/** As the button shows it now. */
+	liked: boolean;
+	/** What a tap on the button does. */
+	toggle: () => void;
 }
 
 /** "12,345 likes": the exact count, for labels and titles. */
@@ -42,12 +47,15 @@ export function RowLike({
 	liked,
 	count,
 	disabled,
+	hold,
 	onToggle,
 	onCountClick,
 }: {
 	liked: boolean;
 	count: number;
 	disabled?: boolean;
+	/** Press and hold on the heart, for the reactions (#6345). */
+	hold?: HoldProps;
 	onToggle: () => void;
 	onCountClick?: () => void;
 }) {
@@ -56,13 +64,14 @@ export function RowLike({
 			<Button
 				aria-label={liked ? "Unlike" : "Like"}
 				aria-pressed={liked}
-				className={ROW_BUTTON}
+				className={cn(ROW_BUTTON, hold && HOLD_LOOK)}
 				data-tap=""
 				disabled={disabled}
 				onClick={onToggle}
 				size="icon-lg"
 				title={liked ? "Unlike" : "Like"}
 				variant="ghost"
+				{...hold}
 			>
 				<LikeHeart className={ROW_ICON} liked={liked} />
 				{/* The quiet look writes the action as a word (site-looks.css). */}
@@ -128,6 +137,7 @@ export function LikeButton({
 	onLikedChange,
 	onCountClick,
 	control,
+	hold,
 }: {
 	control?: Ref<LikeControl>;
 	/** e.g. /api/social/posts/<id>/like */
@@ -139,6 +149,8 @@ export function LikeButton({
 	initialLiked: boolean;
 	initialCount: number;
 	disabled?: boolean;
+	/** "row" only: press and hold on the heart (#6345). */
+	hold?: HoldProps;
 	/** "row": an action row's round heart with its count beside it (#800). */
 	size?: "sm" | "lg" | "row";
 	/** Told at once (and again if the save fails) whether it is liked now. */
@@ -197,28 +209,27 @@ export function LikeButton({
 		setSent(said);
 		setState(afterServer(state, sent, said));
 	}
-	useImperativeHandle(
-		control,
-		() => ({
-			like: () => {
-				if (!(state.liked || disabled || mutation.isPending)) {
-					mutation.mutate(true);
-				}
-			},
-		}),
-		[state.liked, disabled, mutation]
-	);
 	const toggle = () => {
 		// Not disabled while saving, so the heart's pop isn't dimmed.
-		if (!mutation.isPending) {
+		if (!(disabled || mutation.isPending)) {
 			mutation.mutate(!state.liked);
 		}
 	};
+	useImperativeHandle(control, () => ({
+		like: () => {
+			if (!state.liked) {
+				toggle();
+			}
+		},
+		liked: state.liked,
+		toggle,
+	}));
 	if (size === "row") {
 		return (
 			<RowLike
 				count={state.count}
 				disabled={disabled}
+				hold={hold}
 				liked={state.liked}
 				onCountClick={onCountClick}
 				onToggle={toggle}

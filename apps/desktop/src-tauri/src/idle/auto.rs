@@ -326,7 +326,7 @@ async fn step(app: &AppHandle, state: &AppState, ticket: u64) -> AppResult<Durat
         let place = answer.server.as_ref();
         let Some(server) = place.and_then(|to| servers.iter().find(|s| s.server_id == to.id && can_idle_on(s))) else {
             log::warn!("auto: the server to move to can't be joined now");
-            return Ok(wait);
+            return Ok(MIN_ASK);
         };
         if let Err(e) = move_to(app, state, server.connect_target()).await {
             // titan.tf did answer: the player keeps their server and its XP.

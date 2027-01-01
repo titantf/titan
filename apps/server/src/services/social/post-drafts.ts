@@ -20,6 +20,7 @@ type ObjectId = mongoose.Types.ObjectId;
 
 interface DraftRow {
 	_id: string;
+	allowReactions?: boolean | null;
 	approveReplies?: boolean;
 	audience?: PostAudience;
 	box?: string | null;
@@ -44,6 +45,7 @@ function toDraft(row: DraftRow, owners: Owners): PostDraft {
 		? (owners.get(ownerId) ?? unknownAuthor(ownerId))
 		: null;
 	return {
+		allowReactions: row.allowReactions ?? row.kind === "thread",
 		approveReplies: row.approveReplies ?? false,
 		audience: row.audience ?? "public",
 		box: row.box ?? null,
@@ -137,6 +139,7 @@ export async function saveDraft(
 		body.kind === "comment" ? null : assertRoom(userId, id),
 	]);
 	const content = {
+		allowReactions: body.allowReactions ?? body.kind === "thread",
 		approveReplies: body.approveReplies,
 		audience: body.audience,
 		box: body.box,

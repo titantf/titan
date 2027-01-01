@@ -11,7 +11,7 @@ import {
 
 import { CHEST_ITEM_IDS } from "../../game/economy/levelup";
 import { activeCampaign } from "../../game/quests-law/battlepass";
-import { updateCampaign } from "../admin";
+import { createCampaign, updateCampaign } from "../admin";
 import { getBattlepass, listCampaigns } from "../battlepass";
 import { SEASON_PASS_LEVELS, seasonPassChest, syncSeasonPasses } from "./pass";
 import { ensureSeasons } from "./seasons";
@@ -180,5 +180,44 @@ describe("season battle pass", () => {
 		await expect(
 			updateCampaign(id, { endsAt: DEC_2026 })
 		).rejects.toMatchObject({ code: "SEASON_PASS_DATES", status: 409 });
+	});
+});
+
+describe("a battle pass that staff make", () => {
+	const input = {
+		banner: "",
+		endsAt: S1_END,
+		name: "Winter pass",
+		slug: "winter",
+		startsAt: NOV_2026,
+	};
+	/** After the start of both passes: the one that started last gets the XP. */
+	const LATER = new Date(NOV_2026.getTime() + 60_000);
+
+	test("is not on before it has rewards, and the season's pass goes on", async () => {
+		await syncSeasonPasses(NOV_2026);
+		const refused = { code: "PASS_NEEDS_REWARDS", status: 409 };
+		await expect(
+			(async () => await createCampaign({ ...input, enabled: true }))()
+		).rejects.toMatchObject(refused);
+		const { id } = await createCampaign({ ...input, enabled: false });
+		await expect(updateCampaign(id, { enabled: true })).rejects.toMatchObject(
+			refused
+		);
+		expect((await activeCampaign(LATER))?.slug).toBe("season-1");
+
+		const item = await StoreItemModel.findOne({}).orFail();
+		await BattlepassRewardModel.create({
+			campaignId: id,
+			itemId: item._id,
+			level: 1,
+		});
+		expect((await updateCampaign(id, { enabled: true })).enabled).toBe(true);
+		expect((await activeCampaign(LATER))?.slug).toBe("winter");
+	});
+
+	test("can be switched off without rewards", async () => {
+		const { id } = await createCampaign({ ...input, enabled: false });
+		expect((await updateCampaign(id, { enabled: false })).enabled).toBe(false);
 	});
 });

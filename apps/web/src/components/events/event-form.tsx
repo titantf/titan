@@ -1,13 +1,10 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
-import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, useState } from "react";
 import type { PickedPlayer } from "@/components/admin/pickers/player-field";
@@ -18,16 +15,16 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
+import { useMyGuild } from "@/hooks/use-my-guild";
 import { goBack } from "@/lib/go-back";
 import { roleOf } from "@/lib/staff-role";
 import { toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
+import { EventAudienceField, planningGuild } from "./event-audience-field";
 import { EventBoostsEditor } from "./event-boosts-editor";
 import {
 	campaignDraft,
 	campaignHours,
-	campaignInput,
-	campaignProblem,
 	hasContracts,
 } from "./event-campaign-draft";
 import { CAMPAIGN_FIELD_ID, EventCampaignField } from "./event-campaign-field";
@@ -40,28 +37,30 @@ import { EventFeeNotice } from "./event-fee-notice";
 import {
 	DateTimeField,
 	FieldBox,
+	ReviewNotice,
 	Section,
 	SwitchField,
 } from "./event-form-fields";
 import {
-	editEventValues,
+	eventProblems,
+	isMainHost,
+	lastStepOf,
+	partsFor,
+	startValues,
+	valuesToSend,
+} from "./event-form-send";
+import {
 	isAllDay,
-	MAX_EVENT_TAGS,
-	newEventValues,
-	REPEAT_OPTIONS,
 	repeatEndZone,
 	saveErrorMessage,
+	withAudience,
 	withDiscordEvent,
 } from "./event-form-values";
 import { EventHostField, pickedFromProfile } from "./event-host-field";
+import { EventRepeatSection } from "./event-repeat-section";
 import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
-import type {
-	EventForEdit,
-	EventFormValues,
-	PublicProfile,
-	RepeatInterval,
-} from "./types";
+import type { EventForEdit, EventFormValues, PublicProfile } from "./types";
 import { type EventChoices, useEventDraft } from "./use-event-draft";
 import { useEventFee } from "./use-event-fee";
 import { useEventTimes } from "./use-event-times";
@@ -86,45 +85,21 @@ function maxRewardOf(role: string | null | undefined): number {
 	return hasRole(role, "mod") ? 5 : 0;
 }
 
-/** Names the zone of the last day when it is not the editor's own (#5340). */
-function repeatEndNote(
-	lastDayZone: string,
-	zone: string,
-	hydrated: boolean
-): string {
-	const note = "Ignored if no repeat is selected. Max 200 occurrences.";
-	return hydrated && lastDayZone !== zone
-		? `${note} The last day in ${zonePlace(lastDayZone)}, where the event repeats.`
-		: note;
-}
-
-/** Tells players that staff look at their event first. */
-function ReviewNotice({ staff }: { staff: boolean }) {
-	return staff ? null : (
-		<Alert>
-			<InfoIcon />
-			<AlertDescription>
-				Events created by players must go through a review process by the
-				moderation team before they appear to the public in the calendar.
-			</AlertDescription>
-		</Alert>
-	);
-}
-
 /** Create / edit form (legacy 5-step event_new / event_edit). */
 export function EventForm({
 	eventId,
+	forGuild = false,
 	initial,
 }: {
 	eventId?: string;
+	/** A new event starts as one for the viewer's guild alone (#6338). */
+	forGuild?: boolean;
 	initial?: EventForEdit;
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
 	const staff = hasRole(roleOf(me), "mod");
 	const admin = hasRole(roleOf(me), "admin");
-	// The main host, or whoever creates the event: not one of its co-hosts.
-	const mainHost = !initial || (!!me && initial.hostId === me.user.id);
 	// The times are typed in the viewer's time zone, the same one for as long
 	// as the form is open. The server doesn't know it, so the time inputs show
 	// only once hydrated; until then they are empty and locked, and the state
@@ -132,8 +107,18 @@ export function EventForm({
 	const hydrated = useHydrated();
 	const [zone] = useState(viewerZone);
 	const [values, setValues] = useState<EventFormValues>(() =>
-		initial ? editEventValues(initial, zone) : newEventValues(new Date(), zone)
+		startValues(initial, forGuild, zone)
 	);
+	const guild = planningGuild(useMyGuild(!initial).data);
+	// A guild's event has fewer fields: what it lacks is not drawn or sent.
+	const guildOnly = Boolean(values.guildOnly);
+	const parts = partsFor({
+		admin,
+		editing: !!eventId,
+		guildOnly,
+		mainHost: isMainHost(initial, me?.user.id),
+		staff,
+	});
 	const [hostPick, setHostPick] = useState<PickedPlayer | null>(() =>
 		pickedFromProfile(initial?.host)
 	);
@@ -150,11 +135,16 @@ export function EventForm({
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
 	const times = useEventTimes(values, setValues, zone);
+	/** Opened to plan a guild's event, a kept draft is one too. */
+	const keptValues = (kept?: EventFormValues): EventFormValues => {
+		const all = { ...values, ...kept };
+		return forGuild ? withAudience(all, true) : all;
+	};
 	const clearDraft = useEventDraft(
 		eventId,
 		{ campaign, coHosts, hostPick, values },
 		(kept) => {
-			times.replace({ ...values, ...kept.values });
+			times.replace(keptValues(kept.values));
 			setCampaign(kept.campaign);
 			setCoHosts(kept.coHosts);
 			setHostPick(kept.hostPick);
@@ -164,7 +154,7 @@ export function EventForm({
 		eventId ? null : NEW_EVENT_PLACE,
 		hydrated,
 		(kept) => {
-			times.replace({ ...values, ...kept.values });
+			times.replace(keptValues(kept.values));
 			setCampaign(kept.campaign ?? null);
 			setCoHosts(kept.coHosts ?? []);
 			setHostPick(kept.hostPick ?? null);
@@ -183,8 +173,8 @@ export function EventForm({
 		setTags(
 			on ? [...values.tags, "raid"] : values.tags.filter((t) => !isRaidTag(t))
 		);
-	// Players pay to create an event (#396); staff and edits are free.
-	const fee = useEventFee({ editing: !!eventId, staff });
+	// Players pay to create an event (#396); staff, edits and a guild's are free.
+	const fee = useEventFee({ editing: !!eventId || guildOnly, staff });
 	const save = useSaveEvent(eventId, zone, initial, fee.price);
 
 	/** A validated text input: edits `key`, clears its error, marks it invalid. */
@@ -218,30 +208,22 @@ export function EventForm({
 			noValidate
 			onSubmit={form.onSubmit(
 				() =>
-					save.mutate(
-						{
-							...values,
-							campaign: campaignInput(campaign, savedCampaign, values.title),
-						},
-						{ onSuccess: clearDraft }
-					),
-				() => ({
-					[CAMPAIGN_FIELD_ID]: campaignProblem(campaign, {
-						hours,
-						serverIp: values.serverIp,
+					save.mutate(valuesToSend(values, campaign, savedCampaign), {
+						onSuccess: clearDraft,
 					}),
-					tags:
-						values.tags.length > MAX_EVENT_TAGS
-							? `Use at most ${MAX_EVENT_TAGS} tags. A raid and each effect count as one.`
-							: null,
-					title: values.title.trim() ? null : "Enter a title.",
-				})
+				() => eventProblems(values, campaign, hours)
 			)}
 		>
-			<ReviewNotice staff={staff} />
+			{parts.review ? <ReviewNotice /> : null}
 
 			<Section step={1} title="Event details">
-				{eventId ? null : (
+				<EventAudienceField
+					editing={!!eventId}
+					guild={guild}
+					guildOnly={guildOnly}
+					onChange={(next) => setValues((v) => withAudience(v, next))}
+				/>
+				{parts.discord ? (
 					<EventDiscordField
 						onFill={(event) => {
 							times.replace(withDiscordEvent(values, event, zone));
@@ -250,7 +232,7 @@ export function EventForm({
 							}
 						}}
 					/>
-				)}
+				) : null}
 				<FieldBox
 					error={form.error("title")}
 					htmlFor="title"
@@ -302,7 +284,7 @@ export function EventForm({
 						value={values.serverIp}
 					/>
 				</FieldBox>
-				{staff && !hasContracts(campaign) ? (
+				{parts.staffTools && !hasContracts(campaign) ? (
 					<FieldBox
 						htmlFor="challenge"
 						label="Existing campaign"
@@ -315,29 +297,33 @@ export function EventForm({
 						/>
 					</FieldBox>
 				) : null}
-				<EventHostField
-					admin={admin}
-					creating={!eventId}
-					host={initial?.host ?? null}
-					onHostChange={(player) => {
-						setHostPick(player);
-						set("hostId", player?.id ?? null);
-					}}
-					onSystemChange={(v) => set("system", v)}
-					picked={hostPick}
-					staff={staff && (admin || mainHost)}
-					system={values.system}
-				/>
-				<EventCoHostsField
-					canChange={staff || mainHost}
-					hostId={values.hostId ?? me?.user.id ?? null}
-					ids={values.coHostIds}
-					initial={initial}
-					meId={me?.user.id}
-					onChange={(ids) => set("coHostIds", ids)}
-					onPicked={(player) => setCoHosts((all) => [...all, player])}
-					picked={coHosts}
-				/>
+				{guildOnly ? null : (
+					<>
+						<EventHostField
+							admin={admin}
+							creating={!eventId}
+							host={initial?.host ?? null}
+							onHostChange={(player) => {
+								setHostPick(player);
+								set("hostId", player?.id ?? null);
+							}}
+							onSystemChange={(v) => set("system", v)}
+							picked={hostPick}
+							staff={parts.host}
+							system={values.system}
+						/>
+						<EventCoHostsField
+							canChange={parts.coHosts}
+							hostId={values.hostId ?? me?.user.id ?? null}
+							ids={values.coHostIds}
+							initial={initial}
+							meId={me?.user.id}
+							onChange={(ids) => set("coHostIds", ids)}
+							onPicked={(player) => setCoHosts((all) => [...all, player])}
+							picked={coHosts}
+						/>
+					</>
+				)}
 				<FieldBox
 					error={form.error("tags")}
 					htmlFor="tags"
@@ -347,7 +333,7 @@ export function EventForm({
 				>
 					<EventTagsInput id="tags" onChange={setTags} value={values.tags} />
 				</FieldBox>
-				{staff ? (
+				{parts.staffTools ? (
 					<>
 						<SwitchField
 							checked={raid}
@@ -368,31 +354,33 @@ export function EventForm({
 				/>
 			</Section>
 
-			<Section hint="(optional)" step={3} title="Contracts">
-				<EventCampaignField
-					draft={campaign}
-					error={form.error(CAMPAIGN_FIELD_ID)}
-					hours={hours}
-					maxQuantity={maxRewardOf(roleOf(me))}
-					onChange={(next) => {
-						setCampaign(next);
-						form.clear(CAMPAIGN_FIELD_ID);
-					}}
-					title={values.title}
-				/>
-				<EventContractsField
-					ids={values.contractIds}
-					known={known}
-					onRemove={(id) =>
-						set(
-							"contractIds",
-							values.contractIds.filter((c) => c !== id)
-						)
-					}
-				/>
-			</Section>
+			{guildOnly ? null : (
+				<Section hint="(optional)" step={3} title="Contracts">
+					<EventCampaignField
+						draft={campaign}
+						error={form.error(CAMPAIGN_FIELD_ID)}
+						hours={hours}
+						maxQuantity={maxRewardOf(roleOf(me))}
+						onChange={(next) => {
+							setCampaign(next);
+							form.clear(CAMPAIGN_FIELD_ID);
+						}}
+						title={values.title}
+					/>
+					<EventContractsField
+						ids={values.contractIds}
+						known={known}
+						onRemove={(id) =>
+							set(
+								"contractIds",
+								values.contractIds.filter((c) => c !== id)
+							)
+						}
+					/>
+				</Section>
+			)}
 
-			{staff ? (
+			{parts.staffTools ? (
 				<Section hint="(optional)" step={4} title="Bonuses">
 					<EventBoostsEditor
 						onChange={(boosts) => set("boosts", boosts)}
@@ -401,7 +389,7 @@ export function EventForm({
 				</Section>
 			) : null}
 
-			<Section step={staff ? 5 : 4} title="Event time">
+			<Section step={lastStepOf(guildOnly, staff)} title="Event time">
 				<DateTimeField
 					disabled={!hydrated}
 					error={form.error("from")}
@@ -429,36 +417,15 @@ export function EventForm({
 				</div>
 			</Section>
 
-			{admin ? (
-				<Section step={6} title="Event repeat">
-					<FieldBox htmlFor="repeat" label="Repeat">
-						<OptionSelect
-							id="repeat"
-							onValueChange={(next) =>
-								set("repeatInterval", next as RepeatInterval)
-							}
-							options={REPEAT_OPTIONS}
-							value={values.repeatInterval}
-						/>
-					</FieldBox>
-					<FieldBox
-						htmlFor="repeat-end"
-						label="End repeat"
-						note={repeatEndNote(
-							repeatEndZone(values, zone, initial),
-							zone,
-							hydrated
-						)}
-					>
-						<Input
-							disabled={values.repeatInterval === "none"}
-							id="repeat-end"
-							onChange={(e) => set("repeatEnd", e.target.value || null)}
-							type="date"
-							value={values.repeatEnd ?? ""}
-						/>
-					</FieldBox>
-				</Section>
+			{parts.repeat ? (
+				<EventRepeatSection
+					hydrated={hydrated}
+					lastDayZone={repeatEndZone(values, zone, initial)}
+					onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
+					step={6}
+					values={values}
+					zone={zone}
+				/>
 			) : null}
 
 			<EventFeeNotice

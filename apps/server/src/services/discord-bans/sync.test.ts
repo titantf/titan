@@ -19,9 +19,8 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { AccountModel, BanModel, mongoose, UserModel } = await import(
-	"@hype/db"
-);
+const { AccountModel, BanModel, mongoose, ServerLogModel, UserModel } =
+	await import("@hype/db");
 const { withTransaction } = await import("@hype/db/lib/tx");
 await import("../../services");
 const { liftActiveBans, shortenActiveBans } = await import("../admin/ban-lift");
@@ -230,6 +229,40 @@ describe("Discord to site", () => {
 		const left = rows.filter((r) => !r.revokedAt).map((r) => String(r._id));
 		expect(left).toEqual([String(own._id)]);
 		expect(discord.writes).toEqual([]);
+	});
+
+	test("the staff log has one line for the ban and one for the unban", async () => {
+		const discord = fakeServer();
+		const player = await linkedPlayer();
+		const lines = async () =>
+			(
+				await ServerLogModel.find({
+					hostname: "Discord",
+					message: { $regex: player.steamId },
+				})
+					.sort({ _id: 1 })
+					.lean()
+			).map((row) => ({ by: row.name, text: row.message }));
+		const banned = {
+			by: "Discord ban sync",
+			text: expect.stringContaining(
+				"permanently (Discord: raiding) [Discord ban]"
+			),
+		};
+		discord.bans.set(player.discordId, "raiding");
+		await discord.sync();
+		await discord.sync();
+		expect(await lines()).toEqual([banned]);
+		discord.bans.delete(player.discordId);
+		await discord.sync();
+		await discord.sync();
+		expect(await lines()).toEqual([
+			banned,
+			{
+				by: "Discord ban sync",
+				text: expect.stringContaining("[Discord unban]"),
+			},
+		]);
 	});
 
 	test("lifting or shortening it on appeal reaches Discord", async () => {

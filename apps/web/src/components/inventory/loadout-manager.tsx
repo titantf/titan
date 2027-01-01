@@ -17,7 +17,7 @@ import {
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { EllipsisIcon, PlusIcon, ShuffleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { lazy, useId, useState } from "react";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
@@ -327,6 +327,39 @@ function PresetView({
 	);
 }
 
+/** The preset in the address. */
+const PRESET_KEY = "preset";
+
+/**
+ * Which preset is open stands in the address, so a reload and Back bring it
+ * again (#6469). Null is the one in use.
+ */
+function useOpenPreset(): [
+	asked: string | null,
+	open: (id: number | null) => void,
+] {
+	const pathname = usePathname();
+	const asked = useSearchParams().get(PRESET_KEY);
+	const open = (id: number | null) => {
+		// The answer to "Add" or "Delete" can come on another page.
+		if (window.location.pathname !== pathname) {
+			return;
+		}
+		const url = new URL(window.location.href);
+		if (id === null) {
+			url.searchParams.delete(PRESET_KEY);
+		} else {
+			url.searchParams.set(PRESET_KEY, String(id));
+		}
+		window.history.replaceState(
+			null,
+			"",
+			`${url.pathname}${url.search}${url.hash}`
+		);
+	};
+	return [asked, open];
+}
+
 /**
  * loadout.php: the player's presets of every in-game slot with item picker,
  * and the weapons kept in MvM per class (loadout-slots.tsx). The site look is
@@ -338,18 +371,18 @@ export function LoadoutManager({
 	/** What the page has read already. */
 	start?: LoadoutStart;
 }) {
-	const [tab, setTab] = useState<number | null>(null);
+	const [asked, show] = useOpenPreset();
 	const [serversOpen, setServersOpen] = useState(false);
 	const serversMounted = useOpenedOnce(serversOpen);
 
 	const query = useLoadoutStart(start);
 	const { data } = query;
-	const add = useNewPreset(setTab);
+	const add = useNewPreset(show);
 	const active = data?.activePreset ?? 0;
 	const presets = data?.presets ?? [];
 	// The one in use until another is picked, also once that one is gone.
 	const shown =
-		presets.find(({ id }) => id === tab) ??
+		presets.find(({ id }) => String(id) === asked) ??
 		presets.find(({ id }) => id === active) ??
 		presets[0];
 	const tied = Object.keys(data?.serverPresets ?? {}).length;
@@ -363,7 +396,7 @@ export function LoadoutManager({
 							active={active}
 							adding={add.isPending}
 							onAdd={() => add.mutate(null)}
-							onShow={setTab}
+							onShow={show}
 							preset={shown.id}
 							presets={presets}
 						/>
@@ -371,7 +404,7 @@ export function LoadoutManager({
 							{tied > 0 ? `Servers (${tied})` : "Servers"}
 						</Button>
 					</div>
-					<PresetView data={data} onShow={setTab} preset={shown} />
+					<PresetView data={data} onShow={show} preset={shown} />
 				</>
 			) : null}
 

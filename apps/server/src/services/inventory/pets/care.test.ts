@@ -274,6 +274,16 @@ describe("the lists", () => {
 				pet.equipped,
 			]);
 
+		// On the site each of them is worn in a loadout, also that one.
+		const { pets } = await myPets(player.userId, 1);
+		expect(
+			pets.map(({ equipped, id, inLoadout }) => [id, equipped, inLoadout])
+		).toEqual([
+			[high.id, false, false],
+			[shared.id, true, true],
+			[medics.id, false, true],
+		]);
+
 		// The pick of a class counts only while each class has its own.
 		expect(await listed()).toEqual([
 			[shared.id, true],

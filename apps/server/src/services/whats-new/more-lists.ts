@@ -12,6 +12,7 @@ import {
 
 import { VISIBLE } from "../events/access";
 import { DAY_MS, effectiveEnd } from "../events/schedule";
+import { LISTED } from "../updates/places";
 import { list, type NewItem, oldestNews } from "./lists";
 
 type Id = mongoose.Types.ObjectId;
@@ -134,10 +135,11 @@ export const newEvents = list("events", async (now) => {
 });
 
 /**
- * Blog posts and the entries of the Updates page. Events are left out: the
- * Events counter has them. So is an update staff show only in game. An entry
- * written up later is new from the day it came to the page. One moved here from
- * an older list (#1962) is not new: players could read it there.
+ * The entries of the Updates page (#6474). Blog posts and events have pages of
+ * their own, and the Events counter has the events. An update staff show only
+ * in game is left out as well. An entry written up later is new from the day it
+ * came to the page. One moved here from an older list (#1962) is not new:
+ * players could read it there.
  */
 export const newUpdates = list("updates", async (now) => {
 	const rows = await UpdateEntryModel.find(
@@ -145,7 +147,7 @@ export const newUpdates = list("updates", async (now) => {
 			date: { $gt: oldestNews(now), $lte: now },
 			hidden: { $ne: true },
 			movedAt: null,
-			"shows.site": { $ne: false },
+			...LISTED,
 			type: { $ne: "event" },
 		},
 		{ createdAt: 1, date: 1 }

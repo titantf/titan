@@ -1,6 +1,7 @@
 // The guild log (issue #688): one `guild_events` row per thing that happened,
 // written by the change itself in the same transaction (join, leave, kick,
-// rank, hand-over, contract picked or finished, a member's rare drop, a guild level), so the
+// rank, hand-over, contract picked or finished, a member's rare drop, a guild
+// level, a guild-only giveaway), so the
 // log is never made up afterwards. Disband removes every social row of the
 // guild (`deleteGuildSocial`); its posts stay rows of social_posts.
 import {
@@ -35,6 +36,10 @@ export interface GuildEventInput {
 	/** Who did it, when not the player (kick, rank, accepted request, invite). */
 	byId?: Id | null;
 	contract?: string;
+	/** The guild-only giveaway (giveaway, giveaway_won). */
+	giveaway?: { fromPool?: boolean; number: number; title: string };
+	/** Names of the items put in the prize pool (pool_added). */
+	items?: string[];
 	/** The guild level reached (level). */
 	level?: number;
 	medal?: "bronze" | "silver" | "gold";
@@ -57,6 +62,8 @@ export async function logGuildEvent(
 				kind,
 				...(input.byId ? { byId: toId(input.byId) } : {}),
 				...(input.contract ? { contract: input.contract } : {}),
+				...(input.giveaway ? { giveaway: input.giveaway } : {}),
+				...(input.items ? { items: input.items } : {}),
 				...(input.level ? { level: input.level } : {}),
 				...(input.medal ? { medal: input.medal } : {}),
 				...(input.userId ? { userId: toId(input.userId) } : {}),

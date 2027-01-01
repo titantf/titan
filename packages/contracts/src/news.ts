@@ -162,10 +162,10 @@ export const feedDraftSchema = z.object({
 }) satisfies z.ZodType<FeedSettings>;
 export type FeedDraft = z.infer<typeof feedDraftSchema>;
 
-/** PATCH /api/admin/feeds/:id: a full draft, or only `{ paused }`. */
+/** PATCH /api/admin/feeds/:id: the changed settings, or only `{ paused }`. */
 export const feedPatchSchema = z.union([
 	z.object({ paused: z.boolean() }).strict(),
-	feedDraftSchema,
+	feedDraftSchema.partial(),
 ]);
 export type FeedPatch = z.infer<typeof feedPatchSchema>;
 

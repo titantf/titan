@@ -15,6 +15,7 @@ import { ItemPreview } from "@/components/items/preview/item-preview";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
+import { creditPrice } from "@/components/market/browse/price-words";
 import { feeWords } from "@/components/market/sell/sell-now-offer";
 import { SellCopyButton } from "@/components/market/sell-copy-button";
 import type { Listing, MarketItem } from "@/components/market/types";
@@ -41,6 +42,32 @@ function NotForSale({ stopped }: { stopped?: string }) {
 			</p>
 			{stopped ? <p className="mt-1.5 text-sm">{stopped}</p> : null}
 		</>
+	);
+}
+
+/** How many are listed, and the shop price when the shop sells the item. */
+function ListedLine({
+	item,
+	listed,
+}: {
+	item: MarketItem;
+	listed: string | null;
+}) {
+	const t = useT();
+	const shopPrice = creditPrice(item);
+	return (
+		<p className="mt-1.5 text-muted-foreground text-xs empty:hidden">
+			{listed === null ? null : t("{listed} listed", { listed })}
+			{listed !== null && shopPrice > 0 ? ", " : null}
+			{shopPrice > 0 ? (
+				<>
+					{item.shopValue === undefined
+						? "shop price"
+						: "shop price in gems is worth"}{" "}
+					<CurrencyAmount amount={shopPrice} currency="credits" />
+				</>
+			) : null}
+		</p>
 	);
 }
 
@@ -123,16 +150,7 @@ export function ItemHero({
 						{cheapest || count === null ? null : (
 							<NotForSale stopped={stopped} />
 						)}
-						<p className="mt-1.5 text-muted-foreground text-xs empty:hidden">
-							{listed === null ? null : t("{listed} listed", { listed })}
-							{listed !== null && item.price > 0 ? ", " : null}
-							{item.price > 0 ? (
-								<>
-									shop price{" "}
-									<CurrencyAmount amount={item.price} currency="credits" />
-								</>
-							) : null}
-						</p>
+						<ListedLine item={item} listed={listed} />
 					</div>
 					<div className="flex flex-wrap gap-2 lg:justify-end">
 						{cheapest ? (

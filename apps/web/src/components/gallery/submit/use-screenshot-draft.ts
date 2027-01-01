@@ -17,12 +17,42 @@ export interface PickedPicture {
 	size: [number, number] | null;
 	/** Only on a video: the picture of it for the wall, null until it is made. */
 	still?: File | null;
+	/** The second of the video the still was taken at. */
+	stillAt?: number;
 	url: string;
 }
 
 /** A video was picked, not a picture. */
 export const isVideo = (picture: PickedPicture | null): boolean =>
 	picture?.still !== undefined;
+
+/** Two times closer than this (in seconds) show the same picture. */
+const SAME_MOMENT = 0.001;
+
+/**
+ * The form with the picture the video stands at. The dialog takes it again
+ * each time it opens: at the same moment the form stays as it is, and with
+ * another picture it is another request (#6431).
+ */
+export function withStill(
+	draft: ScreenshotDraft,
+	still: File,
+	stillAt: number
+): ScreenshotDraft {
+	const { picture } = draft;
+	if (!(picture && isVideo(picture))) {
+		return draft;
+	}
+	return picture.still &&
+		picture.stillAt !== undefined &&
+		Math.abs(picture.stillAt - stillAt) < SAME_MOMENT
+		? draft
+		: {
+				...draft,
+				key: newIdempotencyKey(),
+				picture: { ...picture, still, stillAt },
+			};
+}
 
 /** Why the picked file cannot be sent, or null. */
 function pickProblem(
@@ -146,12 +176,7 @@ export function useScreenshotDraft(limits: ScreenshotLimits, videos = false) {
 
 	/** The picture the video stands at now. */
 	const still = useCallback(
-		(file: File) =>
-			setDraft((was) =>
-				was.picture && isVideo(was.picture)
-					? { ...was, picture: { ...was.picture, still: file } }
-					: was
-			),
+		(file: File, at: number) => setDraft((was) => withStill(was, file, at)),
 		[]
 	);
 

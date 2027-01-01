@@ -252,7 +252,6 @@ export const MARKET_MESSAGES: readonly string[] = [
 	"Received trade offers",
 	"Recent sales",
 	"Recently listed",
-	"Remove",
 	"Remove listing",
 	"Remove your listing of {label}?",
 	"Remove {name}",

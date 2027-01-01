@@ -227,7 +227,7 @@ async function applyPlusGift({
 		{ session }
 	);
 	// The Discord Titan+ role follows within a minute or two.
-	checkRolesOfUser(owner.userId);
+	checkRolesOfUser(owner.userId, session);
 	// The Titan+ title (#945) follows once the use is committed.
 	syncRoleTitlesSoon(owner.userId, session);
 	return {

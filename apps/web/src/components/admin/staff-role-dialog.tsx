@@ -17,7 +17,7 @@ import { useId, useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useZonedInput } from "@/hooks/use-zoned-input";
-import { api, errorMessage } from "@/lib/api-client";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime, toViewerInput } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
@@ -31,6 +31,7 @@ import {
 	formatGrantFlags,
 	ROLE_PRESETS,
 	type StaffRoleKey,
+	seenRole,
 } from "./people/staff-presets";
 import { SimpleSelect } from "./simple-select";
 
@@ -162,6 +163,8 @@ export function StaffRoleDialog({
 	const stored = formatGrantFlags(role, letters, Number(immunity) || 0);
 	// Typed on the viewer's clock; empty = permanent.
 	const ends = useZonedInput(current?.expiresAt);
+	// The role as it was opened: the server refuses to undo a newer one.
+	const [seen] = useState(current);
 	const form = useFormErrors();
 	const changeRole = (next: StaffRoleKey) => {
 		setRole(next);
@@ -181,9 +184,16 @@ export function StaffRoleDialog({
 				flags: stored,
 				nickname: nickname.trim(),
 				role,
+				seen: seen ? seenRole(seen) : undefined,
 				servers: role === "root" ? ["*"] : scopeValue(allServers, picked),
 			}),
-		onError: (e) => toast.error(errorMessage(e)),
+		onError: (e) => {
+			toast.error(errorMessage(e));
+			if (e instanceof ApiError && e.status === 409) {
+				// The page reads the newer role; the form keeps what is typed.
+				onDone();
+			}
+		},
 		onSuccess: () => {
 			toast.success("Role saved. Online game servers reload their admins.");
 			onOpenChange(false);

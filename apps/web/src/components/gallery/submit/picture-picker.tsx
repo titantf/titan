@@ -52,7 +52,7 @@ export function PicturePicker({
 	onMeasured: (width: number, height: number) => void;
 	onPick: (file: File) => void;
 	/** The picture a chosen video stands at. */
-	onStill: (still: File) => void;
+	onStill: (still: File, at: number) => void;
 	onUnreadable: () => void;
 	picture: PickedPicture | null;
 	problem: string | null;
@@ -114,6 +114,7 @@ export function PicturePicker({
 				<>
 					{isVideo(picture) ? (
 						<VideoPreview
+							at={picture.stillAt}
 							className={shown}
 							key={picture.url}
 							onMeasured={onMeasured}

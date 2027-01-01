@@ -13,6 +13,7 @@ import {
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
+import { setBlock } from "./blocks";
 import { listComments, listCommentsPage } from "./comment-list";
 import { addComment, deleteComment } from "./comments";
 import { approveReply, dropReply } from "./pending-replies";
@@ -233,6 +234,21 @@ describe("review and approve replies", () => {
 		]);
 		// It quotes the reply and links to it: it goes when the reply does.
 		await deleteComment(writer, approved.id);
+		expect(await NotificationModel.countDocuments()).toBe(0);
+	});
+
+	test("a writer who blocked the author is not told of the approval (#6667)", async () => {
+		const author = await viewer("blocked-op");
+		const writer = await viewer("blocking-writer");
+		const { postId } = await createPost(author, "reviewed", undefined, {
+			approveReplies: true,
+		});
+		const { comment } = await addComment(writer, postId, "before the block");
+		await setBlock(writer.userId, author.steamId, true);
+		await NotificationModel.deleteMany({});
+		const approved = await approveReply(author, comment.id);
+		expect(approved.message).toBe("before the block");
+		expect(await ReplyModel.countDocuments({ postId })).toBe(1);
 		expect(await NotificationModel.countDocuments()).toBe(0);
 	});
 

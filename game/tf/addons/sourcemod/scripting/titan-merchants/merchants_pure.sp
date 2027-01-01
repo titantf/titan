@@ -7,6 +7,14 @@
 #define MERCHANT_AIM_PITCH 60.0    // not at the sky or at your feet
 #define MERCHANT_POKES 5           // in a row, for the easter egg
 #define MERCHANT_POKE_SECONDS 15.0 // from one to the next
+#define MERCHANT_SIGN_PARTS 3      // over his head: his name, his job, how to open his menu
+#define MERCHANT_SIGN_FAR 2000.0   // the first two reach this far
+#define MERCHANT_SIGN_NEAR 250.0   // and the third this far
+#define MERCHANT_SIGN_CLOSE 64.0   // closer, and they would fill the screen
+#define MERCHANT_KEEP 40.0         // units another player must be nearer to take his look away
+#define MERCHANT_HEAD_MOST 40.0    // degrees his head turns from his feet; the model ends at 45
+#define MERCHANT_HEAD_SPEED 240.0  // degrees a second
+#define MERCHANT_FEET_SPEED 120.0
 
 /**
  * May merchants stand here? Never in Mann vs. Machine. `mode` is the id of
@@ -66,6 +74,127 @@ bool Merchants_Poke(int &pokes, float since)
 	}
 	pokes = 0;
 	return true;
+}
+
+/**
+ * Which of `count` lines comes now, from 0. Never the one before (`last`, -1
+ * for none) when there is another. `roll` is random, 0.0 up to 1.0.
+ */
+int Merchants_Choice(int count, int last, float roll)
+{
+	if (count <= 1)
+	{
+		return 0;
+	}
+	bool skip = last >= 0 && last < count;
+	int pick = RoundToFloor(roll * float(skip ? count - 1 : count));
+	return skip && pick >= last ? pick + 1 : pick;
+}
+
+/** May he be heard now? Then not again for `pause` seconds. `next` is the game time it may be again. */
+bool Merchants_VoiceMay(float now, float &next, float pause)
+{
+	if (now < next)
+	{
+		return false;
+	}
+	next = now + pause;
+	return true;
+}
+
+/** How many of the texts over his head somebody this far away gets, from the first one on. */
+int Merchants_SignParts(float far)
+{
+	if (far < MERCHANT_SIGN_CLOSE || far > MERCHANT_SIGN_FAR)
+	{
+		return 0;
+	}
+	return far <= MERCHANT_SIGN_NEAR ? MERCHANT_SIGN_PARTS : MERCHANT_SIGN_PARTS - 1;
+}
+
+/**
+ * The nearest of players 1 to `last`, 0 for nobody. `far` has their distance,
+ * below 0 for one he does not look at. He stays with `current` until somebody
+ * is clearly nearer, so two players beside each other do not make him shake
+ * his head.
+ */
+int Merchants_Nearest(const float[] far, int last, int current)
+{
+	int best;
+	float least;
+	for (int i = 1; i <= last; i++)
+	{
+		if (far[i] < 0.0)
+		{
+			continue;
+		}
+		float away = i == current ? far[i] - MERCHANT_KEEP : far[i];
+		if (best == 0 || away < least)
+		{
+			best = i;
+			least = away;
+		}
+	}
+	return best;
+}
+
+/** The short way from one yaw to another, -180 to 180. */
+float Merchants_Way(float from, float to)
+{
+	float way = to - from;
+	return way - 360.0 * float(RoundToFloor((way + 180.0) / 360.0));
+}
+
+/** From `now` to `goal`, `most` at a time. */
+float Merchants_Toward(float now, float goal, float most)
+{
+	if (FloatAbs(goal - now) <= most)
+	{
+		return goal;
+	}
+	return goal > now ? now + most : now - most;
+}
+
+/**
+ * One step of turning to `goal`. His head goes first; his feet follow when it
+ * cannot turn that far, and then all the way. `home` is his own direction: his
+ * feet always go back to that. True when something moved.
+ */
+bool Merchants_Turn(float &feet, float &head, bool &turning, float goal, bool home, float seconds)
+{
+	float oldFeet = feet, oldHead = head;
+	float way = Merchants_Way(feet, goal);
+	if (FloatAbs(way) > (home ? 0.5 : MERCHANT_HEAD_MOST))
+	{
+		turning = true;
+	}
+	if (turning)
+	{
+		float step = Merchants_Toward(0.0, way, MERCHANT_FEET_SPEED * seconds);
+		feet = Merchants_Way(0.0, feet + step);
+		way -= step;
+		if (FloatAbs(way) < 0.5)
+		{
+			turning = false;
+		}
+	}
+	float want = way;
+	if (want > MERCHANT_HEAD_MOST)
+	{
+		want = MERCHANT_HEAD_MOST;
+	}
+	else if (want < -MERCHANT_HEAD_MOST)
+	{
+		want = -MERCHANT_HEAD_MOST;
+	}
+	head = Merchants_Toward(head, want, MERCHANT_HEAD_SPEED * seconds);
+	return feet != oldFeet || head != oldHead;
+}
+
+/** body_yaw as the game sends it: 0 to 1 for -45 to 45 degrees, and to the right is more. */
+float Merchants_HeadPose(float head)
+{
+	return (45.0 - head) / 90.0;
 }
 
 /** The stock weapon of a slot, "" when he has none there. */

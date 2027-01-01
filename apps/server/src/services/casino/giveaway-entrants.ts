@@ -4,7 +4,8 @@ import { GiveawayEntryModel, LotteryTicketModel, ProfileModel } from "@hype/db";
 
 import type { BanParty } from "../core/bans";
 import { transferBlocked } from "../market/transfer-guard";
-import type { ObjectId, Session } from "./types";
+import { entriesOutsideGuild } from "./giveaway-members";
+import type { GiveawayDoc, ObjectId, Session } from "./types";
 
 /**
  * Which of `players` win nothing: banned, with a trade ban, or gone. Nothing
@@ -30,23 +31,35 @@ async function cannotWin(
 /**
  * Entries of players who were banned, got a trade ban or deleted their account
  * after they entered leave the draw, so none of them wins. A host banned since
- * still gives the prize: the players entered for it in good faith.
+ * still gives the prize: the players entered for it in good faith. A
+ * guild-only giveaway also leaves out whoever is not in the guild any more.
  */
 export async function dropEntrantsWhoCannotWin(
-	giveawayId: ObjectId,
+	giveaway: Pick<GiveawayDoc, "_id" | "guildId" | "guildOnly">,
 	now: Date,
 	session: Session
 ): Promise<void> {
 	const entries = await GiveawayEntryModel.find(
-		{ giveawayId },
-		{ steamId: 1, userId: 1 },
+		{ giveawayId: giveaway._id },
+		{ createdAt: 1, steamId: 1, userId: 1 },
 		{ session }
-	).lean<{ _id: ObjectId; steamId?: string | null; userId: ObjectId }[]>();
+	).lean<
+		{
+			_id: ObjectId;
+			createdAt: Date;
+			steamId?: string | null;
+			userId: ObjectId;
+		}[]
+	>();
 	if (entries.length === 0) {
 		return;
 	}
 	const blocked = await cannotWin(entries, now, session);
-	const out = entries.filter((_, i) => blocked[i]);
+	const gone =
+		giveaway.guildOnly && giveaway.guildId
+			? await entriesOutsideGuild(entries, giveaway.guildId, session)
+			: [];
+	const out = [...entries.filter((_, i) => blocked[i]), ...gone];
 	if (out.length > 0) {
 		await GiveawayEntryModel.deleteMany(
 			{ _id: { $in: out.map((entry) => entry._id) } },

@@ -416,7 +416,7 @@ describe("gift setting", () => {
 		// Another player can see that A takes gifts, and B's own stays off.
 		expect(
 			await json(await call("GET", `/gift-setting/${String(a)}`, { as: b }))
-		).toEqual({ openGifts: true });
+		).toEqual({ needsLink: false, openGifts: true });
 		expect(await json(await call("GET", "/gift-setting", { as: b }))).toEqual({
 			openGifts: false,
 		});

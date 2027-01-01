@@ -62,6 +62,7 @@ public any Native_OpenOfferedChest(Handle plugin, int numParams)
 
 void ChestOffer_OnClientDisconnect(int client)
 {
+	g_flChestOfferClosedAt[client] = 0.0;
 	g_flLevelUpYesAt[client] = 0.0;
 	g_sLevelUpUsedName[client][0] = '\0';
 }

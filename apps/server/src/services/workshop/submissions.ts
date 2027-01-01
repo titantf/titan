@@ -15,7 +15,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { fieldChanges } from "../admin/log-changes";
 import { logStaffAction } from "../admin/logs";
-import { endMissionTest } from "../servers/mission-pools/end-test";
+import {
+	endMissionTest,
+	switchMissionOff,
+} from "../servers/mission-pools/end-test";
 import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
 	changeWorkshopReview,
@@ -170,6 +173,28 @@ const removedError = () =>
 const isPending = (doc: { result?: string | null }) =>
 	(doc.result ?? "pending") === "pending";
 
+/** A mission staff took down stops on the game servers (#6580). */
+const stopMission = (
+	actor: Actor,
+	_id: ObjectId,
+	why: string,
+	session: ClientSession
+) => {
+	const staff = {
+		id: actor.id,
+		name: actor.name || "Staff",
+		steamId: actor.steamId,
+	};
+	return switchMissionOff(
+		{
+			log: (text, s) => logStaffAction(staff, text, { session: s }),
+			submissionId: String(_id),
+			why,
+		},
+		session
+	);
+};
+
 /**
  * POST /submissions/:id/close. Its creator takes back one that is still open,
  * which ends the staff vote on it. A moderator takes down an accepted one. One
@@ -210,6 +235,7 @@ export async function closeSubmission(
 			);
 		}
 		await closeByStaff(actor, doc, reason, session);
+		await stopMission(actor, doc._id, "staff took it down", session);
 		await logIfStaff(
 			actor,
 			"took down workshop submission",
@@ -453,19 +479,7 @@ export async function deleteSubmission(
 		await requestRemoval(session, doc._id);
 		await withdrawPost(doc, session);
 		// Nobody can decide on it any more, so nothing else ends a test of it.
-		const staff = {
-			id: actor.id,
-			name: actor.name || "Staff",
-			steamId: actor.steamId,
-		};
-		await endMissionTest(
-			{
-				log: (text, s) => logStaffAction(staff, text, { session: s }),
-				submissionId: String(doc._id),
-				why: "staff removed it",
-			},
-			session
-		);
+		await stopMission(actor, doc._id, "staff removed it", session);
 		await voidWorkshopReview(
 			doc._id,
 			"The submission was removed.",

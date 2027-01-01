@@ -10,6 +10,7 @@ import {
 	GameGroupQuestPartModel,
 	GameGroupQuestPayoutModel,
 	GameGroupQuestRunModel,
+	GamePlayerPushModel,
 	LedgerEntryModel,
 	mongoose,
 	PartyModel,
@@ -223,6 +224,9 @@ describe("server contracts", () => {
 		};
 		const before = await gemsOf(A);
 		expect(await fillLate(first)).toBe("paid");
+		// The game marks only today's contract as paid (#6497).
+		const push = await GamePlayerPushModel.findOne({ steamId: A }).lean();
+		expect(push?.notice?.data).toMatchObject({ day: groupDay(yesterday) });
 		// Another server's run of the same day pays the same player nothing.
 		expect(await fillLate(second)).toBe("already");
 		expect((await gemsOf(A)) - before).toBe(GEMS);

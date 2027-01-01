@@ -10,7 +10,6 @@ import {
 	serverStatsSchema,
 	serversNowSchema,
 } from "@hype/contracts/servers";
-import { MAP_REQUEST_THREADS_PATH } from "@hype/contracts/support-sections";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import {
 	GameServerModel,
@@ -44,11 +43,7 @@ import {
 } from "../../services/servers/browser-model";
 import { getServerCosts } from "../../services/servers/costs";
 import { recentDisconnects } from "../../services/servers/disconnects";
-import {
-	getServersConfig,
-	hexColor,
-	postWebhook,
-} from "../../services/servers/discord";
+import { getServersConfig, postWebhook } from "../../services/servers/discord";
 import {
 	toNewMapDto,
 	toOwnMapRequestDto,
@@ -68,7 +63,10 @@ import {
 	getTopServers,
 } from "../../services/servers/live";
 import { mapPeaks } from "../../services/servers/map-peaks";
-import { alertMapRequest } from "../../services/servers/map-request-alert";
+import {
+	alertMapRequest,
+	mapRequestMessage,
+} from "../../services/servers/map-request-alert";
 import {
 	createMapRequest,
 	mapRequestThreads,
@@ -337,30 +335,21 @@ export const publicRoutes = new Hono<AppEnv>()
 				}
 			);
 			const config = await getServersConfig();
+			const request = { mapName: doc.mapName, number, type: body.type };
 			if (config.mapRequestWebhookUrl) {
-				const description = (
-					body.link ? `${body.link}\n\n${doc.reason}` : doc.reason
-				).slice(0, 250);
 				// Fire and forget: a Discord outage must not fail the request
 				// (failures are logged as `webhook.failed`).
 				postWebhook(
 					config.mapRequestWebhookUrl,
-					{
-						allowed_mentions: { parse: [] },
-						embeds: [
-							{
-								color: hexColor("#ff9d00"),
-								description,
-								title: `New Map Request: ${doc.mapName} (${doc.type})`,
-								url: `${config.siteUrl}${MAP_REQUEST_THREADS_PATH}/${number}`,
-							},
-						],
-					},
+					mapRequestMessage(
+						{ ...request, link: body.link, reason: doc.reason },
+						config.siteUrl
+					),
 					fetch,
 					"servers.map_request"
 				);
 			} else {
-				alertMapRequest({ mapName: doc.mapName, number, type: body.type });
+				alertMapRequest(request);
 			}
 			return c.json({ id: String(doc._id), number, status: doc.status }, 201);
 		}

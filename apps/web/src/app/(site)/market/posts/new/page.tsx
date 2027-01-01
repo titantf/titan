@@ -19,16 +19,28 @@ const ITEM_ID = /^[0-9a-f]{24}$/i;
 
 /**
  * Make a trade post: pick what you have, what you want, preview, post.
- * `?item=<id>` starts with that item of yours (#4585).
+ * `?item=<id>` starts with that item of yours (#4585), `?for=guild` with a post
+ * for the members of your guild alone (#6340).
  */
 export default async function NewTradePostPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ item?: string | string[] }>;
+	searchParams: Promise<{
+		for?: string | string[];
+		item?: string | string[];
+	}>;
 }) {
-	const [{ item }, me] = await Promise.all([searchParams, getMe()]);
+	const [{ for: audience, item }, me] = await Promise.all([
+		searchParams,
+		getMe(),
+	]);
 	const startItem =
 		typeof item === "string" && ITEM_ID.test(item) ? item : undefined;
+	const forGuild = audience === "guild";
+	const asked = new URLSearchParams({
+		...(forGuild ? { for: "guild" } : {}),
+		...(startItem ? { item: startItem } : {}),
+	}).toString();
 	return (
 		<PageContainer>
 			<BackLink className="mb-3" href={BOARD_HREF as Route}>
@@ -39,13 +51,15 @@ export default async function NewTradePostPage({
 				title="New trade post"
 			/>
 			{me ? (
-				<PostForm key={startItem ?? "new"} startItem={startItem} />
+				<PostForm
+					forGuild={forGuild}
+					key={asked || "new"}
+					startItem={startItem}
+				/>
 			) : (
 				<SignInRequired
 					callbackURL={
-						startItem
-							? `/market/posts/new?item=${startItem}`
-							: "/market/posts/new"
+						asked ? `/market/posts/new?${asked}` : "/market/posts/new"
 					}
 					description="A trade post shows items from your own inventory, so it is tied to your Steam account."
 					title="Sign in to make a trade post"

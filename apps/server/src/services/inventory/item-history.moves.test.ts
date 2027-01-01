@@ -39,7 +39,7 @@ import {
 	releaseHeldItems,
 	returnBankedItems,
 } from "./holds";
-import { BANK_RETIRED_VIA } from "./item-gateway-hold";
+import { BANK_RETIRED_VIA } from "./item-gateway-banked";
 import { deleteItem } from "./items";
 
 setupHistoryDb();

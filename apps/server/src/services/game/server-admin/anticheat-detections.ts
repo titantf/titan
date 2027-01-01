@@ -127,7 +127,7 @@ export function detectionMessage(
 	const profile = absoluteSiteUrl(`/u/${row.steamId}`);
 	const page = row.userId
 		? `/admin/users/${String(row.userId)}/moderation`
-		: `/u/${row.steamId}`;
+		: `/admin/users/steam/${row.steamId}`;
 	return cardMessage({
 		author: row.serverName,
 		color: ORANGE,

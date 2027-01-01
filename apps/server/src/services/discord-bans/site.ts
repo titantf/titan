@@ -10,7 +10,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { mirrorActiveBan, resyncBans } from "../admin/ban-lift";
 import { reviewNewBan } from "../admin/ban-review-cases";
 import { signOutBannedStaff } from "../admin/ban-sessions";
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import { type LogActor, logStaffAction, type StaffActor } from "../admin/logs";
 import { requestRenewalStop } from "../commerce/renewal-stops";
 import { emailBanNotice } from "../email/triggers";
 import {
@@ -23,6 +23,8 @@ import type { LinkedAccount } from "./plan";
 
 /** Where the sync's staff log rows say they happened. */
 const HOSTNAME = "Discord";
+/** Who they name when no known staff member did it. */
+const SYNC: LogActor = { id: null, name: "Discord ban sync" };
 
 async function nameOf(userId: string): Promise<string | null> {
 	const user = await UserModel.findById(userId, { name: 1 }).lean<{
@@ -99,13 +101,11 @@ export async function banOnSite(
 			staffId: moderator?.id ?? null,
 			target: { steamId: link.steamId, userId: link.userId },
 		});
-		if (moderator) {
-			await logStaffAction(
-				moderator,
-				`banned ${label} permanently (${reason}) [Discord ban]${banCleanupNote(closed)}`,
-				{ hostname: HOSTNAME, session }
-			);
-		}
+		await logStaffAction(
+			moderator ?? SYNC,
+			`banned ${label} permanently (${reason}) [Discord ban]${banCleanupNote(closed)}`,
+			{ hostname: HOSTNAME, session }
+		);
 		await reviewNewBan({ days: null, target }, now, session);
 		return id;
 	});
@@ -123,43 +123,45 @@ export async function banOnSite(
 /**
  * Lift the site bans made from a Discord ban that Discord lifted: only those
  * rows (a site ban of the same player stays), then the user mirror follows
- * what is left. Returns the number of rows lifted.
+ * what is left, and each player gets one staff log line. Returns the number
+ * of rows lifted.
  */
 export async function liftOnSite(
 	banIds: readonly string[],
 	now: Date
 ): Promise<number> {
-	const rows = await BanModel.find(
-		{
-			_id: { $in: [...banIds] },
-			origin: "discord",
-			revokedAt: { $exists: false },
-		},
-		{ steamId: 1, userId: 1 }
-	).lean<{ steamId: string; userId?: mongoose.Types.ObjectId | null }[]>();
-	if (rows.length === 0) {
-		return 0;
-	}
-	await withTransaction(async (session) => {
+	const filter = {
+		_id: { $in: [...banIds] },
+		origin: "discord" as const,
+		revokedAt: { $exists: false },
+	};
+	const { lifted, steamIds } = await withTransaction(async (session) => {
+		const rows = await BanModel.find(filter, { steamId: 1, userId: 1 })
+			.session(session)
+			.lean<{ steamId: string; userId?: mongoose.Types.ObjectId | null }[]>();
 		await BanModel.updateMany(
-			{
-				_id: { $in: [...banIds] },
-				origin: "discord",
-				revokedAt: { $exists: false },
-			},
+			filter,
 			{ $set: { discordLiftedAt: now, revokedAt: now } },
 			{ session }
 		);
-		for (const row of rows) {
-			if (row.userId) {
+		const players = new Map(rows.map((row) => [row.steamId, row.userId]));
+		for (const [steamId, userId] of players) {
+			let label = steamId;
+			if (userId) {
 				// biome-ignore lint/performance/noAwaitInLoops: one transaction, one player at a time
-				await mirrorActiveBan(row.userId, row.steamId, now, session);
+				await mirrorActiveBan(userId, steamId, now, session);
+				label = `${(await nameOf(String(userId))) ?? steamId} (${steamId})`;
 			}
+			await logStaffAction(
+				SYNC,
+				`lifted the Discord ban of ${label} [Discord unban]`,
+				{ hostname: HOSTNAME, session }
+			);
 		}
+		return { lifted: rows.length, steamIds: [...players.keys()] };
 	});
-	const steamIds = [...new Set(rows.map((r) => r.steamId))];
 	await Promise.all(steamIds.map((steamId) => resyncBans(steamId, now)));
-	return rows.length;
+	return lifted;
 }
 
 /** Mark site bans as sent to (or now held by) a Discord account. */

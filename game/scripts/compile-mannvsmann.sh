@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build MannVsMann (titantf/titan#6331) with the pinned SourceMod 1.12 compiler: upstream's source at the commit in
-# game/server/plugins/mannvsmann/pin.env with titan's sound.patch, so a player who leaves makes no script error. Used by
+# game/server/plugins/mannvsmann/pin.env with titan's patches: no script error for a player who leaves, and revive markers have a model. Used by
 # game/server/setup-addons.sh on the server, plugin-release.sh and CI (.github/workflows/game.yml).
 #
 #   game/scripts/compile-mannvsmann.sh <spcomp64> <out.smx>
 #
 # The version of the plugin names this build (`sm plugins list`): <version>-titan-<8 characters of the sha256 of pin.env and
-# sound.patch>. Third-party code: its compiler warnings are printed, not made errors.
+# the patches>. Third-party code: its compiler warnings are printed, not made errors.
 set -euo pipefail
 
 G="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,7 +21,7 @@ pin() { sed -n "s/^$1=//p" "$DIR/pin.env" | tr -d '\r'; }
 [[ -x $SPCOMP ]] || die "spcomp not found: $SPCOMP"
 VERSION=$(pin MVM_VERSION)
 [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "bad MVM_VERSION in pin.env"
-SUM=$(cat "$DIR/pin.env" "$DIR/sound.patch" | tr -d '\r' | sha256sum)
+SUM=$(cat "$DIR/pin.env" "$DIR"/{sound,marker}.patch | tr -d '\r' | sha256sum)
 BUILD=$VERSION-titan-${SUM:0:8}
 
 mkdir -p "$(dirname "$OUT")"
@@ -55,11 +55,14 @@ fetch PSM Mikusch/PluginStateManager addons/sourcemod/scripting/include
 fetch SS nosoop/SMExt-SourceScramble scripting/include
 
 # The ceiling: never as a part of a git repository above this folder, where git apply would skip the files.
-# The patch has no context lines: the commit id already fixes what it goes on.
-tr -d '\r' < "$DIR/sound.patch" | (cd "$TMP/MVM" && GIT_CEILING_DIRECTORIES=$TMP git -c core.autocrlf=false apply --unidiff-zero -) \
-	|| die "sound.patch does not apply"
+# The patches have no context lines: the commit id already fixes what they go on.
+for name in sound marker; do
+	tr -d '\r' < "$DIR/$name.patch" | (cd "$TMP/MVM" && GIT_CEILING_DIRECTORIES=$TMP git -c core.autocrlf=false apply --unidiff-zero -) \
+		|| die "$name.patch does not apply"
+done
 SP=$TMP/MVM/addons/sourcemod/scripting
 grep -q 'if (entity > MaxClients && IsValidEntity(entity))' "$SP/mannvsmann.sp" || die "sound.patch changed nothing"
+! grep -rq 'PrecacheModel(MARKER_MODEL_TEAMCOLOR)' "$SP" || die "marker.patch changed nothing"
 sed -i "s/^\(#define PLUGIN_VERSION[[:space:]]*\)\"$VERSION\"/\1\"$BUILD\"/" "$SP/mannvsmann.sp"
 grep -q "PLUGIN_VERSION[[:space:]]*\"$BUILD\"" "$SP/mannvsmann.sp" || die "could not set the version"
 

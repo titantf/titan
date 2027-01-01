@@ -24,6 +24,7 @@ process.env.JOBS_ENABLED = "false";
 const { ACHIEVEMENTS } = await import("@hype/contracts/achievements");
 const {
 	AchievementTierModel,
+	ContractModel,
 	ContractRunModel,
 	GamePlayerPushModel,
 	GamePresenceModel,
@@ -52,6 +53,7 @@ const {
 	tierStepsSoon,
 } = await import("./sync-soon");
 const { syncAchievementTiers } = await import("./tiers");
+const { achievementNumbersOf } = await import("./numbers");
 
 type Player = Awaited<ReturnType<typeof makePlayer>>;
 
@@ -219,6 +221,67 @@ describe("looking at a player", () => {
 			await syncAchievementTiers(new mongoose.Types.ObjectId())
 		).toMatchObject({ marked: 0, player: false });
 		expect(await AchievementTierModel.countDocuments()).toBe(0);
+	});
+});
+
+describe("contracts that players write (#6324)", () => {
+	/** `count` finished runs, of a contract a player wrote or of others. */
+	async function finish(player: Player, count: number, written: boolean) {
+		const contract = written
+			? await ContractModel.create({
+					enabled: false,
+					kind: "player",
+					name: "Workshop",
+				})
+			: null;
+		await ContractRunModel.collection.insertMany(
+			Array.from({ length: count }, () => ({
+				completedAt: new Date(),
+				contractId: contract?._id ?? new mongoose.Types.ObjectId(),
+				status: "rewarded",
+				steamId: player.steamId,
+				userId: player.userId,
+			})) as never[]
+		);
+	}
+
+	test("strike no coin, and the profile still counts them", async () => {
+		const player = await knownPlayer();
+		await finish(player, 5, true);
+		await finish(player, 4, false);
+		await syncAchievementTiers(player.userId);
+		expect(await toldOf(player)).toEqual([]);
+		const numbers = await achievementNumbersOf(player);
+		expect(numbers.contractorCoin).toEqual({ contracts: 4, tier: -1 });
+		expect(numbers.stats.contractsCompleted).toBe(9);
+		await finish(player, 1, false);
+		await syncAchievementTiers(player.userId);
+		expect(await toldOf(player)).toEqual(["contractor:0"]);
+	});
+
+	test("a coin from before stays, and the next one needs its goal", async () => {
+		const player = await knownPlayer();
+		await finish(player, 25, true);
+		// Noted while every contract counted: Bronze and Silver.
+		await AchievementTierModel.insertMany(
+			[0, 1].map((tier) => ({
+				achievement: "contractor",
+				markedAt: new Date(),
+				tier,
+				told: true,
+				userId: player.userId,
+			}))
+		);
+		await finish(player, 5, false);
+		await syncAchievementTiers(player.userId);
+		expect(await toldOf(player)).toEqual([]);
+		expect((await achievementNumbersOf(player)).contractorCoin).toEqual({
+			contracts: 5,
+			tier: 1,
+		});
+		await finish(player, 95, false);
+		await syncAchievementTiers(player.userId);
+		expect(await toldOf(player)).toEqual(["contractor:2"]);
 	});
 });
 

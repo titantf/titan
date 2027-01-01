@@ -71,6 +71,10 @@ tf_allow_server_hibernation 0
 tf_bot_quota 0
 tf_bot_keep_class_after_death 1
 tf_bot_reevaluate_class_in_spawnroom 0
+tf_weapon_criticals 1
+tf_weapon_criticals_melee 2
+tf_weapon_criticals_bucket_cap 100000
+tf_weapon_criticals_bucket_default 100000
 log on
 sv_logecho 1
 CFG

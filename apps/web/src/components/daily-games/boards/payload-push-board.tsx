@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 
 import { Cart } from "../art/cart";
+import { boardKey, firstClick } from "./press";
 
 const CREAM = "bg-[#efe3c6] text-[#27475b]";
 
@@ -89,9 +90,14 @@ export function PayloadPushBoard({
 		<fieldset
 			className="mx-auto min-w-0 max-w-2xl space-y-6"
 			onKeyDown={(event) => {
-				if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+				const key = boardKey(event);
+				const arrow = key === "ArrowUp" || key === "ArrowDown";
+				// A key that is held down makes one call, not one per sign.
+				if (arrow || (key === "Enter" && event.repeat)) {
 					event.preventDefault();
-					call(event.key === "ArrowUp" ? "higher" : "lower");
+				}
+				if (arrow && !event.repeat) {
+					call(key === "ArrowUp" ? "higher" : "lower");
 				}
 			}}
 		>
@@ -139,7 +145,7 @@ export function PayloadPushBoard({
 							className="h-12 text-base"
 							data-autofocus=""
 							disabled={locked}
-							onClick={() => call("lower")}
+							onClick={firstClick(() => call("lower"))}
 							variant="secondary"
 						>
 							<ArrowDownIcon aria-hidden="true" />
@@ -148,7 +154,7 @@ export function PayloadPushBoard({
 						<Button
 							className="h-12 text-base"
 							disabled={locked}
-							onClick={() => call("higher")}
+							onClick={firstClick(() => call("higher"))}
 							variant="secondary"
 						>
 							<ArrowUpIcon aria-hidden="true" />

@@ -47,8 +47,12 @@ export async function generateMetadata({
 		description: descriptionOf(detail.event),
 		// opengraph-image.tsx next to this page shares the banner.
 		image: null,
-		// Staff and the host still open a deleted or unapproved event.
-		noindex: detail.event.deleted || detail.event.pending,
+		// Staff and the host still open a deleted or unapproved event, the
+		// members of a guild its own events.
+		noindex:
+			detail.event.deleted ||
+			detail.event.pending ||
+			Boolean(detail.event.guild),
 		path: `/events/${(await params).id}`,
 		title: detail.event.title,
 	});
@@ -74,7 +78,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
 		<PageContainer>
 			<JsonLd
 				data={[
-					...(startDate
+					...(startDate && !event.guild
 						? [
 								eventNode({
 									description: firstText(event.excerpt, event.description),

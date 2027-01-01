@@ -47,7 +47,11 @@ export type MentionSearchState =
  * out there are none and the hint shows). `query` null asks nothing.
  */
 export function useMentionSearch(query: string | null): {
+	/** Why the state is `error`. */
+	error: Error | null;
 	players: MentionCandidate[];
+	/** Asks the same again. */
+	retry: () => void;
 	state: MentionSearchState;
 } {
 	// "" (a bare `@`): the suggestions, not a search.
@@ -70,18 +74,22 @@ export function useMentionSearch(query: string | null): {
 		queryKey: ["mention-search", asked],
 		staleTime: 60_000,
 	});
+	const { error } = result;
+	const retry = () => {
+		result.refetch();
+	};
 	if (term === null) {
-		return { players: [], state: "hint" };
+		return { error, players: [], retry, state: "hint" };
 	}
 	const players = result.data?.items ?? [];
 	if (players.length > 0) {
-		return { players, state: "found" };
+		return { error, players, retry, state: "found" };
 	}
 	if (asked === term && !result.isFetching) {
 		if (term === "") {
-			return { players, state: "hint" };
+			return { error, players, retry, state: "hint" };
 		}
-		return { players, state: result.isError ? "error" : "none" };
+		return { error, players, retry, state: error ? "error" : "none" };
 	}
-	return { players, state: "searching" };
+	return { error, players, retry, state: "searching" };
 }

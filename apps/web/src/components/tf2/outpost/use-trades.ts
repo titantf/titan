@@ -62,12 +62,27 @@ export function useEffects() {
 	});
 }
 
+/** What a search asks the server for. */
+function askedFor(search: TradeSearch) {
+	const q = search.q.trim();
+	// The side only means something next to an item search.
+	return { q, side: q || hasLook(search) ? search.side : undefined };
+}
+
+export function openTradesKey(search: TradeSearch) {
+	const { effect, quality, skin, wear } = search;
+	const { q, side } = askedFor(search);
+	return [
+		...TRADES_KEY,
+		"open",
+		{ effect, q, quality, side: side ?? "any", skin, wear },
+	] as const;
+}
+
 /** Open trades, last bumped first, searched by item on one side. */
 export function useOpenTrades(search: TradeSearch) {
 	const { effect, quality, skin, wear } = search;
-	const q = search.q.trim();
-	// The side only means something next to an item search.
-	const side = q || hasLook(search) ? search.side : undefined;
+	const { q, side } = askedFor(search);
 	return useInfiniteQuery({
 		getNextPageParam: nextCursor<Listing>,
 		initialPageParam: undefined as string | undefined,
@@ -81,11 +96,7 @@ export function useOpenTrades(search: TradeSearch) {
 				skin: skin ?? undefined,
 				wear: wear ?? undefined,
 			}),
-		queryKey: [
-			...TRADES_KEY,
-			"open",
-			{ effect, q, quality, side: side ?? "any", skin, wear },
-		],
+		queryKey: openTradesKey(search),
 	});
 }
 

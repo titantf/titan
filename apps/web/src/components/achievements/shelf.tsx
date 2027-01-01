@@ -88,6 +88,7 @@ export function BadgeShelf({
 				<ShelfCoin
 					id={key}
 					key={key}
+					tier={tier}
 					title={`${achievement.name}, ${COIN_METALS[tier]?.name}`}
 					value={value}
 					who={who}

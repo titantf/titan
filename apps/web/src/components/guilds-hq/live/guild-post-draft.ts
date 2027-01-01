@@ -33,5 +33,6 @@ export const fillGuildPost = (
 ) => {
 	box.setAudience(draft.audience);
 	box.setContent(draft.content);
-	box.setSettings(draft.settings);
+	// A post kept from before #6345 does not say whether it takes reactions.
+	box.setSettings({ ...DEFAULT_REPLY_SETTINGS, ...draft.settings });
 };

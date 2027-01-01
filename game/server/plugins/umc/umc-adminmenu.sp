@@ -1982,13 +1982,10 @@ public HandleGM_ChangeMap(Handle:menu, MenuAction:action, param1, param2)
 		}
 		case MenuAction_Cancel:
 		{
+			CloseHandle(menu_tries[param1]);
 			if (param2 == MenuCancel_ExitBack)
 			{
 				CreateAMChangeMap(param1);
-			}
-			else
-			{
-				CloseHandle(menu_tries[param1]);
 			}
 		}
 		case MenuAction_End:
@@ -2305,13 +2302,10 @@ public HandleGM_NextMap(Handle:menu, MenuAction:action, param1, param2)
 		}
 		case MenuAction_Cancel:
 		{
+			CloseHandle(menu_tries[param1]);
 			if (param2 == MenuCancel_ExitBack)
 			{
 				CreateAMNextMap(param1);
-			}
-			else
-			{
-				CloseHandle(menu_tries[param1]);
 			}
 		}
 		case MenuAction_End:

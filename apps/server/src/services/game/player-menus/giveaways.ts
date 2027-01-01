@@ -10,8 +10,11 @@ import { PLAYER_MENU_ROWS_MAX } from "@hype/game-contract";
 
 import { badRequest, notFound, tooManyRequests } from "../../../lib/http";
 import { hitMongo } from "../../../lib/rate-limit";
-import { giveawayDetail, listActiveGiveaways } from "../../casino/giveaway";
 import { joinGiveaway } from "../../casino/giveaway-join";
+import {
+	giveawayDetail,
+	listActiveGiveaways,
+} from "../../casino/giveaway-reads";
 import { plainCredits } from "../../market/trade-post-text";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
@@ -38,7 +41,8 @@ const isRunning = (g: GiveawayRow) => g.status === "active" && msLeft(g) > 0;
 const isFull = (g: GiveawayRow) =>
 	g.maxEntries > 0 && g.entryCount >= g.maxEntries;
 const canJoin = (g: GiveawayDetail) =>
-	isRunning(g) && !(g.entered || g.isHost || isFull(g));
+	isRunning(g) &&
+	!(g.entered || g.isHost || isFull(g) || g.canEnterAt || g.readOnly);
 
 /* ---------------------------------- list ---------------------------------- */
 
@@ -56,8 +60,12 @@ function listRow(
 	userId: string,
 	joined: ReadonlySet<string>
 ): MenuRow {
-	const own = g.host?.id === userId ? "Yours: " : "";
-	const state = joined.has(g.id) ? "Joined: " : own;
+	const own = g.host?.id === userId ? "Yours" : "";
+	const marks = [g.guild ? "Guild" : "", joined.has(g.id) ? "Joined" : own];
+	const state = marks
+		.filter(Boolean)
+		.map((mark) => `${mark}: `)
+		.join("");
 	return {
 		id: `g:${g.id}`,
 		kind: "page",
@@ -67,7 +75,9 @@ function listRow(
 
 async function firstPage({ actor, userId }: MenuPlayer): Promise<MenuScreen> {
 	// One that is over stays "active" until the next draw job.
-	const running = (await listActiveGiveaways()).filter(isRunning);
+	const running = (await listActiveGiveaways({ viewer: actor })).filter(
+		isRunning
+	);
 	const shown = running.slice(0, PLAYER_MENU_ROWS_MAX);
 	if (shown.length === 0) {
 		return {
@@ -121,7 +131,9 @@ function endedText(g: GiveawayDetail, userId: string): string {
 		return "It is over. The winner is drawn in a moment.";
 	}
 	if (g.returnedToHost) {
-		return "It is over. There was no winner, so the host got the items back.";
+		return g.fromPool
+			? "It is over. There was no winner, so the items are back in the prize pool."
+			: "It is over. There was no winner, so the host got the items back.";
 	}
 	return g.winner?.id === userId
 		? "You won! The items are in your inventory."
@@ -138,7 +150,17 @@ function stateText(g: GiveawayDetail, userId: string): string {
 	if (g.isHost) {
 		return "This is your giveaway, so you can not join it.";
 	}
-	return isFull(g) ? "It is full." : "You are not in yet. Joining is free.";
+	if (isFull(g)) {
+		return "It is full.";
+	}
+	if (g.canEnterAt) {
+		return Date.parse(g.canEnterAt) < Date.parse(g.endsAt)
+			? `You are new in the guild. You can join in ${formatSpan(Date.parse(g.canEnterAt) - Date.now())}.`
+			: "You are too new in the guild for this one.";
+	}
+	return g.readOnly
+		? "Only members of the guild can join it."
+		: "You are not in yet. Joining is free.";
 }
 
 function countText(g: GiveawayDetail): string {
@@ -197,6 +219,7 @@ function giveawayPage(g: GiveawayDetail, userId: string): MenuScreen {
 		site: siteOf(g),
 		text: [
 			g.title.length > TITLE_ROOM ? g.title : "",
+			g.guild ? "Guild only: other players do not see it." : "",
 			stateText(g, userId),
 			`Prize: ${prizeText(g)}.`,
 			countText(g),

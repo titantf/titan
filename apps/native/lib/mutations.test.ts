@@ -106,6 +106,41 @@ describe("offline mutations survive a restart", () => {
 });
 
 describe("replayed mutations report their outcome", () => {
+	test("a post of a player who was signed out meanwhile keeps its text", async () => {
+		onReplayOutcome(() => undefined)(); // drain the earlier tests' outcomes
+		const restored = await restoredClient({
+			...attempt("user-a"),
+			req: { method: "POST", path: "/api/forum/threads/t1/comments" },
+		});
+		restored.wire(null);
+		onlineManager.setOnline(true);
+		await restored.after.resumePausedMutations().catch(() => undefined);
+		const seen: ReplayOutcome[] = [];
+		onReplayOutcome((outcome) => seen.push(outcome))();
+		expect(seen.map(replayCopy)).toEqual([
+			"Your forum reply failed and your text is saved: You were signed out",
+		]);
+	});
+
+	test("a session that ended on the server reads as signed out", async () => {
+		onReplayOutcome(() => undefined)(); // drain the earlier tests' outcomes
+		const restored = await restoredClient({
+			...attempt("user-a"),
+			req: { method: "POST", path: "/api/forum/threads/t1/comments" },
+		});
+		restored.wire(
+			"user-a",
+			new ApiError(401, "UNAUTHORIZED", "Sign in required")
+		);
+		onlineManager.setOnline(true);
+		await restored.after.resumePausedMutations().catch(() => undefined);
+		const seen: ReplayOutcome[] = [];
+		onReplayOutcome((outcome) => seen.push(outcome))();
+		expect(seen.map(replayCopy)).toEqual([
+			"Your forum reply failed and your text is saved: You were signed out",
+		]);
+	});
+
 	test("success and failure reach the shell, also when it subscribes late", async () => {
 		onReplayOutcome(() => undefined)(); // drain the earlier tests' outcomes
 		const buy: ApiAttempt = {
@@ -263,15 +298,30 @@ describe("a purchase cut off by a closed app (#2469)", () => {
 		]);
 	});
 
-	test("is not sent again once the server forgot its key", async () => {
+	test("is not sent again once the server forgot its key, and says so", async () => {
+		onReplayOutcome(() => undefined)(); // drain the earlier tests' outcomes
 		onlineManager.setOnline(true);
 		const client = new QueryClient();
 		press(client, tickets("key-1", 7), never);
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		const nextDay = Date.now() + 24 * 60 * 60 * 1000;
-		expect(
-			resumeInFlight(store(client), nextDay).clientState.mutations
-		).toEqual([]);
+		const after = new QueryClient();
+		const sent: string[] = [];
+		registerMutationReplay(after, {
+			currentUserId: () => Promise.resolve("user-a"),
+			send: (_req, key) => {
+				sent.push(key);
+				return Promise.resolve({ ok: true });
+			},
+		});
+		hydrate(after, resumeInFlight(store(client), nextDay).clientState);
+		await after.resumePausedMutations().catch(() => undefined);
+		expect(sent).toEqual([]);
+		const seen: ReplayOutcome[] = [];
+		onReplayOutcome((outcome) => seen.push(outcome))();
+		expect(seen.map(replayCopy)).toEqual([
+			"Couldn't confirm your lottery ticket purchase. Check if it went through before you try again.",
+		]);
 	});
 
 	test("no answer again is not called a failure; an old success is one", async () => {

@@ -55,7 +55,7 @@ import {
 } from "./earn";
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadges } from "./legacy";
-import { ownedFlairIds, ownsFlair } from "./ownership";
+import { holdFlair, ownedFlairIds, ownsFlair } from "./ownership";
 import { covered, type WearUpdate, writeWorn } from "./put-on";
 import { type FlairRow, UNUSUAL_PROFILE_FIELD, wornLook } from "./ref";
 import { takeOffUpdate } from "./take-off";
@@ -204,13 +204,19 @@ async function takeOff(
 	});
 }
 
-/** Wear an owned item; a single piece goes on top of a worn theme. */
+/**
+ * Wear an owned item; a single piece goes on top of a worn theme. Refused when
+ * the player's last copy was sold since `assertOwned`.
+ */
 async function putOn(
 	steamId: string,
 	item: FlairItem,
 	now: Date,
-	session?: Session
+	session: Session
 ): Promise<void> {
+	if (!(await holdFlair(steamId, item.id, session))) {
+		throw flairNotOwned();
+	}
 	const update = await wearUpdate(steamId, item);
 	await writeWorn(steamId, item.kind, update, { now, session });
 }
@@ -273,7 +279,7 @@ export async function equipFlair(
 		throw flairWrongKind();
 	}
 	await assertOwned(steamId, item, now);
-	await putOn(steamId, item, now);
+	await withTransaction((session) => putOn(steamId, item, now, session));
 	return await changed(steamId, [kind], now);
 }
 

@@ -72,7 +72,7 @@ describe("a deploy", () => {
 		expect(row?.actualCents ?? 0).toBeGreaterThan(before?.actualCents ?? 0);
 	});
 
-	test("asks Azure for old prices, a new month and a changed machine", async () => {
+	test("asks Azure for old prices, also in a new month, and a changed machine", async () => {
 		await start(after(REUSE_PRICES_MS));
 		expect(asked).toBe(1);
 		await start(new Date("2027-01-01T00:05:00Z"));
@@ -86,6 +86,21 @@ describe("a deploy", () => {
 });
 
 describe("a new month (#5899)", () => {
+	test("starts with last month's fresh prices, without asking Azure (#3820)", async () => {
+		const readAt = new Date("2026-12-31T03:23:00Z");
+		await syncServerCosts({ machines: MACHINES, now: readAt, price });
+		const before = await december();
+		asked = 0;
+		// 23 and a half hours later, just before the daily run.
+		await start(new Date("2027-01-01T02:53:00Z"));
+		expect(asked).toBe(0);
+		const row = await ServerCostMonthModel.findOne({ month: "2027-01" }).lean();
+		expect(row?.fetchedAt).toEqual(readAt);
+		expect(row?.forecastCents).toBe(10_000);
+		expect(row?.actualCents).toBe(39);
+		expect(await december()).toEqual(before);
+	});
+
 	test("keeps last month's prices until the job has run in it", async () => {
 		const at = new Date("2027-01-01T01:00:00Z");
 		expect(await getServerCosts(at)).toMatchObject({

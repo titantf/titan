@@ -2,7 +2,8 @@
 // it, ask for changes or remove it, or its maker takes it back, the test server
 // stops playing it. The entry stays in the pool, switched off, so staff can see
 // it. When staff accept it, the entry goes: it plays where they picked. A version
-// that staff approved plays on.
+// that staff approved plays on, until staff take the mission down (#6580): then
+// it is switched off in every pool.
 import {
 	type MissionPoolEntry,
 	type MissionTarget,
@@ -104,6 +105,29 @@ async function saveEntries(
 const namesOf = (entries: readonly MissionPoolEntry[]) =>
 	entries.map((entry) => entry.mission).join(", ");
 
+/** Switches the missions of these names off in these pools. */
+async function switchOff(
+	pools: Iterable<MissionPoolDoc>,
+	keys: ReadonlySet<string>,
+	{ log, why }: Pick<EndedTest, "log" | "why">,
+	session: mongoose.ClientSession
+): Promise<void> {
+	for (const pool of pools) {
+		const on = pool.entries.filter(
+			(entry) => entry.on && keys.has(missionKey(entry.mission))
+		);
+		if (on.length === 0) {
+			continue;
+		}
+		const entries = pool.entries.map((entry) =>
+			on.includes(entry) ? { ...entry, on: false } : entry
+		);
+		const change = `switched off ${namesOf(on)}: ${why}`;
+		// biome-ignore lint/performance/noAwaitInLoops: one session, one operation at a time
+		await saveEntries(pool, { change, entries }, log, session);
+	}
+}
+
 /**
  * Switches a mission nobody approved off in the pools of its test servers. Call
  * it after the change of the submission, in the same transaction, so a test
@@ -114,20 +138,33 @@ export async function endMissionTest(
 	session: mongoose.ClientSession
 ): Promise<void> {
 	const test = await testOf(submissionId, session);
-	for (const pool of test?.testPools ?? []) {
-		const on = pool.entries.filter(
-			(entry) => entry.on && test?.keys.has(missionKey(entry.mission))
-		);
-		if (on.length === 0) {
-			continue;
-		}
-		const entries = pool.entries.map((entry) =>
-			on.includes(entry) ? { ...entry, on: false } : entry
-		);
-		const change = `switched off ${namesOf(on)}: ${why} after a test`;
-		// biome-ignore lint/performance/noAwaitInLoops: one session, one operation at a time
-		await saveEntries(pool, { change, entries }, log, session);
+	if (test) {
+		const ended = { log, why: `${why} after a test` };
+		await switchOff(test.testPools, test.keys, ended, session);
 	}
+}
+
+/**
+ * Staff took the mission down: every version of it is switched off in every
+ * pool (#6580). Accepting it again switches it on where they pick. Call it in
+ * the transaction of the takedown. Does nothing for what is no mission.
+ */
+export async function switchMissionOff(
+	{ submissionId, ...ended }: EndedTest,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const missions = await ServerMissionModel.find({
+		source: "maker",
+		submissionId,
+	})
+		.select("name")
+		.session(session)
+		.lean<{ name: string }[]>();
+	if (missions.length === 0) {
+		return;
+	}
+	const keys = new Set(missions.map(({ name }) => missionKey(name)));
+	await switchOff(await allMissionPools(session), keys, ended, session);
 }
 
 /**

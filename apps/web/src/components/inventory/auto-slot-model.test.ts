@@ -9,6 +9,7 @@ import {
 	leftLine,
 	parseChoices,
 	previewQuery,
+	shownChoices,
 } from "./auto-slot-model";
 
 const copy = (id: string, sections: string[]): AutoSlotCopy => ({
@@ -55,6 +56,44 @@ describe("remembered choices", () => {
 		expect(
 			parseChoices('{"moreThan":-4,"never":["odd"],"qualities":["Odd"]}')
 		).toEqual({ ...AUTO_SLOT_DEFAULTS, moreThan: 0 });
+	});
+});
+
+describe("a remembered choice with nothing left to slot", () => {
+	const options = {
+		qualities: [{ value: "Rare" }, { value: "Epic" }],
+		sections: [{ value: "type-emote" }, { value: "cards-1" }],
+	} as const;
+
+	test("alone, everything is asked for, as the window shows", () => {
+		const shown = shownChoices(
+			{ ...AUTO_SLOT_DEFAULTS, qualities: ["Mythic"], sections: ["cards-2"] },
+			options
+		);
+		expect(shown).toEqual(AUTO_SLOT_DEFAULTS);
+		expect(previewQuery(shown)).toMatchObject({
+			qualities: undefined,
+			sections: undefined,
+		});
+	});
+
+	test("the others still hold", () => {
+		expect(
+			shownChoices(
+				{
+					...AUTO_SLOT_DEFAULTS,
+					moreThan: 2,
+					qualities: ["Rare"],
+					sections: ["cards-2", "cards-1"],
+				},
+				options
+			)
+		).toEqual({
+			...AUTO_SLOT_DEFAULTS,
+			moreThan: 2,
+			qualities: ["Rare"],
+			sections: ["cards-1"],
+		});
 	});
 });
 

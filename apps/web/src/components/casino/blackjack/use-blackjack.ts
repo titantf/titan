@@ -18,6 +18,8 @@ import { livePoll } from "@/lib/query-policy";
 import { playSfx } from "@/lib/sfx";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
+import { putView } from "../tables/put-view";
+import { alreadyPaid } from "../tables/repeat-bet";
 import { useRoundClock } from "../tables/use-round-clock";
 import { askedOf, newerView } from "./table-state";
 import { tableNews } from "./words";
@@ -63,6 +65,9 @@ function useTablePost<Body>(path: string, onDone: () => void) {
 			}),
 		onError: (error) => {
 			attempt.settle(error);
+			if (alreadyPaid(error)) {
+				onDone();
+			}
 			if (isUnauthorized(error)) {
 				toastSignedOut();
 			} else {
@@ -73,7 +78,7 @@ function useTablePost<Body>(path: string, onDone: () => void) {
 		},
 		onSuccess: (view) => {
 			attempt.reset();
-			queryClient.setQueryData(tableKey(view.table), view);
+			putView(queryClient, tableKey(view.table), view);
 			onDone();
 			invalidateMe();
 		},

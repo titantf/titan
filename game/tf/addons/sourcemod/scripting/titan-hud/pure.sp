@@ -20,9 +20,10 @@ void Hud_FormatIdle(int idle, char[] out, int maxlen)
 {
 	if (idle > 3660)
 	{
-		float hours = idle / 3600.0;
-		float mins = (idle % 3600) / 60.0;
-		Format(out, maxlen, "AFK for %.0f hour%s %.0f min%s", hours, hours >= 2.0 ? "s" : "", mins, mins >= 2.0 ? "s" : "");
+		// Whole numbers: "%.0f" rounded 1 h 45 min up to "2 hour 45 mins".
+		int hours = idle / 3600;
+		int mins = (idle % 3600) / 60;
+		Format(out, maxlen, "AFK for %d hour%s %d min%s", hours, hours >= 2 ? "s" : "", mins, mins >= 2 ? "s" : "");
 	}
 	else if (idle > 60)
 	{

@@ -149,7 +149,7 @@ export function createDiscordQueue(deps: DiscordQueueDeps): DiscordSend {
 			if (res.status !== 429) {
 				return { json, status: res.status };
 			}
-			noteRetryAfter(json, route);
+			noteRetryAfter(res, json, route);
 			if (attempt >= MAX_RETRIES) {
 				return { json, status: 429 };
 			}
@@ -165,11 +165,16 @@ export function createDiscordQueue(deps: DiscordQueueDeps): DiscordSend {
 		}
 	}
 
-	/** A 429 holds its route, or every route when Discord says it is global. */
-	function noteRetryAfter(json: unknown, route: Route): void {
+	/**
+	 * A 429 holds its route, or every route when Discord says it is global. One
+	 * without JSON comes from the guard in front of Discord's API: it is for
+	 * every route, and its wait is in the header only.
+	 */
+	function noteRetryAfter(res: Response, json: unknown, route: Route): void {
 		const body = json as { global?: unknown; retry_after?: unknown } | null;
-		const after = (seconds(body?.retry_after) ?? 1) * 1000;
-		if (body?.global === true) {
+		const header = seconds(res.headers.get("retry-after"));
+		const after = (seconds(body?.retry_after) ?? header ?? 1) * 1000;
+		if (!body || body.global === true) {
 			globalUntil = now() + after;
 		} else {
 			route.resetAt = Math.max(route.resetAt, now() + after);

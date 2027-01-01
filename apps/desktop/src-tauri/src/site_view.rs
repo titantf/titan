@@ -7,6 +7,7 @@
 //!   disk (`incognito`): the page trades a one-time code for that session at `/api/auth/launcher/web`,
 //!   so the site sets the cookie itself ([`hand_off_url`]); setting it from here left pages signed out.
 //!   Signing out forgets it ([`signed_out`]).
+//! - What was typed on it goes to the next page (`drafts.rs`), since its own storage goes with the view.
 //! - It has no launcher commands: `capabilities/main.json` grants them to the
 //!   `main` webview alone.
 //! - It only shows the site. Links elsewhere open in the browser, `steam://`
@@ -18,8 +19,8 @@
 use std::time::Duration;
 
 use serde::Deserialize;
-use tauri::{AppHandle, State};
-use url::Url;
+use tauri::{AppHandle, Manager, Runtime, State};
+use url::{Position, Url};
 
 use crate::account::site_url;
 use crate::api;
@@ -258,6 +259,28 @@ pub fn signed_out(app: &AppHandle, origin: &str) {
     }
 }
 
+/// Another account signed in: what was typed is not theirs.
+pub fn forget_drafts() {
+    native::forget_drafts();
+}
+
+/// The launcher's route of a titan.tf page (`placeOf` in `src/app.tsx`); none
+/// for another site or a page that is still signing in.
+fn route_of(origin: &Url, page: &Url) -> Option<String> {
+    let shown = page.origin() == origin.origin() && page.path() != HAND_OFF_PATH;
+    shown.then(|| format!("#site{}", &page[Position::BeforePath..]))
+}
+
+/// The window is about to go (`unload.rs`): keeps what was typed on the page
+/// and answers the route of the page it was on, which the player may have
+/// reached by links the launcher did not see (#6398).
+pub async fn before_gone<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+    let state = app.try_state::<AppState>()?;
+    let origin = Url::parse(&state.settings.read().await.site_origin()).ok()?;
+    native::keep_drafts(app, &origin).await;
+    native::page(app).and_then(|page| route_of(&origin, &page))
+}
+
 /// Moves the page with the launcher's layout; `None` hides it while a menu or
 /// dialog of the launcher is in front.
 #[tauri::command]
@@ -290,8 +313,10 @@ pub async fn site_view_browser(app: AppHandle, state: State<'_, AppState>) -> Ap
 }
 
 #[tauri::command]
-pub async fn site_view_close(app: AppHandle) -> AppResult<()> {
-    native::close(&app)
+pub async fn site_view_close(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    let origin = state.settings.read().await.site_origin();
+    let origin = Url::parse(&origin).map_err(|_| AppError::invalid("not a site address"))?;
+    native::close(&app, &origin).await
 }
 
 /// Whether the site answers and works, so an offline player sees the launcher's
@@ -310,13 +335,15 @@ pub fn send_script(app: &AppHandle, script: &str) {
     native::send_script(app, script);
 }
 
+#[cfg(any(windows, target_os = "macos", test))]
+mod drafts;
 #[cfg(any(windows, target_os = "macos"))]
 mod native;
 
 /// Linux: the UI opens the browser instead and never gets here.
 #[cfg(not(any(windows, target_os = "macos")))]
 mod native {
-    use tauri::AppHandle;
+    use tauri::{AppHandle, Runtime};
     use url::Url;
 
     use super::Area;
@@ -333,6 +360,11 @@ mod native {
         None
     }
     pub fn signed_out(_: &AppHandle, _: &Url) {}
+    pub async fn keep_drafts<R: Runtime>(_: &AppHandle<R>, _: &Url) {}
+    pub fn forget_drafts() {}
+    pub fn page<R: Runtime>(_: &AppHandle<R>) -> Option<Url> {
+        None
+    }
     pub fn place(_: &AppHandle, _: Option<Area>) -> AppResult<()> {
         Ok(())
     }
@@ -348,7 +380,7 @@ mod native {
     pub fn open_in_browser(_: &AppHandle, _: &str) -> AppResult<()> {
         unsupported()
     }
-    pub fn close(_: &AppHandle) -> AppResult<()> {
+    pub async fn close(_: &AppHandle, _: &Url) -> AppResult<()> {
         Ok(())
     }
     pub fn send_script(_: &AppHandle, _: &str) {}

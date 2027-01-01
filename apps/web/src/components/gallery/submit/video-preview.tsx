@@ -35,18 +35,20 @@ async function takeStill(video: HTMLVideoElement): Promise<File | null> {
 
 /**
  * The chosen video in the form. The picture it stops at is its still, the one
- * the wall shows.
+ * the wall shows. `at` is the second it stood at when the form was closed.
  */
 export function VideoPreview({
+	at,
 	className,
 	onMeasured,
 	onStill,
 	onUnreadable,
 	url,
 }: {
+	at?: number;
 	className?: string;
 	onMeasured: (width: number, height: number) => void;
-	onStill: (still: File) => void;
+	onStill: (still: File, at: number) => void;
 	onUnreadable: () => void;
 	url: string;
 }) {
@@ -58,13 +60,14 @@ export function VideoPreview({
 		}
 		latest.current += 1;
 		const mine = latest.current;
+		const moment = video.currentTime;
 		const still = await takeStill(video).catch(() => null);
 		// Moved on since, or another file was chosen.
 		if (mine !== latest.current || !video.isConnected) {
 			return;
 		}
 		if (still) {
-			onStill(still);
+			onStill(still, moment);
 		} else {
 			onUnreadable();
 		}
@@ -85,9 +88,10 @@ export function VideoPreview({
 					}
 					onMeasured(video.videoWidth, video.videoHeight);
 					// The first picture is often black.
-					video.currentTime = Number.isFinite(video.duration)
+					const start = Number.isFinite(video.duration)
 						? Math.min(1, video.duration / 2)
 						: 0;
+					video.currentTime = at ?? start;
 				}}
 				onPause={(event) => take(event.currentTarget)}
 				onSeeked={(event) => take(event.currentTarget)}

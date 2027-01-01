@@ -16,6 +16,7 @@ import {
 	type mongoose,
 	ProfileModel,
 	TradePostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
 
@@ -157,7 +158,8 @@ export async function outpostNews(
 				status: "open",
 				userId: userObjectId(player.id),
 			},
-			{ _id: 1 }
+			{ _id: 1 },
+			WITH_GUILD_ONLY
 		).lean<{ _id: Id }[]>(),
 	]);
 	return {

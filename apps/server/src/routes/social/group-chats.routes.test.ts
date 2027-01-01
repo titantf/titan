@@ -34,7 +34,7 @@ import {
 	withTestDatabase,
 } from "./group-chats-test-kit";
 
-const { kickMember } = await import("../../services/guilds/ranks");
+const { kickMember, leaveGuild } = await import("../../services/guilds/ranks");
 
 setDefaultTimeout(60_000);
 withTestDatabase();
@@ -300,6 +300,29 @@ describe("silence and removal", () => {
 			"GUILD_CHAT"
 		);
 	});
+});
+
+test("text for the old guild is not sent to the new one (#6691)", async () => {
+	const [ana, kim, ben] = await Promise.all([player(), player(), player()]);
+	const first = await guildOf(ana);
+	const second = await guildOf(kim);
+	await joinGuild(first.tag, ben);
+	const before = (await read(ben, "guild")).chat.id;
+	await leaveGuild(guildActor(ben), first.tag);
+	await joinGuild(second.tag, ben);
+	const after = (await read(ben, "guild")).chat.id;
+	expect(after).not.toBe(before);
+	const sendTo = (chatId: string) =>
+		send("POST", `/group-chats/guild/messages?chatId=${chatId}`, ben, {
+			text: "our plan",
+		});
+	await refused(sendTo(before), 404, "CHAT_NOT_FOUND");
+	expect(await textsOf(kim, "guild")).toEqual([]);
+	expect(await textsOf(ana, "guild")).toEqual([]);
+	expect((await sendTo(after)).status).toBe(200);
+	// A page from before the id was sent does not say what it has open.
+	expect((await write(ben, "guild", "hello all")).status).toBe(200);
+	expect(await textsOf(kim, "guild")).toEqual(["our plan", "hello all"]);
 });
 
 describe("limits", () => {

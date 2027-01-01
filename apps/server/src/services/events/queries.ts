@@ -2,24 +2,24 @@
 // participated / admin review) and DTO serialization.
 
 import { isAgentTagsTag } from "@hype/contracts/agent-tags";
-import type { EventRecap } from "@hype/contracts/events";
+import type { EventItem, EventRecap } from "@hype/contracts/events";
 import {
 	EventBoostModel,
 	EventModel,
 	EventRegistrationModel,
 	type EventRepeatInterval,
 	type EventRsvpResponse,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { type PageParams, pageResult } from "@hype/db/lib/pagination";
+import { versionOf } from "../../lib/edit-version";
 import { previewSource } from "../../lib/sanitize";
-import { asShown } from "../../lib/staff-buttons";
+import { loadPostGuilds } from "../social/post-guilds";
 import {
 	type Actor,
-	canEdit,
 	canView,
 	type EventLean,
-	isHost,
 	isStaff,
 	mineFilter,
 	type PublicProfile,
@@ -30,7 +30,9 @@ import { agentTagsLeft } from "./agent-tags";
 import { campaignForEdit } from "./campaign";
 import { bannersOf } from "./campaign-picture";
 import { eventContracts } from "./contracts";
+import { foundBy, guildEventAccess, ofGuild, seatOf } from "./guild-viewer";
 import { integrations, safely } from "./integrations";
+import { permissionsOf } from "./permissions";
 import { goingProfiles, packRecap } from "./recap";
 import { rsvpMap } from "./rsvp";
 import {
@@ -75,6 +77,7 @@ export interface EventDto {
 	deleted: boolean;
 	endAt: string | null;
 	excerpt: string;
+	guild?: EventItem["guild"];
 	host: PublicProfile | null;
 	id: string;
 	legacyId: number | string | null;
@@ -144,8 +147,9 @@ async function toDtos(
 	viewer: Actor | null,
 	now = new Date()
 ): Promise<EventDto[]> {
-	const [bannerOf, profiles, rsvps] = await Promise.all([
+	const [bannerOf, guilds, profiles, rsvps] = await Promise.all([
 		bannersOf(events),
+		loadPostGuilds(events),
 		profilesFor(events.map((e) => e.hostId)),
 		rsvpMap(
 			viewer?.userId ?? null,
@@ -155,6 +159,16 @@ async function toDtos(
 	return events.map((e) => ({
 		...toEventDto(e, profiles, rsvps, now),
 		banner: bannerOf(e),
+		// A disbanded guild has no name left; staff still see that it was one.
+		...(e.guildOnly
+			? {
+					guild: guilds.get(String(e.guildId)) ?? {
+						color: "",
+						name: "",
+						tag: "",
+					},
+				}
+			: {}),
 	}));
 }
 
@@ -162,22 +176,27 @@ async function toDtos(
 
 /** "Live Now" + "Starting Soon" (next hour) sections of the calendar page. */
 export async function liveAndSoon(viewer: Actor | null, now = new Date()) {
+	const found = foundBy(await seatOf(viewer));
 	const [liveCandidates, soonCandidates] = await Promise.all([
 		EventModel.find({
 			...VISIBLE,
+			$and: [found],
 			$or: [
 				{ endAt: { $gte: now } },
 				{ startAt: { $gte: new Date(now.getTime() - DAY_MS) } },
 			],
 			startAt: { $lte: now },
 		})
+			.setOptions(WITH_GUILD_ONLY)
 			.sort({ _id: -1 })
 			.limit(RANGE_LIMIT)
 			.lean<EventLean[]>(),
 		EventModel.find({
 			...VISIBLE,
+			$and: [found],
 			startAt: { $gte: now, $lte: new Date(now.getTime() + HOUR_MS) },
 		})
+			.setOptions(WITH_GUILD_ONLY)
 			.sort({ startAt: 1 })
 			.limit(100)
 			.lean<EventLean[]>(),
@@ -202,16 +221,22 @@ export async function liveAndSoon(viewer: Actor | null, now = new Date()) {
 /**
  * Visible events overlapping [from, to] (clients bucket them per local day for
  * "This Week" and per start date for the quarter tabs). `going` restricts to
- * events the viewer responded to (any response, like legacy).
+ * events the viewer responded to (any response, like legacy), `guild` to those
+ * for the members of their guild alone.
  */
 export async function eventsInRange(
 	viewer: Actor | null,
 	from: Date,
 	to: Date,
-	filter: "all" | "going"
+	filter: "all" | "going" | "guild"
 ) {
+	const seat = await seatOf(viewer);
+	if (filter === "guild" && !seat) {
+		return [];
+	}
 	const query: Record<string, unknown> = {
 		...VISIBLE,
+		$and: [filter === "guild" && seat ? ofGuild(seat) : foundBy(seat)],
 		$or: [
 			{ endAt: { $gte: new Date(from.getTime() - DAY_MS) } },
 			{ endAt: null, startAt: { $gte: from } },
@@ -229,6 +254,7 @@ export async function eventsInRange(
 		query._id = { $in: regs.map((r) => r.eventId) };
 	}
 	const events = await EventModel.find(query)
+		.setOptions(WITH_GUILD_ONLY)
 		.sort({ startAt: 1, _id: 1 })
 		.limit(RANGE_LIMIT)
 		.lean<EventLean[]>();
@@ -246,15 +272,17 @@ export async function eventsInRange(
 export async function myEvents(viewer: Actor, page: PageParams) {
 	const standing = await rootsWithDates({ coHostIds: viewer.userId });
 	const filter = {
+		$and: [foundBy(await seatOf(viewer))],
 		$or: [mineFilter(viewer.userId), { _id: { $in: standing } }],
 	};
 	const [events, total] = await Promise.all([
 		EventModel.find(filter)
+			.setOptions(WITH_GUILD_ONLY)
 			.sort({ _id: -1 })
 			.skip(page.skip)
 			.limit(page.limit)
 			.lean<EventLean[]>(),
-		EventModel.countDocuments(filter),
+		EventModel.countDocuments(filter).setOptions(WITH_GUILD_ONLY),
 	]);
 	const shown = await Promise.all(
 		events.map((e) => (canView(viewer, e) ? e : dateInReview(e)))
@@ -273,8 +301,13 @@ export async function participatedEvents(viewer: Actor, page: PageParams) {
 	// Removed and pending events leave before the count and the page are made
 	// (#3927, #4504).
 	const kept = await EventModel.find(
-		{ _id: { $in: regs.map((r) => r.eventId) }, ...VISIBLE },
-		{ _id: 1 }
+		{
+			...VISIBLE,
+			...foundBy(await seatOf(viewer)),
+			_id: { $in: regs.map((r) => r.eventId) },
+		},
+		{ _id: 1 },
+		WITH_GUILD_ONLY
 	).lean<{ _id: ObjectIdT }[]>();
 	const keptIds = new Set(kept.map((e) => String(e._id)));
 	const ids = regs
@@ -284,7 +317,9 @@ export async function participatedEvents(viewer: Actor, page: PageParams) {
 	const events = await EventModel.find({
 		_id: { $in: onPage },
 		...VISIBLE,
-	}).lean<EventLean[]>();
+	})
+		.setOptions(WITH_GUILD_ONLY)
+		.lean<EventLean[]>();
 	const byId = new Map(events.map((e) => [String(e._id), e]));
 	const ordered = onPage
 		.map((id) => byId.get(String(id)))
@@ -345,8 +380,10 @@ export async function eventDetail(
 				: null,
 			safely(() => coHostProfiles(event), []),
 		]);
-	const host = isHost(viewer, event);
-	const shown = asShown(viewer);
+	const access = event.guildOnly
+		? guildEventAccess(event, viewer, await seatOf(viewer))
+		: null;
+	const permissions = permissionsOf(event, viewer, access);
 	return {
 		agentTags: await agentTags,
 		boosts: boosts.map((b) => ({
@@ -360,20 +397,21 @@ export async function eventDetail(
 		contracts,
 		event: {
 			...(dto as EventDto),
+			// Staff outside the guild read it and cannot answer.
+			canRegister: event.canRegister && (access?.member ?? true),
 			description: event.description,
 			descriptionHtml: renderMarkdown(event.description),
 			endsAt: effectiveEnd(event).toISOString(),
 			// Rejection reason is shown to the host and staff only.
-			remarks: staff || host ? event.remarks : "",
+			remarks: staff || permissions.isHost ? event.remarks : "",
 			repeatEnd: event.repeatEnd ? event.repeatEnd.toISOString() : null,
 			rootId: String(rootId),
+			...(permissions.canModerate
+				? { version: versionOf(event) ?? undefined }
+				: {}),
 		},
 		going,
-		permissions: {
-			canEdit: canEdit(shown, event),
-			canModerate: isStaff(shown),
-			isHost: host,
-		},
+		permissions,
 		recap: recap && recap.finished > 0 ? recap : null,
 		series: series.map((s) => ({
 			allDay: isAllDay(s),
@@ -414,6 +452,7 @@ export async function eventForEdit(root: EventLean, editor: Actor) {
 		contracts,
 		description: root.description,
 		endAt: (root.endAt ?? root.startAt).toISOString(),
+		guildOnly: Boolean(root.guildOnly),
 		host: hostId ? (profiles.get(hostId) ?? null) : null,
 		hostId,
 		id: String(root._id),

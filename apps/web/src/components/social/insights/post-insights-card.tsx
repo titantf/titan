@@ -22,6 +22,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
+import { QueryError } from "@/components/site/query-state";
 import {
 	AUDIENCE_LABEL,
 	RANGE_LABEL,
@@ -258,15 +259,17 @@ export function PostInsightsCard({
 				<PrivateNote own={own} />
 			</CardHeader>
 			<CardContent className="space-y-3">
-				{data ? (
-					<InsightNumbers data={data} own={own} />
-				) : (
+				{data ? <InsightNumbers data={data} own={own} /> : null}
+				{insights.isPending ? (
 					<Skeleton aria-label="Loading insights" className="h-32 w-full" />
-				)}
+				) : null}
 				{insights.isError && !data ? (
-					<p className="text-muted-foreground text-sm">
-						Couldn't load insights.
-					</p>
+					<QueryError
+						className="rounded-xl bg-tint p-4"
+						error={insights.error}
+						onRetry={() => insights.refetch()}
+						title="Couldn't load the insights"
+					/>
 				) : null}
 				<div className="space-y-2 border-t pt-3">
 					<p className="font-semibold text-sm">Views over time</p>

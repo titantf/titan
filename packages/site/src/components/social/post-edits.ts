@@ -1,7 +1,14 @@
 import type { PostOptionsResponse } from "@hype/contracts/social";
-import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	type QueryClient,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+
+import { REPLY_COUNTS_KEY } from "@/lib/live/query-keys";
+import { countKeysOf } from "./known-counts";
 import { isPostPage } from "./post-href";
 import type { FeedPage, FeedPost } from "./types";
 
@@ -10,6 +17,7 @@ import type { FeedPage, FeedPost } from "./types";
  * of a post; its likes and the rest stay as they are.
  */
 const editedPart = (post: FeedPost) => ({
+	allowReactions: post.allowReactions,
 	approveReplies: post.approveReplies,
 	attachments: post.attachments,
 	awards: post.awards,
@@ -93,6 +101,7 @@ export const withPostOptions = (
 	options: PostOptionsResponse["options"]
 ): FeedPost => ({
 	...post,
+	allowReactions: options.allowReactions,
 	approveReplies: options.approveReplies,
 	guild:
 		post.guild && options.guildOnly !== null
@@ -100,6 +109,20 @@ export const withPostOptions = (
 			: post.guild,
 	replyAudience: options.replyAudience,
 });
+
+/**
+ * After new options: reads again what the comments of the post take from
+ * them, its reply rules (comments.tsx `commentsKey`) and the reactions (#6345).
+ */
+export function readOptionsAgain(client: QueryClient, postId: string) {
+	for (const queryKey of [
+		["social", "comments", postId],
+		REPLY_COUNTS_KEY,
+		...countKeysOf([postId]),
+	]) {
+		client.invalidateQueries({ queryKey });
+	}
+}
 
 /**
  * What an edit says about the link card: nothing unless the author changed

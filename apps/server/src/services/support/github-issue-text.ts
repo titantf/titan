@@ -73,7 +73,7 @@ const SCRUBS: readonly [RegExp, string][] = [
 	],
 	[/(?:https?:\/\/)?(?:[\w-]+\.)*\bgithub\.com\/[^\s)\]>]*/gi, "[github link]"],
 	[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]"],
-	[/\b7656119\d{10}\b/g, "[steam id]"],
+	[/\b7656\d{13}\b/g, "[steam id]"],
 	[/\bSTEAM_[0-5]:[01]:\d+\b/gi, "[steam id]"],
 	[/\[?\bU:[01]:\d+\]?/g, "[steam id]"],
 	// IPv4 (with port), IPv6.

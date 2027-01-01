@@ -23,6 +23,8 @@ import { livePoll } from "@/lib/query-policy";
 import { playSfx } from "@/lib/sfx";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
+import { putView } from "../tables/put-view";
+import { alreadyPaid } from "../tables/repeat-bet";
 import { useRoundClock } from "../tables/use-round-clock";
 import { POKER_API } from "./paths";
 import { newerView, winnersOf } from "./table-state";
@@ -116,6 +118,9 @@ function useTablePost<Body>(
 			}),
 		onError: (error) => {
 			attempt.settle(error);
+			if (alreadyPaid(error)) {
+				onDone?.();
+			}
 			if (isUnauthorized(error)) {
 				toastSignedOut();
 			} else if (!inline) {
@@ -124,12 +129,9 @@ function useTablePost<Body>(
 			queryClient.invalidateQueries({ queryKey: POKER_KEY });
 			invalidateMe();
 		},
-		onSuccess: async (view) => {
+		onSuccess: (view) => {
 			attempt.reset();
-			const queryKey = tableKey(view.table);
-			// A read from before this request would take the chair back.
-			await queryClient.cancelQueries({ queryKey });
-			queryClient.setQueryData(queryKey, view);
+			putView(queryClient, tableKey(view.table), view);
 			onDone?.();
 			invalidateMe();
 		},

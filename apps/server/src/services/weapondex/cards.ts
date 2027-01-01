@@ -24,19 +24,17 @@ function robotsWith(
 	{ byCard, missions }: RobotIndex
 ): { counts: WeaponRobotCounts | null; drops: boolean } {
 	const rows = byCard.get(card) ?? [];
-	/** A robot with two versions of the weapon is one robot. */
-	const robots = (from: typeof rows) =>
-		new Set(from.map(({ line, mission }) => `${mission}\n${line}`)).size;
 	const played = new Set(rows.map(({ mission }) => mission));
 	return {
 		counts:
 			rows.length === 0
 				? null
 				: {
-						custom: robots(rows.filter(({ custom }) => custom)),
+						custom: rows.filter(({ custom }) => custom).length,
 						maps: new Set([...played].map((id) => missions.get(id)?.map)).size,
 						missions: played.size,
-						robots: robots(rows),
+						/** As many as the weapon's page lists (#6476). */
+						robots: rows.length,
 					},
 		drops: rows.some(({ noDrop }) => noDrop === null),
 	};

@@ -106,7 +106,7 @@ static void Together_Print(TogetherLine line)
 		}
 		else if (line.by[i] || Challenges_Setting(i, "campaignNotifications"))
 		{
-			Titan_PrintNamed(i, "%s%s completed the campaign %s '%s'", line.who, others,
+			Titan_PrintNamed(i, "%s%s completed the campaign %s " ... TITAN_CONTRACT_NAME, line.who, others,
 				line.kind == Together_Pack ? "pack" : "contract", line.text);
 		}
 	}

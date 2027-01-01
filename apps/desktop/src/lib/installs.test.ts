@@ -15,6 +15,7 @@ import {
 	carryRow,
 	installsView,
 	rowId,
+	rowKeys,
 	setInstallsView,
 	toggleRow,
 	updateRow,
@@ -154,6 +155,14 @@ describe("the open rows", () => {
 		toggleRow(on);
 		carryRow(on, off);
 		expect(installsView().rows.has(off)).toBe(false);
+	});
+
+	test("a row keeps its key when it is turned off, unless two share a name", () => {
+		const key = rowKeys([{ name: "hud" }, { name: "twin" }, { name: "twin" }]);
+		const hud = entry({ name: "hud" });
+		expect(key({ ...hud, enabled: false })).toBe(key(hud));
+		const twin = entry({ name: "twin" });
+		expect(key({ ...twin, enabled: false })).not.toBe(key(twin));
 	});
 
 	test("a change of the filter leaves the rest alone", () => {

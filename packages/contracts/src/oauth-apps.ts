@@ -2,6 +2,7 @@
 // connected to. Routes: /api/oauth-apps.
 import { z } from "zod";
 
+import { cleanGuildText } from "./guilds-limits";
 import {
 	appWebsiteProblem,
 	OAUTH_APP_NAME_MAX,
@@ -31,7 +32,12 @@ const redirectUri = z
 		}
 	});
 
-const name = z.string().trim().min(OAUTH_APP_NAME_MIN).max(OAUTH_APP_NAME_MAX);
+/** Stored clean, so what a player reads on the consent page is all there is. */
+const name = z
+	.string()
+	.overwrite(cleanGuildText)
+	.min(OAUTH_APP_NAME_MIN)
+	.max(OAUTH_APP_NAME_MAX);
 const redirectUris = z
 	.array(redirectUri)
 	.min(1)

@@ -3,6 +3,7 @@
 import { CHALLENGE_TITLE_MAX } from "@hype/contracts/challenge-now-limits";
 import type { Party } from "@hype/contracts/party";
 import type { ServerQueueMatch } from "@hype/contracts/server-queue";
+import { SERVER_QUEUE_TITLE_MAX } from "@hype/contracts/server-queue-limits";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SwordsIcon, UsersIcon, ZapIcon } from "lucide-react";
@@ -116,7 +117,7 @@ function StartButton({ onPick, party }: { onPick: () => void; party: Party }) {
 				queue.mutate({
 					serverIds: [],
 					target: party.target ?? undefined,
-					title: party.title,
+					title: party.title.slice(0, SERVER_QUEUE_TITLE_MAX),
 				})
 			}
 		>

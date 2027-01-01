@@ -25,15 +25,18 @@ import { draftKey, draftVersion } from "@/lib/form-draft";
 import { goBack } from "@/lib/go-back";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { MarkdownEditor } from "./markdown-editor";
+import { ReactionsSwitch } from "./reactions-switch";
 import { MAX_TAGS, TagSelect } from "./tag-select";
 import { THREAD_MAX_LENGTH, textProblem } from "./text-check";
 import { ThreadDrafts } from "./thread-drafts";
+import { reactionsFromDraft, reactionsToSend } from "./thread-flags";
 import type { Category } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
 import { NEW_THREAD_BOX, useNewThread } from "./use-new-thread";
 import { useSaveThread } from "./use-save-thread";
 
 export interface ThreadFormInitial {
+	allowReactions: boolean;
 	id: string;
 	locked: boolean;
 	message: string;
@@ -59,6 +62,7 @@ export function ThreadForm({ categories, initial }: ThreadFormProps) {
 /** An edit keeps itself in this tab until it is saved or cancelled. */
 function EditedThread({ categories, initial }: Required<ThreadFormProps>) {
 	const [message, setMessage] = useState(initial.message);
+	const [allowReactions, setAllowReactions] = useState(initial.allowReactions);
 	const [thread, setThread] = useState<ThreadDraftPart>({
 		locked: initial.locked,
 		pinned: initial.pinned,
@@ -72,17 +76,25 @@ function EditedThread({ categories, initial }: Required<ThreadFormProps>) {
 	);
 	const clearDraft = useKeptDraft(
 		draftKey("thread-edit", me?.user.id, `${initial.id}:${version}`),
-		{ message, tagIds: thread.tagIds, title: thread.title },
-		({ message: text, ...kept }) => {
+		{
+			message,
+			reactions: reactionsToSend(allowReactions, initial),
+			tagIds: thread.tagIds,
+			title: thread.title,
+		},
+		({ message: text, reactions, ...kept }) => {
+			setAllowReactions(reactionsFromDraft(reactions, initial));
 			setMessage(text);
 			setThread((now) => ({ ...now, ...kept }));
 		}
 	);
 	return (
 		<ThreadFields
+			allowReactions={allowReactions}
 			categories={categories}
 			initial={initial}
 			message={message}
+			onAllowReactions={setAllowReactions}
 			onCancel={clearDraft}
 			onMessage={setMessage}
 			onSaved={clearDraft}
@@ -119,10 +131,12 @@ function NewThread({ categories }: ThreadFormProps) {
 }
 
 function ThreadFields({
+	allowReactions,
 	categories,
 	drafts,
 	initial,
 	message,
+	onAllowReactions,
 	onCancel,
 	onMessage,
 	onSaved,
@@ -131,9 +145,11 @@ function ThreadFields({
 	session = null,
 	thread,
 }: ThreadFormProps & {
+	allowReactions: boolean;
 	/** The draft buttons; `locked` while the thread is on its way. */
 	drafts?: (locked: boolean) => ReactNode;
 	message: string;
+	onAllowReactions: (next: boolean) => void;
 	onCancel?: () => void;
 	onMessage: (message: string) => void;
 	onSaved?: () => void;
@@ -153,6 +169,7 @@ function ThreadFields({
 	const [poll, setPoll] = useState(() => pollFields(thread.poll));
 
 	const mutation = useSaveThread({
+		allowReactions,
 		message,
 		onSaved,
 		opened: initial,
@@ -226,6 +243,11 @@ function ThreadFields({
 					value={tagIds}
 				/>
 			</div>
+			<ReactionsSwitch
+				checked={allowReactions}
+				disabled={!ready}
+				onChange={onAllowReactions}
+			/>
 			{isAdmin ? (
 				<div className="flex flex-wrap gap-5">
 					<Label className="flex items-center gap-2 font-normal">

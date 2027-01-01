@@ -26,6 +26,7 @@ import { useSearchText } from "@/components/admin/content/use-search-text";
 import { FilterChips, SearchField } from "@/components/admin/kit/controls";
 import { longDay } from "@/components/admin/overview/format";
 import { Num } from "@/components/core/num";
+import { QueryError } from "@/components/site/query-state";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { TimeAgo } from "@/components/social/time-ago";
 
@@ -136,9 +137,12 @@ function Rows({
 	}
 	if (posts.isError && items.length === 0) {
 		return (
-			<p className="p-3 text-muted-foreground text-sm">
-				Couldn't load the posts.
-			</p>
+			<QueryError
+				className="rounded-xl bg-tint p-4"
+				error={posts.error}
+				onRetry={() => posts.refetch()}
+				title="Couldn't load the posts"
+			/>
 		);
 	}
 	if (items.length === 0) {

@@ -7,9 +7,9 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
-import { useState } from "react";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import { useSavedForm } from "@/hooks/use-saved-form";
 
 import {
 	draftNumber,
@@ -46,9 +46,12 @@ const NUMBERS: readonly {
 	},
 ];
 
-/** On or off, how many a day, how long and how far apart; saved together. */
+/**
+ * On or off, how many a day, how long and how far apart; saved together. The
+ * page reads `settings` again every minute: what was typed stays.
+ */
 export function StormSettingsForm({ settings }: { settings: StormSettings }) {
-	const [draft, setDraft] = useState(() => draftOf(settings));
+	const { base, draft, setDraft, ...edit } = useSavedForm(settings, draftOf);
 	const change = useStormChange();
 	const next = settingsOf(draft);
 	return (
@@ -62,7 +65,13 @@ export function StormSettingsForm({ settings }: { settings: StormSettings }) {
 				onSubmit={(event) => {
 					event.preventDefault();
 					if (next) {
-						change.mutate({ kind: "save", settings: next });
+						change.mutate(
+							{ kind: "save", settings: { ...next, seen: base } },
+							{
+								onError: edit.refused,
+								onSuccess: (storms) => edit.saved(draft, storms.settings),
+							}
+						);
 					}
 				}}
 			>
@@ -109,7 +118,7 @@ export function StormSettingsForm({ settings }: { settings: StormSettings }) {
 				<div className="pt-3">
 					<Button
 						busy={change.isPending}
-						disabled={!next || sameSettings(next, settings)}
+						disabled={!next || sameSettings(next, base)}
 						type="submit"
 					>
 						Save

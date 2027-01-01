@@ -3,7 +3,8 @@
 // - Moonwalk: sv_gravity 400;
 // - Big Heads: every player's head scale 2.0 (kept each frame, like the
 //   inflatable head consumable);
-// - Tiny Town: every player's model scale 0.6 through the engine's own
+// - Tiny Town: every player of normal size gets model scale 0.6 (a Giant or a
+//   giant robot keeps its size, #6498) through the engine's own
 //   SetModelScale input, so the movement hull shrinks with the model; at the
 //   end a player grows back only where the full-size hull fits, else on the
 //   next tick that it fits or at the next spawn;
@@ -151,14 +152,33 @@ static void Shared_SetScale(int client, float scale)
 	AcceptEntityInput(client, "SetModelScale");
 }
 
+static bool Shared_IsSize(int client, float scale)
+{
+	return FloatAbs(GetEntPropFloat(client, Prop_Send, "m_flModelScale") - scale) < 0.01;
+}
+
+/** Only who has the normal size: another size is from an item, a mode or the mission, which also takes it away. */
 static void Shared_Shrink(int client)
 {
-	if (g_bScaled[client])
+	if (Shared_IsSize(client, 1.0))
 	{
-		return;
+		Shared_SetScale(client, CHEAT_TINY_SCALE);
+		g_bScaled[client] = true;
 	}
-	Shared_SetScale(client, CHEAT_TINY_SCALE);
-	g_bScaled[client] = true;
+	else if (Shared_IsSize(client, CHEAT_TINY_SCALE))
+	{
+		g_bScaled[client] = true;
+	}
+}
+
+/** Full size for who is still tiny. Something else may have set another size since: that one stays. */
+static void Shared_Grow(int client)
+{
+	if (Shared_IsSize(client, CHEAT_TINY_SCALE))
+	{
+		Shared_SetScale(client, 1.0);
+	}
+	g_bScaled[client] = false;
 }
 
 public bool Trace_CheatHullFilter(int entity, int contentsMask, any self)
@@ -169,6 +189,11 @@ public bool Trace_CheatHullFilter(int entity, int contentsMask, any self)
 /** Back to full size only where the full-size hull fits (never inside a wall). */
 static void Shared_TryGrow(int client)
 {
+	if (!Shared_IsSize(client, CHEAT_TINY_SCALE))
+	{
+		g_bScaled[client] = false;
+		return;
+	}
 	float origin[3], mins[3], maxs[3];
 	GetClientAbsOrigin(client, origin);
 	GetClientMins(client, mins);
@@ -181,8 +206,7 @@ static void Shared_TryGrow(int client)
 	{
 		return; // stays small, Shared_Tick tries again
 	}
-	Shared_SetScale(client, 1.0);
-	g_bScaled[client] = false;
+	Shared_Grow(client);
 }
 
 /** Plugin end: nobody may stay small once the plugin that would grow them back is gone. */
@@ -192,7 +216,7 @@ void Shared_ForceFullSize()
 	{
 		if (g_bScaled[client] && IsClientInGame(client))
 		{
-			Shared_SetScale(client, 1.0);
+			Shared_Grow(client);
 		}
 		g_bScaled[client] = false;
 	}
@@ -208,8 +232,7 @@ void Shared_OnSpawn(int client)
 	}
 	else if (g_bScaled[client])
 	{
-		Shared_SetScale(client, 1.0);
-		g_bScaled[client] = false;
+		Shared_Grow(client);
 	}
 }
 
@@ -227,17 +250,25 @@ static void Shared_KeepParty()
 	}
 }
 
-/** Per tick: Party Mode stays on, and players left small by Tiny Town try to grow back. */
+/**
+ * Per tick: Party Mode stays on, Tiny Town shrinks who is back to normal size (their
+ * Giant item wore off), and players left small by it try to grow back.
+ */
 void Shared_Tick()
 {
 	Shared_KeepParty();
-	if (g_bSharedApplied && g_iShared == Cheat_TinyTown)
-	{
-		return;
-	}
+	bool tiny = g_bSharedApplied && g_iShared == Cheat_TinyTown;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_bScaled[client] && IsClientInGame(client) && IsPlayerAlive(client))
+		if ((!tiny && !g_bScaled[client]) || !IsClientInGame(client) || !IsPlayerAlive(client))
+		{
+			continue;
+		}
+		if (tiny)
+		{
+			Shared_Shrink(client);
+		}
+		else
 		{
 			Shared_TryGrow(client);
 		}

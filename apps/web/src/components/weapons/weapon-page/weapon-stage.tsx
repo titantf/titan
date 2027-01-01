@@ -1,8 +1,8 @@
 "use client";
 
 // A weapon of the Weapondex (#4586) in the hands of a class that carries it,
-// in 3D. TF2's picture stands there while the item list loads, and for good
-// when the weapon has no model.
+// in 3D. TF2's picture stands there until the 3D is drawn, and for good when
+// the weapon has no model or the device shows no 3D.
 import {
 	WEAPON_CLASSES,
 	type WeaponClass,
@@ -69,13 +69,20 @@ function OnClass({
 	const slot = catalog
 		? STAGE_SLOTS.find((one) => hasWeaponModel(catalog, cls.id, one, id))
 		: undefined;
+	// As round as the stage that takes its place.
+	const picture = (
+		<WeaponPicture
+			className="size-full rounded-xl"
+			id={id}
+			name={name}
+			priority
+		/>
+	);
 	return (
 		<figure className="m-0 grid grid-cols-1 gap-1.5">
 			{slot === undefined ? (
 				<>
-					<div className={STAGE}>
-						<WeaponPicture className="size-full" id={id} name={name} />
-					</div>
+					<div className={STAGE}>{picture}</div>
 					<figcaption className="text-center text-muted-foreground text-xs">
 						{noStageText(state)}
 					</figcaption>
@@ -90,6 +97,7 @@ function OnClass({
 						items={[]}
 						kept={{ [slot]: id }}
 						slot={slot}
+						still={picture}
 					/>
 					<figcaption className="invisible text-center text-muted-foreground text-xs [[data-merc=ready]~&]:visible">
 						{name} on the {cls.name}. Drag to turn.
@@ -122,7 +130,7 @@ export function WeaponStage({
 				<OnClass cls={picked} id={id} name={name} />
 			) : (
 				<div className={STAGE}>
-					<WeaponPicture className="size-full" id={id} name={name} />
+					<WeaponPicture className="size-full" id={id} name={name} priority />
 				</div>
 			)}
 			{picked && classes.length > 1 ? (

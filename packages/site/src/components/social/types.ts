@@ -3,13 +3,14 @@ import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { AwardCount } from "@hype/contracts/awards";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
-import type { PollView, ReactionGroup } from "@hype/contracts/forum";
+import type { PollView } from "@hype/contracts/forum";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerMarkFields } from "@hype/contracts/player-marks";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
 import type { PlusTierId } from "@hype/contracts/plus-tiers";
+import type { Reactable } from "@hype/contracts/reactions";
 import type {
 	PostShares,
 	ReplyAudience,
@@ -110,7 +111,7 @@ export interface SystemEvent {
 	trades?: PostTrade[];
 }
 
-export interface FeedPost extends Partial<PostShares<FeedPost>> {
+export interface FeedPost extends Partial<PostShares<FeedPost> & Reactable> {
 	/** Replies wait for the author's approval (#788). */
 	approveReplies?: boolean;
 	/** Attached photos in the author's order; absent: none (no upload yet). */
@@ -163,7 +164,7 @@ export interface FeedPost extends Partial<PostShares<FeedPost>> {
 	subscribed: boolean;
 }
 
-export interface FeedComment {
+export interface FeedComment extends Partial<Reactable> {
 	author: AuthorSummary;
 	/** Held for the post author's approval (#788): only they and its writer see
 	 * it, and its id is the held reply's, not a comment's. */
@@ -193,8 +194,6 @@ export interface FeedComment {
 	likedByPostAuthor: boolean;
 	message: string;
 	postId: string;
-	/** Emote reactions, which only forum replies have (#1235). */
-	reactions?: ReactionGroup[];
 	/** A reply: the top-level comment it sits under (unset: top level). */
 	replyTo?: string | null;
 }
@@ -387,6 +386,8 @@ export interface ProfileView extends ProfileBirthday {
 	canComment: boolean;
 	canEdit: boolean;
 	casino: CasinoStats;
+	/** What the Contractor coin reads; optional for older API answers. */
+	contractorCoin?: { contracts: number; tier: number };
 	/** Contributor badge (commits to titantf on GitHub), null when not one. */
 	contributor?: { repos: ContributorRepo[] } | null;
 	/** Display name ("Singapore"), '' when unknown. */

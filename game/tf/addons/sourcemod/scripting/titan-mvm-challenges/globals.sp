@@ -99,19 +99,6 @@ bool Mvmc_IsActive(int client)
 	return Mvmc_IsRedHuman(client) && !TitanAfk_Is(client);
 }
 
-int Mvmc_ActiveCount()
-{
-	int n;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Mvmc_IsActive(client))
-		{
-			n++;
-		}
-	}
-	return n;
-}
-
 /** A BLU robot. */
 bool Mvmc_IsRobot(int client)
 {

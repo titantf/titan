@@ -1,7 +1,12 @@
 // What the hunts do by themselves (#2027): one settings row. Staff change it
 // on /admin/hunts; the defaults apply until then, with both switches off.
 import type { HuntRunView } from "@hype/contracts/hunt";
-import { HUNT_RUN_DEFAULTS, type HuntSettings } from "@hype/contracts/hunt-run";
+import {
+	HUNT_RUN_DEFAULTS,
+	type HuntSettings,
+	type HuntSettingsSave,
+	huntSettingsInputSchema,
+} from "@hype/contracts/hunt-run";
 import {
 	HUNT_SETTINGS_KEY,
 	HuntSettingsModel,
@@ -10,7 +15,9 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { nowText } from "../../lib/unseen-changes";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { mergeSettings } from "../commerce/settings-conflict";
 import { DAY_MS } from "../game/players-chat/util";
 import { rewriteCardText } from "./cards";
 import {
@@ -115,17 +122,64 @@ async function queueText(ids: readonly Id[], session: Session) {
 	return `prizes: ${names.join(", ") || "none"}`;
 }
 
-/** `PUT /api/admin/hunts/settings`. */
+/** What a refused save says of a setting that somebody else changed. */
+const SETTING_NOW: Record<string, (value: unknown) => string> = {
+	auto: (on) => nowText("Start hunts", on ? "on" : "off"),
+	lengthDays: (n) => nowText("Longest hunt", `${n} days`),
+	newHolderHours: (n) => nowText("New holder", `${n} hours`),
+	queue: () => "The list of prizes is different now",
+	restDays: (n) => nowText("Time between hunts", `${n} days`),
+	returnDays: (n) => nowText("Card goes back", `${n} days`),
+	returns: (on) => nowText("Put cards back into play", on ? "on" : "off"),
+	warnDays: (n) => nowText("Notice", `${n} days`),
+};
+
+/** The queue as one text: its order counts, which a list does not say. */
+type QueueAsText = Omit<HuntSettings, "queue"> & { queue: string };
+
+const idsIn = (queue: string): string[] => (queue ? queue.split(",") : []);
+
+const withQueueText = ({ queue, ...rest }: HuntSettings): QueueAsText => ({
+	...rest,
+	queue: [...new Set(queue.map((id) => id.toLowerCase()))].join(),
+});
+
+/** What to store when a form that started from `seen` sends `sent`. */
+function mergedSettings(
+	{ seen, ...sent }: HuntSettingsSave,
+	{ emptyAfter: _, queue, ...stored }: HuntSettingsDoc
+): QueueAsText {
+	return mergeSettings<QueueAsText>({
+		contract: {
+			safeParse: (value) => {
+				const merged = value as QueueAsText;
+				return huntSettingsInputSchema.safeParse({
+					...merged,
+					queue: idsIn(merged.queue),
+				});
+			},
+		},
+		nowText: (name, value) =>
+			SETTING_NOW[name]?.(value) ?? nowText(name, String(value)),
+		seen: seen && withQueueText(seen),
+		sent: withQueueText(sent),
+		stored: withQueueText({ ...stored, queue: queue.map(String) }),
+	});
+}
+
+/**
+ * `PUT /api/admin/hunts/settings`. With `seen` a setting that somebody else
+ * (or the start of a hunt) changed meanwhile refuses the save, and the others
+ * stay as they are stored.
+ */
 export async function saveHuntSettings(
 	actor: StaffActor,
-	input: HuntSettings
+	input: HuntSettingsSave
 ): Promise<void> {
-	const { queue: wanted, ...next } = input;
-	const queue = [...new Set(wanted.map((id) => id.toLowerCase()))].map(
-		(id) => new mongoose.Types.ObjectId(id)
-	);
-	await withTransaction(async (session) => {
+	const returnDays = await withTransaction(async (session) => {
 		const before = await huntSettings(session);
+		const { queue: wanted, ...next } = mergedSettings(input, before);
+		const queue = idsIn(wanted).map((id) => new mongoose.Types.ObjectId(id));
 		const had = new Set(before.queue.map(String));
 		for (const id of queue) {
 			// One that stays may have become unfit; the start looks again.
@@ -140,8 +194,9 @@ export async function saveHuntSettings(
 		if (before.queue.map(String).join() !== queue.map(String).join()) {
 			changes.push(await queueText(queue, session));
 		}
+		const rule = next.returns ? next.returnDays : null;
 		if (changes.length === 0) {
-			return;
+			return rule;
 		}
 		await HuntSettingsModel.updateOne(
 			{ key: HUNT_SETTINGS_KEY },
@@ -153,10 +208,11 @@ export async function saveHuntSettings(
 			`changed what The Hunt does by itself (${changes.join("; ")})`,
 			{ session }
 		);
+		return rule;
 	});
 	// The cards of the running hunt say the rule in their text.
 	const hunt = await runningHunt();
 	if (hunt) {
-		await rewriteCardText(hunt.number, next.returns ? next.returnDays : null);
+		await rewriteCardText(hunt.number, returnDays);
 	}
 }

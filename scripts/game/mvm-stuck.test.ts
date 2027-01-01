@@ -31,6 +31,7 @@ const doors = read("titan-mvm/navfix-doors.sp");
 const rows = read("titan-mvm/navfix-rows.sp");
 const lifts = read("titan-mvm/navfix-lifts.sp");
 const flags = read("titan-mvm/navfix-flags.sp");
+const hints = read("titan-mvm/navfix-hints.sp");
 const guide = read("titan-mvm/guide.sp");
 const guideShow = read("titan-mvm/guide-show.sp");
 
@@ -249,8 +250,27 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(spot).toContain("key = from - left");
 		expect(spot).toContain("if (left < gap || key <= 0 || key > most)");
 		expect(body(spot, "bool Stuck_FindSpot(")).toContain(
-			"Walls_Hull(client, mins, maxs)"
+			"Walls_Hull(client, mins, maxs, true);"
 		);
+	});
+
+	test("a robot is never moved under the ground (#6762)", () => {
+		const landing = body(spot, "static bool Stuck_Landing(");
+		expect(landing).toContain("bottom[2] = lowest;");
+		expect(landing).toContain("&& !Stuck_UnderGround(spot, maxs[2])");
+		expect(body(spot, "bool Stuck_FindSpot(")).toContain(
+			"Stuck_Landing(top, centers[i][2] - STUCK_BELOW, mins, maxs, spot)"
+		);
+	});
+
+	test("Spacepost's Snipers get a place in front of the rock (#6764)", () => {
+		expect(body(doors, "void NavFix_OnMapInit(")).toContain(
+			"NavFix_HintsOnMapInit(map);"
+		);
+		const fix = body(hints, "void NavFix_HintsOnMapInit(");
+		// Only the place as it is on this map now.
+		expect(fix).toContain("StrEqual(model, NAVFIX_HINT_MODEL)");
+		expect(fix).toContain("StrEqual(origin, NAVFIX_HINT_ORIGIN)");
 	});
 
 	test("a robot is never moved into a spawn room of the defenders (#5383)", () => {

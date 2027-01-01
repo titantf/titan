@@ -9,13 +9,8 @@ import { z } from "zod";
 
 import { CARD_DESIGNER_POSITION } from "./card-designer-position";
 
-/**
- * While true, players can apply, and the trading cards and collection pages
- * and the in-game chat tips show the call for designers. Set it to false to
- * close applications: the position, its banner, its card on /apply and its chat
- * tip (bootstrap section `applications`) go away together.
- */
-export const CARD_DESIGNER_APPLICATIONS_OPEN: boolean = true;
+/** Set it to false to close applications before the deadline. */
+const CARD_DESIGNER_APPLICATIONS_OPEN: boolean = true;
 
 // Without zod, for client bundles: ./card-designer-position.
 export { CARD_DESIGNER_POSITION } from "./card-designer-position";
@@ -31,6 +26,16 @@ export const CARD_DESIGNER_TITLE_TEXT = "Card Designer";
 /** Last day to send art (UTC), decided by Engineer 3 on #897. */
 export const CARD_DESIGNER_DEADLINE = "2027-01-31";
 export const CARD_DESIGNER_DEADLINE_LABEL = "31 January 2027";
+const DEADLINE_END = Date.parse(CARD_DESIGNER_DEADLINE) + 86_400_000;
+
+/**
+ * While true, players can apply, and the trading cards and collection pages
+ * and the in-game chat tips show the call for designers. After the last day to
+ * send art the position, its banner, its card on /apply and its chat tip
+ * (bootstrap section `applications`) go away together.
+ */
+export const cardDesignerApplicationsOpen = (now: Date): boolean =>
+	CARD_DESIGNER_APPLICATIONS_OPEN && now.getTime() < DEADLINE_END;
 
 /**
  * The brief an accepted designer gets (Designer 2's brief on #351): one

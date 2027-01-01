@@ -171,6 +171,7 @@ export function EasySfm() {
 					mark,
 					reel,
 					stand,
+					team: worn?.team,
 				},
 				catalog
 			)

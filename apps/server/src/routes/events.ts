@@ -51,6 +51,14 @@ import {
 	restoreEvent,
 	updateEvent,
 } from "../services/events/events";
+import {
+	createGuildEvent,
+	guildEventToEdit,
+	isGuildEvent,
+	removeGuildEvent,
+	updateGuildEvent,
+} from "../services/events/guild-events";
+import { loadAnyEvent, loadViewable } from "../services/events/guild-viewer";
 import { integrations, safely } from "../services/events/integrations";
 import {
 	eventDetail,
@@ -64,6 +72,7 @@ import { announceNewEvent } from "../services/events/reports";
 import { setRsvp } from "../services/events/rsvp";
 import { canEditSeries, dateInReview } from "../services/events/series-review";
 import {
+	approveSchema,
 	discordEventValuesSchema,
 	eventInputSchema,
 	pastEventContractsSchema,
@@ -94,8 +103,8 @@ function postNewEvent(
 
 /** Load an event the viewer may see, else 404. */
 async function viewableEvent(id: string, actor: ReturnType<typeof actorOf>) {
-	const event = await loadEvent(id);
-	if (!(event && canView(actor, event))) {
+	const event = await loadViewable(id, actor);
+	if (!event) {
 		throw notFound("Event not found");
 	}
 	return event;
@@ -117,7 +126,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 		async (c) => c.json(await liveAndSoon(actorOf(c)))
 	)
 
-	/** GET /api/events/range?from&to&filter=all|going → { items } (≤ 100 days, ≤ 500 events). */
+	/** GET /api/events/range?from&to&filter=all|going|guild → { items } (≤ 100 days, ≤ 500 events). */
 	.get("/range", validate("query", rangeQuerySchema), async (c) => {
 		const { from, to, filter } = c.req.valid("query");
 		return c.json({
@@ -194,7 +203,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Players' events start pending moderator review; staff events are public. Admins may create recurring series. A player pays the event fee: `gems` is the price they were shown (GET /api/events/fee), another price is refused with `PRICE_CHANGED`. Staff pay nothing. The gems go back when staff reject the event.",
+				"Players' events start pending moderator review; staff events are public. Admins may create recurring series. A player pays the event fee: `gems` is the price they were shown (GET /api/events/fee), another price is refused with `PRICE_CHANGED`. Staff pay nothing. The gems go back when staff reject the event. `guildOnly` makes an event for the members of your guild alone: only its officers and the Guildmaster can, it needs no review and costs nothing.",
 			errors: [
 				{ code: "INSUFFICIENT_FUNDS", status: 400 },
 				{ code: "PRICE_CHANGED", status: 409 },
@@ -207,10 +216,13 @@ export const eventsRoutes = new Hono<AppEnv>()
 		successLimit({ key: "events.create", max: 5, windowMs: 60 * 60_000 }),
 		validate("json", eventInputSchema),
 		async (c) => {
-			const { event, childCount } = await createEvent(
-				mustActor(c),
-				c.req.valid("json")
-			);
+			const input = c.req.valid("json");
+			// A guild's own event is not news for everyone: no Discord post.
+			if (input.guildOnly) {
+				const { _id, pending } = await createGuildEvent(mustActor(c), input);
+				return c.json({ childCount: 0, id: String(_id), pending }, 201);
+			}
+			const { event, childCount } = await createEvent(mustActor(c), input);
 			postNewEvent(c, event._id);
 			return c.json(
 				{ childCount, id: String(event._id), pending: event.pending },
@@ -244,16 +256,24 @@ export const eventsRoutes = new Hono<AppEnv>()
 			windowMs: 60_000,
 		}),
 		validate("param", idParam),
-		async (c) =>
-			c.json({
-				counted: await recordEventView(c.req.valid("param").id, viewSubject(c)),
-			})
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const counted =
+				(await loadViewable(id, actorOf(c))) !== null &&
+				(await recordEventView(id, viewSubject(c)));
+			return c.json({ counted });
+		}
 	)
 
 	/** GET /api/events/:id/edit → form values of the series root (hosts or admin). */
 	.get("/:id/edit", requireUser, validate("param", idParam), async (c) => {
 		const actor = mustActor(c);
-		const event = await loadEvent(c.req.valid("param").id);
+		const event = await loadAnyEvent(c.req.valid("param").id);
+		if (event?.guildOnly) {
+			return c.json(
+				await eventForEdit(await guildEventToEdit(actor, event), actor)
+			);
+		}
 		const root = event?.parentId
 			? await loadEvent(String(event.parentId))
 			: event;
@@ -276,11 +296,13 @@ export const eventsRoutes = new Hono<AppEnv>()
 		validate("json", eventInputSchema),
 		async (c) => {
 			const actor = mustActor(c);
-			const updated = await updateEvent(
-				actor,
-				c.req.valid("param").id,
-				c.req.valid("json")
-			);
+			const { id } = c.req.valid("param");
+			const input = c.req.valid("json");
+			if (await isGuildEvent(id)) {
+				const { _id, pending } = await updateGuildEvent(actor, id, input);
+				return c.json({ id: String(_id), pending });
+			}
+			const updated = await updateEvent(actor, id, input);
 			// The page to open: a co-host may not see a cancelled first date (#6097).
 			const shown = canView(actor, updated)
 				? updated
@@ -321,14 +343,11 @@ export const eventsRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		validate("json", reasonSchema),
-		async (c) =>
-			c.json(
-				await deleteEvent(
-					mustActor(c),
-					c.req.valid("param").id,
-					c.req.valid("json")
-				)
-			)
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const remove = (await isGuildEvent(id)) ? removeGuildEvent : deleteEvent;
+			return c.json(await remove(mustActor(c), id, c.req.valid("json")));
+		}
 	)
 
 	/** POST /api/events/:id/restore { all } (staff) */
@@ -347,17 +366,19 @@ export const eventsRoutes = new Hono<AppEnv>()
 	)
 
 	/**
-	 * POST /api/events/:id/approve (staff): approves the whole series, notifies
-	 * the host. 409 INVALID_STATE when it no longer waits for review.
+	 * POST /api/events/:id/approve { version? } (staff): approves the whole
+	 * series, notifies the host. 409 INVALID_STATE when it no longer waits for
+	 * review, or when the host changed it after `version` was read.
 	 */
 	.post(
 		"/:id/approve",
 		requireRole("mod"),
 		idempotent(),
 		validate("param", idParam),
+		validate("json", approveSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const result = await approveEvent(mustActor(c), id);
+			const result = await approveEvent(mustActor(c), id, c.req.valid("json"));
 			postNewEvent(c, id);
 			return c.json(result);
 		}

@@ -58,6 +58,7 @@ describe("itemWays", () => {
 			{ retiredAt: NOW },
 			{ saleEndsAt: 1 },
 			{ function: "Item_StackOfChests", sold: 3 },
+			{ limitSold: 10, shopLimit: 10 },
 		];
 		for (const over of past) {
 			const { soldIn, sources } = row(over);
@@ -65,6 +66,19 @@ describe("itemWays", () => {
 			// The filter by source still finds it.
 			expect(sources).toContain("shop");
 		}
+	});
+
+	test("a sold-out item was sold, until there are more (#6705)", () => {
+		const shopOf = (shopLimit: number) => {
+			const item = doc({ limitSold: 10, price: 500, shopLimit });
+			return itemWays(item, NOW).ways.find(({ source }) => source === "shop");
+		};
+		expect(shopOf(10)).toMatchObject({
+			label: "Was sold in the Shop",
+			state: "past",
+		});
+		expect(shopOf(11)).toMatchObject({ label: "Shop", state: "now" });
+		expect(shopOf(0)).toMatchObject({ label: "Shop", state: "now" });
 	});
 
 	test("an item that gives a random item is in no shop, whatever its price", () => {

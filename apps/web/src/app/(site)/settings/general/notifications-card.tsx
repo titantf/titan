@@ -51,8 +51,8 @@ function Heading({ children, id }: { children: ReactNode; id?: string }) {
  * Settings → General → Notifications (#1532): where notifications show up
  * (this browser, the launcher, the phone app) and which kinds. The bell keeps
  * every notification whatever is chosen here, except event reminders, Storm
- * reminders (#1973), votes and wishlist news (#4987): off means none at all
- * (push-event-reminders, vote-notices and wishlist-notices jobs).
+ * reminders (#1973), votes, wishlist news (#4987) and guild giveaways (#6337):
+ * off means none at all.
  * The phone app has the same category switches.
  */
 export function NotificationsCard() {
@@ -82,7 +82,7 @@ export function NotificationsCard() {
 	return (
 		<SettingsCard
 			description={t(
-				"Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders, votes and wishlist news you turn off."
+				"Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders, votes, wishlist news and guild giveaways you turn off."
 			)}
 			id="notifications"
 			title={t("Notifications")}
@@ -196,6 +196,16 @@ export function NotificationsCard() {
 				label={t("Back in the shop")}
 			>
 				{flag("wishlistBack", t("Back in the shop"))}
+			</SettingRow>
+			<SettingRow
+				description={t(
+					"A notification when a member of your guild starts a giveaway for members only."
+				)}
+				id="setting-guild-giveaways"
+				inline
+				label={t("Guild giveaways")}
+			>
+				{flag("guildGiveaways", t("Guild giveaways"))}
 			</SettingRow>
 			<SettingRow
 				description={t(

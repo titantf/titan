@@ -77,6 +77,12 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 			"A notification when the shop sells an item on your wishlist again.",
 		label: "Back in the shop",
 	},
+	{
+		anchor: "setting-guild-giveaways",
+		description:
+			"A notification when a member of your guild starts a giveaway for members only.",
+		label: "Guild giveaways",
+	},
 ];
 
 export const EMAIL_ROWS: readonly SettingsRow[] = [

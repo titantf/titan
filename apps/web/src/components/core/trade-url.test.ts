@@ -12,6 +12,13 @@ describe("whose trade URL it is", () => {
 		expect(isForeignTradeUrl(url(43), "76561197960265770")).toBe(true);
 	});
 
+	test("an account whose id starts with 7656120 (#6680)", () => {
+		expect(isForeignTradeUrl(url(2_039_734_272), "76561200000000000")).toBe(
+			false
+		);
+		expect(isForeignTradeUrl(url(43), "76561200000000000")).toBe(true);
+	});
+
 	test("nothing saved, or an account without a SteamID64, says nothing", () => {
 		expect(isForeignTradeUrl("", "76561197960265770")).toBe(false);
 		expect(isForeignTradeUrl(url(43), null)).toBe(false);

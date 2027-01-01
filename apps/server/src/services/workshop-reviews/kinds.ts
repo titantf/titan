@@ -50,6 +50,7 @@ import {
 	planWorkshopItem,
 	type WorkshopListingPlan,
 } from "../inventory/staff-items/workshop-accept";
+import { planItemUpdate } from "../inventory/staff-items/workshop-accept-again";
 import { targetNames } from "../servers/mission-pools/add";
 import {
 	acceptMission,
@@ -184,6 +185,29 @@ function itemLines(
 	];
 }
 
+/** Its store item is there already: what accepting it again changes (#6579). */
+async function describeAgain(
+	row: ReviewRow,
+	about: ReviewSubject
+): Promise<ReviewSubject> {
+	try {
+		const update = await planItemUpdate(
+			String(row.subjectId),
+			itemValuesOf(row)
+		);
+		const changed = (update?.changes ?? []).map(({ after, before, field }) =>
+			line(
+				STAFF_ITEM_FIELD_BY_KEY[field].label,
+				readable(field, after),
+				readable(field, before)
+			)
+		);
+		return { ...about, lines: [...about.lines, ...changed] };
+	} catch (error) {
+		return { ...about, blocked: problemOf(error) };
+	}
+}
+
 async function describeSubmission(row: ReviewRow): Promise<ReviewSubject> {
 	const doc = await WorkshopSubmissionModel.findById(row.subjectId).lean<
 		SubmissionDoc & { ratingNo?: number; ratingYes?: number }
@@ -199,7 +223,9 @@ async function describeSubmission(row: ReviewRow): Promise<ReviewSubject> {
 	const item =
 		row.status === "open" ? await itemToMake(String(row.subjectId)) : null;
 	if (!item) {
-		return about;
+		return row.status === "open" && doc.type === "Item"
+			? await describeAgain(row, about)
+			: about;
 	}
 	const fromStaff = itemValuesOf(row);
 	try {

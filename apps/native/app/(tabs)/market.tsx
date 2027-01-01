@@ -4,7 +4,7 @@ import {
 	BROWSE_MAX_LIMIT,
 	BROWSE_SEARCH_MAX,
 } from "@hype/contracts/market-browse-limits";
-import { router, useIsFocused } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { Button } from "heroui-native/button";
 import { Input } from "heroui-native/input";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { useInfiniteApi } from "@/hooks/use-api";
 import { useUserId } from "@/hooks/use-me";
 import { nextPageNumber } from "@/lib/cache";
 import { formatCredits } from "@/lib/format";
+import { openScreen } from "@/lib/navigate";
 import { paths } from "@/lib/query-keys";
 import { debounce } from "@/lib/serial";
 
@@ -36,12 +37,8 @@ function ListingRow({ group }: { group: BrowseGroup }) {
 			accessibilityRole="button"
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
-				router.push({
-					params: {
-						// The next page can only show sellers who ask for credits.
-						forItems: String(group.forItemsCount),
-						ref: group.item.id,
-					},
+				openScreen({
+					params: { ref: group.item.id },
 					pathname: "/market/item/[ref]",
 				})
 			}
@@ -126,14 +123,14 @@ export default function MarketScreen() {
 						<View className="flex-row gap-2">
 							<Button
 								className="flex-1"
-								onPress={() => router.push("/market/sell")}
+								onPress={() => openScreen("/market/sell")}
 								size="sm"
 							>
 								<Button.Label>Sell an item</Button.Label>
 							</Button>
 							<Button
 								className="flex-1"
-								onPress={() => router.push("/market/mine")}
+								onPress={() => openScreen("/market/mine")}
 								size="sm"
 								variant="secondary"
 							>

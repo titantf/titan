@@ -6,7 +6,7 @@
 //   reholdItems         locked     (another holder: lottery rollover)
 //   returnHeld          unlocked   (held row -> the owner's inventory)
 //   awardHeld           won | sold (held row -> the winner's inventory)
-//   returnBanked        unbanked   (a row left in the old bank -> inventory)
+// Rows left in the old bank go back through ./item-gateway-banked.ts.
 import {
 	BANK_COPY_FIELDS,
 	BankItemModel,
@@ -324,15 +324,13 @@ export async function leaveHold(
 		// Inside a transaction this cannot differ; never make a copy on a guess.
 		throw new Error("item gateway: a held row changed while it was released");
 	}
-	const serials = await recordItemEvents(
-		rows.map((row) => ({
-			...entry(row),
-			location: "inventory" as const,
-			row: tracked(row),
-			rowLocation: "bank" as const,
-		})),
-		session
-	);
+	const events = rows.map((row) => ({
+		...entry(row),
+		location: "inventory" as const,
+		row: tracked(row),
+		rowLocation: "bank" as const,
+	}));
+	const serials = await recordItemEvents(events, session);
 	await adoptSerials(rows, serials, session);
 	const sourceIds = rows.flatMap((r) =>
 		r.sourceInventoryItemId ? [r.sourceInventoryItemId] : []
@@ -377,10 +375,11 @@ export async function leaveHold(
 	await InventoryItemModel.insertMany(docs, { session });
 	const received = docs.filter((doc) => "unseen" in doc);
 	await itemsArrived(received, session);
-	// A giveaway prize shows in the drops feed as a gift (#1061).
+	// A giveaway prize shows in the drops feed as a gift (#1061), but not a
+	// guild-only one (#6337).
 	await recordGiftDrops(
 		docs.flatMap((doc, i) => {
-			const given = givens[i];
+			const given = events[i]?.offFeed ? null : givens[i];
 			return given
 				? [
 						{
@@ -426,6 +425,14 @@ export async function returnHeld(
 	return moved.length;
 }
 
+interface AwardHow {
+	event: "won" | "sold";
+	/** Keeps a guild-only prize off the public drops feed (#6337). */
+	offFeed?: boolean;
+	scope?: HoldScope;
+	via?: string;
+}
+
 /**
  * Hand the rows held by `ref` to `winner`'s inventory: `won` for a game or
  * giveaway, `sold` for a mystery box (the box has one price for all its
@@ -437,9 +444,7 @@ export function awardHeld(
 	ref: HoldRef,
 	winner: Receiver,
 	session: ClientSession,
-	how: { event: "won" | "sold"; scope?: HoldScope; via?: string } = {
-		event: "won",
-	}
+	how: AwardHow = { event: "won" }
 ): Promise<ReleasedCopy[]> {
 	return leaveHold(
 		{ ...holdFilter(ref), ...scopeFilter(how.scope) },
@@ -450,6 +455,7 @@ export function awardHeld(
 				event: same ? "unlocked" : how.event,
 				...(same ? {} : { fromUserId: row.userId, toUserId: winner.userId }),
 				holderId: winner.userId,
+				...(how.offFeed ? { offFeed: true } : {}),
 				ref: refOf(ref),
 				via: how.via ?? viaOf(ref),
 			};
@@ -460,40 +466,4 @@ export function awardHeld(
 				? null
 				: originOfHold(ref.refType, row.userId, at)
 	);
-}
-
-/** `via` of the entry that moved a banked copy back when the bank was retired. */
-export const BANK_RETIRED_VIA = "bank-retired";
-
-/** Ids of rows still lying in the old bank (not held by anything), oldest first. */
-export async function bankedRowIds(limit: number): Promise<ObjectId[]> {
-	const rows = await BankItemModel.find(
-		{ deleted: false, locked: false },
-		{ _id: 1 }
-	)
-		.sort({ _id: 1 })
-		.limit(limit)
-		.lean<{ _id: ObjectId }[]>();
-	return rows.map((row) => row._id);
-}
-
-/**
- * Move rows that lie in the old bank (not held by anything) back to their
- * owners' inventories. Returns the count.
- */
-export async function returnBanked(
-	ids: readonly Id[],
-	session: ClientSession
-): Promise<number> {
-	const moved = await leaveHold(
-		{ _id: { $in: ids.map(oid) }, locked: false },
-		null,
-		(row) => ({
-			event: "unbanked",
-			holderId: row.userId,
-			via: BANK_RETIRED_VIA,
-		}),
-		session
-	);
-	return moved.length;
 }

@@ -6,11 +6,12 @@
 // and a new tool does the same instead of copying the steps.
 //
 // `applyTool` checks in one transaction that both copies are the caller's, that
-// the target is a kind the tool works on, that neither is a wrapped present
-// and that the tool is one; then it consumes the tool (item history `used`,
-// ref the changed copy) and writes the mark, so a tool is never spent without
-// its change or the other way round. `clearMark` takes the mark off again; the
-// tool stays used. The marks travel with the copy (ITEM_COPY_FIELDS).
+// the target is a kind the tool works on and not an old stack (./old-stack.ts),
+// that neither is a wrapped present and that the tool is one; then it consumes
+// the tool (item history `used`, ref the changed copy) and writes the mark, so a
+// tool is never spent without its change or the other way round. `clearMark`
+// takes the mark off again; the tool stays used. The marks travel with the copy
+// (ITEM_COPY_FIELDS).
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { InventoryItemModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -25,6 +26,7 @@ import {
 	type Owner,
 	type StoreItemDoc,
 } from "./items";
+import { ITEM_STACK, isStack, stackMessage } from "./old-stack";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -164,6 +166,14 @@ export async function applyTool<Field extends ToolField, Input>(
 				throw kind.refusal();
 			}
 			assertNotWrapped(target.row, kind.done);
+			// The mark is on the row, so every unit of an old stack would get it.
+			if (isStack(target.row)) {
+				throw new InventoryError(
+					409,
+					ITEM_STACK,
+					stackMessage(target.row, kind.done)
+				);
+			}
 			const tool = await loadOwned(owner, ids.toolId, session);
 			const { mark, message } = await kind.use(tool.item, input, new Date(), {
 				owner,

@@ -29,6 +29,8 @@ export const RETRY_AFTER_MS = 4000;
 
 export class DraftKeeper<Design extends { id: string }> {
 	private closed: boolean;
+	/** What a new design was first sent as, until the server answers. */
+	private first: DraftBody | null = null;
 	private id: string | null;
 	private next: DraftBody | null = null;
 	private readonly port: DraftPort<Design>;
@@ -76,6 +78,27 @@ export class DraftKeeper<Design extends { id: string }> {
 		this.id = id;
 	}
 
+	/**
+	 * Makes the design. When the answer got lost, the server may have made it:
+	 * the next try sends the same first body again, which the server answers
+	 * with that design. Another body would make a second one.
+	 */
+	async make(body: DraftBody, last = false): Promise<Design> {
+		const first = this.first ?? body;
+		this.first = first;
+		try {
+			const design = await this.port.create(first, last);
+			this.first = null;
+			this.id = design.id;
+			return design;
+		} catch (error) {
+			if (!this.port.retry(error)) {
+				this.first = null;
+			}
+			throw error;
+		}
+	}
+
 	private arm(ms: number): void {
 		clearTimeout(this.timer);
 		this.timer = setTimeout(() => this.run(), ms);
@@ -104,10 +127,14 @@ export class DraftKeeper<Design extends { id: string }> {
 	private async send(body: DraftBody): Promise<number> {
 		const last = this.closed;
 		try {
+			const before = this.first;
 			const design = this.id
 				? await this.port.keep(this.id, body, last)
-				: await this.port.create(body, last);
-			this.id = design.id;
+				: await this.make(body, last);
+			if (before && before !== body) {
+				// The server has the first look now: the newest one follows.
+				this.next ??= body;
+			}
 			this.port.onKept(design);
 			this.port.onState(this.next ? "waiting" : "kept");
 			return KEEP_AFTER_MS;

@@ -12,6 +12,7 @@ import { CheckIcon } from "lucide-react";
 import { itemImageUrl } from "@/lib/items";
 
 import { LockerDoor } from "../art/locker-door";
+import { boardKey, firstClick } from "./press";
 
 const COLUMNS = 4;
 
@@ -79,7 +80,7 @@ function Locker({
 			)}
 			data-autofocus={index === 0 ? "" : undefined}
 			data-locker={index}
-			onClick={() => onOpen(index)}
+			onClick={firstClick(() => onOpen(index))}
 			type="button"
 		>
 			<span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 p-1.5">
@@ -135,9 +136,20 @@ export function LockerMatchBoard({
 		}
 	};
 	const onKeyDown = (event: React.KeyboardEvent<HTMLFieldSetElement>) => {
-		const number = Number.parseInt(event.key, 10);
+		const key = boardKey(event);
+		if (key === null) {
+			return;
+		}
+		// A key that is held down opens one locker, not the next one too.
+		if (key === "Enter" && event.repeat) {
+			event.preventDefault();
+			return;
+		}
+		const number = Number.parseInt(key, 10);
 		if (number >= 1 && number <= board.lockers.length) {
-			open(number - 1);
+			if (!event.repeat) {
+				open(number - 1);
+			}
 			return;
 		}
 		const step = {
@@ -145,7 +157,7 @@ export function LockerMatchBoard({
 			ArrowLeft: -1,
 			ArrowRight: 1,
 			ArrowUp: -COLUMNS,
-		}[event.key];
+		}[key];
 		const from = Number(
 			(event.target as HTMLElement).closest<HTMLElement>("[data-locker]")
 				?.dataset.locker

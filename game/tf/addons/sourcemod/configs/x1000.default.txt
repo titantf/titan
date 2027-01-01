@@ -1207,6 +1207,12 @@
 		"dmg bonus while half dead" "251" //+25000% Damage when <50% Health
 		"dmg penalty while half alive" "0" //-100% Damage when >50% Health
 	}
+	"402" //Bazaar Bargain
+	{
+		"faster reload rate" "0.5" //-50% reload speed
+		"fire rate bonus" "0.5" //+50% firing speed
+		"maxammo primary increased" "1000" //100x ammo
+	}
 	"404" //Persian Persuader
 	{
 		"charge recharge rate increased" "101" //+10000% Charge rate on user
@@ -1528,7 +1534,7 @@
 	}
 	"736" //Sapper
 	{
-		"sapper damage penalty hidden" "31.6" //(sqrt10)x Sapper Damage (hidden)
+		"sapper damage penalty hidden" "316" //(sqrt10)x Sapper Damage (hidden)
 	}
 	"737" //Strange PDA
 	{
@@ -1549,6 +1555,7 @@
 	{
 		"airblast cost decreased" "0.001" //1/100th airblast cost
 		"mult airblast refire time" "0.02" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 		"airblast_destroy_projectile" "1"
 	}
 	"751" //Cleaner's Carbine
@@ -1618,6 +1625,7 @@
 	{
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
 		"effect bar recharge rate increased" "0.0001" //Recharges at once
+		"fire rate bonus" "0.1"
 		"damage bonus" "3" //3x hit damage (rework #3) [keep]
 	}
 	"834" //Neon Annihilator
@@ -1968,6 +1976,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15006" //Rocket Launcher Reskin, Woodland Warrior
 	{
@@ -2039,6 +2048,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15018" //Pistol Reskin, Homemade Heater
 	{
@@ -2112,6 +2122,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15031" //Minigun Reskin, War Room
 	{
@@ -2135,6 +2146,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15035" //Pistol Reskin, Hickory Hole Puncher
 	{
@@ -2227,6 +2239,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15050" //Medi Gun Reskin, Spark Of Life
 	{
@@ -2255,6 +2268,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15055" //Minigun Reskin, Brick House
 	{
@@ -2329,16 +2343,19 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15067"	//Flame Thrower Reskin, Pumpkin Patch
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15068"	//Flame Thrower Reskin, Nutcracker
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15069"	//Scattergun Reskin, Nutcracker
 	{
@@ -2465,11 +2482,13 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15090"	//Flame Thrower Reskin, Rainbow
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15091"	//Grenade Launcher Reskin, Rainbow
 	{
@@ -2618,6 +2637,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15116"	//Grenade Launcher Reskin, Coffin Nail
 	{
@@ -2777,6 +2797,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"15142"	//Grenade Launcher Reskin, War Hawk
 	{
@@ -2892,6 +2913,7 @@
 	{
 		"airblast cost decreased" "0.1" //1/100th airblast cost
 		"mult airblast refire time" "0.1" //100x airblast rate
+		"airblast vertical pushback scale" "1000"
 	}
 	"30665" //The Shooting Star
 	{

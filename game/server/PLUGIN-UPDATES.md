@@ -59,10 +59,11 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   from one build, for they share functions. No config is touched except the MvM goal files, the
   Slender Fortress boss files and the lists below.
 - The `titan` line also brings Titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
-  server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added when
-  the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
-  manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
-  to `setup.sh` (other repos, other translation subfolders, changed translations of others).
+  server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added
+  when the server has none. `gamedata/custom/*.txt` goes the same way: values that win over SourceMod's own files.
+  They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested manifest, then each file
+  against its own line) and are swapped in before the plugins. The log names what it leaves to `setup.sh` (other
+  repos, other translation subfolders, changed translations of others).
 - The phrase files of Titan's own plugins (#2055), `translations/titan-*.phrases.txt` and
   `translations/<language>/titan-*.phrases.txt`, are replaced as well as added, for a plugin stops at each text that its
   phrase file does not have. They come from the same checked zip, are in place before the plugins, and go back with them
@@ -70,7 +71,8 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   every other phrase file on a server stay its own. An updater installed before this change only adds a
   `titan-*.phrases.txt` the server does not have: run `plugin-pull-install.sh` once on each server before the first
   release that changes one. `translations/sf2.phrases.txt`, the texts of our Slender Fortress build, goes the same way
-  since #2864: run it once more on the Slender server.
+  since #2864: run it once more on the Slender server. So do the texts of our builds of other plugins: `tradechat`,
+  `customvotes`, `gamevoting`, `rockthevote` and `ultimate-mapchooser.phrases.txt`.
 - One plugin uploaded by hand brings no phrase file. Ship a changed text with a release, or run `setup.sh`.
 - The `titan` line also brings the goal files of the MvM challenges (#1551): `configs/mvm-challenges/*.cfg` of the
   release is replaced and new ones are added, from the same checked zip, with the same backup and rollback, only on a
@@ -88,21 +90,23 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   `characters.cfg` (the boss list), `modifiers.cfg` (the difficulties) and `loadout.cfg` of `data/freak_fortress_2`. The
   boss files of the Freak Fortress release that this repo does not have still come with `setup-addons.sh`, and so do new
   models and sounds. A server installed before this needs `plugin-pull-install.sh` once more.
-- The `titan` line also replaces the lists its plugins read (#2590): `configs/pets.cfg`,
-  `configs/titan/precache.default.txt`, `content-defaults.txt`, `bootstrap.default.json` and `configs/titan/modes/*.ini`,
-  from the same checked zip, with the same backup and rollback, and only where the server has the file. Do not edit these
-  on a server: `setup.sh` and the next release put the repo's file back. A server installed before this needs
-  `plugin-pull-install.sh` once more.
+- The `titan` line also replaces the lists its plugins read (#2590): `configs/pets.cfg`, `configs/sb_weapons.cfg`
+  (Smash), `configs/titan/precache.default.txt`, `content-defaults.txt`, `bootstrap.default.json`,
+  `configs/titan/modes/*.ini`, and the weapon lists `configs/x10.default.txt`, `x10.vshff2.txt`, `x1000.mvm.txt` and
+  `x1000.pvp.txt`, from the same checked zip, with the same backup and rollback, and only where the server has the
+  file. Do not edit these on a server: `setup.sh` and the next release put the repo's file back. A server installed
+  before this needs `plugin-pull-install.sh` once more.
 - Load at once on an empty server, one chat warning per map (#1170, `plugin_load.py`): after every run root (`--say`)
-  looks for pulls made since the current map started (SourceMod's `logs/L<date>.log` line `-------- Mapchange to <map>
-  --------`). Staged files waiting and no human player (`players.py`, public query on `PLUGIN_GAME_PORT`, default 27015):
-  it writes `changelevel <same map>` into the srcds console pipe (`PLUGIN_CONSOLE` in `/etc/plugin-pull/<instance>.env`),
-  once the map has run a minute and at most once per 5 minutes. The journal says
-  `titan-plugin-pull: no human players, changelevel <map> to load N staged plugin updates (<tag>)`, then at the new map
-  start `titan-plugin-pull: loaded N staged plugin updates on an empty server (<tag>, map <map>)`. With players on (or
-  no answer from the server) nothing reloads: `sm_say Plugin update <newest tag> is ready: it installs at the next map
-  change.` goes out once per map; later releases on the same map log `chat warning already given on this map`. No map
-  start in the SourceMod logs: no reload, one warning per pull as before. State in `/var/lib/plugin-pull`.
+  looks for pulls made since the current map started, or in the 10 seconds before it (SourceMod's `logs/L<date>.log`
+  line `-------- Mapchange to <map> --------`). Staged files waiting and no human player (`players.py`, public query
+  on `PLUGIN_GAME_PORT`, default 27015): it writes `changelevel <same map>` into the srcds console pipe
+  (`PLUGIN_CONSOLE` in `/etc/plugin-pull/<instance>.env`), once the map has run a minute and at most once per 5
+  minutes. The journal says `titan-plugin-pull: no human players, changelevel <map> to load N staged plugin updates
+  (<tag>)`, then at the new map start `titan-plugin-pull: loaded N staged plugin updates on an empty server (<tag>,
+  map <map>)`. With players on (or no answer from the server) nothing reloads: `sm_say Plugin update <newest tag> is
+  ready: it installs at the next map change.` goes out once per map; later releases on the same map log `chat warning
+  already given on this map`. No map start in the SourceMod logs: no reload, one warning per pull as before. State in
+  `/var/lib/plugin-pull`.
 - With players on, an update waits at most a few hours (#1527, `titan-server/staged.sp`): after 3 hours chat says that
   the map changes when this round ends, and it goes to the next map then. No round end in 6 hours: the map changes with
   a warning 10, 5 and 1 minute before. Not on Mann vs. Machine (its maps change with the missions) and not on `gm_`
@@ -138,10 +142,11 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   GitHub-hosted runner. `gh attestation verify` checks it before any plugin is downloaded. It needs no token, but it
   does need `tuf-repo.github.com` and `tuf-repo-cdn.sigstore.dev`. No gh, no attestation, a wrong one or no network:
   that line is refused, the other lines go on. A repo that renames its default branch needs a change in `MAIN`.
-- Roll back one server: `sudo plugin-pull-rollback <instance>`, then change the map (or wait for the next one).
-  It undoes the last pull (all repos in it), and the pulls right before it that took a part of the same release: a file
-  that was repaired later, or files that only a newer updater takes. Those releases are not pulled again (`held.json` in the backup folder).
-  To see it work on a real, empty TF2 server: run the workflow `plugin-rollback-test.yml` by hand.
+- Roll back one server: `sudo plugin-pull-rollback <instance>`, then change the map (or wait for the next one). It
+  undoes the last pull (all repos in it), and the pulls right before it that took a part of the same release: a file
+  that was repaired later, or files that only a newer updater takes. Those releases are not pulled again (`held.json`
+  in the backup folder), not even when a line names their tag: take the sha256 of that manifest out of `held.json`
+  first. To see it work on a real, empty TF2 server: run the workflow `plugin-rollback-test.yml` by hand.
 - Never back by itself: right after a release GitHub can serve the previous `plugins-stable` manifest again for a minute
   or two. A line with `stable` takes nothing when the offered release is older than the one last installed from that
   repo (`installed.json` in the backup folder, compared as numbers: .99 is older than .100). The journal says `older
@@ -156,7 +161,8 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   `GROUP=<resource group> SERVERS="<machine> <machine> ..." game/server/plugins-back.sh titan plugins-v3.1.0.<n>`.
   It puts that release in place of `stable` in `/etc/plugin-pull/<instance>.sources` on each server and updates at once,
   so later releases stay away. The old plugins load at the next map change, at once on an empty server; no restart. With
-  `titan stable` the servers follow new releases again, without arguments it only reads. Use this and not
+  `titan stable` the servers follow new releases again, without arguments it only reads. It replaces files
+  but takes none away: a boss file or custom weapon that only the newer release has stays. Use this and not
   `plugin-pull-rollback` for a bad release: that one lets the next release from main in.
   New servers and the published build still follow `stable`. To move that back too, set the variable
   `PLUGINS_STABLE_HOLD=true` in the repo and run its release workflow by hand with `promote` set to the older tag.
@@ -235,9 +241,9 @@ over 7 characters. When it differs from the server's file it first warns in chat
 The plugin reads its config when a map starts, so the stats change at the next map change; no warning (no server), no
 install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the Titan servers build their own.
 
-The list of the MvM servers, `configs/x1000.mvm.txt` (#1517), is not in that release: `setup.sh` installs it from this
-repo, and a change needs a copy to the four MvM servers. The same goes for `configs/x1000.pvp.txt` (#1924), the list
-of the normal x1000 maps: a change needs a copy to the servers that run the hub configs.
+The list of the MvM servers, `configs/x1000.mvm.txt` (#1517), and the list of the normal x1000 maps,
+`configs/x1000.pvp.txt` (#1924), are not in that release: `setup.sh` installs them from this repo, and a change comes
+with the next plugin release (the `titan` line above) to each server that has the file.
 
 - Install (timer and updates ON): `sudo sh game/server/weapon-config-pull-install.sh /srv/tf2/server/tf/addons/sourcemod/configs`.
   Settings in `/etc/weapon-config-pull.conf`: `updates on|off` (read on every run), `mode safe|pure`, `delay <minutes>`

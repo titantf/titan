@@ -35,11 +35,12 @@ bool IdleName_CanJoin(bool here, int bots, int slots, int sinceAdded)
 }
 
 /**
- * The account number of a SteamID64, 0 when it is none. It is the low 32 bits, and cells wrap at 32 bits.
+ * The account number of a SteamID64, 0 when it is none. It is the low 32 bits, and cells wrap at 32 bits,
+ * so the newest accounts are negative: compare with == and != only. They start with 7656120 (#6680).
  */
 int SteamId64_Account(const char[] id)
 {
-	if (strlen(id) != 17 || strncmp(id, "7656119", 7) != 0)
+	if (strlen(id) != 17 || (strncmp(id, "7656119", 7) != 0 && strncmp(id, "7656120", 7) != 0))
 	{
 		return 0;
 	}

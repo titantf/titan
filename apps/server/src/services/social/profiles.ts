@@ -3,12 +3,14 @@
 // ./directory, the activity score in ./activity-score.
 
 import { hasRole, highestRole } from "@hype/auth";
+import type { AchievementNumbers } from "@hype/contracts/achievements";
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { PlusTierId } from "@hype/contracts/plus-tiers";
 import { serverNameParts } from "@hype/contracts/server-name";
 import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
+import { contractorCoin, contractorRunsOf } from "../achievements/contractor";
 import { profilePlusTier } from "../commerce/plus-profile-tier";
 import { renderContentMarkdown, resolveMentions } from "../core/format";
 import { joinDateOrNull } from "../core/join-date";
@@ -18,7 +20,6 @@ import { guildTagOfUser } from "../guilds/tags";
 import { loadNameTags } from "../inventory/name-tags";
 import { liveCrowd } from "../servers/live-state/read";
 import { BRIEF_STALE_MS, cached, clearCache } from "../stats/cache";
-import { contractRunsOf } from "../stats/contracts-done";
 import { countryCode, countryName } from "../stats/countries";
 import { type StandingRanks, standingRanks } from "../stats/player-standing";
 import {
@@ -187,6 +188,8 @@ export interface ProfileView {
 	canComment: boolean;
 	canEdit: boolean;
 	casino: CasinoStats;
+	/** What the Contractor coin counts, and the coin the player keeps (#6324). */
+	contractorCoin: NonNullable<AchievementNumbers["contractorCoin"]>;
 	/** The Contributor badge (commits to titantf on GitHub), null when not one. */
 	contributor: ProfileLinksView["contributor"];
 	/** Display name ("Singapore"), '' when unknown. */
@@ -292,7 +295,7 @@ function profileAggregates(profile: ProfileDocLean, fresh: boolean) {
 			standingRanks(profile),
 			casinoStats(profile.userId),
 			playtimeOf(profile.steamId),
-			contractRunsOf(profile.userId),
+			contractorRunsOf(profile.userId),
 		]);
 		return { activity, casino, playtime, ranks, runs };
 	};
@@ -436,6 +439,7 @@ async function openView(
 		background: shownBackground(profile.background),
 		badgeShowcase: badge,
 		casino,
+		contractorCoin: contractorCoin(runs, profile.stats?.questsCompleted),
 		contributor: linked.contributor,
 		bio: {
 			html: renderContentMarkdown(bioSource),
@@ -458,7 +462,7 @@ async function openView(
 		presence,
 		ranking: ranks,
 		sectionOrder: profile.settings?.profileSections ?? [],
-		stats: buildStats(profile, playtime?.total ?? null, runs),
+		stats: buildStats(profile, playtime?.total ?? null, runs.all),
 		statusText: profile.statusText ?? "",
 		user,
 		wishlistOpen: profile.settings?.wishlist === "everyone",

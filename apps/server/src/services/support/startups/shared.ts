@@ -195,6 +195,20 @@ export const toInvoiceRow = (i: InvoiceDoc) => ({
 	txId: i.txId ?? "",
 });
 
+/**
+ * An invoice as its sponsor reads it: the open one of a server that is over
+ * counts as expired, the job only writes that down when its ten days are up.
+ */
+export const toSponsorInvoiceRow = (
+	invoice: InvoiceDoc,
+	order: Pick<OrderDoc, "status"> | undefined
+) =>
+	toInvoiceRow(
+		order && orderEnded(order) && invoice.status === "pending_payment"
+			? { ...invoice, status: "expired" }
+			: invoice
+	);
+
 export interface LiveStatus {
 	connecting: number;
 	map: string;

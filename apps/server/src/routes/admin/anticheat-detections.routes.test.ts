@@ -57,3 +57,39 @@ describe("GET /users/:id/anticheat-detections", () => {
 		expect(own.status).toBe(403);
 	});
 });
+
+describe("GET /anticheat-detections/:steamId", () => {
+	const STEAM_ID = "76561197960265999";
+	const PATH = `/api/admin/anticheat-detections/${STEAM_ID}`;
+
+	test("staff see those of a Steam account without a titan.tf account (#6454)", async () => {
+		const at = new Date("2026-12-03T10:00:00Z");
+		const row = {
+			counts: { silentAim: 2 },
+			firstAt: at,
+			lagging: { silentAim: 0 },
+			lastAt: at,
+			name: "Bob",
+			serverId: new mongoose.Types.ObjectId(),
+			serverName: "Titan test",
+		};
+		await AnticheatDetectionModel.create([
+			{ ...row, steamId: STEAM_ID },
+			{ ...row, name: "Somebody else", steamId: "76561197960265998" },
+		]);
+		const res = await call("GET", PATH, { user: staff.mod });
+		expect(res.status).toBe(200);
+		const { items } = (await res.json()) as AnticheatDetectionsList;
+		expect(items.map((item) => item.name)).toEqual(["Bob"]);
+	});
+
+	test("nobody else, and only a SteamID64", async () => {
+		const player = await makeUser("user");
+		expect((await call("GET", PATH)).status).toBe(401);
+		expect((await call("GET", PATH, { user: player })).status).toBe(403);
+		const wrong = await call("GET", "/api/admin/anticheat-detections/123", {
+			user: staff.mod,
+		});
+		expect(wrong.status).toBe(400);
+	});
+});

@@ -3,6 +3,7 @@
 // is shown whole, over several fields or posts. Of a long edited message the log
 // shows the part from the first change on, all of the new text, so nothing added
 // is hidden.
+import { field } from "./dm-reply";
 import { clip } from "./text";
 
 /** Characters an embed field holds. */
@@ -16,6 +17,9 @@ const EDIT_FIELDS = 5;
 /** Characters of a post's text, and the posts one bulk delete may fill. */
 const DESCRIPTION_MAX = 4000;
 const MAX_PARTS = 10;
+/** Files one message holds, and the characters shown of a name: all fit in a field. */
+const MAX_FILES = 10;
+const FILE_NAME_MAX = 80;
 
 export const NO_TEXT = "*No text*";
 const NOT_IN_MEMORY =
@@ -49,6 +53,15 @@ function changedPart(
 	}
 	const start = Math.max(0, same - LEAD);
 	return { after: from(after, start), before: from(before, start) };
+}
+
+/** The names of a message's files; empty when it has none. */
+export function fileNames(message: unknown): string {
+	const files = field(message, "attachments");
+	return (Array.isArray(files) ? files.slice(0, MAX_FILES) : [])
+		.map((file) => String(field(file, "filename") ?? "file"))
+		.map((name) => `\`${clip(name.replaceAll("`", ""), FILE_NAME_MAX)}\``)
+		.join(", ");
 }
 
 /** `text` in pieces that each fit in a field; none for an empty text. */

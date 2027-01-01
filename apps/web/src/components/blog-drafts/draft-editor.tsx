@@ -70,10 +70,10 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 	);
 	const filled = Boolean(values.title.trim() && values.content.trim());
 
-	/** Saves what is on the screen and returns its id. */
-	const store = async (): Promise<string> => {
+	/** Saves what is on the screen and returns which version that is. */
+	const store = async () => {
 		if (id && !changed) {
-			return id;
+			return { id, updatedAt: version };
 		}
 		const row = id
 			? await api.patch<BlogDraft>(`${BLOG_DRAFTS_PATH}/${id}`, {
@@ -90,7 +90,7 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 		const stored = textOf(row);
 		setSaved(stored);
 		setValues((now) => (now === values ? stored : now));
-		return row.id;
+		return { id: row.id, updatedAt: row.updatedAt };
 	};
 	const open = (savedId: string) => {
 		if (!draft) {
@@ -102,15 +102,19 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 	const save = useMutation({
 		mutationFn: store,
 		onError: blogErrorToast,
-		onSuccess: (savedId) => {
+		onSuccess: ({ id: savedId }) => {
 			toast.success("Draft saved");
 			open(savedId);
 		},
 	});
 	const send = useMutation({
 		mutationFn: async () => {
-			const savedId = await store();
-			await api.post<BlogDraft>(`${BLOG_DRAFTS_PATH}/${savedId}/submit`);
+			const { id: savedId, updatedAt } = await store();
+			// Staff get the text on this screen, or nothing: another tab may have
+			// saved a newer one.
+			await api.post<BlogDraft>(`${BLOG_DRAFTS_PATH}/${savedId}/submit`, {
+				updatedAt,
+			});
 			return savedId;
 		},
 		onError: blogErrorToast,

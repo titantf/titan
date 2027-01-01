@@ -37,9 +37,9 @@ public Action Command_Status(int client, int args)
 	int backoff = Store_QueryIntBySeq("SELECT COUNT(*) FROM player_chain WHERE next_try_at > ?", now);
 	int dead = Store_QueryInt("SELECT COUNT(*) FROM dead_letter");
 	Outbox_RefreshCount();
-	ReplyToCommand(client, "%s state=%s%s%s install=%s boot=%s", PLUGIN_TAG, state,
+	ReplyToCommand(client, "%s state=%s%s%s install=%s boot=%s database=%s", PLUGIN_TAG, state,
 		g_State == TitanApi_Misconfigured ? " reason=" : "", g_State == TitanApi_Misconfigured ? g_sMisconfigured : "",
-		g_sInstallId, g_sBootId);
+		g_sInstallId, g_sBootId, Wal_IsAlone() ? "alone" : "shared");
 	ReplyToCommand(client, "%s base_url=%s token_sha256=%s… timeout=%ds", PLUGIN_TAG, g_sBaseUrl, fingerprint, g_iTimeout);
 	ReplyToCommand(client, "%s outbox=%d oldest=%ds chains_in_backoff=%d dead_letters=%d max_batch=%d in_flight=%d press_lane=%d",
 		PLUGIN_TAG, g_iOutboxCount, oldest > 0 ? now - oldest : 0, backoff, dead, g_iMaxBatch,

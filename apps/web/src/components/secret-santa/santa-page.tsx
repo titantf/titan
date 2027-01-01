@@ -12,8 +12,10 @@ import { PageContainer } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { SkeletonOf } from "@/components/site/skullet";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 
 import { DeskCountdown } from "./desk-countdown";
+import { stageLine, stampText } from "./format";
 import { GiftDesk } from "./gift-desk";
 import { HowItWorks } from "./how-it-works";
 import { SANTA_PALETTE } from "./palette";
@@ -40,24 +42,6 @@ function Sheet({ children }: { children: ReactNode }) {
 	);
 }
 
-/** One sentence under the title: where the event is. */
-function stageLine(event: SantaEventView): string {
-	switch (event.stage) {
-		case "upcoming":
-			return "Joining has not opened yet.";
-		case "join":
-			return "Put in a gift from your inventory and you are matched with another player. Open yours on 25 December.";
-		case "waiting":
-			return "Joining is closed. The gifts wait for Christmas.";
-		case "open":
-			return "Merry Christmas. Gifts can be opened.";
-		case "cancelled":
-			return "This event was cancelled.";
-		default:
-			return "This event is over. See you next December.";
-	}
-}
-
 /** The desk: title, countdown and the parcel. */
 function Desk({
 	event,
@@ -68,6 +52,7 @@ function Desk({
 	viewer: SantaViewer | null;
 	now: number;
 }) {
+	const zone = useShownZone();
 	const paper = viewer?.incoming?.paper ?? viewer?.outgoing?.paper ?? "candy";
 	const sealed =
 		viewer?.incoming?.state === "wrapped" ||
@@ -83,7 +68,9 @@ function Desk({
 					<h1 className="mt-1 text-balance font-display font-extrabold text-[clamp(2.5rem,12cqw,4.5rem)] uppercase leading-[0.9]">
 						Secret Santa
 					</h1>
-					<p className="mt-3 max-w-md text-[15px]">{stageLine(event)}</p>
+					<p className="mt-3 max-w-md text-[15px]">
+						{stageLine(event.stage, stampText(event.schedule.opensAt, zone))}
+					</p>
 					<div className="mt-6">
 						<DeskCountdown event={event} now={now} />
 					</div>

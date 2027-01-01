@@ -34,6 +34,8 @@ describe("boardContracts", () => {
 	test("reads the store and the law modules once, with pictures and rules", async () => {
 		await seedContract("Street Sweeper", { category: "job" });
 		await seedContract("Alley Cleaner", { category: "job" });
+		// Later requests begin with the contracts of the last one (./board-ahead.ts).
+		await boardContracts(null, new Date());
 		const items = spyOn(StoreItemModel, "find");
 		const modules = spyOn(LawModuleModel, "find");
 		const { cards } = await boardContracts(null, new Date());
@@ -94,6 +96,7 @@ describe("boardContracts", () => {
 				status: "live",
 			});
 		}
+		await boardContracts(null, new Date());
 		const items = spyOn(StoreItemModel, "find");
 		const credits = spyOn(StoreItemModel, "findOne");
 		const { cards } = await boardContracts(null, new Date());

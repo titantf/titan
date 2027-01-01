@@ -38,6 +38,7 @@ import { useWeaponMissions, useWeaponRobots } from "./use-weapon-robots";
 
 const NO_CHOICES: WeaponDexMissionsResponse = { maps: [], missions: [] };
 
+/** All a row shows: the API sends no two that are the same (#6476). */
 const robotKey = (robot: WeaponRobot): string =>
 	[
 		robot.mission.id,
@@ -47,6 +48,8 @@ const robotKey = (robot: WeaponRobot): string =>
 		robot.use,
 		robot.waves,
 		robot.title,
+		robot.noDrop,
+		...robot.stats.map(({ text }) => text),
 	].join("|");
 
 /** Maps, and the missions of the chosen map. */

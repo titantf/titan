@@ -13,6 +13,8 @@ spec.loader.exec_module(sw)
 
 UNLOADED = "----> StAC version [6.4.0] unloaded"
 LOADED = "----> StAC version [6.4.0] loaded"
+RELOAD = "L 12/19/2026 - 10:13:42: [titan-lock.smx] StAC is not running: loading it again"
+STILL = "L 12/19/2026 - 10:13:47: [titan-lock.smx] StAC still does not run: this server has no anti-cheat"
 
 
 def run(lines, until):
@@ -39,7 +41,7 @@ class StacWatch(unittest.TestCase):
     def test_real_unload_alerts_once_then_back(self):
         lines = [(0, "L 12/19/2026 - 10:13:37: [SM] Exception reported: [StAC] sv_cheats set to 1! Aborting!"),
                  (0, UNLOADED), (300, LOADED)]
-        out = run(lines, 400)
+        out = run(lines, 500)
         self.assertEqual(len(out), 2)
         self.assertEqual(out[0][0], 30)
         self.assertEqual([a.kind for _, a in out], ["stacOff", "stacBack"])
@@ -48,16 +50,29 @@ class StacWatch(unittest.TestCase):
         self.assertIn("loaded again", out[1][1].text)
 
     def test_titan_lock_reload_alerts(self):
-        lines = [(0, UNLOADED), (5, "L 12/19/2026 - 10:13:42: [titan-lock.smx] StAC is not running: loading it again"),
-                 (5, LOADED)]
-        out = run(lines, 100)
+        out = run([(0, UNLOADED), (5, RELOAD), (5, LOADED)], 200)
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0][1].kind, "stacReloaded")
         self.assertIn("titan-lock loaded it again", out[0][1].text)
 
     def test_a_reload_that_does_not_work_alerts_that_it_is_off(self):
-        out = run([(0, "L 12/19/2026 - 10:13:42: [titan-lock.smx] StAC is not running: loading it again")], 100)
-        self.assertEqual([(t, a.kind) for t, a in out], [(0, "stacReloaded"), (30, "stacOff")])
+        self.assertEqual([(t, a.kind) for t, a in run([(0, RELOAD)], 200)], [(30, "stacOff")])
+
+    def test_loaded_and_stopped_at_once_is_off_and_never_back(self):
+        start = [(0, LOADED), (20, RELOAD), (20, LOADED), (25, STILL)]
+        again = [(t + 1000, line) for t, line in start]
+        restart = [(2000, "Stopping titan TF2 server (game/server/setup.sh)."), *((t + 2010, x) for t, x in start)]
+        out = run([*start, *again, *restart, (4000, RELOAD), (4000, LOADED)], 5000)
+        self.assertEqual([(t, a.kind) for t, a in out], [(25, "stacOff"), (4120, "stacBack")])
+        self.assertIn("does not start", out[0][1].text)
+
+    def test_staff_hear_once_a_day_that_it_is_still_off(self):
+        w = sw.Watch("titan-test-1")
+        told = []
+        for now in range(0, int(sw.REMIND) + 1, 1800):
+            w.feed(STILL, float(now))
+            told += [now for _ in w.tick(float(now))]
+        self.assertEqual(told, [0, int(sw.REMIND)])
 
     def test_alert_flood_is_capped(self):
         lines = []
@@ -67,11 +82,11 @@ class StacWatch(unittest.TestCase):
         self.assertEqual(len(offs), 1)
 
     def test_every_off_and_back_is_told(self):
-        for lines in ([(0, UNLOADED), (45, LOADED), (100, UNLOADED), (700, LOADED)],
-                      [(0, UNLOADED), (45, LOADED), (600, UNLOADED), (640, LOADED)]):
-            out = run(lines, 800)
-            self.assertEqual([(t, a.kind) for t, a in out], [(30, "stacOff"), (45, "stacBack"), (630, "stacOff"),
-                                                             (lines[-1][0], "stacBack")])
+        for lines, told in (
+                ([(0, UNLOADED), (45, LOADED), (100, UNLOADED), (700, LOADED)], [(30, "stacOff"), (820, "stacBack")]),
+                ([(0, UNLOADED), (45, LOADED), (600, UNLOADED), (640, LOADED)],
+                 [(30, "stacOff"), (165, "stacBack"), (630, "stacOff"), (760, "stacBack")])):
+            self.assertEqual([(t, a.kind) for t, a in run(lines, 900)], told)
 
     def test_an_alert_is_sent_again_until_staff_are_told(self):
         codes, sent, real = [1, 0, 0], [], sw.subprocess.run
@@ -83,12 +98,12 @@ class StacWatch(unittest.TestCase):
         try:
             o = sw.Outbox(sw.send_alert)
             o.add(sw.Alert("stacOff", "off", ["a", "b"]), 0.0)
-            o.add(sw.Alert("stacBack", "back", []), 0.0)
+            o.add((*sw.Alert("stacBack", "back", []), 1700000000), 0.0)
             for now in (0.0, 5.0, sw.RETRY):
                 o.run(now)
         finally:
             sw.subprocess.run = real
-        self.assertEqual(sent, [("stacOff", "off", "a\nb"), ("stacOff", "off", "a\nb"), ("stacBack", "back", "")])
+        self.assertEqual(sent, [("stacOff", "off", "a\nb"), ("stacOff", "off", "a\nb"), ("stacBack", "back", "1700000000", "")])
 
     def test_noise_is_not_context(self):
         lines = [(0, "L 12/21/2026 - 05:17:30: [umc-endvote.smx] DEBUG: Header was not found. Aborting."), (0, UNLOADED)]
@@ -128,7 +143,7 @@ def parse(text):
 class Log(unittest.TestCase):
     def test_who_what_and_how_the_connection_was(self):
         self.assertEqual(parse(spike() + spike("Bob", "STEAM_0:0:2", "no")),
-                         [("cmdnumSpike", ANN, "Ann", True), ("cmdnumSpike", BOB, "Bob", False)])
+                         [("cmdnumSpike", ANN, "Ann", True, 0), ("cmdnumSpike", BOB, "Bob", False, 0)])
 
     def test_every_kind(self):
         for head, kind in (
@@ -144,19 +159,25 @@ class Log(unittest.TestCase):
                 ("[StAC] [Detection] Blocked newline print from player Ann", "newlinePrint"),
                 ("[StAC] [Detection] Player Ann has illegal chars in their name!", "badName"),
                 ("[StAC] Client Ann attempted to use rcon, blocked access.", "other")):
-            self.assertEqual(parse(f"----------\n\n{head}\n Player: Ann<1><[U:1:1]><>\n"), [(kind, ANN, "Ann", False)])
+            self.assertEqual(parse(f"----------\n\n{head}\n Player: Ann<1><[U:1:1]><>\n"), [(kind, ANN, "Ann", False, 0)])
+
+    def test_the_total_of_a_kind_that_stac_logs_now_and_then(self):
+        for head, kind in (("has invalid eye angles!\nCurrent angles: 90.00 1.00 0.00.", "fakeAngles"),
+                           ("sent an invalid usercmd!\nCmdnum -1 and/or tickcount 5 was > 0!.", "invalidCommand")):
+            text = f"----------\n\n[StAC] Player Ann {head}\nDetections so far: 500\n Player: Ann<1><[U:1:1]><>\n"
+            self.assertEqual(parse(text), [(kind, ANN, "Ann", False, 500)])
 
     def test_the_player_of_a_fake_achievement_comes_first(self):
         text = (" Player: Bob<2><[U:1:4]><>\n\n----------\n\n"
                 "[StAC] [Detection] User Bob earned BOGUS achievement ID 1 (hex 1)\n")
-        self.assertEqual(parse(text), [("fakeAchievement", BOB, "Bob", False)])
+        self.assertEqual(parse(text), [("fakeAchievement", BOB, "Bob", False, 0)])
 
     def test_a_name_cannot_blame_another_player(self):
         name = "x<1><[U:1:4]><>"
-        self.assertEqual(parse(spike(name)), [("cmdnumSpike", ANN, name, True)])
+        self.assertEqual(parse(spike(name)), [("cmdnumSpike", ANN, name, True, 0)])
 
     def test_the_cached_id_when_the_game_has_none(self):
-        self.assertEqual(parse(spike(steam="STEAM_ID_PENDING")), [("cmdnumSpike", ANN, "Ann", True)])
+        self.assertEqual(parse(spike(steam="STEAM_ID_PENDING")), [("cmdnumSpike", ANN, "Ann", True, 0)])
 
     def test_other_lines_are_no_detection(self):
         self.assertEqual(parse("----------\n\n[StAC] Server framerate stuttered. Expected: ~66.6, got 20.\n"
@@ -178,8 +199,8 @@ class Log(unittest.TestCase):
             write("stac_1.log", text[90:])
             write("stac_2.log", spike())
             write("other.log", spike())
-            self.assertEqual(logs.read(), [("cmdnumSpike", ANN, "Ann", True)])
-            self.assertEqual(logs.read(), [("cmdnumSpike", BOB, "Bob", False)])
+            self.assertEqual(logs.read(), [("cmdnumSpike", ANN, "Ann", True, 0)])
+            self.assertEqual(logs.read(), [("cmdnumSpike", BOB, "Bob", False, 0)])
             self.assertEqual(logs.read(), [])
 
     def test_no_folder_yet(self):
@@ -195,22 +216,33 @@ class Log(unittest.TestCase):
 class Reports(unittest.TestCase):
     def test_one_report_for_a_player(self):
         d = sw.Detections()
-        d.add(("cmdnumSpike", ANN, "Ann", True), 0.0, 1000.9)
-        d.add(("bhop", ANN, "Ann", False), 10.0, 1010.0)
-        d.add(("cmdnumSpike", ANN, "Ann 2", False), 20.0, 1020.0)
+        d.add(("cmdnumSpike", ANN, "Ann", True, 0), 0.0, 1000.9)
+        d.add(("bhop", ANN, "Ann", False, 0), 10.0, 1010.0)
+        d.add(("cmdnumSpike", ANN, "Ann 2", False, 0), 20.0, 1020.0)
         self.assertEqual(d.due(59.0), [])
         self.assertEqual(d.due(60.0), [{"at": 1020, "kinds": [{"count": 1, "kind": "bhop", "lagging": 0},
                                                              {"count": 2, "kind": "cmdnumSpike", "lagging": 1}],
                                         "name": "Ann 2", "steamId": ANN}])
-        d.add(("bhop", ANN, "Ann", False), 70.0, 1070.0)
+        d.add(("bhop", ANN, "Ann", False, 0), 70.0, 1070.0)
         self.assertEqual(d.due(1859.0), [])
         self.assertEqual(d.due(1860.0)[0]["kinds"], [{"count": 1, "kind": "bhop", "lagging": 0}])
         self.assertEqual(d.due(9999.0), [])
         self.assertEqual(d.players, {})
 
+    def test_a_total_counts_only_what_is_new(self):
+        d = sw.Detections()
+        for total, lagging in ((1, False), (5, False), (10, True), (100, False), (1, False), (5, False)):
+            d.add(("fakeAngles", ANN, "Ann", lagging, total), 0.0, 1000.0)    # 100, then a new map: 5
+        d.add(("fakeAngles", BOB, "Bob", False, sw.COUNT_MAX * 2), 0.0, 1000.0)
+        self.assertEqual([r["kinds"][0] for r in d.due(60.0)], [
+            {"count": 105, "kind": "fakeAngles", "lagging": 5},
+            {"count": sw.COUNT_MAX, "kind": "fakeAngles", "lagging": 0}])
+        d.add(("fakeAngles", ANN, "Ann", False, 10), 70.0, 1070.0)
+        self.assertEqual(d.due(1860.0)[0]["kinds"][0]["count"], 5)
+
     def test_a_stop_sends_what_waits(self):
         d = sw.Detections()
-        d.add(("bhop", ANN, "Ann", False), 0.0, 1000.0)
+        d.add(("bhop", ANN, "Ann", False, 0), 0.0, 1000.0)
         self.assertEqual(len(d.due(float("inf"))), 1)
 
     def test_the_outbox_keeps_the_order_and_tries_again(self):
@@ -228,6 +260,19 @@ class Reports(unittest.TestCase):
         o.add("d", 700.0)
         o.run(700.0 + sw.KEEP)
         self.assertEqual("".join(sent), "abbbc")
+
+    def test_a_stop_without_a_warning_keeps_what_is_not_due_yet(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, d = os.path.join(folder, "waiting.json"), sw.Detections()
+            d.add(("bhop", ANN, "Ann", False, 0), 0.0, 1000.0)
+            sw.save_waiting(path, sw.Outbox(None), sw.Outbox(None), 10.0, d.open())
+            self.assertEqual(len(d.due(60.0)), 1)
+            reports = sw.Outbox(None)
+            sw.load_waiting(path, sw.Outbox(None), reports, 7.0)
+            self.assertEqual([r["steamId"] for _, r in reports.waiting], [ANN])
+            sw.save_waiting(path, sw.Outbox(None), reports, 7.0)
+            sw.save_waiting(path, sw.Outbox(None), sw.Outbox(None), 8.0, d.open())
+            self.assertEqual(os.listdir(folder), [])
 
     def test_what_waits_is_sent_after_a_restart(self):
         with tempfile.TemporaryDirectory() as folder:

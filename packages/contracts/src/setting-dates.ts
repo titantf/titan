@@ -148,6 +148,7 @@ export const SETTING_DATES = {
 		"2026-12-24": ["music", "entranceThemes", "roundStartMusic", "voicePitch"],
 		"2026-12-25": ["mentionSounds", "mentionSoundVolume", "mentionSound"],
 		"2026-12-29": ["roundEndMusic"],
+		"2027-01-01": ["merchantVoices"],
 	},
 	trading: { "2026-12-23": ["tradeOffersTitan", "tradeOffersSteam"] },
 } as const satisfies Partial<

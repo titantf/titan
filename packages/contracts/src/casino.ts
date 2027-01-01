@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 
+import type { PostGuild } from "./guild-social";
 import { itemCopySchema } from "./item-copy";
 import type { HistoryPlayer } from "./item-history";
 
@@ -282,6 +283,11 @@ export interface LotteryVerify {
 }
 
 export interface GiveawayRow {
+	/**
+	 * Guild only: when the viewer, new in the guild, can enter. Absent once they
+	 * can, and on a giveaway for everyone.
+	 */
+	canEnterAt?: string;
 	/** Comments on its page (#1636). */
 	commentCount: number;
 	endedAt: string | null;
@@ -289,6 +295,10 @@ export interface GiveawayRow {
 	/** The viewer is in it. Only on the active list, for a signed-in player. */
 	entered?: boolean;
 	entryCount: number;
+	/** Its items are from the prize pool of the guild (#6339). */
+	fromPool?: boolean;
+	/** The guild whose members alone see and enter it (#6337). Absent: everyone. */
+	guild?: Pick<PostGuild, "color" | "name" | "tag">;
 	host: CasinoUser | null;
 	id: string;
 	/** The viewer hosts it. Sent with `entered`. */
@@ -297,6 +307,7 @@ export interface GiveawayRow {
 	maxEntries: number;
 	number: number;
 	pot: number;
+	/** Nobody won: the items went back to the host, or to the prize pool. */
 	returnedToHost: boolean;
 	startedAt: string;
 	status: "active" | "ended";
@@ -311,6 +322,8 @@ export interface GiveawayDetail extends GiveawayRow {
 	messageHtml: string;
 	/** The feed post that carries its comments (#467); null without one. */
 	postId: string | null;
+	/** A guild-only one opened by staff outside the guild: look, not enter. */
+	readOnly?: boolean;
 	seedValid: boolean | null;
 	serverSeed: string | null;
 	serverSeedHash: string;

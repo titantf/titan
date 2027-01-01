@@ -1,4 +1,4 @@
-import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
+import { cardDesignerApplicationsOpen } from "@hype/contracts/card-designers";
 import {
 	type StaffPosition,
 	SUPPORT_RULES,
@@ -199,14 +199,10 @@ function RoleCard({
 	);
 }
 
-/** Shown on /apply: card designer only while its applications are open. */
-const SHOWN_ROLES = ROLES.filter(
-	(r) => r.position !== "card-designer" || CARD_DESIGNER_APPLICATIONS_OPEN
-);
-
 /**
  * The two staff roles side by side, and Hero (a community title, not staff)
- * and card designer across the full width under them.
+ * and card designer, while its applications are open, across the full width
+ * under them.
  */
 export function RoleCards({
 	positions,
@@ -216,9 +212,13 @@ export function RoleCards({
 	/** The viewer is staff: every card offers the preview (#1360). */
 	staff?: boolean;
 }) {
+	const designersOpen = cardDesignerApplicationsOpen(new Date());
+	const shown = ROLES.filter(
+		(r) => r.position !== "card-designer" || designersOpen
+	);
 	return (
 		<div className="grid gap-3 md:grid-cols-2">
-			{SHOWN_ROLES.map((r) => (
+			{shown.map((r) => (
 				<RoleCard
 					key={r.position}
 					moderatorOpen={positions?.moderator.canApply ?? false}

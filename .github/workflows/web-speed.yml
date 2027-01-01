@@ -5,7 +5,9 @@
 # pages="/ https://ma.titan.tf/"), so no speed test runs on anyone's own
 # computer. Reads the public sites only: no secrets.
 # With `-f taps=true` it measures how long a tap on a phone takes to show the
-# next page instead (scripts/ci/web-speed-taps.mjs, #4584).
+# next page instead (scripts/ci/web-speed-taps.mjs, #4584), with
+# `-f backpack=true` how a backpack with thousands of items scrolls, filters and
+# opens an item (scripts/ci/web-speed-backpack.mjs, #1459).
 name: Web speed
 
 on:
@@ -41,6 +43,11 @@ on:
         required: false
         type: boolean
         default: false
+      backpack:
+        description: "Measure a backpack with thousands of items instead: load, scrolling, filters, an item's window (pages and style are left out)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -66,6 +73,7 @@ jobs:
             scripts/ci/web-speed-restyle.mjs
             scripts/ci/web-speed-taps.mjs
             scripts/ci/web-speed-heard.mjs
+            scripts/ci/web-speed-backpack.mjs
           sparse-checkout-cone-mode: false
       - name: Measure
         env:
@@ -73,7 +81,7 @@ jobs:
           SPEED_PAGES: ${{ inputs.pages }}
           SPEED_RUNS: ${{ inputs.runs }}
           SPEED_STYLE: ${{ inputs.style }}
-          SPEED_SCRIPT: ${{ inputs.taps && 'web-speed-taps.mjs' || 'web-speed.mjs' }}
+          SPEED_SCRIPT: ${{ inputs.backpack && 'web-speed-backpack.mjs' || inputs.taps && 'web-speed-taps.mjs' || 'web-speed.mjs' }}
           SPEED_WHY: ${{ inputs.why && '1' || '' }}
           SPEED_WITHOUT: ${{ inputs.without }}
         run: |

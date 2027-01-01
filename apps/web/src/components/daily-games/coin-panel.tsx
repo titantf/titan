@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { DailyCoin } from "./art/coin";
+import { GAMES } from "./games";
 import type { CoinStatus } from "./status";
 
 interface PanelCopy {
@@ -30,6 +31,12 @@ function copyOf(status: CoinStatus | null, maxCoins: number): PanelCopy {
 				body: "You signed in today, so it is yours. Claim it, then spend it on a game.",
 				coin: true,
 				title: "Today's coin is ready",
+			};
+		case "unfinished":
+			return {
+				body: `You started ${GAMES[status.game].name} and its coin is already spent. Press Continue below to play on.`,
+				coin: true,
+				title: "Finish your game",
 			};
 		case "pocket-full":
 			return {

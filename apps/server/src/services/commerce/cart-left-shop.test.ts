@@ -10,7 +10,8 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
-import { addToCart, checkoutCart, getCart } from "./cart";
+import { addToCart, checkoutCart, getCart, getCartCount } from "./cart";
+import { MAX_CART_UNITS } from "./constants";
 import {
 	makeItem,
 	makeUser,
@@ -95,6 +96,19 @@ describe("an item that left the shop", () => {
 			message: "An item left the shop. Nothing was charged.",
 		});
 		await expectNothingPaid(user);
+	});
+
+	test("it takes no place in the cart (#6749)", async () => {
+		const { leave, leaving, user } = await shopper({ price: 700 });
+		await addToCart(user, leaving, MAX_CART_UNITS - 2);
+		const more = await makeItem({ price: 100 });
+		await expect(addToCart(user, more)).rejects.toMatchObject({
+			code: "CART_FULL",
+		});
+		await leave();
+		await addToCart(user, more);
+		expect(await getCartCount(user)).toBe(2);
+		expect((await getCart(user)).count).toBe(2);
 	});
 
 	test("the cart a player opens after it left is paid at once", async () => {

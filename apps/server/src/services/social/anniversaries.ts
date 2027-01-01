@@ -4,12 +4,14 @@
 // profile or one switch off, and there is no post.
 import { MarriageModel, type mongoose, PostModel } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { loadProfileCards } from "../core/user-cards";
 import { feedPlayer, shareMoment, sharesMoment } from "./moment-posts";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 interface Couple {
+	_id: ObjectId;
 	since: Date;
 	sourceUserId?: ObjectId | null;
 	targetUserId?: ObjectId | null;
@@ -92,17 +94,26 @@ async function shareAnniversary(couple: Couple, now: Date): Promise<boolean> {
 	return true;
 }
 
-/** Post today's wedding anniversaries. */
+/**
+ * Post today's wedding anniversaries. The next run is for another day, so a
+ * post that fails does not hold up the couples after it.
+ */
 export async function shareAnniversaries(
 	now: Date
 ): Promise<{ couples: number; posted: number }> {
 	const couples = await couplesOf(now);
+	const failures = new Failures();
 	let posted = 0;
 	for (const couple of couples) {
 		// biome-ignore lint/performance/noAwaitInLoops: a handful a day, one after the other
-		if (await shareAnniversary(couple, now)) {
+		const shared = await failures.run(
+			{ action: "social.anniversary_failed", marriageId: String(couple._id) },
+			() => shareAnniversary(couple, now)
+		);
+		if (shared) {
 			posted += 1;
 		}
 	}
+	failures.throwIfAny("wedding anniversaries could not be posted");
 	return { couples: couples.length, posted };
 }

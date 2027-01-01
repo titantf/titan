@@ -19,6 +19,7 @@ import {
 } from "@hype/db";
 import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
 
+import { Failures } from "../../../lib/failures";
 import { notify } from "../../core/notifications";
 import type { EventCtx } from "../core/registry";
 import { runSiteAction } from "../core/site-ctx";
@@ -257,7 +258,8 @@ interface WeeklyProfile {
 /**
  * After the Monday reset: tell every player whose in-game hours of the last 7
  * days already reach a tier that it is ready to claim on titan.tf (site,
- * launcher and push), once per player and week. Returns the players notified.
+ * launcher and push), once per player and week. A notification that fails does
+ * not hold up the players after it. Returns the players notified.
  */
 export async function notifyClaimableTiers(now = new Date()): Promise<number> {
 	const first = WEEKLY_REWARD_TIERS[0].hours * 3600;
@@ -288,32 +290,37 @@ export async function notifyClaimableTiers(now = new Date()): Promise<number> {
 		{ recipientId: 1 }
 	).lean<{ recipientId: mongoose.Types.ObjectId }[]>();
 	const told = new Set(toldRows.map((n) => String(n.recipientId)));
+	const failures = new Failures();
 	let notified = 0;
 	for (const profile of profiles) {
 		const total = seconds.get(profile.steamId) ?? 0;
 		const open = earnedTiers(total).filter(
 			(t) => !isTierClaimed(profile.weekly?.[t.flag], now)
 		);
-		if (
-			!profile.userId ||
-			open.length === 0 ||
-			told.has(String(profile.userId))
-		) {
+		const recipientId = profile.userId;
+		if (!recipientId || open.length === 0 || told.has(String(recipientId))) {
 			continue;
 		}
 		const ready =
 			open.length === 1 ? "1 reward is" : `${open.length} rewards are`;
 		// biome-ignore lint/performance/noAwaitInLoops: one notification per player, in order
-		await notify({
-			category: "items",
-			href: WEEKLY_HREF,
-			message: `You played ${hoursOf(total)} hours on Titan servers in the last 7 days: ${ready} ready to claim on titan.tf.`,
-			payload: { tiers: open.map((t) => t.key), week },
-			recipientId: profile.userId,
-			title: "Weekly playtime reward ready",
-			type: READY_TYPE,
-		});
-		notified += 1;
+		const sent = await failures.run(
+			{ action: "weekly_reward.notice_failed", userId: String(recipientId) },
+			async () => {
+				await notify({
+					category: "items",
+					href: WEEKLY_HREF,
+					message: `You played ${hoursOf(total)} hours on Titan servers in the last 7 days: ${ready} ready to claim on titan.tf.`,
+					payload: { tiers: open.map((t) => t.key), week },
+					recipientId,
+					title: "Weekly playtime reward ready",
+					type: READY_TYPE,
+				});
+				return true;
+			}
+		);
+		notified += sent ? 1 : 0;
 	}
+	failures.throwIfAny("players were not told that a weekly reward is ready");
 	return notified;
 }

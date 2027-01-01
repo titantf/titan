@@ -39,12 +39,12 @@ class LoadTest(unittest.TestCase):
             f.write(time.strftime("L %m/%d/%Y - %H:%M:%S: ", time.localtime(t)) + "[SM] something else\n")
             f.write(time.strftime("L %m/%d/%Y - %H:%M:%S: ", time.localtime(t)) + f"-------- Mapchange to {name} --------\n")
 
-    def stage(self, t, files):
+    def stage(self, t, files, **more):
         """A pull as plugin-pull.py swap() leaves it: <backup-dir>/<UTC time>/pull.json."""
         run = os.path.join(self.a.backup_dir, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(t)))
         os.makedirs(run)
         with open(os.path.join(run, "pull.json"), "w") as f:
-            json.dump({"staged": files, "replaced": files}, f)
+            json.dump({"staged": files, "replaced": files, **more}, f)
 
     def say(self, fresh, humans):
         """One --say run: (log, what reached the console)."""
@@ -110,6 +110,27 @@ class LoadTest(unittest.TestCase):
         asked = load.read_small(os.path.join(self.a.state_dir, state))["reload"]["time"]
         self.mapchange(int(asked), "cp_test")
         self.assertIn("titan-plugin-pull: loaded 1 staged plugin updates", self.say(None, 0)[0])
+
+    def test_a_map_that_starts_during_a_swap_does_not_count_as_loaded(self):
+        """The folder has the time the swap began; the map can have read some plugins before they were replaced."""
+        self.mapchange(self.now - 100, "cp_next")
+        for began, swapped, pulls in ((120, 111, 0), (120, 110, 0), (120, 109, 1), (105, 95, 1), (90, 80, 1), (120, None, 0)):
+            self.stage(self.now - began, ["a.smx"], swapped=swapped and self.now - swapped)
+            self.assertEqual(load.staged_since(self.a.backup_dir, self.now - 100)[1], pulls, (began, swapped))
+            shutil.rmtree(self.a.backup_dir)
+            os.makedirs(self.a.backup_dir)
+        self.stage(self.now - 120, ["a.smx"], swapped=self.now - 95)
+        self.assertEqual(self.say(None, 0)[1], b"changelevel cp_next\n")
+        self.assertEqual(self.waited, [])
+        self.mapchange(int(time.time()) + 2, "cp_next")
+        self.assertIn("titan-plugin-pull: loaded 1 staged plugin updates", self.say(None, 0)[0])
+        self.assertIn("loaded: no pull since the map", load.status(self.a))
+
+    def test_a_reload_starts_long_enough_after_a_pull(self):
+        self.stage(self.now, ["a.smx"], swapped=int(time.time()))
+        self.assertEqual(self.say("v2", 0)[1], b"changelevel cp_test\n")
+        self.assertEqual(len(self.waited), 1, "a map that starts within 10 seconds would not count as loaded")
+        self.assertTrue(8 < self.waited[0] <= 10, self.waited)
 
     def test_an_uploaded_name_cannot_reach_the_console(self):
         self.upload(self.now, ["plugins/rocket.smx"], "x\nquit")

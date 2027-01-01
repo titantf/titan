@@ -24,6 +24,7 @@
 #define COUPLE_AFTER_DIVORCE 3
 #define COUPLE_AFTER_ACCEPT 4
 #define COUPLE_AFTER_DECLINE 5
+#define COUPLE_AFTER_MARRY 6
 
 enum struct CoupleState
 {
@@ -43,7 +44,7 @@ enum struct CoupleState
 CoupleState g_Couple[MAXPLAYERS + 1];
 char g_sCoupleInId[MAXPLAYERS + 1][COUPLE_MAX_INCOMING][COUPLE_ID];
 char g_sCoupleInName[MAXPLAYERS + 1][COUPLE_MAX_INCOMING][COUPLE_NAME];
-/** `!accept <name>` / `!decline <name>`: the name, until the fresh state arrives. */
+/** `!accept <name>` / `!decline <name>` / `!marry <name>`: the name, until the fresh state arrives. */
 char g_sCouplePattern[MAXPLAYERS + 1][COUPLE_NAME];
 static int g_iCoupleSeq[MAXPLAYERS + 1];
 
@@ -94,10 +95,19 @@ void Couples_ChatName(const char[] steamId, const char[] fallback, char[] out, i
 	}
 	else
 	{
-		Format(out, maxlen, "%s%s", C_BLUE, fallback);
+		// Cleaned before the colour goes in: the cleaning takes colour bytes out (#6515).
+		strcopy(out, maxlen, fallback);
 		TitanAPI_SanitizeRemoteText(out, maxlen);
+		Format(out, maxlen, "%s%s", C_BLUE, out);
 	}
 	StrCat(out, maxlen, C_WHITE);
+}
+
+/** These open a menu, so the player sees the loading panel until the state arrives. */
+static bool Couples_OpensMenu(int after)
+{
+	return after == COUPLE_AFTER_COUPLE || after == COUPLE_AFTER_PROPOSALS || after == COUPLE_AFTER_DIVORCE
+		|| after == COUPLE_AFTER_MARRY;
 }
 
 /** Read the player's couple and proposals again, then do `after` (COUPLE_AFTER_*). */
@@ -114,7 +124,7 @@ void Couples_Fetch(int client, int after = COUPLE_AFTER_NONE)
 	}
 	char path[64];
 	Format(path, sizeof(path), "/players/%s/couple", steamId);
-	if (after == COUPLE_AFTER_COUPLE || after == COUPLE_AFTER_PROPOSALS || after == COUPLE_AFTER_DIVORCE)
+	if (Couples_OpensMenu(after))
 	{
 		Titan_ShowLoading(client);
 		Titan_LoadingRetry(client, Couples_Retry, after);
@@ -144,7 +154,7 @@ public void Couples_OnState(int status, JSON body, const char[] error, any data)
 	{
 		return;
 	}
-	bool menu = after == COUPLE_AFTER_COUPLE || after == COUPLE_AFTER_PROPOSALS || after == COUPLE_AFTER_DIVORCE;
+	bool menu = Couples_OpensMenu(after);
 	if (menu && !Titan_HideLoading(client))
 	{
 		return;

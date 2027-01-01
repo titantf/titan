@@ -17,10 +17,12 @@ import {
 	ArtContestVoteModel,
 	MediaUploadModel,
 } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { withTransaction } from "@hype/db/lib/tx";
 import type { z } from "zod";
 
 import { mediaBucket, UPLOADS_PREFIX } from "../media/storage";
-import { retryOnDuplicate } from "../workshop/social-tx";
+import { retryOnDuplicate, SOCIAL_TX_RETRIES } from "../workshop/social-tx";
 import { assertPhase, contestOf, type EntryDoc, entryNotFound } from "./common";
 import { myEntryView } from "./views";
 
@@ -31,6 +33,11 @@ interface PictureSize {
 
 const pictureRefused = (message: string) =>
 	new DomainError(422, CODES.entryPicture, message);
+
+const removedByStaff = () =>
+	pictureRefused(
+		"Staff removed this picture from the contest. Use another one."
+	);
 
 /** The size of the player's own still upload, when it fits the contest. */
 async function entryPicture(
@@ -73,13 +80,13 @@ export async function enterContest(
 	const before = await ArtContestEntryModel.findOne(mine).lean<EntryDoc>();
 	const same = before?.uploadId === uploadId ? before : null;
 	if (same?.removedAt) {
-		throw pictureRefused(
-			"Staff removed this picture from the contest. Use another one."
-		);
+		throw removedByStaff();
 	}
 	const entry = await retryOnDuplicate(() =>
 		ArtContestEntryModel.findOneAndUpdate(
-			mine,
+			// Staff can remove it after the read above. That row does not match, and
+			// the insert that follows meets the index of one entry per player.
+			{ ...mine, $nor: [{ removedAt: { $ne: null }, uploadId }] },
 			{
 				$set: {
 					...size,
@@ -94,7 +101,9 @@ export async function enterContest(
 			},
 			{ returnDocument: "after", upsert: true }
 		).lean<EntryDoc>()
-	);
+	).catch((error: unknown) => {
+		throw isDuplicateKeyError(error) ? removedByStaff() : error;
+	});
 	if (!entry) {
 		throw entryNotFound();
 	}
@@ -127,26 +136,33 @@ export async function voteFor(
 ): Promise<void> {
 	const contest = await contestOf(contestId);
 	assertPhase(contest, "voting");
-	const entry = await ArtContestEntryModel.findOne({
-		_id: entryId,
-		contestId: contest._id,
-		removedAt: null,
-	}).lean<EntryDoc>();
-	if (!entry) {
-		throw entryNotFound();
-	}
-	if (String(entry.userId) === userId) {
-		throw new DomainError(
-			403,
-			CODES.ownEntry,
-			"You cannot vote for your own entry."
-		);
-	}
 	await retryOnDuplicate(() =>
-		ArtContestVoteModel.updateOne(
-			{ contestId: contest._id, userId },
-			{ $set: { entryId: entry._id } },
-			{ upsert: true }
+		withTransaction(
+			async (session) => {
+				// A write, not a read: staff who remove the entry at the same moment
+				// meet it, so no vote lands on an entry that is gone.
+				const entry = await ArtContestEntryModel.findOneAndUpdate(
+					{ _id: entryId, contestId: contest._id, removedAt: null },
+					{ $set: { updatedAt: new Date() } },
+					{ returnDocument: "after", session }
+				).lean<EntryDoc>();
+				if (!entry) {
+					throw entryNotFound();
+				}
+				if (String(entry.userId) === userId) {
+					throw new DomainError(
+						403,
+						CODES.ownEntry,
+						"You cannot vote for your own entry."
+					);
+				}
+				await ArtContestVoteModel.updateOne(
+					{ contestId: contest._id, userId },
+					{ $set: { entryId: entry._id } },
+					{ session, upsert: true }
+				);
+			},
+			{ maxRetries: SOCIAL_TX_RETRIES }
 		)
 	);
 }

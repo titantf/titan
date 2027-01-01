@@ -61,7 +61,12 @@ const REFUSED_RE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}"\\{}]/u;
 const SPACES_RE = /\s+/g;
 
 export type PresetNameCheck =
-	{ name: string; ok: true } | { ok: false; reason: "blocked" | "invalid" };
+	| { name: string; ok: true }
+	| { ok: false; reason: "blocked" | "invalid" | "long" };
+
+/** Whether the game's menu line has room for the name (#6468). */
+export const presetNameFits = (name: string): boolean =>
+	byteLength(name) <= PRESET_NAME_BYTES_MAX;
 
 /** The name as it is saved, through the filter of all player text. */
 export function checkPresetName(raw: string): PresetNameCheck {
@@ -69,12 +74,11 @@ export function checkPresetName(raw: string): PresetNameCheck {
 		return { ok: false, reason: "invalid" };
 	}
 	const name = raw.trim().replace(SPACES_RE, " ");
-	if (
-		!name ||
-		charLength(name) > PRESET_NAME_MAX ||
-		byteLength(name) > PRESET_NAME_BYTES_MAX
-	) {
+	if (!name || charLength(name) > PRESET_NAME_MAX) {
 		return { ok: false, reason: "invalid" };
+	}
+	if (!presetNameFits(name)) {
+		return { ok: false, reason: "long" };
 	}
 	return findBlockedWord(name)
 		? { ok: false, reason: "blocked" }

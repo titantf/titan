@@ -57,6 +57,7 @@ export const SETTINGS: Readonly<Record<string, readonly string[]>> = {
 		"setting-vote-results",
 		"setting-wishlist-sale",
 		"setting-wishlist-back",
+		"setting-guild-giveaways",
 		"notification-topics",
 	],
 };

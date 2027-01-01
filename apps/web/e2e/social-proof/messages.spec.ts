@@ -78,6 +78,53 @@ test("private messages show one tick when sent and two when read (#249)", async 
 	await shoot(page, "read-ticks-setting", setting);
 });
 
+test("a conversation goes back to its newest message (#6671)", async ({
+	browser,
+}) => {
+	test.setTimeout(300_000);
+	onlyLocal();
+	const writer = await openScreen(browser, "user", "desktop");
+	const other = await openScreen(browser, "user2", "desktop");
+	const to = (await me(other.api)).profile.steamId;
+	const from = (await me(writer.api)).profile.steamId;
+	const { page } = writer;
+	// Long enough that the list scrolls, whatever was written before.
+	const tall = Array.from({ length: 60 }, (_, i) => `line ${i}`).join("\n");
+	await say(writer.api, `${DIRECT}/${to}`, tall);
+
+	await page.goto(`/messages/${to}`);
+	const log = page.getByRole("log");
+	const jump = page.getByRole("button", { name: "Jump to latest" });
+	// Again until the button shows: a page may not listen to scrolling at once.
+	const scrollUp = () =>
+		expect(async () => {
+			await page.getByRole("region", { name: "Messages with" }).hover();
+			await page.mouse.wheel(0, -800);
+			await expect(jump).toBeVisible({ timeout: 2000 });
+		}).toPass(SLOW);
+	await scrollUp();
+
+	// A message of the other player leaves the place alone and is counted.
+	const theirs = `Are you there? ${runId()}`;
+	await say(other.api, `${DIRECT}/${from}`, theirs);
+	const fresh = page.getByRole("button", { name: "1 new message" });
+	await expect(fresh).toBeVisible(SLOW);
+	await expect(log.getByText(theirs)).not.toBeInViewport();
+	await fresh.click();
+	await expect(log.getByText(theirs)).toBeInViewport(SLOW);
+	await expect(fresh).toHaveCount(0);
+
+	// An own message goes there by itself.
+	await scrollUp();
+	const mine = `Yes, I am ${runId()}`;
+	await send(writer, mine);
+	await expect(log.getByText(mine)).toBeInViewport(SLOW);
+	await expect(jump).toHaveCount(0);
+
+	await scrollUp();
+	await shoot(page, "private-messages-jump");
+});
+
 test("a group, from the first invite to a removed player (#1964)", async ({
 	browser,
 }) => {

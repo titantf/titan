@@ -30,6 +30,17 @@ pub fn cancel(slot: &Mutex<Option<PendingSignIn>>) {
     }
 }
 
+/// Makes `pending` the one that waits. Not when Cancel was pressed since
+/// `before`, while titan.tf was being asked: no browser opens then.
+pub fn begin(slot: &Mutex<Option<PendingSignIn>>, pending: PendingSignIn, before: u32) -> bool {
+    let Ok(mut slot) = slot.lock() else { return true };
+    if cancels() != before {
+        return false;
+    }
+    *slot = Some(pending);
+    true
+}
+
 fn waits(pending: &PendingSignIn) -> bool {
     !pending.over && pending.started.elapsed() <= SIGN_IN_TTL
 }

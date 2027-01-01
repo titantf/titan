@@ -170,6 +170,26 @@ describe("syncHypeRecords", () => {
 		expect(found[2]?.source.id.startsWith("calendar-")).toBe(true);
 	});
 
+	test("a past event stays when its host leaves the staff, and goes when it is deleted", async () => {
+		const host = await user("mod");
+		const event = await EventModel.create({
+			hostId: host,
+			startAt: day("2026-10-31"),
+			title: "Scream Fortress night",
+		});
+		expect(await syncHypeRecords(NOW)).toMatchObject({ created: 1 });
+		await UserModel.collection.updateOne(
+			{ _id: host },
+			{ $set: { role: "user" } }
+		);
+		expect(await syncHypeRecords(NOW)).toMatchObject({
+			removed: 0,
+			unchanged: 1,
+		});
+		await EventModel.updateOne({ _id: event._id }, { deleted: true });
+		expect(await syncHypeRecords(NOW)).toMatchObject({ removed: 1 });
+	});
+
 	test("an event joins once it is over, not while it runs (#4509)", async () => {
 		const today = new Date("2026-12-08T00:00:00Z");
 		await EventModel.create([
@@ -301,6 +321,26 @@ describe("syncHypeRecords", () => {
 		expect(await summaryAt("2026-12-26T00:00:00Z")).toEqual([over]);
 		// The wall came down on 28 February; the past event stays.
 		expect(await summaryAt("2027-03-01T00:00:00Z")).toEqual([over]);
+	});
+
+	test("a Secret Santa round says its gifts opened only once they have", async () => {
+		await SecretSantaEventModel.collection.insertOne({
+			deliverAt: day("2027-01-24"),
+			opensAt: day("2026-12-25"),
+			signupOpensAt: day("2026-11-20"),
+			status: "active",
+			year: 2026,
+		});
+		const summaryAt = async (now: Date) => {
+			await syncHypeRecords(now);
+			return (await rows()).map((r) => r.summary);
+		};
+		expect(await summaryAt(NOW)).toEqual([
+			"The gift exchange of 2026: joining opened 20 November, gifts open 25 December.",
+		]);
+		expect(await summaryAt(day("2026-12-25"))).toEqual([
+			"The gift exchange of 2026: joining opened 20 November, gifts opened 25 December.",
+		]);
 	});
 
 	test("a re-run changes nothing; an edit updates the row; a hidden record loses it", async () => {

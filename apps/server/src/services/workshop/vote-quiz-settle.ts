@@ -73,13 +73,14 @@ export async function endQuiz(
 
 /**
  * Close every quiz whose vote is over. One that was closed or removed without
- * its quiz (by hand, in the database) is found here.
+ * its quiz (by hand, in the database) is found here. One that fails is noted and
+ * keeps back neither the others nor their rewards (#6532).
  */
-async function endDue(now: Date): Promise<void> {
+async function endDue(now: Date, result: PaidVoteQuizzes): Promise<void> {
 	const open = await VoteQuizModel.find(
 		{ status: "open" },
 		{ endsAt: 1, voteId: 1 }
-	).lean<Pick<QuizRow, "endsAt" | "voteId">[]>();
+	).lean<Pick<QuizRow, "_id" | "endsAt" | "voteId">[]>();
 	const votes = await VoteModel.find(
 		{ _id: { $in: open.map((quiz) => quiz.voteId) } },
 		{ deleted: 1, result: 1 }
@@ -97,9 +98,14 @@ async function endDue(now: Date): Promise<void> {
 	};
 	for (const quiz of open) {
 		const end = why(quiz);
-		if (end) {
+		if (!end) {
+			continue;
+		}
+		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction per quiz
 			await withTransaction((s) => endQuiz(quiz.voteId, now, s, end));
+		} catch (error) {
+			result.failed.push(`${quiz._id}: ${String(error)}`);
 		}
 	}
 }
@@ -226,8 +232,8 @@ async function payQuiz(
 export async function payVoteQuizzes(
 	now = new Date()
 ): Promise<PaidVoteQuizzes> {
-	await endDue(now);
 	const result: PaidVoteQuizzes = { failed: [], paid: 0, settled: 0 };
+	await endDue(now, result);
 	const quizzes = await VoteQuizModel.find({ status: "paying" })
 		.sort({ endsAt: 1 })
 		.lean<QuizRow[]>();

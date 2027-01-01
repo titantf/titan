@@ -76,7 +76,9 @@ export function MapPage({
 		detail.byClass.length === 0 &&
 		detail.topPlayers.length === 0 &&
 		detail.records.length === 0;
-	const side = <MapRatingPanel rating={detail.rating} />;
+	const side = (
+		<MapRatingPanel rating={detail.rating} versions={detail.versions} />
+	);
 
 	return (
 		<PageContainer className="max-w-6xl space-y-4">

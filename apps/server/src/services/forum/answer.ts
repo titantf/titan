@@ -11,7 +11,7 @@ import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import { type CommentDoc, hydrate } from "./comment-dto";
 import { findComment, isShown } from "./comment-likes";
 import { commentNotFound, ForumError, threadNotFound } from "./errors";
-import { type ClientSession, Types } from "./mongo";
+import { type ClientSession, type ObjectId, Types } from "./mongo";
 import { findThread, isMod, type ThreadDoc, type Viewer } from "./shared";
 
 /** Clears the mark. */
@@ -128,6 +128,37 @@ export async function setAnswer(
 		});
 	}
 	return { answer: await answerOf(await findThread(param), viewer) };
+}
+
+/** The thread has no answer any more when the reply that was it is gone. */
+export async function dropLostAnswer(
+	threadId: ObjectId,
+	session: ClientSession
+): Promise<void> {
+	const thread = await ForumThreadModel.findById(threadId)
+		.select({ answerId: 1 })
+		.session(session)
+		.lean<Pick<ThreadDoc, "_id" | "answerId">>();
+	if (!thread?.answerId) {
+		return;
+	}
+	const answer = await ForumCommentModel.findById(thread.answerId)
+		.select({ parentId: 1 })
+		.session(session)
+		.lean<Pick<CommentDoc, "_id" | "parentId">>();
+	const there =
+		answer &&
+		(!answer.parentId ||
+			(await ForumCommentModel.exists({ _id: answer.parentId }).session(
+				session
+			)));
+	if (!there) {
+		await ForumThreadModel.updateOne(
+			{ _id: thread._id, answerId: thread.answerId },
+			NO_ANSWER,
+			{ session }
+		);
+	}
 }
 
 /** A comment was deleted: it, or a reply under it, is no answer any more. */

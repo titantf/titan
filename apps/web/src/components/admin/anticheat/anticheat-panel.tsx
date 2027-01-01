@@ -15,14 +15,22 @@ import {
 } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
-/** What the anti-cheat saw the player do (#2911), on their staff page. */
-export function AnticheatPanel({ userId }: { userId: string }) {
+/**
+ * What the anti-cheat saw a player do (#2911), on their staff page or, without
+ * a titan.tf account, on the page of their Steam account (#6454).
+ */
+export function AnticheatPanel({
+	player,
+}: {
+	player: { steamId: string } | { userId: string };
+}) {
+	const path =
+		"userId" in player
+			? `/api/admin/users/${player.userId}/anticheat-detections`
+			: `/api/admin/anticheat-detections/${player.steamId}`;
 	const query = useQuery({
-		queryFn: () =>
-			api.get<AnticheatDetectionsList>(
-				`/api/admin/users/${userId}/anticheat-detections`
-			),
-		queryKey: ["admin", "user", userId, "anticheat-detections"],
+		queryFn: () => api.get<AnticheatDetectionsList>(path),
+		queryKey: ["admin", "anticheat-detections", path],
 	});
 	const { data } = query;
 	return (

@@ -4,22 +4,23 @@
 import { bannerImage } from "@hype/contracts/challenges";
 import type { HubContract } from "@hype/contracts/contracts-hub";
 import { contractWords } from "@hype/contracts/law-words";
-import {
-	ChallengeCategoryModel,
-	ChallengeSetModel,
-	type mongoose,
-} from "@hype/db";
+import { ChallengeCategoryModel, ChallengeSetModel, mongoose } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
+import type { Reader } from "../../../lib/read-ahead";
 import {
 	type ContractInfo,
 	contractRewardLists,
+	type RewardReads,
 	type TaskRow,
 } from "../../game/challenges-contracts/contract-info";
 import type { GuildPick } from "../../guilds/guild-picks";
 import type { PlayerJobRow } from "../../player-contracts/job-rows";
-import { playerRewardLists } from "../../player-contracts/rewards";
-import { type TaskRules, taskRules } from "./hub-tasks";
+import {
+	type JobPayReads,
+	playerRewardLists,
+} from "../../player-contracts/rewards";
+import { type ModuleRow, type TaskRules, taskRules } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -42,19 +43,15 @@ interface CampaignRow {
 	name?: string | null;
 }
 
-/**
- * Name and picture of the campaign packs these contracts stand for: the packs
- * with their groups in one read (#3182).
- */
-async function campaignsOf(
-	infos: ReadonlyMap<string, ContractInfo>
-): Promise<Lookups["campaigns"]> {
-	const ids = [...infos.values()].flatMap((i) => i.campaignSetId ?? []);
-	if (ids.length === 0) {
-		return new Map();
-	}
-	const sets = await ChallengeSetModel.aggregate<CampaignRow>([
-		{ $match: { _id: { $in: ids } } },
+/** Campaign packs with their groups in one read (#3182). */
+export const campaignRows = (setIds: readonly string[]) =>
+	ChallengeSetModel.aggregate<CampaignRow>([
+		// An aggregation does not turn text into ids.
+		{
+			$match: {
+				_id: { $in: setIds.map((id) => new mongoose.Types.ObjectId(id)) },
+			},
+		},
 		{
 			$lookup: {
 				as: "category",
@@ -65,7 +62,18 @@ async function campaignsOf(
 			},
 		},
 		{ $project: { category: 1, image: 1, name: 1 } },
-	]);
+	]).exec();
+
+/** Name and picture of the campaign packs these contracts stand for. */
+async function campaignsOf(
+	infos: ReadonlyMap<string, ContractInfo>,
+	read: Reader<CampaignRow> = (ids) => campaignRows([...ids].map(String))
+): Promise<Lookups["campaigns"]> {
+	const ids = [...infos.values()].flatMap((i) => i.campaignSetId ?? []);
+	if (ids.length === 0) {
+		return new Map();
+	}
+	const sets = await read(ids);
 	return new Map(
 		sets.map((s) => {
 			const setId = String(s._id);
@@ -89,11 +97,10 @@ async function campaignsOf(
  */
 async function workshopRewards(
 	contractIds: readonly Id[],
-	reading: CardReads["infos"],
-	jobs: CardReads["jobs"]
+	{ infos: reading, jobs, rows }: CardReads
 ): Promise<Pick<Lookups, "images" | "rewards">> {
 	const [{ images, rewards }, infos] = await Promise.all([
-		playerRewardLists(contractIds, jobs),
+		playerRewardLists(contractIds, jobs, rows?.jobPay),
 		reading,
 	]);
 	const workshop = [...infos].filter(([, info]) => info.player);
@@ -101,6 +108,14 @@ async function workshopRewards(
 		images,
 		rewards: new Map(workshop.map(([id]) => [id, rewards.get(id) ?? []])),
 	};
+}
+
+/** The reads that follow from those, when the caller has begun them. */
+interface CardRows {
+	campaigns: Reader<CampaignRow>;
+	jobPay: JobPayReads;
+	modules: Reader<ModuleRow>;
+	rewards: RewardReads;
 }
 
 /** The reads the cards start from; `cardData` waits for each on its own. */
@@ -111,6 +126,7 @@ interface CardReads {
 	/** The player jobs among the contracts, when somebody else needs them too. */
 	jobs?: Promise<PlayerJobRow[]>;
 	picks: GuildPick[] | Promise<GuildPick[]>;
+	rows?: CardRows;
 	/** By run or by contract (`tasksByOwner`). */
 	tasks: Promise<Map<string, TaskRow[]>>;
 }
@@ -145,10 +161,12 @@ export async function cardData(
 		reads.infos,
 		reads.tasks,
 		reads.picks,
-		reads.infos.then(campaignsOf),
-		contractRewardLists(unique),
-		workshopRewards(unique, reads.infos, reads.jobs),
-		reads.tasks.then((rows) => taskRules([...rows.values()].flat())),
+		reads.infos.then((all) => campaignsOf(all, reads.rows?.campaigns)),
+		contractRewardLists(unique, reads.rows?.rewards),
+		workshopRewards(unique, reads),
+		reads.tasks.then((all) =>
+			taskRules([...all.values()].flat(), reads.rows?.modules)
+		),
 		reads.guildAuthor,
 	]);
 	const rewards = new Map([

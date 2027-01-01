@@ -144,6 +144,27 @@ export function eventRequestBody(
 	};
 }
 
+/**
+ * For everyone, or for the guild alone (#6338). A guild plans who comes, so
+ * its members can answer unless the switch is turned off again.
+ */
+export const withAudience = (
+	values: EventFormValues,
+	guildOnly: boolean
+): EventFormValues => ({
+	...values,
+	canRegister: values.canRegister || guildOnly,
+	guildOnly,
+});
+
+/** What a guild's event is saved with: it has no campaign and one date. */
+export const guildEventValues = (values: EventFormValues): EventFormValues => ({
+	...values,
+	campaign: undefined,
+	repeatEnd: null,
+	repeatInterval: "none",
+});
+
 /** An all-day event is stored with the same start and end. */
 export const isAllDay = (values: Pick<EventFormValues, "endAt" | "startAt">) =>
 	values.startAt === values.endAt;

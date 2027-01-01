@@ -47,6 +47,7 @@ export const replyRow = (
 
 /** A thread's replies, or the ones under one reply: drawn as comments (#224). */
 export function ReplyList({
+	canReact,
 	canReply,
 	items,
 	jump = null,
@@ -55,6 +56,8 @@ export function ReplyList({
 	replies,
 	threadId,
 }: {
+	/** False too where the author turned reactions off (#6345). */
+	canReact: boolean;
 	canReply: boolean;
 	items: FeedComment[];
 	/** A loaded reply to show and scroll to; a new object goes there again. */
@@ -76,9 +79,10 @@ export function ReplyList({
 		}
 	}, [jump]);
 	const shared = replyRow(threadId, marks, canReply);
-	const acts: ReplyActs = canReply
-		? { onQuote: replies.quote, onReact: replies.react }
-		: {};
+	const acts: ReplyActs = {
+		onQuote: canReply ? replies.quote : undefined,
+		onReact: canReact ? replies.react : undefined,
+	};
 	const counts = countReplies(items);
 	const keep = (c: FeedComment) =>
 		keepPlace({ commentId: c.id, postId: listId });

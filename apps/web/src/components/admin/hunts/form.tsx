@@ -28,7 +28,7 @@ import {
 	type HuntDraftInput,
 	huntDraftErrors,
 	huntDraftOf,
-	huntInputOf,
+	huntSaveOf,
 	prizeChoices,
 } from "./draft";
 
@@ -99,12 +99,12 @@ export function HuntForm({
 	hunt?: StaffHunt;
 	onClose: () => void;
 	/** `onSaved` drops what was typed: call it once the hunt is saved. */
-	onSave: (input: HuntDraftInput, onSaved: () => void) => void;
+	onSave: (input: Partial<HuntDraftInput>, onSaved: () => void) => void;
 	prizes: readonly HuntItem[];
 }) {
 	const id = useId();
 	const ids = { gap: `${id}-gap`, name: `${id}-name`, prize: `${id}-prize` };
-	const { clearDraft, draft, setDraft } = useRecordDraft(
+	const { clearDraft, draft, setDraft, start } = useRecordDraft(
 		"staff-hunt",
 		hunt?.number,
 		() => huntDraftOf(hunt)
@@ -124,7 +124,7 @@ export function HuntForm({
 					className="grid gap-4"
 					noValidate
 					onSubmit={form.onSubmit(
-						() => onSave(huntInputOf(draft), clearDraft),
+						() => onSave(huntSaveOf(draft, hunt && start), clearDraft),
 						checks
 					)}
 				>

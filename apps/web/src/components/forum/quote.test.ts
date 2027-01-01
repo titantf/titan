@@ -3,7 +3,13 @@ import {
 	markdownToValue,
 	valueToMarkdown,
 } from "@/components/core/rich-editor/markdown";
-import { addQuote, QUOTE_MAX, quotedLines, quoteMarkdown } from "./quote";
+import {
+	addQuote,
+	answeredAfter,
+	QUOTE_MAX,
+	quotedLines,
+	quoteMarkdown,
+} from "./quote";
 
 const STEAM_ID = "76561190000000001";
 
@@ -94,5 +100,28 @@ describe("quoteMarkdown", () => {
 		const value = markdownToValue(addQuote("", plain));
 		expect(value.map((block) => block.type)).toEqual(["blockquote", "p"]);
 		expect(valueToMarkdown(value)).toBe(plain);
+	});
+});
+
+describe("answeredAfter (#6382)", () => {
+	test("a quote does not change who a draft answers", () => {
+		expect(
+			answeredAfter({ drafted: "first", picked: "other", quoted: "> hi" })
+		).toBe("first");
+	});
+
+	test("a quote in a box that answers nobody answers the quoted reply", () => {
+		expect(
+			answeredAfter({ drafted: null, picked: "other", quoted: "> hi" })
+		).toBe("other");
+	});
+
+	test("the Reply and Cancel buttons do change it", () => {
+		expect(
+			answeredAfter({ drafted: "first", picked: "other", quoted: null })
+		).toBe("other");
+		expect(
+			answeredAfter({ drafted: "first", picked: null, quoted: null })
+		).toBeNull();
 	});
 });

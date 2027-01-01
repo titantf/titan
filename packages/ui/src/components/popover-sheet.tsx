@@ -5,6 +5,7 @@ import {
 	type HTMLAttributes,
 	type ReactElement,
 	type ReactNode,
+	type RefObject,
 	useState,
 } from "react";
 
@@ -21,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
  */
 export function PopoverSheet({
 	align,
+	anchor,
 	children,
 	className,
 	collisionPadding,
@@ -34,6 +36,8 @@ export function PopoverSheet({
 	trigger,
 }: {
 	align?: "center" | "end" | "start";
+	/** Without a trigger: the element it stands by, and gives the focus back to. */
+	anchor?: RefObject<HTMLElement | null>;
 	children: (sheet: boolean) => ReactNode;
 	/** The popover's own classes; the drawer has its own size. */
 	className?: string;
@@ -42,15 +46,15 @@ export function PopoverSheet({
 	defaultOpen?: boolean;
 	/** The drawer is only as high as its content; not with a search field. */
 	fit?: boolean;
-	/** What the trigger shows. */
-	label: ReactNode;
+	/** What the trigger shows; leave out when `trigger` draws its own. */
+	label?: ReactNode;
 	/** Keys pressed in the popover; a phone has none. */
 	onKeyDown?: HTMLAttributes<HTMLDivElement>["onKeyDown"];
 	onOpenChange?: (open: boolean) => void;
 	open?: boolean;
 	/** The drawer's heading, and the popover's name for a screen reader. */
 	title: string;
-	trigger: ReactElement;
+	trigger?: ReactElement;
 }) {
 	const phone = usePhone();
 	const [own, setOwn] = useState(defaultOpen);
@@ -60,23 +64,27 @@ export function PopoverSheet({
 		onOpenChange?.(next);
 	};
 	if (phone) {
+		const opener = trigger as
+			| ReactElement<HTMLAttributes<HTMLElement>>
+			| undefined;
+		const props = {
+			"aria-expanded": open,
+			"aria-haspopup": "dialog" as const,
+			onClick: () => change(true),
+		};
 		return (
 			<>
-				{cloneElement(
-					trigger as ReactElement<HTMLAttributes<HTMLElement>>,
-					{
-						"aria-expanded": open,
-						"aria-haspopup": "dialog",
-						onClick: () => change(true),
-					},
-					label
-				)}
+				{opener && label === undefined ? cloneElement(opener, props) : null}
+				{opener && label !== undefined
+					? cloneElement(opener, props, label)
+					: null}
 				<BottomSheet
 					// The body counts with its own height; as `flex-1` it counts as
 					// nothing, and the drawer cuts its text off.
 					className={
 						fit ? "max-h-fit [&>[data-sheet-body]]:flex-auto" : undefined
 					}
+					finalFocus={anchor}
 					onOpenChange={change}
 					open={open}
 					title={title}
@@ -88,12 +96,16 @@ export function PopoverSheet({
 	}
 	return (
 		<Popover onOpenChange={change} open={open}>
-			<PopoverTrigger render={trigger}>{label}</PopoverTrigger>
+			{trigger ? (
+				<PopoverTrigger render={trigger}>{label}</PopoverTrigger>
+			) : null}
 			<PopoverContent
 				align={align}
+				anchor={anchor}
 				aria-label={title}
 				className={className}
 				collisionPadding={collisionPadding}
+				finalFocus={anchor}
 				onKeyDown={onKeyDown}
 			>
 				{children(false)}

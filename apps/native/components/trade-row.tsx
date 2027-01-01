@@ -1,11 +1,11 @@
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
-import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { CurrencyAmount } from "@/components/currency-amount";
 import { Avatar, Pill } from "@/components/ui";
 import { useNow } from "@/hooks/use-now";
 import { plural, timeAgo } from "@/lib/format";
+import { openScreen } from "@/lib/navigate";
 import { describeSide, STATUS_LABEL, sidesOf } from "@/lib/trades";
 
 /** One side of the offer: "You give 2 items", then its credits and gems. */
@@ -40,7 +40,7 @@ export function TradeRow({ offer }: { offer: TradeOffer }) {
 			accessibilityRole="button"
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
-				router.push({ params: { id: offer.id }, pathname: "/trades/[id]" })
+				openScreen({ params: { id: offer.id }, pathname: "/trades/[id]" })
 			}
 		>
 			<Avatar size={36} uri={theirs.user.avatar} />

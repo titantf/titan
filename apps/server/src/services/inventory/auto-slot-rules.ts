@@ -14,6 +14,7 @@ import {
 	TradeItemModel,
 	TradeOfferModel,
 	TradePostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 
 import { isBroken } from "./broken";
@@ -118,7 +119,8 @@ export async function tradedCopies(
 		.lean();
 	const posts = await TradePostModel.find(
 		{ status: "open", userId },
-		{ has: 1 }
+		{ has: 1 },
+		WITH_GUILD_ONLY
 	)
 		.session(session)
 		.lean();

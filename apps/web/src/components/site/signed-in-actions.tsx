@@ -1,5 +1,6 @@
 "use client";
 
+import { useShownBalances } from "@/hooks/use-shown-balances";
 import type { Me } from "@/lib/types";
 
 import { Balances } from "./balances";
@@ -12,9 +13,10 @@ import { UserMenu } from "./user-menu";
  * popover and avatar code (webperf-shell-first-load-js).
  */
 export function SignedInActions({ me }: { me: Me }) {
+	const balances = useShownBalances(me.balances);
 	return (
 		<>
-			<Balances balances={me.balances} />
+			<Balances balances={balances} />
 			<NotificationsBell unread={me.unreadNotifications} />
 			<UserMenu me={me} />
 		</>

@@ -12,6 +12,7 @@ import {
 	mapsOf,
 	onMap as mapTarget,
 	playableMaps,
+	seatedOn,
 } from "./places";
 
 const server = (
@@ -132,6 +133,14 @@ describe("where a contract is played", () => {
 			play: null,
 		});
 		expect(contractPlace({ ...own, serverId: "gone" }, all)).toBeNull();
+	});
+
+	test("a party for one server fits on it", () => {
+		const own = contract({ filters: [{} as LawFilter], serverId: "robots" });
+		const place = contractPlace(own, all);
+		expect(place?.size).toBe(12);
+		expect(place && seatedOn(place, 9).size).toBe(9);
+		expect(place && seatedOn(place, 24).size).toBe(12);
 	});
 });
 

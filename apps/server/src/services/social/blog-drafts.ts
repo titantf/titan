@@ -243,19 +243,28 @@ export async function updateDraft(
 	return changeOpenDraft(authorId, id, input, updatedAt);
 }
 
-/** Sends a draft to staff. From here on its writer can only take it back. */
+/**
+ * Sends a draft to staff. From here on its writer can only take it back. With
+ * `from`, only the version that was saved then.
+ */
 export async function submitDraft(
 	authorId: string,
-	id: string
+	id: string,
+	from?: string
 ): Promise<BlogDraft> {
 	await assertCanWrite(authorId, id);
-	return changeOpenDraft(authorId, id, {
-		decidedAt: null,
-		decidedById: null,
-		rejectReason: null,
-		status: "review",
-		submittedAt: new Date(),
-	});
+	return changeOpenDraft(
+		authorId,
+		id,
+		{
+			decidedAt: null,
+			decidedById: null,
+			rejectReason: null,
+			status: "review",
+			submittedAt: new Date(),
+		},
+		from
+	);
 }
 
 /** Takes a post back from staff before they decided. */

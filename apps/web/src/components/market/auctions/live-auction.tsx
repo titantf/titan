@@ -68,7 +68,7 @@ export function LiveAuction({ initial }: { initial: AuctionDetail }) {
 			auction={auction}
 			backHref={AUCTION_VIEWS.all.path}
 			now={now}
-			onBid={(cents) => bid.mutate(cents)}
+			onBid={(cents, onTaken) => bid.mutate(cents, { onSuccess: onTaken })}
 			onCancel={() => cancel.mutate(auction.id)}
 			pending={bid.isPending || cancel.isPending}
 			viewer={me ? { credits: me.balances.credits, userId: me.user.id } : null}

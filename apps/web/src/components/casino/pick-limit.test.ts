@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
+import { ApiError } from "@/lib/api-client";
 import {
 	addAll,
 	CONTRIBUTION,
 	copiesOf,
 	itemsLine,
+	picksAfterRefusal,
+	stillThere,
 	togglePick,
 } from "./pick-limit";
 
@@ -38,6 +41,15 @@ describe("togglePick", () => {
 		expect(full).toHaveLength(200);
 		expect(togglePick(full, { id: "over" }, 200)).toEqual(full);
 		expect(togglePick(full, { id: "i0" }, 200)).toHaveLength(199);
+	});
+});
+
+describe("stillThere", () => {
+	test("drops a pick that left the list, keeps the order of the others", () => {
+		const picked = [{ id: "i2" }, { id: "i1" }, { id: "i0" }];
+		const left = rows(3).filter((i) => i.id !== "i1");
+		expect(stillThere(picked, left).map((i) => i.id)).toEqual(["i2", "i0"]);
+		expect(stillThere(picked, [])).toEqual([]);
 	});
 });
 
@@ -87,5 +99,22 @@ describe("itemsLine", () => {
 	test("without a known limit, just the count", () => {
 		expect(itemsLine(1, undefined)).toBe("1 item");
 		expect(itemsLine(2, undefined)).toBe("2 items");
+	});
+});
+
+describe("picksAfterRefusal", () => {
+	test("starts again when an item is gone: no list shows it to take it out", () => {
+		const gone = new ApiError(409, "ITEM_UNAVAILABLE", "No longer available");
+		expect(picksAfterRefusal(rows(3), gone)).toEqual([]);
+	});
+
+	test("keeps the pick for the next try after any other error", () => {
+		const picked = rows(3);
+		for (const error of [
+			new TypeError("Failed to fetch"),
+			new ApiError(409, "LOTTERY_ENDED", "This lottery has ended."),
+		]) {
+			expect(picksAfterRefusal(picked, error)).toBe(picked);
+		}
 	});
 });

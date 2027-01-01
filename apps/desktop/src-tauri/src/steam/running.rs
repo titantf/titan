@@ -7,6 +7,10 @@ use crate::error::{AppError, AppResult};
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 const TF2: u32 = 440;
 
+/// Whether Steam keeps such a note here at all. Without one nobody hears when
+/// TF2 opens or closes.
+pub const NOTED: bool = cfg!(any(target_os = "windows", target_os = "linux"));
+
 /// [`tf2_running`], or what a test says instead.
 pub type Running = fn() -> Option<bool>;
 

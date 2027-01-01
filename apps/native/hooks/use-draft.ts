@@ -2,7 +2,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 
 import { useUserId } from "@/hooks/use-me";
-import { type DraftFields, draftKey, loadDraft, saveDraft } from "@/lib/drafts";
+import {
+	type DraftFields,
+	draftKey,
+	dropSent,
+	holdsSent,
+	keepDraft,
+	loadDraft,
+	type SentTexts,
+	saveDraft,
+} from "@/lib/drafts";
 import { debounce } from "@/lib/serial";
 
 const SAVE_DELAY_MS = 500;
@@ -14,6 +23,10 @@ const SAVE_DELAY_MS = 500;
  * Call `sending` when the form is sent: the app itself keeps what it sends,
  * also when it closes meanwhile, so a saved copy would be posted twice. Call
  * `failed` when it was refused, and `clear` when it is posted.
+ *
+ * All three can come late: after an edit ("Try again" sends the old text), or
+ * when this screen is gone and the same box is open again. What the player
+ * wrote since then stays.
  */
 export function useDraft<T extends DraftFields>(
 	box: string,
@@ -25,6 +38,13 @@ export function useDraft<T extends DraftFields>(
 	const [draft, setDraft] = useState(empty);
 	const latest = useRef(empty);
 	const touched = useRef(false);
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const [saveSoon] = useState(() =>
 		debounce((at: string, value: DraftFields) => {
 			saveDraft(AsyncStorage, at, value);
@@ -59,20 +79,31 @@ export function useDraft<T extends DraftFields>(
 		latest.current = value;
 		setDraft(value);
 	};
-	const store = (value: DraftFields) => {
-		saveSoon.cancel();
-		if (key) {
-			saveDraft(AsyncStorage, key, value);
-		}
-	};
 	return {
-		clear: () => {
-			put(empty);
-			store(empty);
+		/** Its saved copy is gone since `sending`. */
+		clear: (sent: SentTexts) => {
+			if (holdsSent(latest.current, sent)) {
+				saveSoon.cancel();
+				put(empty);
+			}
 		},
 		draft,
-		failed: () => store(latest.current),
-		sending: () => store(empty),
+		failed: () => {
+			if (key) {
+				keepDraft(AsyncStorage, key, latest.current);
+			}
+		},
+		sending: (sent: SentTexts) => {
+			if (!key) {
+				return;
+			}
+			if (!mounted.current) {
+				dropSent(AsyncStorage, key, sent);
+			} else if (holdsSent(latest.current, sent)) {
+				saveSoon.cancel();
+				saveDraft(AsyncStorage, key, empty);
+			}
+		},
 		update: (patch: Partial<T>) => {
 			put({ ...latest.current, ...patch });
 			if (key) {

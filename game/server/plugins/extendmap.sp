@@ -18,6 +18,7 @@ ConVar g_cvMaxExtends;
 ConVar g_cvMinPlayers;
 ConVar g_cvShare;
 ConVar g_cvRound;
+GlobalForward g_hExtended; // UMC_OnMapExtended
 int g_iExtends;
 bool g_bVoted[MAXPLAYERS + 1];
 
@@ -26,13 +27,16 @@ public Plugin myinfo =
 	name = "Titan 2 - Vote Extend",
 	author = "myst",
 	description = "Players vote for more time on the map",
-	version = "2.3",
+	version = "2.4",
 	url = "https://titan.tf"
 };
 
 public void OnPluginStart()
 {
 	LoadTranslations("extendmap.phrases");
+	// The event of umc-core.sp for its own extensions. Without it the map votes hold on to a next map that was
+	// already voted, and the next rtv changes to it at once (#6377).
+	g_hExtended = new GlobalForward("UMC_OnMapExtended", ET_Ignore);
 	g_cvMinutes = CreateConVar("sm_extendmap_extendtime", "20", "Minutes a passed vote adds to the map", _, true, 1.0);
 	g_cvMinPlayers = CreateConVar("sm_extendmap_minplayers", "1", "Players on the server needed for the vote", _, true, 1.0);
 	g_cvMaxExtends = CreateConVar("sm_extendmap_maxextends", "10", "How many times one map can be extended", _, true, 0.0);
@@ -153,6 +157,8 @@ void ExtendCurrentMap()
 	}
 	g_iExtends++;
 	ResetVotes();
+	Call_StartForward(g_hExtended); // last: the vote at the end of the map reads the new time
+	Call_Finish();
 }
 
 void ResetVotes()

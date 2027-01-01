@@ -23,9 +23,20 @@ test("a map on hold, whatever the spelling, and the message", () => {
 		"mvm_test_held",
 		" MVM_Test_Held ",
 		"maps/mvm_test_held.bsp",
+		"mvm_test_held (Classics)",
+		"workshop/mvm_test_held.ugc123",
 	]) {
 		expect(heldMap(name), name).toBe(HELD);
 	}
+	for (const name of [
+		"workshop_2940990507",
+		"workshop/2940990507",
+		"maps/workshop/some_map.ugc2940990507.bsp",
+	]) {
+		expect(heldMap(name)?.map, name).toBe("workshop_2940990507");
+	}
+	expect(heldMap("workshop/some_map.ugc294099050")).toBeNull();
+	expect(heldMap("workshop/29409905071")).toBeNull();
 	expect(heldMap("mvm_test_held_v2")).toBeNull();
 	expect(heldMap("")).toBeNull();
 	expect(heldMapMessage(HELD)).toBe(

@@ -11,6 +11,8 @@ import {
 import { type mongoose, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { touchUnit } from "../inventory/item-gateway-unit";
+import { siteStoreItems } from "../inventory/site-items";
 import { itemNotFound, notOwned, wrongKind } from "./errors";
 import { equippedWardrobe, type Id, ownedItemIds } from "./wardrobe";
 
@@ -44,6 +46,13 @@ export async function equipWardrobe(
 	return await withTransaction(async (session) => {
 		if (!(await ownedItemIds(userId, session)).includes(itemId)) {
 			throw notOwned();
+		}
+		// Writes the copy too: a sale of it at the same moment conflicts, so one
+		// of the two runs again and sees the other.
+		const copies = await siteStoreItems("wardrobe", [itemId], session);
+		const copy = copies.get(itemId);
+		if (copy) {
+			await touchUnit({ itemId: copy, userId }, session);
 		}
 		const off = wardrobeKindsOff(kind);
 		await ProfileModel.updateOne(

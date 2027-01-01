@@ -5,7 +5,12 @@
 // passes it here. Posts are limited like job alerts: at most one an hour per
 // server and kind, claimed on the job's `JobRun`, so replicas and restarts
 // share the limit. A check with `rearms` is news again as soon as it was over.
-import { type GameAlertKind, GameAlertModel, type mongoose } from "@hype/db";
+import {
+	DiscordFeedPostModel,
+	type GameAlertKind,
+	GameAlertModel,
+	type mongoose,
+} from "@hype/db";
 
 import { claimJobAlert, rearmJobAlerts } from "../../../jobs/alert";
 import { logEvent } from "../../../lib/request-log";
@@ -98,6 +103,19 @@ async function openAlert(
 	return { opened: row === null, postedAt: row?.data?.postedAt ?? null };
 }
 
+const postKey = (job: string, at: Date): string => `${job}:${at.toISOString()}`;
+
+/**
+ * Whether the post of `at` waited for Discord until it was old news, so staff
+ * never saw it: a check that is still active is posted again (#6597).
+ */
+const neverArrived = async (job: string, at: Date): Promise<boolean> =>
+	(await DiscordFeedPostModel.exists({
+		feed: "tickets",
+		key: postKey(job, at),
+		state: "failed",
+	})) !== null;
+
 interface DueAlert {
 	check: ServerCheck;
 	/** When the open alert was last posted, before this run. */
@@ -134,7 +152,7 @@ async function postAlerts(
 		url: "/admin/servers/game-api",
 	});
 	try {
-		const result = await post(`${job}:${now.toISOString()}`, body);
+		const result = await post(postKey(job, now), body);
 		// "queued" is sent by the retry job; "unknown" may have arrived.
 		return result !== "off" && result !== "failed";
 	} catch (error) {
@@ -185,7 +203,10 @@ export async function applyServerChecks(
 				server: check.serverName,
 			});
 		}
-		const news = !postedAt || (check.at && check.at > new Date(postedAt));
+		const news =
+			!postedAt ||
+			(check.at && check.at > new Date(postedAt)) ||
+			(await neverArrived(job, new Date(postedAt)));
 		if (
 			news &&
 			(await claim(job, claimKey(check.kind, check.serverId), now.getTime()))

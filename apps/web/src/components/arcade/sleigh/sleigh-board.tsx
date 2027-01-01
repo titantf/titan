@@ -7,7 +7,6 @@ import {
 	type SleighChampion,
 	type SleighLeaderboard,
 } from "@hype/contracts/sleigh";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Table,
@@ -22,6 +21,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { TrophyIcon } from "lucide-react";
 import { useState } from "react";
 
+import { QueryError } from "@/components/site/query-state";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { formatNumberFull } from "@/lib/format";
@@ -177,8 +177,7 @@ function Boards({
  */
 export function SleighBoardSection() {
 	const [year, setYear] = useState<number | null>(null);
-	const { data, isError, isPending, isRefetching, refetch } =
-		useSleighBoard(year);
+	const { data, error, isError, isPending, refetch } = useSleighBoard(year);
 	const [stored, setStored] = useStoredValue(TAB_KEY);
 	const tab = stored === "season" ? "season" : "today";
 	return (
@@ -224,21 +223,12 @@ export function SleighBoardSection() {
 				</div>
 			) : null}
 			{isError && !data ? (
-				<div className="flex flex-wrap items-center gap-3 rounded-xl bg-tint px-4 py-6 text-sm">
-					<p className="text-muted-foreground">
-						The leaderboard could not be loaded.
-					</p>
-					<Button
-						disabled={isRefetching}
-						onClick={() => {
-							refetch().catch(() => undefined);
-						}}
-						size="sm"
-						variant="outline"
-					>
-						Try again
-					</Button>
-				</div>
+				<QueryError
+					className="rounded-xl bg-tint"
+					error={error}
+					onRetry={refetch}
+					title="Couldn't load the leaderboard"
+				/>
 			) : null}
 			{data ? (
 				<>

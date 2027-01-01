@@ -29,12 +29,13 @@
 //! With Auto (#1691) titan.tf names the server, and moves TF2 on ([`auto`]).
 
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use self::borrow::Lent;
+pub use self::phase::IdlePhase;
+use self::phase::{next, shown, Got, Look, Open, Phase, Seat};
 use self::seats::{has_plus, is_full, seen_on};
 use crate::error::{AppError, AppResult};
 use crate::launcher::{self, Server};
@@ -49,13 +50,6 @@ pub const IDLE_OPTIONS: &str = "-low -novid -nosound -nojoy -nostartupsound -nob
 
 /// How long an idle TF2 gets to close by itself before it is ended.
 pub const CLOSE_GRACE_MS: u32 = 10_000;
-
-/// Past this, a start Steam never turned into a running TF2 is forgotten.
-/// Steam may update TF2 first, or wait for an answer to its own question.
-const START_WINDOW: Duration = Duration::from_secs(15 * 60);
-
-/// Past this the player hears that Steam is slow, and can try again or stop.
-const LATE_AFTER: Duration = Duration::from_secs(60);
 
 /// The launch options for idling on `address`, or an error when the address
 /// is not a plain `host[:port]` (so nothing else can ride along). `lent`:
@@ -73,143 +67,7 @@ pub fn can_idle_on(server: &Server) -> bool {
     server.live && !server.state.as_ref().is_some_and(|state| state.locked)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum IdlePhase {
-    /// Steam was asked to start it; TF2 isn't running yet.
-    Starting,
-    /// The same, for longer than it should take.
-    Late,
-    /// TF2 runs and titan.tf doesn't see it on a server yet.
-    Joining,
-    /// TF2 is on a server, or got one to join and nobody can say more.
-    Running,
-    /// TF2 had its time to join and is still in its menus.
-    NotJoined,
-    /// It was on a server and isn't any more.
-    Left,
-    /// TF2 runs, but did not get the server to join: an ordinary game.
-    NoServer,
-    /// TF2 runs; which options it got can't be read here.
-    Unknown,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Phase {
-    /// Since when, and the server it is for.
-    Starting(Instant, String),
-    /// It runs.
-    Open(Open),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Open {
-    /// What [`check`] found.
-    got: Got,
-    /// The player had this TF2 open already, so Stop leaves it open.
-    kept: bool,
-    seat: Seat,
-}
-
-impl Open {
-    fn started(got: Got) -> Self {
-        Self { got, kept: false, seat: Seat::Unasked }
-    }
-}
-
-/// Whether titan.tf sees TF2 on a server ([`keep`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Seat {
-    /// Not asked, or nobody knows (signed out, Steam doesn't say).
-    Unasked,
-    Joining,
-    In,
-    /// Never joined.
-    Out,
-    /// Joined, then gone.
-    Left,
-}
-
-/// Whether the TF2 that runs really got the server to join.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Got {
-    Server,
-    NoServer,
-    Unknown,
-}
-
-/// What Windows says about the TF2 that runs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(
-    not(any(target_os = "windows", test)),
-    expect(dead_code, reason = "only Windows says more than `Unknown`")
-)]
-enum Look {
-    /// Steam says it runs, but its process isn't there yet.
-    NotYet,
-    /// Its options can't be read (another system, or no access).
-    Unknown,
-    /// The command line it was started with.
-    Line(String),
-}
-
-/// Whether a TF2 started with `line` joins `address`.
-fn check(line: &str, address: &str) -> Got {
-    let words: Vec<&str> = line.split_whitespace().map(|word| word.trim_matches('"')).collect();
-    if words.windows(2).any(|pair| pair[0].eq_ignore_ascii_case("+connect") && pair[1] == address) {
-        Got::Server
-    } else {
-        Got::NoServer
-    }
-}
-
-/// One line in the launcher's log for how a start went.
-fn note(got: Got, address: &str) {
-    match got {
-        Got::Server => log::info!("idle mode: TF2 runs and got +connect {address}"),
-        Got::NoServer => log::warn!("idle mode: TF2 runs, but did not get +connect {address}"),
-        Got::Unknown => log::warn!("idle mode: TF2 runs, but its options can't be read here"),
-    }
-}
-
 static PHASE: Mutex<Option<Phase>> = Mutex::new(None);
-
-/// The next phase after a look at whether TF2 runs. `look` is only asked
-/// when a start turns into a running TF2.
-fn next(phase: Option<Phase>, running: bool, now: Instant, look: impl FnOnce() -> Look) -> Option<Phase> {
-    match (phase?, running) {
-        (Phase::Starting(at, address), true) => {
-            let got = match look() {
-                Look::NotYet => return Some(Phase::Starting(at, address)),
-                Look::Unknown => Got::Unknown,
-                Look::Line(line) => check(&line, &address),
-            };
-            note(got, &address);
-            Some(Phase::Open(Open::started(got)))
-        }
-        (phase, true) => Some(phase),
-        (Phase::Starting(at, address), false) if now.duration_since(at) < START_WINDOW => {
-            Some(Phase::Starting(at, address))
-        }
-        _ => None,
-    }
-}
-
-fn shown(phase: Option<&Phase>, now: Instant) -> Option<IdlePhase> {
-    phase.map(|phase| match phase {
-        Phase::Starting(at, _) if now.duration_since(*at) >= LATE_AFTER => IdlePhase::Late,
-        Phase::Starting(..) => IdlePhase::Starting,
-        Phase::Open(Open { got: Got::NoServer, .. }) => IdlePhase::NoServer,
-        Phase::Open(open) => match (open.seat, open.got) {
-            (Seat::In, _) => IdlePhase::Running,
-            (Seat::Joining, _) => IdlePhase::Joining,
-            (Seat::Out, _) => IdlePhase::NotJoined,
-            (Seat::Left, _) => IdlePhase::Left,
-            (Seat::Unasked, Got::Unknown) => IdlePhase::Unknown,
-            (Seat::Unasked, _) => IdlePhase::Running,
-        },
-    })
-}
 
 fn with_phase<T>(f: impl FnOnce(&mut Option<Phase>) -> T) -> T {
     let mut phase = PHASE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -220,7 +78,7 @@ fn with_phase<T>(f: impl FnOnce(&mut Option<Phase>) -> T) -> T {
 pub fn observe(running: bool) -> Option<IdlePhase> {
     with_phase(|phase| {
         let now = Instant::now();
-        *phase = next(phase.take(), running, now, look);
+        *phase = next(phase.take(), running, now, look, process_open);
         shown(phase.as_ref(), now)
     })
 }
@@ -280,6 +138,12 @@ pub fn is_starting() -> bool {
 /// Whether the TF2 running now is Idle mode's, for its own Stop.
 pub fn is_running() -> bool {
     with_phase(|phase| matches!(phase, Some(Phase::Open(_))))
+}
+
+/// Whether Idle mode's TF2 is there although Steam's note says it isn't: Stop
+/// still has something to close.
+pub fn is_open_unnoted() -> bool {
+    is_running() && process_open() == Some(true)
 }
 
 /// Whether the idle TF2 was the player's own: Stop leaves it open.
@@ -388,7 +252,9 @@ async fn start_on(
     with_phase(|phase| *phase = Some(Phase::Starting(Instant::now(), address)));
     borrow::watch(app);
     let opened = launcher::open(app, state, ask).await;
-    if opened.is_err() {
+    if opened.is_err() || !running::NOTED {
+        // Where Steam keeps no note, nobody hears when TF2 opens or closes: a
+        // start that never ended kept Play and Join shut for 15 minutes.
         forget();
     } else {
         keep::watch(app);
@@ -406,7 +272,7 @@ async fn take_over(app: &AppHandle, state: &AppState, address: &str, there: bool
         join::connect(app, state, address, join::Place::Idle).await?;
     }
     let seat = if there { Seat::In } else { Seat::Unasked };
-    with_phase(|phase| *phase = Some(Phase::Open(Open { got: Got::Server, kept: !own, seat })));
+    with_phase(|phase| *phase = Some(Phase::Open(Open { got: Got::Server, kept: !own, seat, gone: None })));
     keep::watch(app);
     Ok(())
 }
@@ -486,6 +352,7 @@ pub mod auto;
 pub mod borrow;
 mod console;
 mod keep;
+mod phase;
 mod seats;
 #[cfg(target_os = "windows")]
 mod win;

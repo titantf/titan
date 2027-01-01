@@ -83,6 +83,7 @@ import { insightsRole } from "../../services/social/viewer";
 import { pollChoiceShape } from "../poll-schema";
 import { actorOf, viewerOf } from "./context";
 import { feedListRoutes } from "./feed-list";
+import { reactionRoutes } from "./reactions";
 
 const idParam = z.object({ id: objectId });
 const contentBody = contentBodySchema;
@@ -110,6 +111,7 @@ const HOME_TTL_MS = 60_000;
 
 export const feedRoutes = new Hono<AppEnv>()
 	.route("/", feedListRoutes)
+	.route("/", reactionRoutes)
 	/** POST /posts { content, poll?, quotedPostId? } (add_post.php; a quote: #789). */
 	.post(
 		"/posts",
@@ -188,9 +190,9 @@ export const feedRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * PATCH /posts/:id/options { replyAudience?, approveReplies?, guildOnly? }
-	 * — the author changes who may reply and quote, approval, and a guild
-	 * page post's audience (#788).
+	 * PATCH /posts/:id/options { replyAudience?, approveReplies?, allowReactions?,
+	 * guildOnly? } — the author changes who may reply and quote, approval,
+	 * reactions (#6345), and a guild page post's audience (#788).
 	 */
 	.patch(
 		"/posts/:id/options",
@@ -201,7 +203,7 @@ export const feedRoutes = new Hono<AppEnv>()
 		validate("json", postOptionsBodySchema),
 		describe({
 			response: postOptionsResponseSchema,
-			summary: "Change who can reply to a post",
+			summary: "Change who can reply to a post and whether people can react",
 		}),
 		async (c) => {
 			const { id } = c.req.valid("param");
@@ -213,6 +215,7 @@ export const feedRoutes = new Hono<AppEnv>()
 			);
 			return c.json({
 				options: {
+					allowReactions: post?.allowReactions ?? false,
 					approveReplies: post?.approveReplies ?? false,
 					guildOnly: post?.guild ? post.guild.only : null,
 					replyAudience: post?.replyAudience ?? "anyone",

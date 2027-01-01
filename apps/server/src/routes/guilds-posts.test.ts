@@ -336,6 +336,33 @@ describe("removing", () => {
 		expect(await notices(other.id)).toBe(1);
 	});
 
+	test("takes the post off the home feed's pins, also once staff restore it", async () => {
+		const { guild, member, officer } = await crew();
+		const admin = await makeUser({ role: "admin" });
+		const post = await write(guild.tag, member, "Pinned to home", false);
+		const staff = "/api/social/staff";
+		const pinned = await callApi(
+			"PUT",
+			`${staff}/posts/${post.id}/pin`,
+			admin,
+			{ body: { pinned: true } }
+		);
+		expect(pinned.status).toBe(200);
+		expect((await row(post.id))?.homePinnedAt).toBeInstanceOf(Date);
+		expect((await remove(guild.tag, officer, post.id)).status).toBe(200);
+		const restored = await callApi(
+			"POST",
+			`${staff}/content/post/${post.id}/restore`,
+			admin,
+			{ body: { reason: "Nothing wrong with it" } }
+		);
+		expect(restored.status).toBe(200);
+		const back = await row(post.id);
+		expect(back?.deleted).toBe(DELETED.visible);
+		expect(back?.homePinnedAt).toBeUndefined();
+		expect(back?.homePinnedById).toBeUndefined();
+	});
+
 	test("the post of a member who left can still be removed by an officer", async () => {
 		const { guild, member, officer } = await crew();
 		const post = await write(guild.tag, member, "Goodbye", false);

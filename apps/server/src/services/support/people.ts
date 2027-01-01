@@ -47,15 +47,21 @@ export const SITE_AUTHOR: PersonSummary = {
 	name: SUPPORT_SENDER,
 };
 
-/** Display info (name, avatar, level, role) for a set of user ids. */
+/**
+ * Display info (name, avatar, level, role) for a set of user ids. The role is
+ * the real one, for staff tools; `forPublic` hides that of undercover staff
+ * (#1242), for an answer that every visitor can read.
+ */
 export async function loadPeople(
-	ids: Iterable<ObjectIdType | string>
+	ids: Iterable<ObjectIdType | string>,
+	{ forPublic = false }: { forPublic?: boolean } = {}
 ): Promise<Map<string, PersonSummary>> {
 	const unique = [...new Set([...ids].map(String))];
 	const cards = await loadUserCards(unique);
 	const out = new Map<string, PersonSummary>();
 	for (const id of unique) {
 		const card = cards.get(id);
+		const hideRole = forPublic && card?.undercover;
 		out.set(
 			id,
 			card
@@ -66,7 +72,7 @@ export async function loadPeople(
 						name: card.name,
 						nameColor: card.nameColor,
 						rebirths: card.rebirths,
-						role: card.roleRaw ?? "user",
+						role: hideRole ? "user" : (card.roleRaw ?? "user"),
 						steamId: card.steamId || null,
 					}
 				: { ...UNKNOWN, id }

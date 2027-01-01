@@ -13,6 +13,7 @@ import { api } from "@/lib/api-client";
 
 import { TradeBanDetails } from "./trade-ban-details";
 import { TradeBanDialog } from "./trade-ban-dialog";
+import { refreshTradeBans } from "./trade-ban-refresh";
 
 /** The player's trade bans (#1695) on their staff page, and giving one. */
 export function TradeBanPanel({
@@ -28,8 +29,7 @@ export function TradeBanPanel({
 			api.get<TradeBansResponse>(`/api/admin/users/${userId}/trade-bans`),
 		queryKey: ["admin", "user", userId, "trade-bans"],
 	});
-	const onDone = () =>
-		queryClient.invalidateQueries({ queryKey: ["admin", "user", userId] });
+	const onDone = () => refreshTradeBans(queryClient, userId);
 	const { data } = query;
 	return (
 		<Panel flush>

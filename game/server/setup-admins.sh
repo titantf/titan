@@ -19,7 +19,7 @@ c=$SM/configs
 	echo "// Written by game/server/setup.sh from $R/admins/titan-admins.list. Hand edits are lost."
 	if [[ -f $R/admins/titan-admins.list ]]; then
 		while read -r id _; do
-			[[ $id =~ ^7656119[0-9]{10}$ ]] || continue
+			[[ $id =~ ^7656(119[0-9]|120[0-2])[0-9]{9}$ ]] || continue
 			echo "\"[U:1:$((id - 76561197960265728))]\" \"@titan-admins\""
 		done < "$R/admins/titan-admins.list"
 	fi

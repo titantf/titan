@@ -32,6 +32,7 @@ import {
 import { LegendBossModel, LegendDeltaModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { logGameError } from "../game/core/log";
 import { startLegendBadges } from "./badges";
 import { escortPrevented, writeHealPrevented } from "./heal-prevented";
@@ -409,12 +410,20 @@ export async function pendingLegendDeltas(
 	return new Map(rows.map((r) => [String(r._id), r.delta]));
 }
 
-/** Job backstop: fold every boss that still has pending rows. */
+/**
+ * Job backstop: fold every boss that still has pending rows. One that fails
+ * does not keep back the others (#6527).
+ */
 export async function foldPendingLegends(): Promise<{ bosses: number }> {
 	const bossIds = (await LegendDeltaModel.distinct("bossId")) as Id[];
+	const failures = new Failures();
 	for (const bossId of bossIds) {
 		// biome-ignore lint/performance/noAwaitInLoops: one boss at a time
-		await requestLegendFold(String(bossId));
+		await failures.run(
+			{ action: "legends.fold_failed", bossId: String(bossId) },
+			() => requestLegendFold(String(bossId))
+		);
 	}
+	failures.throwIfAny("legends could not add up their damage");
 	return { bosses: bossIds.length };
 }

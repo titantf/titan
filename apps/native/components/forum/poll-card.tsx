@@ -1,5 +1,4 @@
 import type { PollView } from "@hype/contracts/forum";
-import { router } from "expo-router";
 import { Button } from "heroui-native/button";
 import { cn } from "heroui-native/utils";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useNow } from "@/hooks/use-now";
 import { formatCountdown, plural } from "@/lib/format";
 import { pollEnded } from "@/lib/forum";
+import { openScreen } from "@/lib/navigate";
 import { keys, paths } from "@/lib/query-keys";
 
 type PollOption = PollView["options"][number];
@@ -148,11 +148,7 @@ export function PollCard({
 				</Button>
 			) : null}
 			{open && !signedIn ? (
-				<Button
-					onPress={() => router.push("/me")}
-					size="sm"
-					variant="secondary"
-				>
+				<Button onPress={() => openScreen("/me")} size="sm" variant="secondary">
 					<Button.Label>Sign in to vote</Button.Label>
 				</Button>
 			) : null}

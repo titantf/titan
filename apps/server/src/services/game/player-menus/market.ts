@@ -57,8 +57,8 @@ const TOO_FAST = "You are too fast. Try again in a minute.";
 const BROWSE_RE = /^b:([rp]):([1-9]\d?)(?::(\S.{0,47}))?$/;
 /** An item, or one listing of it. */
 const ITEM_RE = /^([il]):([0-9a-f]{24})$/;
-/** Listing, and the price in cents on the confirm. */
-const BUY_RE = /^buy:([0-9a-f]{24}):([1-9]\d{0,9})$/;
+/** Listing, the price in cents on the confirm, and the wear of a kept weapon. */
+const BUY_RE = /^buy:([0-9a-f]{24}):([1-9]\d{0,9})(?::(\d{1,3}))?$/;
 const TAKE_RE = /^take:([0-9a-f]{24})$/;
 
 type StoredListing = ListingLean & { buyerId?: ObjectId | null };
@@ -219,7 +219,10 @@ const takeRow = ({ id, item }: Listing): MenuRow => ({
 	yes: "Take it down",
 });
 
-/** The price is in the id: `buy` refuses any other than the one confirmed. */
+/**
+ * The price and the wear are in the id: `buy` refuses another price than the
+ * one confirmed, and a weapon that is far more worn by then.
+ */
 async function buyPart(player: MenuPlayer, listing: Listing, price: number) {
 	const credits = await balanceOf(player);
 	const [heldUntil] = await creditsHeldUntil([player], new Date());
@@ -227,6 +230,7 @@ async function buyPart(player: MenuPlayer, listing: Listing, price: number) {
 	const more = `You need ${plainCredits(price - credits)} more.`;
 	const refusal = credits < price ? more : hold;
 	const cost = plainCredits(price);
+	const wear = listing.item?.wear;
 	const confirm = [
 		`You pay ${cost} now.`,
 		`Your balance after that: ${plainCredits(credits - price)}.`,
@@ -236,7 +240,7 @@ async function buyPart(player: MenuPlayer, listing: Listing, price: number) {
 	].join(" ");
 	const row: MenuRow = {
 		confirm: refusal ? "" : confirm,
-		id: `buy:${listing.id}:${price}`,
+		id: `buy:${listing.id}:${price}${wear ? `:${wear.percent}` : ""}`,
 		kind: "act",
 		off: refusal !== "",
 		text: `Buy for ${cost}`,
@@ -323,9 +327,19 @@ async function marketActor({ steamId, userId }: MenuPlayer): Promise<Actor> {
 	return { name: name || "a player", steamId, userId };
 }
 
-async function charge(player: MenuPlayer, id: string, price: number) {
+/** What the player confirmed: cents, and percent of durability left. */
+interface Confirmed {
+	price: number;
+	wear?: number;
+}
+
+async function charge(
+	player: MenuPlayer,
+	id: string,
+	{ price, wear }: Confirmed
+) {
 	try {
-		return await buyListing(await marketActor(player), id);
+		return await buyListing(await marketActor(player), id, wear);
 	} catch (error) {
 		// The wallet's own sentence counts credits in cents.
 		if (error instanceof InsufficientFunds) {
@@ -337,7 +351,7 @@ async function charge(player: MenuPlayer, id: string, price: number) {
 	}
 }
 
-async function buy(player: MenuPlayer, id: string, confirmed: number) {
+async function buy(player: MenuPlayer, id: string, confirmed: Confirmed) {
 	await countHit(player, "market.buy");
 	const listing = await listingOf(id);
 	const mine = String(listing?.buyerId) === String(player.userId);
@@ -349,7 +363,7 @@ async function buy(player: MenuPlayer, id: string, confirmed: number) {
 	if (listing?.status !== "active") {
 		throw new HttpError(409, "SOLD", GONE);
 	}
-	if (listing.price !== confirmed) {
+	if (listing.price !== confirmed.price) {
 		throw new HttpError(409, "PRICE_CHANGED", CHANGED);
 	}
 	const { label, price } = await charge(player, id, confirmed);
@@ -380,9 +394,10 @@ const act: PlayerMenu["act"] = async (player, { action, text }) => {
 		}
 		return { message: `Search: ${name}`, page: `${FIND}${name}` };
 	}
-	const [, buyId, cents] = BUY_RE.exec(action) ?? [];
+	const [, buyId, cents, percent] = BUY_RE.exec(action) ?? [];
 	if (buyId) {
-		return await buy(player, buyId, Number(cents));
+		const wear = percent ? Number(percent) : undefined;
+		return await buy(player, buyId, { price: Number(cents), wear });
 	}
 	const [, takeId] = TAKE_RE.exec(action) ?? [];
 	if (takeId) {

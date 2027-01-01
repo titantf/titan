@@ -180,6 +180,34 @@ describe("removing an entry", () => {
 		expect((await gallery(null, id)).total).toBe(1);
 	});
 
+	test("at the same moment as a vote or a new title leaves neither", async () => {
+		const id = await openContest();
+		const [artist, voter, staff] = await Promise.all([
+			makeUser(),
+			makeUser(),
+			makeUser("mod"),
+		]);
+		for (const phase of ["submissions", "voting", "voting"] as const) {
+			// biome-ignore-start lint/performance/noAwaitInLoops: one round after another
+			await moveTo(id, "submissions");
+			const entry = await enter(artist, id);
+			await moveTo(id, phase);
+			const body = { title: "New title", uploadId: entry.uploadId };
+			const [removed] = await Promise.all([
+				removeEntry(staff, entry.id, "Copied art"),
+				phase === "voting"
+					? vote(voter, id, entry.id)
+					: contests(artist, "PUT", `/${id}/entry`, body),
+			]);
+			expect(removed.status).toBe(200);
+			expect((await gallery(null, id)).total).toBe(0);
+			expect(
+				await db.ArtContestVoteModel.countDocuments({ contestId: id })
+			).toBe(0);
+			// biome-ignore-end lint/performance/noAwaitInLoops: one round after another
+		}
+	});
+
 	test("happens too when staff remove its picture", async () => {
 		const id = await openContest();
 		const [artist, staff] = await Promise.all([makeUser(), makeUser("mod")]);

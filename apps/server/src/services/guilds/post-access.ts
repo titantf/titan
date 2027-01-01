@@ -72,7 +72,12 @@ export async function guildPostAccess(
 ): Promise<GuildPostAccess> {
 	if (post.pageType) {
 		const page = await pageOf(post);
-		return page && canReadPage(page, viewer) ? "write" : "none";
+		if (!(page && canReadPage(page, viewer))) {
+			return "none";
+		}
+		return page.guildOnly && !inAudience(page.readers, viewer?.id)
+			? "read"
+			: "write";
 	}
 	if (
 		post.guestbookOfId &&

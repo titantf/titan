@@ -74,6 +74,37 @@ bool SideQuestZone_FindRoute(float from[3], float to[3], float apart)
 	return false;
 }
 
+/** Race: a start and a goal at two fair spots, at least `apart` units from each other. */
+bool SideQuestZone_FindFairRoute(float from[3], float to[3], float apart)
+{
+	for (int tries = 0; tries < 4; tries++)
+	{
+		if (SideQuestZone_Find(from, 0) && SideQuestZone_Find(to, 0) && GetVectorDistance(from, to) >= apart)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Moves `spot` down to the ground under it (the world only); unchanged and false when there is none. */
+bool SideQuestZone_Floor(float spot[3])
+{
+	float start[3];
+	float end[3];
+	start = spot;
+	end = spot;
+	start[2] += 16.0;
+	end[2] -= 4096.0;
+	TR_TraceRay(start, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+	if (!TR_DidHit())
+	{
+		return false;
+	}
+	TR_GetEndPosition(spot);
+	return true;
+}
+
 // The Civilian and the Engineers never start near or in sight of a living enemy
 // (#1091, Renown's rule from renowntf/renown#285; robots count).
 #define SQ_NPC_SAFE_DISTANCE 900.0

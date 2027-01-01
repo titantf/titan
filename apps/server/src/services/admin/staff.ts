@@ -16,6 +16,7 @@ import {
 } from "@hype/db";
 import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 
+import { sameValue } from "../../lib/unseen-changes";
 import { endStaffPerk } from "../commerce/staff-perk-end";
 import {
 	clearGrantExpiryCache,
@@ -100,6 +101,38 @@ export interface StaffRecord {
 	steamId: string;
 }
 
+/** The settings of a role that a form started from. */
+export interface SeenRole {
+	expiresAt: Date | null;
+	flags: string;
+	servers: string[];
+}
+
+/**
+ * Refuses an edit that would undo what another owner set while the form was
+ * open. A role without a grant has no flags, no end and every server.
+ */
+export async function assertRoleSeen(
+	steamId: string | undefined,
+	seen: SeenRole
+): Promise<void> {
+	const grant = steamId
+		? (await staffGrantsBySteamId([steamId])).get(steamId)
+		: undefined;
+	const now = { expiresAt: null, flags: "", servers: ["*"], ...grant };
+	if (
+		now.flags !== seen.flags ||
+		!sameValue(now.expiresAt, seen.expiresAt) ||
+		!sameValue(now.servers, normalizeServers(seen.servers))
+	) {
+		throw new AdminError(
+			409,
+			"CHANGED_MEANWHILE",
+			"Another owner changed this role after you opened it. Nothing was saved. Close this window and open it again."
+		);
+	}
+}
+
 /** The servers where `steamId` has staff flags now (see StaffRecord.previousServers). */
 async function staffScopeBefore(userId: Id, steamId: string) {
 	const [grant, user] = await Promise.all([
@@ -128,12 +161,15 @@ export async function upsertStaff(
 	if (!steamId) {
 		throw new AdminError(400, "NO_STEAM_ID", "This user has no SteamID");
 	}
-	if (input.role !== "root") {
-		await assertScopeExists(input.servers);
-	}
-	const { flags, immunity } = flagsForRole(input.flags, input.role);
 	const before = await staffScopeBefore(userId, steamId);
 	const prev = before.grant;
+	if (input.role !== "root") {
+		// A server deleted since stays in the grant, and the form sends it back:
+		// only what is new has to exist.
+		const had = new Set(prev?.servers);
+		await assertScopeExists(input.servers?.filter((entry) => !had.has(entry)));
+	}
+	const { flags, immunity } = flagsForRole(input.flags, input.role);
 	const previousServers = before.servers;
 	const servers =
 		input.role === "root"

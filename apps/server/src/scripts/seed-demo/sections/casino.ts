@@ -4,10 +4,8 @@
 // past their deadline. Coinflips and the jackpot are played with lucky coins.
 import { CoinflipModel, LotteryModel } from "@hype/db";
 
-import {
-	drawExpiredGiveaways,
-	listActiveGiveaways,
-} from "../../../services/casino/giveaway";
+import { drawExpiredGiveaways } from "../../../services/casino/giveaway";
+import { listActiveGiveaways } from "../../../services/casino/giveaway-reads";
 import {
 	drawDueLotteries,
 	ensureOpenLottery,

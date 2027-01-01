@@ -25,7 +25,8 @@ import { supplyDelivery } from "./supply-delivery";
 import { defineJob, type Job, type JobContext } from "./types";
 
 /**
- * Drop TF2 key/refined orders whose card checkout was abandoned (> 24 h).
+ * Drop TF2 key/refined orders whose card checkout was abandoned (> 24 h)
+ * and put what they held back in stock.
  * The delayed job queue runs it when an unpaid order reaches that age
  * (jobs/stream/arm-rules.ts); the hourly schedule is the backstop.
  */

@@ -5,6 +5,7 @@
 // which tiers it has dealt with, so each one is told once. A row is never
 // taken away: a number that drops and climbs again tells nothing twice. The
 // first look at a player writes what they already had without a word.
+// The Contractor coin also never goes below the best tier noted here (#6324).
 // Written only by apps/server/src/services/achievements/tiers.ts.
 import { type InferSchemaType, Schema } from "mongoose";
 

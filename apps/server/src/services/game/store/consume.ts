@@ -212,7 +212,9 @@ async function spendUnit(
 ): Promise<MadeFrom> {
 	// Through the item gateway: the used unit gets its history entry. One that
 	// is in an open trade goes only when no other plain one is left (#4878). A
-	// wrapped present (#1351) is never used: an unwrapped copy or nothing.
+	// wrapped present (#1351) is never used: an unwrapped copy or nothing. The
+	// reason is given for their own present only: for one of somebody else it
+	// would tell what is inside.
 	const removed = await endSpareCopy(
 		owner.userId,
 		item._id,
@@ -228,6 +230,7 @@ async function spendUnit(
 		const present = await InventoryItemModel.exists({
 			itemId: item._id,
 			userId: owner.userId,
+			"wrap.by": owner.userId,
 		}).session(ctx.session);
 		if (present) {
 			ctx.reject(ITEM_WRAPPED, wrappedMessage("used"));

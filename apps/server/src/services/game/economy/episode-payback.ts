@@ -15,6 +15,7 @@
 // season XP and nothing for the XP races: this was not earned today.
 import { careerMedalReached } from "@hype/contracts/medal-items";
 import { rebirthCents, rebirthPerks } from "@hype/contracts/rebirth-perks";
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 import {
 	GamePresenceModel,
 	type mongoose,
@@ -65,8 +66,6 @@ export interface EpisodeFinish {
 export const finishKey = (f: EpisodeFinish): string =>
 	`${f.server}:${f.map}:${f.at.toISOString()}:${f.steamId}`;
 
-const STEAM_ID_RE = /^7656119\d{10}$/u;
-
 /** One episode per line: {"at","map","server","players":[SteamID64]}. */
 export function parseFinishes(text: string): EpisodeFinish[] {
 	const finishes = new Map<string, EpisodeFinish>();
@@ -85,7 +84,7 @@ export function parseFinishes(text: string): EpisodeFinish[] {
 		if (
 			Number.isNaN(at.getTime()) ||
 			!(map && server && Array.isArray(players)) ||
-			players.some((id) => !STEAM_ID_RE.test(id))
+			players.some((id) => !isSteamId64(id))
 		) {
 			throw new Error(`Line ${index + 1} is not a finished episode`);
 		}

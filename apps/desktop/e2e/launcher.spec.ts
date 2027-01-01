@@ -132,9 +132,10 @@ test.describe("chat", () => {
 		await startChat(page);
 		const box = page.getByRole("textbox", { name: "Message" });
 		await box.fill("gg");
-		await page.getByRole("button", { name: "Emotes" }).click();
+		await page.getByRole("button", { name: "Emotes and emoji" }).click();
 		for (const title of ["My Emotes", "My Favourites", "All Emotes"]) {
-			await expect(page.getByText(title, { exact: true })).toBeVisible();
+			// By role: the loading blocks hold an unseen copy while they fade.
+			await expect(page.getByRole("region", { name: title })).toBeVisible();
 		}
 		await expect(
 			page.getByRole("button", { name: "Manage emotes" })
@@ -144,11 +145,27 @@ test.describe("chat", () => {
 		await expect(box).toBeFocused();
 	});
 
+	test("the emoji tab puts a standard emoji at the cursor", async ({
+		page,
+	}) => {
+		await open(page, "chat", ["signed-in"]);
+		await startChat(page);
+		const box = page.getByRole("textbox", { name: "Message" });
+		await box.fill("gg");
+		await page.getByRole("button", { name: "Emotes and emoji" }).click();
+		await page
+			.getByRole("searchbox", { name: "Search emotes and emoji" })
+			.fill("fire");
+		await page.getByRole("button", { exact: true, name: "fire" }).click();
+		await expect(box).toHaveValue("gg🔥");
+		await expect(box).toBeFocused();
+	});
+
 	test("emotes that fail to load say so, with Retry", async ({ page }) => {
 		await open(page, "chat", ["signed-in", "emotes-error"]);
 		await startChat(page);
-		await page.getByRole("button", { name: "Emotes" }).click();
-		await expect(page.getByText("Couldn't load emotes.")).toBeVisible({
+		await page.getByRole("button", { name: "Emotes and emoji" }).click();
+		await expect(page.getByText("Couldn't load emotes")).toBeVisible({
 			timeout: 15_000,
 		});
 		await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();

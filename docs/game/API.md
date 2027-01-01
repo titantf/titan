@@ -959,6 +959,21 @@ Payload:
             }
           ]
         },
+        "merchantVoices": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "missionProgress": {
           "anyOf": [
             {
@@ -2381,6 +2396,9 @@ Hot paths: none
     "mentionSounds": {
       "type": "boolean"
     },
+    "merchantVoices": {
+      "type": "boolean"
+    },
     "missionProgress": {
       "type": "boolean"
     },
@@ -2640,6 +2658,7 @@ Hot paths: none
     "mentionSound",
     "mentionSoundVolume",
     "mentionSounds",
+    "merchantVoices",
     "missionProgress",
     "missionStats",
     "missions",

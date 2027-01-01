@@ -351,6 +351,33 @@ describe("categories", () => {
 		expect(ids(after)).toEqual(order);
 	});
 
+	test("a name that is taken is refused, a new colour is not", async () => {
+		const path = "/api/forum/categories";
+		const mine = await ForumCategoryModel.create({ name: "Map making" });
+		const same = await call("POST", path, admin, { name: "map Making" });
+		expect(same.status).toBe(409);
+		expect(await codeOf(same)).toBe("CATEGORY_NAME_TAKEN");
+
+		const own = `${path}/${mine._id}`;
+		const renamed = await call("PATCH", own, admin, { name: "HELP" });
+		expect(renamed.status).toBe(409);
+		expect(await codeOf(renamed)).toBe("CATEGORY_NAME_TAKEN");
+		const kept = await ForumCategoryModel.findById(mine._id).lean();
+		expect(kept?.name).toBe("Map making");
+
+		// Its own name again, or in other capitals, is free.
+		const coloured = { color: "123456", name: "Map making" };
+		expect((await call("PATCH", own, admin, coloured)).status).toBe(200);
+		const capitals = { name: "Map Making" };
+		expect((await call("PATCH", own, admin, capitals)).status).toBe(200);
+
+		// Two that had one name before this rule can still be edited.
+		const twin = await ForumCategoryModel.create({ name: "Map Making" });
+		const twinPath = `${path}/${twin._id}`;
+		const edit = { color: "654321", name: "Map Making" };
+		expect((await call("PATCH", twinPath, admin, edit)).status).toBe(200);
+	});
+
 	test("create, edit and delete write their own staff log rows", async () => {
 		const created = await call("POST", "/api/forum/categories", admin, {
 			color: "abcdef",

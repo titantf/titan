@@ -28,7 +28,17 @@ To move a server to another machine, use `region-move.sh` instead: it copies the
    sudo /srv/titan/src/game/server/setup.sh --restart
    ```
 
-5. `bash /srv/titan/src/game/server/server-archive.sh check` prints nothing when all is there.
+5. Turn on plugin updates, or the server stays on the plugins of its first day
+   ([PLUGIN-UPDATES.md](PLUGIN-UPDATES.md)). `<name>` is a short name for the server:
+
+   ```bash
+   sudo sh /srv/titan/src/game/server/plugin-pull-install.sh <name> github /srv/tf2/server/tf/addons/sourcemod/plugins
+   ```
+
+   List the repos in `/etc/plugin-pull/<name>.sources` and set `updates on` there, as on a running server of the same
+   kind, then run `sudo systemctl enable --now plugin-pull@<name>.timer`. A server with x1000 weapons also needs
+   `weapon-config-pull-install.sh`.
+6. `bash /srv/titan/src/game/server/server-archive.sh check` prints nothing when all is there.
 
 ## Settings that are easy to miss
 

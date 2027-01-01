@@ -1,11 +1,11 @@
 "use client";
 
+import type { OwnReaction } from "@hype/contracts/reaction-state";
 import type { QueryKey } from "@tanstack/react-query";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { type InstantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
-import type { OwnReaction } from "./own-reaction";
 import { rewardMessage, type ToggleReactionResponse } from "./types";
 
 /** Saves the viewer's reaction on a thread or a reply, shown on the tap. */

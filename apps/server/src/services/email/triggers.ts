@@ -13,6 +13,7 @@ import {
 	TradeOfferModel,
 } from "@hype/db";
 
+import { trackPost } from "../../lib/discord-work";
 import { inventoryCopies, withCopy } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 import { amountsFor } from "../market/trade-tax";
@@ -24,12 +25,14 @@ import type { EnqueueEmailInput } from "./types";
 
 type Id = { toString: () => string } | string;
 
-/** Pending enqueues, so tests (and shutdown) can wait for them. */
+/** Pending enqueues, so tests can wait for them. */
 const pending = new Set<Promise<unknown>>();
 
 function fire(work: () => Promise<unknown>): void {
 	const run = work().catch(() => undefined);
 	pending.add(run);
+	// Nothing else remembers this mail yet: a shutdown waits for it (#6677).
+	trackPost(run);
 	run.finally(() => pending.delete(run));
 }
 

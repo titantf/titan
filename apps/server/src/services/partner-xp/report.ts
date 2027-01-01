@@ -10,7 +10,8 @@
 //   within the player's and the server's hourly cap (UTC hour of the report,
 //   so a backlog sent after an outage is not one big hour, #4090). Going over
 //   the server cap pays what is left and pauses the server for staff to look
-//   at it;
+//   at it, once per hour: after a resume the other reports of that hour pay
+//   what is left without a new pause (#6434);
 // - players with a titan profile are paid through the reward kernel as a site
 //   action (ledger reason `site:partner.xp`, ref the report), so the XP also
 //   counts as season XP and raises levels; the others are `held` on the
@@ -59,12 +60,15 @@ export interface PartnerRequest {
 interface PartnerServerRow {
 	_id: mongoose.Types.ObjectId;
 	keyHash: string;
+	overHour?: Date | null;
 	status: string;
 	tier: PartnerTier;
 }
 
 const denied = () =>
 	new DomainError(401, "UNAUTHORIZED", "Invalid partner signature");
+const paused = () =>
+	new DomainError(403, "PARTNER_PAUSED", "Partner server is paused");
 const invalid = (message: string, cause?: unknown) =>
 	new DomainError(400, "INVALID_REPORT", message, undefined, { cause });
 
@@ -106,9 +110,39 @@ async function authenticate(
 		throw denied();
 	}
 	if (server.status !== "active") {
-		throw new DomainError(403, "PARTNER_PAUSED", "Partner server is paused");
+		throw paused();
 	}
 	return server;
+}
+
+/**
+ * The server as it is now, inside the payment: staff may have paused or revoked
+ * it since the request was checked (#6435). The write makes a pause or a revoke
+ * of the same moment wait for this report, or this report start again.
+ */
+async function claimActive(
+	server: PartnerServerRow,
+	now: Date,
+	session: Session
+): Promise<PartnerServerRow> {
+	const active = await PartnerServerModel.findOneAndUpdate(
+		{ _id: server._id, keyHash: server.keyHash, status: "active" },
+		{ $set: { lastReportAt: now } },
+		{
+			projection: { keyHash: 1, overHour: 1, status: 1, tier: 1 },
+			returnDocument: "after",
+			session,
+		}
+	).lean<PartnerServerRow>();
+	if (active) {
+		return active;
+	}
+	const stopped = await PartnerServerModel.exists({
+		_id: server._id,
+		keyHash: server.keyHash,
+		status: "paused",
+	}).session(session);
+	throw stopped ? paused() : denied();
 }
 
 function parseReport(payload: string, nowS: number): PartnerReport {
@@ -169,7 +203,7 @@ async function capLines(
 	report: PartnerReport,
 	now: Date,
 	session: Session
-): Promise<{ lines: Line[]; over: boolean }> {
+): Promise<{ hour: Date; lines: Line[]; over: boolean }> {
 	const steamIds = report.players.map((p) => p.steamId);
 	const profiles = await ProfileModel.find(
 		{ steamId: { $in: steamIds } },
@@ -226,7 +260,7 @@ async function capLines(
 		],
 		{ session }
 	);
-	return { lines, over };
+	return { hour, lines, over };
 }
 
 async function payLines(
@@ -306,7 +340,15 @@ export async function acceptPartnerReport(
 	}
 	try {
 		return await withTransaction(async (session) => {
-			const { lines, over } = await capLines(server, report, now, session);
+			const current = await claimActive(server, now, session);
+			const { hour, lines, over } = await capLines(
+				current,
+				report,
+				now,
+				session
+			);
+			// Staff already looked at this hour when they resumed the server.
+			const pause = over && current.overHour?.getTime() !== hour.getTime();
 			const reportDocId = new mongoose.Types.ObjectId();
 			const paid = await payLines(reportDocId, lines, now, session);
 			const total = lines.reduce((sum, l) => sum + l.xp, 0);
@@ -321,7 +363,7 @@ export async function acceptPartnerReport(
 						partnerId: server._id,
 						players: lines,
 						reportId: report.id,
-						tier: server.tier,
+						tier: current.tier,
 						xp: total,
 					},
 				],
@@ -334,12 +376,15 @@ export async function acceptPartnerReport(
 				{ _id: server._id },
 				{
 					$inc: { reports: 1, xpPaid: paidXp },
-					$set: {
-						lastReportAt: now,
-						...(over
-							? { pausedReason: AUTO_PAUSE_REASON, status: "paused" }
-							: {}),
-					},
+					...(pause
+						? {
+								$set: {
+									overHour: hour,
+									pausedReason: AUTO_PAUSE_REASON,
+									status: "paused",
+								},
+							}
+						: {}),
 				},
 				{ session }
 			);

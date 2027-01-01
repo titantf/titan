@@ -29,6 +29,7 @@ import {
 	OPEN_STATUSES,
 	runClock,
 	type TaskRow,
+	tasksBy,
 	tasksByOwner,
 } from "../../game/challenges-contracts/contract-info";
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
@@ -41,7 +42,7 @@ import {
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import { guildPicksTaken } from "../../guilds/guild-picks";
 import { boardJobLocks } from "../../player-contracts/board";
-import { playerJobRows } from "../../player-contracts/job-rows";
+import { type BoardRows, startBoardRows } from "./board-ahead";
 import { cardData, type Lookups } from "./hub-card-data";
 import { dropFeesOf, entryFeeParts, lateFeeOf } from "./hub-fees";
 import { hubRewardsOf } from "./hub-parts";
@@ -246,7 +247,7 @@ export async function heldContracts(
 	const ids = runs.map((r) => r.contractId);
 	const { infos, look, tasks } = await cardData(ids, {
 		guildAuthor: shared.guildAuthor(),
-		infos: contractInfos(ids, undefined, false, shared.rules),
+		infos: contractInfos(ids, undefined, false, { rules: shared.rules }),
 		picks: shared.picks(),
 		tasks: tasksByOwner({ runId: { $in: runs.map((r) => r._id) } }),
 	});
@@ -350,12 +351,7 @@ async function boardRankViewer(
 	return { clears, level: viewer.level, rules };
 }
 
-/** The first reads of the board: of the player they need only the id. */
-export const boardReads = (
-	userId: Id | null,
-	now: Date,
-	shared = hubShared(userId, now)
-) =>
+const firstReads = (userId: Id | null, now: Date, shared: HubShared) =>
 	Promise.all([
 		liveOfferGroups(now),
 		contractsConfig(),
@@ -363,20 +359,36 @@ export const boardReads = (
 		userId ? guildPicksTaken(userId, now, shared.picks()) : Promise.resolve([]),
 	]);
 
+interface BoardReads {
+	first: ReturnType<typeof firstReads>;
+	/** Of the contracts that `first` finds. */
+	rows: BoardRows;
+}
+
+/** The reads of the board: of the player they need only the id. */
+export const boardReads = (
+	userId: Id | null,
+	now: Date,
+	shared = hubShared(userId, now)
+): BoardReads => ({
+	first: firstReads(userId, now, shared),
+	rows: startBoardRows(),
+});
+
 /**
  * The board: every live offer the viewer could take, one card per contract,
  * locked with the accept's reason when they cannot (yet). A player job no
  * accept would hold (ended, taken down) is left out (#1270).
- * `reads`: its first reads, of this viewer, when they are on their way.
+ * `reads`: its reads, of this viewer, when they are on their way.
  * `shared`: what other parts of the hub read of this viewer too.
  */
 export async function boardContracts(
 	viewer: BoardViewer | null,
 	now: Date,
 	shared: HubShared = hubShared(viewer?.userId ?? null, now),
-	reads = boardReads(viewer?.userId ?? null, now, shared)
+	{ first, rows } = boardReads(viewer?.userId ?? null, now, shared)
 ): Promise<Board> {
-	const [groups, config, today, picks] = await timedPart("boardStart", reads);
+	const [groups, config, today, picks] = await timedPart("boardStart", first);
 	// The viewer's guild picks are always on their board until the week ends (#797).
 	for (const p of picks) {
 		const key = String(p.contractId);
@@ -398,7 +410,7 @@ export async function boardContracts(
 	const side = { perDay: config.sidePerDay, today };
 	const ids = [...groups.values()].map((g) => g.contractId);
 	// The rewards and the locks of the player jobs come from the same rows.
-	const jobRows = playerJobRows(ids);
+	const jobRows = rows.jobs(ids);
 	// The locks need only the ids and the viewer: none waits for the contracts
 	// (#3182). The website always takes player jobs (site ctx is official,
 	// #1174), so only the job's own state and the viewer decide.
@@ -407,10 +419,15 @@ export async function boardContracts(
 			"boardCards",
 			cardData(ids, {
 				guildAuthor: shared.guildAuthor(),
-				infos: contractInfos(ids, undefined, true, shared.rules),
+				infos: contractInfos(ids, undefined, true, {
+					contracts: rows.contracts,
+					metas: rows.metas,
+					rules: shared.rules,
+				}),
 				jobs: jobRows,
 				picks,
-				tasks: tasksByOwner({ contractId: { $in: ids }, runId: null }),
+				rows,
+				tasks: rows.tasks(ids).then((tasks) => tasksBy("contractId", tasks)),
 			})
 		),
 		timedPart("boardRank", boardRankViewer(viewer, shared.rules)),
@@ -424,9 +441,9 @@ export async function boardContracts(
 	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {
 		const info = infos.get(String(group.contractId));
-		const rows = templates.get(String(group.contractId)) ?? [];
+		const tasks = templates.get(String(group.contractId)) ?? [];
 		const jobLock = info?.player ? jobs.get(String(info.id)) : null;
-		if (!info || rows.length === 0 || jobLock === undefined) {
+		if (!info || tasks.length === 0 || jobLock === undefined) {
 			return [];
 		}
 		const taken =
@@ -435,7 +452,7 @@ export async function boardContracts(
 		const lockNeeds = taken ? [] : needsOf(info, viewer, rank);
 		return [
 			{
-				...fromInfo(info, rows, look),
+				...fromInfo(info, tasks, look),
 				claimedAt: null,
 				completedAt: null,
 				deadline: null,

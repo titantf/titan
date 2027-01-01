@@ -265,6 +265,24 @@ function BookTop({
 	);
 }
 
+/** The title while nothing is read yet; a failed read leaves only it. */
+function BareTitle({
+	failed,
+	view,
+}: {
+	failed: boolean;
+	view: CollectionView;
+}) {
+	return failed ? (
+		<PageHeader
+			description={ABOUT[view]}
+			title={view === "book" ? "Collection Book" : "Checklist"}
+		/>
+	) : (
+		<Skeleton className="h-8 w-72" />
+	);
+}
+
 const NO_WEAPONS: CollectionItem[] = [];
 
 /** collection.php + load_collection.php */
@@ -304,16 +322,8 @@ export function CollectionBook({
 
 	const failed = firstLoadError(query);
 	const error = failed instanceof ApiError ? failed : null;
-	if (failed && !(error?.status === 403 || error?.status === 404)) {
-		return (
-			<QueryError
-				error={failed}
-				onRetry={() => query.refetch()}
-				title="Couldn't load this collection"
-			/>
-		);
-	}
-	if (error) {
+	const closed = error?.status === 403 || error?.status === 404;
+	if (error && closed) {
 		return views ? (
 			<HiddenTab message={error.message} />
 		) : (
@@ -322,16 +332,26 @@ export function CollectionBook({
 	}
 	const { data } = query;
 	const shown = data ? collectionTop(data) : top;
+	// In place of the items. The title and the tabs stay when the read failed.
+	const noItems = failed ? (
+		<QueryError
+			error={failed}
+			onRetry={() => query.refetch()}
+			title="Couldn't load this collection"
+		/>
+	) : (
+		<ItemGridSkeleton count={30} fill />
+	);
 	if (!shown) {
 		return (
 			<div className="space-y-3">
-				{views ?? <Skeleton className="h-8 w-72" />}
-				<ItemGridSkeleton count={30} fill />
+				{views ?? <BareTitle failed={failed !== null} view={view} />}
+				{noItems}
 			</div>
 		);
 	}
 
-	const canSlot = shown.owner.isOwner && view === "book";
+	const canSlot = shown.owner.isOwner && view === "book" && !failed;
 	const head = (
 		<BookTop
 			canSlot={canSlot}
@@ -348,7 +368,7 @@ export function CollectionBook({
 		return (
 			<div className="space-y-3">
 				{head}
-				<ItemGridSkeleton count={30} fill />
+				{noItems}
 			</div>
 		);
 	}

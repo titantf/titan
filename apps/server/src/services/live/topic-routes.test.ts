@@ -207,7 +207,11 @@ describe("activity posts", () => {
 
 	test("counts name a post for everyone, and never a reply or a guild-only post", () => {
 		const counts = routes.find((route) => route.name === "social:counts");
-		expect(counts?.fields).toEqual(["commentCount", "likeCount"]);
+		expect(counts?.fields).toEqual([
+			"commentCount",
+			"likeCount",
+			"reactionCount",
+		]);
 		expect(eventsFor(post, "update", {}).map(hintOf)).toEqual([
 			{ audience: { kind: "public" }, id: undefined, topic: "social" },
 			{ audience: { kind: "public" }, id: oid(0xd0), topic: "post-counts" },

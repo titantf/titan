@@ -1,7 +1,7 @@
 import {
-	CARD_DESIGNER_APPLICATIONS_OPEN,
 	CARD_DESIGNER_APPLY_HREF,
 	CARD_DESIGNER_DEADLINE_LABEL,
+	cardDesignerApplicationsOpen,
 } from "@hype/contracts/card-designers";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -12,11 +12,11 @@ import { CardArt } from "@/components/site/card-art";
 
 /**
  * The call for card designers (#897) on the cards and collection pages: draw
- * a card of the Series 7 deck and get your name on it. Shown while
- * CARD_DESIGNER_APPLICATIONS_OPEN is true; flip it off when the call closes.
+ * a card of the Series 7 deck and get your name on it. Gone after the last day
+ * to send art.
  */
 export function CardDesignerBanner({ className }: { className?: string }) {
-	if (!CARD_DESIGNER_APPLICATIONS_OPEN) {
+	if (!cardDesignerApplicationsOpen(new Date())) {
 		return null;
 	}
 	return (

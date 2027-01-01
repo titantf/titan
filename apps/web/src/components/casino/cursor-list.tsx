@@ -93,14 +93,17 @@ export function CursorList<T>({
 	const loading = query.isPending && items.length === 0;
 	if (loading && !sample) {
 		return (
-			<LoadingPart className="space-y-2" label={label} loading>
-				{ROW_KEYS.map((key) => (
-					<div
-						className={`rounded-md ${skeletonClassName}`}
-						key={key}
-						{...SKULLET_BLOCK}
-					/>
-				))}
+			<LoadingPart label={label} loading>
+				{/* The gaps on a box of their own: LoadingPart's has one child. */}
+				<div className="space-y-2">
+					{ROW_KEYS.map((key) => (
+						<div
+							className={`rounded-xl ${skeletonClassName}`}
+							key={key}
+							{...SKULLET_BLOCK}
+						/>
+					))}
+				</div>
 			</LoadingPart>
 		);
 	}

@@ -1249,6 +1249,7 @@ Action CmdSetAng(int client, int args)
 	if( args != 4 )
 	{
 		ReplyToCommand(client, "[SM] Usage: <#userid|name> <vector angles (X Y Z)>.");
+		return Plugin_Handled;
 	}
 
 	char arg1[32];
@@ -1318,6 +1319,7 @@ Action CmdSetPos(int client, int args)
 	if( args != 4 )
 	{
 		ReplyToCommand(client, "[SM] Usage: <#userid|name> <vector origin (X Y Z)>.");
+		return Plugin_Handled;
 	}
 
 	char arg1[32];
@@ -1383,6 +1385,7 @@ Action CmdBring(int client, int args)
 	if( !client )
 	{
 		ReplyToCommand(client, "Command can only be used %s", IsDedicatedServer() ? "in game on a dedicated server." : "in chat on a Listen server.");
+		return Plugin_Handled;
 	}
 
 	if( args != 1 && args != 2 )

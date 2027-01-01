@@ -1,5 +1,5 @@
 // Test plugin of game/tests/ff2-climb.sh (titantf/titan#6298): what a sniper rifle, the Disciplinary Action, the
-// Market Gardener and the Kunai do in a fight against a boss of the real Freak Fortress 2 with tf2x10. Never on a live server.
+// Market Gardener, the Kunai and an airblast do in a fight against a boss of the real Freak Fortress 2 with tf2x10. Never on a live server.
 //
 // Bots join and stand still. When a round runs, this plugin gives one of them the number of a weapon and lets it hit the
 // boss. It starts by itself and logs "CL ok: <check>", "CL FAILED: <check>", "CL look: <fact>" and "CL done".
@@ -21,6 +21,8 @@
 native int FF2_GetBossIndex(int client);
 native int FF2_GetRoundState();
 native float FF2_GetClientGlow(int client);
+native float FF2_GetBossCharge(int boss, int slot);
+native void FF2_SetBossCharge(int boss, int slot, float value);
 native bool TF2Attrib_SetByName(int entity, const char[] name, float value);
 
 enum
@@ -35,6 +37,9 @@ enum
 	Step_Air,
 	Step_Kunai,
 	Step_Decay,
+	Step_Blast,
+	Step_Crit,
+	Step_NoCrit,
 	Step_Done
 }
 
@@ -59,6 +64,7 @@ bool g_bCrit;        // the last hit was a crit
 bool g_bJump;        // and he was in a rocket jump then
 
 #include "ff2-boss-test/garden.sp"
+#include "ff2-boss-test/blast.sp"
 
 public Plugin myinfo =
 {
@@ -72,6 +78,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	HookEvent("player_hurt", OnHurt);
+	HookEvent("object_deflected", OnBlast);
 	HookUserMessage(GetUserMessageId("HudMsg"), OnText);
 	AddNormalSoundHook(OnSound);
 }
@@ -156,9 +163,10 @@ bool Holds(int client)
 	return GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == GetPlayerWeaponSlot(client, g_iSlot);
 }
 
-float Shot(int boss, int client, int index)
+float Shot(int boss, int client, int index, float charge)
 {
 	Item(client, TFWeaponSlot_Primary, index);
+	SetEntPropFloat(GetPlayerWeaponSlot(client, TFWeaponSlot_Primary), Prop_Send, "m_flChargedDamage", charge);
 	SDKHooks_TakeDamage(boss, client, client, 50.0, DMG_BULLET, GetPlayerWeaponSlot(client, TFWeaponSlot_Primary), _, _, false);
 	return FF2_GetClientGlow(boss);
 }
@@ -185,6 +193,7 @@ bool Behind(int boss, int client)
 		delete trace;
 		if (free)
 		{
+			MakeWay(boss, client);
 			TeleportEntity(boss, NULL_VECTOR, g_flLook, { 0.0, 0.0, 0.0 });
 			TeleportEntity(client, spot, g_flLook, { 0.0, 0.0, 0.0 });
 			TF2_RemoveCondition(client, TFCond_Cloaked); // a Spy bot cloaks before its turn, and cannot stab then
@@ -199,6 +208,25 @@ bool Behind(int boss, int client)
 	return false;
 }
 
+/** Who had a turn before still stands at the boss, and a melee weapon hits him first. He goes to where this player comes from. */
+void MakeWay(int boss, int client)
+{
+	float at[3], from[3], his[3];
+	GetClientAbsOrigin(boss, at);
+	GetClientAbsOrigin(client, from);
+	for (int other = 1; other <= MaxClients; other++)
+	{
+		if (other != boss && other != client && IsClientInGame(other) && IsPlayerAlive(other))
+		{
+			GetClientAbsOrigin(other, his);
+			if (GetVectorDistance(at, his) < 200.0)
+			{
+				TeleportEntity(other, from, NULL_VECTOR, { 0.0, 0.0, 0.0 });
+			}
+		}
+	}
+}
+
 bool NoPlayer(int entity, int mask)
 {
 	return entity < 1 || entity > MaxClients;
@@ -210,7 +238,8 @@ void OnHurt(Event event, const char[] name, bool dontBroadcast)
 	{
 		return;
 	}
-	if (event.GetInt("custom") == TF_CUSTOM_BACKSTAB || g_iStep == Step_Ground || g_iStep == Step_Air)
+	if (event.GetInt("custom") == TF_CUSTOM_BACKSTAB || g_iStep == Step_Ground || g_iStep == Step_Air ||
+		g_iStep == Step_Crit || g_iStep == Step_NoCrit)
 	{
 		g_iStab = event.GetInt("damageamount");
 		g_bCrit = event.GetBool("crit");
@@ -300,14 +329,17 @@ void Step(int boss, int client, float waited)
 			}
 			Check(Holds(client), "the Sniper has the rifle in the hand");
 			float before = FF2_GetClientGlow(boss);
-			float glow = Shot(boss, client, 526);
+			float glow = Shot(boss, client, 526, 150.0);
 			Check(before < 0.1 && glow < 0.1, "a hit with the Machina gives no outline (%.2f, then %.2f seconds)", before, glow);
 			Go(Step_Rifle);
 		}
 		case Step_Rifle:
 		{
-			float glow = Shot(boss, client, 851);
+			float glow = Shot(boss, client, 851, 0.0), half = Shot(boss, client, 851, 75.0), full = Shot(boss, client, 851, 150.0);
+			float after = Shot(boss, client, 851, 0.0);
 			Check(glow > 1.9 && glow < 2.1, "a hit with the AWPer Hand outlines the boss (%.2f seconds)", glow);
+			Check(half > 4.9 && half < 5.1 && full > 7.9 && full < 8.1, "a charge makes it longer (half %.2f, full %.2f seconds)", half, full);
+			Check(after > 7.9, "a hit without a charge makes it no shorter (%.2f seconds)", after);
 			Turn(TFClass_Soldier, TFWeaponSlot_Melee);
 			Go(Step_Shovel);
 		}
@@ -367,7 +399,21 @@ void Step(int boss, int client, float waited)
 			}
 			int now = GetClientHealth(client);
 			Check(now <= g_iHealth && now >= g_iHealth - 1, "the health stays: %d, and %d five seconds later", g_iHealth, now);
-			Finish();
+			if (!Turn(TFClass_Pyro, TFWeaponSlot_Primary))
+			{
+				Check(false, "there is a Pyro");
+				Finish();
+				return;
+			}
+			Go(Step_Blast);
+		}
+		case Step_Blast:
+		{
+			Blast(boss, client, waited);
+		}
+		case Step_Crit, Step_NoCrit:
+		{
+			Swing(boss, client, waited);
 		}
 	}
 }
@@ -441,7 +487,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		}
 		else if (g_bAttack && ready)
 		{
-			buttons = IN_ATTACK;
+			buttons = g_iStep == Step_Blast ? IN_ATTACK2 : IN_ATTACK;
 		}
 	}
 	return Plugin_Changed;

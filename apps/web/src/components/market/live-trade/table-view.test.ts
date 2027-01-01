@@ -205,7 +205,10 @@ describe("small formatters", () => {
 		expect(parseCents("$2.50")).toBe(250);
 		expect(parseCents("2,05")).toBe(205);
 		expect(parseCents(".5")).toBe(50);
+		expect(parseCents("$.5")).toBe(50);
 		expect(parseCents("12")).toBe(1200);
+		expect(parseCents("1,000")).toBe(100_000);
+		expect(parseCents("1,000.25")).toBe(100_025);
 		expect(parseCents("-1")).toBeNull();
 		expect(parseCents("1.234")).toBeNull();
 		expect(parseCents("abc")).toBeNull();

@@ -127,7 +127,8 @@ describe("explicit DTOs (no __v, _id only as an alias of id)", () => {
 
 		const campaign = {
 			banner: "",
-			enabled: true,
+			// A pass without rewards cannot be on.
+			enabled: false,
 			endsAt: "2026-12-01T00:00:00Z",
 			name: "Winter",
 			slug: "winter",

@@ -8,7 +8,7 @@ import {
 	giveawayEntries,
 	giveawayStatuses,
 	listEndedGiveaways,
-} from "./giveaway";
+} from "./giveaway-reads";
 import { clearCollections, makeUser, setupTestDb } from "./test-helpers";
 
 setupTestDb("giveaway-entry-counts");

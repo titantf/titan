@@ -21,11 +21,13 @@ import {
 	SupportTopicModel,
 	Tf2TradePostModel,
 	VoteModel,
+	WITH_GUILD_ONLY,
 	WorkshopCollectionModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
 import { cleanItemName } from "../commerce/items";
 import { assertNotTradeBanned } from "../core/trade-bans";
+import { guildEventReaders } from "../events/guild-viewer";
 import { isCatalogItem } from "../item-catalog/list";
 import { findMap } from "../maps/detail";
 import { mapKey } from "../maps/keys";
@@ -45,6 +47,8 @@ export interface PageScope {
 export interface PageFacts {
 	/** No new comments; the ones there stay, with their likes. */
 	closed: boolean;
+	/** One guild's own page: moderators outside it read and do not write. */
+	guildOnly?: boolean;
 	/** The page itself. */
 	href: string;
 	/** The id its row is kept under (a map's name in lower case). */
@@ -91,7 +95,8 @@ async function loadTrade(id: string): Promise<PageFacts | null> {
 async function loadEvent(id: string): Promise<PageFacts | null> {
 	const event = await EventModel.findById(
 		id,
-		"coHostIds deleted hostId pending title"
+		"coHostIds deleted guildId guildOnly hostId pending title",
+		WITH_GUILD_ONLY
 	).lean();
 	if (!event) {
 		return null;
@@ -101,12 +106,17 @@ async function loadEvent(id: string): Promise<PageFacts | null> {
 	const hosts = deleted
 		? only(hostId)
 		: only(hostId, ...(event.coHostIds ?? []));
+	const { guildOnly } = event;
+	const byHosts = deleted || event.pending ? hosts : null;
 	return page({
 		closed: deleted,
+		guildOnly: Boolean(guildOnly),
 		href: `/events/${id}`,
 		id,
 		ownerId: hostId ?? null,
-		readers: deleted || event.pending ? hosts : null,
+		readers: guildOnly
+			? await guildEventReaders({ ...event, deleted })
+			: byHosts,
 		title: event.title,
 	});
 }
@@ -373,7 +383,8 @@ export async function loadEventHosts(
 	const ids = [...eventIds.values()].map((id) => new ObjectId(id));
 	const events = await EventModel.find(
 		{ _id: { $in: ids } },
-		"coHostIds hostId"
+		"coHostIds hostId",
+		WITH_GUILD_ONLY
 	).lean();
 	const hosts = new Map(
 		events.map((event) => [

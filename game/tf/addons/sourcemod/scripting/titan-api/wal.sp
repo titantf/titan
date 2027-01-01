@@ -26,8 +26,89 @@
 #define WAL_SAVE_SECONDS 600
 /** A checkpoint this long with players on is logged. */
 #define WAL_SLOW_MS 100
+/** PRAGMA busy_timeout of the game's connection: how long a call waits for a lock. */
+#define STORE_BUSY_MS "50"
+/** The same while the second connection starts the WAL again. */
+#define WAL_RESTART_BUSY_MS "1000"
 
 static char s_WalPath[PLATFORM_MAX_PATH];
+
+/** Does the game hold the database alone? See Wal_Open. */
+static bool s_Alone;
+
+/**
+ * Open data/sqlite/<name>.sq3 for this process alone (SQLite's "unix-excl").
+ *
+ * SQLite's index of the WAL is else a file that every process maps into its
+ * memory (-shm). On 1 Jan 2027 that file was cut to its first 32 KB under the
+ * running game, and the next commit that needed the rest ended the server with
+ * SIGBUS. Held alone, the index is the game's own memory, and another program
+ * that opens the file is told that it is locked.
+ *
+ * Where that fails (Windows, or another program has the file open), the
+ * database opens as before.
+ */
+Database Wal_Open(const char[] name, char[] error, int maxlength)
+{
+	s_Alone = false;
+	Database db = SQLite_UseDatabase(name, error, maxlength);
+	char file[PLATFORM_MAX_PATH];
+	if (db == null || !Wal_FileOf(db, file, sizeof(file)))
+	{
+		return db;
+	}
+	// Nothing has read the file yet, so this connection has no lock and no index.
+	delete db;
+	char why[256];
+	db = Wal_Connect(file, "vfs=unix-excl", why, sizeof(why));
+	if (db != null)
+	{
+		// The lock comes with the first read. Without the short wait, a program that has the file open holds up the load.
+		SQL_FastQuery(db, "PRAGMA busy_timeout=50");
+		DBResultSet rs = SQL_Query(db, "SELECT COUNT(*) FROM sqlite_master");
+		if (rs != null)
+		{
+			delete rs;
+			s_Alone = true;
+			return db;
+		}
+		SQL_GetError(db, why, sizeof(why));
+		delete db;
+	}
+	LogMessage("%s the local database is shared with other programs: %s", PLUGIN_TAG, why);
+	return SQLite_UseDatabase(name, error, maxlength);
+}
+
+/** Is the index of the WAL the game's own memory? */
+bool Wal_IsAlone()
+{
+	return s_Alone;
+}
+
+/** The full path as SQLite knows it: the server's own folder is not the game folder. */
+static bool Wal_FileOf(Database db, char[] file, int maxlength)
+{
+	file[0] = '\0';
+	DBResultSet rs = SQL_Query(db, "PRAGMA database_list");
+	if (rs != null && rs.FetchRow())
+	{
+		rs.FetchString(2, file, maxlength);
+	}
+	delete rs;
+	return file[0] != '\0';
+}
+
+static Database Wal_Connect(const char[] file, const char[] options, char[] error, int maxlength)
+{
+	char uri[PLATFORM_MAX_PATH + 64];
+	FormatEx(uri, sizeof(uri), "file:%s?%s", file, options);
+	KeyValues kv = new KeyValues("titan_local");
+	kv.SetString("driver", "sqlite");
+	kv.SetString("database", uri);
+	Database db = SQL_ConnectCustom(kv, error, maxlength, false);
+	delete kv;
+	return db;
+}
 
 /** Store_Open: no automatic checkpoint inside a commit. */
 void Wal_Init()
@@ -98,25 +179,13 @@ bool Wal_IsSaving()
 
 static bool Wal_OpenBeside()
 {
-	// The full path as SQLite knows it: the server's own folder is not the game folder.
 	char file[PLATFORM_MAX_PATH];
-	DBResultSet rs = SQL_Query(g_DB, "PRAGMA database_list");
-	if (rs != null && rs.FetchRow())
-	{
-		rs.FetchString(2, file, sizeof(file));
-	}
-	delete rs;
-	char uri[PLATFORM_MAX_PATH + 32];
-	FormatEx(uri, sizeof(uri), "file:%s?cache=private", file);
-	KeyValues kv = new KeyValues("titan_local_save");
-	kv.SetString("driver", "sqlite");
-	kv.SetString("database", uri);
 	char error[256] = "no path";
-	if (file[0] != '\0')
+	if (Wal_FileOf(g_DB, file, sizeof(file)))
 	{
-		s_SaveDB = SQL_ConnectCustom(kv, error, sizeof(error), false);
+		// Both connections must open the file in the same way: they share its lock and the index.
+		s_SaveDB = Wal_Connect(file, s_Alone ? "cache=private&vfs=unix-excl" : "cache=private", error, sizeof(error));
 	}
-	delete kv;
 	if (s_SaveDB == null)
 	{
 		LogError("%s no second connection for the saves: %s", PLUGIN_TAG, error);
@@ -133,7 +202,8 @@ static void Wal_NextPass()
 /**
  * One pass copies what the WAL held at its start. Commits made meanwhile need
  * another, much shorter pass. When a pass finds nothing new, the next commit
- * starts the WAL again from its beginning, and the file stops growing.
+ * starts the WAL again from its beginning, and the file stops growing
+ * (Wal_RestartBeside).
  */
 static void Wal_OnPass(Database db, DBResultSet rs, const char[] error, any data)
 {
@@ -155,7 +225,37 @@ static void Wal_OnPass(Database db, DBResultSet rs, const char[] error, any data
 	}
 	LogMessage("%s saved a %d KB WAL beside the game in %d ms, %d passes, %d pages left", PLUGIN_TAG, FileSize(s_WalPath) / 1024,
 		RoundToNearest((GetEngineTime() - s_SaveStart) * 1000.0), s_Pass, frames - copied);
+	if (copied < frames)
+	{
+		s_Pass = 0;
+		return;
+	}
+	Wal_RestartBeside();
+}
+
+/**
+ * The commit that starts the WAL again waits until the disk has its new header.
+ * In a game frame that holds up all players (#2834), so the second connection
+ * makes that commit. It changes no data: nothing reads user_version.
+ *
+ * It holds the write lock while it waits. A commit of the game in that moment
+ * waits for it, as it did for its own header, instead of failing after 50 ms.
+ */
+static void Wal_RestartBeside()
+{
+	SQL_FastQuery(g_DB, "PRAGMA busy_timeout=" ... WAL_RESTART_BUSY_MS);
+	s_SaveDB.Query(Wal_OnRestart, "PRAGMA user_version=1", _, DBPrio_Low);
+}
+
+static void Wal_OnRestart(Database db, DBResultSet rs, const char[] error, any data)
+{
+	SQL_FastQuery(g_DB, "PRAGMA busy_timeout=" ... STORE_BUSY_MS);
 	s_Pass = 0;
+	if (error[0] != '\0')
+	{
+		// No harm: the next commit of the game starts the WAL again, as before.
+		LogMessage("%s the WAL was not started again beside the game: %s", PLUGIN_TAG, error);
+	}
 }
 
 /**

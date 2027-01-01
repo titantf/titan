@@ -17,6 +17,14 @@ describe("matchScore", () => {
 		expect(matchScore("nametag", "Name Tag")).toBe(MATCH.nearly);
 	});
 
+	test("ł, ø, đ and ß count as the plain letters typed for them", () => {
+		expect(foldText("Łódź Straße Đorđe Søren Æsir")).toBe(
+			"lodz strasse dorde soren aesir"
+		);
+		expect(matchScore("michalek", "Michałek")).toBe(MATCH.exact);
+		expect(matchScore("michałek", "Michalek")).toBe(MATCH.exact);
+	});
+
 	test("a plural is almost the name itself", () => {
 		expect(matchScore("contract", "Contracts")).toBe(MATCH.nearly);
 		expect(matchScore("guild", "Guilds")).toBe(MATCH.nearly);

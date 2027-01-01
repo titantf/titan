@@ -1,3 +1,4 @@
+import type { OwnReaction } from "@hype/contracts/reaction-state";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
 import { useEffect, useRef, useState } from "react";
@@ -7,12 +8,19 @@ import { Byline, CommentRow } from "@/components/forum/comment-row";
 import { ForumText } from "@/components/forum/forum-text";
 import { PollCard } from "@/components/forum/poll-card";
 import {
+	ReactionOverlay,
+	ReactionRow,
+	type ReactionTarget,
+} from "@/components/forum/reactions";
+import {
 	ReplyComposer,
 	type ReplyTarget,
 } from "@/components/forum/reply-composer";
 import { KeyboardScreen } from "@/components/keyboard-screen";
-import { LoadMore, Refresh, StateView } from "@/components/ui";
+import { LoadMore, Refresh, StateView, ToggleRow } from "@/components/ui";
 import { useApi, useInfiniteApi } from "@/hooks/use-api";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useForumReactions } from "@/hooks/use-forum-reactions";
 import { plural } from "@/lib/format";
 import {
 	deletedThreadNote,
@@ -20,7 +28,9 @@ import {
 	forumRows,
 	postedOffPage,
 } from "@/lib/forum";
-import { paths } from "@/lib/query-keys";
+import { openScreen } from "@/lib/navigate";
+import { keys, paths } from "@/lib/query-keys";
+import type { Box } from "@/lib/reactions";
 import type { ForumComment, ForumCommentList, ThreadDetail } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -70,15 +80,53 @@ function useScrollTo(rows: ForumRow[], target: string | null) {
 	return { list, onScrollToIndexFailed };
 }
 
+/** Its author turns the reactions of the thread off, and on again (#6345). */
+function AllowReactions({ thread }: { thread: ThreadDetail["thread"] }) {
+	const save = useApiMutation<boolean, { allowReactions: boolean }>({
+		// The replies follow the thread.
+		invalidate: () => [
+			keys.forumThread(thread.id),
+			keys.forumComments(thread.id),
+		],
+		request: (allowReactions) => ({
+			body: { allowReactions },
+			method: "PATCH",
+			path: paths.forumThreadOptions(thread.id),
+		}),
+		successMessage: ({ allowReactions }) =>
+			allowReactions
+				? "Reactions are on."
+				: "Reactions are off. The ones there are kept.",
+	});
+	const saved = thread.allowReactions !== false;
+	return (
+		<View className="-mx-4 -mb-4">
+			<ToggleRow
+				description="Players can add an emoji or emote to it and its replies"
+				disabled={save.isPending}
+				label="Allow reactions"
+				onChange={(on) => save.mutate(on)}
+				value={save.isPending ? (save.variables ?? saved) : saved}
+			/>
+		</View>
+	);
+}
+
 function ThreadHeader({
 	detail,
+	onOpenTray,
+	onReact,
 	onShowAll,
 }: {
 	detail: ThreadDetail;
+	/** Absent, as `onReact`: the viewer cannot react here. */
+	onOpenTray?: (anchor: Box) => void;
+	onReact?: (reaction: OwnReaction) => void;
 	/** Set while only one conversation shows (opened from a notification). */
 	onShowAll?: () => void;
 }) {
-	const { poll, stats, thread, viewer } = detail;
+	const { poll, reactions, stats, thread, viewer } = detail;
+	const reacted = reactions.reduce((sum, { count }) => sum + count, 0);
 	return (
 		<View className="gap-3 border-border border-b p-4">
 			<Text className="font-bold text-foreground text-xl">{thread.title}</Text>
@@ -98,8 +146,19 @@ function ThreadHeader({
 			) : null}
 			<Text className="text-muted text-xs">
 				{plural(stats.views, "view")} · {plural(stats.comments, "comment")} ·{" "}
-				{plural(stats.reactions, "reaction")}
+				{plural(reacted, "reaction")}
 			</Text>
+			{onShowAll ? null : (
+				<ReactionRow
+					groups={reactions}
+					label="React"
+					onOpen={onOpenTray}
+					onReact={onReact}
+				/>
+			)}
+			{viewer.isAuthor && viewer.canEdit && !onShowAll ? (
+				<AllowReactions thread={thread} />
+			) : null}
 			{onShowAll ? (
 				<Button onPress={onShowAll} size="sm" variant="secondary">
 					<Button.Label>Show the whole thread</Button.Label>
@@ -122,7 +181,7 @@ function NoReply({ detail }: { detail: ThreadDetail }) {
 	}
 	return viewer.signedIn ? null : (
 		<View className="px-4 py-2">
-			<Button onPress={() => router.push("/me")} variant="secondary">
+			<Button onPress={() => openScreen("/me")} variant="secondary">
 				<Button.Label>Sign in to reply</Button.Label>
 			</Button>
 		</View>
@@ -143,6 +202,51 @@ export default function ThreadScreen() {
 	);
 }
 
+/** What the thread and its comments do with a reaction or a like (#6345). */
+function useThreadReactions(id: string, detail: ThreadDetail | undefined) {
+	const [target, setTarget] = useState<ReactionTarget | null>(null);
+	const { like, react } = useForumReactions(id);
+	const viewer = detail?.viewer;
+	const canLike = viewer?.signedIn === true && !detail?.thread.archived;
+	const canReact = viewer?.canReact === true;
+	const groups = detail?.reactions ?? [];
+
+	const onLike = ({ id: commentId, liked }: ForumComment) =>
+		like({ commentId, liked: !liked });
+	const onOpenTray = (comment: ForumComment, anchor: Box) =>
+		setTarget({
+			anchor,
+			commentId: comment.id,
+			groups: comment.reactions ?? [],
+			liked: comment.liked,
+		});
+	const onReact = (comment: ForumComment, reaction: OwnReaction) =>
+		react({ ...reaction, commentId: comment.id });
+
+	return {
+		comments: {
+			onLike: canLike ? onLike : undefined,
+			...(canReact ? { onOpenTray, onReact } : {}),
+		},
+		thread: canReact
+			? {
+					onOpenTray: (anchor: Box) =>
+						setTarget({ anchor, commentId: null, groups }),
+					onReact: (reaction: OwnReaction) =>
+						react({ ...reaction, commentId: null }),
+				}
+			: {},
+		tray: target ? (
+			<ReactionOverlay
+				onClose={() => setTarget(null)}
+				onLike={(commentId, liked) => like({ commentId, liked })}
+				onReact={(commentId, reaction) => react({ ...reaction, commentId })}
+				target={target}
+			/>
+		) : null,
+	};
+}
+
 function OpenThread() {
 	const { comment, id } = useLocalSearchParams<{
 		comment?: string;
@@ -161,7 +265,9 @@ function OpenThread() {
 		focus ? { focus } : undefined
 	);
 	const thread = detail.data?.thread;
-	const canReply = detail.data?.viewer.canComment === true;
+	const viewer = detail.data?.viewer;
+	const canReply = viewer?.canComment === true;
+	const reactions = useThreadReactions(id, detail.data);
 	const rows = thread ? forumRows(comments.items) : [];
 	const target = posted ?? focus;
 	const { list, onScrollToIndexFailed } = useScrollTo(rows, target);
@@ -207,6 +313,7 @@ function OpenThread() {
 						<ThreadHeader
 							detail={detail.data}
 							onShowAll={focus ? () => setWholeFor(focus) : undefined}
+							{...reactions.thread}
 						/>
 					) : null
 				}
@@ -232,9 +339,11 @@ function OpenThread() {
 								: undefined
 						}
 						row={item}
+						{...reactions.comments}
 					/>
 				)}
 			/>
+			{reactions.tray}
 			{canReply ? (
 				<ReplyComposer
 					onCancelReply={() => setReplyTo(null)}

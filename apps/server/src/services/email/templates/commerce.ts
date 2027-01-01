@@ -241,7 +241,9 @@ export function sideSummary(
 			}
 			return e.currency === "credits"
 				? [`${formatCents(e.amount, locale)} in credits`]
-				: [`${formatNumber(e.amount, locale)} gems`];
+				: [
+						`${formatNumber(e.amount, locale)} ${e.amount === 1 ? "gem" : "gems"}`,
+					];
 		}),
 	];
 	return parts.length > 0 ? joinAnd(parts) : "nothing";
@@ -289,6 +291,9 @@ const tradeGroup = (
 function offerLead(asked: number, offered: number): string {
 	if (asked === 0) {
 		return "{b} sent you an offer that asks for nothing back.";
+	}
+	if (offered === 0) {
+		return "{b} sent you an offer that gives nothing back for what they want.";
 	}
 	return Math.max(asked, offered) > ITEMS_SHOWN
 		? "{b} wants to trade with you. It is a big offer: the full list of items is on the site."

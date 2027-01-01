@@ -84,6 +84,7 @@ fn backup_and_restore_roundtrip_keeps_titan_packs() {
     // Installed packs stay where they were.
     assert!(tf2.custom_dir.join("titan-core/big.vtf").is_file());
     assert!(tf2.disabled_dir().join("titan-maps/m.bsp").is_file());
+    assert_eq!(report.kept, ["titan-core"]);
     let [previous] = report.previous.as_slice() else { panic!("one place: {:?}", report.previous) };
     assert!(previous.starts_with(tf2.pre_restore_dir()));
     assert_eq!(
@@ -92,6 +93,23 @@ fn backup_and_restore_roundtrip_keeps_titan_packs() {
     );
     assert!(!previous.join("custom/titan-core").exists());
     assert!(staging_is_clean(&tf2));
+}
+
+#[test]
+fn a_restore_that_was_cut_off_while_unpacking_is_dropped() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    let root = tf2.restore_staging_dir();
+    put(&root.join("1/titan-unpacking"), "");
+    put(&root.join("1/custom/hud/a.res"), "half");
+    // This one was moving the player's folders.
+    put(&root.join("2/custom/titan-core/a.vtf"), "B");
+    let zip = dir.path().join("b.zip");
+    make_zip(&zip, &[(MARKER, Some(&marker())), ("custom/hud/a.res", Some(b"x"))]);
+    restore_blocking(&tf2, &zip, |_, _| {}).expect("restore");
+    let left: Vec<_> = std::fs::read_dir(&root).expect("read").map(|e| e.expect("entry").file_name()).collect();
+    assert_eq!(left, ["2"]);
+    assert!(!tf2.custom_dir.join("titan-unpacking").exists());
 }
 
 #[test]

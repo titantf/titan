@@ -141,6 +141,22 @@ export async function assertOwnPreset(
 	presetIn(await readPresets(userId, session), presetOfLayer(layer));
 }
 
+/** What a player hears about a name that can't be saved. */
+const REFUSED_NAMES = {
+	blocked: [
+		"NAME_NOT_ALLOWED",
+		"This name has a word that is not allowed. Choose another name.",
+	],
+	invalid: [
+		"INVALID_NAME",
+		"A name has 1 to 32 letters, numbers or signs, without quotes.",
+	],
+	long: [
+		"INVALID_NAME",
+		"This name takes more room than the game's menu has. Use a shorter one.",
+	],
+} as const;
+
 /** The name to save, after the filter; no other preset may show the same one. */
 export function allowedPresetName(
 	list: PresetList,
@@ -149,17 +165,8 @@ export function allowedPresetName(
 ): string {
 	const checked = checkPresetName(raw);
 	if (!checked.ok) {
-		throw checked.reason === "blocked"
-			? new InventoryError(
-					400,
-					"NAME_NOT_ALLOWED",
-					"This name has a word that is not allowed. Choose another name."
-				)
-			: new InventoryError(
-					400,
-					"INVALID_NAME",
-					"A name has 1 to 32 letters, numbers or signs, without quotes."
-				);
+		const [code, message] = REFUSED_NAMES[checked.reason];
+		throw new InventoryError(400, code, message);
 	}
 	const key = presetNameKey(checked.name);
 	if (

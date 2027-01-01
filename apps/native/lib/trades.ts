@@ -6,14 +6,35 @@ import { formatCreditsFull, formatNumberFull } from "./format";
 
 export type TradeAction = "accept" | "decline" | "cancel";
 
+/**
+ * Why an open offer cannot be accepted now, in the words of the website
+ * (offer-card.tsx): an item in it was sold, used or traded in the meantime.
+ * Null while every item is there.
+ */
+export function goneNote(
+	offer: Pick<TradeOffer, "partner" | "role" | "sender">
+): string | null {
+	const { mine, theirs } = sidesOf(offer);
+	if (mine.items.some((entry) => entry.gone)) {
+		return "You no longer have an item in this offer, so it can't be accepted now.";
+	}
+	return theirs.items.some((entry) => entry.gone)
+		? `${theirs.user.name} no longer has an item in this offer, so it can't be accepted now.`
+		: null;
+}
+
 /** Actions the viewer may take on an offer (only while it is pending). */
 export function tradeActions(
-	offer: Pick<TradeOffer, "role" | "status">
+	offer: Pick<TradeOffer, "partner" | "role" | "sender" | "status">
 ): TradeAction[] {
 	if (offer.status !== "pending") {
 		return [];
 	}
-	return offer.role === "partner" ? ["accept", "decline"] : ["cancel"];
+	if (offer.role === "sender") {
+		return ["cancel"];
+	}
+	// Accepting it would only end the offer for both players.
+	return goneNote(offer) ? ["decline"] : ["accept", "decline"];
 }
 
 /** Status after a successful action (for optimistic updates). */

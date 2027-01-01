@@ -13,7 +13,7 @@
 #define GUIDE_TRAIL 4   // a trail with arrows on the ground
 #define GUIDE_ACTION 5  // all of it, and exactly what to do; every repeat after it is one higher
 
-#define GUIDE_SPOTS 13  // most places in one step
+#define GUIDE_SPOTS 14  // most places in one step
 #define GUIDE_LABEL 40
 
 #define GUIDE_HOW_LADDER_UP 4 // NavTraverseType: how a way enters an area

@@ -18,6 +18,7 @@ const PREFS_QUERY_KEY = ["core", "settings", "notifications"] as const;
 
 export type NotificationFlag =
 	| "eventReminders"
+	| "guildGiveaways"
 	| "launcher"
 	| "launcherQuietInGame"
 	| "newVotes"

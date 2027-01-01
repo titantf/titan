@@ -39,21 +39,26 @@ async function allSteps(
  * after-commit step left pending (services/legends/fold.ts). The fold runs
  * inline after each commit; this is the backstop. Then the community fight
  * (services/legends/fight.ts): today's orders, their ticks, filled and missed
- * orders, closed votes.
+ * orders, closed votes. A fold that fails does not keep back the fight (#6527).
  */
 export const legendsFoldJob = defineJob({
 	name: "legends-fold",
 	async run(ctx) {
-		const folded = await foldPendingLegends();
-		// The community fight (#775): orders and the vote, after the backstop.
-		const now = new Date();
-		const fight = await runLegendFight(now);
-		// Heals (#1002): regen, the escort, counterattack and second wind.
-		const heals = await runLegendHeals(now);
-		if (fight.filled + fight.missed + fight.votes + heals.healed > 0) {
-			ctx.log("legends fight", { ...fight, ...heals });
-		}
-		return { ...folded, ...fight, ...heals };
+		return await allSteps("legends.fold_step_failed", {
+			fold: foldPendingLegends,
+			fight: async () => {
+				// The community fight (#775): orders and the vote, after the backstop.
+				const now = new Date();
+				const fight = await runLegendFight(now);
+				// Heals (#1002): regen, the escort, counterattack and second wind.
+				// Only after the orders: a filled one stops the second wind.
+				const heals = await runLegendHeals(now);
+				if (fight.filled + fight.missed + fight.votes + heals.healed > 0) {
+					ctx.log("legends fight", { ...fight, ...heals });
+				}
+				return { ...fight, ...heals };
+			},
+		});
 	},
 	schedule: "*/10 * * * *",
 });

@@ -35,6 +35,7 @@ const {
 	GuildModel,
 	GuildPendingModel,
 	InventoryItemModel,
+	MarketListingModel,
 	ProfileModel,
 	StoreItemModel,
 } = await import("@hype/db");
@@ -380,6 +381,28 @@ describe("GET /item", () => {
 			})
 		);
 		expect(prices).toEqual([750, null, 1000, null, 1000]);
+	});
+
+	test("counts the listings for credits, not those that ask for items", async () => {
+		const base = { price: 1000, quality: "Common", type: "Hat" };
+		const [mixed, swap] = await StoreItemModel.create([
+			{ ...base, name: "Mixed Cap" },
+			{ ...base, name: "Swap Cap" },
+		]);
+		const sellerId = userIds.Alpha;
+		await MarketListingModel.create([
+			{ itemId: mixed?._id, price: 900, sellerId },
+			{ forItems: true, itemId: mixed?._id, price: 0, sellerId },
+			{ forItems: true, itemId: swap?._id, price: 50, sellerId },
+		]);
+		clearCache();
+		const answers = await Promise.all(
+			[mixed, swap].map((item) => get<ItemLookup>(`/item?q=${item?._id}`))
+		);
+		expect(answers.map((answer) => answer.body)).toMatchObject([
+			{ market: { listings: 1, lowestListing: 900 } },
+			{ market: { listings: 0, lowestListing: null } },
+		]);
 	});
 
 	test("a multi-line description arrives with real line breaks (#1257)", async () => {

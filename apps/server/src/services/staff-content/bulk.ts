@@ -1,9 +1,12 @@
 // The parts every staff bulk action shares (#1214, forum threads, replies,
 // posts and comments): run a row service for each id, one after another, and
 // say in a few words why a row was left alone. One row that cannot be changed
-// never holds back the rest.
+// never holds back the rest. An unexpected error stops the run, and the answer
+// still says which rows changed before it.
 import { DomainError } from "@hype/contracts/errors";
 import type { ForumBulkResult } from "@hype/contracts/forum-bulk";
+
+import { logEvent } from "../../lib/request-log";
 
 const SKIP_WORDS: Record<string, string> = {
 	ALREADY_REMOVED: "already removed",
@@ -29,13 +32,35 @@ export function skipWords(error: DomainError): string {
 	return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
-/** Runs `step` for each id in order; a domain error skips that row only. */
+/**
+ * An unexpected error ends the run. The rows before it are saved, so staff get
+ * them as changed; with nothing changed yet they get the error itself.
+ */
+function stopAt(
+	result: ForumBulkResult,
+	[failed, ...rest]: string[],
+	error: unknown
+): void {
+	if (failed === undefined || result.changed.length === 0) {
+		throw error;
+	}
+	logEvent("warn", { action: "staff_content.bulk_stopped", id: failed }, error);
+	result.skipped.push(
+		{ id: failed, why: "hit an error, check it and try again" },
+		...rest.map((id) => ({ id, why: "not tried after an error" }))
+	);
+}
+
+/**
+ * Runs `step` for each id in order. A domain error skips that row only, any
+ * other error stops the run (`stopAt`).
+ */
 export async function eachRow(
 	ids: string[],
 	step: (id: string) => Promise<string | null>
 ): Promise<ForumBulkResult> {
 	const result: ForumBulkResult = { changed: [], skipped: [] };
-	for (const id of ids) {
+	for (const [at, id] of ids.entries()) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one row at a time, in order, each with its own transaction
 			const skip = await step(id);
@@ -46,7 +71,8 @@ export async function eachRow(
 			}
 		} catch (error) {
 			if (!(error instanceof DomainError)) {
-				throw error;
+				stopAt(result, ids.slice(at), error);
+				break;
 			}
 			result.skipped.push({ id, why: skipWords(error) });
 		}

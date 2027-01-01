@@ -31,6 +31,7 @@ import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { countLabel, maxTicketPurchase } from "./format";
 import { QuickAmounts } from "./quick-stake-bar";
+import { useRowStart } from "./use-row-start";
 
 /** Ticket chips in "Auto buy" (1 lucky coin each). */
 const TICKET_CHIPS = [10, 50, 100, 500];
@@ -60,8 +61,8 @@ export function AutoBuyDialog({
 	defaultStart: number;
 	luckycoins: number;
 	maxBatch: number;
-	/** Consecutive tickets from `start`. */
-	onBuy: (start: number, amount: number) => void;
+	/** Consecutive tickets from `start`; `done` runs once they are bought. */
+	onBuy: (start: number, amount: number, done: () => void) => void;
 	onOpenChange: (open: boolean) => void;
 	/** `count` random free tickets. */
 	onRandom: (count: number) => void;
@@ -70,17 +71,20 @@ export function AutoBuyDialog({
 }) {
 	const [mode, setMode] = useState<Mode>("random");
 	const [amount, setAmount] = useState("");
-	const [start, setStart] = useState("");
+	const start = useRowStart(defaultStart);
 	const random = mode === "random";
-	const startValue = Number(start || defaultStart);
 	const amountValue = Number(amount);
 	const cap = random ? LOTTERY_BATCH_MAX : maxBatch;
 	const valid =
 		Number.isInteger(amountValue) &&
 		amountValue > 0 &&
 		amountValue <= cap &&
-		(random || (Number.isInteger(startValue) && startValue > 0));
+		(random || (Number.isInteger(start.value) && start.value > 0));
 	const affordable = maxTicketPurchase(luckycoins, cap);
+	const buyRow = () => {
+		start.keep();
+		onBuy(start.value, amountValue, start.forget);
+	};
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
@@ -123,9 +127,11 @@ export function AutoBuyDialog({
 							<Input
 								id="autobuy-start"
 								inputMode="numeric"
-								onChange={(e) => setStart(e.target.value.replace(/\D/g, ""))}
+								onChange={(e) =>
+									start.setText(e.target.value.replace(/\D/g, ""))
+								}
 								placeholder={String(defaultStart)}
-								value={start}
+								value={start.text}
 							/>
 						</div>
 					)}
@@ -141,9 +147,7 @@ export function AutoBuyDialog({
 					<Button
 						busy={pending}
 						disabled={!valid}
-						onClick={() =>
-							random ? onRandom(amountValue) : onBuy(startValue, amountValue)
-						}
+						onClick={() => (random ? onRandom(amountValue) : buyRow())}
 					>
 						{valid ? (
 							<>
@@ -180,7 +184,12 @@ export function useRandomTickets(
 					init
 				)
 			),
-		onError: (error) => toast.error(error.message),
+		onError: (error) => {
+			toast.error(error.message);
+			// Without an answer the tickets can be bought all the same.
+			queryClient.invalidateQueries({ queryKey: LOTTERY_KEY });
+			invalidateMe();
+		},
 		onMutate: () => holdBulkJob("lottery"),
 		onSettled: () => releaseBulkJob("lottery"),
 		onSuccess: ({ jobId }) => {

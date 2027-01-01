@@ -14,6 +14,7 @@
 // (idempotency key `birthday:<userId>:<year>`).
 import { birthdayHatName } from "@hype/contracts/flair-birthday";
 import { EmailOutboxModel, ProfileModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { Failures } from "../../lib/failures";
 import { birthdayHatNotice, birthdayNotify } from "../birthday-gifts/notices";
@@ -199,6 +200,27 @@ async function takesMail(userId: string, now: Date): Promise<boolean> {
 	return !(await bannedUserIds([userId], now)).has(userId);
 }
 
+/**
+ * The hat for a player who gets no email, saved together with the
+ * notification about it: a run that fails gives neither, so the next one
+ * gives both (#6445). True when the hat is new.
+ */
+const giveHatAndTell = (
+	row: Candidate,
+	{ hatName, year }: { hatName: string; year: number }
+): Promise<boolean> =>
+	withTransaction(async (session) => {
+		const hat = await giveBirthdayHat(row.steamId ?? "", year, session);
+		if (!hat?.isNew) {
+			return false;
+		}
+		await birthdayNotify(
+			[birthdayHatNotice(String(row.userId), { hatName, year })],
+			session
+		);
+		return true;
+	});
+
 /** One player's hat, then the email or, without one, the notification. */
 async function celebrate(
 	row: Candidate,
@@ -207,19 +229,19 @@ async function celebrate(
 	const userId = String(row.userId);
 	const { year } = localDate(now, row.settings?.timezone);
 	const hatName = birthdayHatName(year);
-	const hat = hatName ? await giveBirthdayHat(row.steamId ?? "", year) : null;
-	if (!(hat && hatName)) {
+	if (!hatName) {
 		return { hat: false, mail: false };
 	}
 	const idempotencyKey = `birthday:${userId}:${year}`;
 	if (await EmailOutboxModel.exists({ idempotencyKey })) {
-		return { hat: hat.isNew, mail: false };
+		return { hat: false, mail: false };
 	}
 	if (!(mailOn && (await takesMail(userId, now)))) {
-		if (hat.isNew) {
-			await birthdayNotify([birthdayHatNotice(userId, { hatName, year })]);
-		}
-		return { hat: hat.isNew, mail: false };
+		return { hat: await giveHatAndTell(row, { hatName, year }), mail: false };
+	}
+	const hat = await giveBirthdayHat(row.steamId ?? "", year);
+	if (!hat) {
+		return { hat: false, mail: false };
 	}
 	const data = await birthdayEmailData(row, { hatName, now, year });
 	const result = await enqueue({

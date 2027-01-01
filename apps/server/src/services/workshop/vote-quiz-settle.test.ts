@@ -6,6 +6,7 @@ import {
 	mongoose,
 	NotificationModel,
 	ProfileModel,
+	VoteQuizModel,
 	VoteResultModel,
 } from "@hype/db";
 
@@ -17,6 +18,7 @@ import {
 	setupTestDb,
 	type TestUser,
 } from "../casino/test-helpers";
+import { failOnCall } from "../market/testing/failpoint";
 import {
 	afterEnd,
 	ledgerOf,
@@ -26,7 +28,7 @@ import {
 } from "./vote-bet.fixtures";
 import { getVoteDetail } from "./vote-queries";
 import { pick, quizRow, seedQuiz } from "./vote-quiz.fixtures";
-import { payVoteQuizzes } from "./vote-quiz-settle";
+import { type PaidVoteQuizzes, payVoteQuizzes } from "./vote-quiz-settle";
 import { acceptVote, closeVote, deleteVote } from "./votes";
 
 setupTestDb("vote-quiz-settle");
@@ -101,6 +103,39 @@ describe("at the end date", () => {
 		expect((await payVoteQuizzes(afterEnd(vote))).paid).toBe(1);
 		expect(await ledgerOf(ann)).toEqual(PAID);
 		expect(await ledgerOf(cat)).toEqual([]);
+	});
+
+	test("one that cannot be closed keeps no other quiz from paying", async () => {
+		const due = await seedQuiz(author, { reward: REWARD });
+		const closed = await seedQuiz(author, { reward: REWARD });
+		await pick(ann, due, due.a);
+		await pick(ann, closed, closed.a);
+		await closeVote(player(author), closed.id, "Done");
+		const now = afterEnd(due);
+
+		// Two quizzes are over: closing the first of them fails.
+		const broken = failOnCall(VoteQuizModel, "updateOne");
+		let run: PaidVoteQuizzes;
+		try {
+			run = await payVoteQuizzes(now);
+		} finally {
+			broken.restore();
+		}
+		const left = await VoteQuizModel.find({ status: "open" }).lean();
+		expect(left).toHaveLength(1);
+		expect(run).toEqual({
+			failed: [`${left[0]?._id}: Failpoint: failpoint`],
+			paid: 2,
+			settled: 2,
+		});
+
+		// Once it works again, the next run pays that one too.
+		expect(await payVoteQuizzes(now)).toEqual({
+			failed: [],
+			paid: 1,
+			settled: 1,
+		});
+		expect(await ledgerOf(ann)).toEqual([...PAID, ...PAID, ...PAID]);
 	});
 
 	test("nothing for the author, extra votes with tickets or a deleted player", async () => {

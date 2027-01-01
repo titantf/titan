@@ -127,10 +127,13 @@ export function PetFood({
 /** What an owner does with a pet (#1608): wear, name, title, feed and breed it, send it out (#3612), change its look (#366), and let it go (#3610). */
 export function PetCare({
 	item,
+	onGone,
 	pet,
 	stays,
 }: {
 	item: InventoryRow;
+	/** The pet was let go: there is nothing left to show. */
+	onGone?: () => void;
 	pet: PetCopyView;
 	/** It can't leave its owner (now), so it can't be released either. */
 	stays: boolean;
@@ -200,7 +203,7 @@ export function PetCare({
 					<MapIcon />
 					Send out
 				</Button>
-				{worn || stays ? null : (
+				{worn || own?.inLoadout || stays ? null : (
 					<Button
 						onClick={() => setReleasing(true)}
 						size="sm"
@@ -239,6 +242,7 @@ export function PetCare({
 			{releasing ? (
 				<PetReleaseDialog
 					name={pet.name || pet.speciesName}
+					onGone={onGone}
 					onOpenChange={setReleasing}
 					open
 					petId={item.id}

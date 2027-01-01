@@ -7,6 +7,7 @@
 #define STUCK_HATCH_GAP 400.0
 #define STUCK_SPOTS 12
 #define STUCK_STEP 18.0        // a robot walks up this much
+#define STUCK_BELOW 40.0       // the floor is at most this far under the middle of its nav area (#6762)
 #define STUCK_ROOM_RISE 32.0   // the floor of a spawn room can lie a little under its box (#5383)
 
 // Loaded on the spot finder's script entity (titan/spots/path.inc). The clear areas robots reach,
@@ -47,7 +48,7 @@ static int g_iStuckScript = INVALID_ENT_REFERENCE;
 bool Stuck_FindSpot(int client, const float from[3], float near, float spot[3])
 {
 	float mins[3], maxs[3], centers[STUCK_SPOTS][3];
-	Walls_Hull(client, mins, maxs);
+	Walls_Hull(client, mins, maxs, true); // a robot that ducks now has to stand up there
 	TitanSpots_ReadMap();
 	int count = Stuck_Ahead(from, near, centers);
 	for (int i = 0; i < count; i++)
@@ -57,7 +58,7 @@ bool Stuck_FindSpot(int client, const float from[3], float near, float spot[3])
 			float top[3];
 			top = centers[i];
 			top[2] += 2.0 + float(rise) * STUCK_STEP;
-			if (Stuck_Landing(top, mins, maxs, spot) && !Stuck_Defender(spot, mins, maxs, 0.0)
+			if (Stuck_Landing(top, centers[i][2] - STUCK_BELOW, mins, maxs, spot) && !Stuck_Defender(spot, mins, maxs, 0.0)
 				&& !Stuck_InRedRoom(spot, mins, maxs) && !TitanSpots_InTrigger(spot, TITAN_SPOTS_HURTS, 32.0))
 			{
 				return true;
@@ -93,11 +94,12 @@ static bool Stuck_InRedRoom(const float spot[3], const float mins[3], const floa
 	return false;
 }
 
-static bool Stuck_Landing(const float top[3], const float mins[3], const float maxs[3], float spot[3])
+/** The floor under `top`, not below `lowest`, where the robot has room. */
+static bool Stuck_Landing(const float top[3], float lowest, const float mins[3], const float maxs[3], float spot[3])
 {
 	float bottom[3];
 	bottom = top;
-	bottom[2] -= 100.0;
+	bottom[2] = lowest;
 	Handle trace = TR_TraceHullFilterEx(top, bottom, mins, maxs, MASK_PLAYERSOLID | CONTENTS_TEAM1, Stuck_Solid);
 	bool lands = TR_DidHit(trace) && !TR_StartSolid(trace);
 	if (lands)
@@ -105,7 +107,24 @@ static bool Stuck_Landing(const float top[3], const float mins[3], const float m
 		TR_GetEndPosition(spot, trace);
 	}
 	delete trace;
-	return lands && Stuck_HullClear(spot, mins, maxs);
+	return lands && Stuck_HullClear(spot, mins, maxs) && !Stuck_UnderGround(spot, maxs[2]);
+}
+
+/**
+ * Terrain is only a surface: a hull that starts in a slope falls through it, onto the map's floor below
+ * (#6762). A line down through the place of the robot then still meets the ground.
+ */
+static bool Stuck_UnderGround(const float spot[3], float height)
+{
+	float from[3], to[3];
+	from = spot;
+	from[2] += height - 1.0;
+	to = spot;
+	to[2] += 1.0;
+	Handle trace = TR_TraceRayFilterEx(from, to, MASK_PLAYERSOLID | CONTENTS_TEAM1, RayType_EndPoint, Stuck_Solid);
+	bool under = TR_DidHit(trace);
+	delete trace;
+	return under;
 }
 
 /** The centres of the nav areas at least `near` ahead of `from`, nearest first. */

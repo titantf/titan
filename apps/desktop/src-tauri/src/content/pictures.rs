@@ -175,6 +175,13 @@ async fn still_there(dir: &Path, files: &[LocalFile]) -> AppResult<Vec<LocalFile
     Ok(kept)
 }
 
+/// The names of `files` that are taken.
+async fn present(dir: &Path, files: &[ManifestFile]) -> AppResult<HashSet<String>> {
+    let (dir, names) = (dir.to_path_buf(), files.iter().map(|f| f.path.clone()).collect::<Vec<_>>());
+    let taken = move || names.into_iter().filter(|name| join_safe(&dir, name).is_ok_and(|p| p.is_file())).collect();
+    Ok(tokio::task::spawn_blocking(taken).await?)
+}
+
 /// Recorded files the player changed: on disk with another size.
 async fn edited(dir: &Path, files: &[LocalFile]) -> AppResult<HashSet<String>> {
     let (dir, files) = (dir.to_path_buf(), files.to_vec());
@@ -302,8 +309,12 @@ pub async fn install<R: Runtime>(
         _ => hash_present(app, key, &dir, &manifest.files, cancel).await?,
     };
     let mut plan = manifest::plan(manifest, &on_disk);
-    if let (Some(local), InstallMode::Install) = (&recorded, mode) {
-        let edited = edited(&dir, &local.files).await?;
+    if mode == InstallMode::Install {
+        let edited = match &recorded {
+            Some(local) => edited(&dir, &local.files).await?,
+            // An uninstall leaves the pictures the player edited here.
+            None => present(&dir, &plan.download).await?,
+        };
         plan.download.retain(|f| !edited.contains(&f.path));
     }
     let wanted: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).collect();

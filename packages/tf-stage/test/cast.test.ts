@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Group } from "three";
 
 import { type Actor, type ActorInput, createMark } from "../src/actor";
-import { buildCast, type CastInput } from "../src/cast";
+import { actorKey, buildCast, type CastInput } from "../src/cast";
 import type { LoadedClip } from "../src/clips";
 import type { BuiltMerc } from "../src/merc-build";
 import {
@@ -176,5 +176,38 @@ describe("buildCast, incremental", () => {
 			"No merc could be built"
 		);
 		expect(freed).toEqual([]);
+	});
+});
+
+describe("actorKey", () => {
+	const soldier = (item: Record<string, unknown>) => {
+		const [merc] = parseScene({
+			camera: { path: [{ preset: "wide", t: 0 }] },
+			duration: 5,
+			mercs: [{ clip: "idle", cls: "soldier", id: "one", loadout: [item] }],
+			schemaVersion: SCENE_SCHEMA_VERSION,
+		}).mercs;
+		if (!merc) {
+			throw new Error("no merc");
+		}
+		return merc;
+	};
+	const rocket = { defindex: 205, slot: "primary" };
+
+	test("another weapon, skin or paint is another actor", () => {
+		const keys = [
+			rocket,
+			{ ...rocket, defindex: 228 },
+			{ ...rocket, skin: 1 },
+			{ ...rocket, paint: 8_208_497 },
+		].map((item) => actorKey(soldier(item)));
+		expect(new Set(keys).size).toBe(keys.length);
+	});
+
+	test("the same merc on another mark is the same actor", () => {
+		const merc = soldier(rocket);
+		expect(actorKey({ ...merc, facing: 2, position: [4, 0, 1] })).toBe(
+			actorKey(merc)
+		);
 	});
 });

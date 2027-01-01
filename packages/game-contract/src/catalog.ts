@@ -134,6 +134,8 @@ export const SERVER_SECTIONS = {
 	api: "foundation",
 	/** Applications and withdrawals open now, for the chat tips (#897, #1815). */
 	applications: "server-admin",
+	/** Bans lifted on the website, for the ones only a server has (#5086). */
+	banlifts: "server-admin",
 	boosts: "economy",
 	catalog: "store",
 	/** Words staff swap in chat (#177). */

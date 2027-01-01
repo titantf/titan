@@ -108,6 +108,8 @@ void Test_SteamId64Account()
 {
 	AssertEq("the first account", SteamId64_Account("76561197960265729"), 1);
 	AssertEq("a made-up account", SteamId64_Account("76561198000004321"), 39738593);
+	AssertEq("one that starts with 7656120", SteamId64_Account("76561200000000000"), 2039734272);
+	AssertEq("the last account, as a cell", SteamId64_Account("76561202255233023"), -1);
 	AssertEq("not set: nobody is the target", SteamId64_Account(""), 0);
 	AssertEq("too short", SteamId64_Account("7656119796026572"), 0);
 	AssertEq("a letter in it", SteamId64_Account("7656119796026572x"), 0);

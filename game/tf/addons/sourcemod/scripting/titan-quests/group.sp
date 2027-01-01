@@ -425,7 +425,9 @@ void Group_OnCompleted(int client, JSONObject data)
 	data.GetString("description", description, sizeof(description));
 	TitanAPI_SanitizeRemoteText(description, sizeof(description));
 	int slot = Group_Find(id);
-	if (slot != -1)
+	Group_CheckDay();
+	// One of yesterday can be paid after 00:00 UTC: today's is still open (#6497).
+	if (slot != -1 && (!data.HasKey("day") || data.GetInt("day") == s_iDay))
 	{
 		g_GroupPart[Group_Part(client, slot)].paid = true;
 	}

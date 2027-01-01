@@ -131,7 +131,8 @@ async function applyEdit(
 	actor: ItemActor,
 	id: string,
 	input: SplitInput,
-	meta: EditMeta
+	meta: EditMeta,
+	joined?: Session
 ): Promise<SavedItem> {
 	const exists = await StoreItemModel.exists({ _id: id });
 	if (!exists) {
@@ -140,7 +141,7 @@ async function applyEdit(
 	// Counted before the transaction: it is the number staff confirm and the
 	// number written to the history, not a lock.
 	const owned = await copiesInPlay(exists._id as ObjectId);
-	const saved = await withTransaction(async (session) => {
+	const edit = async (session: Session) => {
 		const doc = await StoreItemModel.findById(id).session(session);
 		if (!doc) {
 			throw staffItemNotFound();
@@ -203,8 +204,9 @@ async function applyEdit(
 			revertOf: meta.revertOf,
 		});
 		return { changes, doc: doc.toObject() };
-	});
-	if (saved.changes.length > 0) {
+	};
+	const saved = await (joined ? edit(joined) : withTransaction(edit));
+	if (!joined && saved.changes.length > 0) {
 		invalidateItemCaches();
 	}
 	return {
@@ -215,14 +217,17 @@ async function applyEdit(
 
 /**
  * PATCH /items/:id. Refused (409 ITEM_CHANGED) when a field it changes no
- * longer holds the value the editor loaded (`seen`).
+ * longer holds the value the editor loaded (`seen`). With `session` it joins
+ * the caller's transaction, and the caller clears the item caches
+ * (`invalidateItemCaches`) once it is committed.
  */
 export function updateStaffItem(
 	actor: ItemActor,
 	id: string,
-	input: StaffItemSaveInput
+	input: StaffItemSaveInput,
+	{ session }: { session?: Session } = {}
 ): Promise<SavedItem> {
-	return applyEdit(actor, id, splitInput(input), { action: "edit" });
+	return applyEdit(actor, id, splitInput(input), { action: "edit" }, session);
 }
 
 const REVERTABLE: readonly string[] = ["edit", "bulk", "revert"];

@@ -1,11 +1,11 @@
 "use client";
 
 import { CLIMB_BOARD_SIZE } from "@hype/contracts/climb";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 
 import { ResetClock } from "@/components/core/reset-clock";
+import { QueryError } from "@/components/site/query-state";
 import { useStoredValue } from "@/hooks/use-stored-value";
 
 import { BoardTable } from "./board-table";
@@ -24,7 +24,7 @@ export function ClimbBoardSection({
 	/** The heading's level where the section sits. */
 	headingLevel?: 2 | 3;
 }) {
-	const { data, isError, isPending, isRefetching, refetch } = useClimbBoard();
+	const { data, error, isError, isPending, refetch } = useClimbBoard();
 	const [stored, setStored] = useStoredValue(TAB_KEY);
 	const tab = stored === "allTime" ? "allTime" : "today";
 	const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -66,21 +66,12 @@ export function ClimbBoardSection({
 				</div>
 			) : null}
 			{isError && !data ? (
-				<div className="flex flex-wrap items-center gap-3 rounded-xl bg-tint px-4 py-6 text-sm">
-					<p className="text-muted-foreground">
-						The leaderboard could not be loaded.
-					</p>
-					<Button
-						disabled={isRefetching}
-						onClick={() => {
-							refetch().catch(() => undefined);
-						}}
-						size="sm"
-						variant="outline"
-					>
-						Try again
-					</Button>
-				</div>
+				<QueryError
+					className="rounded-xl bg-tint"
+					error={error}
+					onRetry={refetch}
+					title="Couldn't load the leaderboard"
+				/>
 			) : null}
 			{data ? (
 				<BoardTable

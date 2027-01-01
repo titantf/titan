@@ -1,4 +1,6 @@
+use super::phase::{check, BLINK, LATE_AFTER, START_WINDOW};
 use super::*;
+use std::time::Duration;
 
 /// Everything Idle mode may start TF2 with.
 const ALL: Lent = Lent { screen: true, log: true };
@@ -161,32 +163,55 @@ fn the_idle_client_is_known_until_it_closes() {
     let idle = || Look::Line("tf_win64.exe -low +connect 203.0.113.10:27015".into());
     let lost = || Look::Line("tf_win64.exe -windowed -console".into());
     let never = || panic!("looked at without a start");
+    let unasked = || panic!("asked for the process without a need");
     // Waiting for Steam, then for the process, then running, then closed.
-    assert_eq!(next(start.clone(), false, now + Duration::from_secs(5), never), start);
-    assert_eq!(next(start.clone(), true, now, || Look::NotYet), start);
+    assert_eq!(next(start.clone(), false, now + Duration::from_secs(5), never, unasked), start);
+    assert_eq!(next(start.clone(), true, now, || Look::NotYet, unasked), start);
     let open = |got| Some(Phase::Open(Open::started(got)));
-    assert_eq!(next(start.clone(), true, now, idle), open(Got::Server));
+    assert_eq!(next(start.clone(), true, now, idle, unasked), open(Got::Server));
     // No server, or nothing to read: said so, never "running".
-    assert_eq!(next(start.clone(), true, now, lost), open(Got::NoServer));
-    assert_eq!(next(start.clone(), true, now, || Look::Unknown), open(Got::Unknown));
+    assert_eq!(next(start.clone(), true, now, lost, unasked), open(Got::NoServer));
+    assert_eq!(next(start.clone(), true, now, || Look::Unknown, unasked), open(Got::Unknown));
     // Each stays so, without another look, until TF2 closes.
     for (got, name) in [(Got::Server, "running"), (Got::NoServer, "noServer"), (Got::Unknown, "unknown")] {
         let open = open(got);
-        assert_eq!(next(open.clone(), true, now, never), open);
-        assert_eq!(next(open.clone(), false, now, never), None);
+        assert_eq!(next(open.clone(), true, now, never, unasked), open);
+        assert_eq!(next(open.clone(), false, now, never, || Some(false)), None);
         assert_eq!(serde_json::to_value(shown(open.as_ref(), now)).expect("json"), name);
     }
     // A start that never ran is forgotten; a TF2 nobody started here is not idle.
-    assert_eq!(next(start.clone(), false, now + START_WINDOW, never), None);
-    assert_eq!(next(None, true, now, never), None);
+    assert_eq!(next(start.clone(), false, now + START_WINDOW, never, unasked), None);
+    assert_eq!(next(None, true, now, never, unasked), None);
     // Until then it says when Steam takes too long.
     assert_eq!(shown(start.as_ref(), now), Some(IdlePhase::Starting));
     assert_eq!(shown(start.as_ref(), now + LATE_AFTER), Some(IdlePhase::Late));
 }
 
+/// One wrong "not running" from Steam must not end it while TF2 runs.
+#[test]
+fn a_blink_in_steams_note_does_not_end_it() {
+    let now = Instant::now();
+    let at = |seconds: u64| now + Duration::from_secs(seconds);
+    let never = || panic!("looked at without a start");
+    let open = Open { seat: Seat::In, ..Open::started(Got::Server) };
+    let look = |phase: &Option<Phase>, running: bool, seconds: u64, process: Option<bool>| {
+        next(phase.clone(), running, at(seconds), never, || process)
+    };
+    let first = Some(Phase::Open(open));
+    // Its process is there: it stays, for as long as Steam is wrong.
+    let blinked = look(&first, false, 0, Some(true));
+    assert_eq!(blinked, Some(Phase::Open(Open { gone: Some(now), ..open })));
+    assert_eq!(look(&blinked, false, 60, Some(true)), blinked);
+    assert_eq!(look(&blinked, true, 61, None), first, "Steam is right again");
+    // Nobody can see the process: it stays for a few seconds.
+    let blinked = look(&first, false, 0, None);
+    assert_eq!(look(&blinked, false, BLINK.as_secs() - 1, None), blinked);
+    assert_eq!(look(&blinked, false, BLINK.as_secs(), None), None);
+}
+
 #[test]
 fn says_where_the_open_tf2_stands() {
-    let at = |got, seat| shown(Some(&Phase::Open(Open { got, kept: false, seat })), Instant::now());
+    let at = |got, seat| shown(Some(&Phase::Open(Open { got, kept: false, seat, gone: None })), Instant::now());
     for got in [Got::Server, Got::Unknown] {
         for (seat, name) in [
             (Seat::Joining, "joining"),

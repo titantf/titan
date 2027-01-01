@@ -55,9 +55,9 @@ const FRESH_SESSION_CLOSE_CODES = new Set([4007, 4009]);
 const MAX_RESUME_TRIES = 5;
 
 /**
- * How long a new connection may take to say HELLO. Without a limit a socket
- * that opens and stays silent, or never opens, would keep the bot offline: the
- * heartbeats that find a dead connection start with HELLO.
+ * How long a new connection may take to say HELLO, and to answer the login
+ * after it. Without a limit one that stays silent keeps the bot offline: the
+ * heartbeats start with HELLO, and work on without a READY.
  */
 export const HELLO_TIMEOUT_MS = 30_000;
 
@@ -211,19 +211,22 @@ export class GatewayClient {
 				this.deps.log("presence: socket error (a close follows)");
 			}
 		};
-		this.helloTimer = this.deps.setTimeout(
-			() => this.onSilence(),
-			HELLO_TIMEOUT_MS
-		);
+		this.expect("HELLO");
 	}
 
-	/** The new connection never said HELLO. */
-	private onSilence(): void {
+	/** Gives the new connection up when `what` does not come in time. */
+	private expect(what: string): void {
+		this.clearHelloTimer();
+		const late = () => this.onSilence(what);
+		this.helloTimer = this.deps.setTimeout(late, HELLO_TIMEOUT_MS);
+	}
+
+	private onSilence(what: string): void {
 		this.helloTimer = null;
 		this.forgetAfterTries();
 		const delay = this.nextBackoff();
 		this.deps.log(
-			`presence: no HELLO from the gateway; reconnecting in ${delay} ms`
+			`presence: no ${what} from the gateway; reconnecting in ${delay} ms`
 		);
 		this.dropAndReconnect(delay);
 	}
@@ -265,7 +268,7 @@ export class GatewayClient {
 	}
 
 	private onHello(data: unknown): void {
-		this.clearHelloTimer();
+		this.expect("READY");
 		const interval = field(data, "heartbeat_interval");
 		if (typeof interval !== "number" || interval <= 0) {
 			this.deps.log(
@@ -313,6 +316,7 @@ export class GatewayClient {
 	}
 
 	private markReady(line: string): void {
+		this.clearHelloTimer();
 		this.ready = true;
 		this.attempts = 0;
 		this.deps.log(line);

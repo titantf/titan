@@ -12,6 +12,7 @@
 //
 // When the message is deleted, its post goes too (GUILD_MESSAGES tells of it):
 // what staff or the author took down does not stay readable on the starboard.
+// An edit of the message changes its post for the same reason.
 //
 // A burst of reactions on one message is read once (READ_DELAY_MS). The API
 // keeps which message has which post, so a message never gets two, also after a
@@ -23,6 +24,7 @@ import { everybodySees } from "./channel-access";
 import type { DiscordSend } from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
 import { type Embed, jumpLink, type Post, userName } from "./guild-logs";
+import { firstImage } from "./starboard-image";
 import { clip } from "./text";
 
 export const STAR = "⭐";
@@ -35,8 +37,6 @@ const MAX_PAGES = 10;
 /** Starred messages remembered; the oldest go first. */
 const MAX_TRACKED = 2000;
 const STAR_COLOR = 0xff_ac_33;
-const IMAGE_TYPE = /^image\//;
-const IMAGE_NAME = /\.(png|jpe?g|gif|webp)$/i;
 const REACTION_EVENTS = new Set([
 	"MESSAGE_REACTION_ADD",
 	"MESSAGE_REACTION_REMOVE",
@@ -90,25 +90,6 @@ export function starCount(message: unknown): number {
 	});
 	const count = field(star, "count");
 	return typeof count === "number" ? count : 0;
-}
-
-function firstImage(message: unknown): string | null {
-	const attachments = field(message, "attachments");
-	if (!Array.isArray(attachments)) {
-		return null;
-	}
-	for (const a of attachments) {
-		const url = field(a, "url");
-		const type = field(a, "content_type");
-		const name = String(field(a, "filename") ?? "");
-		if (
-			typeof url === "string" &&
-			(IMAGE_TYPE.test(String(type ?? "")) || IMAGE_NAME.test(name))
-		) {
-			return url;
-		}
-	}
-	return null;
 }
 
 /** The starboard post for a message with `count` stars. */
@@ -415,6 +396,28 @@ export function createStarboard(deps: StarboardDeps) {
 		}
 	}
 
+	/** A message was edited: its post, if it has one, shows the new text. */
+	function onEdited(data: unknown): void {
+		const channelId = snowflake(field(data, "channel_id"));
+		const messageId = snowflake(field(data, "id"));
+		// No edited_timestamp: Discord only added a link preview.
+		if (
+			!(channelId && messageId && field(data, "edited_timestamp")) ||
+			channelId === deps.channelId ||
+			deps.exclude.has(channelId)
+		) {
+			return;
+		}
+		run(messageId, async () => {
+			const known =
+				tracked.get(messageId) ?? (await earlierPost(messageId, false));
+			if (known?.postId) {
+				track(messageId, { ...known, count: -1 });
+				await refresh(channelId, messageId);
+			}
+		});
+	}
+
 	return {
 		onEvent(type: string, data: unknown): void {
 			if (field(data, "guild_id") !== deps.guildId) {
@@ -422,6 +425,10 @@ export function createStarboard(deps: StarboardDeps) {
 			}
 			if (DELETE_EVENTS.has(type)) {
 				onDeleted(type, data);
+				return;
+			}
+			if (type === "MESSAGE_UPDATE") {
+				onEdited(data);
 				return;
 			}
 			if (!REACTION_EVENTS.has(type)) {

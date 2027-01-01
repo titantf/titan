@@ -383,6 +383,8 @@ void Test_VoiceToday()
 				FormatEx(path, sizeof(path), "sound/%s", sound);
 				AssertFalse("offered today", Voice_IsResting(path));
 			}
+			// One file per class: the sniper's has no second variant to leave out.
+			AssertTrue("reversed plays", Voice_Resolve("death", "reversed", view_as<TFClassType>(class), "%s", sound, sizeof(sound)));
 		}
 	}
 }

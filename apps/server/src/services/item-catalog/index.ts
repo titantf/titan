@@ -27,8 +27,11 @@ import {
 } from "../commerce/item-sales";
 import { itemRefFilter } from "../commerce/items";
 import { legacyIdFilter } from "../inventory/catalog";
+import { storeCatalog } from "../inventory/catalog-cache";
 import { chestDropFilter } from "../inventory/chests";
+import { bookItemIds } from "../inventory/collection-sections";
 import { ownCopy } from "../inventory/own-copy";
+import { ownedCounts } from "../inventory/owned-counts";
 import { listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
 import type { TradableDef } from "../market/tradable";
@@ -315,15 +318,17 @@ export async function catalogDetail(
 		itemCirculation(String(doc._id)),
 		itemSales(String(doc._id)),
 	]);
-	const [variants, setItems, live] = await Promise.all([
+	const [variants, setItems, live, book] = await Promise.all([
 		related({ $or: [{ _id: family }, { parentId: family }] }, id),
 		series ? related(legacyIdFilter(series.set), id) : [],
 		liveWays(String(doc._id), listed),
+		storeCatalog([String(doc._id)]),
 	]);
 	const ways = live ?? [];
 	return {
 		chest: chestDropFilter(doc, false) !== null,
 		circulation,
+		inBook: bookItemIds(book).has(String(doc._id)),
 		item: {
 			...toCatalogItem(doc, ways),
 			market: listed ? { listed: listed.n, lowest: listed.lowest } : NO_MARKET,
@@ -346,7 +351,8 @@ export async function catalogNumbers(ref: string): Promise<ItemNumbers | null> {
 
 /**
  * Copies of an item in one player's backpack (the "You own it" line). With
- * `copyId`, `copy` is that one or nothing.
+ * `copyId`, `copy` is that one or nothing. A present someone else wrapped
+ * (#1351) is not counted: the line would tell what is inside.
  */
 export async function ownedCopies(
 	ref: string,
@@ -362,10 +368,12 @@ export async function ownedCopies(
 	if (!doc) {
 		return null;
 	}
-	const [copies, copy, sellableId] = await Promise.all([
-		InventoryItemModel.countDocuments({ itemId: doc._id, userId }),
+	const [owned, copy, sellableId] = await Promise.all([
+		ownedCounts(InventoryItemModel, userId, [doc._id], {
+			"wrap.by": { $in: [null, userId] },
+		}),
 		ownCopy(doc, userId, copyId),
 		sellableCopyId(doc, userId),
 	]);
-	return { copies, copy, sellableId };
+	return { copies: owned.get(String(doc._id)) ?? 0, copy, sellableId };
 }

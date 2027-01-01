@@ -17,6 +17,7 @@ enum struct GuideStep
 	int wave;               // the wave this step is part of, 0 for any
 	float wait;             // the story scene after the start, in seconds
 	bool boss;              // damage on giants is progress
+	bool fight;             // the goal is to kill robots: each one is progress, however long it takes
 	int level;              // units above or below `at` that are still the room of the boss, 0: everywhere
 	bool robots;            // robots must be around: with none, the server is at fault, not the team
 	bool once;              // each place of `spots` is done with after its `use` output
@@ -108,6 +109,7 @@ static bool GuideFile_Step(GuideStep step)
 	step.wave = s_kvGuide.GetNum("wave", 0);
 	step.wait = s_kvGuide.GetFloat("wait", 0.0);
 	step.boss = s_kvGuide.GetNum("boss", 0) != 0;
+	step.fight = s_kvGuide.GetNum("fight", 0) != 0;
 	step.level = s_kvGuide.GetNum("level", 0);
 	step.robots = s_kvGuide.GetNum("robots", 1) != 0;
 	step.once = s_kvGuide.GetNum("once", 0) != 0;

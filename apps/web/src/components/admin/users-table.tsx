@@ -5,15 +5,18 @@ import {
 	ADMIN_USER_SORTS,
 	type AdminUserSort,
 } from "@hype/contracts/staff-people";
+import { buttonVariants } from "@hype/ui/components/button";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
 import type { Route } from "next";
+import Link from "next/link";
 
 import {
 	InfiniteEnd,
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { steamAccountPath } from "@/config/player-pages";
 import { api } from "@/lib/api-client";
 
 import { useSearchText } from "./content/use-search-text";
@@ -29,6 +32,7 @@ import { EmptyState, Panel } from "./kit/surface";
 import { useUrlFilters } from "./kit/use-url-filters";
 import { RowsSkeleton } from "./people/list-states";
 import { PlayersTable } from "./people/players-table";
+import { readPlayerQuery } from "./pickers/player-query";
 import { SimpleSelect } from "./simple-select";
 
 export const userHref = (id: string) => `/admin/users/${id}` as Route;
@@ -131,6 +135,32 @@ function LegacyFilterNote({
 				Show everyone
 			</button>
 		</p>
+	);
+}
+
+/** Nobody found: a SteamID still opens what is kept by Steam account (#6454). */
+function NoPlayers({ chip, q }: { chip: Chip; q: string }) {
+	const steamId = chip === "all" ? readPlayerQuery(q)?.steamId : null;
+	return (
+		<EmptyState
+			action={
+				steamId ? (
+					<Link
+						className={buttonVariants({ variant: "secondary" })}
+						href={steamAccountPath(steamId) as Route}
+					>
+						Open this Steam account
+					</Link>
+				) : null
+			}
+			hint={
+				steamId
+					? "No titan.tf account has this SteamID. The anti-cheat detections are kept by Steam account."
+					: EMPTY[chip].hint
+			}
+			icon={UsersIcon}
+			title={EMPTY[chip].title}
+		/>
 	);
 }
 
@@ -239,11 +269,7 @@ export function UsersTable() {
 				/>
 			) : null}
 			{data && items.length === 0 ? (
-				<EmptyState
-					hint={EMPTY[chip].hint}
-					icon={UsersIcon}
-					title={EMPTY[chip].title}
-				/>
+				<NoPlayers chip={chip} q={filters.q} />
 			) : null}
 			{data && items.length > 0 ? (
 				<Panel

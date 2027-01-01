@@ -18,6 +18,14 @@ describe("joinClosed", () => {
 		expect(joinClosed({ ...full, isHost: true })).toBe("Your giveaway");
 	});
 
+	test("a guild-only giveaway is closed for a new member and for staff", () => {
+		const waits = { ...open, canEnterAt: "2027-01-02T00:00:00.000Z" };
+		expect(joinClosed(waits)).toBe("New member");
+		expect(joinClosed({ ...waits, entered: true })).toBe("Entered");
+		expect(joinClosed({ ...waits, maxEntries: 3 })).toBe("Full");
+		expect(joinClosed({ ...open, readOnly: true })).toBe("Members only");
+	});
+
 	test("a list read without the viewer can be joined", () => {
 		expect(joinClosed({ entryCount: 0, maxEntries: 0 })).toBeNull();
 	});

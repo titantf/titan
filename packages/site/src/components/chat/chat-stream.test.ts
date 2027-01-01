@@ -14,6 +14,7 @@ import {
 	STREAM_FAILURES_BEFORE_FALLBACK,
 	STREAM_IDLE_MS,
 	STREAM_WAKE_GAP_MS,
+	streamLoss,
 	streamRetryDelay,
 	streamStale,
 	streamUrl,
@@ -64,6 +65,11 @@ describe("stream url and data", () => {
 			fallback: true,
 			status: "fallback",
 		});
+		// A failed try from the fallback leaves it there: the polls go on.
+		expect(afterFailure(STREAM_FAILURES_BEFORE_FALLBACK + 1)).toEqual({
+			fallback: true,
+			status: "fallback",
+		});
 	});
 });
 
@@ -83,6 +89,13 @@ describe("dead connections", () => {
 		expect(streamStale(now - 1000, now - STREAM_WAKE_GAP_MS - 1, now)).toBe(
 			true
 		);
+	});
+
+	test("silence while awake is a failed stream, silence after sleep is not", () => {
+		const silent = now - STREAM_IDLE_MS - 1;
+		expect(streamLoss(silent, now - STREAM_CHECK_MS, now)).toBe("silent");
+		expect(streamLoss(silent, now - STREAM_WAKE_GAP_MS - 1, now)).toBe("slept");
+		expect(streamLoss(now - 15_000, now - STREAM_CHECK_MS, now)).toBeNull();
 	});
 });
 

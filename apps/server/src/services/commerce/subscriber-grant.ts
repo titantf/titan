@@ -128,7 +128,7 @@ async function setEnd(target: Target, until: Date, session: ClientSession) {
 		throw conflict("PLUS_CHANGED", "Titan+ changed. Reload the page.");
 	}
 	// extendPlus does both for a gift of days.
-	checkRolesOfUser(target.userId);
+	checkRolesOfUser(target.userId, session);
 	syncRoleTitlesSoon(target.userId, session);
 	return until;
 }

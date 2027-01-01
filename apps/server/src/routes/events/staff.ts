@@ -70,6 +70,7 @@ const rowSchema = z.object({
 	startAt: isoDate,
 	state: z.enum(["pending", "upcoming", "live", "past", "removed"]),
 	title: z.string(),
+	version: isoDate.optional(),
 });
 
 const listResponse = z.object({

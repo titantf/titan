@@ -45,6 +45,7 @@ const { sendPrivateMessage } = await import(
 	"../../services/social/messages/send"
 );
 const { newMessages } = await import("../../services/social/messages/unread");
+const { runLateBells } = await import("../../services/social/late-bell");
 const { player } = await import("../../services/farm/test-helpers");
 
 setDefaultTimeout(60_000);
@@ -474,6 +475,15 @@ describe("reading", () => {
 		// The conversation is open on ben's screen: no bell for the next one.
 		await written(ana, ben, "while you read");
 		expect(await bells(ana, ben, { read: false })).toBe(0);
+		await seen(ben, ana, 3);
+		await runLateBells();
+		expect(await bells(ana, ben, { read: false })).toBe(0);
+		// Ben just left it: the bell comes when the message stays unread.
+		await written(ana, ben, "are you still there?");
+		expect(await bells(ana, ben, { read: false })).toBe(0);
+		await runLateBells();
+		expect(await bells(ana, ben, { read: false })).toBe(1);
+		await seen(ben, ana, 4);
 		await ConversationModel.updateOne(
 			{ partnerId: ana.userId, userId: ben.userId },
 			{ $set: { readAt: new Date(Date.now() - 10 * 60_000) } }

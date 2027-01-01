@@ -33,6 +33,7 @@ const htmlOf = (message) =>
 
 /** A made-up player's post, first in the feed. */
 export const postOf = ({ user }, message, editedAt) => ({
+	allowReactions: false,
 	approveReplies: false,
 	author: {
 		avatar: "",

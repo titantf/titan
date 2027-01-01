@@ -36,10 +36,10 @@ import { SimpleSelect } from "@/components/admin/simple-select";
 import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { bulkReady, NOBODY } from "./ticket-bulk-ready";
 
 const BULK_API = "/api/support/admin/tickets/bulk";
 const ASSIGNEES_API = "/api/support/admin/tickets/assignees";
-const NOBODY = "nobody";
 
 interface ActionCopy {
 	confirm: (n: string) => string;
@@ -96,11 +96,8 @@ const TICKET_BULK_COPY: Record<TicketBulkAction, ActionCopy> = {
 	},
 };
 
-const resultText = (
-	action: TicketBulkAction,
-	result: TicketBulkResult
-): string => {
-	const done = `${TICKET_BULK_COPY[action].done} ${countLabel(result.changed.length, "ticket")}.`;
+const resultText = (verb: string, result: TicketBulkResult): string => {
+	const done = `${verb} ${countLabel(result.changed.length, "ticket")}.`;
 	if (result.skipped.length === 0) {
 		return done;
 	}
@@ -125,6 +122,7 @@ function AssigneeField({
 		staleTime: 60_000,
 	});
 	const options = [
+		{ label: "Pick a staff member", value: "" },
 		{ label: "Nobody", value: NOBODY },
 		...(staff.data?.items ?? []).map((s) => ({ label: s.name, value: s.id })),
 	];
@@ -163,7 +161,7 @@ export function TicketBulkDialog({
 	onDone: () => void;
 }) {
 	const copy = TICKET_BULK_COPY[action];
-	const [assignee, setAssignee] = useState(NOBODY);
+	const [assignee, setAssignee] = useState("");
 	const [priority, setPriority] = useState<TicketPriority>("high");
 	const [status, setStatus] = useState<TicketBulkStatus>("needs-reply");
 	const [rawTag, setRawTag] = useState("");
@@ -192,7 +190,8 @@ export function TicketBulkDialog({
 		onError: (error) =>
 			toast.error(errorMessage(error, "Could not change the tickets")),
 		onSuccess: (result) => {
-			const text = resultText(action, result);
+			const nobody = action === "assign" && assignee === NOBODY;
+			const text = resultText(nobody ? "Unassigned" : copy.done, result);
 			if (result.changed.length > 0) {
 				toast.success(text);
 			} else {
@@ -202,7 +201,7 @@ export function TicketBulkDialog({
 			onClose();
 		},
 	});
-	const ready = action !== "tag" || tag !== null;
+	const ready = bulkReady(action, { assignee, tag });
 
 	return (
 		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>

@@ -101,7 +101,10 @@ export async function listTopics(query: {
 		])
 	);
 	const [people, comments] = await Promise.all([
-		loadPeople(rows.map((row) => row.userId)),
+		loadPeople(
+			rows.map((row) => row.userId),
+			{ forPublic: true }
+		),
 		pageCommentCounts(
 			"topic",
 			rows.map((row) => String(row.number))
@@ -136,7 +139,7 @@ export async function getTopic(
 	if (!(topic && state && readable)) {
 		throw supportNotFound("This topic does not exist.");
 	}
-	const people = await loadPeople([topic.userId]);
+	const people = await loadPeople([topic.userId], { forPublic: true });
 	const [first] = topic.posts;
 	return {
 		...toItem(topic, people),

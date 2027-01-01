@@ -249,6 +249,22 @@ describe("titan-mapfetch keeps the chosen map", () => {
 		);
 	});
 
+	test("a passed !ve tells the map votes that the map goes on (#6377)", () => {
+		const extend = read("plugins/extendmap.sp");
+		// The event of umc-core.sp for its own extensions: the map votes know it already.
+		expect(read("plugins/umc/umc-core.sp")).toContain(
+			'CreateGlobalForward("UMC_OnMapExtended", ET_Ignore);'
+		);
+		expect(extend).toContain(
+			'new GlobalForward("UMC_OnMapExtended", ET_Ignore);'
+		);
+		const passed = fn(extend, "void ExtendCurrentMap()");
+		const told = passed.indexOf("Call_StartForward(g_hExtended);");
+		// The vote at the end of the map reads the new time.
+		expect(told).toBeGreaterThan(passed.indexOf("ExtendMapTimeLimit("));
+		expect(passed.indexOf("ExtendMapTimeLimit(")).toBeGreaterThan(-1);
+	});
+
 	test("SourceMod's own log lines say who picked a map", () => {
 		const log = fn(picks, "public Action OnLogAction(");
 		for (const line of [

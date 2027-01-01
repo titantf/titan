@@ -1,7 +1,8 @@
 // POST /api/admin/users/:id/unban: who may lift a ban alone.
 //
 // - The staff member who issued every active ban of the player lifts it now
-//   (fixing your own mistake needs no vote).
+//   (fixing your own mistake needs no vote). Only the bans looked at are
+//   lifted: one that other staff give at that moment stays.
 // - Root lifts any ban now. When a vote was open on the player it ends as a
 //   root decision; lifting someone else's ban tells all staff.
 // - Anyone else opens a staff vote (./ban-reviews.ts, ./ban-review-cases.ts) instead, or is pointed
@@ -10,6 +11,7 @@ import { hasRole } from "@hype/auth/lib/roles";
 import { UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import {
+	type ActiveBanRow,
 	activeBanRows,
 	findOpenReview,
 	type ReviewTarget,
@@ -25,7 +27,12 @@ export type UnbanResult =
 	{ pending: false; revoked: number } | { pending: true; reviewId: string };
 
 type Plan =
-	| { kind: "direct"; othersBans: boolean }
+	| {
+			/** The bans the decision was made on; unset (root): every active one. */
+			banIds?: ActiveBanRow["_id"][];
+			kind: "direct";
+			othersBans: boolean;
+	  }
 	| { kind: "pending"; reviewId: string }
 	| { kind: "settled"; result: Awaited<ReturnType<typeof settleByRootUnban>> };
 
@@ -57,8 +64,12 @@ export async function requestUnban(
 				result: await settleByRootUnban(actor, open, reason, now, session),
 			};
 		}
-		if (root || !othersBans) {
+		if (root) {
 			return { kind: "direct", othersBans };
+		}
+		const banIds = rows.map((r) => r._id);
+		if (!othersBans) {
+			return { banIds, kind: "direct", othersBans };
 		}
 		if (open) {
 			return { kind: "pending", reviewId: String(open._id) };
@@ -69,7 +80,7 @@ export async function requestUnban(
 			session
 		);
 		if (!reviewId) {
-			return { kind: "direct", othersBans: false };
+			return { banIds, kind: "direct", othersBans: false };
 		}
 		await logStaffAction(
 			actor,
@@ -85,7 +96,11 @@ export async function requestUnban(
 		await runAfterDecision(plan.result, now);
 		return { pending: false, revoked: plan.result.revoked };
 	}
-	const { revoked } = await unbanFromWebsite(actor, { reason, target }, now);
+	const { revoked } = await unbanFromWebsite(
+		actor,
+		{ ...(plan.banIds ? { banIds: plan.banIds } : {}), reason, target },
+		now
+	);
 	if (root && plan.othersBans && revoked > 0) {
 		await withTransaction(async (session) => {
 			await notifyEach(

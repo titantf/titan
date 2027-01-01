@@ -8,7 +8,7 @@ plugin, `freak_fortress_2.smx` (titantf/titan#5209). Its abilities, bosses and c
 | File | What it is |
 |---|---|
 | `pin.env` | Upstream's repository, commit and build number |
-| `respawn.patch` | The changes: a round start respawns nobody twice, the players win when they and the boss die together, a second backstab with the Kunai keeps half its damage, `/ff2weapons` answers, and no song is named to a player with the music off |
+| `respawn.patch` | The changes: a round start respawns nobody twice, the players win when they and the boss die together, a second backstab with the Kunai keeps half its damage, `/ff2weapons` answers, no song is named to a player with the music off, and boss parties, `/ff2diff` and the queue points menu do what they say, and it reads the attributes of weapons at a lower cost |
 | `include/` | What upstream builds against, as it was on the day of the release (below), without spaces at line ends |
 
 `tf2attributes.inc` and `tf_econ_data.inc` are the same files as Randomizer's: the build takes them from `../randomizer/include`.
@@ -35,6 +35,17 @@ for a player who is not the boss (titantf/titan#5936). Now they name the page wi
 
 A player can turn the boss's music off with `/ff2music`. The line in chat with the song and its artist still came for each song
 (titantf/titan#6117). Now it comes only for who hears it.
+
+Four small faults in the menus (titantf/titan#6531). A party kept no boss when its leader left, and the invitation named the boss
+of the invited player (#6639). `/ff2diff` with a name always took the first modifier, because it searched in the text it
+was writing to (#6640). "-500" in the queue points menu took 100 (#6642).
+
+Freak Fortress itself was the most expensive plugin of a full server (titantf/titan#6833). It reads an attribute through a
+line of VScript, and the game compiled that line again for every read: many times for each hit on the boss, and once for each
+weapon switch. Now each attribute gets a script function, which is made again once a minute and at the start of a map, and a
+read only calls it. A check after each of those makes sure that the game answers such a call; without an answer, it reads as
+before. It also looks for the wearables of the players once a tick and not for every attribute, asks for "provide on active"
+only on a weapon that has the attribute, and looks at a new weapon once a frame. What is read stays the same.
 
 ## Change the plugin
 

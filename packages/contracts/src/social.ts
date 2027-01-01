@@ -88,6 +88,8 @@ export type PinPostBody = z.infer<typeof pinPostSchema>;
 
 /** A post's reply settings, picked when it is written (left out: open). */
 export const replyOptionsSchema = z.object({
+	/** Others may react to the post and its comments (#6345). Left out: no. */
+	allowReactions: z.boolean().optional(),
 	/** Replies wait for the author's approval before they show. */
 	approveReplies: z.boolean().optional(),
 	replyAudience: z.enum(REPLY_AUDIENCES).optional(),
@@ -97,6 +99,7 @@ export type ReplyOptions = z.infer<typeof replyOptionsSchema>;
 /** PATCH /api/social/posts/:id/options answer: the post's settings now. */
 export const postOptionsResponseSchema = z.object({
 	options: z.object({
+		allowReactions: z.boolean(),
 		approveReplies: z.boolean(),
 		/** null: not a guild page post. */
 		guildOnly: z.boolean().nullable(),

@@ -8,6 +8,7 @@ import { useMyGuild } from "@/hooks/use-my-guild";
 import { api } from "@/lib/api-client";
 
 import { useGuildAction } from "./use-guild-action";
+import { useJoinGuild } from "./use-join-guild";
 
 /** The guild of a notification, from its link (/guilds/TAG). */
 const GUILD_HREF_RE = /^\/guilds\/([A-Za-z0-9]{2,5})$/u;
@@ -50,10 +51,7 @@ function InviteAnswer({
 	tag: string;
 }) {
 	const { data } = useMyGuild();
-	const accept = useGuildAction(() => api.post(`${path}/join`), {
-		onDone: onAnswered,
-		success: `Welcome to [${tag}].`,
-	});
+	const accept = useJoinGuild(tag);
 	const decline = useGuildAction(() => api.delete(`${path}/pending`), {
 		onDone: onAnswered,
 		success: "Invite declined.",
@@ -65,7 +63,9 @@ function InviteAnswer({
 	return (
 		<AnswerButtons
 			busy={accept.isPending || decline.isPending}
-			onAccept={() => accept.mutate()}
+			onAccept={() =>
+				accept.mutate(undefined, { onSuccess: () => onAnswered() })
+			}
 			onDecline={() => decline.mutate()}
 		/>
 	);

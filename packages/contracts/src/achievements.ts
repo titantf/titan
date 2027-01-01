@@ -6,8 +6,10 @@
  * Every achievement reads a number the profile API already returns
  * (`/api/social/profiles/:steamId`), so nothing here needs a new endpoint.
  * A coin follows its live number: a number that drops (a deleted post) can
- * take a coin back. The server only remembers which coins it has told the
- * player about, each one once (#343, `achievement_tiers`).
+ * take a coin back. The server remembers which coins it has told the player
+ * about, each one once (#343, `achievement_tiers`). Contractor alone keeps the
+ * best coin noted there: its number stopped counting the contracts that players
+ * write, and nobody lost a coin over it (#6324).
  */
 import { compactNumber, fullNumber } from "./number-format";
 
@@ -84,6 +86,12 @@ export interface AchievementNumbers {
 		"coinflipWins" | "jackpotWins" | "lotteriesWon" | "safesOpened",
 		number
 	>;
+	/**
+	 * The Contractor coin: `contracts` without those that players wrote, `tier`
+	 * the best coin noted for the player (-1: none). Optional, so older API
+	 * answers still type-check.
+	 */
+	contractorCoin?: { contracts: number; tier: number };
 	stats: Record<
 		| "contractsCompleted"
 		| "kills"
@@ -101,6 +109,8 @@ export interface Achievement {
 	goals: readonly [number, number, number, number];
 	group: AchievementGroupId;
 	id: string;
+	/** The tier the player keeps, also when the number is lower. */
+	kept?: (numbers: AchievementNumbers) => number;
 	name: string;
 	/** The task when the goal is 1, where {n} would read badly. */
 	once?: string;
@@ -158,9 +168,11 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 		goals: [5, 25, 100, 500],
 		group: "field",
 		id: "contractor",
+		kept: (p) => p.contractorCoin?.tier ?? -1,
 		name: "Contractor",
-		// Quests are retired (#1331): contracts and the old daily contracts.
-		read: (p) => p.stats.contractsCompleted,
+		// Quests are retired (#1331): contracts and the old daily contracts, not
+		// the contracts that players write (#6324).
+		read: (p) => p.contractorCoin?.contracts ?? p.stats.contractsCompleted,
 		task: "Complete {n} contracts",
 		unit: "contracts",
 	},
@@ -309,15 +321,16 @@ export interface AchievementState {
 const whole = (value: number): number =>
 	Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
 
-/** Where one achievement stands for a number. */
+/** Where one achievement stands for a number; never below the `kept` tier. */
 export function achievementState(
 	achievement: Achievement,
-	rawValue: number
+	rawValue: number,
+	kept = -1
 ): AchievementState {
 	const value = whole(rawValue);
-	let tier = -1;
+	let tier = kept;
 	for (const [index, goal] of achievement.goals.entries()) {
-		if (value >= goal) {
+		if (value >= goal && index > tier) {
 			tier = index;
 		}
 	}
@@ -351,7 +364,9 @@ export const hoursPlayed = (seconds: number): number =>
 export function achievementStates(
 	numbers: AchievementNumbers
 ): AchievementState[] {
-	return ACHIEVEMENTS.map((a) => achievementState(a, a.read(numbers)));
+	return ACHIEVEMENTS.map((a) =>
+		achievementState(a, a.read(numbers), a.kept?.(numbers))
+	);
 }
 
 /** Coins struck in all: an achievement at Silver counts two. */

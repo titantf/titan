@@ -10,6 +10,7 @@ import Link from "next/link";
 
 import { UserChip as PlayerChip } from "@/components/core/user-chip";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { GuildOnlyMark } from "@/components/guilds/guild-only-mark";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -198,13 +199,20 @@ function OpenChip() {
 	);
 }
 
-function statusLine(open: boolean, stopped: boolean): string {
+function statusLine(
+	open: boolean,
+	stopped: boolean,
+	allowOffers: boolean
+): string {
 	if (!open) {
 		return "This post is no longer on the board.";
 	}
-	return stopped
-		? "Nothing on this post can be traded any more."
-		: "Open to offers. Nothing on this post is held: items and currency only move when the poster accepts a trade offer.";
+	if (stopped) {
+		return "Nothing on this post can be traded any more.";
+	}
+	return allowOffers
+		? "Open to offers. Nothing on this post is held: items and currency only move when the poster accepts a trade offer."
+		: "Offers from this post are off. Nothing on it is held.";
 }
 
 /**
@@ -232,9 +240,14 @@ export function PostDetail({
 		<PageContainer className="space-y-4">
 			<BackLink href={BOARD_HREF as Route}>The Outpost</BackLink>
 			<PageHeader
-				badge={open && !stopped ? <OpenChip /> : <PostState post={post} />}
+				badge={
+					<>
+						{open && !stopped ? <OpenChip /> : <PostState post={post} />}
+						{post.guildOnly ? <GuildOnlyMark /> : null}
+					</>
+				}
 				className="pb-0"
-				description={statusLine(open, stopped)}
+				description={statusLine(open, stopped, post.allowOffers)}
 				title="Trade post"
 			/>
 			{data.staffReason ? (

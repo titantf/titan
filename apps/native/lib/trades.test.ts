@@ -5,6 +5,7 @@ import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import {
 	acceptQuestion,
 	describeSide,
+	goneNote,
 	STATUS_AFTER,
 	STATUS_LABEL,
 	sidesOf,
@@ -30,15 +31,33 @@ const side = (name: string, over: Partial<OfferSide> = {}): OfferSide => ({
 
 describe("tradeActions", () => {
 	test("partner may accept/decline, sender may cancel, only while pending", () => {
-		expect(tradeActions({ role: "partner", status: "pending" })).toEqual([
-			"accept",
-			"decline",
-		]);
-		expect(tradeActions({ role: "sender", status: "pending" })).toEqual([
-			"cancel",
-		]);
-		expect(tradeActions({ role: "partner", status: "accepted" })).toEqual([]);
+		const sides = { partner: side("bob"), sender: side("ann") };
+		expect(
+			tradeActions({ ...sides, role: "partner", status: "pending" })
+		).toEqual(["accept", "decline"]);
+		expect(
+			tradeActions({ ...sides, role: "sender", status: "pending" })
+		).toEqual(["cancel"]);
+		expect(
+			tradeActions({ ...sides, role: "partner", status: "accepted" })
+		).toEqual([]);
 		expect(STATUS_AFTER.decline).toBe("declined");
+	});
+
+	test("an offer with an item that is gone cannot be accepted", () => {
+		const gone = { gone: true, inventoryItemId: "a", item: null };
+		const offer = {
+			partner: side("bob"),
+			role: "partner" as const,
+			sender: side("ann", { items: [gone] }),
+			status: "pending" as const,
+		};
+		expect(tradeActions(offer)).toEqual(["decline"]);
+		expect(goneNote(offer)).toStartWith("ann no longer has an item");
+		expect(goneNote({ ...offer, role: "sender" })).toStartWith(
+			"You no longer have an item"
+		);
+		expect(goneNote({ ...offer, sender: side("ann") })).toBeNull();
 	});
 });
 

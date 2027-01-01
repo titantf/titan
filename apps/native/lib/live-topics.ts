@@ -61,7 +61,8 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	jackpot: null,
 	"key-order": null,
 	"live-trades": null,
-	lottery: { targets: () => [exact(paths.lottery)] },
+	// The round, and the viewer's numbers in it, a path below it.
+	lottery: { targets: () => [below(paths.lottery)] },
 	me: { targets: () => [exact(paths.me), exact(paths.notifications)] },
 	messages: null,
 	news: null,

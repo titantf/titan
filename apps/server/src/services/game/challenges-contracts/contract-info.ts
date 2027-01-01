@@ -6,6 +6,7 @@
 import type { EntryFee } from "@hype/contracts/contract-entry-fee";
 import {
 	type ClassTier,
+	type RankRules,
 	rankTimeLimitSeconds,
 } from "@hype/contracts/contract-ranks";
 import {
@@ -14,10 +15,8 @@ import {
 } from "@hype/contracts/contract-time";
 import { contractWords } from "@hype/contracts/law-words";
 import {
-	ContractModel,
 	ContractRunModel,
 	ContractTaskModel,
-	GameContractMetaModel,
 	GameContractRewardModel,
 	type mongoose,
 } from "@hype/db";
@@ -28,11 +27,20 @@ import {
 	type RewardView,
 } from "@hype/game-contract";
 
+import type { Reader } from "../../../lib/read-ahead";
 import { playerRewardViews } from "../../player-contracts/rewards";
 import type { EventCtx } from "../core/registry";
 import { entryFeeOf } from "./contract-entry-fee";
+import {
+	contractRewardRows,
+	contractRows,
+	type Ids,
+	metaRows,
+	type RowsOf,
+} from "./contract-rows";
 import { rankRules } from "./ranks";
 import {
+	type ItemLean,
 	type ResolvedReward,
 	type RewardRow,
 	resolveRewardLists,
@@ -89,54 +97,34 @@ function entryFeeField(
 	return entryFee ? { entryFee } : {};
 }
 
-/**
- * Contract definitions + their game meta (defaults when no meta row).
- * `readRules`: the rank ladder, when another part of the request reads it.
- */
+/** What the caller of `contractInfos` reads itself. */
+interface InfoReads {
+	contracts?: RowsOf<typeof contractRows>;
+	metas?: RowsOf<typeof metaRows>;
+	/** The rank ladder. */
+	rules?: () => Promise<RankRules>;
+}
+
+/** Contract definitions + their game meta (defaults when no meta row). */
 export async function contractInfos(
 	ids: readonly Id[],
 	session?: Session,
 	enabledOnly = false,
-	readRules = () => rankRules(session)
+	reads: InfoReads = {}
 ): Promise<Map<string, ContractInfo>> {
 	if (ids.length === 0) {
 		return new Map();
 	}
 	const [contracts, metas] = await Promise.all([
-		ContractModel.find(
-			{ _id: { $in: ids }, ...(enabledOnly ? { enabled: true } : {}) },
-			{
-				acceptSound: 1,
-				campaignSetId: 1,
-				description: 1,
-				kind: 1,
-				name: 1,
-				origin: 1,
-			},
-			opt(session)
-		).lean(),
-		GameContractMetaModel.find(
-			{ contractId: { $in: ids } },
-			{
-				author: 1,
-				category: 1,
-				contractId: 1,
-				entryFee: 1,
-				level: 1,
-				minLevel: 1,
-				scoreGoal: 1,
-				tier: 1,
-				timeLimitSeconds: 1,
-			},
-			opt(session)
-		).lean(),
+		reads.contracts?.(ids) ?? contractRows(ids, session, enabledOnly),
+		reads.metas?.(ids) ?? metaRows(ids, session),
 	]);
 	const metaById = new Map(metas.map((m) => [String(m.contractId), m]));
 	// A ranked contract without its own time limit gets its rank's default.
 	const ranked = metas.some(
 		(m) => m.category === "class" && m.tier && !(m.timeLimitSeconds > 0)
 	);
-	const rules = ranked ? await readRules() : null;
+	const rules = ranked ? await (reads.rules?.() ?? rankRules(session)) : null;
 	const defaultLimit = (tier: unknown) =>
 		rules && typeof tier === "string" && tier in rules
 			? rankTimeLimitSeconds(rules[tier as ClassTier])
@@ -187,17 +175,22 @@ export async function contractRewards(
 	return await resolveRewards(rows, session);
 }
 
+/** What the caller of `contractRewardLists` reads itself. */
+export interface RewardReads {
+	items?: Reader<ItemLean>;
+	rows?: RowsOf<typeof contractRewardRows>;
+}
+
 /** `contractRewards` of many contracts by id, in two reads for all of them. */
 export async function contractRewardLists(
-	contractIds: readonly Id[]
+	contractIds: readonly Id[],
+	reads: RewardReads = {}
 ): Promise<Map<string, ResolvedReward[]>> {
 	if (contractIds.length === 0) {
 		return new Map();
 	}
-	const rows = await GameContractRewardModel.find(
-		{ contractId: { $in: contractIds } },
-		{ contractId: 1, itemId: 1, quantity: 1 }
-	).lean();
+	const rows = await (reads.rows?.(contractIds) ??
+		contractRewardRows(contractIds));
 	const lists = new Map<string, RewardRow[]>();
 	for (const row of rows) {
 		const key = String(row.contractId);
@@ -205,7 +198,7 @@ export async function contractRewardLists(
 		list.push(row);
 		lists.set(key, list);
 	}
-	return await resolveRewardLists(lists);
+	return await resolveRewardLists(lists, reads.items);
 }
 
 /**
@@ -240,6 +233,10 @@ async function findTasks(filter: Record<string, unknown>, session?: Session) {
 	return await ContractTaskModel.find(filter, TASK_FIELDS, opt(session)).lean();
 }
 
+/** The template tasks of these contracts, for `tasksBy`. */
+export const templateRows = (contractIds: Ids) =>
+	findTasks({ contractId: { $in: contractIds }, runId: null });
+
 /**
  * The row with today's words in its goal line. Used after the sort, so the
  * order of a running contract's tasks never changes.
@@ -269,11 +266,18 @@ export async function tasksByOwner(
 	filter: { runId: { $in: Id[] } } | { contractId: { $in: Id[] }; runId: null },
 	session?: Session
 ): Promise<Map<string, TaskRow[]>> {
-	const rows = (await findTasks(filter, session)).sort(byDisplayOrder);
 	const key =
 		"runId" in filter && filter.runId !== null ? "runId" : "contractId";
+	return tasksBy(key, await findTasks(filter, session));
+}
+
+/** Stored tasks in display order, by the run or the contract they are of. */
+export function tasksBy(
+	key: "contractId" | "runId",
+	rows: readonly TaskRow[]
+): Map<string, TaskRow[]> {
 	const out = new Map<string, TaskRow[]>();
-	for (const row of rows) {
+	for (const row of [...rows].sort(byDisplayOrder)) {
 		const id = String(row[key]);
 		const list = out.get(id) ?? [];
 		if (list.length < MAX_CONTRACT_TASKS) {

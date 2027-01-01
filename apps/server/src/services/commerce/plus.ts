@@ -67,7 +67,7 @@ export async function extendPlus(
 		throw new CommerceError(404, "PROFILE_NOT_FOUND", "Profile not found");
 	}
 	// Start or renewal: the Discord Titan+ role follows within a minute or two.
-	checkRolesOfUser(userId);
+	checkRolesOfUser(userId, session);
 	// So does the Titan+ title (#945), once the transaction is over.
 	syncRoleTitlesSoon(userId, session);
 	return updated.plusUntil;
@@ -106,7 +106,7 @@ export async function shortenPlus(
 		return 0;
 	}
 	// Cut short or ended: the Discord Titan+ role goes when nothing is left.
-	checkRolesOfUser(userId);
+	checkRolesOfUser(userId, session);
 	syncRoleTitlesSoon(userId, session);
 	const previous = before.plusUntil.getTime();
 	return previous - Math.max(now.getTime(), previous - ms);

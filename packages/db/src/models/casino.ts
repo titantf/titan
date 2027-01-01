@@ -12,6 +12,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { exemptLegacy, legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { hideGuildOnly } from "./social-post-visibility";
 
 const { ObjectId } = Schema.Types;
 
@@ -304,6 +305,12 @@ const giveawaySchema = new Schema(
 		/** startedAt + durationSec (indexed for the draw job). */
 		endsAt: { required: true, type: Date }, // date + length
 		entryCount: { default: 0, type: Number }, // COUNT(giveaway_entry)
+		/** True: the items are from the prize pool of the guild (#6339). */
+		fromPool: { type: Boolean },
+		/** The guild whose members can enter (#6337); only with `guildOnly`. */
+		guildId: { ref: "Guild", type: ObjectId },
+		/** True, or left out: a giveaway for everyone. Never changes. */
+		guildOnly: { type: Boolean },
 		hostId: { ref: "User", required: true, type: ObjectId }, // steamid
 		hostSteamId: { type: String }, // steamid (SteamID64)
 		itemCount: { default: 0, type: Number },
@@ -312,7 +319,7 @@ const giveawaySchema = new Schema(
 		message: { default: "", type: String }, // message (markdown, rendered + sanitised on read)
 		number: { required: true, type: Number }, // id
 		pot: { default: 0, min: 0, type: Number }, // sum ($ → cents)
-		/** True when nobody entered and the items went back to the host. */
+		/** True when nobody won and the items went back to the host, or the pool. */
 		returnedToHost: { default: false, type: Boolean },
 		serverSeed: { required: true, select: false, type: String },
 		serverSeedHash: { required: true, type: String },
@@ -337,6 +344,14 @@ giveawaySchema.index({ status: 1, endsAt: 1 });
 giveawaySchema.index({ status: 1, number: -1, _id: -1 });
 giveawaySchema.index({ hostId: 1, startedAt: -1 });
 giveawaySchema.index({ winnerId: 1 });
+// A guild's own giveaways: its list, a member who leaves, a guild that ends.
+giveawaySchema.index(
+	{ guildId: 1, status: 1, endsAt: 1 },
+	{ partialFilterExpression: { guildOnly: true } }
+);
+// Guild-only giveaways are left out of every read that does not ask for them
+// (WITH_GUILD_ONLY). Whoever asks checks the reader first.
+hideGuildOnly(giveawaySchema);
 
 export const GiveawayModel = defineModel("Giveaway", giveawaySchema);
 export type Giveaway = InferSchemaType<typeof giveawaySchema>;
@@ -349,6 +364,8 @@ const giveawayEntrySchema = new Schema(
 		...legacyField, // id
 		createdAt: { default: Date.now, type: Date }, // date
 		giveawayId: { ref: "Giveaway", required: true, type: ObjectId }, // giveaway
+		/** As on its giveaway: live messages about the row name no giveaway. */
+		guildOnly: { type: Boolean },
 		steamId: { type: String }, // steamid (SteamID64)
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → User
 	},
@@ -373,6 +390,8 @@ const giveawayItemSchema = new Schema(
 		bankItemId: { ref: "BankItem", required: true, type: ObjectId }, // id_of_item → bank.id
 		createdAt: { default: Date.now, type: Date }, // date
 		giveawayId: { ref: "Giveaway", required: true, type: ObjectId }, // giveaway
+		/** As on its giveaway: live messages about the row name no giveaway. */
+		guildOnly: { type: Boolean },
 		price: { default: 0, min: 0, type: Number }, // price snapshot (cents)
 		steamId: { type: String }, // steamid (host, SteamID64)
 		userId: { ref: "User", type: ObjectId }, // steamid → User (host)

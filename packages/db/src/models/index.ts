@@ -265,6 +265,7 @@ export * from "./social-post-drafts";
 // New posts whose followers with the bell on are still to be told (#5094).
 export * from "./social-post-notices";
 export * from "./social-post-visibility";
+export * from "./social-reactions";
 // Old SourceBans mutes and gags, shown on the Ban Board only (#433).
 export * from "./sourcebans-comms";
 // The labelled sponsor line in the game chat and on the chat page (#99).

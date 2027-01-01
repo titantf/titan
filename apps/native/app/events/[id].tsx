@@ -21,7 +21,7 @@ import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
 import { useRsvp } from "@/hooks/use-rsvp";
 import { announceOnIos } from "@/lib/announce";
-import { assetUrl } from "@/lib/api";
+import { assetUrl, isNotFound } from "@/lib/api";
 import {
 	connectUrlFor,
 	type EventPhase,
@@ -179,8 +179,12 @@ function EventActions({
 		: " · offline";
 	return (
 		<View className="gap-2 px-4 pt-5">
-			{/* Local reminders need a phone: none on the web target. */}
-			{phase !== "upcoming" || event.deleted || Platform.OS === "web" ? null : (
+			{/* Local reminders need a phone: none on the web target. A guild's
+			    event has only the one we send: it stops when a member leaves. */}
+			{phase !== "upcoming" ||
+			event.deleted ||
+			event.guild ||
+			Platform.OS === "web" ? null : (
 				<Button
 					accessibilityHint={`Schedules a notification on this device ${REMINDER_MINUTES} minutes before the start`}
 					className="h-auto min-h-12"
@@ -246,6 +250,7 @@ function EventHeader({
 						<Pill inverted>Live now</Pill>
 					) : null}
 					{phase === "ended" ? <Pill>Ended</Pill> : null}
+					{event.guild ? <Pill>Guild only</Pill> : null}
 					{event.pending && !event.deleted ? <Pill>Pending review</Pill> : null}
 					{shownTags(event.tags).map((tag) => (
 						<Pill key={tag}>{tag}</Pill>
@@ -331,11 +336,14 @@ export default function EventScreen() {
 	const now = useNow();
 
 	const { data } = detail;
-	if (!data) {
+	// Left the guild it is for: `detail.error` is empty while an old answer is
+	// kept, and the page would still offer to join.
+	const gone = isNotFound(detail.failure) ? detail.failure : null;
+	if (!data || gone) {
 		return (
 			<View className="flex-1 bg-background">
 				<StateView
-					error={detail.error}
+					error={gone ?? detail.error}
 					loading={detail.loading}
 					onRetry={detail.refresh}
 				/>

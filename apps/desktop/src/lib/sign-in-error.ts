@@ -18,6 +18,10 @@ const TEXT = new Map([
 		"unreachable",
 		"Couldn't finish signing in because titan.tf can't be reached. Check your internet and sign in again.",
 	],
+	[
+		"unreadable",
+		"Your saved sign-in couldn't be read. Restart the launcher to try again, or sign in again.",
+	],
 ]);
 
 export const signInErrorText = (code: string): string =>

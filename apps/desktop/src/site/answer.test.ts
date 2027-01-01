@@ -206,6 +206,9 @@ describe("the launcher's view of packages/site", () => {
 			["components/chat/channel-last.ts", "export const withLasts = ("],
 			["components/chat/chat-drafts.ts", "export const EMPTY_DRAFT: ChatDraft"],
 			["components/chat/chat-drafts.ts", "export const draftKey = ("],
+			["components/chat/chat-drafts.ts", "export const allDrafts = ("],
+			["components/chat/chat-drafts.ts", "export function putDrafts("],
+			["components/chat/chat-drafts.ts", "export function watchDrafts("],
 			[
 				"components/chat/chat-drafts.ts",
 				"export function useChatDraft(key: string) {",

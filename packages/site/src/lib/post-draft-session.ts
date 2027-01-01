@@ -22,6 +22,7 @@ const UNKNOWN = "?";
 /** What the writer chose, apart from the pictures. */
 export type DraftWords = Pick<
 	PostDraft,
+	| "allowReactions"
 	| "approveReplies"
 	| "audience"
 	| "cardOff"
@@ -32,6 +33,7 @@ export type DraftWords = Pick<
 >;
 
 export const NO_WORDS: DraftWords = {
+	allowReactions: false,
 	approveReplies: false,
 	audience: "public",
 	cardOff: null,

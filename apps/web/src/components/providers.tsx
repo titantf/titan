@@ -23,6 +23,7 @@ import { holdPage } from "@/lib/left-account";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { goWithoutPart } from "@/lib/missing-part";
 import { optionalPart, setGoWithout } from "@/lib/optional-part";
+import { keepAnswerAges } from "@/lib/page-answer";
 import {
 	type ErrorEffects,
 	mutationErrorEffects,
@@ -217,6 +218,10 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 	};
 	client = new QueryClient({
 		defaultOptions: {
+			// Without a connection an action fails at once and says so. The
+			// library's own default holds it back without a word and sends it
+			// later, when nobody expects it any more (#6670).
+			mutations: { networkMode: "always" },
 			queries: {
 				refetchOnWindowFocus: false,
 				retry: shouldRetryQuery,
@@ -271,6 +276,7 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 			},
 		}),
 	});
+	keepAnswerAges(client);
 	return client;
 }
 

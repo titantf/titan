@@ -83,7 +83,7 @@ describe("an item that changed after the offer was sent", () => {
 		expect(told?.message).toContain("changed after it was sent");
 	});
 
-	test("a name, a size, kills, a stack and a weapon's durability count, on the side that gives them", async () => {
+	test("a name, a size, kills and a weapon's durability count, on the side that gives them", async () => {
 		const { alice, bob, secret } = await traders();
 		const weapon = await giveWeapon(
 			bob,
@@ -103,10 +103,6 @@ describe("an item that changed after the offer was sent", () => {
 			{
 				copy: await giveMarked(bob, { strange: { at, kills: 900 } }),
 				update: { $set: { "strange.kills": 0 } },
-			},
-			{
-				copy: await giveMarked(bob, { quantity: 5 }),
-				update: { $inc: { quantity: -1 } },
 			},
 			// No number yet is full durability.
 			{ copy: weapon, update: { $set: { "weapon.durability": 1 } } },

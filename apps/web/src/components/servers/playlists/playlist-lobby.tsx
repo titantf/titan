@@ -56,12 +56,10 @@ const PICK_KEY = "titan.play.playlist";
 export function usePlaylistLobby({
 	rows,
 	seed,
-	thumbnails,
 	playingOn,
 }: {
 	rows: readonly Row[];
 	seed: PlayLive | null;
-	thumbnails: ReadonlyMap<string, string>;
 	/** The server id the player is in game on, null when not in game. */
 	playingOn: string | null;
 }) {
@@ -88,7 +86,7 @@ export function usePlaylistLobby({
 		legend: data?.legend?.status === "awake" ? data.legend.name : null,
 		raidMultiplier: data?.raid?.multiplier ?? null,
 	};
-	const list = playlistsOf(rows, live, thumbnails);
+	const list = playlistsOf(rows, live);
 	const pick = (key: string) => {
 		setPicked(key);
 		setLeft(invited);

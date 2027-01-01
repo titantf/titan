@@ -17,11 +17,6 @@ import { useEffect, useState } from "react";
 
 import { typingLabel } from "@/components/chat/chat-stream";
 import { MoreSkeleton } from "@/components/site/load-more";
-import {
-	GROUP_CHATS_KEY,
-	groupChatKey,
-	groupTypingKey,
-} from "@/lib/live/query-keys";
 
 import {
 	ConversationNotice,
@@ -39,6 +34,8 @@ import {
 	type ChatCard,
 	type ChatMessageView,
 	type ChatView,
+	forgetChat,
+	messagesKey,
 	useGroupChat,
 	useGroupChats,
 	useGroupTyping,
@@ -96,25 +93,19 @@ function Composer({ chat }: { chat: ChatCard }) {
 
 const isRead = ({ readByAll }: ChatMessageView) => readByAll === true;
 
-function OpenChat({
+/** One chat on screen: its name, its messages and the box below. */
+function ChatBody({
 	initial,
-	onGone,
+	query,
 }: {
 	initial: ChatView;
-	onGone: () => void;
+	query: ReturnType<typeof useGroupChat>;
 }) {
-	const query = useGroupChat(initial);
 	const pages = query.data?.pages ?? [initial];
 	const { chat, rank, silenced, unread } = pages[0] ?? initial;
 	const messages = pages.flatMap((page) => page.items);
 	const tasks = useMessageTasks(chat);
 	useReadGroupChat(chat, messages[0]?.seq, unread);
-	const gone = isGone(query.error);
-	useEffect(() => {
-		if (gone) {
-			onGone();
-		}
-	}, [gone, onGone]);
 
 	return (
 		<div className={FRAME}>
@@ -147,11 +138,58 @@ function OpenChat({
 					<p>An officer muted you in this chat. You can still read it.</p>
 				</Note>
 			) : (
-				<Composer chat={chat} key={chat.id} />
+				<Composer chat={chat} />
 			)}
 			{tasks.dialogs}
 		</div>
 	);
+}
+
+interface Place {
+	/** The id of the chat that was open before. */
+	left: string | null;
+	/** The chat that is open, as it was first read. */
+	open: ChatView;
+}
+
+/**
+ * The chat at this address. At /messages/guild that is another chat once the
+ * viewer changed guild (#6691): it then opens as a fresh chat under its own
+ * id, with its own box, and nothing of the old one stays on screen.
+ */
+function OpenChat({
+	initial,
+	onGone,
+}: {
+	initial: ChatView;
+	/** Gets the id of the chat that was open. */
+	onGone: (id: string) => void;
+}) {
+	const queryClient = useQueryClient();
+	const [{ left, open }, setPlace] = useState<Place>({
+		left: null,
+		open: initial,
+	});
+	const { id } = open.chat;
+	const query = useGroupChat(open);
+	const moved = query.data?.pages.find(({ chat }) => chat.id !== id);
+	if (moved) {
+		setPlace({ left: id, open: moved });
+	}
+	useEffect(() => {
+		if (left) {
+			forgetChat(queryClient, left);
+			// What came may be an older page of the new chat.
+			queryClient.invalidateQueries({ queryKey: messagesKey(id) });
+		}
+	}, [id, left, queryClient]);
+	const gone = isGone(query.error);
+	useEffect(() => {
+		if (gone) {
+			onGone(id);
+		}
+	}, [gone, id, onGone]);
+	return <ChatBody initial={open} key={id} query={query} />;
 }
 
 /**
@@ -161,9 +199,7 @@ function OpenChat({
 function NoChat({ id }: { id: string }) {
 	const queryClient = useQueryClient();
 	useEffect(() => {
-		queryClient.removeQueries({ queryKey: groupChatKey(id) });
-		queryClient.removeQueries({ queryKey: groupTypingKey(id) });
-		queryClient.invalidateQueries({ queryKey: GROUP_CHATS_KEY });
+		forgetChat(queryClient, id);
 	}, [id, queryClient]);
 	const list = useGroupChats();
 	const invite = list.data?.invites.find((asked) => asked.id === id);
@@ -244,19 +280,19 @@ export function GroupPane({
 }) {
 	// Bound to what the server said: after an accepted invite the page is read
 	// again, and the new answer opens the chat.
-	const [left, setLeft] = useState<ChatView | null>(null);
-	if (initial && left !== initial) {
+	const [left, setLeft] = useState<{ id: string; initial: ChatView }>();
+	if (initial && left?.initial !== initial) {
 		return (
 			<OpenChat
 				initial={initial}
 				key={initial.chat.id}
-				onGone={() => {
-					setLeft(initial);
+				onGone={(open) => {
+					setLeft({ id: open, initial });
 					onGone?.();
 				}}
 			/>
 		);
 	}
-	const gone = id ?? (initial ?? left)?.chat.id;
+	const gone = id ?? left?.id;
 	return gone ? <NoChat id={gone} /> : <NoGuild />;
 }

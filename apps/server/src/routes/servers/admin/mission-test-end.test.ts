@@ -34,6 +34,7 @@ const { MissionPoolModel, ServerMissionModel, WorkshopSubmissionModel } = db;
 
 const OTHER_NAME = `${NAME}_two`;
 const NEW_POP = `${POP}\n// 2`;
+const MOD = { id: String(STAFF_ID), role: "mod", steamId: STAFF_STEAM };
 
 beforeAll(connect, 60_000);
 beforeEach(async () => {
@@ -116,8 +117,7 @@ test("the test ends when a moderator removes the submission", async () => {
 	const serverId = await addServer();
 	const id = await waiting();
 	await good(await tryOn(id, serverId));
-	const mod = { id: String(STAFF_ID), role: "mod", steamId: STAFF_STEAM };
-	await deleteSubmission(mod, id, "Spam");
+	await deleteSubmission(MOD, id, "Spam");
 	expect(await played(serverId)).toEqual([[NAME, false]]);
 	expect(await logged(`switched off ${NAME}: staff removed it`)).toBe(true);
 });
@@ -148,6 +148,24 @@ test("accepted for all servers, it plays on the server of a failed test", async 
 	expect(await logged(`took out ${NAME}: staff accepted it after a test`)).toBe(
 		true
 	);
+});
+
+test("an accepted mission staff take down stops everywhere (#6580)", async () => {
+	const id = await waiting();
+	await approve(id, approval);
+	expect(await playedByAll()).toBe(true);
+	await closeSubmission(MOD, id, "Broken on this map");
+	expect(await playedByAll()).toBe(false);
+	expect(await logged(`switched off ${NAME}: staff took it down`)).toBe(true);
+});
+
+test("an accepted mission staff remove stops on its server (#6580)", async () => {
+	const serverId = await addServer();
+	const id = await waiting();
+	const here = [{ scope: "server", serverId }];
+	await approve(id, { ...approval, targets: here });
+	await deleteSubmission(MOD, id, "Spam");
+	expect(await played(serverId)).toEqual([[NAME, false]]);
 });
 
 test("accepted for another server, it leaves the test server", async () => {

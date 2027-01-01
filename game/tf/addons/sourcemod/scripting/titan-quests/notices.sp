@@ -56,20 +56,20 @@ static void Notices_Completed(int client, JSONObject data)
 
 	if (battlepassXp > 0)
 	{
-		QL_PrintItemMessageAll("%s completed the daily contract '%s'", name, title);
-		QL_PrintItemMessageAll("%s earned: %s%s XP", name, QL_COLOR_MYTHIC, xp);
-		QL_PrintItemMessageAll("%s earned: %s%d Battle Pass XP", name, QL_COLOR_MYTHIC, battlepassXp);
+		QL_PrintItemMessageAll("%s completed the daily contract " ... TITAN_CONTRACT_NAME, name, title);
+		QL_PrintItemMessageAll("%s earned: " ... TITAN_COLOR_GOOD ... "%s XP", name, xp);
+		QL_PrintItemMessageAll("%s earned: " ... TITAN_COLOR_GOOD ... "%d Battle Pass XP", name, battlepassXp);
 		if (gems > 0)
 		{
-			QL_PrintItemMessageAll("%s earned: %s%s Gems", name, QL_COLOR_MYTHIC, gemText);
+			QL_PrintItemMessageAll("%s earned: " ... TITAN_COLOR_GOOD ... "%s Gems", name, gemText);
 		}
 	}
 	else
 	{
-		QL_PrintItemMessageAll("%s completed the daily contract '%s' and earned %s%s XP", name, title, QL_COLOR_MYTHIC, xp);
+		QL_PrintItemMessageAll("%s completed the daily contract " ... TITAN_CONTRACT_NAME ... " and earned " ... TITAN_COLOR_GOOD ... "%s XP", name, title, xp);
 		if (gems > 0)
 		{
-			QL_PrintItemMessageAll("%s completed the daily contract '%s' and earned %s%s Gems", name, title, QL_COLOR_MYTHIC, gemText);
+			QL_PrintItemMessageAll("%s completed the daily contract " ... TITAN_CONTRACT_NAME ... " and earned " ... TITAN_COLOR_GOOD ... "%s Gems", name, title, gemText);
 		}
 	}
 	g_iMilestone[client] = data.GetInt("milestone");

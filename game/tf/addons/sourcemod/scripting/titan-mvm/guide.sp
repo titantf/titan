@@ -3,10 +3,9 @@
 // what to do in chat (45 s), marks the goal through walls (90 s), shows the way with the next door or
 // stairs (135 s), draws a trail (3 min), then says exactly what to do (225 s) and again every 2 min.
 // !hint (guide-ask.sp) starts at the marker at any time, !hint off turns the automatic help off.
-// Progress is a step done, the goal used, someone much closer to it, a tank (or the boss of a boss
-// step) damaged, and for a while a robot killed. The clock stands still in story scenes, between
-// waves, with nobody active, and when the stall watch (stall.sp) says that no robots come.
-// After a load in the middle of a round the step is not known: no help until the next round.
+// Progress is a step done, the goal used, someone much closer to it, a tank (or the boss of a boss step)
+// damaged, and for a while a robot killed (in a fight step always). The clock stands still in story scenes,
+// between waves, with nobody active, and when the stall watch (stall.sp) says that no robots come.
 
 #include <titan/common/setting>
 
@@ -17,7 +16,7 @@
 enum GuideWhere
 {
 	GuideWhere_None = 0, // no guide here
-	GuideWhere_Unknown,  // loaded in the middle of a round
+	GuideWhere_Unknown,  // loaded in the middle of a round: no help until the next one
 	GuideWhere_Done,     // past the last step
 	GuideWhere_Soon,     // the step is known, but its story scene runs or it has not begun
 	GuideWhere_Open
@@ -162,15 +161,18 @@ public void Guide_OnTank(Event event, const char[] name, bool dontBroadcast)
 
 public void Guide_OnDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_GuideSteps == null || !Guide_FightCounts(s_fGuideGoal, s_cvGuideFight.FloatValue))
+	GuideStep step;
+	bool fight = Guide_Current(step) && step.fight;
+	if (g_GuideSteps == null || !(fight || Guide_FightCounts(s_fGuideGoal, s_cvGuideFight.FloatValue))
+		|| !Guide_IsRobot(GetClientOfUserId(event.GetInt("userid"))) || !Mvm_IsHuman(GetClientOfUserId(event.GetInt("attacker"))))
 	{
 		return;
 	}
-	int victim = GetClientOfUserId(event.GetInt("userid"));
-	if (Guide_IsRobot(victim) && Mvm_IsHuman(GetClientOfUserId(event.GetInt("attacker"))))
+	if (fight)
 	{
-		Guide_Reset();
+		Guide_Progress();
 	}
+	Guide_Reset();
 }
 
 public void Guide_OnHurt(Event event, const char[] name, bool dontBroadcast)

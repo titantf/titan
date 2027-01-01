@@ -10,10 +10,9 @@ import {
 import {
 	TRADE_POST_EXPIRY_DAYS,
 	TRADE_POST_MAX_POSTS_PER_ITEM,
-	type TradePostCloseReason,
 } from "@hype/contracts/trade-post-limits";
 import type { TradePost, TradePostUsage } from "@hype/contracts/trade-posts";
-import { TradePostModel } from "@hype/db";
+import { TradePostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -28,6 +27,8 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { ownGuildFields } from "./guild-posts";
+import { closeUpdate } from "./trade-post-close";
 import { type PostInput, postFields } from "./trade-post-fields";
 import { shareTradePost } from "./trade-post-news";
 import {
@@ -63,7 +64,7 @@ const openPostsOf = (userId: ObjectId, session?: Session) =>
 	TradePostModel.find(
 		{ status: "open", userId },
 		{ has: 1, slot: 1 },
-		session ? { session } : {}
+		{ ...(session ? { session } : {}), ...WITH_GUILD_ONLY }
 	).lean<OpenPost[]>();
 
 /** How many of `posts` show each inventory item. */
@@ -129,10 +130,14 @@ export async function createPost(
 				}
 				const fields = await postFields(actor, input, session);
 				assertItemUse(open, fields.has);
+				const guild = input.guildOnly
+					? await ownGuildFields(userId, session)
+					: null;
 				const [doc] = await TradePostModel.create(
 					[
 						{
 							...fields,
+							...(guild ?? {}),
 							bumpedAt: now,
 							code: newPostCode(),
 							expiresAt: new Date(now.getTime() + POST_EXPIRY_MS),
@@ -147,7 +152,8 @@ export async function createPost(
 					throw new Error("Trade post insert failed");
 				}
 				const _id = doc._id as ObjectId;
-				if (input.shareToFeed !== false) {
+				// The activity feed is for everyone, a guild's own post is not.
+				if (input.shareToFeed !== false && !guild) {
 					await shareTradePost(
 						"trade_posted",
 						{ ...fields, _id, userId },
@@ -166,10 +172,11 @@ export async function createPost(
 }
 
 async function readOwn(actor: Actor, id: Id): Promise<TradePost> {
-	const post = await TradePostModel.findOne({
-		_id: toObjectId(id),
-		userId: toObjectId(actor.userId),
-	}).lean<PostLean>();
+	const post = await TradePostModel.findOne(
+		{ _id: toObjectId(id), userId: toObjectId(actor.userId) },
+		null,
+		WITH_GUILD_ONLY
+	).lean<PostLean>();
 	if (!post) {
 		throw new MarketError(404, "NOT_FOUND", NOT_FOUND);
 	}
@@ -188,9 +195,9 @@ export async function editPost(
 		await assertTransferAllowed({ actor, kind: "trade", session });
 		const open = await openPostsOf(userId, session);
 		if (!open.some((p) => String(p._id) === String(_id))) {
-			const exists = await TradePostModel.exists({ _id, userId }).session(
-				session
-			);
+			const exists = await TradePostModel.exists({ _id, userId })
+				.setOptions(WITH_GUILD_ONLY)
+				.session(session);
 			throw exists
 				? new MarketError(409, "POST_CLOSED", CLOSED)
 				: new MarketError(404, "NOT_FOUND", NOT_FOUND);
@@ -225,10 +232,11 @@ export async function bumpPost(
 ): Promise<TradePost> {
 	await assertNotTradeBanned({ userId: actor.userId }, [], now);
 	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
-	const before = await TradePostModel.findOne({
-		...filter,
-		status: "open",
-	}).lean<PostLean>();
+	const before = await TradePostModel.findOne(
+		{ ...filter, status: "open" },
+		null,
+		WITH_GUILD_ONLY
+	).lean<PostLean>();
 	if (before && (await deadPosts([before])).size > 0) {
 		throw new MarketError(
 			409,
@@ -254,7 +262,11 @@ export async function bumpPost(
 	if (post) {
 		return toPostView(post, actor.userId);
 	}
-	const current = await TradePostModel.findOne(filter).lean<PostLean>();
+	const current = await TradePostModel.findOne(
+		filter,
+		null,
+		WITH_GUILD_ONLY
+	).lean<PostLean>();
 	if (!current) {
 		throw new MarketError(404, "NOT_FOUND", NOT_FOUND);
 	}
@@ -288,9 +300,11 @@ export async function setAutoBump(
 	now = new Date()
 ): Promise<TradePost> {
 	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
-	const current = await TradePostModel.findOne(filter, {
-		status: 1,
-	}).lean<Pick<PostLean, "_id" | "status">>();
+	const current = await TradePostModel.findOne(
+		filter,
+		{ status: 1 },
+		WITH_GUILD_ONLY
+	).lean<Pick<PostLean, "_id" | "status">>();
 	if (!current) {
 		throw new MarketError(404, "NOT_FOUND", NOT_FOUND);
 	}
@@ -317,15 +331,28 @@ export async function setAutoBump(
 	return readOwn(actor, filter._id);
 }
 
-/** The update that closes an open post and frees its slot. */
-export const closeUpdate = (
-	reason: TradePostCloseReason,
-	now: Date,
-	extra: Record<string, unknown> = {}
-) => ({
-	$set: { closedAt: now, closedReason: reason, status: "closed", ...extra },
-	$unset: { slot: 1 },
-});
+/**
+ * Show the caller's guild-only post to everyone from now on (#6340). It keeps
+ * its place on the board, and cannot go back to the guild alone: others have
+ * seen it. A post that is for everyone already is returned unchanged.
+ */
+export async function openPostToEveryone(
+	actor: Actor,
+	postId: Id,
+	now = new Date()
+): Promise<TradePost> {
+	await assertNotTradeBanned({ userId: actor.userId }, [], now);
+	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
+	await TradePostModel.updateOne(
+		{ ...filter, guildOnly: true, status: "open" },
+		{ $unset: { guildId: 1, guildOnly: 1 } }
+	);
+	const post = await readOwn(actor, filter._id);
+	if (post.status !== "open") {
+		throw new MarketError(409, "POST_CLOSED", CLOSED);
+	}
+	return post;
+}
 
 /**
  * Close the caller's own post, with where they say it sold (if they do).

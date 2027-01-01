@@ -20,6 +20,7 @@ import { useMe } from "@/hooks/use-me";
 
 import { perkControl } from "./perk-control";
 import type { Perk } from "./plus-perks";
+import { PlusPrice } from "./plus-price";
 import { siteShopHref } from "./shop-filters";
 import { findSiteShopItem, type SitePerkItem } from "./site-shop";
 
@@ -31,9 +32,6 @@ const PlusPerkForm = dynamic(
 );
 
 const WIDE = "h-11 w-full rounded-full font-bold";
-
-/** What Titan+ costs, as the Loadout's Titan+ card says (plus-settings.tsx). */
-const PLUS_PRICE = "from US$2.29 / month";
 
 /** How a player with Titan+ sets the perk. */
 function howToSet({ command, title }: Perk): string {
@@ -155,7 +153,7 @@ export function SiteShopDialog({
 									<SparklesIcon aria-hidden="true" className="size-4" />
 									Comes with Titan+
 									<span className="font-normal text-muted-foreground text-sm">
-										· {PLUS_PRICE}
+										<PlusPrice before="· " />
 									</span>
 								</p>
 								{/* Pinned to the bottom of the phone drawer (drawer-phone.css). */}

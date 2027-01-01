@@ -85,6 +85,7 @@ export const GAME_SETTINGS_SHAPE = {
 	mentionSound: z.number().int().min(0).max(9),
 	mentionSoundVolume: z.number().int().min(10).max(100),
 	mentionSounds: flag,
+	merchantVoices: flag,
 	missionProgress: flag,
 	missionStats: flag,
 	missions: flag,

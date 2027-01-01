@@ -95,7 +95,8 @@ function payAuthor(
 		await notify(
 			[
 				{
-					message: `You have received ${gems} gems for ${likes} post likes. Spread the love and give a heart on posts that other users have created as well!`,
+					message: `You have received ${gems} gems for ${likes} post ${likes === 1 ? "like" : "likes"}. Spread the love and give a heart on posts that other users have created as well!`,
+					payload: { href: "/bank/history" },
 					recipientId: group._id,
 					title: "Temperature of Love Rewards",
 					type: "social.temperature_of_love",

@@ -149,5 +149,6 @@ Spy-cicle | 40 | 0.8 | crit=14 share=0.5 | 649
 Frying Pan, Saxxy and other skins | 65 | 0.8 |  | 264 423 474 880 939 954 1127 1013 1071 1123 30758
 Holy Mackerel | 35 | 0.5 |  | 221 999
 Bazaar Bargain | 50 | 1.5 | crit=3 charge=3 | 402
+Sapper | 0 | 1 |  | 736
 Rocket Jumper, Sticky Jumper | 0 | 1 |  | 237 265
 Bonk! Atomic Punch, Crit-a-Cola, Mad Milk | 0 | 1 |  | 46 1145 163 222 1121

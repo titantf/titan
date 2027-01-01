@@ -1,9 +1,21 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { createSerialQueue, debounce } from "./serial";
+import { createRepeatCheck, createSerialQueue, debounce } from "./serial";
 
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe("repeat check", () => {
+	test("only the same thing twice in a moment is a double tap", () => {
+		const isRepeat = createRepeatCheck(500);
+		expect(isRepeat("/trades/1", 1000)).toBe(false);
+		expect(isRepeat("/trades/1", 1150)).toBe(true);
+		expect(isRepeat("/trades/2", 1200)).toBe(false);
+		expect(isRepeat("/trades/2", 1700)).toBe(false);
+		// The phone's clock was set back meanwhile.
+		expect(isRepeat("/trades/2", 0)).toBe(false);
+	});
+});
 
 describe("serial queue", () => {
 	test("a double tap schedules one reminder, not two with one orphaned", async () => {

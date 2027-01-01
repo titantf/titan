@@ -7,7 +7,12 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { NovusMissionCompletionModel, NovusStarTimesModel } from "@hype/db";
+import {
+	GameServerModel,
+	NovusMissionCompletionModel,
+	NovusStarTimesModel,
+	ProfileModel,
+} from "@hype/db";
 
 import type { App } from "../../../app";
 import { A, FIELD, LOAD, mvmServer, WAVES, xpOf } from "../testing/mvm";
@@ -74,5 +79,56 @@ describe("a bonus that is paid later", () => {
 		]);
 		expect((await rateAgain(drop)).runs).toBe(0);
 		expect(rolls).toHaveLength(1);
+	});
+
+	test("pays the red gems with the first bonus, for a run on our own server", async () => {
+		await mvmServer(app);
+		const ours = await GameServerModel.findOne({ trust: "official" }).lean();
+		const theirs = await GameServerModel.create({
+			address: "203.0.113.7:27015",
+			alias: "Somebody else's server",
+			trust: "community",
+		});
+		const run = {
+			...FIELD,
+			bonusXp: 0,
+			creditGrade: "D",
+			steamId: A,
+			time: 540,
+			unranked: "",
+			waves: WAVES,
+			wavesPlayed: WAVES,
+		};
+		await NovusMissionCompletionModel.create([
+			{
+				...run,
+				completedAt: new Date("2026-12-01T12:00:00Z"),
+				serverId: ours?._id,
+				sessionId: "d".repeat(24),
+			},
+			{
+				...run,
+				completedAt: new Date("2026-12-02T12:00:00Z"),
+				serverId: theirs._id,
+				sessionId: "e".repeat(24),
+			},
+			{
+				...run,
+				bonusXp: 500,
+				completedAt: new Date("2026-12-03T12:00:00Z"),
+				creditGrade: "A+",
+				serverId: ours?._id,
+				sessionId: "f".repeat(24),
+			},
+		]);
+		await NovusStarTimesModel.create({ ...FIELD, load: LOAD });
+		const drop: Parameters<typeof rateAgain>[0] = () =>
+			Promise.resolve({ art: [], blueprints: [] });
+		expect((await rateAgain(drop)).runs).toBe(3);
+		const gems = async () =>
+			(await ProfileModel.findOne({ steamId: A }).lean())?.redgems;
+		expect(await gems()).toBe(3);
+		await rateAgain(drop);
+		expect(await gems()).toBe(3);
 	});
 });

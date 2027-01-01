@@ -11,6 +11,7 @@ import {
 	ProfileModel,
 	Tf2TradePostModel,
 	TradePostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import type { QueryFilter } from "mongoose";
 
@@ -46,16 +47,19 @@ async function membersAmong(
 async function bumpTitan(now: Date, due: { $lte: Date }): Promise<number> {
 	const filter = { autoBump: true, bumpedAt: due, status: "open" as const };
 	const owners = await membersAmong(
-		(await TradePostModel.distinct("userId", filter)) as ObjectId[],
+		(await TradePostModel.distinct("userId", filter).setOptions(
+			WITH_GUILD_ONLY
+		)) as ObjectId[],
 		now
 	);
 	if (owners.length === 0) {
 		return 0;
 	}
-	const posts = await TradePostModel.find({
-		...filter,
-		userId: { $in: owners },
-	}).lean<PostLean[]>();
+	const posts = await TradePostModel.find(
+		{ ...filter, userId: { $in: owners } },
+		null,
+		WITH_GUILD_ONLY
+	).lean<PostLean[]>();
 	const dead = await deadPosts(posts);
 	const live = posts.filter((post) => !dead.has(String(post._id)));
 	if (live.length === 0) {

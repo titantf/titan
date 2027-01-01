@@ -186,6 +186,24 @@ describe("quest counters", () => {
 		expect((await profileOf(A))?.gems).toBe(after?.gems);
 	});
 
+	test("two quests finished in one report both pay yellow gems", async () => {
+		const first = await quest({ points: 6, reward: 5 });
+		const second = await quest({ points: 8, reward: 5 });
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		await noDrop(A);
+		const ids = [await hold(A, first), await hold(A, second)];
+		const before = await profileOf(A);
+		for (const id of ids) {
+			sim.counter(A, `quest:${id}`, 8);
+		}
+		sim.flushCounters(A);
+		await sim.flush({ duplicate: true });
+		const after = await profileOf(A);
+		expect(after?.stats?.questsCompleted).toBe(2);
+		expect((after?.yellowgems ?? 0) - (before?.yellowgems ?? 0)).toBe(4);
+	});
+
 	test("the quests of one report are saved together, a finished one is paid once (#4611)", async () => {
 		const short = await quest({ points: 6, reward: 5 });
 		const long = await quest({ points: 100, reward: 5 });

@@ -27,13 +27,14 @@ import {
 	Text,
 } from "react-native-svg";
 
+import { TagArt } from "@/components/tag-art";
 import { siteUrl } from "@/lib/api";
 
 // The pictures the website draws from an item's own data (#2245): a name tag
 // with its words, a dye in its colour, a song with its initials. The colours,
 // the words and their places come from @hype/contracts/item-art, so the app
 // and the website draw the same thing. Paints that move on the website stand
-// still here.
+// still here. A name tag in one colour is two plain pictures (tag-art.tsx).
 
 const SIZE = 128;
 /** The painted part of the tag, left to right (web paint-flow-layer.tsx). */
@@ -179,11 +180,15 @@ export function DrawnItemArt({
 		qualityColor: qualityColor(item.quality),
 	});
 	const colours = gradient ? gradient.stops.map((stop) => `#${stop}`) : fade;
+	const fades = colours !== undefined && colours.length > 1;
+	if (kind === "tag" && !fades) {
+		return <TagArt fill={fill} name={item.name} size={size} />;
+	}
 	const words = kind === "tag" ? tagWords(item.name) : null;
 	return (
 		<Svg height={size} viewBox={`0 0 ${SIZE} ${SIZE}`} width={size}>
 			<Image height={SIZE} href={layerUrl(prop)} width={SIZE} />
-			{colours && colours.length > 1 ? (
+			{fades ? (
 				<FadeLayer colours={colours} href={layerUrl(prop, "a")} id={id} />
 			) : (
 				<PaintLayer colour={fill} href={layerUrl(prop, "a")} id={`${id}a`} />

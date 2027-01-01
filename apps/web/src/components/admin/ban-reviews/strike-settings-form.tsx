@@ -2,6 +2,7 @@
 
 import {
 	STRIKE_LIMITS,
+	type StrikeSettings,
 	type StrikeSettingsInput,
 	type StrikeSettingsResponse,
 } from "@hype/contracts/strikes";
@@ -20,6 +21,7 @@ import {
 	QueryState,
 	SkeletonList,
 } from "@/components/site/query-state";
+import { useSavedForm } from "@/hooks/use-saved-form";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -34,11 +36,17 @@ const rulesText = ({ autoBan, limit }: StrikeSettingsResponse): string =>
 		? `Strike ${limit} is a permanent ban on the site and every server. Staff lose their staff rights with it.`
 		: "The automatic ban is off: strikes count, but nobody is banned by them.";
 
+const toDraft = ({ autoBan, limit }: StrikeSettings) => ({
+	autoBan,
+	limit: String(limit),
+});
+
 function SettingsEditor({ data }: { data: StrikeSettingsResponse }) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
-	const [autoBan, setAutoBan] = useState(data.autoBan);
-	const [limit, setLimit] = useState(String(data.limit));
+	// The page shows its last copy first: the fields follow the newer rules.
+	const { draft, saved, setDraft } = useSavedForm(data, toDraft);
+	const { autoBan, limit } = draft;
 	const [reason, setReason] = useState("");
 	const save = useMutation({
 		mutationFn: (body: StrikeSettingsInput) =>
@@ -49,11 +57,10 @@ function SettingsEditor({ data }: { data: StrikeSettingsResponse }) {
 			attempt.settle(error);
 			toastError(error);
 		},
-		onSuccess: (res) => {
+		onSuccess: (res, sent) => {
 			attempt.reset();
 			setReason("");
-			setAutoBan(res.autoBan);
-			setLimit(String(res.limit));
+			saved(toDraft(sent), res);
 			queryClient.setQueryData(KEY, res);
 			toast.success(`Saved. ${rulesText(res)}`);
 		},
@@ -87,7 +94,9 @@ function SettingsEditor({ data }: { data: StrikeSettingsResponse }) {
 							inputMode="numeric"
 							max={STRIKE_LIMITS.maxLimit}
 							min={STRIKE_LIMITS.minLimit}
-							onChange={(e) => setLimit(e.target.value)}
+							onChange={(e) =>
+								setDraft((d) => ({ ...d, limit: e.target.value }))
+							}
 							required
 							step={1}
 							type="number"
@@ -109,7 +118,7 @@ function SettingsEditor({ data }: { data: StrikeSettingsResponse }) {
 						<Switch
 							checked={autoBan}
 							id="strikes-autoBan"
-							onCheckedChange={setAutoBan}
+							onCheckedChange={(on) => setDraft((d) => ({ ...d, autoBan: on }))}
 						/>
 					</div>
 				</div>

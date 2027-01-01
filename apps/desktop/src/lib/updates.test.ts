@@ -12,7 +12,11 @@ const info: AppInfo = {
 	updaterConfigured: true,
 	version: "0.1.0",
 };
-const base = { configured: true, currentVersion: "0.1.0" } as const;
+const base = {
+	configured: true,
+	currentVersion: "0.1.0",
+	later: false,
+} as const;
 
 describe("downloadPercent", () => {
 	test("is null while the size is unknown", () => {
@@ -35,8 +39,8 @@ describe("updateDescription", () => {
 
 	test("says when the build has no update feed", () => {
 		const status: UpdateStatus = {
+			...base,
 			configured: false,
-			currentVersion: "0.1.0",
 			phase: "idle",
 		};
 		expect(updateDescription(status, info)).toBe(

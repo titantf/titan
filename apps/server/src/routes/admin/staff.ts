@@ -24,6 +24,7 @@ import {
 	scopeLabel,
 } from "../../services/admin/server-choices";
 import {
+	assertRoleSeen,
 	DEFAULT_STAFF_FLAGS,
 	removeStaff,
 	upsertStaff,
@@ -112,6 +113,9 @@ export const staffRoutes = new Hono<AppEnv>()
 				throw badRequest("Expiry must be in the future");
 			}
 			const target = await loadTarget(id);
+			if (body.seen) {
+				await assertRoleSeen(target.steamId, body.seen);
+			}
 			if (body.role === "root") {
 				// An owner role with an end date ends by itself: marked now.
 				if (body.expiresAt) {

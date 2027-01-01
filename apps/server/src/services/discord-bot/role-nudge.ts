@@ -1,8 +1,8 @@
 // "Look at this member's Discord roles on the next round": called when
 // something a role follows changed (Titan+ started, renewed, was cut short or
 // ended; a Discord link was made or removed; sharing changed; the profile was
-// made private or public) or the member joined the server, where they could
-// have no roles before. The bot asks once a minute
+// made private or public; a ban started or ended) or the member joined the
+// server, where they could have no roles before. The bot asks once a minute
 // (apps/discord-bot/src/community.ts), so the change shows in Discord within a
 // minute or two. The 6-hourly check and the check at the end of Titan+
 // (role-sync.ts) catch anything a nudge missed.
@@ -10,6 +10,7 @@
 // Kept apart from role-sync.ts so that commerce and auth code can call it
 // without loading the season and level code the role rules need.
 import { AccountModel, DiscordRoleStateModel, type mongoose } from "@hype/db";
+import { ambientSession } from "@hype/db/lib/tx";
 
 import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
@@ -79,12 +80,19 @@ export async function checkRolesOfUserNow(
 }
 
 /**
- * checkRolesOfUserNow in the background, for Titan+ writes: it runs outside
- * the caller's transaction and the caller does not wait for it. A nudge too
- * many (a transaction that rolls back) only costs one look.
+ * checkRolesOfUserNow in the background, for Titan+ and ban writes: the caller
+ * does not wait for it. Inside a transaction (`session` or the ambient one) it
+ * waits until the session ends, so the bot never looks before the commit. A
+ * nudge too many (a transaction that rolls back) only costs one look.
  */
 export function checkRolesOfUser(
-	userId: string | mongoose.Types.ObjectId
+	userId: string | mongoose.Types.ObjectId,
+	session?: mongoose.ClientSession | null
 ): void {
+	const tx = session?.inTransaction() ? session : ambientSession();
+	if (tx) {
+		tx.once("ended", () => checkRolesOfUser(userId));
+		return;
+	}
 	checkRolesOfUserNow(userId).catch(() => undefined);
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tell titan staff on Discord about this game server (titantf/titan#1339).
 
-    staff-alert.py KIND MESSAGE < log lines     KIND: stacOff, stacReloaded, stacBack, gamedata, diskFull,
+    staff-alert.py KIND MESSAGE [AT] < log lines     AT: when it happened, Unix time (default: now). KIND: stacOff, stacReloaded, stacBack, gamedata, diskFull,
                                                 updateFailed, files, helperFailed, site
     staff-alert.py detections < report           what the anti-cheat saw a player do, JSON (titantf/titan#2911)
 
@@ -20,6 +20,7 @@ ENV = "/etc/titan/server.env"
 TOKEN = "/srv/titan/secrets/api-token"
 WEBHOOK = "/srv/titan/secrets/staff-webhook"
 TRIES, PAUSE, TIMEOUT = 2, 5.0, 10    # tf2-update.sh runs this before the game starts: 25 s at most, then the webhook
+LATE = 300    # seconds after which the webhook says when it happened; the API always does
 LINES, LINE_MAX, MESSAGE_MAX = 12, 300, 500    # the limits of packages/game-contract server-staff-alert.ts
 ADDRESS = re.compile(r"(?<!\d)\d{1,3}(?:\.\d{1,3}){3}(?!\d)")    # the same as the API (ip-bans.ts IPV4_IN_TEXT)
 
@@ -96,11 +97,15 @@ def by_webhook(message, log):
         return False
 
 
-def send(kind, message, log=()):
+def send(kind, message, log=(), at=None):
+    now = int(time.time())
+    at = now if at is None else min(at, now)
     message = clean(message)[:MESSAGE_MAX]
     log = [clean(line)[-LINE_MAX:] for line in log if line.strip()][-LINES:]
-    if kind != "site" and by_api(kind, message, log, int(time.time())):
+    if kind != "site" and by_api(kind, message, log, at):
         return "bot"
+    if now - at > LATE:
+        message += time.strftime(" (at %d %b %H:%M UTC)", time.gmtime(at))
     return "webhook" if by_webhook(message, log) else None
 
 
@@ -123,9 +128,9 @@ def detections(report):
 def main():
     if sys.argv[1:] == ["detections"]:
         sys.exit(detections(json.load(sys.stdin)))
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4) or not "".join(sys.argv[3:] or "0").isdecimal():
         sys.exit(__doc__)
-    how = send(sys.argv[1], sys.argv[2], sys.stdin.read().splitlines())
+    how = send(sys.argv[1], sys.argv[2], sys.stdin.read().splitlines(), *map(int, sys.argv[3:]))
     say(f"staff alert sent by the {how}" if how else "staff alert: nobody was told")
     sys.exit(0 if how else 1)
 

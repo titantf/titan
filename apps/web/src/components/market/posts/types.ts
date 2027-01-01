@@ -27,6 +27,10 @@ export type {
 /** Query key root of every trade post query (under the market key, so market actions refresh it). */
 export const POSTS_KEY = ["market", "posts"] as const;
 
+/** The open posts a search finds: one cache for the titan board and the list of both kinds. */
+export const boardKey = (params: object) =>
+	[...POSTS_KEY, "board", JSON.stringify(params)] as const;
+
 /** Page of a post: its short share code. */
 export const postHref = (post: { code: string }) =>
 	`/market/posts/${post.code}` as Route;

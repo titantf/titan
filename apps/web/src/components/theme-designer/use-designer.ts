@@ -291,7 +291,8 @@ export function useDesigner() {
 	const send = async (at: Working, place?: ThemeDesignPlace) => {
 		const body = { look: at.look, name: at.name };
 		const known = (await keeper.current?.settle()) ?? at.id;
-		const id = known ?? (await designsApi.create(body)).id;
+		const make = () => keeper.current?.make(body) ?? designsApi.create(body);
+		const id = known ?? (await make()).id;
 		keeper.current?.named(id);
 		const { design, dropped } = await designsApi.save(id, body);
 		const look = design.look ?? at.look;
@@ -404,22 +405,33 @@ export function useDesigner() {
 		}
 	};
 
+	const openNext = (gone: string | null) => {
+		const next = list && lastUsed(withoutDesign(list, gone));
+		const kept = next && workingOf(next);
+		return kept ? open(kept) : startNew();
+	};
+
 	/** Deletes a design for good; the next one takes its place on the page. */
 	const remove = async (id: string | null) => {
-		const here = now.current?.id === id;
-		if (here) {
-			await keeper.current?.settle();
-		}
+		// Only the design on the page can be without an id. It may get one while
+		// its first request is under way: that is the design to delete.
+		const here = id === null || now.current?.id === id;
+		const known = here ? await keeper.current?.settle() : id;
+		const gone = known ?? now.current?.id ?? id;
 		try {
-			if (id) {
-				await designsApi.remove(id);
+			if (gone) {
+				await designsApi.remove(gone);
 			}
 		} catch (error) {
 			toast.error(errorMessage(error));
 			return;
 		}
-		changeList(client, (old) => withoutDesign(old, id));
-		const wornIn = placesOf(list, id);
+		// Its draft on this device would bring it back.
+		if (!plus && (here || readLocalDraft(owner)?.id === gone)) {
+			writeLocalDraft(owner, null);
+		}
+		changeList(client, (old) => withoutDesign(old, gone));
+		const wornIn = placesOf(list, gone);
 		if (wornIn.length > 0) {
 			spread(
 				wornIn.reduce(
@@ -428,14 +440,8 @@ export function useDesigner() {
 				)
 			);
 		}
-		if (here && list) {
-			const next = lastUsed(withoutDesign(list, id));
-			const kept = next && workingOf(next);
-			if (kept) {
-				open(kept);
-			} else {
-				startNew();
-			}
+		if (here) {
+			openNext(gone);
 		}
 	};
 

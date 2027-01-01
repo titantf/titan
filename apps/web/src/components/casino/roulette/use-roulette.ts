@@ -16,6 +16,7 @@ import { livePoll } from "@/lib/query-policy";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import { putView } from "../tables/put-view";
+import { alreadyPaid } from "../tables/repeat-bet";
 import { useRoundClock } from "../tables/use-round-clock";
 
 /** How long the wheel turns; the same as in roulette.css. */
@@ -58,6 +59,9 @@ export function usePlaceBets(onPlaced: () => void) {
 			}),
 		onError: (error) => {
 			attempt.settle(error);
+			if (alreadyPaid(error)) {
+				onPlaced();
+			}
 			if (isUnauthorized(error)) {
 				toastSignedOut();
 			} else {

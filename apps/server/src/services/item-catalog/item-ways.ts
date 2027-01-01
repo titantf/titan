@@ -48,6 +48,7 @@ import {
 	otherCurrencyOf,
 	type StoreItemLean,
 	salePrice,
+	saleRulesOf,
 	shopPriceOf,
 } from "../commerce/items";
 import { givesRandomItem } from "../commerce/random-items";
@@ -78,10 +79,13 @@ const RANDOM = "Random item";
 export const isGemItem = (item: StoreItemLean): boolean =>
 	isPlusGift(item) || isExpPack(item) || isCheatCode(item);
 
-/** The page that sells the item, opened on it; null when nothing does. */
+/**
+ * The page that sells the item, opened on it; null when nothing does, or when
+ * its limit is used up (#6705).
+ */
 export function shopPlace(item: StoreItemLean): string | null {
 	const id = String(item._id);
-	if (!isOnSaleNow(item)) {
+	if (!isOnSaleNow(item) || saleRulesOf(item)?.left === 0) {
 		return null;
 	}
 	if (isSoldInShop(item)) {
@@ -128,7 +132,9 @@ function shopWays(doc: CatalogDoc): CatalogWay[] {
 	const lookalike = LOOKALIKE_FUNCTION.test(doc.function ?? "");
 	const over = doc.retiredAt || lookalike || saleStateOf(doc) === "ended";
 	const priced = price > 0 || otherCurrencyOf(doc) !== null;
-	const wasSold = (doc.sold ?? 0) > 0 || (over && priced);
+	// A limit that is used up was sold, whatever `sold` says (#6705).
+	const wasSold =
+		(doc.sold ?? 0) > 0 || saleRulesOf(doc)?.left === 0 || (over && priced);
 	if (!wasSold) {
 		return [];
 	}

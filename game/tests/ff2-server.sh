@@ -36,7 +36,7 @@ ff2_install() { # the only boss, a file of configs/freak_fortress_2: all of it i
 	mkdir -p $SM/logs $SM/{configs,data}/freak_fortress_2 $TF/cfg/sourcemod
 	cp $FF2/addons/sourcemod/plugins/*.smx /tmp/ff2/{tf2utils,tf_econ_data}.smx /tmp/plugins/*.smx $SM/plugins/
 	cp /tmp/ff2/freak_fortress_2.smx $SM/plugins/ # ours over the release's (#5209)
-	for x in ff2r_gray_abilities ff2r_danmaku_abilities; do # corrected as on our servers (#4540, #4750)
+	for x in ff2r_{gray,danmaku,epic}_abilities; do # corrected as on our servers (#4540, #4750, #6531)
 		python3 -I "$ROOT/game/server/dodgeball_maps.py" "$FF2/addons/sourcemod/plugins/$x.smx" "$SM/plugins/$x.smx" || die "$x is not the file dodgeball_maps.py corrects"
 	done
 	cp $FF2/addons/sourcemod/data/freak_fortress_2/maps.cfg "$own"/data/freak_fortress_2/{loadout,modifiers}.cfg $SM/data/freak_fortress_2/

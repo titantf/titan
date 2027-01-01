@@ -6,13 +6,9 @@ import { type EventRsvpResponse, ProfileModel } from "@hype/db";
 
 import { notFound, tooManyRequests } from "../../../lib/errors";
 import { hitMongo } from "../../../lib/rate-limit";
-import {
-	type Actor,
-	EventError,
-	type EventLean,
-	loadEvent,
-} from "../../events/access";
+import type { Actor, EventLean } from "../../events/access";
 import { calendarDetail, listCalendar } from "../../events/calendar";
+import { loadViewable } from "../../events/guild-viewer";
 import { eventsInRange, previewText } from "../../events/queries";
 import { rsvpMap, setRsvp } from "../../events/rsvp";
 import { DAY_MS, effectiveEnd, HOUR_MS } from "../../events/schedule";
@@ -170,7 +166,7 @@ function named(name: string, parts: string[]) {
 	};
 }
 
-/** Public events; a series shows only its current or next one. */
+/** Public events and those of the player's guild; a series shows only its current or next one. */
 async function communityEntries(viewer: Actor, now: Date): Promise<Entry[]> {
 	const until = new Date(now.getTime() + AHEAD_MS);
 	const events = await eventsInRange(viewer, now, until, "all");
@@ -188,7 +184,7 @@ async function communityEntries(viewer: Actor, now: Date): Promise<Entry[]> {
 				endsAt: effectiveEnd({ endAt, startAt: startsAt }),
 				page: `e:${event.id}`,
 				startsAt,
-				title: event.title,
+				title: event.guild ? `Guild: ${event.title}` : event.title,
 			},
 		];
 	});
@@ -237,9 +233,12 @@ async function firstPage(player: MenuPlayer): Promise<MenuScreen> {
 	};
 }
 
-/** What everybody may see: hosts find their hidden events on the website. */
-async function publicEvent(id: string): Promise<EventLean> {
-	const event = await loadEvent(id);
+/**
+ * What everybody may see, and the events of the player's guild: hosts find
+ * their hidden events on the website.
+ */
+async function openEvent(player: MenuPlayer, id: string): Promise<EventLean> {
+	const event = await loadViewable(id, viewerOf(player));
 	if (!event || event.deleted || event.pending) {
 		throw notFound("This event is no longer there");
 	}
@@ -290,7 +289,7 @@ function signUpRows(answer: EventRsvpResponse | null): MenuRow[] {
 
 async function eventPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 	const now = new Date();
-	const event = await publicEvent(id);
+	const event = await openEvent(player, id);
 	const [answers, zone] = await Promise.all([
 		rsvpMap(String(player.userId), [event._id]),
 		zoneOf(player),
@@ -301,6 +300,7 @@ async function eventPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 	return {
 		...named(event.title, [
 			longWhen(times, now, zone),
+			event.guildOnly ? "Only your guild sees this event." : "",
 			over ? "" : signUpText(event, answer, now),
 			event.serverIp && !over ? `Server: ${event.serverIp}` : "",
 			previewText(event.description, EXCERPT_MAX),
@@ -409,16 +409,11 @@ async function act(
 	if (count > RSVP_PER_MINUTE) {
 		throw tooManyRequests("Too many answers. Try again in a minute");
 	}
-	const event = await publicEvent(id);
-	const now = new Date();
-	// The website hides its buttons then; its service does not check it.
-	if (isOver(timesOf(event), now)) {
-		throw new EventError("REGISTRATION_CLOSED", "This event is over");
-	}
+	const event = await openEvent(player, id);
 	await setRsvp(viewer, id, answer);
 	const name = fitText(stripGameMarkup(event.title), 60);
 	const done = answer
-		? answerText(event, answer, now)
+		? answerText(event, answer, new Date())
 		: "Your answer is taken back.";
 	return { message: `${name}: ${done}` };
 }

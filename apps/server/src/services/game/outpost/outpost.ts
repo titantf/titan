@@ -69,12 +69,21 @@ export const tf2Head = (listing: Listing) => ({
 });
 
 /**
- * Every item it listed was sold since (its sweep closes it within minutes) or
- * can't be traded any more.
+ * Every item it listed was sold since (its sweep closes it within minutes), or
+ * none can be traded any more and it offers no credits or gems next to them.
  */
-export const soldOut = ({ has }: TradePost): boolean =>
-	has.items.length > 0 &&
-	has.items.every(({ gone, stopped }) => gone || Boolean(stopped));
+export const soldOut = ({ has }: TradePost): boolean => {
+	const { credits, gems, items } = has;
+	if (items.length === 0) {
+		return false;
+	}
+	return (
+		items.every(({ gone }) => gone) ||
+		(credits === 0 &&
+			gems === 0 &&
+			items.every(({ gone, stopped }) => gone || Boolean(stopped)))
+	);
+};
 
 /** SteamID64s of the players with an open session on this server. */
 export async function playersOn(serverId: ObjectId): Promise<string[]> {

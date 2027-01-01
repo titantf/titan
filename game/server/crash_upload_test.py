@@ -137,12 +137,16 @@ class Test(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("not a minidump", out)
 
-    def capture(self, result, console="map loaded"):
-        """Runs crash-capture.sh as the unit's ExecStopPost; returns what it wrote to last-exit."""
+    def capture(self, result, console="map loaded", before=""):
+        """Runs crash-capture.sh as the unit's ExecStopPost; returns what it wrote to last-exit.
+
+        `console` is what this run wrote, `before` what the run before it wrote."""
         root, bins = os.path.join(self.d, "root"), os.path.join(self.d, "bin")
         os.makedirs(root, exist_ok=True)
         os.makedirs(bins, exist_ok=True)
-        for name, body in {"journalctl": f"echo '{console}'", "logger": ":", "sleep": ":"}.items():
+        journal = f"""case "$*" in *_SYSTEMD_INVOCATION_ID=run2*) ;; *) echo '{before}' ;; esac; echo '{console}'"""
+        programs = {"journalctl": journal, "systemctl": "echo run2", "logger": ":", "sleep": ":"}
+        for name, body in programs.items():
             with open(os.path.join(bins, name), "w") as f:
                 f.write(f"#!/bin/sh\n{body}\n")
             os.chmod(os.path.join(bins, name), 0o755)
@@ -161,6 +165,10 @@ class Test(unittest.TestCase):
         self.assertEqual(self.capture("success"), "clean")
         self.assertEqual(self.capture("core-dump"), "crash")
         self.assertEqual(self.capture("core-dump", 'server_message: "quit"'), "clean")
+
+    def test_last_exit_crash_while_starting_after_a_quit(self):
+        """The quit of the run before does not make the crash of this one a clean stop."""
+        self.assertEqual(self.capture("core-dump", "map loading", before='server_message: "quit"'), "crash")
 
     def test_last_exit_after_a_hang(self):
         """health-check.sh captures a hang, then restarts the unit: that clean stop does not hide it."""

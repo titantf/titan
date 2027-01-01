@@ -188,6 +188,8 @@ export const gameSettingsSchema = z
 		mentionSounds: z.boolean(),
 		mentionSoundVolume: z.number().int().min(10).max(100).multipleOf(10),
 		mentionSound: zeroTo(FREE_MENTION_SOUNDS.length - 1),
+		// Hears the merchants on the map (#6847)
+		merchantVoices: z.boolean(),
 		missionProgress: z.boolean(),
 		missionStats: z.boolean(),
 		missions: z.boolean(),

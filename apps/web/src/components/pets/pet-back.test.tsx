@@ -3,6 +3,7 @@
 // know how old it is, and a stadium that changed is not kept in the list.
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { PetBookResponse } from "@hype/contracts/pets/api";
+import type { PetBreedingResponse } from "@hype/contracts/pets/breeding-api";
 import type { ExpeditionsResponse } from "@hype/contracts/pets/expeditions-api";
 import type { StadiumDetail } from "@hype/contracts/pets/stadiums-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { seenAt } from "@/lib/page-answer";
 
+import { useBredEgg } from "./breeding/breeding-api";
 import { useExpeditions } from "./expeditions/expeditions-api";
 import { PETS_KEY } from "./pet-api";
 import { usePetBook } from "./petdex/use-pet-book";
@@ -55,6 +57,14 @@ describe("an old answer that Back brings again keeps its age", () => {
 		seenAt(answer, OLD);
 		const { client } = open(() => useExpeditions(answer));
 		const state = client.getQueryState([...PETS_KEY, "expeditions"]);
+		expect(state?.dataUpdatedAt).toBe(OLD);
+	});
+
+	test("on the breeding page", () => {
+		const answer = {} as PetBreedingResponse;
+		seenAt(answer, OLD);
+		const { client } = open(() => useBredEgg(answer, true));
+		const state = client.getQueryState([...PETS_KEY, "breeding"]);
 		expect(state?.dataUpdatedAt).toBe(OLD);
 	});
 

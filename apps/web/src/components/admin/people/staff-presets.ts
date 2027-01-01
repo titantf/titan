@@ -5,6 +5,8 @@
  * letters of a higher role are dropped. The presets follow the shared staff
  * sync spec (docs/game/STAFF-SYNC.md); an owner edits the ticks after.
  */
+import type { StaffInput, StaffMeta } from "@hype/contracts/admin";
+
 import { parseStaffFlags } from "./sourcemod-flags";
 
 export type StaffRoleKey = "admin" | "mod" | "root";
@@ -27,6 +29,13 @@ export const ROLE_PRESETS: Record<
 	mod: { immunity: 50, letters: "acdejko" },
 	root: { immunity: 100, letters: "z" },
 };
+
+/** The role an edit started from; the server refuses to undo a newer one. */
+export const seenRole = (role: StaffMeta): StaffInput["seen"] => ({
+	expiresAt: role.expiresAt,
+	flags: role.flags,
+	servers: role.servers,
+});
 
 /** The flags shown as checkboxes, in SourceMod order (custom 2, 3 and 5 unused). */
 export const FLAG_ORDER: readonly string[] = [..."abcdefghijklmnortz"];

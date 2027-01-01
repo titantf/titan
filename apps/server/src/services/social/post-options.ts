@@ -10,8 +10,9 @@ import { getVisiblePost } from "./visible-post";
 
 /**
  * The author changes a post's options from its menu (#788): who may reply
- * and quote, whether replies wait for approval, and, for a post on a guild
- * page, whether only the guild's members read it. A setting back at its
+ * and quote, whether replies wait for approval, whether people may react
+ * (#6345), and, for a post on a guild page, whether only the guild's members
+ * read it. A setting back at its
  * default is left out of the row, as on a new post.
  */
 export async function setPostOptions(
@@ -53,6 +54,9 @@ export async function setPostOptions(
 			"replyAudience",
 			options.replyAudience === "anyone" ? null : options.replyAudience
 		);
+	}
+	if (options.allowReactions !== undefined) {
+		put("allowReactions", options.allowReactions);
 	}
 	if (options.approveReplies !== undefined) {
 		put("approveReplies", options.approveReplies);

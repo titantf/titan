@@ -42,6 +42,18 @@ export function threadDraftError(draft: {
 	return draft.message.trim() ? null : "Write the thread content.";
 }
 
+/**
+ * The picked tags without those of categories that were deleted since the
+ * draft was saved: the server refuses the whole thread for one of them.
+ */
+export const knownTags = (
+	ids: readonly string[],
+	categories: readonly { id: string }[] | undefined
+): string[] =>
+	categories
+		? ids.filter((id) => categories.some((category) => category.id === id))
+		: [...ids];
+
 /** Adds or removes a tag; unchanged when FORUM_MAX_TAGS are picked already. */
 export function toggleTag(ids: readonly string[], id: string): string[] {
 	if (ids.includes(id)) {

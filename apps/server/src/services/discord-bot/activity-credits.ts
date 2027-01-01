@@ -18,6 +18,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { Failures } from "../../lib/failures";
 import { bannedAmong } from "../core/bans";
 import { calculateLevel } from "../stats/formulas";
 import type { ActivityRates } from "./community-settings";
@@ -136,6 +137,8 @@ async function pay(
 
 /**
  * Pays the members who were active in `slot`. A slot sent twice is paid once.
+ * A member whose payment fails does not keep back the others; the call still
+ * fails, so the bot sends the slot again and only who is owed is paid (#6523).
  * Returns how many got credits.
  */
 export async function payActivity(
@@ -149,10 +152,20 @@ export async function payActivity(
 		return 0;
 	}
 	let paid = 0;
+	const failures = new Failures();
 	for (const member of await earners([...new Set(discordIds)], now)) {
 		// One wallet transaction at a time: this is background work.
 		// biome-ignore lint/performance/noAwaitInLoops: see above
-		paid += (await pay(rates, slot, member)) ? 1 : 0;
+		const done = await failures.run(
+			{
+				action: "discord.activity_failed",
+				slot,
+				userId: String(member.userId),
+			},
+			() => pay(rates, slot, member)
+		);
+		paid += done ? 1 : 0;
 	}
+	failures.throwIfAny("members did not get their credits for activity");
 	return paid;
 }

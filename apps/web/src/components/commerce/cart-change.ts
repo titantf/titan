@@ -16,6 +16,10 @@ import type { Cart, CartLine } from "./types";
 /** What the server lets a cart hold. */
 export const CART_LIMIT = MAX_CART_ITEMS;
 
+/** The places in use: a unit whose sale ended keeps its own until it is out. */
+export const placesInUse = ({ count, ended = [] }: Cart): number =>
+	ended.reduce((sum, { quantity }) => sum + quantity, count);
+
 /** How many of an item the cart should hold; 0 takes it out. */
 export interface CartChange {
 	itemId: string;

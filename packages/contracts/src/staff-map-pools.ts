@@ -40,14 +40,14 @@ export const isPoolMission = (name: string): boolean =>
 
 /** Longest group name. */
 export const POOL_GROUP_MAX = 64;
-/** A group goes between quotes in umc_mapcycle.txt: no quotes, braces or `\`. */
-const POOL_GROUP_RE = /^[^"{}\\\r\n\t]{0,64}$/;
+/** A group goes between quotes in umc_mapcycle.txt, and a KeyValues path: no quotes, braces, `/` or `\`. */
+const POOL_GROUP_RE = /^[^"{}\\/\r\n\t]{0,64}$/;
 
 /** A group name a server can write back (empty: no group). */
 export const isPoolGroup = (name: string): boolean =>
 	POOL_GROUP_RE.test(name) && name.trim() === name;
 
-export const POOL_GROUP_HINT = `Up to ${POOL_GROUP_MAX} characters, without quotes, braces or \\`;
+export const POOL_GROUP_HINT = `Up to ${POOL_GROUP_MAX} characters, without quotes, braces, / or \\`;
 
 /** One entry of a pool, whatever the case: a map is in a group once. */
 export const poolEntryKey = (entry: { group: string; map: string }): string =>

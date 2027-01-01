@@ -31,6 +31,7 @@ enum DuelRole
 
 #define DUEL_EXPIRE_SECONDS 30.0
 #define DUEL_MAX_COINS      100000
+#define DUEL_SETTLE_SECONDS 10.0 // the one who answered left: wait this long for the result
 
 enum struct DuelSetup
 {
@@ -49,6 +50,7 @@ enum struct DuelState
 	int peerUserId;
 	int stakeCoins;
 	bool pending;      // accept / cancel emitted
+	bool accepting;    // it is the accept: its result settles the duel
 	Handle expireTimer;
 }
 
@@ -104,6 +106,7 @@ void Duels_ClearState(int client)
 	g_Duel[client].peerUserId = 0;
 	g_Duel[client].stakeCoins = 0;
 	g_Duel[client].pending = false;
+	g_Duel[client].accepting = false;
 	Casino_ClearTimer(g_Duel[client].expireTimer);
 }
 
@@ -189,11 +192,22 @@ void Duels_CoinSound(int client)
 void Duels_OnDisconnect(int client)
 {
 	// The server cancels the leaver's open duels on `session.end`; tell the peer.
+	// With an answer on its way the result tells them (#6500): it settled the duel, or it was too late.
 	int peer = GetClientOfUserId(g_Duel[client].peerUserId);
 	if (Duels_Holds(peer, g_Duel[client].duelId))
 	{
-		Casino_Reply(peer, "The opponent is no longer valid.");
-		Duels_ClearState(peer);
+		if (g_Duel[client].accepting)
+		{
+			if (g_Duel[peer].expireTimer == null)
+			{
+				g_Duel[peer].expireTimer = CreateTimer(DUEL_SETTLE_SECONDS, Timer_DuelExpire, GetClientUserId(peer), TIMER_FLAG_NO_MAPCHANGE);
+			}
+		}
+		else if (!g_Duel[peer].accepting)
+		{
+			Casino_Reply(peer, "The opponent is no longer valid.");
+			Duels_ClearState(peer);
+		}
 	}
 	Duels_ClearSetup(client);
 	Duels_ClearState(client);

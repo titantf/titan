@@ -49,6 +49,7 @@ export const verifyAddress: Template = (data, ctx) => {
 		ctx,
 		kicker: { label: "Email check", tone: "blue" },
 		reason: null,
+		sentTo: "sent to the address someone typed in on titan.tf",
 		preheader: `Your titan.tf code is ${d.code}. It works for ${d.expiresInMinutes} minutes.`,
 		subject: `Your titan.tf code: ${d.code}`,
 		title: "Confirm your email",
@@ -83,7 +84,7 @@ export const accountDeleted: Template = (data, ctx) => {
 		],
 		accountGone: true,
 		ctx,
-		kicker: { label: "Account", tone: "red" },
+		kicker: { label: "Account", tone: "blue" },
 		reason: null,
 		preheader: `Your Titan account was deleted on ${day}.`,
 		signOff: "support",
@@ -220,7 +221,7 @@ export const ticketReply: Template = (data, ctx) => {
 	const what = d.appeal ? "ban appeal" : "ticket";
 	const ticket =
 		d.subject && !d.appeal
-			? `${what} #${d.ticketNumber}, ${d.subject}`
+			? `${what} #${d.ticketNumber} (${d.subject})`
 			: `${what} #${d.ticketNumber}`;
 	return renderLayout({
 		blocks: [

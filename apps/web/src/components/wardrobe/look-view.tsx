@@ -17,20 +17,40 @@ import { useEffect, useRef } from "react";
 
 import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { PoseTryOn } from "@/components/items/preview/pose-try-on";
+import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 
 import { wardrobeDto } from "./look-list";
 import { useUnlockWardrobe } from "./use-unlock-wardrobe";
-import { useCatalogItem } from "./use-wardrobe-catalog";
+import { useWardrobeCatalog } from "./use-wardrobe-catalog";
 import { useWearWardrobe } from "./use-wear-wardrobe";
 import { Wardrobe3D } from "./wardrobe-3d";
 import { UnlockAction } from "./wardrobe-dialog";
 import { WardrobeFigure } from "./wardrobe-figure";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
 
+/** In place of the item: being read, or a Retry when that failed (#6749). */
+function NoItem({
+	catalog: { data, error, refetch },
+}: {
+	catalog: ReturnType<typeof useWardrobeCatalog>;
+}) {
+	return data || error ? (
+		<QueryError
+			className="bg-tint"
+			error={error}
+			onRetry={() => refetch()}
+			title="Couldn't load this item"
+		/>
+	) : (
+		<Skeleton className="h-64 w-full rounded-xl" />
+	);
+}
+
 export function LookView({ id, onBack }: { id: string; onBack: () => void }) {
 	const back = useRef<HTMLButtonElement>(null);
-	const listed = useCatalogItem(id);
+	const catalog = useWardrobeCatalog();
+	const listed = catalog.data?.items.find((one) => one.id === id);
 	const { data: me } = useMe();
 	const mine = useMyWardrobe();
 	const unlock = useUnlockWardrobe();
@@ -90,7 +110,7 @@ export function LookView({ id, onBack }: { id: string; onBack: () => void }) {
 				</div>
 			) : (
 				<div data-item-view="">
-					<Skeleton className="h-64 w-full rounded-xl" />
+					<NoItem catalog={catalog} />
 				</div>
 			)}
 			{item ? (

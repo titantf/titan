@@ -161,6 +161,15 @@ describe("the weapon list of the normal x1000 maps", () => {
 		}
 	});
 
+	test("the Bazaar Bargain is a Sniper Rifle too (#6374)", () => {
+		// Its class is tf_weapon_sniperrifle_decap: the stock rifle's entry does not reach it.
+		for (const weapons of [pvp, base]) {
+			expect([...(weapons.get("402") ?? [])]).toEqual([
+				...(weapons.get("tf_weapon_sniperrifle") ?? [["missing", "402"]]),
+			]);
+		}
+	});
+
 	test("the weapons that beat everything else are held back", () => {
 		const rows = rowsOf();
 		for (const [weapon, most] of CHANGED) {

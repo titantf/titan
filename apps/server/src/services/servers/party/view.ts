@@ -39,6 +39,8 @@ type Cards = ReadonlyMap<string, UserCard>;
 
 /** Invites shown at once: the newest. */
 const INVITES_MAX = 5;
+/** Parties read to find them; an invite waits ten minutes only. */
+const INVITES_READ = 50;
 
 const idsOf = (list: readonly { userId: ObjectId }[]) =>
 	list.map(({ userId }) => String(userId));
@@ -159,9 +161,14 @@ async function invitesOf(
 			},
 		},
 	})
-		.limit(INVITES_MAX)
+		.limit(INVITES_READ)
 		.lean<PartyRow[]>();
-	const parties = found.flatMap((party) => pruned(party, playing, now) ?? []);
+	const sentAt = (party: PartyRow) =>
+		invitedTo(party, userId)?.sentAt.getTime() ?? 0;
+	const parties = found
+		.flatMap((party) => pruned(party, playing, now) ?? [])
+		.sort((a, b) => sentAt(b) - sentAt(a))
+		.slice(0, INVITES_MAX);
 	if (parties.length === 0) {
 		return [];
 	}
@@ -173,20 +180,16 @@ async function invitesOf(
 			)
 		),
 	]);
-	return views
-		.flatMap((view, n) => {
-			const invite = parties[n] && invitedTo(parties[n], userId);
-			return invite
-				? {
-						...view,
-						from: cards.get(String(invite.byId))?.name ?? "A player",
-						until: new Date(
-							invite.sentAt.getTime() + PARTY_ASK_MS
-						).toISOString(),
-					}
-				: [];
-		})
-		.sort((a, b) => b.until.localeCompare(a.until));
+	return views.flatMap((view, n) => {
+		const invite = parties[n] && invitedTo(parties[n], userId);
+		return invite
+			? {
+					...view,
+					from: cards.get(String(invite.byId))?.name ?? "A player",
+					until: new Date(invite.sentAt.getTime() + PARTY_ASK_MS).toISOString(),
+				}
+			: [];
+	});
 }
 
 /** Whether an invite waits for the player, over or not. */

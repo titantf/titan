@@ -67,9 +67,22 @@ static Action Timer_Write(Handle timer)
 	}
 	PrintToServer("%d writes beside the save, the longest %.1f ms", s_Written, s_Longest * 1000.0);
 	Tests_Run("The save ends and no write fails", Test_Ended);
-	Tests_Run("The WAL starts again", Test_Restarted);
+	Tests_Run("A save starts while the game writes nothing", Test_StartQuiet);
+	s_Ticks = 0;
+	CreateTimer(0.1, Timer_Quiet, _, TIMER_REPEAT);
+	return Plugin_Stop;
+}
+
+static Action Timer_Quiet(Handle timer)
+{
+	if (Wal_IsSaving() && ++s_Ticks < 300)
+	{
+		return Plugin_Continue;
+	}
+	Tests_Run("The save starts the WAL again, not the game", Test_Restarted);
 	Tests_Run("Every row is there", Test_Rows);
 	Tests_Run("A save in the game frame still works", Test_Checkpoint);
+	Tests_Run("The database opens again", Test_Reopen);
 	Tests_End();
 	return Plugin_Stop;
 }
@@ -85,8 +98,12 @@ static int Number(const char[] sql, int column = 0)
 static void Test_Fill()
 {
 	char error[256];
-	g_DB = SQLite_UseDatabase("titan_test_wal", error, sizeof(error));
+	char index[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, index, sizeof(index), "data/sqlite/titan_test_wal.sq3-shm");
+	DeleteFile(index);
+	g_DB = Wal_Open("titan_test_wal", error, sizeof(error));
 	AssertTrue("the test database opens", g_DB != null);
+	AssertTrue("the game holds it alone", Wal_IsAlone());
 	SQL_FastQuery(g_DB, "PRAGMA journal_mode=WAL");
 	SQL_FastQuery(g_DB, "PRAGMA synchronous=NORMAL");
 	SQL_FastQuery(g_DB, "PRAGMA busy_timeout=50");
@@ -98,6 +115,8 @@ static void Test_Fill()
 	AssertTrue("the rows are written", SQL_FastQuery(g_DB, sql));
 	AssertTrue("the rows are changed", SQL_FastQuery(g_DB, "UPDATE t SET v = v || 'x'"));
 	AssertEq("all rows", Number("SELECT COUNT(*) FROM t"), ROWS);
+	// The WAL is long enough for more than one part of its index. As a file, another program could cut it under the game.
+	AssertTrue("the index of the WAL is no file", !FileExists(index));
 }
 
 static void Test_Start()
@@ -114,13 +133,22 @@ static void Test_Ended()
 	AssertEq("no write failed", s_Written, s_Ticks);
 }
 
+static void Test_StartQuiet()
+{
+	AssertTrue("many pages change", SQL_FastQuery(g_DB, "UPDATE t SET v = v WHERE v NOT LIKE 'late %'"));
+	Wal_SaveBeside();
+	AssertTrue("the save runs", Wal_IsSaving());
+}
+
 static void Test_Restarted()
 {
-	// The write after the last pass begins the WAL again, so it holds only what came after it.
-	SQL_FastQuery(g_DB, "UPDATE t SET v = 'last' WHERE id = 399");
+	AssertTrue("the save ended", !Wal_IsSaving());
+	// The game has written nothing since. The commit that starts the WAL again waits for the disk, so it must be there already (#2834).
 	int frames = Number("PRAGMA wal_checkpoint(PASSIVE)", 1);
 	PrintToServer("%d pages in the WAL", frames);
-	AssertTrue("the WAL is short again", frames > 0 && frames < ROWS);
+	AssertEq("the WAL holds one page", frames, 1);
+	AssertEq("calls wait for a lock as long as before", Number("PRAGMA busy_timeout"), 50);
+	AssertTrue("the game writes on", SQL_FastQuery(g_DB, "UPDATE t SET v = 'last' WHERE id = 399"));
 }
 
 static void Test_Rows()
@@ -136,4 +164,14 @@ static void Test_Checkpoint()
 	Wal_Checkpoint();
 	AssertEq("the WAL is empty but for the clock", Number("PRAGMA wal_checkpoint(PASSIVE)", 1), 1);
 	AssertEq("the clock is saved", Number("SELECT COUNT(*) FROM t WHERE v = 'clock'"), 1);
+}
+
+/** As at a reload of the plugin: the next open finds what the last one wrote. */
+static void Test_Reopen()
+{
+	delete g_DB;
+	char error[256];
+	g_DB = Wal_Open("titan_test_wal", error, sizeof(error));
+	AssertTrue("the database opens again, beside the connection of the saves", g_DB != null && Wal_IsAlone());
+	AssertEq("all rows", Number("SELECT COUNT(*) FROM t"), ROWS);
 }

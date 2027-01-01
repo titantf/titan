@@ -76,15 +76,25 @@ export interface TicketBulkFilter {
 export type TicketBulkTarget =
 	| {
 			filter?: never;
+			listedAt?: never;
 			numbers: number[];
 			/**
 			 * When each picked ticket last changed on the list (its last reply, or
-			 * its creation), by number. Close and delete skip a ticket with a newer
-			 * answer of the player.
+			 * its creation), by number. Close, delete and "waiting" skip a ticket
+			 * with a newer answer of the player.
 			 */
 			shown?: Record<string, string>;
 	  }
-	| { filter: TicketBulkFilter; numbers?: never; shown?: never };
+	| {
+			filter: TicketBulkFilter;
+			/**
+			 * When the list was loaded. Close, delete and "waiting" skip a ticket
+			 * the player opened or answered after it.
+			 */
+			listedAt?: string;
+			numbers?: never;
+			shown?: never;
+	  };
 
 export type TicketBulkInput = TicketBulkTarget &
 	(

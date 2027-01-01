@@ -7,6 +7,7 @@ import { ENV } from "../env.server";
 import { jobStatuses } from "../jobs";
 import { cacheSize } from "../services/stats/cache";
 import { gameRevWatcherSnapshot, liveLayerSnapshot } from "./health";
+import { trackWork } from "./memory-watch";
 import {
 	incCounter,
 	methodLabel,
@@ -27,11 +28,13 @@ export function endpointRoute(c: Context): string {
 /** Count and time every /api request by route pattern. */
 export const httpMetrics: MiddlewareHandler = async (c, next) => {
 	const started = performance.now();
+	const method = methodLabel(c.req.method);
+	const done = trackWork("request", () => `${method} ${endpointRoute(c)}`);
 	try {
 		await next();
 	} finally {
+		done();
 		const route = endpointRoute(c);
-		const method = methodLabel(c.req.method);
 		incCounter("hype_http_requests_total", {
 			method,
 			route,

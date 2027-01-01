@@ -24,6 +24,7 @@ const {
 	mongoose,
 	SecretSantaBanModel,
 	ShadowBanModel,
+	StrikeModel,
 	TradeBanModel,
 	UserModel,
 } = await import("@hype/db");
@@ -147,6 +148,34 @@ describe("a deleted account that comes back", () => {
 		// The ban of somebody else stays where it is.
 		expect(await isTradeBanned(other)).toBe(true);
 		expect(await TradeBanModel.countDocuments({ userId: after })).toBe(1);
+	});
+
+	test("still has its strikes, and one taken back stays taken back", async () => {
+		const [steamId, otherSteamId] = [nextSteamId(), nextSteamId()];
+		const before = await steamSignIn(steamId);
+		const other = await steamSignIn(otherSteamId);
+		const strike = (owner: string, userId: string, removedAt?: Date) =>
+			StrikeModel.create({
+				createdAt: new Date(),
+				reason: "spam in chat",
+				removedAt,
+				source: "website",
+				steamId: owner,
+				userId: oid(userId),
+			});
+		await strike(steamId, before);
+		await strike(steamId, before);
+		await strike(steamId, before, new Date());
+		await strike(otherSteamId, other);
+
+		await erase(steamId, before);
+		const after = await steamSignIn(steamId);
+		const counted = (userId: string) =>
+			StrikeModel.countDocuments({ removedAt: null, userId });
+		expect(after).not.toBe(before);
+		expect(await counted(after)).toBe(2);
+		expect(await StrikeModel.countDocuments({ userId: after })).toBe(3);
+		expect(await counted(other)).toBe(1);
 	});
 
 	test("still has its bans when it comes back in game first", async () => {

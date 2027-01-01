@@ -95,7 +95,7 @@ public void OnNextmapChanged(ConVar convar, const char[] oldValue, const char[] 
 		{
 			SetNextMap(g_sNext);
 		}
-		if (!Queued(missing))
+		if (!StrEqual(missing, g_sVoted, false)) // a download of it that is already going on does not make it the next map
 		{
 			FetchNext(missing, Why_Set, "sm_nextmap");
 		}
@@ -132,6 +132,41 @@ void FetchNext(const char[] map, NextWhy why, const char[] by)
 	job.kind = Job_Voted;
 	Enqueue(job, true);
 	SaveState();
+}
+
+#define CYCLE_RETRY 21600 // seconds until a map that did not come is asked for again
+
+// NextInCycle passes over a map that is not on disk, so a map that staff add to the rotation never came up on a server
+// without Ultimate Mapchooser (its votes list every map, and the winner downloads). So each map start gets the first
+// one that is missing: one download per map, and players wait for nothing.
+void FetchCycle()
+{
+	static StringMap asked;
+	if (asked == null)
+	{
+		asked = new StringMap();
+	}
+	if (g_hJobs.Length > 0 || FindPluginByFile("umc-core.smx") != INVALID_HANDLE)
+	{
+		return;
+	}
+	char map[MAP_LEN];
+	int last, now = GetTime();
+	for (int i = 0; i < g_hCycle.Length; i++)
+	{
+		g_hCycle.GetString(i, map, sizeof(map));
+		if ((asked.GetValue(map, last) && now - last < CYCLE_RETRY) || !NeedsFetch(map) || HeldAt(map) != -1)
+		{
+			continue;
+		}
+		asked.SetValue(map, now);
+		LogMessage("the rotation has %s, which is not on disk: downloading it", map);
+		Job job;
+		strcopy(job.maps, sizeof(job.maps), map);
+		job.kind = Job_Prefetch;
+		Enqueue(job, false);
+		return;
+	}
 }
 
 // The rotation's next map that is on disk and not on hold, after map.

@@ -137,6 +137,18 @@ describe("entries", () => {
 		await contests(player, "DELETE", `/${id}/entry`);
 		expect((await remove(player, uploadId)).status).toBe(200);
 	});
+
+	test("keep the picture of a staff member who plays, too", async () => {
+		const id = await openContest();
+		const staff = await makeUser("mod");
+		const { uploadId } = await enter(staff, id);
+		await expectError(
+			await remove(staff, uploadId),
+			409,
+			MEDIA_UPLOAD_ERROR_CODES.inContest
+		);
+		expect((await gallery(null, id)).total).toBe(1);
+	});
 });
 
 describe("votes", () => {

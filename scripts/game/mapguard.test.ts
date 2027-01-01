@@ -226,6 +226,41 @@ describe("mapfetch guard", () => {
 		expect(u).toContain('"maps_invote"   "1"');
 	});
 
+	test("a map that players can download again comes back where it was", async () => {
+		lists();
+		await helper(["--apply"]);
+		const cut = cycle();
+		const again = await helper(["--apply"]);
+		expect(JSON.parse(again.out).dropped).toEqual({
+			koth_differs: "differs",
+			koth_nodl: "no_download",
+		});
+		expect(again.err).not.toContain("taken out");
+		down = true;
+		await helper(["--apply"]);
+		down = false;
+		expect(cycle()).toBe(cut);
+		files.set("koth_nodl.bsp.bz2", await bzip2(bsp(2)));
+		try {
+			const r = await helper(["--apply", "--quick"]);
+			expect(r.err).toContain("koth_nodl is back in rotation");
+			expect(JSON.parse(r.out).dropped).toEqual({ koth_differs: "differs" });
+			expect(cycle()).toBe(CYCLE.replace("koth_differs\n", ""));
+			expect(umc()).toBe(UMC.replace('        "koth_differs" {}\n', ""));
+		} finally {
+			files.delete("koth_nodl.bsp.bz2");
+		}
+	});
+
+	test("a list that something else wrote since the cut wins over the kept text", async () => {
+		lists();
+		await helper(["--apply"]);
+		const mine = "ctf_2fort\nkoth_good\n";
+		writeFileSync(join(root, "tf", "cfg", "mapcycle.txt"), mine);
+		await helper(["--apply"]);
+		expect(cycle()).toBe(mine);
+	});
+
 	test("an unchanged map is compared once, then read from the cache", async () => {
 		lists();
 		gets.length = 0;

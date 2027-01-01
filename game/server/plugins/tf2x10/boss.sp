@@ -1,14 +1,21 @@
-// What four weapons do in a fight against a Freak Fortress boss, as the players asked for it (titantf/titan#6298):
+// What weapons do in a fight against a Freak Fortress boss, as the players asked for it (titantf/titan#6298):
 //
-// - a hit with a sniper rifle shows the boss's outline to everybody for two seconds. The Machina, the Shooting Star, the
-//   Sydney Sleeper and the Hitman's Heatmaker have their own values in the weapon list and give none.
+// - a hit with a sniper rifle shows the boss's outline to everybody for two seconds, up to eight with the charge of the
+//   shot. The Machina, the Shooting Star, the Sydney Sleeper and the Hitman's Heatmaker have their own values in the
+//   weapon list and give none.
 // - the Disciplinary Action gives crits while it is in the hand and 0.4 seconds longer.
 // - a backstab with the Conniver's Kunai gives 200 health, up to 500 over the Spy's own, and that goes down 99% slower.
 // - a crit with the Market Gardener in the air shows a short text to the two players, with the sound of a double donk.
+// - an airblast gives the boss 12% rage, with every flamethrower.
 //
-// tf2x10.sp includes this file and calls Boss_MapStart, Boss_Reset, Boss_OnHurt (event player_hurt) and Boss_Run.
+// tf2x10.sp includes this file and calls Boss_MapStart, Boss_Reset, Boss_OnHurt (event player_hurt), Boss_OnBlast (event
+// object_deflected) and Boss_Run.
 
 #define OUTLINE_TIME 2.0
+#define OUTLINE_MORE 6.0   // on top, with a full charge
+#define FULL_CHARGE  150.0 // what a rifle's charge goes up to
+#define BLAST_RAGE   12.0
+#define FULL_RAGE    100.0
 #define WHIP         447 // Disciplinary Action
 #define WHIP_CRITS   0.4
 #define WHIP_AGAIN   0.25 // the crits are renewed this often
@@ -24,12 +31,12 @@
 static float g_fWhip[MAXPLAYERS + 1]; // when the crits are renewed
 static bool g_bWhip[MAXPLAYERS + 1]; // it was in the hand in the last step
 static float g_fKunai[MAXPLAYERS + 1]; // the health a backstab gave, with its fraction; 0: none to keep
-static bool g_bSeen[4]; // the log has its line of this map: outline, crits, health, garden
+static bool g_bSeen[5]; // the log has its line of this map: outline, crits, health, garden, airblast
 static Handle g_hGarden; // the place of the text
 
 void Boss_MapStart()
 {
-	g_bSeen[0] = g_bSeen[1] = g_bSeen[2] = g_bSeen[3] = false;
+	g_bSeen[0] = g_bSeen[1] = g_bSeen[2] = g_bSeen[3] = g_bSeen[4] = false;
 	if (g_hGarden == null)
 	{
 		g_hGarden = CreateHudSynchronizer();
@@ -88,12 +95,38 @@ public void Boss_OnHurt(Event event, const char[] name, bool dontBroadcast)
 	}
 	else if ((custom == 0 || custom == TF_CUSTOM_HEADSHOT) && Boss_Outlines(weapon, index))
 	{
-		// Never shorter than the outline that Freak Fortress gives already.
-		if (FF2_GetClientGlow(client) < OUTLINE_TIME)
+		// The rifle loses its charge only after the hit. Never shorter than the outline that the boss has already.
+		float time = OUTLINE_TIME + OUTLINE_MORE * GetEntPropFloat(weapon, Prop_Send, "m_flChargedDamage") / FULL_CHARGE;
+		if (FF2_GetClientGlow(client) < time)
 		{
-			FF2_SetClientGlow(client, 0.0, OUTLINE_TIME);
+			FF2_SetClientGlow(client, 0.0, time);
 		}
 		Boss_Log(0, "a sniper rifle's hit outlines the boss");
+	}
+	#endif
+}
+
+/** Somebody was airblasted, or something they shot was. Freak Fortress itself gives no rage for it. */
+public void Boss_OnBlast(Event event, const char[] name, bool dontBroadcast)
+{
+	#if defined _FF2_included
+	if (!cvarEnabled.BoolValue || event.GetInt("weaponid") != 0 || !IsFF2Running()) // 0: a player
+	{
+		return;
+	}
+	// ownerid is the player who was airblasted, userid the Pyro who did it (titantf/titan#6409).
+	int client = GetClientOfUserId(event.GetInt("ownerid"));
+	int pyro = GetClientOfUserId(event.GetInt("userid"));
+	if (client == 0 || pyro == 0 || !IsPlayerAlive(client) || ShouldDisableWeapons(pyro))
+	{
+		return;
+	}
+	int boss = FF2_GetBossIndex(client);
+	float rage = boss == -1 ? FULL_RAGE : FF2_GetBossCharge(boss, 0);
+	if (rage < FULL_RAGE)
+	{
+		FF2_SetBossCharge(boss, 0, rage + BLAST_RAGE < FULL_RAGE ? rage + BLAST_RAGE : FULL_RAGE);
+		Boss_Log(4, "an airblast gives the boss rage");
 	}
 	#endif
 }

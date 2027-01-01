@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
+import { failOnCall } from "../market/testing/failpoint";
 import { bootBotApi, ID, TOKEN_HASHES } from "./test-helpers";
 
 const ROLE = {
@@ -405,6 +406,37 @@ describe("activity credits", () => {
 			)
 		).toBe(0);
 		expect(await pay()).toBe(1);
+	});
+
+	test("a member whose payment fails does not stop the others, and is paid on the next report", async () => {
+		const at = new Date("2026-05-10T12:00:00Z");
+		const pay = () =>
+			payActivity(
+				RATES,
+				at.getTime() / ACTIVITY_SLOT_MS,
+				[ID.alpha, ID.bravo],
+				at
+			);
+		const total = async () =>
+			(await credits("Alpha")) + (await credits("Bravo"));
+		const before = [await credits("Alpha"), await credits("Bravo")];
+		const sum = await total();
+		const armed = failOnCall(DiscordActivityDayModel, "updateOne");
+		try {
+			await expect(pay()).rejects.toThrow(
+				"1 members did not get their credits for activity"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await total()).toBe(sum + RATES.perSlot);
+
+		// The bot sends the slot again: only who is owed is paid.
+		expect(await pay()).toBe(1);
+		expect(await pay()).toBe(0);
+		expect([await credits("Alpha"), await credits("Bravo")]).toEqual(
+			before.map((n) => n + RATES.perSlot)
+		);
 	});
 
 	test("the age of a Discord account comes from its id", () => {

@@ -23,7 +23,7 @@ import { isAdmin, isMod, type ThreadDoc, type Viewer } from "./shared";
 /** What the thread of a comment says about it. */
 export type CommentThread = Pick<
 	ThreadDoc,
-	"archivedAt" | "authorId" | "locked"
+	"allowReactions" | "archivedAt" | "authorId" | "locked"
 >;
 
 export type CommentDoc = ForumComment & { _id: ObjectId };
@@ -128,7 +128,9 @@ export async function hydrate(
 			),
 			likedBy(ids, viewer?.id ?? null),
 			likedBy(ids, thread.authorId),
-			replyReactions(ids, viewer?.id),
+			thread.allowReactions === false
+				? new Map<string, ReactionGroup[]>()
+				: replyReactions(ids, viewer?.id),
 		]);
 	const marks = { liked: authorLiked, reactions, thread };
 	return docs.map((d) => toDto(d, ctx, authors, posts, liked, marks, viewer));

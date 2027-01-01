@@ -106,26 +106,6 @@ bool ChangeWaits()
 	return false;
 }
 
-// True when map waits in (or is downloading for) any job.
-bool Queued(const char[] map)
-{
-	Job job;
-	char maps[JOB_MAPS][MAP_LEN];
-	for (int i = 0; i < g_hJobs.Length; i++)
-	{
-		g_hJobs.GetArray(i, job);
-		int count = ExplodeString(job.maps, " ", maps, JOB_MAPS, MAP_LEN);
-		for (int m = 0; m < count; m++)
-		{
-			if (StrEqual(maps[m], map, false))
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 // Start the next download, or finish the jobs whose maps are all there.
 static void Pump()
 {

@@ -7,6 +7,7 @@ import type { ItemSource } from "@hype/contracts/item-source";
 import { type mongoose, StoreItemModel } from "@hype/db";
 import { BATTLEPASS, type RewardView } from "@hype/game-contract";
 
+import type { Reader } from "../../../lib/read-ahead";
 import { rewardLabel, rewardName } from "../../challenges/rules";
 import { GameRejection } from "../core/errors";
 import type { EventCtx } from "../core/registry";
@@ -33,7 +34,7 @@ export interface RewardRow {
 	quantity: number;
 }
 
-interface ItemLean {
+export interface ItemLean {
 	_id: Id;
 	/** Its picture, for the contracts hub. */
 	image?: string | null;
@@ -100,20 +101,28 @@ export const noticeReward = ({
 	quantity,
 });
 
+/** What a reward shows of these store items. */
+export const rewardItemRows = (
+	ids: readonly string[],
+	session?: mongoose.ClientSession
+): Promise<ItemLean[]> =>
+	StoreItemModel.find(
+		{ _id: { $in: ids } },
+		{ image: 1, legacyId: 1, name: 1, quality: 1, titleKey: 1, type: 1 },
+		session ? { session } : {}
+	)
+		.lean<ItemLean[]>()
+		.exec();
+
 /** The store items of some reward rows, by id. */
 async function rewardItems(
 	rows: readonly RewardRow[],
-	session?: mongoose.ClientSession
+	read: (ids: string[]) => Promise<ItemLean[]>
 ): Promise<Map<string, ItemLean>> {
 	if (rows.length === 0) {
 		return new Map();
 	}
-	const ids = [...new Set(rows.map((r) => String(r.itemId)))];
-	const items = await StoreItemModel.find(
-		{ _id: { $in: ids } },
-		{ image: 1, legacyId: 1, name: 1, quality: 1, titleKey: 1, type: 1 },
-		session ? { session } : {}
-	).lean<ItemLean[]>();
+	const items = await read([...new Set(rows.map((r) => String(r.itemId)))]);
 	return new Map(items.map((i) => [String(i._id), i]));
 }
 
@@ -145,14 +154,21 @@ export async function resolveRewards(
 	rows: readonly RewardRow[],
 	session?: mongoose.ClientSession
 ): Promise<ResolvedReward[]> {
-	return resolvedOf(rows, await rewardItems(rows, session));
+	return resolvedOf(
+		rows,
+		await rewardItems(rows, (ids) => rewardItemRows(ids, session))
+	);
 }
 
-/** The same for several lists of rows, with one read of the items. */
+/**
+ * The same for several lists of rows, with one read of the items. `read`: that
+ * read, when the caller has begun it.
+ */
 export async function resolveRewardLists(
-	lists: ReadonlyMap<string, readonly RewardRow[]>
+	lists: ReadonlyMap<string, readonly RewardRow[]>,
+	read: Reader<ItemLean> = (ids) => rewardItemRows([...ids].map(String))
 ): Promise<Map<string, ResolvedReward[]>> {
-	const byId = await rewardItems([...lists.values()].flat());
+	const byId = await rewardItems([...lists.values()].flat(), read);
 	return new Map(
 		[...lists].map(([key, rows]) => [key, resolvedOf(rows, byId)])
 	);

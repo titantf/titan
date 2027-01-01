@@ -9,6 +9,7 @@ import { STAR } from "../src/starboard";
 import {
 	BOT,
 	CHAT,
+	embedOf,
 	fakeDiscord,
 	flush,
 	GUILD,
@@ -52,6 +53,7 @@ function start(
 ) {
 	const logs: string[] = [];
 	const asked: unknown[] = [];
+	let content = "a great play";
 	const timers: (() => void)[] = [];
 	const discord = fakeDiscord((call) => {
 		if (call.method === "GET" && call.path.startsWith(`/channels/${STARS}/`)) {
@@ -67,7 +69,7 @@ function start(
 			openServer(call) ?? {
 				json: {
 					author: { id: USER, username: "pyro" },
-					content: "a great play",
+					content,
 					id: MESSAGE,
 					reactions: [{ count: stars, emoji: { id: null, name: STAR } }],
 				},
@@ -138,6 +140,18 @@ function start(
 		asked,
 		deleted: () =>
 			discord.calls.filter((c) => c.method === "DELETE").map((c) => c.path),
+		/** The author changes the message to `text`. */
+		async edited(text: string, extra: object = { edited_timestamp: "x" }) {
+			content = text;
+			features.onEvent("MESSAGE_UPDATE", {
+				channel_id: CHAT,
+				guild_id: GUILD,
+				id: MESSAGE,
+				...extra,
+			});
+			await flush();
+			await features.settled();
+		},
 		/** Discord says that these messages of `channel` were deleted. */
 		async gone(ids: string[], channel = CHAT) {
 			const where = { channel_id: channel, guild_id: GUILD };
@@ -159,6 +173,11 @@ function start(
 			discord.calls
 				.filter((c) => c.method === "GET" && c.path.includes("?after="))
 				.map((c) => c.path),
+		/** The text of each post and edit on the starboard. */
+		shown: () =>
+			discord.calls
+				.filter((c) => c.method === "POST" || c.method === "PATCH")
+				.map((c) => embedOf(c).description),
 		star,
 		writes: () =>
 			discord.calls.filter((c) => c.method !== "GET").map((c) => c.method),
@@ -261,6 +280,32 @@ describe("the starred message is deleted", () => {
 		await bot.gone([POST], STARS);
 		expect(bot.asked).toEqual([]);
 		expect(bot.writes()).toEqual([]);
+	});
+});
+
+describe("the starred message is edited", () => {
+	test("its post shows the new text, with the same stars", async () => {
+		const bot = start(new Map());
+		await bot.react();
+		await bot.edited("a good play");
+		expect(bot.writes()).toEqual(["POST", "PATCH"]);
+		expect(bot.shown()).toEqual(["a great play", "a good play"]);
+	});
+
+	test("after a restart its earlier post is found through the API", async () => {
+		const bot = start(new Map([[MESSAGE, { posted: true, postId: POST }]]));
+		await bot.edited("a good play");
+		expect(bot.shown()).toEqual(["a good play"]);
+		expect(bot.searches()).toEqual([]);
+	});
+
+	test("a message without a post gets none, and a link preview is no edit", async () => {
+		const bot = start(new Map());
+		await bot.edited("a good play");
+		expect(bot.writes()).toEqual([]);
+		await bot.react();
+		await bot.edited("a good play", {});
+		expect(bot.writes()).toEqual(["POST"]);
 	});
 });
 

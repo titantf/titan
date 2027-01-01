@@ -25,7 +25,8 @@ export function MapWeekWidget() {
 		>
 			<MapCard map={mapWeek.map} wide />
 			<p className="mt-2 text-muted-foreground text-xs">
-				Next map in <Countdown endedLabel="a moment" to={mapWeek.endsAt} />
+				{t("Next map in")}{" "}
+				<Countdown endedLabel={t("a moment")} to={mapWeek.endsAt} />
 			</p>
 		</WidgetCard>
 	);

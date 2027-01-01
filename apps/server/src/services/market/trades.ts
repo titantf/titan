@@ -17,10 +17,12 @@ import { eitherBlocked } from "../social/block-checks";
 import {
 	type Actor,
 	type Id,
+	isMarketError,
 	marketFail,
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertOfferGuild } from "./guild-posts";
 import { endedMessage } from "./trade-ended";
 import {
 	executeOffer,
@@ -243,6 +245,11 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 			) {
 				return yield* marketFail(403, "BLOCKED", BLOCKED_MESSAGE);
 			}
+			// So does a guild-only post whose guild one of them left (#6340).
+			yield* tryFromPromise(
+				() => assertOfferGuild(offer, session),
+				isMarketError
+			);
 			// Checked at the swap, not only when the offer was sent: an offer
 			// sent before a ban moves nothing after it. The refusal aborts the
 			// transaction, so the offer stays pending.

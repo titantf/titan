@@ -8,6 +8,8 @@
 // models, sounds and particles are precached. The files of the mission this map starts with and of
 // those players switch to here go in the download list (mission-files-offer.sp, #1690). The same search counts what
 // a mission would add to that list (MissionFiles_Weigh), so a map can start with one that brings little.
+// Of a mission with more than OFFER_MOST files the robot pictures stay out of the list: one brings 284 of them in
+// 288 files, 2 MB in all, and a new player waited three minutes for it.
 
 #include "mission-files-offer.sp"
 #include "mission-files-popfile.sp"
@@ -27,6 +29,8 @@ bool g_bMissionFilesOffer;
 int g_iMissionFilesLater;
 /** Only counts the files that a mission would put in the download list: nothing is offered or precached. */
 bool g_bMissionFilesCount;
+/** An offered mission brings more than OFFER_MOST files: its robot pictures are not offered. */
+bool g_bMissionFilesBare;
 int g_iMissionFilesModels;
 int g_iMissionFilesSounds;
 int g_iMissionFilesMissing;
@@ -42,8 +46,17 @@ void MissionFiles_OnMapStart()
 		return;
 	}
 	MissionOffer_OnMapStart(popfiles);
-	MissionFiles_Reset();
 	char name[PLATFORM_MAX_PATH];
+	g_bMissionFilesBare = false;
+	for (int i = 0; i < popfiles.Length; i++)
+	{
+		popfiles.GetString(i, name, sizeof(name));
+		if (MissionOffer_Wants(name) && MissionFiles_Weigh(name) > OFFER_MOST)
+		{
+			g_bMissionFilesBare = true;
+		}
+	}
+	MissionFiles_Reset();
 	ArrayList rest = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	g_bMissionFilesOffer = true;
 	for (int i = 0; i < popfiles.Length; i++)
@@ -86,6 +99,7 @@ void MissionFiles_OnMapStart()
 /** Players switched to this mission: its files go in the download list too. */
 void MissionFiles_AddMission(const char[] popfile)
 {
+	g_bMissionFilesBare = MissionFiles_Weigh(popfile) > OFFER_MOST;
 	MissionFiles_Reset();
 	g_bMissionFilesOffer = true;
 	MissionFiles_QueueMission(popfile);

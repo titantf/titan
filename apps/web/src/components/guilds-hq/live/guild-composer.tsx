@@ -105,6 +105,7 @@ export function GuildComposer({
 	const body = {
 		content,
 		guildOnly: audience === "guild",
+		...(settings.allowReactions ? { allowReactions: true } : {}),
 		...(settings.approveReplies ? { approveReplies: true } : {}),
 		...(settings.replyAudience === "anyone"
 			? {}

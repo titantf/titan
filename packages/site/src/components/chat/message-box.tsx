@@ -11,7 +11,7 @@ import { Button } from "@hype/ui/components/button";
 import { PlainTextarea } from "@hype/ui/components/plain-input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowUpIcon } from "lucide-react";
+import { ArrowUpIcon, SmileIcon } from "lucide-react";
 import {
 	type FormEvent,
 	type KeyboardEvent,
@@ -32,7 +32,7 @@ import {
 	sendLine,
 	useChatDraft,
 } from "./chat-drafts";
-import { EmotePicker } from "./emote-picker";
+import { EmotePicker, emoteAsText } from "./emote-picker";
 import type { BubbleSize } from "./message-bubbles";
 
 const SIZE = {
@@ -61,8 +61,8 @@ const pickedIn = (message: string, players: readonly PickedPlayer[]) =>
 	].slice(-CHAT_MENTION_MAX);
 
 /**
- * The message box of Chat and of private messages, like X's: a round emote
- * button on the left, one pill that grows to five lines, and a round send
+ * The message box of Chat and of private messages, like X's: a round button
+ * for emotes and emoji on the left, one pill that grows to five lines, and a round send
  * button inside its right end that shows once there is text. Enter sends,
  * Shift+Enter breaks the line.
  *
@@ -208,7 +208,12 @@ export function MessageBox({
 		const el = textarea.current;
 		const start = el?.selectionStart ?? draft.length;
 		const end = el?.selectionEnd ?? draft.length;
-		edit(`${draft.slice(0, start)}${token}${draft.slice(end)}`);
+		const text = `${draft.slice(0, start)}${token}${draft.slice(end)}`;
+		// The box takes no more: half an emoji or emote is worse than none.
+		if (text.length > maxLength) {
+			return;
+		}
+		edit(text);
 		requestAnimationFrame(() => {
 			el?.focus();
 			el?.setSelectionRange(start + token.length, start + token.length);
@@ -231,9 +236,22 @@ export function MessageBox({
 			<form className={cn("flex items-end", s.form)} onSubmit={submit}>
 				<EmotePicker
 					align="start"
-					className={cn("rounded-full bg-tint hover:bg-tint-strong", s.emote)}
-					onPick={insertEmote}
-				/>
+					onPick={(emote) => insertEmote(emoteAsText(emote))}
+					trigger={
+						<Button
+							aria-label="Emotes and emoji"
+							className={cn(
+								"rounded-full bg-tint hover:bg-tint-strong",
+								s.emote
+							)}
+							size="icon-sm"
+							type="button"
+							variant="ghost"
+						/>
+					}
+				>
+					<SmileIcon />
+				</EmotePicker>
 				<div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-input transition-shadow focus-within:ring-2 focus-within:ring-ring">
 					<PlainTextarea
 						aria-label={label}

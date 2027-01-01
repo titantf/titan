@@ -26,6 +26,18 @@ int GoalFit_Needs(const char[] code, const char[] filter)
 	return giant ? TITAN_LEFT_GIANTS : GOALFIT_ANY;
 }
 
+/** A rule as JSON that asks for nothing more. */
+bool GoalFit_NoFilter(const char[] filter)
+{
+	return filter[0] == '\0' || StrEqual(filter, "{}") || StrEqual(filter, "null");
+}
+
+/** How many a goal needs of something that counts once for each player of the team, as a destroyed tank does. */
+int GoalFit_Shared(int goal, int humans)
+{
+	return humans > 1 ? (goal + humans - 1) / humans : goal;
+}
+
 /** Can a mission with `left` of it give `goal`? */
 bool GoalFit_Enough(int left, int goal)
 {

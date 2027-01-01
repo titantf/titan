@@ -290,6 +290,21 @@ describe("a player's own ranks", () => {
 		).toEqual({ rank: 1, total: players.length });
 	});
 
+	test("the shared rank table leaves out a player without an XP number", async () => {
+		const { us } = await seedPlayers();
+		await makePlayer("second", "GB", 800);
+		await ProfileModel.collection.updateOne(
+			{ steamId: us.steamId },
+			{ $unset: { score: 1 } }
+		);
+		const { countries, everyone } = await loadRankTable();
+		expect(everyone.total).toBe(9);
+		expect(countries.has("US")).toBe(false);
+		// Both spellings, and two players with the same XP.
+		expect(countries.get("DE")?.total).toBe(2);
+		expect([...(countries.get("GB")?.atLeast ?? [])]).toEqual([2]);
+	});
+
 	test("XP won since the shared table was read does not skip a place (#2915)", async () => {
 		const { sgLegacy } = await seedPlayers();
 		const table = await loadRankTable();

@@ -11,6 +11,7 @@ test.describe.configure({ mode: "default" });
 
 const PHONE = { height: 844, width: 390 };
 const NAV_API = "/api/me/nav-layout/web";
+const LEADERBOARDS = /\/leaderboards(?:\/|$)/u;
 
 const rail = (page: Page) => page.locator(".rail");
 const rows = (page: Page) => page.locator("[data-row]");
@@ -281,6 +282,69 @@ test("subitems: out, under another item and hidden, by drag, key and menu (#849)
 	const at = await links(page);
 	expect(at.indexOf("/supply")).toBeGreaterThan(at.indexOf("/market"));
 	expect(at.indexOf("/supply")).toBeLessThan(at.indexOf("/outpost"));
+	expect(monitor.hydration).toEqual([]);
+	await context.close();
+});
+
+test("the open section stays shut in a menu that opens on hover, and shows in one kept open (#6241)", async ({
+	browser,
+}) => {
+	const { context, monitor, page } = await openSignedOut(browser);
+	await page.mouse.move(900, 400);
+	await page.goto("/stats");
+	const tree = rail(page).locator(".rail-tree");
+	const pages = tree.locator("a[href='/leaderboards']").first();
+	// From Home down: the event rows above it come a moment after the start.
+	const icons = rail(page).locator(".rail-scroll .rail-row:visible");
+	const tops = () =>
+		icons.evaluateAll((all) => {
+			const own = all.filter((row) => !row.closest("[data-festive-nav]"));
+			const first = own[0]?.getBoundingClientRect().top ?? 0;
+			return own.map((row) =>
+				Math.round(row.getBoundingClientRect().top - first)
+			);
+		});
+	// Closed: no gap, so the icons stand one after the other.
+	await expect(tree).toHaveCount(1);
+	await expect(tree).toBeHidden();
+	const closed = await tops();
+	expect(closed.length).toBeGreaterThan(8);
+	for (const [index, top] of closed.entries()) {
+		expect(top - (closed[index - 1] ?? top)).toBeLessThan(80);
+	}
+	// Open under the pointer: nothing moves up or down, and the pages come
+	// as the list beside the menu.
+	const community = rail(page).locator("[data-active]").first();
+	const flyout = page.locator("[data-flyout-root]");
+	// Again when an event row came above it meanwhile and moved it away.
+	await expect(async () => {
+		await page.mouse.move(900, 400);
+		await community.hover();
+		await expect(flyout).toBeVisible({ timeout: 1500 });
+	}).toPass({ timeout: 20_000 });
+	await expect(flyout.locator("a[href='/leaderboards']").first()).toBeVisible();
+	await expect(tree).toBeHidden();
+	expect(await tops()).toEqual(closed);
+	// The arrow still opens them under the row, and shuts them again.
+	const arrow = community.locator("xpath=..").locator(".rail-chevron");
+	await expect(arrow).toHaveAttribute("aria-expanded", "false");
+	await arrow.click();
+	await expect(arrow).toHaveAttribute("aria-expanded", "true");
+	await expect(pages).toBeVisible();
+	// They stay when the player picks one of them.
+	await pages.click();
+	await expect(page).toHaveURL(LEADERBOARDS);
+	await expect(pages).toBeVisible();
+	await arrow.click();
+	await expect(tree).toHaveCount(0);
+	// Kept open: the section opens by itself, from the first paint on.
+	await context.addCookies([
+		{ name: "titan-rail-open", url: BASE_URL, value: "1" },
+	]);
+	await page.mouse.move(900, 400);
+	await page.reload();
+	await expect(pages).toBeVisible();
+	await expect(arrow).toHaveAttribute("aria-expanded", "true");
 	expect(monitor.hydration).toEqual([]);
 	await context.close();
 });

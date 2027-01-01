@@ -7,7 +7,7 @@
 // (live status, ./status.ts) and
 // server.rcon.ack [session, server-scoped], server.seed [social].
 // Sections: roles, bans, shadowBan, comms (private). Server sections: server, version, sponsor,
-// welcome, commands, content, ipbans. Read endpoints live in
+// welcome, commands, content, ipbans, banlifts. Read endpoints live in
 // routes/game/domains/server-admin.ts; heartbeat/rcon/seed/news/version keep
 // their v1 aliases (routes/game/aliases.ts, foundation).
 //

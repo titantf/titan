@@ -392,6 +392,37 @@ describe("what staff set", () => {
 		expect(await ServerLogModel.countDocuments({ name: STAFF.name })).toBe(1);
 	});
 
+	test("an old form does not undo what somebody else saved", async () => {
+		const seen = input({});
+		await saveHuntSettings(STAFF, input({ auto: true }));
+		await saveHuntSettings(STAFF, { ...input({ restDays: 3 }), seen });
+		expect(await huntSettings()).toMatchObject({ auto: true, restDays: 3 });
+		await saveHuntSettings(STAFF, input({ restDays: 5 }));
+		expect(
+			await codeOf(saveHuntSettings(STAFF, { ...input({ restDays: 9 }), seen }))
+		).toBe("CHANGED_MEANWHILE");
+		expect((await huntSettings()).restDays).toBe(5);
+	});
+
+	test("an old form leaves the queue alone; a new order is saved", async () => {
+		const [first, second, third] = (await makeQueue(3)).map(String) as [
+			string,
+			string,
+			string,
+		];
+		const seen = input({ queue: [first, second, third] });
+		// A hunt started by itself and took the first prize.
+		await saveHuntSettings(STAFF, input({ queue: [second, third] }));
+		await saveHuntSettings(STAFF, { ...seen, restDays: 3, seen });
+		const queueNow = async () => (await huntSettings()).queue.map(String);
+		expect(await queueNow()).toEqual([second, third]);
+		await saveHuntSettings(STAFF, {
+			...input({ queue: [third, second] }),
+			seen: input({ queue: [second, third] }),
+		});
+		expect(await queueNow()).toEqual([third, second]);
+	});
+
 	test("only an Iconic item nobody has gets into the queue", async () => {
 		const rare = String(await makePrize("Plain Trail", "Rare"));
 		expect(

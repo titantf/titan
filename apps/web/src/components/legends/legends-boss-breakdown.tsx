@@ -9,6 +9,7 @@ import type { LegendBossStats } from "@hype/contracts/legends-stats";
 
 import { Num } from "@/components/core/num";
 import { LineChart } from "@/components/servers/sparkline-chart";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 
 import { allUnknown } from "./legends-boss-url";
 
@@ -106,7 +107,8 @@ export function BossBreakdowns({ stats }: { stats: LegendBossStats }) {
 	);
 }
 
-function pointLabel(at: string, unit: string): string {
+/** The hour or day of a point, on the clock of `zone`. */
+export function pointLabel(at: string, unit: string, zone: string): string {
 	const date = new Date(at);
 	if (Number.isNaN(date.getTime())) {
 		return "";
@@ -114,6 +116,7 @@ function pointLabel(at: string, unit: string): string {
 	return date.toLocaleString(undefined, {
 		day: "numeric",
 		month: "short",
+		timeZone: zone,
 		...(unit === "day" ? {} : { hour: "2-digit", minute: "2-digit" }),
 	});
 }
@@ -121,13 +124,14 @@ function pointLabel(at: string, unit: string): string {
 /** Damage on the legend per hour (the API's timeline). */
 export function BossTimeline({ stats }: { stats: LegendBossStats }) {
 	const { points, unit } = stats.timeline;
+	const zone = useViewerZone();
 	return (
 		<figure className="rotl-boss-chart">
 			<figcaption>Damage per {unit}</figcaption>
 			<LineChart
 				height={180}
 				points={points.map((p) => ({
-					label: pointLabel(p.at, unit),
+					label: pointLabel(p.at, unit, zone),
 					value: p.damage,
 				}))}
 				unit="damage"

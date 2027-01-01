@@ -15,6 +15,7 @@ import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
+import { QueryError } from "@/components/site/query-state";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { FeedPost } from "@/components/social/types";
 import { usePostInsights } from "./insights-queries";
@@ -56,13 +57,17 @@ export function PostInsightsPanel({
 				onRange={setRange}
 				range={range}
 			/>
-			{data ? (
-				<InsightNumbers data={data} own={own} tiles />
-			) : (
+			{data ? <InsightNumbers data={data} own={own} tiles /> : null}
+			{insights.isPending ? (
 				<Skeleton aria-label="Loading insights" className="h-24 w-full" />
-			)}
+			) : null}
 			{insights.isError && !data ? (
-				<p className="text-muted-foreground text-sm">Couldn't load insights.</p>
+				<QueryError
+					className="rounded-xl bg-tint"
+					error={insights.error}
+					onRetry={() => insights.refetch()}
+					title="Couldn't load the insights"
+				/>
 			) : null}
 			{children}
 			<section className="space-y-3 rounded-2xl bg-tint p-4">

@@ -25,6 +25,7 @@ const READ_EACH_TIME = [
 	"titan-contracts",
 	"titan-deathrun",
 	"titan-hop",
+	"titan-merchants",
 	"titan-saysounds",
 	"titan-server",
 	"titan-store",

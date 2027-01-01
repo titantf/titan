@@ -177,7 +177,7 @@ void Tick_MedicRevive(int owner)
 	{
 		if (paid[index] != medic)
 		{
-			Tick_CompleteEvent(paid[index]);
+			Tick_CompleteEvent(owner, paid[index]);
 		}
 	}
 	Tick_Reward(owner, paid, paidCount);
@@ -232,7 +232,7 @@ static bool Tick_Native(int record, int markerRef, int marker, int owner, const 
 		{
 			if (paid[index] != finisher)
 			{
-				Tick_CompleteEvent(paid[index]);
+				Tick_CompleteEvent(owner, paid[index]);
 			}
 		}
 		// TF2 removes the marker itself; OnEntityDestroyed may already have dropped the row.
@@ -308,7 +308,7 @@ static void Tick_Fallback(int record, int marker, int owner, const int[] helpers
 	EmitGameSoundToAll("MVM.PlayerRevived", owner);
 	for (int index = 0; index < paidCount; index++)
 	{
-		Tick_CompleteEvent(paid[index]);
+		Tick_CompleteEvent(owner, paid[index]);
 	}
 	Tick_Reward(owner, paid, paidCount);
 }
@@ -361,9 +361,13 @@ static void Tick_ObserveHelper(int owner, int helper)
 	}
 }
 
-/** TF2's revive event for one helper: titan-law counts it (revive_player). */
-static void Tick_CompleteEvent(int helper)
+/** TF2's revive event for one helper: titan-law counts it (revive_player). None for a self kill (#6411). */
+static void Tick_CompleteEvent(int owner, int helper)
 {
+	if (g_bSelfKill[owner])
+	{
+		return;
+	}
 	Event complete = CreateEvent("revive_player_complete", true);
 	if (complete != null)
 	{
@@ -372,10 +376,11 @@ static void Tick_CompleteEvent(int helper)
 	}
 }
 
-/** Chat lines with styled names (#747) and base XP `xp:revive` for each helper. */
+/** Chat lines with styled names (#747) and base XP `xp:revive` for each helper, no XP for a self kill (#6411). */
 static void Tick_Reward(int owner, const int[] helpers, int helperCount)
 {
-	bool xp = GetFeatureStatus(FeatureType_Native, "TitanEconomy_AwardXP") == FeatureStatus_Available;
+	bool xp = !g_bSelfKill[owner]
+		&& GetFeatureStatus(FeatureType_Native, "TitanEconomy_AwardXP") == FeatureStatus_Available;
 	char ownerName[TITAN_CHAT_NAME_BYTES];
 	char helperName[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(owner, ownerName, sizeof(ownerName));

@@ -234,6 +234,33 @@ describe("events mutations over HTTP", () => {
 		expect(counts?.[reg?.response as "yes" | "maybe" | "no"]).toBe(1);
 	});
 
+	test("an event that is over takes no answers and keeps the ones it has", async () => {
+		const id = await publicEvent();
+		const user = await makeUser();
+		const answer = (response: string | null) =>
+			call("PUT", `/${id}/rsvp`, user, {
+				body: { response },
+				key: randomUUID(),
+			});
+		expect((await answer("yes")).status).toBe(200);
+		const before = await EventRegistrationModel.findOne({ eventId: id }).lean();
+		await EventModel.updateOne(
+			{ _id: id },
+			{ $set: { endAt: hours(-1), startAt: hours(-2) } }
+		);
+		for (const response of ["yes", "maybe", null]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one answer after the other
+			const late = await answer(response);
+			expect(late.status).toBe(409);
+			expect(
+				((await late.json()) as { error: { code: string } }).error.code
+			).toBe("REGISTRATION_CLOSED");
+		}
+		const after = await EventRegistrationModel.findOne({ eventId: id }).lean();
+		expect(after).toEqual(before);
+		expect(await rsvpCounts(id)).toEqual({ maybe: 0, no: 0, yes: 1 });
+	});
+
 	test("domain errors keep their code (no adapter collapses them)", async () => {
 		const event = await EventModel.create({
 			canRegister: false,

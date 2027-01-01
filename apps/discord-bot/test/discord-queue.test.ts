@@ -77,6 +77,20 @@ describe("Discord queue", () => {
 		expect(h.sleeps).toEqual([1500]);
 	});
 
+	test("a 429 without JSON waits as long as its header says", async () => {
+		const h = harness([
+			() =>
+				new Response("error code: 1015", {
+					headers: { "retry-after": "45" },
+					status: 429,
+				}),
+			() => json({ id: "1" }),
+		]);
+		const answer = await h.send({ method: "GET", path: "/users/@me" });
+		expect(answer.status).toBe(200);
+		expect(h.sleeps).toEqual([45_000]);
+	});
+
 	test("an empty bucket holds the next call until its reset", async () => {
 		const h = harness([
 			() =>

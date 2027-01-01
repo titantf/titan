@@ -158,3 +158,14 @@ fn the_page_area_must_be_on_screen() {
     assert!(Area { height: f64::NAN, ..area }.check().is_err());
     assert!(Area { width: f64::INFINITY, ..area }.check().is_err());
 }
+
+#[test]
+fn a_site_page_has_a_route_in_the_launcher() {
+    let titan = url("https://titan.tf");
+    let route = |page: &str| route_of(&titan, &url(page));
+    assert_eq!(route("https://titan.tf/").as_deref(), Some("#site/"));
+    assert_eq!(route("https://titan.tf/forum/t/12?page=2#post-3").as_deref(), Some("#site/forum/t/12?page=2#post-3"));
+    for other in ["about:blank", "https://example.com/a", "https://titan.tf/api/auth/launcher/web?code=x&next=%2F"] {
+        assert_eq!(route(other), None, "{other}");
+    }
+}

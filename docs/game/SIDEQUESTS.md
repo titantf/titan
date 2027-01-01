@@ -271,7 +271,7 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
 - protect / escort: a `RED` and a `BLU` Engineer (or Civilian, walking the same path in opposite
   directions); the team whose NPC survives, or arrives first, wins.
 - medic: a downed Medic on each side; revive yours first. defuse: the first team to defuse the
-  bomb wins, an enemy in your zone pauses yours. supply: one case either team can grab.
+  bomb wins, an enemy in your zone pauses yours. supply: one case for both teams; out of reach, it goes back.
 - laststand: one marked player per team; the team whose player dies first loses.
 - fort: each team defends its own fort on its side of the map and attacks the other one; the
   first fort to fall loses, else the one with more health left when the clock runs out wins.

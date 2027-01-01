@@ -320,6 +320,20 @@ static bool Combat_IsTeamHit(int victim, int attacker)
 		|| (!TitanLegends_IsNeutral(victim) && !TitanLegends_IsNeutral(attacker));
 }
 
+/**
+ * They run before TF2 cancels a hit on an invulnerable player too (titan-legends, FightLog_Invulnerable). It does no harm,
+ * so it is no damage for the attacker. The victim still absorbs it: contracts ask for that under an UberCharge (#5092).
+ */
+static bool Combat_IsInvulnerable(int client)
+{
+	return TF2_IsPlayerInCondition(client, TFCond_Ubercharged)
+		|| TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden)
+		|| TF2_IsPlayerInCondition(client, TFCond_UberchargedCanteen)
+		|| TF2_IsPlayerInCondition(client, TFCond_UberchargedOnTakeDamage)
+		|| TF2_IsPlayerInCondition(client, TFCond_Bonked)
+		|| GetEntProp(client, Prop_Data, "m_takedamage") != 2; // DAMAGE_YES
+}
+
 /** Legacy Law_OnTakeDamage: `damage` for the attacker, `absorb_damage` for the victim (custom damage type as extra). */
 public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
@@ -350,7 +364,7 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 		s_Stab[victim].type = type;
 		return Plugin_Continue;
 	}
-	Combat_CountDamage(victim, attacker, amount, type);
+	Combat_CountDamage(victim, attacker, amount, type, !Combat_IsInvulnerable(victim));
 	return Plugin_Continue;
 }
 
@@ -380,19 +394,23 @@ public void Combat_PlayerHurt(Event event, const char[] name, bool dontBroadcast
 	}
 	if (amount > 0)
 	{
-		Combat_CountDamage(victim, attacker, amount, stab.type);
+		Combat_CountDamage(victim, attacker, amount, stab.type, true);
 	}
 }
 
-static void Combat_CountDamage(int victim, int attacker, int amount, int type)
+/** `harm`: the victim can lose health by it. */
+static void Combat_CountDamage(int victim, int attacker, int amount, int type, bool harm)
 {
 	// The places of top damage are for the players of the round (#1747).
-	if (attacker != victim && Round_Side(attacker) == LawSide_Round)
+	if (harm && attacker != victim && Round_Side(attacker) == LawSide_Round)
 	{
 		g_iRoundDamage[attacker] += amount;
 	}
 	Weapon_BeginEvent(victim, attacker);
-	Law_Fire(attacker, victim, LAW_DAMAGE, amount, type);
+	if (harm)
+	{
+		Law_Fire(attacker, victim, LAW_DAMAGE, amount, type);
+	}
 	Law_Fire(victim, attacker, LAW_ABSORB_DAMAGE, amount, type);
 	Weapon_EndEvent();
 }
@@ -401,7 +419,7 @@ static void Combat_CountDamage(int victim, int attacker, int amount, int type)
 public Action Combat_TraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
 {
 	if (hitgroup == 1 && attacker > 0 && attacker <= MaxClients && victim > 0 && victim <= MaxClients
-		&& !Combat_IsTeamHit(victim, attacker))
+		&& !Combat_IsTeamHit(victim, attacker) && !Combat_IsInvulnerable(victim))
 	{
 		Law_Fire(attacker, victim, LAW_HEADSHOT_DAMAGE, RoundFloat(damage));
 	}

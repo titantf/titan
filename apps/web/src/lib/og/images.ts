@@ -47,6 +47,8 @@ const REMOTE_HOSTS = new Set([
 	"img.youtube.com",
 	"images.steamusercontent.com",
 	"steamuserimages-a.akamaihd.net",
+	// Covers of songs on YouTube Music.
+	"yt3.googleusercontent.com",
 ]);
 
 const IMAGE_TYPES: Readonly<Record<string, string>> = {

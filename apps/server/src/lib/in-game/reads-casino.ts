@@ -18,6 +18,7 @@ export const CASINO_READS: readonly string[] = [
 	"GET /api/casino/giveaways/ended",
 	"GET /api/casino/giveaways/options",
 	"GET /api/casino/giveaways/status",
+	"GET /api/casino/guild-pool",
 	"GET /api/casino/lottery",
 	"GET /api/casino/lottery/:id/mine",
 	"GET /api/casino/lottery/:id/participants",

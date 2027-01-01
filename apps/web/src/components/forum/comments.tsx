@@ -67,6 +67,7 @@ export function ThreadComments({
 	initial,
 	signedIn,
 	canComment,
+	canReact,
 	archived = false,
 	locked,
 	onChanged,
@@ -79,6 +80,8 @@ export function ThreadComments({
 	initial: CommentsData;
 	signedIn: boolean;
 	canComment: boolean;
+	/** Its replies take reactions from the viewer (#6345). */
+	canReact: boolean;
 	/** Archived (#451): read-only, says so instead of the lock line. */
 	archived?: boolean;
 	locked: boolean;
@@ -162,6 +165,7 @@ export function ThreadComments({
 					onQuote={canComment ? quoteWords : null}
 				>
 					<ReplyList
+						canReact={canReact}
 						canReply={canComment}
 						items={items}
 						jump={jump}

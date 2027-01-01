@@ -11,6 +11,7 @@ import {
 	huntDraftErrors,
 	huntDraftOf,
 	huntInputOf,
+	huntSaveOf,
 	prizeChoices,
 } from "./draft";
 
@@ -46,6 +47,17 @@ describe("the hunt form", () => {
 			prizeItemId: PRIZE.itemId,
 		});
 		expect(huntEditSchema.safeParse(input).success).toBe(true);
+	});
+
+	test("a new name does not send the prize the form opened with", () => {
+		const opened = huntDraftOf(HUNT);
+		expect(huntSaveOf({ ...opened, name: "Winter hunt" }, opened)).toEqual({
+			name: "Winter hunt",
+		});
+		expect(huntSaveOf({ ...opened, prizeItemId: "" }, opened)).toEqual({
+			prizeItemId: null,
+		});
+		expect(huntSaveOf(opened)).toEqual(huntInputOf(opened));
 	});
 
 	test("a new hunt needs a name, and no prize yet", () => {

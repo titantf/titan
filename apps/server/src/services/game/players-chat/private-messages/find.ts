@@ -1,6 +1,7 @@
 // Whom `!dm <name>` means when no player on the server fits (#1967): players
 // they wrote with, players online elsewhere, then every Titan player whose
 // name starts with it. It answers one player only when it can be nobody else.
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 import { ConversationModel, type mongoose, ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import type { GameMessageFindResponse } from "@hype/game-contract";
@@ -27,8 +28,8 @@ const SHOWN = 7;
 const PARTNERS = 200;
 const STRANGERS = 20;
 
-/** A bare number is a name here, never an account number. */
-const STEAM_ID_RE = /^(?:STEAM_[0-5]:[01]:\d+|\[?U:1:\d+\]?|7656119\d{10})$/iu;
+/** The short forms. A bare number is a name here, never an account number. */
+const STEAM_ID_RE = /^(?:STEAM_[0-5]:[01]:\d+|\[?U:1:\d+\]?)$/iu;
 const MARKS_RE = /\p{M}/gu;
 
 /** Case and accents do not matter, as in the website's search. */
@@ -106,7 +107,7 @@ export async function findMessagePlayers(
 	steamId: string,
 	q: string
 ): Promise<GameMessageFindResponse> {
-	if (STEAM_ID_RE.test(q)) {
+	if (STEAM_ID_RE.test(q) || isSteamId64(q)) {
 		const id = tryToSteamId64(q);
 		const items = id && id !== steamId ? await named([id]) : [];
 		return { items, match: items[0]?.steamId ?? null };

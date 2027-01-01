@@ -8,7 +8,7 @@ import type {
 	TopicList,
 	TopicState,
 } from "@hype/contracts/support-topics";
-import { ServerLogModel, SupportTopicModel } from "@hype/db";
+import { ProfileModel, ServerLogModel, SupportTopicModel } from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
 import { loadParityAdminSuite } from "../admin/parity-admin.fixtures";
@@ -156,6 +156,35 @@ describe("public support topics (#166)", () => {
 		await moderate(number, "hide", staff.mod);
 		expect(await list("q=kazoo")).toEqual([]);
 		expect(await find("Loud")).toBe(false);
+	});
+
+	test("the staff role of an undercover author is not in the answer", async () => {
+		const author = await makeUser("mod", "Una");
+		const made = await call("POST", TICKETS, {
+			body: {
+				category: "General",
+				message: "Where is the ocarina?",
+				public: true,
+				subject: "Ocarina",
+			},
+			user: author,
+		});
+		expect(made.status).toBe(201);
+		const { number } = await json<{ number: number }>(made);
+		const rolesOf = async () => {
+			const one = await call("GET", `${TOPICS}/${number}`);
+			const list = await call("GET", `${TOPICS}?q=ocarina`);
+			return [
+				(await json<TopicDetail>(one)).author.role,
+				...(await json<TopicList>(list)).items.map((item) => item.author.role),
+			];
+		};
+		expect(await rolesOf()).toEqual(["mod", "mod"]);
+		await ProfileModel.updateOne(
+			{ steamId: author.steamId },
+			{ $set: { "settings.undercover": true } }
+		);
+		expect(await rolesOf()).toEqual(["user", "user"]);
 	});
 
 	test("staff make private, allow again and lock; players cannot", async () => {

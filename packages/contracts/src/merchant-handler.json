@@ -209,10 +209,57 @@
       "weapon": 58
     },
     "held": "primary",
-    "items": [14, 109],
+    "items": [14, 109, 645, 30424, 30371, 30423],
     "team": "red",
     "weapon": 14
   },
   "name": "The Handler",
-  "page": "contracts"
+  "page": "contracts",
+  "sounds": {
+    "click": [
+      "Sniper.Yes01",
+      "Sniper.Yes02",
+      "Sniper.Yes03",
+      "Sniper.Thanks02"
+    ],
+    "greeting": [
+      "Sniper.Thanks01",
+      "Sniper.Yes03",
+      "Sniper.PositiveVocalization03",
+      "Sniper.PositiveVocalization05"
+    ],
+    "hidden": ["Sniper.JarateToss02", "Sniper.JarateToss03"],
+    "hiddenUndo": ["Sniper.PositiveVocalization03"],
+    "hover": [
+      "Sniper.SpecialCompleted16",
+      "Sniper.SpecialCompleted17",
+      "Sniper.LaughShort05"
+    ],
+    "playerNear": ["Sniper.SpecialCompleted04", "Sniper.SpecialCompleted19"],
+    "roundLose": [
+      "Sniper.Jeers01",
+      "Sniper.Jeers02",
+      "Sniper.Jeers03",
+      "Sniper.Jeers04"
+    ],
+    "roundStart": [
+      "Sniper.BattleCry01",
+      "Sniper.BattleCry02",
+      "Sniper.BattleCry04"
+    ],
+    "roundWin": [
+      "Sniper.Cheers01",
+      "Sniper.Cheers02",
+      "Sniper.Cheers03",
+      "Sniper.Cheers04",
+      "Sniper.Cheers05",
+      "Sniper.Cheers06",
+      "Sniper.Cheers08"
+    ],
+    "secret": ["Sniper.LaughShort03", "Sniper.LaughShort04"],
+    "supplyDrop": [
+      "Sniper.PositiveVocalization01",
+      "Sniper.PositiveVocalization02"
+    ]
+  }
 }

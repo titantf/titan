@@ -69,6 +69,9 @@ async function assertUnderBanLimit(
  * established (not opened in the same breath as the ban), and one actor may
  * only issue a few in-game bans per hour. `freshBan`: the
  * event is a plain ban, of which someone who only just joined may give one.
+ * A session that ended since counts: a ban held during an outage arrives after
+ * the sweep closed it (#6804), and `checkPresence` refused an event that is
+ * not from within its session.
  */
 export async function assertActorEstablished(
 	ctx: EventCtx,
@@ -77,7 +80,6 @@ export async function assertActorEstablished(
 ): Promise<void> {
 	const at = ctx.occurredAt.getTime();
 	const presence = await GamePresenceModel.findOne({
-		endedAt: null,
 		serverId: ctx.server._id,
 		sessionId: ctx.sessionId,
 	})

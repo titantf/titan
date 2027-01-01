@@ -45,7 +45,11 @@ function coinSheet(state: AchievementState, who: string): BadgeSheet {
 		percent:
 			next === null
 				? null
-				: percentBetween(value, achievement.goals[tier] ?? 0, next),
+				: percentBetween(
+						Math.max(value, achievement.goals[tier] ?? 0),
+						achievement.goals[tier] ?? 0,
+						next
+					),
 		standing: counted(value, achievement.unit),
 		steps: COIN_METALS.map((metal, index) => {
 			const task = taskText(achievement, achievement.goals[index] ?? 0);
@@ -72,18 +76,22 @@ function coinSheet(state: AchievementState, who: string): BadgeSheet {
 	};
 }
 
-/** What a press on an achievement's coin opens; null for an unknown id. */
+/**
+ * What a press on an achievement's coin opens; null for an unknown id. `kept`:
+ * the tier the player has, also when `value` is below its goal.
+ */
 export function coinRequest(
 	id: string,
 	value: number,
-	who: string
+	who: string,
+	kept?: number
 ): BadgeSheetRequest | null {
 	const achievement = ACHIEVEMENTS.find((a) => a.id === id);
 	return achievement
 		? {
 				hint: "show its four coins",
 				kind: "achievement",
-				sheet: () => coinSheet(achievementState(achievement, value), who),
+				sheet: () => coinSheet(achievementState(achievement, value, kept), who),
 			}
 		: null;
 }

@@ -103,6 +103,50 @@ describe("the draft keeper", () => {
 		expect(states.at(-1)).toBe("kept");
 	});
 
+	test("a lost first answer does not make a second design (#6749)", async () => {
+		const { failures, port, sent, states } = server();
+		failures.push(new Error("offline"));
+		const keeper = new DraftKeeper(null, port);
+		keeper.change(body("one"));
+		jest.advanceTimersByTime(KEEP_AFTER_MS);
+		await settled();
+		keeper.change(body("two"));
+		jest.advanceTimersByTime(KEEP_AFTER_MS);
+		await settled();
+		// The same request again, which the server knows, then the newest look.
+		expect(sent).toEqual(["create one", "create one"]);
+		expect(states.at(-1)).toBe("waiting");
+		jest.advanceTimersByTime(KEEP_AFTER_MS);
+		await settled();
+		expect(sent).toEqual(["create one", "create one", "keep new two"]);
+		expect(states.at(-1)).toBe("kept");
+	});
+
+	test("a save after a lost first answer makes the same design", async () => {
+		const { failures, port, sent } = server();
+		failures.push(new Error("offline"));
+		const keeper = new DraftKeeper(null, port);
+		keeper.change(body("one"));
+		jest.advanceTimersByTime(KEEP_AFTER_MS);
+		await settled();
+		expect(await keeper.settle()).toBeNull();
+		expect((await keeper.make(body("two"))).id).toBe("new");
+		expect(sent).toEqual(["create one", "create one"]);
+	});
+
+	test("a refused first look is not sent again", async () => {
+		const { failures, port, sent } = server({ retry: false });
+		failures.push(new Error("that name is not allowed"));
+		const keeper = new DraftKeeper(null, port);
+		keeper.change(body("one"));
+		jest.advanceTimersByTime(KEEP_AFTER_MS);
+		await settled();
+		keeper.change(body("two"));
+		jest.advanceTimersByTime(KEEP_AFTER_MS);
+		await settled();
+		expect(sent).toEqual(["create one", "create two"]);
+	});
+
 	test("does not send a refused draft twice", async () => {
 		const { failures, port, refused, sent, states } = server({ retry: false });
 		failures.push(new Error("no Titan+"));

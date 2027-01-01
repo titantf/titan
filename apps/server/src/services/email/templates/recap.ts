@@ -162,19 +162,23 @@ function joinAnd(parts: readonly string[]): string {
 	return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
+const toMinutes = (seconds: number) => Math.floor(seconds / 60);
+
 function recapStats(
 	d: z.infer<typeof monthlyRecapData>,
 	locale: string,
 	prev: string
 ): StatRow[] {
 	const num = (n: number) => formatNumber(n, locale);
+	const before = d.previous?.playSeconds ?? null;
 	const cells: StatRow[] = [
 		{
+			// Whole minutes: a few seconds read "less than a minute less than".
 			hint: compare(
-				d.playSeconds,
-				d.previous?.playSeconds,
+				toMinutes(d.playSeconds),
+				before === null ? null : toMinutes(before),
 				prev,
-				formatDuration
+				(minutes) => formatDuration(minutes * 60)
 			),
 			label: "Played",
 			value: formatDuration(d.playSeconds),

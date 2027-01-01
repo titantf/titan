@@ -19,7 +19,7 @@ import { serverDate } from "@/lib/server-date";
 import { useOwnPets } from "../pet-api";
 import {
 	choiceOf,
-	NoPetYet,
+	NoPetBox,
 	nameOf,
 	type PetChoice,
 	petChoices,
@@ -279,7 +279,7 @@ export function PairPicker({ petId }: { petId: string | null }) {
 	const pets = useOwnPets();
 	if (pets.data) {
 		return pets.data.total === 0 ? (
-			<NoPetYet />
+			<NoPetBox />
 		) : (
 			<Pair petId={petId} pets={pets.data} />
 		);

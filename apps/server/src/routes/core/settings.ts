@@ -78,6 +78,21 @@ import { shownBackground } from "../../services/social/shown-background";
 const changes = (sent: string | undefined, saved?: string | null) =>
 	sent !== undefined && sent !== (saved ?? "");
 
+/**
+ * Only takes the banner or the profile URL off. They still show after Titan+
+ * ends, so that needs no Titan+ (#6478).
+ */
+function onlyTakesOff(body: z.output<typeof plusSettingsSchema>) {
+	const sent = Object.entries(body);
+	return (
+		sent.length > 0 &&
+		sent.every(
+			([key, value]) =>
+				(key === "background" || key === "customUrl") && value === ""
+		)
+	);
+}
+
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
 const prefixed = (prefix: string, values: Record<string, unknown>) =>
 	Object.fromEntries(
@@ -371,10 +386,10 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const profile = currentProfile(c);
-			if (!isPlus(profile, shownRole(user.role))) {
+			const body = c.req.valid("json");
+			if (!(isPlus(profile, shownRole(user.role)) || onlyTakesOff(body))) {
 				throw forbidden("Titan+ is required");
 			}
-			const body = c.req.valid("json");
 			const $set: Record<string, unknown> = {};
 			const $unset: Record<string, ""> = {};
 			for (const key of [

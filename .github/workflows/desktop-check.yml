@@ -148,6 +148,12 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: |
           cargo test --locked --lib -- content::tests:: content::damage:: content::download:: content::leave:: fsutil:: front:: settings:: uninstall::
+      # Own HUDs and their backups, Steam's folders, and the low priority of a job (#6594).
+      - name: HUDs, Steam folders and priority
+        if: ${{ !cancelled() }}
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo test --locked --lib -- custom:: steam:: low_priority::
       # Credential Manager is only on Windows: a new keyring version has to open
       # the session that an older launcher saved (#3445).
       - name: Saved sign-ins

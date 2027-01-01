@@ -23,9 +23,17 @@ const BLOCKED: Record<
 	Exclude<TradePostOfferState, "ok">,
 	{ text: string; title: string }
 > = {
+	blocked: {
+		text: "One of you blocked the other. Look for another post on the board.",
+		title: "You can't trade with this player",
+	},
 	closed: {
 		text: "Offers can no longer be made from it. Look for another post on the board.",
 		title: "This trade post is closed",
+	},
+	guild: {
+		text: "Look for another post on the board.",
+		title: "Only members of the poster's guild can make an offer",
 	},
 	offers_off: {
 		text: "Ask the poster for their trade link to send an ordinary trade offer.",

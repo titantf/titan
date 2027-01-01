@@ -15,7 +15,7 @@ const LIMIT = /#define STORE_READ_MAX (?<seconds>\d+\.\d+)/u;
 
 test("the database file is read before it is opened, and checked after", () => {
 	const readAhead = store.indexOf("Store_ReadAhead()");
-	const open = store.indexOf('SQLite_UseDatabase("titan_local"');
+	const open = store.indexOf('Wal_Open("titan_local"');
 	const quickCheck = store.indexOf("inMemory && !Store_QuickCheck()");
 	expect(readAhead).toBeGreaterThan(-1);
 	expect(open).toBeGreaterThan(readAhead);

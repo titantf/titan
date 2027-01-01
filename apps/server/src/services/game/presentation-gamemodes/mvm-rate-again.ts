@@ -3,8 +3,9 @@
 // Run by the hourly job `mvm-star-times`. Stars only go up, and the bonus XP
 // that was missing is paid once: a run keeps the star times it was rated with
 // (`starTimes`) and is never looked at again. A run that had no bonus before
-// also gets the rolls that come with one (./mvm-drops.ts).
+// also gets the rolls (./mvm-drops.ts) and the red gems that come with one.
 import {
+	GameServerModel,
 	type mongoose,
 	NovusMissionCompletionModel,
 	NovusStarTimesModel,
@@ -19,6 +20,7 @@ import {
 	type MvmStars,
 } from "@hype/game-contract";
 
+import { earnColouredGems } from "../../coloured-gems/earn";
 import { grantProfileXp } from "../../core/grant-xp";
 import { siteCtxIn } from "../core/site-ctx";
 import { dropWithBonus } from "./mvm-drops";
@@ -35,6 +37,7 @@ interface Run extends TimeField {
 	completedAt: Date;
 	creditGrade?: MvmCreditGrade;
 	mods?: string[];
+	serverId?: mongoose.Types.ObjectId;
 	stars?: MvmStars;
 	steamId: string;
 	time: number;
@@ -93,6 +96,29 @@ async function rollDrops(
 	}
 }
 
+/** The red gems of a bonus that is paid for the first time now. */
+async function payGems(
+	run: Run,
+	userId: mongoose.Types.ObjectId,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const server = await GameServerModel.findById(
+		run.serverId,
+		{ trust: 1 },
+		{ session }
+	).lean<{ trust?: string | null }>();
+	// Only our own servers pay coloured gems.
+	if (server?.trust === "official") {
+		await earnColouredGems({
+			now: new Date(),
+			ref: { id: run._id, type: "NovusMissionCompletion" },
+			session,
+			source: "mvmMission",
+			userId,
+		});
+	}
+}
+
 /** False when the mission has no star times for a run with these modifiers. */
 async function rateRun(
 	run: Run,
@@ -147,8 +173,11 @@ async function rateRun(
 			{ $inc: { bonusXp: paid ?? 0 } },
 			{ session }
 		);
-		if (paid && !run.bonusXp && !short) {
-			await rollDrops(run, profile.userId, drop, session);
+		if (paid && !run.bonusXp) {
+			await payGems(run, profile.userId, session);
+			if (!short) {
+				await rollDrops(run, profile.userId, drop, session);
+			}
 		}
 	});
 	return true;

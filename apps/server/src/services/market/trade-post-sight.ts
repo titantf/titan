@@ -1,6 +1,6 @@
 // Presents (#1351) in the searches of the trade posts: a post shows a present
 // without the item inside, so a filter must not find the post by that item.
-import { InventoryItemModel, TradePostModel } from "@hype/db";
+import { InventoryItemModel, TradePostModel, WITH_GUILD_ONLY } from "@hype/db";
 
 import { type Id, type ObjectId, toObjectId } from "./common";
 import type { PostLean } from "./trade-post-views";
@@ -19,9 +19,12 @@ export interface ItemSearch {
  * but the ones they wrapped and still have (`wrapViews`, ../inventory/copy-marks.ts).
  */
 async function presentsOn(filter: Filter, viewerId: Id | null) {
-	const posts = await TradePostModel.find(filter, {
-		"has.inventoryItemId": 1,
-	}).lean<Pick<PostLean, "has">[]>();
+	// The guild-only ones too: a present on one more post only hides more.
+	const posts = await TradePostModel.find(
+		filter,
+		{ "has.inventoryItemId": 1 },
+		WITH_GUILD_ONLY
+	).lean<Pick<PostLean, "has">[]>();
 	const ids = posts.flatMap((p) => p.has.map((h) => h.inventoryItemId));
 	if (ids.length === 0) {
 		return [];

@@ -42,8 +42,27 @@ describe("Freak Fortress 2 build (#5209)", () => {
 		}
 	});
 
-	test("the patch changes only the respawns, a round that nobody survived, the Kunai (#5934), /ff2weapons (#5936) and the song's name (#6117)", () => {
-		expect(lines("-")).toEqual([]);
+	test("the patch changes only the respawns, a round that nobody survived, the Kunai (#5934), /ff2weapons (#5936), the song's name (#6117), random crits (#6298) and parties, modifiers and queue points (#6531), and what an attribute costs (#6833)", () => {
+		expect(lines("-")).toEqual([
+			"bool value = true;",
+			"points = -100;",
+			"int special = PartyMainBoss[PartyLeader[client]];",
+			"static bool GetDiffByName(const char[] name, char[] buffer, int length, int lang = -1)",
+			"while(TF2U_GetWearable(client, entity, i))",
+			'if(active != entity && Attrib_Get(entity, "provide on active", 128, value) && value)',
+			"continue;",
+			"",
+			"while(TF2U_GetWearable(client, wear, i))",
+			"RequestFrame(WeaponSwitchFrame, GetClientUserId(client));",
+			"while(TF2U_GetWearable(client, entity, i))",
+			'if(!provideActive && active != entity && Attrib_Get(entity, "provide on active", 128, value) && value)',
+			"continue;",
+			"",
+			"while(TF2U_GetWearable(client, wear, i))",
+			'Format(ReturnString, sizeof(ReturnString), "_FF2_GetAttribute(\\"%s\\")", name);',
+			"SetVariantString(ReturnString);",
+			'AcceptEntityInput(0, "RunScriptCode", entity, entity);',
+		]);
 		expect(lines("+").filter((line) => line.startsWith("if("))).toEqual([
 			"if((reason == WINREASON_OPPONENTS_DEAD || reason == WINREASON_STALEMATE) && !Cvar[BossVsBoss].BoolValue)",
 			"if(TotalPlayersAlive() == 0)",
@@ -51,7 +70,21 @@ describe("Freak Fortress 2 build (#5209)", () => {
 			"if(GetClientTeam(players[i]) == MercTeam)",
 			"if(lowest < 0.5)",
 			"if(!Client(client).IsBoss && !Weapons_ConfigEnabled())",
+			'if(active != entity && Attrib_Get(entity, "provide on active", 128, provide) && provide)',
+			"if(SwitchPending[client] == userid)",
+			'if(!provideActive && active != entity && Attrib_Get(entity, "provide on active", 128, provide) && provide)',
+			"if(WearableTick != GetGameTickCount())",
+			"if(WearableOwner[i] != client && WearableOwner[i] != -1)",
+			'if(wearable != -1 && GetEntPropEnt(wearable, Prop_Send, "m_hOwnerEntity") == client && !GetEntProp(wearable, Prop_Send, "m_bDisguiseWearable"))',
+			"if(ReadsUntil < now)",
+			"if(!reads)",
+			"if(works && reads.GetString(name, func, sizeof(func)))",
+			"if(works)",
 		]);
+	});
+
+	test("a boss has no random crits unless his config asks for them (#6298)", () => {
+		expect(lines("+")).toContain("bool value = false;");
 	});
 
 	test("a player with the music off reads no song's name (#6117)", () => {
@@ -61,6 +94,25 @@ describe("Freak Fortress 2 build (#5209)", () => {
 		expect(added[0]?.trim()).toBe("+\t\t\telse");
 		expect(added.join("\n")).toContain("name[0] = '\\0';");
 		expect(added.join("\n")).toContain("artist[0] = '\\0';");
+	});
+
+	test("a party keeps its boss, and a modifier is found by its name (#6531)", () => {
+		const added = lines("+");
+		expect(added).toContain(
+			"PartyMainBoss[newLeader] = PartyMainBoss[client];"
+		);
+		expect(added).toContain("int special = PartyMainBoss[target];");
+		// Both callers pass one array as the name and as the buffer.
+		expect(added).toContain("strcopy(name, sizeof(name), search);");
+	});
+
+	test("an attribute is read without compiling a script, or as before when that gets no answer (#6833)", () => {
+		const added = lines("+");
+		expect(added).toContain("works = ReturnFloat == float(entity);");
+		expect(added).toContain("ReadAttribute(entity, name);");
+		expect(added).toContain("VScript_MapStart();");
+		// A wearable made in this tick counts at once.
+		expect(added).toContain("TF2U_ForgetWearables();");
 	});
 
 	test("robots fight the boss with x10 weapons too (#6109)", () => {

@@ -15,17 +15,23 @@ import { useReleasePet } from "./pet-api";
 /** The last question before a pet goes for good (#3610). */
 export function PetReleaseDialog({
 	name,
+	onGone,
 	onOpenChange,
 	open,
 	petId,
 }: {
 	/** Its name, or its species without one. */
 	name: string;
+	/** After the release. */
+	onGone?: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	petId: string;
 }) {
-	const release = useReleasePet(petId, () => onOpenChange(false));
+	const release = useReleasePet(petId, () => {
+		onOpenChange(false);
+		onGone?.();
+	});
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">

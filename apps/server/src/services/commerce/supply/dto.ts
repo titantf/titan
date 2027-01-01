@@ -116,6 +116,10 @@ export function offerState(offer: OfferLean, now: Date): SupplyOfferState {
 	return "live";
 }
 
+/** What an offer needs to know of each item it sells. */
+export const LINE_ITEM_FIELDS =
+	"legacyId name quality image type function price sale saleEndsAt saleStartsAt plusOnly shopLimit limitSold";
+
 /** Store item definitions of the lines of `offers`, by id. */
 export async function loadLineItems(
 	offers: Pick<OfferLean, "items">[]
@@ -128,7 +132,7 @@ export async function loadLineItems(
 	}
 	const items = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		"legacyId name quality image type function price sale saleEndsAt saleStartsAt plusOnly shopLimit limitSold"
+		LINE_ITEM_FIELDS
 	).lean<StoreItemLean[]>();
 	return new Map(items.map((i) => [String(i._id), i]));
 }

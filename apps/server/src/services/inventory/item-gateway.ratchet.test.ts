@@ -144,8 +144,8 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 	},
 	"services/inventory/item-gateway-steam.ts": {
 		reason:
-			"the gateway for the SteamID64 on a copy: the medals of an account that was moved name its new SteamID64, in place (#246); no owner change, create or delete",
-		writes: ["InventoryItemModel.updateMany"],
+			"the gateway for the SteamID64 on a copy: the medals of an account that was moved name its new SteamID64, in place (#246), and the copies a deleted player gave to a prize pool name none (#6339); no owner change, create or delete",
+		writes: ["InventoryItemModel.updateMany", "BankItemModel.updateMany"],
 	},
 	"services/inventory/item-gateway-strange.ts": {
 		reason:
@@ -159,7 +159,7 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 	},
 	"services/inventory/item-gateway-unit.ts": {
 		reason:
-			"the gateway for one unit that is used, sold back or deleted: an old stack stays, one lower (#5051); a single copy ends through endCopy",
+			"the gateway for one unit that is used, sold back or deleted: an old stack stays, one lower (#5051); a single copy ends through endCopy. Also a write that changes nothing but the moment, so that a sale at the same time conflicts (#6699)",
 		writes: ["InventoryItemModel.findOneAndUpdate"],
 	},
 	"services/inventory/item-gateway-upgrade.ts": {

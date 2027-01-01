@@ -36,7 +36,7 @@ test("the plugin and the site hold the same maps for the same reasons", () => {
 
 test("a server's trial file lifts the hold and gives the missions back on that server only", () => {
 	expect(PLUGIN).toContain("#include <titan/common/map-trial>");
-	expect(fn(HELD, "int HeldAt(")).toContain("!Titan_OnMapTrial(held)");
+	expect(fn(HELD, "static int HeldName(")).toContain("!Titan_OnMapTrial(held)");
 	const mission = readFileSync(
 		join(PLUGINS, "../../tf/addons/sourcemod/scripting/titan-mvm/mission.sp"),
 		"utf8"
@@ -44,6 +44,15 @@ test("a server's trial file lifts the hold and gives the missions back on that s
 	expect(fn(mission, "bool Mission_Pulled(")).toContain(
 		"g_hPulled.GetValue(key, pulled) && !Titan_OnMapTrial(popfile)"
 	);
+});
+
+test("a Workshop map is on hold by its id and by its own name (packages/contracts/src/held-maps.ts does the same)", () => {
+	const at = fn(HELD, "int HeldAt(");
+	expect(at).toContain('StrContains(name, " (")');
+	expect(at).toContain('StrContains(own, ".ugc", false)');
+	expect(at).toContain('"workshop_%s"');
+	expect(at).toContain("HeldName(id)");
+	expect(at).toContain("HeldName(own)");
 });
 
 test("staff and the console read why", () => {

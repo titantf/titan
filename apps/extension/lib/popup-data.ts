@@ -8,7 +8,7 @@ export const MAX_SERVERS = 8;
 
 export interface PopupData {
 	count: PlayerCount | null;
-	/** Set when nothing could be loaded (site unreachable). */
+	/** Set when no servers and no account could be loaded (site unreachable). */
 	error: string | null;
 	me: Me | null;
 	/** `/api/core/viewer` failed (signed out is `me: null`, not an error). */
@@ -54,11 +54,13 @@ export async function loadPopupData(
 		api.get<Me | null>("/api/core/viewer"),
 		api.get<ClientVersionsResponse>("/api/client-versions"),
 	]);
-	const failed = [count, list].every((r) => r.status === "rejected");
+	const account = me.status === "fulfilled" ? me.value : null;
+	const failed =
+		!account && [count, list].every((r) => r.status === "rejected");
 	return {
 		count: count.status === "fulfilled" ? count.value : null,
 		error: failed ? "titan.tf is unreachable." : null,
-		me: me.status === "fulfilled" ? me.value : null,
+		me: account,
 		meError: reason(me),
 		servers: list.status === "fulfilled" ? topServers(list.value.servers) : [],
 		serversError: reason(list),

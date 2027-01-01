@@ -113,7 +113,7 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 	int account = GetSteamAccountID(client);
 	if (item.keptBy != 0)
 	{
-		if (tell && item.keptBy > 0 && item.keptBy != account)
+		if (tell && item.keptBy != TITAN_FOUND_NEVER_KEPT && item.keptBy != account)
 		{
 			char painted[TITAN_PAINTED_BYTES];
 			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));

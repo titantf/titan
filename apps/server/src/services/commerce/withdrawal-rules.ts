@@ -36,6 +36,7 @@ import { owedBy } from "../tradebot/owed";
 import { gemsBoughtSince } from "./bought-gems";
 import { SCRAP_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
+import { assertNotErased } from "./not-erased";
 import {
 	isPlayerSteamId,
 	STEAM_BAN_MAX_AGE_MS,
@@ -449,6 +450,7 @@ export async function assertMayWithdraw(
 	steam: ReadonlyMap<string, SteamBanState>,
 	session: ClientSession
 ): Promise<void> {
+	await assertNotErased(check.userId, session);
 	const [list] = await checkWithdrawals([check], steam, new Date(), session);
 	const missing = notMet(list);
 	if (missing.length > 0) {

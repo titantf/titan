@@ -193,7 +193,8 @@ export async function seedProgression(s: Seeder): Promise<void> {
 	for (const [i, [name, slug, start, end]] of campaigns.entries()) {
 		await s.attempt(admin, "POST", "/progression/admin/campaigns", {
 			banner: `/demo/${demoBanner(i + 1)}`,
-			enabled: true,
+			// Off until it has its rewards, below.
+			enabled: false,
 			endsAt: daysFromNow(end).toISOString(),
 			name,
 			slug,
@@ -216,6 +217,12 @@ export async function seedProgression(s: Seeder): Promise<void> {
 			})),
 			version: opened?.version,
 		});
+		await s.attempt(
+			admin,
+			"PATCH",
+			`/progression/admin/campaigns/${campaign._id}`,
+			{ enabled: true }
+		);
 		if (end > 0 && start < 0) {
 			for (const [n, u] of s.players.entries()) {
 				await BattlepassProgressModel.updateOne(

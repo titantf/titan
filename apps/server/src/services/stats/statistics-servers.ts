@@ -25,15 +25,30 @@ import {
 } from "./formulas";
 import { SECONDS_TO_HOURS, since } from "./statistics-series";
 
+/**
+ * The newest name a server of a group had, as `name.name`. A server that could
+ * not read its name yet sends its address instead: that is no name.
+ */
+const NEWEST_NAME = {
+	$max: {
+		$cond: [
+			{ $in: [{ $ifNull: ["$server", ""] }, ["", "$ip"]] },
+			null,
+			{ at: "$createdAt", name: "$server" },
+		],
+	},
+};
+type NewestName = { at: Date; name: string } | null;
+
 /** Connects per server address in the window. */
 function sessionsPerServer(windowSeconds: number | null) {
 	return ServerConnectModel.aggregate<{
 		_id: string;
 		n: number;
-		server?: string;
+		name: NewestName;
 	}>([
 		{ $match: since("createdAt", windowSeconds) },
-		{ $group: { _id: "$ip", n: { $sum: 1 }, server: { $last: "$server" } } },
+		{ $group: { _id: "$ip", n: { $sum: 1 }, name: NEWEST_NAME } },
 	]);
 }
 
@@ -61,7 +76,7 @@ async function serverUsage(
 				Math.round(
 					((playtime.get(String(r._id)) ?? 0) / SECONDS_TO_HOURS) * 10
 				) / 10,
-			server: r.server || "Unknown",
+			server: r.name?.name || r._id || "Unknown",
 			sessions: r.n,
 		}))
 		.sort((a, b) => b.sessions - a.sessions);
@@ -127,7 +142,7 @@ async function serverSessionTable(): Promise<ServerSessionRow[]> {
 					_id: string;
 					avg: number;
 					n: number;
-					name?: string;
+					name: NewestName;
 					s: number;
 				}>([
 					{ $match: since("createdAt", SESSION_WINDOWS[w]) },
@@ -136,7 +151,7 @@ async function serverSessionTable(): Promise<ServerSessionRow[]> {
 							_id: "$ip",
 							avg: { $avg: "$sessionTime" },
 							n: { $sum: 1 },
-							name: { $last: "$server" },
+							name: NEWEST_NAME,
 							s: { $sum: "$sessionTime" },
 						},
 					},
@@ -165,7 +180,7 @@ async function serverSessionTable(): Promise<ServerSessionRow[]> {
 				gamemode: "",
 				ip: key,
 				live: false,
-				name: r.name || key,
+				name: key,
 				windows: emptyWindows(),
 			};
 			row.windows[w] = {
@@ -174,7 +189,7 @@ async function serverSessionTable(): Promise<ServerSessionRow[]> {
 				sessions: r.n,
 			};
 			if (!row.live && r.name) {
-				row.name = r.name;
+				row.name = r.name.name;
 			}
 			rows.set(key, row);
 		}
@@ -195,15 +210,18 @@ export async function servers(): Promise<
 	]);
 	const shown = <T extends { ip: string }>(rows: T[]): T[] =>
 		rows.filter((r) => !disabled.has(r.ip));
-	const names = new Map(table.map(({ ip, name }) => [ip, name]));
-	// A join has the name of its day, and the month is read newest first: its
-	// last name is the oldest one. All tables say what the server is called now.
-	const named = (rows: ServerUsageRow[]): ServerUsageRow[] =>
-		shown(rows).map((row) => {
-			const name = names.get(row.ip);
-			return name && name !== row.ip ? { ...row, server: name } : row;
-		});
-	return { all: named(all), month: named(month), table: shown(table) };
+	const joined = new Map(all.map(({ ip, server }) => [ip, server]));
+	const tabled = table.map((row) =>
+		row.name === row.ip ? { ...row, name: joined.get(row.ip) ?? row.ip } : row
+	);
+	const names = new Map(tabled.map(({ ip, name }) => [ip, name]));
+	// A join has the name of its day: all tables say what the server is called now.
+	const named = (usage: ServerUsageRow[]): ServerUsageRow[] =>
+		shown(usage).map((row) => ({
+			...row,
+			server: names.get(row.ip) ?? row.server,
+		}));
+	return { all: named(all), month: named(month), table: shown(tabled) };
 }
 
 /* -------------------------------- research -------------------------------- */

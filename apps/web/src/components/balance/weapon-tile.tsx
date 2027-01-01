@@ -12,10 +12,13 @@ import { weaponPicture } from "@/lib/balance/weapon-picture";
 export function WeaponTile({
 	className,
 	id,
+	priority,
 }: {
 	className?: string;
 	/** The weapon's id in its list. */
 	id: string;
+	/** The large picture at the top of a page. */
+	priority?: boolean;
 }) {
 	if (isLineId(id)) {
 		return (
@@ -33,6 +36,7 @@ export function WeaponTile({
 	return (
 		<Tf2ItemTile
 			className={cn("size-11 shrink-0 p-1", className)}
+			priority={priority}
 			{...weaponPicture(id)}
 		/>
 	);
@@ -46,9 +50,12 @@ export function WeaponTile({
 export function WeaponStage({
 	className,
 	id,
+	priority,
 }: {
 	className?: string;
 	id: string;
+	/** The large picture at the top of a page. */
+	priority?: boolean;
 }) {
 	return (
 		<span
@@ -61,6 +68,7 @@ export function WeaponStage({
 			<WeaponTile
 				className="size-full rounded-none border-b-0 bg-none bg-transparent p-0 text-inherit [&>svg]:size-12"
 				id={id}
+				priority={priority}
 			/>
 		</span>
 	);

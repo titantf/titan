@@ -54,6 +54,57 @@ describe("a Medic's beam finishes a revive", () => {
 	});
 });
 
+describe("a player who killed themselves (#6411)", () => {
+	const death = body(main, "void Event_ReviveDeath(");
+
+	test("every death says whether it was their own doing, also while revives are off", () => {
+		const noted = death.indexOf(
+			"g_bSelfKill[GetClientOfUserId(userid)] = self;"
+		);
+		expect(noted).toBeGreaterThan(-1);
+		expect(noted).toBeLessThan(death.indexOf("!g_bActive"));
+	});
+
+	test("TF2's marker goes after the kill command only", () => {
+		expect(death).toContain(
+			'if (event.GetInt("customkill") == TF_CUSTOM_SUICIDE)'
+		);
+		const remove = body(main, "Action Timer_RemoveSelfKillMarker(");
+		expect(remove).toContain(
+			"Markers_Owner(marker) == client && !Markers_IsOwn(marker)"
+		);
+	});
+
+	test("no XP and no extra revive event", () => {
+		expect(body(tick, "void Tick_CompleteEvent(")).toContain(
+			"if (g_bSelfKill[owner])"
+		);
+		expect(body(tick, "void Tick_Reward(")).toContain(
+			"bool xp = !g_bSelfKill[owner]"
+		);
+	});
+});
+
+describe("deaths that are none, or another one", () => {
+	test("Phoenix only brings a player back from the death it was for (#6410)", () => {
+		const perks = read("titan-mvm/perks-effects.sp");
+		expect(body(perks, "void Event_PerksSpawn(")).toContain(
+			"g_fPerksRiseAt[client] = 0.0;"
+		);
+		const rise = body(perks, "Action Timer_PerksRise(");
+		const check = rise.indexOf("g_fPerksRiseAt[client] == 0.0");
+		expect(check).toBeGreaterThan(-1);
+		expect(check).toBeLessThan(rise.indexOf("TF2_RespawnPlayer(client)"));
+	});
+
+	test("a Dead Ringer feign keeps the Machine Attacks intel (#6412)", () => {
+		const intel = body(read("titan-mvm/ma-intel.sp"), "void MaIntel_OnDeath(");
+		const feign = intel.indexOf("TF_DEATHFLAG_DEADRINGER");
+		expect(feign).toBeGreaterThan(-1);
+		expect(feign).toBeLessThan(intel.indexOf("MaIntel_Drop(client)"));
+	});
+});
+
 describe("Hardcore and the revive the Medic team contract", () => {
 	test("both places that remove markers spare the contract's Medic", () => {
 		for (const head of [

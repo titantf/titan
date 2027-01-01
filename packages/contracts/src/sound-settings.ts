@@ -74,6 +74,9 @@ export const SOUND_SETTINGS = [
 		type: "choice" as const,
 		usedBy: BOTH,
 	},
+	flag("merchantVoices", "Merchant Voices", true, {
+		description: "Hear the merchants on the map talk when you are near them.",
+	}),
 	flag("roundStartMusic", "Round Start Music", true, {
 		description: "Hear the music of a random player when a round starts.",
 	}),

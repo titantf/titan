@@ -9,6 +9,7 @@ import {
 	fillDays,
 	followerLine,
 	groupDays,
+	hoursIn,
 	insightsCsv,
 	localHours,
 	stepOf,
@@ -90,6 +91,16 @@ test("hours move to the reader's clock", () => {
 	const hours = Array.from({ length: 24 }, (_, hour) => (hour === 23 ? 5 : 0));
 	expect(localHours(hours, 120).indexOf(5)).toBe(1);
 	expect(localHours(hours, -300).indexOf(5)).toBe(18);
+});
+
+test("the reader's clock is the one of their zone", () => {
+	const hours = Array.from({ length: 24 }, (_, hour) => (hour === 23 ? 5 : 0));
+	const winter = Date.parse("2026-12-20T00:00:00Z");
+	const summer = Date.parse("2026-07-01T00:00:00Z");
+	expect(hoursIn("Asia/Singapore", hours, winter).indexOf(5)).toBe(7);
+	expect(hoursIn("America/New_York", hours, winter).indexOf(5)).toBe(18);
+	expect(hoursIn("America/New_York", hours, summer).indexOf(5)).toBe(19);
+	expect(hoursIn("UTC", hours, winter)).toEqual(hours);
 });
 
 describe("the change against the range before", () => {

@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { withAdultCheck } from "@/components/age/adult-check";
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
+import { seenAt } from "@/lib/page-answer";
 import { toast } from "@/lib/toast";
 
 import { PETS_KEY, usePetWrite } from "../pet-api";
@@ -29,6 +30,7 @@ export const useBredEgg = (
 	useQuery({
 		enabled,
 		initialData: initial,
+		initialDataUpdatedAt: initial && seenAt(initial),
 		queryFn: () => api.get<PetBreedingResponse>("/api/pets/breeding"),
 		queryKey: BREEDING_KEY,
 	});

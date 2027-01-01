@@ -152,8 +152,7 @@ function tagsOf(rows: readonly Row[], live: PlaylistLive): PlaylistTag[] {
  */
 export function playlistsOf(
 	rows: readonly Row[],
-	live: PlaylistLive = NO_LIVE,
-	thumbnails?: ReadonlyMap<string, string>
+	live: PlaylistLive = NO_LIVE
 ): Playlist[] {
 	const groups = new Map<string, { name: string; rows: Row[] }>();
 	for (const row of rows) {
@@ -180,7 +179,7 @@ export function playlistsOf(
 		const mode = playlistMode(group.name, lead);
 		out.push({
 			best,
-			cover: coverOf(busiest(group.rows)?.server ?? lead.server, thumbnails),
+			cover: coverOf(busiest(group.rows)?.server ?? lead.server),
 			key,
 			lead,
 			line: playlistLine(mode, group.name),

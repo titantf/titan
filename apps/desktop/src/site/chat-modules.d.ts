@@ -49,11 +49,32 @@ declare module "@hype/site/components/chat/chat-drafts" {
 
 	export const EMPTY_DRAFT: ChatDraft;
 
+	export function allDrafts(): [string, ChatDraft][];
+
 	export function draftKey(userId: string | undefined, chat: string): string;
+
+	export function putDrafts(
+		saved: readonly (readonly [string, ChatDraft])[]
+	): void;
+
+	export function watchDrafts(listener: () => void): () => void;
 
 	export function useChatDraft(
 		key: string
 	): readonly [ChatDraft, (next: ChatDraft) => void];
+}
+
+declare module "@hype/site/components/chat/emote-picker" {
+	import type { EmoteLite } from "@hype/contracts/forum";
+	import type { ComponentType, ReactElement, ReactNode } from "react";
+
+	export const EmotePicker: ComponentType<{
+		children?: ReactNode;
+		onPick: (emote: EmoteLite) => void;
+		trigger: ReactElement;
+	}>;
+
+	export function emoteAsText(emote: EmoteLite): string;
 }
 
 declare module "@hype/site/components/chat/use-lasts" {

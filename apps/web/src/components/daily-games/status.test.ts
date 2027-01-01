@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import type {
 	DailyGamesState,
 	PlayResult,
+	PlayView,
 } from "@hype/contracts/daily-games/types";
 
 import { blockedReason, coinStatus, gamesLeftToday, weekdayOf } from "./status";
@@ -69,6 +70,25 @@ describe("coinStatus", () => {
 	test("a full pocket asks for a play before the claim", () => {
 		const state = { ...UNCLAIMED, coins: 3 };
 		expect(coinStatus(state, NOW).kind).toBe("pocket-full");
+	});
+
+	test("a game that was started comes before the coins, not before a claim", () => {
+		const openPlay: PlayView = {
+			board: { crates: [null, null, null], picked: null },
+			done: false,
+			game: "supply-drop",
+			id: "play",
+			result: null,
+			turn: 0,
+		};
+		const open = { game: "supply-drop", kind: "unfinished" } as const;
+		const at = (over: Partial<DailyGamesState>) =>
+			coinStatus(stateWith(0, { openPlay, ...over }), NOW);
+		// It said "No coin left today" while a paid game waited.
+		expect(at({ coins: 0 })).toEqual(open);
+		expect(at({ coins: 1 })).toEqual(open);
+		expect(at({ claimedToday: false, coins: 3 })).toEqual(open);
+		expect(at({ claimedToday: false, coins: 0 }).kind).toBe("claim");
 	});
 });
 

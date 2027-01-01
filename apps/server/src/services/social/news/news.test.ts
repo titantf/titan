@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
+import { type FeedDraft, feedPatchSchema } from "@hype/contracts/news";
 import {
 	NEWS_FAILING_AFTER,
 	NEWS_FETCH_CAP,
@@ -363,6 +364,25 @@ describe("staff changes", () => {
 		expect((await runAt(new Date(t0.getTime() + 100 * HOUR))).checked).toBe(0);
 		expect((await setFeedPaused(actor, id, false)).paused).toBe(false);
 		expect((await getBotProfile("tf2-blog", null)).status).toBe("active");
+	});
+
+	test("an edit keeps the settings it does not name", async () => {
+		const [feed] = (await listFeeds()).feeds;
+		const id = feed?.id ?? "";
+		await updateFeed(actor, id, { intervalMinutes: 60 }, { deps });
+		// The form of another admin, opened before that, sends only the new name.
+		const patch = feedPatchSchema.parse({ name: "TF2 Updates" });
+		expect(patch).toEqual({ name: "TF2 Updates" });
+		const sent = patch as Partial<FeedDraft>;
+		const renamed = await updateFeed(actor, id, sent, { deps });
+		expect(renamed).toMatchObject({
+			bot: { name: "TF2 Updates" },
+			dailyCap: 2,
+			intervalMinutes: 60,
+		});
+		expect(feedPatchSchema.parse({ paused: true })).toEqual({ paused: true });
+		const back = { intervalMinutes: 30, name: "TF2 News" };
+		await updateFeed(actor, id, back, { deps });
 	});
 
 	test("a new address is primed: its old items are not posted", async () => {

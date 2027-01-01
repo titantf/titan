@@ -18,19 +18,14 @@ import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
+import { shownBalance } from "@/lib/held-coins";
 import { optionalPart } from "@/lib/optional-part";
 import { toast } from "@/lib/toast";
 import { parseMultiplier } from "../crash/crash-state";
 import { BetField, ChoiceRow, Fact, SoloBetForm, useStake } from "./bet-form";
 import { SoloFrame, SoloLayout } from "./solo-frame";
 import { SoloRoundPanel } from "./solo-round-panel";
-import {
-	coinsOf,
-	percentText,
-	resultText,
-	shownBalance,
-	slideOdds,
-} from "./solo-state";
+import { coinsOf, percentText, resultText, slideOdds } from "./solo-state";
 import { hasRound, useHeldRounds, useSoloAction } from "./use-solo";
 
 /** Loads after the page: without it the results still come in. */

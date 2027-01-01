@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { QueryError } from "@/components/site/query-state";
 import { LookImage } from "@/components/wardrobe/look-image";
 import { PoseTile } from "@/components/wardrobe/pose-tile";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
@@ -316,9 +317,13 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 	}
 	if (mine.isLoadingError) {
 		return (
-			<section className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
-				Your look on the site could not be loaded. Try again in a moment.
-			</section>
+			<QueryError
+				// Both columns of the Loadout's grid.
+				className={panel ? undefined : "border border-dashed md:col-span-2"}
+				error={mine.error}
+				onRetry={() => mine.refetch()}
+				title="Couldn't load your look"
+			/>
 		);
 	}
 	return (

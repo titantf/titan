@@ -4,7 +4,7 @@ import type { DiscordCall } from "../src/discord-queue";
 import { createGuildFeatures } from "../src/guild-features";
 import { AuditAction, createPoster } from "../src/guild-logs";
 import { DELETE_SECONDS, HONEYPOT_REASON } from "../src/honeypot";
-import { createStarboard, STAR, starCount } from "../src/starboard";
+import { createStarboard, STAR, starCount, starPost } from "../src/starboard";
 import {
 	BOT,
 	CHAT,
@@ -174,6 +174,15 @@ describe("starboard: who can see the channel", () => {
 		expect(await postsOn({ [CHAT]: { ...thread, type: 12 } })).toBe(0);
 	});
 
+	test("an age-restricted channel is not posted, unless the starboard is one too", async () => {
+		const adult = { nsfw: true };
+		const thread = { parent_id: THREAD_PARENT, type: 11 };
+		expect(await postsOn({ [CHAT]: adult })).toBe(0);
+		expect(await postsOn({ [CHAT]: thread, [THREAD_PARENT]: adult })).toBe(0);
+		expect(await postsOn({ [CHAT]: adult, [STARS]: adult })).toBe(1);
+		expect(await postsOn({ [STARS]: adult })).toBe(1);
+	});
+
 	test("nothing is posted when Discord does not say who can see it", async () => {
 		expect(await postsOn({}, { status: 403 })).toBe(0);
 		expect(
@@ -210,6 +219,24 @@ describe("starboard", () => {
 		const body = s.writes()[0]?.body as { content: string };
 		expect(body.content).toBe(`${STAR} **3** · <#${CHAT}>`);
 		expect(embedOf(s.writes()[0]).footer).toEqual({ text: MESSAGE });
+	});
+
+	test("shows the first picture that is not marked as a spoiler", () => {
+		const picture = (filename: string, flags?: number) => ({
+			content_type: "image/png",
+			filename,
+			flags,
+			url: `https://cdn.example.com/${filename}`,
+		});
+		const imageOf = (...attachments: object[]) =>
+			starPost(GUILD, CHAT, MESSAGE, { attachments }, 3).embeds[0]?.image;
+		const named = picture("SPOILER_ending.png");
+		const flagged = picture("ending.png", 8);
+		expect(imageOf(named)).toBeUndefined();
+		expect(imageOf(flagged)).toBeUndefined();
+		expect(imageOf(named, flagged, picture("shot.png", 4))).toEqual({
+			url: "https://cdn.example.com/shot.png",
+		});
 	});
 
 	test("below the minimum nothing is posted", async () => {

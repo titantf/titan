@@ -11,6 +11,7 @@ import type {
 	EventCampaignInput,
 } from "./event-campaign";
 import type { FlairLoadout } from "./flair-catalog";
+import type { PostGuild } from "./guild-social";
 import type { NameTags } from "./name-tags";
 import type { PageResult } from "./pagination";
 import type { PlayerContractSummary } from "./player-contracts";
@@ -19,6 +20,9 @@ import type { PlayerContractSummary } from "./player-contracts";
 export const EVENT_CONTRACTS_MAX = 5;
 /** Most co-hosts of one event, besides its main host. */
 export const EVENT_CO_HOSTS_MAX = 4;
+
+/** Most coming events of one guild for its members alone (#6338). */
+export const GUILD_EVENTS_MAX = 20;
 
 export type RsvpResponse = "yes" | "maybe" | "no";
 export type RepeatInterval = "none" | "day" | "week" | "month" | "year";
@@ -50,6 +54,11 @@ export interface EventItem {
 	deleted: boolean;
 	endAt: string | null;
 	excerpt: string;
+	/**
+	 * The guild whose members alone see it (#6338). Absent: it is for everyone.
+	 * Its texts are "" once the guild is disbanded (site staff).
+	 */
+	guild?: Pick<PostGuild, "color" | "name" | "tag">;
 	host: PublicProfile | null;
 	id: string;
 	legacyId: number | string | null;
@@ -164,10 +173,15 @@ export interface EventDetail {
 		remarks: string;
 		repeatEnd: string | null;
 		rootId: string;
+		/** Its last change, for staff: sent back with an approval. */
+		version?: string;
 	};
 	/** The newest players who answered Going (the first few, for the avatar stack). */
 	going?: PublicProfile[];
-	/** `isHost`: the main host only, not a co-host. */
+	/**
+	 * `isHost`: the main host only, not a co-host. On a guild-only event it is
+	 * true for every officer and the Guildmaster: they run it together.
+	 */
 	permissions: { canEdit: boolean; canModerate: boolean; isHost: boolean };
 	/** Once the event has ended and it has a challenge pack, else null. */
 	recap?: EventRecap | null;
@@ -197,6 +211,8 @@ export interface EventFormValues {
 	contractIds: string[];
 	description: string;
 	endAt: string;
+	/** For the maker's guild alone (#6338). It cannot change afterwards. */
+	guildOnly?: boolean;
 	/**
 	 * User id of the host. null: the creator hosts a new event and an edit
 	 * keeps the current host. Staff may pick someone else.

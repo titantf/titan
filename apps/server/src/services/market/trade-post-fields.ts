@@ -36,6 +36,8 @@ export type PostWantInput =
 /** A validated request body: credits already in cents. */
 export interface PostInput {
 	allowOffers: boolean;
+	/** A new post is for the poster's guild alone (#6340); an edit ignores it. */
+	guildOnly?: boolean;
 	hasCredits: number;
 	hasGems: number;
 	hasItems: string[];

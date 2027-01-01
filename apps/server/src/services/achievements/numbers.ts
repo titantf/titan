@@ -9,7 +9,7 @@ import { playtimeOf } from "../social/profile-analysis";
 import { buildStats } from "../social/profile-career";
 import { casinoStats } from "../social/profile-extras";
 import { loadProfileDoc } from "../social/profiles";
-import { contractRunsOf } from "../stats/contracts-done";
+import { contractorCoin, contractorRunsOf } from "./contractor";
 
 /**
  * The numbers of the profile view (`getProfileView`), from the same functions,
@@ -27,11 +27,12 @@ export async function achievementNumbersOf({
 		activityCounts(userId),
 		casinoStats(userId),
 		playtimeOf(steamId),
-		contractRunsOf(userId),
+		contractorRunsOf(userId),
 	]);
 	return {
 		activity,
 		casino,
-		stats: buildStats(profile, playtime?.total ?? null, runs),
+		contractorCoin: contractorCoin(runs, profile.stats?.questsCompleted),
+		stats: buildStats(profile, playtime?.total ?? null, runs.all),
 	};
 }

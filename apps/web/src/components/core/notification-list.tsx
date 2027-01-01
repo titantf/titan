@@ -34,6 +34,7 @@ import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import type { CursorPage } from "@/lib/types";
 import { ActorFace, NotificationBody } from "./notification-actor";
 import { notificationRows, rowLabel } from "./notification-bundles";
@@ -59,7 +60,8 @@ export function NotificationList({
 	endRef: RefObject<HTMLDivElement | null>;
 }) {
 	const items = list.data?.pages.flatMap((p) => p.items) ?? [];
-	const groups = groupByDay(items, !useHydrated());
+	const zone = useViewerZone();
+	const groups = groupByDay(items, useHydrated() ? zone : null);
 	const moreFailed = list.isFetchNextPageError && !list.isFetchingNextPage;
 	return (
 		<>

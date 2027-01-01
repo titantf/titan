@@ -9,7 +9,7 @@ import type { QueueOutcome } from "./install-queue";
 import type { PackView } from "./types";
 
 const STORAGE_KEY = "titan.legacy-dlc.fresh";
-/** Kept until Titan can be reached and the packs are known. */
+/** What launchers up to 0.2.67 kept for "all". */
 const ALL = "1";
 
 /** Every pack it needs, the keys that are left, or nothing to do. */
@@ -23,6 +23,8 @@ export interface FreshCopy {
 	/** Of `left`: tried again when the window opens next. */
 	failed: readonly string[];
 	left: Left;
+	/** When the old DLC was moved away, in seconds. */
+	since: number | null;
 }
 
 export type FreshPhase = "done" | "failed" | "idle" | "running" | "stopped";
@@ -32,44 +34,66 @@ export const NO_COPY: FreshCopy = {
 	done: [],
 	failed: [],
 	left: null,
+	since: null,
 };
 
-export function parseLeft(kept: string | null): Left {
-	if (!kept) {
-		return null;
-	}
-	if (kept === ALL) {
+type Kept = Pick<FreshCopy, "left" | "since">;
+
+const NOTHING: Kept = { left: null, since: null };
+
+function leftOf(kept: unknown): Left {
+	if (kept === "all") {
 		return "all";
 	}
+	const left = Array.isArray(kept)
+		? kept.filter((key) => typeof key === "string")
+		: [];
+	return left.length > 0 ? left : null;
+}
+
+/** What the window before kept; launchers up to 0.2.67 had no `since`. */
+export function parseKept(text: string | null): Kept {
+	if (!text) {
+		return NOTHING;
+	}
+	if (text === ALL) {
+		return { left: "all", since: null };
+	}
 	try {
-		const keys: unknown = JSON.parse(kept);
-		const left = Array.isArray(keys)
-			? keys.filter((key) => typeof key === "string")
-			: [];
-		return left.length > 0 ? left : null;
+		const kept = JSON.parse(text);
+		const left = leftOf(Array.isArray(kept) ? kept : kept?.left);
+		const since = typeof kept?.since === "number" ? kept.since : null;
+		return left === null ? NOTHING : { left, since };
 	} catch {
-		return null;
+		return NOTHING;
 	}
 }
 
-export function leftText(left: Left): string | null {
-	if (left === "all") {
-		return ALL;
-	}
-	return left?.length ? JSON.stringify(left) : null;
-}
+export const keptText = ({ left, since }: Kept): string | null =>
+	left?.length ? JSON.stringify({ left, since }) : null;
 
-/** The old DLC was moved away. */
-export const wanted = (now: FreshCopy): FreshCopy => ({
+/** The old DLC was moved away, at `since`. */
+export const wanted = (now: FreshCopy, since: number): FreshCopy => ({
 	...now,
 	asked: false,
 	failed: [],
 	left: "all",
+	since,
 });
+
+/**
+ * Came down after the old DLC was gone. The window may have been closed then,
+ * and the launcher since, so nobody took the pack off the list.
+ */
+const isFresh = (pack: PackView, since: number | null) =>
+	since !== null &&
+	pack.status === "installed" &&
+	(pack.local?.installedAt ?? 0) >= since;
 
 /** Asks for the packs that are left; one that came down already is fine. */
 export function asked(now: FreshCopy, packs: readonly PackView[]): FreshCopy {
 	const left = freshPacks(packs)
+		.filter((pack) => !isFresh(pack, now.since))
 		.map((pack) => pack.key)
 		.filter((key) => now.left === "all" || now.left?.includes(key))
 		.filter((key) => !now.done.includes(key));
@@ -118,21 +142,21 @@ export function phaseOf({
 	return left.every((key) => failed.includes(key)) ? "failed" : "running";
 }
 
-function leftBefore(): Left {
+function keptBefore(): Kept {
 	try {
-		return parseLeft(localStorage.getItem(STORAGE_KEY));
+		return parseKept(localStorage.getItem(STORAGE_KEY));
 	} catch {
-		return null;
+		return NOTHING;
 	}
 }
 
-let copy: FreshCopy = { ...NO_COPY, left: leftBefore() };
+let copy: FreshCopy = { ...NO_COPY, ...keptBefore() };
 const watchers = new Set<() => void>();
 
 function setCopy(next: FreshCopy) {
 	copy = next;
 	try {
-		const text = leftText(next.left);
+		const text = keptText(next);
 		if (text === null) {
 			localStorage.removeItem(STORAGE_KEY);
 		} else {
@@ -155,7 +179,8 @@ const subscribe = (notify: () => void) => {
 
 export const useFreshCopy = () => useSyncExternalStore(subscribe, () => copy);
 
-export const wantFreshCopy = () => setCopy(wanted(copy));
+export const wantFreshCopy = () =>
+	setCopy(wanted(copy, Math.floor(Date.now() / 1000)));
 
 /** The packs to queue. */
 export function askFreshCopy(packs: readonly PackView[]): string[] {

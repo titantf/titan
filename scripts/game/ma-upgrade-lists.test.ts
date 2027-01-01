@@ -39,6 +39,15 @@ describe("Machine Attacks upgrade lists and their buyers", () => {
 		).toEqual([]);
 	});
 
+	test("the players get their list on BLU too, as on Attack on Teufort (#6408)", () => {
+		const players = source("upgrade-lists-players.sp");
+		const spawned = players.slice(players.indexOf("void UpLists_Spawned("));
+		expect(spawned.slice(0, spawned.indexOf("return;"))).toContain(
+			"GetClientTeam(client) != Mvm_HumanTeam()"
+		);
+		expect(players).not.toContain("TFTeam_Red");
+	});
+
 	test("nothing is bought from another class's list, plan or leftover", () => {
 		const spend = source("autoupgrade-spend.sp");
 		const held = spend.indexOf("s_bAutoHeld[client] = AutoLists_Holds(");

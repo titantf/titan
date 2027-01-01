@@ -47,9 +47,13 @@ static void Spawn_Clear(int who)
 	g_Merchant[who].out = false;
 	g_Merchant[who].egg = false;
 	g_Merchant[who].toldGone = false;
+	g_Merchant[who].head = 0.0;
+	g_Merchant[who].turning = false;
+	g_Merchant[who].looksAt = 0;
 	g_Merchant[who].prop = INVALID_ENT_REFERENCE;
 	g_Merchant[who].backAt = 0.0;
 	g_Merchant[who].quietUntil = 0.0;
+	g_Merchant[who].voiceAt = 0.0;
 	g_Merchant[who].hoverAt = 0.0;
 	g_Merchant[who].pokes = 0;
 	g_Merchant[who].pokedAt = 0.0;
@@ -196,6 +200,7 @@ static int Spawn_Place()
 			}
 			g_Merchant[who].at = at;
 			g_Merchant[who].yaw = Spawn_Yaw(at);
+			g_Merchant[who].feet = g_Merchant[who].yaw;
 			g_Merchant[who].out = Spawn_Put(who);
 		}
 		if (g_Merchant[who].out)
@@ -211,6 +216,7 @@ static int Spawn_Place()
 	if (standing > 0)
 	{
 		Talk_Watch();
+		Look_Start();
 	}
 	return standing;
 }
@@ -270,7 +276,7 @@ static bool Spawn_Put(int who)
 		return false;
 	}
 	float angles[3];
-	angles[1] = g_Merchant[who].yaw;
+	angles[1] = g_Merchant[who].feet;
 	DispatchKeyValue(prop, "targetname", "titan_merchant");
 	DispatchKeyValue(prop, "model", model);
 	DispatchKeyValue(prop, "solid", "0");
@@ -288,14 +294,18 @@ static bool Spawn_Put(int who)
 	SetVariantString(idle);
 	AcceptEntityInput(prop, "SetAnimation");
 	Spawn_Straight(prop);
+	Look_Show(who, prop);
 	g_Merchant[who].prop = EntIndexToEntRef(prop);
 	g_Merchant[who].backAt = 0.0;
 	g_Merchant[who].toldGone = false;
 	bool armed = Spawn_Arm(who, prop);
+	int texts = Sign_Hang(who, prop);
+	int clothes = Clothes_Wear(who, prop); // last: the first to stay away when entities are short
 	GetCurrentMap(map, sizeof(map));
-	LogMessage("[merchants] %s stands at %.0f %.0f %.0f on %s (%s, sequence %d, weapon %s)", g_sMerchantName[who],
+	LogMessage("[merchants] %s stands at %.0f %.0f %.0f on %s (%s, sequence %d, weapon %s, text %d of %d, clothes %d of %d, voice %d of %d)", g_sMerchantName[who],
 		g_Merchant[who].at[0], g_Merchant[who].at[1], g_Merchant[who].at[2], map, idle,
-		GetEntProp(prop, Prop_Send, "m_nSequence"), armed ? "yes" : "no");
+		GetEntProp(prop, Prop_Send, "m_nSequence"), armed ? "yes" : "no", texts, MERCHANT_SIGN_PARTS, clothes, g_iMerchantClothes[who][1],
+		Voice_Ready(who), Voice_Count(who));
 	return true;
 }
 
@@ -319,27 +329,33 @@ static bool Spawn_Arm(int who, int prop)
 {
 	char model[PLATFORM_MAX_PATH];
 	Merchants_Weapon(g_sMerchantClass[who], g_Merchant[who].egg ? g_sMerchantEggHeld[who] : g_sMerchantHeld[who], model, sizeof(model));
-	if (model[0] == '\0' || !FileExists(model, true) || !Titan_CanSpawnEntity())
+	return model[0] != '\0' && Titan_CanSpawnEntity() && Spawn_Hold(who, prop, "titan_merchant_weapon", model);
+}
+
+/** Something on his bones, in the skin of his team. */
+bool Spawn_Hold(int who, int prop, const char[] name, const char[] model)
+{
+	if (!FileExists(model, true))
 	{
 		return false;
 	}
 	PrecacheModel(model, true);
-	int weapon = CreateEntityByName("prop_dynamic_override");
-	if (weapon == -1)
+	int part = CreateEntityByName("prop_dynamic_override");
+	if (part == -1)
 	{
 		return false;
 	}
-	DispatchKeyValue(weapon, "targetname", "titan_merchant_weapon");
-	DispatchKeyValue(weapon, "model", model);
-	DispatchKeyValue(weapon, "solid", "0");
-	TeleportEntity(weapon, g_Merchant[who].at, NULL_VECTOR, NULL_VECTOR);
-	if (!DispatchSpawn(weapon))
+	DispatchKeyValue(part, "targetname", name);
+	DispatchKeyValue(part, "model", model);
+	DispatchKeyValue(part, "solid", "0");
+	TeleportEntity(part, g_Merchant[who].at, NULL_VECTOR, NULL_VECTOR);
+	if (!DispatchSpawn(part))
 	{
-		RemoveEntity(weapon);
+		RemoveEntity(part);
 		return false;
 	}
-	SetEntProp(weapon, Prop_Send, "m_nSkin", g_iMerchantSkin[who][g_Merchant[who].egg ? 1 : 0]);
-	Titan_MergeOnto(prop, weapon, 0x201); // EF_BONEMERGE | EF_PARENT_ANIMATES; it goes when he goes
+	SetEntProp(part, Prop_Send, "m_nSkin", g_iMerchantSkin[who][g_Merchant[who].egg ? 1 : 0]);
+	Titan_MergeOnto(prop, part, 0x201); // EF_BONEMERGE | EF_PARENT_ANIMATES; it goes when he goes
 	return true;
 }
 
@@ -388,7 +404,7 @@ static void Spawn_Take(int who)
 	int prop = EntRefToEntIndex(g_Merchant[who].prop);
 	if (prop != INVALID_ENT_REFERENCE && prop > MaxClients)
 	{
-		RemoveEntity(prop); // and the weapon with it
+		RemoveEntity(prop); // and with it what hangs on it: the weapon, the clothes, the texts
 	}
 	g_Merchant[who].prop = INVALID_ENT_REFERENCE;
 }

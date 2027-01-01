@@ -1,5 +1,6 @@
 [
   "Bat | tf_weapon_bat,190,660 | fire rate bonus=0.9 | damage bonus=1.1",
+  "Holy Mackerel | 221,999 | fire rate bonus=0.9 | damage bonus=1.1",
   "Bottle | tf_weapon_bottle,191 | mod crit while airborne=1",
   "Fireaxe | tf_weapon_fireaxe,192 | bleeding duration=10",
   "Kukri | tf_weapon_club,193 | reveal cloaked victim on hit=1 | reveal disguised victim on hit=1",

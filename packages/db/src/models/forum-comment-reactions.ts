@@ -15,6 +15,8 @@ const forumCommentReactionSchema = new Schema(
 	{
 		commentId: { ref: "ForumComment", required: true, type: ObjectId },
 		createdAt: { default: Date.now, type: Date },
+		/** A standard emoji (#6344); `emoteId` is then made from it. */
+		emoji: { type: String },
 		emoteId: { ref: "Emote", required: true, type: ObjectId },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

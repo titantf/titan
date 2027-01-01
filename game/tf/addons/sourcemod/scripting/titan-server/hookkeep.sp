@@ -13,6 +13,8 @@
 // SourceMod's hook has to be on an entry before ours (titantf/titan#5181). Metamod calls the code of the first one again
 // when the last hook goes, and DHooks frees our code as soon as this plugin is unloaded, so with ours first a plugin
 // update could stop the server. SourceMod's hook is on while any plugin has TF2_CalcIsAttackCritical, so this file has it.
+// SourceMod puts its hook on a new weapon before the plugins hear of it, so ours can go on in the same moment. A frame
+// later was too late on TF2Ware: its map script takes the weapons away as soon as a player has them (titantf/titan#6341).
 // And it checks: Metamod writes to the entry only for the first hook, so when ours changes it, ours goes off again at once.
 
 #include <tf2>
@@ -58,17 +60,7 @@ void HookKeep_OnEntityCreated(int entity, const char[] classname)
 	{
 		return;
 	}
-	// A frame later SourceMod has its own hook on it, and ours only joins.
-	RequestFrame(HookKeep_NextFrame, EntIndexToEntRef(entity));
-}
-
-public void HookKeep_NextFrame(int ref)
-{
-	int entity = EntRefToEntIndex(ref);
-	if (entity != INVALID_ENT_REFERENCE)
-	{
-		HookKeep_Add(entity);
-	}
+	HookKeep_Add(entity);
 }
 
 /** True when this weapon is the first of its class and now has our hook. */

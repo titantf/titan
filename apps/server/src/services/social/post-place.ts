@@ -22,7 +22,8 @@ export interface PostInGuestbook {
 }
 
 /**
- * Who may reply and whether replies wait for approval (#788); `linkCard`
+ * Who may reply, whether replies wait for approval (#788) and whether people
+ * may react (#6345); `linkCard`
  * false: the author removed the link preview (#237); `poll`: the one under
  * its text (#354); `quotedPostId`: the post it quotes (#789).
  */

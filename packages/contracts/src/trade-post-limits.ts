@@ -24,18 +24,21 @@ export const TRADE_POST_MAX_GEMS = 100_000_000;
 export const TRADE_POST_MAX_PENDING_OFFERS = 1;
 /** How many of its offers a post lists for its owner. */
 export const TRADE_POST_OFFERS_SHOWN = 50;
+/** Most items the catalogue search of a post finds, closest names first. */
+export const TRADE_POST_CATALOG_SHOWN = 30;
 /** In game: one `!wts` broadcast per player per server in this many minutes. */
 export const TRADE_POST_BROADCAST_MINUTES = 10;
 
 export const TRADE_POST_STATUSES = ["open", "closed", "traded"] as const;
 export type TradePostStatus = (typeof TRADE_POST_STATUSES)[number];
 
-/** Why a post is closed: by its owner, by the expiry job, because every item left the inventory, or by staff. */
+/** Why a post is closed: by its owner, by the expiry job, because every item left the inventory, by staff, or because its owner is not in the guild it was for any more. */
 export const TRADE_POST_CLOSE_REASONS = [
 	"owner",
 	"expired",
 	"items_gone",
 	"staff",
+	"guild",
 ] as const;
 export type TradePostCloseReason = (typeof TRADE_POST_CLOSE_REASONS)[number];
 

@@ -267,6 +267,23 @@ async function listedStoreItems(
 	);
 }
 
+/** The store items of these looks with the look each one is: the catalogue's
+ * and the Workshop's. */
+export async function lookStoreItems(
+	source: SiteItemSource,
+	ids?: readonly string[],
+	session?: Session
+): Promise<(readonly [string, ObjectId])[]> {
+	const listed = await siteStoreItems(source, ids, session);
+	const made = source === "flair" ? await madeStoreItems(ids, session) : [];
+	return [
+		...listed,
+		...made.map(
+			(row) => [siteItemOfFunction(row.function)?.id ?? "", row._id] as const
+		),
+	];
+}
+
 /**
  * Ids of the site items the player holds a copy of. A present still wrapped
  * is not held yet, and neither is a copy on the Marketplace or in a game.
@@ -276,14 +293,7 @@ export async function heldSiteItems(
 	source: SiteItemSource,
 	{ ids, session }: { ids?: readonly string[]; session?: Session } = {}
 ): Promise<Set<string>> {
-	const listed = await siteStoreItems(source, ids, session);
-	const made = source === "flair" ? await madeStoreItems(ids, session) : [];
-	const items = [
-		...listed,
-		...made.map(
-			(row) => [siteItemOfFunction(row.function)?.id ?? "", row._id] as const
-		),
-	];
+	const items = await lookStoreItems(source, ids, session);
 	if (items.length === 0) {
 		return new Set();
 	}

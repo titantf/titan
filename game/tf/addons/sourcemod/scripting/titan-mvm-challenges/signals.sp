@@ -363,13 +363,36 @@ void Sig_Check(Challenge c)
 		c.done = any;
 		return;
 	}
-	int needed = c.count;
 	if (c.activators > 0)
 	{
-		int active = Mvmc_ActiveCount();
-		needed = active > 0 && active < c.activators ? active : c.activators;
+		Sig_CheckActivators(c);
+		return;
 	}
-	c.done = c.progress >= needed;
+	c.done = c.progress >= c.count;
+}
+
+/** `activators`: who did it and is still on RED. A smaller team is done when each of its active players did (#6495). */
+static void Sig_CheckActivators(Challenge c)
+{
+	char key[16];
+	int here, active, missing;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Mvmc_IsRedHuman(client))
+		{
+			continue;
+		}
+		IntToString(GetClientUserId(client), key, sizeof(key));
+		bool did = c.seen.ContainsKey(key);
+		here += did ? 1 : 0;
+		if (Mvmc_IsActive(client))
+		{
+			active++;
+			missing += did ? 0 : 1;
+		}
+	}
+	c.progress = here;
+	c.done = here >= c.activators || (active > 0 && missing == 0);
 }
 
 void Sig_Lower(char[] s)

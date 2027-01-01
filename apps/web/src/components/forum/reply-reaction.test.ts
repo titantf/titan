@@ -1,8 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import { withReaction } from "@hype/contracts/reaction-state";
 import type { CommentsData } from "./comments-query";
-import { withReaction } from "./own-reaction";
 import { changeReply, changeReplyPages } from "./reply-reaction";
 import type { CommentItem, ReactionGroup } from "./types";
 

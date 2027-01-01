@@ -9,6 +9,7 @@ import {
 	GUILD_INVITES_PER_GUILD,
 	GUILD_INVITES_PER_INVITER,
 	GUILD_MAX_INVITES_PER_PLAYER,
+	GUILD_MAX_OPEN_REQUESTS,
 } from "@hype/contracts/guilds-limits";
 
 import {
@@ -399,6 +400,28 @@ describe("join request spam", () => {
 		const other = await createGuild(otherOwner, { joinMode: "request" });
 		expect((await join(other.tag, player)).status).toBe(200);
 		expect(await requestNotes(otherOwner)).toBe(1);
+	});
+
+	test("two requests at once do not pass the limit of open ones", async () => {
+		const player = await makeUser();
+		const expiresAt = new Date(Date.now() + 86_400_000);
+		await GuildPendingModel.insertMany(
+			Array.from({ length: GUILD_MAX_OPEN_REQUESTS - 1 }, () => ({
+				expiresAt,
+				guildId: new mongoose.Types.ObjectId(),
+				kind: "request",
+				steamId: player.steamId,
+				userId: player.id,
+			}))
+		);
+		const owners = [await makeUser(), await makeUser()];
+		const two = await Promise.all(
+			owners.map((owner) => createGuild(owner, { joinMode: "request" }))
+		);
+		const answers = await Promise.all(
+			two.map(({ tag }) => call("POST", `/${tag}/join`, player))
+		);
+		expect(answers.map((res) => res.status).sort()).toEqual([200, 409]);
 	});
 
 	test("once the pause is over a new request is announced again", async () => {

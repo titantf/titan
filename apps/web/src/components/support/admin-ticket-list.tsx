@@ -101,6 +101,7 @@ export function AdminTicketList({
 	group,
 	hrefQuery,
 	limit,
+	listedAt,
 	path,
 	q,
 	queue,
@@ -116,6 +117,8 @@ export function AdminTicketList({
 	/** The address's own params (as the page keeps them), for the next link. */
 	hrefQuery: Record<string, string | undefined>;
 	limit: number;
+	/** When the server read the first page. */
+	listedAt: string;
 	/** The queue's page. */
 	path: string;
 	q?: string;
@@ -156,6 +159,8 @@ export function AdminTicketList({
 	const target: TicketBulkTarget = selection.allMatching
 		? {
 				filter: { category, group, q: q || undefined, queue, status, user },
+				// What a player opened or wrote after that, nobody here has seen.
+				listedAt,
 			}
 		: {
 				numbers: selection.ids.map(Number),

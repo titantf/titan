@@ -175,6 +175,24 @@ const sameOrderFields = (row: Row, order: ActiveOrder) =>
 	String(row.userId) === String(order.userId) &&
 	row.paidUntil?.getTime() === order.nextPaymentAt.getTime();
 
+/**
+ * Staff removed this player while the order ran. A row they had made their own
+ * (./admin) no longer names the order, so its owner and the time tell.
+ */
+function removedDuring(row: Row, order: ActiveOrder): boolean {
+	if (!row.removedById) {
+		return false;
+	}
+	if (String(row.orderId) === String(order._id)) {
+		return true;
+	}
+	return (
+		row.source === "adopted" &&
+		String(row.userId) === String(order.userId) &&
+		Boolean(row.endedAt && row.endedAt >= order.startedAt)
+	);
+}
+
 type Action = "create" | "replace" | "skip" | "update" | "none";
 
 function actionFor(row: Row | undefined, order: ActiveOrder): Action {
@@ -185,7 +203,7 @@ function actionFor(row: Row | undefined, order: ActiveOrder): Action {
 	if (row.source === "adopted" && row.active) {
 		return "skip";
 	}
-	if (sameOrder && row.removedById) {
+	if (removedDuring(row, order)) {
 		return "skip";
 	}
 	if (!(sameOrder && row.active)) {

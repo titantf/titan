@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { playSfx } from "@/lib/sfx";
+import { unansweredOf } from "../tables/repeat-bet";
 import { BuyInPanel } from "./buy-in-panel";
 import { canTopUp, isLive } from "./table-state";
 import { useLeaveTable, useSitOut, useTopUp } from "./use-poker";
@@ -89,6 +90,7 @@ export function SeatButtons({
 				balance={balance}
 				busy={topUp.isPending}
 				error={topUp.error}
+				held={unansweredOf(topUp)?.coins}
 				onCancel={() => {
 					topUp.reset();
 					setAdds(false);
@@ -122,7 +124,10 @@ export function SeatButtons({
 				{can ? (
 					<Button
 						className={SMALL}
-						onClick={() => setAdds(true)}
+						onClick={() => {
+							topUp.reset();
+							setAdds(true);
+						}}
 						size="lg"
 						variant={seat.stack === 0 ? "default" : "secondary"}
 					>

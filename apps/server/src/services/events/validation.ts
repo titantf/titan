@@ -76,6 +76,13 @@ export const eventInputSchema = z
 		 */
 		gems: z.number().int().min(0).optional(),
 		/**
+		 * For the maker's guild alone (#6338): officers and the Guildmaster only,
+		 * shown at once and without a fee. Fields such an event does not have
+		 * (co-hosts, contracts, bonuses, repeats) are ignored, and an edit never
+		 * changes who the event is for.
+		 */
+		guildOnly: z.boolean().default(false),
+		/**
 		 * User id of the host (staff only; others host their own events). null:
 		 * the creator hosts a new event, an edit keeps the current host.
 		 */
@@ -112,6 +119,11 @@ export const eventInputSchema = z
 	);
 export type EventInput = z.infer<typeof eventInputSchema>;
 
+/** The `version` of the event staff read; left out by an older page. */
+export const approveSchema = z.object({
+	version: z.string().max(40).optional(),
+});
+
 export const reasonSchema = z.object({
 	all: z.boolean().default(false),
 	reason: z.string().trim().max(1000).default(""),
@@ -125,7 +137,8 @@ export const rsvpSchema = z.object({
 
 export const rangeQuerySchema = z
 	.object({
-		filter: z.enum(["all", "going"]).default("all"),
+		/** `guild`: the events for the viewer's guild alone. */
+		filter: z.enum(["all", "going", "guild"]).default("all"),
 		from: isoDateTimeSchema,
 		to: isoDateTimeSchema,
 	})

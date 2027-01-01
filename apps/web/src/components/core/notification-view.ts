@@ -2,6 +2,7 @@
 // URL parameters, its API queries, the category tabs and the day groups.
 
 import type { CoreNotification } from "@/components/core/types";
+import { addDays } from "@/components/events/utils";
 import { CATEGORY_ORDER } from "./notification-categories";
 
 /** What the page shows; every field maps to a URL parameter. */
@@ -73,34 +74,35 @@ export function categoryTabs(
 
 /**
  * Day groups in list order: Today, Yesterday, This week, then by month.
- * Days start at midnight where the viewer is. `utc` uses UTC days instead: the
- * server does not know the viewer's time zone, so the first render in the
- * browser has to match the server's page.
+ * Days start at midnight in `zone`, the viewer's. Without one they are UTC
+ * days: the server does not know the viewer's time zone, so the first render
+ * in the browser has to match the server's page.
  */
 export function groupByDay(
 	items: CoreNotification[],
-	utc = false,
+	zone: string | null,
 	now = new Date()
 ) {
-	const startOfToday = utc
-		? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-		: new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-	const day = 86_400_000;
+	const timeZone = zone ?? "UTC";
+	const daysAgo = (days: number) => addDays(now, -days, timeZone).getTime();
+	const today = daysAgo(0);
+	const yesterday = daysAgo(1);
+	const thisWeek = daysAgo(6);
 	const label = (iso: string) => {
 		const d = new Date(iso);
 		const t = d.getTime();
-		if (t >= startOfToday) {
+		if (t >= today) {
 			return "Today";
 		}
-		if (t >= startOfToday - day) {
+		if (t >= yesterday) {
 			return "Yesterday";
 		}
-		if (t >= startOfToday - 6 * day) {
+		if (t >= thisWeek) {
 			return "This week";
 		}
-		return d.toLocaleDateString(utc ? "en-US" : undefined, {
+		return d.toLocaleDateString(zone ? undefined : "en-US", {
 			month: "long",
-			timeZone: utc ? "UTC" : undefined,
+			timeZone,
 			year: "numeric",
 		});
 	};

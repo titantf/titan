@@ -154,6 +154,26 @@ describe("deletion notice", () => {
 		expect(record?.userId).toBeNull();
 	});
 
+	test("the notice is queued while the record can still run again (#6676)", async () => {
+		const user = await makeUser({ email: "stopped@example.test" });
+		const at = new Date();
+		const pending = await request(user, at);
+		let during: { noticeEmail?: string | null; status?: string } | null = null;
+		registerEmailEnqueue(async (input) => {
+			during = await AccountDeletionModel.findById(pending.id).lean();
+			return await enqueueEmail(input);
+		});
+		try {
+			expect((await runDueDeletions(runCtx(due(at)))).done).toBe(1);
+		} finally {
+			registerEmailEnqueue(enqueueEmail);
+		}
+		expect(during).toMatchObject({
+			noticeEmail: "stopped@example.test",
+			status: "running",
+		});
+	});
+
 	test("no verified email and no Discord: the run finishes with no notice", async () => {
 		const user = await makeUser();
 		const at = new Date();

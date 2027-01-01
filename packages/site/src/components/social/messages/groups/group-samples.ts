@@ -1,9 +1,9 @@
-// Layout-only samples for the loading screen of a guild or group chat; they
+// Layout-only samples for the loading screens of guild and group chats; they
 // are measured by Skullet and never shown.
 import { SAMPLE_FOLLOWS } from "@/components/social/social-samples";
 
 import { SAMPLE_MESSAGES } from "../message-samples";
-import type { ChatCard, ChatMessageView } from "./group-queries";
+import type { ChatCard, ChatMessageView, ChatRowView } from "./group-queries";
 
 export const SAMPLE_CHAT: ChatCard = {
 	guild: null,
@@ -28,3 +28,9 @@ export const SAMPLE_GROUP_MESSAGES: ChatMessageView[] = SAMPLE_MESSAGES.map(
 		text,
 	})
 );
+
+/** The list's rows while it loads. */
+export const SAMPLE_CHAT_ROWS: ChatRowView[] = SAMPLE_GROUP_MESSAGES.slice(
+	0,
+	2
+).map((last) => ({ ...SAMPLE_CHAT, id: last.id, last, unread: 0 }));

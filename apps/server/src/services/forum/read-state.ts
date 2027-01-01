@@ -50,14 +50,14 @@ export async function hiddenParents(
 	}
 	const rows = await ForumCommentModel.find({
 		_id: { $in: ids },
-		$or: [
-			{ deleted: { $ne: FORUM_DELETED.none } },
-			{ authorId: { $in: blocked } },
-		],
+		authorId: { $nin: blocked },
+		deleted: FORUM_DELETED.none,
 	})
 		.select({ _id: 1 })
 		.lean();
-	return new Set(rows.map((row) => String(row._id)));
+	// One that went with the account of its author has no row (#6447).
+	const shown = new Set(rows.map((row) => String(row._id)));
+	return new Set(ids.map(String).filter((id) => !shown.has(id)));
 }
 
 /**

@@ -344,6 +344,30 @@ describe("the map pools", () => {
 		expect(row?.pools.map(({ state }) => state)).toEqual(["had"]);
 	});
 
+	test("taken out by staff: it stays out, and the page says so", async () => {
+		const { pool } = await kothPool();
+		await put(`weeks/${WEEK}`, { map: "koth_first_b1" });
+		await put("live", { live: true });
+		await runMapWeek(NOW);
+		await answer("PENDING:   (fs) koth_first_b1.bsp");
+		expect((await runMapWeek(NOW)).added).toBe(1);
+		await MapPoolModel.updateOne(
+			{ _id: pool._id },
+			{ $inc: { revision: 1 }, $pull: { maps: { map: "koth_first_b1" } } }
+		);
+		expect((await runMapWeek(NOW)).added).toBe(0);
+		expect((await runMapWeek(NOW)).added).toBe(0);
+		expect(await poolMaps(pool._id)).toHaveLength(2);
+		const res = await send(buildApp("mod"), "GET", "/admin/map-week");
+		const { pools } = (await res.json()) as StaffMapWeek;
+		expect(pools.map(({ message, state }) => ({ message, state }))).toEqual([
+			{
+				message: "Staff took it out or moved it, so the pool stays as it is.",
+				state: "had",
+			},
+		]);
+	});
+
 	test("switched off: only our entry comes out, edits of staff stay", async () => {
 		const { pool } = await kothPool();
 		await put(`weeks/${WEEK}`, { map: "koth_first_b1" });

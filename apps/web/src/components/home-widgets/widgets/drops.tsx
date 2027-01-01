@@ -19,6 +19,7 @@ import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { qualityTextColor } from "@/lib/name-color";
+import { livePoll } from "@/lib/query-policy";
 
 import {
 	WidgetCard,
@@ -30,8 +31,11 @@ import { firstLoad, WidgetFailed } from "../widget-failed";
 
 /** Rows the widget shows. */
 const DROP_ROWS = 4;
-/** The feed is cached for a few seconds on the server; a minute is fresh here. */
-const STALE_MS = 60_000;
+/**
+ * The feed is cached for a few seconds on the server; a minute is fresh here.
+ * An open page asks again this often.
+ */
+const POLL_MS = 60_000;
 
 type Scope = "everyone" | "mine";
 
@@ -44,18 +48,17 @@ type Scope = "everyone" | "mine";
  * how, quality], so this plain read has a key of its own under ["items",
  * "drops", "widget"].
  */
-function useRecentDrops(player: string | null) {
-	return useQuery({
-		queryFn: () =>
-			api.get<DropsPage>(DROPS_PATH, {
-				limit: DROP_ROWS,
-				...(player ? { player, quality: ITEM_QUALITIES[0] } : {}),
-			}),
-		queryKey: [...ITEMS_KEY, "drops", "widget", player],
-		retry: false,
-		staleTime: STALE_MS,
-	});
-}
+export const recentDropsRead = (player: string | null) => ({
+	queryFn: () =>
+		api.get<DropsPage>(DROPS_PATH, {
+			limit: DROP_ROWS,
+			...(player ? { player, quality: ITEM_QUALITIES[0] } : {}),
+		}),
+	queryKey: [...ITEMS_KEY, "drops", "widget", player],
+	refetchInterval: livePoll<DropsPage>(POLL_MS),
+	retry: false,
+	staleTime: POLL_MS,
+});
 
 /**
  * One drop: the item's tile, its name, who and when. A gift (#1061) says who
@@ -146,7 +149,7 @@ export function DropsWidget() {
 	const steamId = me?.user.steamId ?? null;
 	const [scope, setScope] = useState<Scope>("everyone");
 	const mine = scope === "mine" && steamId !== null;
-	const drops = useRecentDrops(mine ? steamId : null);
+	const drops = useQuery(recentDropsRead(mine ? steamId : null));
 	const rows = (drops.data?.items ?? []).slice(0, DROP_ROWS);
 
 	let body: ReactNode;

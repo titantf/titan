@@ -10,7 +10,7 @@ import type { Listing } from "@hype/contracts/tf2-trading";
 import type { ReactNode } from "react";
 
 import { PostCard } from "@/components/market/posts/post-card";
-import { POSTS_KEY, type TradePost } from "@/components/market/posts/types";
+import { boardKey, type TradePost } from "@/components/market/posts/types";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 
@@ -107,8 +107,7 @@ export function BothTrades({
 	const posts = useCursorList<TradePost>({
 		params,
 		path: "/api/market/posts",
-		// The titan board's own key for the same search: one cache for both.
-		queryKey: [...POSTS_KEY, "board", JSON.stringify(params)],
+		queryKey: boardKey(params),
 	});
 	const tf2Rows = rowsOf(trades.data);
 	// A failed list loads no more pages: it never holds the other one back.

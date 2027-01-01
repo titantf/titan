@@ -66,12 +66,14 @@ describe("what an edit says about the link card", () => {
 
 test("saved options are the post's own, and a post without a guild gets none", () => {
 	const options = {
+		allowReactions: true,
 		approveReplies: true,
 		guildOnly: null,
 		replyAudience: "followers",
 	} as const;
 	const next = withPostOptions(post("a", { guild: null }), options);
 	expect(next).toMatchObject({
+		allowReactions: true,
 		approveReplies: true,
 		guild: null,
 		message: "old",

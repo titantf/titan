@@ -9,8 +9,8 @@ import { CHAT_TYPING_VISIBLE_SECONDS } from "@hype/contracts/chat-limits";
 export type StreamStatus = "connecting" | "live" | "fallback";
 
 /**
- * Failed connects in a row (no `ready` event in between) before the channel
- * falls back to polling. The browser retries by itself in between.
+ * Failed or silent connects in a row (no `ready` event in between) before the
+ * channel falls back to polling. The browser retries by itself in between.
  */
 export const STREAM_FAILURES_BEFORE_FALLBACK = 3;
 /** The longest wait before a refused stream is opened again. */
@@ -38,19 +38,27 @@ export const STREAM_WAKE_GAP_MS = 20_000;
 export const STREAM_HIDDEN_MS = 5 * 60_000;
 
 /**
- * Whether an open stream must be replaced: nothing heard for too long, or
- * the device slept between two checks (`lastCheck`, null when unknown).
+ * Why an open stream must be replaced: the device slept between two checks
+ * (`lastCheck`, null when unknown), or nothing was heard for too long while it
+ * was awake. Null: the stream is fine.
  */
-export function streamStale(
+export function streamLoss(
 	lastEvent: number,
 	lastCheck: number | null,
 	now: number
-): boolean {
-	if (now - lastEvent > STREAM_IDLE_MS) {
-		return true;
+): "silent" | "slept" | null {
+	if (lastCheck !== null && now - lastCheck > STREAM_WAKE_GAP_MS) {
+		return "slept";
 	}
-	return lastCheck !== null && now - lastCheck > STREAM_WAKE_GAP_MS;
+	return now - lastEvent > STREAM_IDLE_MS ? "silent" : null;
 }
+
+/** Whether an open stream must be replaced. */
+export const streamStale = (
+	lastEvent: number,
+	lastCheck: number | null,
+	now: number
+): boolean => streamLoss(lastEvent, lastCheck, now) !== null;
 
 /**
  * URL of the stream of `channel`, continuing from cursor `live` if known.
@@ -83,7 +91,7 @@ export function parseData<T>(raw: unknown): T | null {
 	}
 }
 
-/** A failed connect: the next status and whether to stop the EventSource. */
+/** After `failures` in a row: the status and whether to stop the EventSource. */
 export function afterFailure(failures: number): {
 	fallback: boolean;
 	status: StreamStatus;

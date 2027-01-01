@@ -1,10 +1,11 @@
 // Which copies of a target a set may take. Plain copies are rows of the base
 // definition that are not favourited, minus the copies the loadout wears
-// (#4089). Favourites and those kept copies are "protected": taken only when the
-// player picked them (`includeProtected`). A copy with something of its own is
-// never one of these: an effect (#1724), being Shiny (#313), paint, a name, a
-// kill count, a style (#4269). Nor is one in an open trade (#4637). Rarity
-// variants are other definitions. None of them is counted or taken.
+// (#4089) and one of a look worn on the website (#6703). Favourites and those
+// kept copies are "protected": taken only when the player picked them
+// (`includeProtected`). A copy with something of its own is never one of these:
+// an effect (#1724), being Shiny (#313), paint, a name, a kill count, a style
+// (#4269). Nor is one in an open trade (#4637). Rarity variants are other
+// definitions. None of them is counted or taken.
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import { tradedCopies } from "../inventory/auto-slot-rules";
@@ -13,6 +14,7 @@ import type { ClientSession, Id, Owner } from "../inventory/items";
 import { oid } from "../inventory/queries";
 import { sameStack } from "../inventory/unusual-stacks";
 import { PLAIN_COPY } from "../inventory/upgrade-rules";
+import { wornLookItems } from "../inventory/worn-looks";
 
 // Every copy of a kept weapon has its own values: an older set may name one
 // (#5184), so they do not count against a copy here. A broken one stays out.
@@ -44,13 +46,14 @@ const inTrade = async (owner: Owner, session?: ClientSession) =>
 export interface CopyCounts {
 	/** Plain copies ("Add all" takes these). */
 	eligible: number;
-	/** Favourites and the copies kept for the loadout. */
+	/** Favourites and the copies kept for what the player wears. */
 	protectedCopies: number;
 }
 
 /**
- * How many plain copies stay for the loadout: every one a slot wears, and at
- * least one when a slot has the item without saying which copy.
+ * How many plain copies stay for what the player wears: every one a slot of the
+ * loadout has, and at least one of a worn look (#6703) or when a slot has the
+ * item without saying which copy.
  */
 const keptOf = (plain: number, worn: number, equipped: boolean): number =>
 	equipped ? Math.min(plain, Math.max(1, worn)) : 0;
@@ -86,7 +89,9 @@ async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
 					{ session }
 				)
 			: 0;
-	const kept = keptOf(plain, worn, slots.length > 0);
+	const looks = await wornLookItems(owner.userId, session);
+	const equipped = slots.length > 0 || looks.has(String(itemId));
+	const kept = keptOf(plain, worn, equipped);
 	return { base, kept, plain, total, traded, wornIds };
 }
 
@@ -113,7 +118,10 @@ export async function countEligible(
 		{ itemId: { $in: [...itemIds] }, userId: owner.userId },
 		{ inventoryId: 1, itemId: 1 }
 	).lean();
-	const equipped = new Set(slots.map((slot) => String(slot.itemId)));
+	const equipped = new Set([
+		...slots.map((slot) => String(slot.itemId)),
+		...(await wornLookItems(owner.userId)),
+	]);
 	const wornIds = slots.flatMap((slot) => slot.inventoryId ?? []);
 	const traded = await inTrade(owner);
 	const rows = await InventoryItemModel.aggregate<{

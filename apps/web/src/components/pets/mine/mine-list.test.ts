@@ -31,6 +31,7 @@ const pet = (id: string, more: Partial<OwnPet> = {}): OwnPet =>
 		food: 80,
 		gender: "male",
 		id,
+		inLoadout: false,
 		level: 1,
 		name: "",
 		rarity: "Common",
@@ -62,7 +63,14 @@ const OWL = pet("owl", {
 	speciesName: "Owl",
 	xp: 20,
 });
-const WORN = pet("worn", { equipped: true, level: 2, xp: 90 });
+const WORN = pet("worn", {
+	equipped: true,
+	inLoadout: true,
+	level: 2,
+	xp: 90,
+});
+/** Worn by one class, or in a loadout that is not active. */
+const OTHER = pet("other", { inLoadout: true });
 
 const ids = (filters: Partial<MineFilters>, away: AwayPet[] = []) =>
 	minePetsFor(
@@ -144,6 +152,8 @@ test("what a pet does", () => {
 	const resting = pet("r", { restsUntil: "2026-12-30T00:00:00.000Z" });
 	expect(statusLine(held(REX), NOW)).toEqual({ text: "At home" });
 	expect(statusLine(held(WORN), NOW)).toEqual({ text: "Worn" });
+	expect(statusLine(held(OTHER), NOW).text).toBe("In one of your loadouts");
+	expect(statusesOf(held(OTHER), NOW)).toEqual(["worn"]);
 	expect(statusLine(held(resting), NOW).text).toBe("Rests until 30 December");
 	expect(statusLine(held({ ...resting, equipped: true }), NOW).text).toBe(
 		"Worn, rests until 30 December"
@@ -182,6 +192,7 @@ test("an expedition takes three, and favourites and worn pets are not sold", () 
 	expect(pets.map(({ id }) => id)).toEqual(["rex"]);
 	expect(kept).toContain("2 pets stay with you");
 	expect(sellable([REX]).kept).toBeNull();
+	expect(sellable([OTHER]).pets).toEqual([]);
 });
 
 test("the species menu has only what the player owns, by name", () => {

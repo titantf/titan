@@ -12,6 +12,7 @@ import {
 	postMessageBodySchema,
 } from "@hype/contracts/chat";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
+import { cutText } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -83,7 +84,7 @@ export const messageRoutes = new Hono<AppEnv>()
 		async (c) => {
 			assertNotBanned(c);
 			const { channel, mentions, message } = c.req.valid("json");
-			const text = normaliseChatMessage(message).slice(0, CHAT_MESSAGE_MAX);
+			const text = cutText(normaliseChatMessage(message), CHAT_MESSAGE_MAX);
 			return c.json(
 				await postMessage(actorOf(c), channel, text, mentions),
 				201

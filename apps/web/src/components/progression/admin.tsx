@@ -22,6 +22,7 @@ import {
 	useAdminMutation,
 } from "./admin-shared";
 import { formatDateRange, passDates } from "./format";
+import { PassRewards } from "./pass-rewards";
 import { SeasonEndAdmin } from "./season-end-admin";
 import { SeasonPlansAdmin } from "./season-plans-admin";
 import { SeasonRewardsAdmin } from "./season-rewards-admin";
@@ -52,7 +53,8 @@ function NewCampaignForm() {
 				String(form.get("endsAt") ?? "")
 			),
 			banner,
-			enabled: true,
+			// It has no rewards yet, and a pass that runs takes the players' XP.
+			enabled: false,
 			name: String(form.get("name") ?? ""),
 			slug: String(form.get("slug") ?? ""),
 		});
@@ -94,7 +96,10 @@ function NewCampaignForm() {
 					value={banner}
 				/>
 			</div>
-			<div className="sm:col-span-2">
+			<div className="space-y-2 sm:col-span-2">
+				<p className="text-muted-foreground text-xs">
+					A new battle pass is off. You can switch it on once it has rewards.
+				</p>
 				<Button busy={create.isPending} size="sm" type="submit">
 					Create battle pass
 				</Button>
@@ -144,13 +149,16 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 										</p>
 										<CampaignDates end={c.endsAt} start={c.startsAt} />
 									</div>
-									<EnabledSwitch
-										enabled={c.enabled}
-										label={`${c.name} enabled`}
-										onSwitch={(enabled) =>
-											toggleCampaign.mutateAsync({ enabled, id: c.id })
-										}
-									/>
+									<div className="flex shrink-0 items-center gap-3">
+										<PassRewards campaign={c} />
+										<EnabledSwitch
+											enabled={c.enabled}
+											label={`${c.name} enabled`}
+											onSwitch={(enabled) =>
+												toggleCampaign.mutateAsync({ enabled, id: c.id })
+											}
+										/>
+									</div>
 								</li>
 							))}
 						</ul>

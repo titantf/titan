@@ -7,13 +7,21 @@ const CURRENT = "0.1.0";
 const NEXT = "0.1.1";
 
 type UpdaterCommands = {
-	[K in "check_for_update" | "install_update" | "update_status"]: (
+	[K in
+		| "check_for_update"
+		| "dismiss_update"
+		| "install_update"
+		| "update_status"]: (
 		args: Commands[K]["args"]
 	) => Commands[K]["result"] | Promise<Commands[K]["result"]>;
 };
 
 function initialStatus(scenarios: ReadonlySet<string>): UpdateStatus {
-	const base = { configured: true, currentVersion: CURRENT } as const;
+	const base = {
+		configured: true,
+		currentVersion: CURRENT,
+		later: false,
+	} as const;
 	if (scenarios.has("update-ready")) {
 		return { ...base, notes: null, phase: "ready", version: NEXT };
 	}
@@ -26,7 +34,7 @@ function initialStatus(scenarios: ReadonlySet<string>): UpdateStatus {
 			version: NEXT,
 		};
 	}
-	return { configured: false, currentVersion: CURRENT, phase: "idle" };
+	return { ...base, configured: false, phase: "idle" };
 }
 
 export function createUpdaterMock(
@@ -47,6 +55,10 @@ export function createUpdaterMock(
 			}
 			return status;
 		},
+		dismiss_update: () => {
+			set({ ...status, later: true });
+			return status;
+		},
 		install_update: async () => {
 			if (status.phase !== "ready") {
 				throw fail(
@@ -59,6 +71,7 @@ export function createUpdaterMock(
 			set({
 				configured: true,
 				currentVersion: status.version,
+				later: false,
 				phase: "upToDate",
 			});
 			return null;

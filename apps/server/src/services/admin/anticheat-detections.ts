@@ -13,18 +13,10 @@ import {
 /** Rows on a player's page, newest first. */
 const PLAYER_LIMIT = 50;
 
-/** GET /api/admin/users/:id/anticheat-detections */
-export async function listPlayerDetections(target: {
-	_id: unknown;
-	steamId?: string;
-}): Promise<AnticheatDetectionsList> {
-	const rows = await AnticheatDetectionModel.find({
-		// By Steam account too: they may have signed up after it.
-		$or: [
-			{ userId: String(target._id) },
-			...(target.steamId ? [{ steamId: target.steamId }] : []),
-		],
-	})
+async function listDetections(
+	filter: Record<string, unknown>
+): Promise<AnticheatDetectionsList> {
+	const rows = await AnticheatDetectionModel.find(filter)
 		.sort({ lastAt: -1, _id: -1 })
 		.limit(PLAYER_LIMIT)
 		.lean<AnticheatDetectionLean[]>();
@@ -39,3 +31,20 @@ export async function listPlayerDetections(target: {
 		})),
 	};
 }
+
+/** GET /api/admin/users/:id/anticheat-detections */
+export const listPlayerDetections = (target: {
+	_id: unknown;
+	steamId?: string;
+}) =>
+	listDetections({
+		// By Steam account too: they may have signed up after it.
+		$or: [
+			{ userId: String(target._id) },
+			...(target.steamId ? [{ steamId: target.steamId }] : []),
+		],
+	});
+
+/** GET /api/admin/anticheat-detections/:steamId (#6454) */
+export const listSteamDetections = (steamId: string) =>
+	listDetections({ steamId });

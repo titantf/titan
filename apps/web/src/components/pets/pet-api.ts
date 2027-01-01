@@ -30,6 +30,7 @@ import { isAdultGateClosed } from "@/components/age/adult-check";
 import {
 	INVENTORY_KEY,
 	useInvalidateInventory,
+	useInvalidateWithout,
 } from "@/components/inventory/hooks";
 import { isOldList } from "@/components/inventory/old-list";
 import { api } from "@/lib/api-client";
@@ -142,11 +143,14 @@ export function petWriteFailed(
 	}
 }
 
-/** One write: a finished attempt frees its key, a lost answer keeps it. */
+/**
+ * One write: a finished attempt frees its key, a lost answer keeps it. It stays
+ * pending until what `onSuccess` returns is done.
+ */
 export function usePetWrite<Body, Answer>(
 	action: PetAction,
 	send: (body: Body, options: { idempotencyKey: string }) => Promise<Answer>,
-	onSuccess: (answer: Answer) => void
+	onSuccess: (answer: Answer) => unknown
 ) {
 	const attempt = useAttemptKey();
 	const refresh = useInvalidateInventory();
@@ -162,11 +166,12 @@ export function usePetWrite<Body, Answer>(
 		onError: (error) => petWriteFailed(action, error, refresh),
 		onSuccess: (answer) => {
 			attempt.reset();
-			onSuccess(answer);
+			return onSuccess(answer);
 		},
 	});
 }
 
+/** Busy until the page shows the meal: a second press would use up another. */
 export function useFeedPet(petId: string) {
 	const refresh = useInvalidateInventory();
 	return usePetWrite<FeedPetRequest, FeedPetResponse>(
@@ -179,7 +184,7 @@ export function useFeedPet(petId: string) {
 					? `That is the favourite food of your ${pet.speciesName}`
 					: `Your ${pet.speciesName} has eaten`
 			);
-			refresh();
+			return refresh();
 		}
 	);
 }
@@ -219,7 +224,7 @@ export function useRenamePet(petId: string, onRenamed: () => void) {
 
 /** Let a pet go for good (#3610). */
 export function useReleasePet(petId: string, onReleased: () => void) {
-	const refresh = useInvalidateInventory();
+	const petGone = useInvalidateWithout();
 	return usePetWrite<Record<string, never>, ReleasePetResponse>(
 		"release",
 		(body, options) =>
@@ -227,7 +232,7 @@ export function useReleasePet(petId: string, onReleased: () => void) {
 		() => {
 			toast.success("Your pet is free");
 			onReleased();
-			refresh();
+			petGone(petId);
 		}
 	);
 }

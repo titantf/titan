@@ -40,6 +40,8 @@ describe("merc poster", () => {
 	test("the class picture is in the first HTML", () => {
 		const stage = html.slice(html.indexOf("data-poster-stage"));
 		expect(stage).toContain('src="/art/classes/soldier-red.webp"');
+		// The largest picture of the page: ahead of the scripts (#1459).
+		expect(stage).toContain('fetchPriority="high"');
 		expect(stage).toContain("Getting dressed");
 		expect(stage).not.toContain("<canvas");
 	});

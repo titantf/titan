@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { EmailLinkForm } from "@/components/site/email-link-form";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { isConnectLogin } from "@/lib/connect-login";
 
 const ERRORS: Record<string, string> = {
 	account_moved:
@@ -92,6 +93,13 @@ export function SignInPanel({
 					/>
 					{/* A one-time link to a confirmed email (#208); linking needs Steam. */}
 					{linking ? null : <EmailLinkForm callbackURL={safeCallback} />}
+					{/* An emailed link only ever goes on to a page (safeReturnPage). */}
+					{isConnectLogin(safeCallback) ? (
+						<p className="text-muted-foreground text-xs">
+							Another app sent you here. An emailed link signs you in to Titan
+							only: after that, go back to the app and sign in there again.
+						</p>
+					) : null}
 				</>
 			)}
 			<p className="text-muted-foreground text-xs">

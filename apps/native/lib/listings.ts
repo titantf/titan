@@ -55,12 +55,15 @@ export function wantsLine(
 	return wants.length > 0 ? `Asks for ${wants.join(", ")}` : "Asks for items";
 }
 
-/** What the item page says of the sellers it cannot show; null without any. */
-export function forItemsNote(count: number): string | null {
-	if (!(count > 0)) {
+/**
+ * What the item page says of the sellers it cannot show; null without any.
+ * `more`: there are more of them than were counted.
+ */
+export function forItemsNote(count: number, more = false): string | null {
+	if (count === 0) {
 		return null;
 	}
 	return count === 1
 		? "1 seller asks for items instead of credits. You can trade for it on the website."
-		: `${count} sellers ask for items instead of credits. You can trade for it on the website.`;
+		: `${count}${more ? "+" : ""} sellers ask for items instead of credits. You can trade for it on the website.`;
 }

@@ -36,6 +36,7 @@ import {
 	type CaseState,
 	caseColumn,
 	caseMoves,
+	columnChanged,
 	issueColumn,
 	issueLabelChange,
 	issueMoves,
@@ -46,6 +47,13 @@ const notAllowed = (now: BoardColumn, to: BoardColumn) =>
 		409,
 		"MOVE_NOT_ALLOWED",
 		`It is in "${BOARD_COLUMN_LABELS[now]}" now and cannot go to "${BOARD_COLUMN_LABELS[to]}" from there.`
+	);
+
+const movedOn = (now: BoardColumn) =>
+	new AdminError(
+		409,
+		"MOVED_MEANWHILE",
+		`It is in "${BOARD_COLUMN_LABELS[now]}" now. Nothing was changed. Look at it again first.`
 	);
 
 const notFound = () =>
@@ -125,12 +133,15 @@ async function moveCase(
 	actor: Actor,
 	kind: CaseMoveKind,
 	number: number,
-	to: BoardColumn
+	{ from, to }: Pick<BoardMoveInput, "from" | "to">
 ): Promise<void> {
 	const state = await readCase(kind, number);
 	const now = caseColumn(state);
 	if (now === to) {
 		return;
+	}
+	if (columnChanged(now, from)) {
+		throw movedOn(now);
 	}
 	if (!caseMoves(kind, state).includes(to)) {
 		throw notAllowed(now, to);
@@ -275,14 +286,14 @@ export async function moveIssue(
 /** Moves one card and says where it is now. */
 export async function moveBoardCard(
 	actor: Actor,
-	{ kind, number, to }: BoardMoveInput,
+	{ from, kind, number, to }: BoardMoveInput,
 	deps: IssueDeps = {}
 ): Promise<BoardMoveResponse> {
 	try {
 		if (kind === "issue") {
 			await moveIssue(actor, number, to, deps);
 		} else {
-			await moveCase(actor, kind, number, to);
+			await moveCase(actor, kind, number, { from, to });
 		}
 	} finally {
 		// Refused too: the viewer's board was out of date.

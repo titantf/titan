@@ -28,7 +28,3 @@ export function useMapCovers(enabled = true): {
 	});
 	return { covers: data ?? NONE, ready: !isPending };
 }
-
-/** The covers alone, for a server's picture (modes.ts `coverOf`). */
-export const useMapThumbnails = (): ReadonlyMap<string, string> =>
-	useMapCovers().covers;

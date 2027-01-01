@@ -328,6 +328,18 @@ test("Installations shows its name, its author and the update", async ({
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(SMILEY);
 });
 
+test("an update that runs can't be started twice", async ({ page }) => {
+	await open(page, "custom", [...CALM, "gamebanana-update"]);
+	const row = page.getByRole("row").filter({ hasText: SMILEY });
+	const update = row.getByRole("button", { name: `Update ${SMILEY}` });
+	await update.click();
+	await expect(update).toHaveAttribute("aria-busy", "true");
+	await expect(page.getByText(`${SMILEY} is installed.`)).toBeVisible({
+		timeout: 15_000,
+	});
+	await expect(update).toHaveCount(0);
+});
+
 for (const theme of ["dark", "light"] as const) {
 	for (const [width, height] of [
 		[1280, 800],

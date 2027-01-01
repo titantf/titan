@@ -195,6 +195,24 @@ async fn one_of_two_stays_and_one_can_be_parked() {
 }
 
 #[tokio::test]
+async fn a_restored_hud_takes_the_place_of_one_that_stayed() {
+    let player = Player::new(&[
+        "custom/toonhud/resource/clientscheme.res",
+        "custom/titan-mysthud/scripts/hudlayout.res",
+        "custom/titan-station/scripts/ma_pu/mvm_pu.txt",
+    ]);
+    let kept = ["titan-mysthud".to_owned(), "titan-station".to_owned()];
+    let on = |name: &str, on: bool| (name.to_owned(), on);
+    assert!(make_room(&player.state, &[], closed).await.expect("nothing stayed").is_empty());
+    assert_eq!(make_room(&player.state, &kept, closed).await.expect("parked"), ["titan-mysthud"]);
+    assert_eq!(player.huds().await, [on("toonhud", true), on("titan-mysthud", false)]);
+    assert!(player.tf("custom/titan-station").is_dir());
+    let all = ["toonhud".to_owned()];
+    assert!(make_room(&player.state, &all, closed).await.expect("the backup had no HUD").is_empty());
+    assert_eq!(player.huds().await[0], on("toonhud", true));
+}
+
+#[tokio::test]
 async fn no_hud_moves_while_tf2_runs() {
     let player = Player::new(&[
         "custom/toonhud/resource/clientscheme.res",

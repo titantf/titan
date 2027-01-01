@@ -1,13 +1,16 @@
 // PUT /comments/:id/reactions (#1235): an emote reaction on a forum reply, by
 // the rules of a thread's own. Mounted on /api/forum next to ../forum.ts.
 import type { ToggleReactionResponse } from "@hype/contracts/forum";
+import {
+	reactionBodySchema,
+	reactionGroupSchema,
+} from "@hype/contracts/reactions";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import {
 	type AppEnv,
 	currentUser,
-	objectId,
 	rateLimit,
 	requireUser,
 	validate,
@@ -19,19 +22,7 @@ import { idParam } from "./shared";
 
 const reactionsSchema = z.object({
 	reacted: z.boolean(),
-	reactions: z.array(
-		z.object({
-			count: z.number(),
-			emote: z.object({
-				id: z.string(),
-				image: z.string(),
-				mine: z.boolean(),
-				name: z.string(),
-			}),
-			mine: z.boolean(),
-			reactors: z.array(z.string()),
-		})
-	),
+	reactions: z.array(reactionGroupSchema),
 	reward: z
 		.object({
 			gems: z.number(),
@@ -45,10 +36,13 @@ export const forumCommentReactionRoutes = new Hono<AppEnv>().put(
 	describe({
 		errors: [
 			{ code: "INVALID_EMOTE", status: 400 },
+			{ code: "BLOCKED", status: 403 },
+			{ code: "REACTIONS_OFF", status: 403 },
 			{ code: "THREAD_ARCHIVED", status: 403 },
 			{ code: "THREAD_LOCKED", status: 403 },
 			{ code: "COMMENT_NOT_FOUND", status: 404 },
 			{ code: "THREAD_NOT_FOUND", status: 404 },
+			{ code: "TOO_MANY_REACTIONS", status: 409 },
 		],
 		response: reactionsSchema,
 		summary:
@@ -60,7 +54,7 @@ export const forumCommentReactionRoutes = new Hono<AppEnv>().put(
 	rateLimit({ key: "forum.react", max: 30, windowMs: 60_000 }),
 	idempotent({ required: false }),
 	validate("param", idParam),
-	validate("json", z.object({ emoteId: objectId, reacted: z.boolean() })),
+	validate("json", reactionBodySchema),
 	async (c) => {
 		const user = currentUser(c);
 		const { emoteId, reacted } = c.req.valid("json");

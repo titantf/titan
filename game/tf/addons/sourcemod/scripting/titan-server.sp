@@ -165,6 +165,7 @@
 #include "titan-server/resized.sp"
 #include "titan-server/hookkeep.sp"
 #include "titan-server/arrows.sp"
+#include "titan-server/mapthin.sp"
 #include "titan-server/mapslots-pure.sp"
 #include "titan-server/mapslots.sp"
 #include "titan-server/mapprops-pure.sp"
@@ -273,6 +274,7 @@ public void OnPluginStart()
 
 public void OnPluginEnd()
 {
+	Template_Undo();
 	Cvars_OnPluginEnd();
 	Edicts_OnPluginEnd();
 	ContentOff_OnPluginEnd();
@@ -301,12 +303,15 @@ public void OnLibraryRemoved(const char[] name)
 	if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = false;
+		Rcon_OnApiGone();
+		Content_DropFetch();
 	}
 }
 
 /** Before the map's entities exist. */
 public void OnMapInit(const char[] mapName)
 {
+	MapThin_OnMapInit(mapName);
 	MapSlots_OnMapInit(mapName);
 	MapProps_OnMapInit(mapName);
 	MapSounds_OnMapInit(mapName);

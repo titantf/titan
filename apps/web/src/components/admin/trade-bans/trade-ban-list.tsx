@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-query";
 import { HandshakeIcon } from "lucide-react";
 
-import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
@@ -26,6 +25,7 @@ import {
 import { api } from "@/lib/api-client";
 
 import { TradeBanDetails } from "./trade-ban-details";
+import { refreshTradeBans, TRADE_BANS_KEY } from "./trade-ban-refresh";
 
 const LISTS = [
 	{ label: "Appeals", value: "appeals" },
@@ -50,7 +50,6 @@ const EMPTY: Record<TradeBanListKey, { hint: string; title: string }> = {
 
 /** Address-bar filter (`?list`); the default stays out of it. */
 const DEFAULTS = { list: "appeals" };
-const TRADE_BANS_KEY = ["admin", "trade-bans"] as const;
 
 /** Every trade ban for staff: appeals to answer first, then the rest. */
 export function TradeBanList() {
@@ -70,11 +69,7 @@ export function TradeBanList() {
 			}),
 		queryKey: [...TRADE_BANS_KEY, list],
 	});
-	const onDone = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: TRADE_BANS_KEY }),
-			queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
-		]);
+	const onDone = () => refreshTradeBans(queryClient);
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	return (
 		<div className="space-y-3">

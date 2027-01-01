@@ -23,9 +23,8 @@
 //   moderation only: never global, no mentions, and no chat reads it. So is
 //   team chat (titantf/titan#2805): the other team could read it on the website.
 // - The other servers also hear "is changing to" / "is now on" of a server that
-//   changes map (titantf/titan#1513, chat/map-lines.ts). Those are not chat
-//   messages: nothing is stored here and a server that was not listening
-//   misses them.
+//   changes map (titantf/titan#1513, chat/map-lines.ts). Nothing is stored
+//   here: a server that was not listening misses them.
 // - Joins, leaves and hops of the public servers come the same way
 //   (titantf/titan#1569, chat/player-lines.ts), never to a server they are
 //   about: it shows its own. A server does hear who opened its own chat on
@@ -69,6 +68,7 @@ import {
 	sendMentionNotices,
 	usable,
 } from "../../chat/mention-people";
+import { withoutGagged } from "../../chat/network-gags";
 import {
 	type PlayerLineRow,
 	playerLineText,
@@ -288,7 +288,8 @@ export async function drawOwnLine(
 	};
 }
 
-async function toLines(rows: Row[]): Promise<GameChatLine[]> {
+async function toLines(stored: Row[]): Promise<GameChatLine[]> {
+	const rows = await withoutGagged(stored);
 	const [cards, names, shown] = await Promise.all([
 		loadProfileCards(
 			rows.map((r) => r.steamId),

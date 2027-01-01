@@ -170,7 +170,7 @@ export async function toListItems(
 		legacyId: typeof t.legacyId === "number" ? t.legacyId : null,
 		locked: Boolean(t.locked),
 		pinned: Boolean(t.pinned),
-		reactions: t.reactionCount ?? 0,
+		reactions: t.allowReactions === false ? 0 : (t.reactionCount ?? 0),
 		solved: Boolean(t.answerId),
 		tags: (t.tagIds ?? [])
 			.map((id) => byId.get(String(id)))

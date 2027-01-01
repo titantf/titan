@@ -34,6 +34,17 @@ export function effectiveEnd(e: EventTimes): Date {
 	return e.endAt ?? e.startAt;
 }
 
+/** Mongo clauses for "has not ended at `now`" (mirrors `effectiveEnd`). */
+export const notEnded = (now: Date): Record<string, unknown>[] => [
+	{ endAt: { $gte: now } },
+	{ startAt: { $gte: now } },
+	// All-day events (end == start) cover 24 hours from their start.
+	{
+		$expr: { $eq: ["$endAt", "$startAt"] },
+		startAt: { $gte: new Date(now.getTime() - DAY_MS) },
+	},
+];
+
 /** Live: now within [start, end], or an all-day event on its day. */
 export function isLive(e: EventTimes, now = new Date()): boolean {
 	const t = now.getTime();

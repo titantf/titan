@@ -23,6 +23,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
+import { isNotFound } from "@/lib/api";
 import { keyedByOccurrence } from "@/lib/cache";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
 import { copyMarks, copyName } from "@/lib/item-copy";
@@ -75,9 +76,38 @@ function entryNote(g: GiveawayDetail, signedIn: boolean): string | null {
 	if (g.entered) {
 		return "You're entered";
 	}
-	return g.maxEntries > 0 && g.entryCount >= g.maxEntries
-		? "This giveaway is full"
-		: null;
+	if (g.readOnly) {
+		return "Only members of the guild can enter";
+	}
+	if (g.maxEntries > 0 && g.entryCount >= g.maxEntries) {
+		return "This giveaway is full";
+	}
+	if (!g.canEnterAt) {
+		return null;
+	}
+	return new Date(g.canEnterAt) < new Date(g.endsAt)
+		? `You can enter after 24 hours in the guild, from ${formatDateTime(g.canEnterAt)}`
+		: "You joined the guild too late for this one";
+}
+
+function GiveawayHead({ active, g }: { active: boolean; g: GiveawayDetail }) {
+	return (
+		<View className="gap-2 px-4 pt-5">
+			<View className="flex-row gap-2">
+				<Pill inverted={active}>{active ? "Active" : "Ended"}</Pill>
+				{g.guild ? <Pill>Guild only</Pill> : null}
+			</View>
+			<Text className="font-bold text-foreground text-xl">{g.title}</Text>
+			{g.host ? (
+				<View className="flex-row items-center gap-2">
+					<Avatar size={20} uri={g.host.avatar} />
+					<Text className="flex-1 text-muted text-sm">
+						Hosted by {g.host.name}
+					</Text>
+				</View>
+			) : null}
+		</View>
+	);
 }
 
 export default function GiveawayScreen() {
@@ -93,11 +123,14 @@ export default function GiveawayScreen() {
 	const join = useJoinGiveaway(id ?? "");
 
 	const g = detail.data;
-	if (!g) {
+	// Left the guild it is for: `detail.error` is empty while an old answer is
+	// kept, and the page would still offer to join.
+	const gone = isNotFound(detail.failure) ? detail.failure : null;
+	if (!g || gone) {
 		return (
 			<View className="flex-1 bg-background">
 				<StateView
-					error={detail.error}
+					error={gone ?? detail.error}
 					loading={detail.loading}
 					onRetry={detail.refresh}
 				/>
@@ -116,18 +149,7 @@ export default function GiveawayScreen() {
 			}
 		>
 			<Stack.Screen options={{ title: `Giveaway #${g.number}` }} />
-			<View className="gap-2 px-4 pt-5">
-				<Pill inverted={active}>{active ? "Active" : "Ended"}</Pill>
-				<Text className="font-bold text-foreground text-xl">{g.title}</Text>
-				{g.host ? (
-					<View className="flex-row items-center gap-2">
-						<Avatar size={20} uri={g.host.avatar} />
-						<Text className="flex-1 text-muted text-sm">
-							Hosted by {g.host.name}
-						</Text>
-					</View>
-				) : null}
-			</View>
+			<GiveawayHead active={active} g={g} />
 
 			<View className="mt-4 border-border border-t">
 				<InfoRow
@@ -160,7 +182,9 @@ export default function GiveawayScreen() {
 			</View>
 			{!active && g.returnedToHost ? (
 				<Text className="px-4 pt-4 text-muted text-sm">
-					There was no winner. The items went back to the host's inventory.
+					{g.fromPool
+						? "There was no winner. The items went back to the prize pool of the guild."
+						: "There was no winner. The items went back to the host's inventory."}
 				</Text>
 			) : null}
 

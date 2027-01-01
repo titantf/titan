@@ -5,12 +5,14 @@
 #define TALK_WATCH_SECONDS 0.5
 #define TALK_RANGE 600.0
 #define TALK_NEAR 250.0
-#define TALK_HEAD 88.0
+#define TALK_HEAD 122.0             // over his name (sign.sp)
 #define TALK_SECONDS 6.0
 #define TALK_PAUSE_SECONDS 4.0
 #define TALK_HOVER_SECONDS 40.0
+#define TALK_IDLE_SECONDS 40.0      // and this much later when nobody near looks at him
 
 static Handle s_Watch;
+static int s_Last[MERCHANT_COUNT][Say_Count]; // the line of each kind he said last, + 1
 
 /** Look who is near while a merchant stands on the map; stops with the last one. */
 void Talk_Watch()
@@ -33,18 +35,20 @@ public Action Timer_Watch(Handle timer)
 	{
 		if (g_Merchant[who].out && Spawn_Stands(who, now))
 		{
+			Sign_Watch(who);
+			Look_Pick(who);
 			Talk_Look(who, now);
 		}
 	}
 	return Plugin_Continue;
 }
 
-/** A player who is new here gets a hint and his name; one who only looks, a line now and then. */
+/** A player who is new here gets a hint and his name; one who only looks or stands there, a line now and then. */
 static void Talk_Look(int who, float now)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Merchants_IsPlayer(client) || TitanAfk_Is(client))
+		if (!Merchants_IsPlayer(client) || TitanAfk_Is(client) || Titan_IsHidden(client)) // his bubble would give a Spy away
 		{
 			continue;
 		}
@@ -62,7 +66,7 @@ static void Talk_Look(int who, float now)
 			g_Merchant[who].hoverAt = now + TALK_HOVER_SECONDS;
 			continue;
 		}
-		if (now >= g_Merchant[who].hoverAt && Talk_LooksAt(client, who))
+		if (now >= g_Merchant[who].hoverAt + (Talk_LooksAt(client, who) ? 0.0 : TALK_IDLE_SECONDS))
 		{
 			g_Merchant[who].hoverAt = now + TALK_HOVER_SECONDS;
 			Talk_Ambient(who, Say_Hover, client);
@@ -96,7 +100,9 @@ void Talk_Say(int who, int say, int client = 0, const char[] team = "")
 		say = Say_Secret;
 	}
 	char line[256], shown[320];
-	strcopy(line, sizeof(line), g_sMerchantLine[g_iMerchantFirst[who][say] + GetRandomInt(0, g_iMerchantLines[who][say] - 1)]);
+	int pick = Merchants_Choice(g_iMerchantLines[who][say], s_Last[who][say] - 1, GetURandomFloat());
+	s_Last[who][say] = pick + 1;
+	strcopy(line, sizeof(line), g_sMerchantLine[g_iMerchantFirst[who][say] + pick]);
 	if (client > 0)
 	{
 		char name[MAX_NAME_LENGTH];
@@ -107,6 +113,8 @@ void Talk_Say(int who, int say, int client = 0, const char[] team = "")
 	FormatEx(shown, sizeof(shown), "%s\n%s", g_sMerchantName[who], line);
 	Titan_HintSafe(shown, sizeof(shown));
 	g_Merchant[who].quietUntil = GetGameTime() + TALK_SECONDS + TALK_PAUSE_SECONDS;
+	int[] near = new int[MaxClients];
+	int count;
 	for (int viewer = 1; viewer <= MaxClients; viewer++)
 	{
 		if (!Merchants_IsPlayer(viewer))
@@ -118,8 +126,10 @@ void Talk_Say(int who, int say, int client = 0, const char[] team = "")
 		if (GetVectorDistance(feet, g_Merchant[who].at) <= TALK_RANGE && Merchants_Sees(viewer, who))
 		{
 			Talk_Bubble(viewer, who, shown);
+			near[count++] = viewer;
 		}
 	}
+	Voice_Say(who, say, near, count);
 }
 
 static void Talk_Bubble(int viewer, int who, const char[] text)

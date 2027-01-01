@@ -53,7 +53,10 @@ export async function seedEvents(s: Seeder): Promise<void> {
 	}
 	const publicEvents = await EventModel.find({ pending: false }).lean();
 	for (const [i, event] of publicEvents.entries()) {
-		for (const [n, u] of s.players.slice(i * 3, i * 3 + 8).entries()) {
+		// An event that is over takes no answers.
+		const over = (event.endAt ?? event.startAt) <= new Date();
+		const guests = over ? [] : s.players.slice(i * 3, i * 3 + 8);
+		for (const [n, u] of guests.entries()) {
 			await s.attempt(u, "PUT", `/events/${event._id}/rsvp`, {
 				response: (["yes", "yes", "maybe", "no"] as const)[n % 4],
 			});

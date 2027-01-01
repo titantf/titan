@@ -15,7 +15,15 @@ import { ENV } from "../../../env.server";
 import { hitMongo } from "../../../lib/rate-limit";
 import { tradingDeps } from "../trading/live-deps";
 import { type ListingsAnswer, readListings } from "./backpack-tf";
-import { KEY, keyScrap, PRICE_PRIORITY, saleKeyScrap } from "./item-prices";
+import {
+	KEY,
+	keyScrap,
+	marketKeyScrap,
+	PRICE_MAX_AGE_MS,
+	PRICE_PRIORITY,
+	saleKeyRate,
+	wholeScrap,
+} from "./item-prices";
 import {
 	type ListingPrice,
 	priceOfListings,
@@ -63,7 +71,7 @@ export interface PriceRefresh {
 }
 
 type PriceRow = Pick<Tf2ItemPriceDoc, "key" | "nameAt" | "priority" | "spec"> &
-	Partial<SaleFields>;
+	Partial<Pick<Tf2ItemPriceDoc, "fetchedAt" | "scrap"> & SaleFields>;
 
 async function pause(ms: number, now: number): Promise<void> {
 	await RateLimitModel.updateOne(
@@ -94,9 +102,13 @@ async function nextRow(now: number): Promise<PriceRow | null> {
 const saveRow = (key: string, fields: Partial<Tf2ItemPriceDoc>) =>
 	Tf2ItemPriceModel.updateOne({ key }, { $set: fields });
 
-/** What a row becomes once backpack.tf has answered about one of its names. */
+/**
+ * What a row becomes once backpack.tf has answered about one of its names. An
+ * answer without a price does not take away one that is young enough to show:
+ * it may be a bad moment of backpack.tf, and the next round asks again.
+ */
 export function answeredRow(
-	row: Pick<Tf2ItemPriceDoc, "nameAt" | "priority">,
+	row: Pick<PriceRow, "fetchedAt" | "nameAt" | "priority" | "scrap">,
 	price: ListingPrice | null,
 	names: number,
 	now: number
@@ -109,29 +121,38 @@ export function answeredRow(
 		row.priority === PRICE_PRIORITY.trade
 			? TRADE_REFRESH_MS
 			: BACKPACK_REFRESH_MS;
+	const nextFetchAt = new Date(now + refreshMs);
+	const young =
+		row.scrap &&
+		row.fetchedAt &&
+		now - row.fetchedAt.getTime() <= PRICE_MAX_AGE_MS;
+	if (!price && young) {
+		return { nameAt: 0, nextFetchAt };
+	}
 	return {
 		fetchedAt: new Date(now),
 		listings: price?.listings ?? 0,
 		nameAt: price ? row.nameAt : 0,
-		nextFetchAt: new Date(now + refreshMs),
+		nextFetchAt,
 		scrap: price?.scrap ?? null,
 	};
 }
 
 interface Asked {
+	/** What a key counts for in the price shown as a guide. */
+	guideKey: number;
 	name: string;
 	names: number;
 	now: number;
 	row: PriceRow;
 	/** What a key counts for in a sale price; null = no sale price now. */
 	saleKey: number | null;
-	scrapPerKey: number;
 	tool: boolean;
 }
 
 async function saveAnswer(
 	answer: ListingsAnswer,
-	{ name, names, now, row, saleKey, scrapPerKey, tool }: Asked
+	{ guideKey, name, names, now, row, saleKey, tool }: Asked
 ): Promise<PriceRefresh> {
 	if (answer.outcome === "limited") {
 		await pause(answer.retryMs, now);
@@ -146,7 +167,7 @@ async function saveAnswer(
 		return { name, outcome: "failed" };
 	}
 	const listings = answer.outcome === "listings" ? answer.listings : [];
-	const wanted = { keyScrap: scrapPerKey, name, spec: row.spec, tool };
+	const wanted = { keyScrap: guideKey, name, spec: row.spec, tool };
 	const price = priceOfListings(listings, wanted);
 	const salePrice =
 		saleKey === null
@@ -156,7 +177,7 @@ async function saveAnswer(
 	await saveRow(row.key, {
 		...fields,
 		// Only with a full answer: another name of the item may come first.
-		...(fields.fetchedAt ? nextSale(row, salePrice, now) : {}),
+		...(fields.nextFetchAt ? nextSale(row, salePrice, now) : {}),
 	});
 	return { name, outcome: price ? "priced" : "unpriced" };
 }
@@ -191,17 +212,16 @@ export async function refreshNextPrice(
 		return { outcome: "paused" };
 	}
 	const answer = await readListings({ fetch: fetchImpl, name, token });
+	// The key's own listings ask metal, and its first price needs no other.
+	const isKey = spec.defindex === KEY;
+	const market = isKey ? null : await marketKeyScrap(catalog);
 	return await saveAnswer(answer, {
+		guideKey: market ? wholeScrap(market) : scrapPerKey,
 		name,
 		names: names.length,
 		now,
 		row,
-		// The key's own listings ask metal, and its first price needs no other.
-		saleKey:
-			spec.defindex === KEY
-				? scrapPerKey
-				: await saleKeyScrap(catalog, scrapPerKey),
-		scrapPerKey,
+		saleKey: isKey ? scrapPerKey : saleKeyRate(market, scrapPerKey),
 		tool: catalog.item(spec.defindex)?.kind === "tool",
 	});
 }

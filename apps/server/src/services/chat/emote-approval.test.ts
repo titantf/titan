@@ -22,6 +22,11 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import {
+	ensureEmoteCache,
+	hasEmoteImage,
+	invalidateEmoteCache,
+} from "../core/format";
 import { emoteExists, emotePicker, findEmotesByNames } from "../forum/emotes";
 import { ObjectId } from "./db";
 import {
@@ -188,6 +193,17 @@ describe("emote approval (#529)", () => {
 		expect(await codeOf(deleteEmote(other, id, { now }))).toBe("FORBIDDEN");
 		await deleteEmote(player, id, { now });
 		expect(await EmoteModel.countDocuments({})).toBe(0);
+	});
+
+	test("a deleted emote is no longer drawn in posts", async () => {
+		const mod = actor("mod");
+		const { id } = await add(mod, "shown");
+		invalidateEmoteCache();
+		await ensureEmoteCache();
+		expect(hasEmoteImage("shown")).toBe(true);
+		await deleteEmote(mod, id, { moderator: true });
+		await ensureEmoteCache();
+		expect(hasEmoteImage("shown")).toBe(false);
 	});
 
 	test("staff deleting someone else's emote is one row in the staff log", async () => {

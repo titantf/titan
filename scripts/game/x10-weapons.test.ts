@@ -69,4 +69,28 @@ describe("x10 weapons", () => {
 		expect(check).toBeGreaterThan(0);
 		expect(hook.indexOf("Timer_RegenRazorback")).toBeGreaterThan(check);
 	});
+
+	test("a Dead Ringer feign keeps what a real death resets (#6375)", () => {
+		const plugin = read("server/plugins/tf2x10.sp");
+		const from = plugin.indexOf("public Action OnPlayerDeath(");
+		const death = plugin.slice(from, plugin.indexOf("\n}\n", from));
+		expect(death).toContain(
+			'bool feign = (GetEventInt(event, "death_flags") & TF_DEATHFLAG_DEADRINGER) != 0;'
+		);
+		expect(death).toContain("\tif (!feign)\n\t{\n\t\tResetVariables(client);");
+		expect(death.match(/ResetVariables\(/gu)).toHaveLength(1);
+	});
+
+	test("tf2x1000.sp: the Backburner is looked for on the Pyro, not on the airblasted boss (#6409)", () => {
+		const plugin = read("server/plugins/tf2x1000.sp");
+		const hook = plugin.slice(plugin.indexOf("Action OnObjectDeflected"));
+		const deflected = hook.slice(0, hook.indexOf("//Backburner"));
+		expect(deflected).toContain(
+			'int pyro = GetClientOfUserId(GetEventInt(event, "userid"));'
+		);
+		expect(deflected).toContain(
+			'GetEntPropEnt(pyro, Prop_Send, "m_hActiveWeapon")'
+		);
+		expect(deflected).toContain("FF2_GetBossIndex(client)");
+	});
 });

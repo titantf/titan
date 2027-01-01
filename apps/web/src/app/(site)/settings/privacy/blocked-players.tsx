@@ -12,7 +12,7 @@ import {
 } from "@hype/ui/components/empty";
 
 import { MoreSkeleton } from "@/components/site/load-more";
-import { QueryView } from "@/components/site/query-state";
+import { QueryError, QueryView } from "@/components/site/query-state";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import {
 	type BlockRow,
@@ -82,6 +82,7 @@ export function BlockedPlayersList() {
 	const t = useT();
 	const list = useBlockList();
 	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+	const moreFailed = list.isFetchNextPageError && !list.isFetchingNextPage;
 	return (
 		<QueryView
 			data={list.data ? rows : undefined}
@@ -119,7 +120,16 @@ export function BlockedPlayersList() {
 							<MoreSkeleton className="h-10 rounded-lg" />
 						</div>
 					) : null}
-					{list.hasNextPage && !list.isFetchingNextPage ? (
+					{moreFailed ? (
+						<div className="py-3">
+							<QueryError
+								error={list.error}
+								onRetry={() => list.fetchNextPage()}
+								title={t("Couldn't load more players")}
+							/>
+						</div>
+					) : null}
+					{list.hasNextPage && !list.isFetchingNextPage && !moreFailed ? (
 						<div className="flex justify-center py-3">
 							<Button
 								onClick={() => list.fetchNextPage()}

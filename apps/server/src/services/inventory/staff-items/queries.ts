@@ -6,7 +6,7 @@ import {
 	consumableTypes,
 } from "@hype/contracts/consumable-kinds";
 import { filterBaseType, kindOfFilter } from "@hype/contracts/item-type-filter";
-import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { ITEM_QUALITIES, MOMENT_QUALITIES } from "@hype/contracts/items";
 import { OTHER_SHOP_CURRENCIES } from "@hype/contracts/shop-currency";
 import {
 	ITEM_EXP_MAX,
@@ -58,11 +58,12 @@ type Filter = Record<string, unknown>;
 const HISTORY_MAX = 50;
 const LEGACY_ID = /^\d{1,9}$/;
 const NOT_RETIRED = { retiredAt: null };
-/** Priced items the shop never sells: random ones (#1770), and poses that look
- * the same as another one (#1968). */
+/** Priced items the shop never sells: random ones (#1770), poses that look the
+ * same as another one (#1968), and the rarity of a moment (#299). */
 const NEVER_SOLD = [
 	{ function: RANDOM_ITEM_FUNCTION },
 	{ function: LOOKALIKE_FUNCTION },
+	{ quality: { $in: [...MOMENT_QUALITIES] } },
 ];
 /** Priced in credits or in gems (#233). */
 const PRICED = [

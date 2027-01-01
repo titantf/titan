@@ -13,6 +13,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { resolveEmotes } from "../../chat/emotes";
 import type { StoredMention } from "../../chat/mentions";
 import type { AuthorSummary } from "../authors";
+import { SocialError } from "../errors";
 import { mentionsAmong } from "../messages/mentions";
 import {
 	assertMayWrite,
@@ -47,14 +48,29 @@ async function mentionsIn(
 	);
 }
 
-/** Sends `text`. `picked`: SteamIDs the writer chose from the @ list. */
+/** The writer changed guild: the text was for the chat of the old one. */
+const otherGuildChat = () =>
+	new SocialError(
+		404,
+		"CHAT_NOT_FOUND",
+		"You are in another guild now. Your message was not sent."
+	);
+
+/**
+ * Sends `text`. `picked`: SteamIDs the writer chose from the @ list. `seenId`:
+ * the chat they had open, when they say so; nothing is sent to another one.
+ */
 export async function sendGroupMessage(
 	viewerId: ObjectId,
 	ref: string,
 	text: string,
-	picked: readonly string[] = []
+	picked: readonly string[] = [],
+	seenId?: string
 ): Promise<SentGroupMessage<AuthorSummary>> {
 	const chat = await openChat(viewerId, ref);
+	if (seenId && seenId !== String(chat._id)) {
+		throw otherGuildChat();
+	}
 	if (chat.me.silencedAt) {
 		throw silencedError();
 	}
@@ -102,7 +118,7 @@ export async function sendGroupMessage(
 			text,
 		};
 	});
-	await ringForMessage(chat, viewerId, mentions ?? []);
+	await ringForMessage(chat, row);
 	const [shown] = await shownMessages(
 		chat,
 		viewerId,

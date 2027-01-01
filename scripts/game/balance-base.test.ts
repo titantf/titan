@@ -76,6 +76,58 @@ test("a Festive or Genuine copy has the stats of its weapon on Freak Fortress ma
 	}
 });
 
+/** The weapon and its copies, and what they share in the x10 and x1000 lists. */
+const SHARED = [
+	{
+		attribute: "sapper damage penalty hidden",
+		copies: ["736", "933", "1080", "1102"],
+		lists: ["x10", "x1000", "x1000-pvp"],
+		weapon: "735",
+	},
+	{
+		attribute: "airblast vertical pushback scale",
+		copies: ["208", "741", "15005", "15090", "15141", "30474"],
+		lists: ["x1000", "x1000-mvm", "x1000-pvp"],
+		weapon: "tf_weapon_flamethrower",
+	},
+	{
+		attribute: "damage bonus",
+		copies: ["190", "221", "660", "999", "30667"],
+		lists: ["x10"],
+		weapon: "tf_weapon_bat",
+	},
+	{
+		attribute: "fire rate bonus",
+		copies: ["221", "999"],
+		lists: ["x10"],
+		weapon: "tf_weapon_bat",
+	},
+] as const;
+
+/** One attribute of every weapon in a list, by item id or weapon class. */
+function valuesOf(list: keyof typeof BASES, attribute: string) {
+	const configs = join(
+		import.meta.dir,
+		"../../game/tf/addons/sourcemod/configs"
+	);
+	const weapons = readWeapons(readFileSync(join(configs, BASES[list]), "utf8"));
+	return new Map(
+		weapons.map((row) => [row.key, new Map(row.attributes).get(attribute)])
+	);
+}
+
+for (const { attribute, copies, lists, weapon } of SHARED) {
+	test(`${weapon}: every copy has its "${attribute}" (#6809)`, () => {
+		for (const list of lists) {
+			const values = valuesOf(list, attribute);
+			expect(values.get(weapon), list).toBeDefined();
+			for (const copy of copies) {
+				expect(values.get(copy), `${list} ${copy}`).toBe(values.get(weapon));
+			}
+		}
+	});
+}
+
 test("skins with the same stats are one weapon, others keep their name", () => {
 	const block = (key: string, name: string, value: string) =>
 		`"${key}" //${name}\n{\n"damage bonus" "${value}"\n}`;

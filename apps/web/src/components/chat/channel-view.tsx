@@ -7,10 +7,11 @@ import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDownIcon, HistoryIcon } from "lucide-react";
+import { HistoryIcon } from "lucide-react";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { channelStub } from "@/components/chat/channel-identity";
 import { SAMPLE_ENTRIES } from "@/components/chat/chat-samples";
+import { JumpToLatest } from "@/components/chat/jump-to-latest";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
@@ -21,34 +22,10 @@ import { toast } from "@/lib/toast";
 import { ChannelHeader } from "./channel-header";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
-import { newMessagesLabel, withDivider } from "./unread";
+import { withDivider } from "./unread";
 import { useChannelFeed } from "./use-channel-feed";
 import { useChannelScroll } from "./use-channel-scroll";
 import { useDrawnLines } from "./use-drawn-lines";
-
-/** The way down: blue with the count while unread messages wait below. */
-function JumpToLatest({
-	count,
-	onClick,
-}: {
-	count: number;
-	onClick: () => void;
-}) {
-	return (
-		<Button
-			className={cn(
-				"absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md",
-				count > 0 ? "bg-brand text-brand-foreground hover:bg-brand/85" : null
-			)}
-			onClick={onClick}
-			size="sm"
-			variant="secondary"
-		>
-			<ChevronDownIcon />
-			{count > 0 ? newMessagesLabel(count) : "Jump to latest"}
-		</Button>
-	);
-}
 
 /**
  * One open chat channel: header, history, live updates and the composer.

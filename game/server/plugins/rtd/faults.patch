@@ -1,0 +1,197 @@
+Faults of seven perks (titantf/titan#6531). Full Ubercharge: the next player in the slot of a Medic who left got the longer
+charge, without end. PowerPlay: it never ended for a player who had an outline already. Forced Taunt: no taunt when an earlier
+perk left a large number. Hat Throw, Sunlight Spear, Explosive Arrows, Team Criticals: a script error when the player they
+belong to left. 2027-01-01, titantf, GPL-3.0.
+
+diff --git a/scripting/rtd/perks/explosivearrows.sp b/scripting/rtd/perks/explosivearrows.sp
+index 79f3c2c..ba12151 100644
+--- a/scripting/rtd/perks/explosivearrows.sp
++++ b/scripting/rtd/perks/explosivearrows.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): an arrow whose archer left does not explode.
+ */
+ 
+ #define Damage Float[0]
+@@ -41,12 +43,14 @@ public void ExplosiveArrows_OnArrowSpawn(const int client, const int iArrow)
+ 
+ public void ExplosiveArrows_ArrowTouch(int iEntity, int iOther)
+ {
++	int client = GetEntPropEnt(iEntity, Prop_Send, "m_hOwnerEntity");
++	if (!IsValidClient(client))
++		return; // left the game
++
+ 	int iExplosion = CreateEntityByName("env_explosion");
+ 	if (iExplosion <= MaxClients)
+ 		return;
+ 
+-	int client = GetEntPropEnt(iEntity, Prop_Send, "m_hOwnerEntity");
+-
+ 	DispatchKeyValueFloat(iExplosion, "iMagnitude", Cache[client].Damage);
+ 	DispatchKeyValueFloat(iExplosion, "DamageForce", Cache[client].Force);
+ 	DispatchKeyValueFloat(iExplosion, "iRadiusOverride", Cache[client].Radius);
+diff --git a/scripting/rtd/perks/forcedtaunt.sp b/scripting/rtd/perks/forcedtaunt.sp
+index 353daf8..426e299 100644
+--- a/scripting/rtd/perks/forcedtaunt.sp
++++ b/scripting/rtd/perks/forcedtaunt.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): the first taunt does not wait for a number an earlier perk left.
+ */
+ 
+ #define Interval Float[0]
+@@ -40,6 +42,7 @@ public void ForcedTaunt_Init(const Perk perk)
+ void ForcedTaunt_ApplyPerk(const int client, const Perk perk)
+ {
+ 	Cache[client].Interval = perk.GetPrefFloat("interval", 1.0);
++	Cache[client].NextTaunt = 0.0;
+ 
+ 	ForcedTaunt_Perform(client);
+ 	Cache[client].Repeat(0.1, ForcedTaunt_Perform);
+diff --git a/scripting/rtd/perks/fullubercharge.sp b/scripting/rtd/perks/fullubercharge.sp
+index d7293f2..8ad6828 100644
+--- a/scripting/rtd/perks/fullubercharge.sp
++++ b/scripting/rtd/perks/fullubercharge.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): a player who leaves takes the longer charge along.
+ */
+ 
+ #define UberchargeDeployed Int[0]
+@@ -79,6 +81,7 @@ public void FullUbercharge_RemovePerk(const int client, const RTDRemoveReason eR
+ 	hData.WriteCell(GetClientUserId(client));
+ 	hData.WriteCell(Cache[client].GetEnt(CarriedMedigun).Reference);
+ 	hData.WriteCell(Cache[client].MedigunEffect);
++	hData.WriteCell(client);
+ 
+ 	CreateTimer(0.2, Timer_FullUbercharge_ExtendCharge, hData, TIMER_REPEAT | TIMER_DATA_HNDL_CLOSE);
+ }
+@@ -117,7 +120,16 @@ public Action Timer_FullUbercharge_ExtendCharge(Handle hTimer, DataPack hData)
+ 
+ 	int client = GetClientOfUserId(hData.ReadCell());
+ 	if (!client)
++	{
++		// Left the game: the next player in this slot must not get the longer charge.
++		hData.ReadCell();
++		hData.ReadCell();
++		client = hData.ReadCell();
++		g_eFullUberchargeExtendUbercharge.Unset(client);
++		g_eFullUberchargeExtendKritzkrieg.Unset(client);
++		g_eFullUberchargeExtendMegaHeal.Unset(client);
+ 		return Plugin_Stop;
++	}
+ 
+ 	int iMedigun = EntRefToEntIndex(hData.ReadCell());
+ 	if (iMedigun > MaxClients && GetEntPropFloat(iMedigun, Prop_Send, "m_flChargeLevel") > 0.05)
+diff --git a/scripting/rtd/perks/hatthrow.sp b/scripting/rtd/perks/hatthrow.sp
+index 4cd4534..884bcb5 100644
+--- a/scripting/rtd/perks/hatthrow.sp
++++ b/scripting/rtd/perks/hatthrow.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): a hat whose thrower left does no damage.
+ */
+ 
+ #define MODEL_HAT "models/player/items/all_class/all_domination_Scout.mdl"
+@@ -150,7 +152,7 @@ public Action Event_HatThrow_OnHatTouch(int iHat, int client)
+ 	if (1 <= client <= MaxClients)
+ 	{
+ 		int iAttacker = GetEntPropEnt(iHat, Prop_Send, "m_hOwnerEntity");
+-		if (iAttacker && CanPlayerBeHurt(client, iAttacker))
++		if (IsValidClient(iAttacker) && CanPlayerBeHurt(client, iAttacker))
+ 			TakeDamage(client, iHat, iAttacker, Cache[iAttacker].Damage, DMG_CLUB);
+ 
+ 		EmitSoundToAll(g_sSoundHatHit[GetRandomInt(0, 2)], iHat);
+diff --git a/scripting/rtd/perks/powerplay.sp b/scripting/rtd/perks/powerplay.sp
+index 4375bd6..5855190 100644
+--- a/scripting/rtd/perks/powerplay.sp
++++ b/scripting/rtd/perks/powerplay.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): it also ends for a player who has an outline already.
+ */
+ 
+ #define SOUND_BUFF "ambient/chamber_open.wav"
+@@ -172,14 +174,15 @@ void PowerPlay_Apply(const int client)
+ 		}
+ 	}
+ 
++	// Set before the outline: a player can have one already, then there is no second one, but the perk still has to end.
++	g_eInGodmode.Set(client);
++
+ 	int iGlow = AttachGlow(client);
+ 	if (iGlow <= MaxClients)
+ 		return;
+ 
+ 	Cache[client].SetEnt(Glow, iGlow);
+ 	SDKHook(client, SDKHook_PostThinkPost, PowerPlay_OnGlowUpdate);
+-
+-	g_eInGodmode.Set(client);
+ }
+ 
+ public void PowerPlay_RemovePerk(const int client, const RTDRemoveReason eRemoveReason)
+diff --git a/scripting/rtd/perks/sunlightspear.sp b/scripting/rtd/perks/sunlightspear.sp
+index e8fe415..1aaa4c4 100644
+--- a/scripting/rtd/perks/sunlightspear.sp
++++ b/scripting/rtd/perks/sunlightspear.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): a spear whose thrower left goes away.
+ */
+ 
+ #define SOUND_CONJURE "misc/halloween/spell_lightning_ball_cast.wav"
+@@ -140,8 +142,11 @@ void SunlightSpear_OnVoice(const int client)
+ public Action SunlightSpear_OnTouch(const int iProjectile, const int iVictim)
+ {
+ 	int iAttacker = GetEntPropEnt(iProjectile, Prop_Send, "m_hOwnerEntity");
+-	if (!iAttacker)
+-		return Plugin_Handled; // left the game
++	if (!IsValidClient(iAttacker)) // left the game
++	{
++		AcceptEntityInput(iProjectile, "KillHierarchy");
++		return Plugin_Handled;
++	}
+ 
+ 	int iVictimUserId = -1;
+ 	if (1 <= iVictim <= MaxClients)
+diff --git a/scripting/rtd/perks/teamcriticals.sp b/scripting/rtd/perks/teamcriticals.sp
+index ee67937..7711b6f 100644
+--- a/scripting/rtd/perks/teamcriticals.sp
++++ b/scripting/rtd/perks/teamcriticals.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-01 (titantf/titan#6531): a teammate who left has no crits to take away.
+ */
+ 
+ #define SOUND_BUFF "ambient/energy/zap7.wav"
+@@ -142,6 +144,9 @@ void TeamCriticals_UnsetCritBoost(int client, int iTarget)
+ 		return;
+ 
+ 	Cache[client].Flags.Unset(iTarget);
++	if (!IsClientInGame(iTarget))
++		return; // left the game
++
+ 	Shared[iTarget].RemoveCritBoost(iTarget, view_as<CritBoost>(Cache[client].Boost));
+ }
+ 

@@ -131,7 +131,8 @@ export class ChatHub extends EventRing<ChatLiveEvent, ChatLiveEntry> {
 
 /**
  * Compute `build()` once per event and share it between consumers (author
- * cards and emotes of a message are the same for every viewer).
+ * cards and emotes of a message are the same for every viewer). A failed
+ * build is not kept: the next consumer builds again.
  */
 export function memoOf<T>(
 	entry: ChatLiveEntry,
@@ -139,7 +140,13 @@ export function memoOf<T>(
 	build: () => T
 ): T {
 	if (!entry.memo.has(key)) {
-		entry.memo.set(key, build());
+		const value = build();
+		entry.memo.set(key, value);
+		if (value instanceof Promise) {
+			value.catch(() => {
+				entry.memo.delete(key);
+			});
+		}
 	}
 	return entry.memo.get(key) as T;
 }

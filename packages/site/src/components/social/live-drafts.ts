@@ -104,7 +104,8 @@ export function createLiveDrafts(deps: LiveDraftDeps) {
 			id: deps.newId(),
 			pictures: deps.pictures([]),
 			saved: false,
-			words: NO_WORDS,
+			// Players react to a thread unless its writer turns that off (#6345).
+			words: { ...NO_WORDS, allowReactions: place.kind === "thread" },
 		});
 	/** `box`: where it is shown from now on (null: in the window). */
 	const reopen = (draft: FoundDraft, box: string | null) =>
@@ -118,6 +119,8 @@ export function createLiveDrafts(deps: LiveDraftDeps) {
 			pictures: deps.pictures(draft.pictures),
 			saved: draft.local || draft.box !== box ? null : true,
 			words: {
+				// What this browser kept from before #6345 does not say it.
+				allowReactions: draft.allowReactions ?? draft.kind === "thread",
 				approveReplies: draft.approveReplies,
 				audience: draft.audience,
 				cardOff: draft.cardOff,

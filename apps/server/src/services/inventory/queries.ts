@@ -341,11 +341,14 @@ export async function inventorySummary(userId: Id) {
 	const [total, held] = await Promise.all([
 		InventoryItemModel.countDocuments({ userId }),
 		// Copies a game, a giveaway, the lottery or a mystery box holds. The ones
-		// in the player's own collection book are not among them (#1821).
+		// in the player's own collection book are not among them (#1821), nor
+		// are the ones they gave to the prize pool of their guild (#6339).
 		BankItemModel.countDocuments({
 			deleted: false,
 			locked: true,
-			"lockRef.refType": { $nin: [BOOK_REF, STADIUM_REF, TRIP_REF] },
+			"lockRef.refType": {
+				$nin: [BOOK_REF, STADIUM_REF, TRIP_REF, "GuildPool"],
+			},
 			userId,
 		}),
 	]);

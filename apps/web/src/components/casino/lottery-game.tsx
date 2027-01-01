@@ -41,7 +41,7 @@ import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
 import { countLabel, padTicket, ticketsMessage } from "./format";
 import { AutoBuyDialog, useRandomTickets } from "./lottery-auto-buy";
-import { CONTRIBUTION, itemsLine } from "./pick-limit";
+import { CONTRIBUTION, itemsLine, picksAfterRefusal } from "./pick-limit";
 import { QuickItemPick } from "./quick-stake-bar";
 import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
 import { priceLine } from "./stake-price";
@@ -72,7 +72,12 @@ function ContributeDialog({
 				`/api/casino/lottery/${lotteryId}/contribute`,
 				{ itemIds: selected.map((item) => item.id) }
 			),
-		onError: (error) => toast.error(error.message),
+		onError: (error) => {
+			toast.error(error.message);
+			setSelected((now) => picksAfterRefusal(now, error));
+			queryClient.invalidateQueries({ queryKey: LOTTERY_KEY });
+			invalidateStakeItems();
+		},
 		onSuccess: (res) => {
 			toast.success("Thank you!", {
 				description: `${countLabel(res.items, "item", "items")} (${formatCredits(res.sum, { unit: true })}) ${res.items === 1 ? "was" : "were"} contributed into this lottery.`,
@@ -156,7 +161,12 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				`/api/casino/lottery/${view?.lottery.id}/tickets`,
 				input
 			),
-		onError: (error) => toast.error(error.message),
+		onError: (error) => {
+			toast.error(error.message);
+			// Without an answer the tickets can be bought all the same.
+			queryClient.invalidateQueries({ queryKey: LOTTERY_KEY });
+			invalidateMe();
+		},
 		onSuccess: (res, input) => {
 			const { bought, text } = ticketsMessage(input, res);
 			if (bought) {
@@ -384,7 +394,9 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				defaultStart={view.grid.start}
 				luckycoins={luckycoins}
 				maxBatch={view.rules.maxBatch}
-				onBuy={(start, amount) => buy.mutate({ amount, start })}
+				onBuy={(start, amount, done) =>
+					buy.mutate({ amount, start }, { onSuccess: done })
+				}
 				onOpenChange={setAutoOpen}
 				onRandom={(count) => random.mutate(count)}
 				open={autoOpen}

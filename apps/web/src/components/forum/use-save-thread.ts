@@ -13,7 +13,7 @@ import { errorMessage } from "@/lib/error-message";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { toast } from "@/lib/toast";
 import { threadHref } from "./thread-card";
-import { flagsToSend, tagsToSend } from "./thread-flags";
+import { flagsToSend, reactionsToSend, tagsToSend } from "./thread-flags";
 import {
 	type CreateThreadResponse,
 	type DailyReward,
@@ -27,17 +27,20 @@ import { useForumViewer } from "./use-forum-viewer";
  * (#529). `session` is the draft of a new one.
  */
 export function useSaveThread({
+	allowReactions,
 	message,
 	onSaved,
 	opened,
 	session = null,
 	thread,
 }: {
+	allowReactions: boolean;
 	message: string;
 	/** After the thread's page was asked for. */
 	onSaved?: () => void;
 	/** The edited thread, as it was when its form opened. */
 	opened?: {
+		allowReactions: boolean;
 		id: string;
 		locked: boolean;
 		pinned: boolean;
@@ -62,6 +65,7 @@ export function useSaveThread({
 			const body = {
 				message,
 				title,
+				...reactionsToSend(allowReactions, opened),
 				...tagsToSend(tagIds, opened),
 				...(isAdmin ? flagsToSend(thread, opened) : {}),
 			};

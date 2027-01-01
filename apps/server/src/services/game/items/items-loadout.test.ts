@@ -8,7 +8,7 @@ import {
 	ProfileModel,
 	Tf2ActiveLoadoutModel,
 } from "@hype/db";
-import { LoadoutSectionSchema } from "@hype/game-contract";
+import { LOADOUT_SLOTS, LoadoutSectionSchema } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
@@ -228,6 +228,44 @@ describe("loadout events", () => {
 		// A switch after it counts, also within the same second.
 		expect(await switchTo(5, sim.now())).toMatchObject({ applied: true });
 		expect(await inUse()).toBe(5);
+	});
+
+	test("an older change of a slot that arrives late leaves a newer choice", async () => {
+		const { equipFromWebsite } = await import("./web-picks");
+		const sim = await createSimServer(app);
+		sim.connect(A, "Player", sim.now() - 120);
+		await sim.flush();
+		const dye = async (name: string) =>
+			await give(A, (await storeItem({ name, type: "Chat Dye" }))._id);
+		const [red, blue] = [await dye("Red"), await dye("Blue")];
+		const worn = async () =>
+			LoadoutSectionSchema.parse(
+				sectionOf(await sim.snapshot(A, { sections: ["loadout"] }), "loadout")
+			).slots.chatdye?.name;
+		const userId = (await profileOf(A))?.userId;
+		if (!userId) {
+			throw new Error("The player has no profile");
+		}
+		const slot = LOADOUT_SLOTS.chatdye?.id ?? 0;
+		await equipFromWebsite({ steamId: A, userId }, blue, 0, slot);
+
+		const late = { occurredAt: sim.now() - 30 };
+		expect(
+			await run(sim, "items.equip", A, { inventoryId: red }, late)
+		).toMatchObject({ code: "NEWER_CHOICE", status: "rejected" });
+		expect(
+			await run(sim, "items.unequip", A, { slot: "chatdye" }, late)
+		).toMatchObject({ code: "NEWER_CHOICE", status: "rejected" });
+		expect(await run(sim, "items.unequipAll", A, {}, late)).toMatchObject({
+			result: { cleared: 0 },
+		});
+		expect(await worn()).toBe("Blue");
+
+		// A change after it counts, also within the same second.
+		expect(
+			await run(sim, "items.equip", A, { inventoryId: red })
+		).toMatchObject({ status: "applied" });
+		expect(await worn()).toBe("Red");
 	});
 
 	test("unequip all keeps the TF2 loadouts (#4284)", async () => {

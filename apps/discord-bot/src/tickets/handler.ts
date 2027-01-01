@@ -4,8 +4,8 @@
 // form (modal.ts). Sending the form is an interaction of its own: the bot
 // answers "thinking" at once, the backend opens the ticket and copies the
 // files from Discord (which can take longer than the 3 s Discord gives), and
-// the private reply then says the ticket's number, or what went wrong. What
-// people write is never logged.
+// the private reply then says the ticket's number, or what went wrong, with
+// the player's text to copy. What people write is never logged.
 import type { Command, CommandContext } from "../context";
 import {
 	escapeName,
@@ -50,6 +50,24 @@ const SKIPPED: Record<TicketAnswer["skipped"][number]["reason"], string> = {
 	size: "is larger than 10 MB",
 	type: "is not a picture, video or text log",
 };
+
+/**
+ * `response` with what the player wrote: Discord throws a sent form away, so
+ * without it a text that opened no ticket is gone.
+ */
+const withText = (
+	response: InteractionResponse,
+	{ details, message, subject }: TicketInput
+): InteractionResponse => ({
+	...response,
+	data: {
+		...response.data,
+		embeds: [
+			{ description: message, title: subject ?? "What you wrote" },
+			...(details ? [{ description: details }] : []),
+		],
+	},
+});
 
 /** The command itself: the form, or how to link an account first. */
 export const ticketCommand =
@@ -137,6 +155,7 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 					allowed_mentions: { parse: [] },
 					components: data?.components ?? [],
 					content: data?.content ?? "",
+					embeds: data?.embeds ?? [],
 				}),
 				deps
 			);
@@ -157,13 +176,14 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 				kind: input.kind,
 				status: result.status,
 			});
-			response = outcome(input.kind, result);
+			const said = outcome(input.kind, result);
+			response = result.ticket ? said : withText(said, input);
 		} catch (err) {
 			log("error", "ticket not opened", {
 				error: err instanceof Error ? err.message : "error",
 				kind: input.kind,
 			});
-			response = checkTheSite("Something went wrong.");
+			response = withText(checkTheSite("Something went wrong."), input);
 		}
 		await answer(i, input.kind, response);
 	}
@@ -179,10 +199,17 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 			return notice("The message was empty, so nothing was sent.");
 		}
 		if (jobs.size >= (deps.maxPending ?? MAX_PENDING)) {
-			return notice("Too many tickets at once. Try again in a minute.");
+			return withText(
+				notice("Too many tickets at once. Try again in a minute."),
+				input
+			);
 		}
 		jobs.add(open(i, me.id, input), () =>
-			answer(i, input.kind, checkTheSite("The bot is restarting."))
+			answer(
+				i,
+				input.kind,
+				withText(checkTheSite("The bot is restarting."), input)
+			)
 		);
 		return {
 			data: reply({}, true).data,

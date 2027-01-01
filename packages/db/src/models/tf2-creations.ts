@@ -35,6 +35,8 @@ const tf2CreationSchema = new Schema(
 		saveCount: { default: 0, min: 0, required: true, type: Number },
 		/** Share slug: 10 random base62 characters. */
 		slug: { required: true, type: String },
+		/** A draft that is still the copy of somebody else's loadout, as it was worn. */
+		untouched: Boolean,
 		/** The owner. */
 		userId: { ref: "User", required: true, type: ObjectId },
 		visibility: { enum: VISIBILITIES, required: true, type: String },

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small corrections of archive plugins that have no source here (titantf/titan#4086, #4096, #4142, #4144, #4540, #4750).
+"""Small corrections of archive plugins that have no source here (titantf/titan#4086, #4096, #4142, #4144, #4540, #4750, #6531).
 
     python3 -I dodgeball_maps.py <plugin.smx> <new file>
 
@@ -15,6 +15,9 @@ respawned, Death). Now left = GetAlivePlayersCount(2) and dead = GetTeamClientCo
 numbers in that check (functions, variables) are those of our one file.
 Freak Fortress's Blitzkrieg (ff2r_danmaku_abilities 1.3.319, upstream's main too): a Medic's revive counted only when the
 medigun healed nobody (`target == -1`), so it never did, and a player came back without end. Now `target != -1`.
+The same plugin: the line on the screen about a new difficulty went to the boss once per player. Now each player gets it.
+Freak Fortress's Epic Scout (ff2r_epic_abilities 1.3.319): the hook on his weapon switch stayed marked as set after the round, so the
+next Epic Scout in that slot got none. It is taken off only when `WeapRef != -1`, which is never so there; now `!= 0`, always true.
 Freak Fortress's Gray Mann (ff2r_gray_abilities 1.3.319, upstream's main too): when his bomb returns, the game names the bomb and
 no player, so `GetClientTeam(activator)` was an error and the voice line was lost. Now the team is 3, BLU, where the boss plays.
 Exit 0: the new file is written. Exit 3: the plugin has the change already. Exit 1: another plugin.
@@ -28,10 +31,15 @@ BREAK, LOAD_BOTH, SUB_ALT, MOVE_ALT, ZERO_PRI, JSLESS, ZERO_S, JUMP = 137, 154, 
 STOR_S_PRI, CALL, LOAD_S_ALT, SUB, STOR_PRI, PUSH5_C = 17, 49, 4, 79, 15, 150
 LOAD_S_PRI, CONST_ALT, JZER = 3, 12, 53
 CONST_PRI, PUSH_PRI = 11, 36
+BOUNDS, XCHG, IDXADDR, LOAD_I, JNZ = 121, 43, 27, 9, 54
 
 DEATHS, PLAYERS, LEFT = 7460, 7464, -640  # VS Saxton Hale's totalDeaths, totalPlayers and runnersLeft
 
-# The text (or its start), the code around it (first cell counted from the text; None: any), the cell to change, old, new.
+# Epic Scout's RazorbackRef, and [client] after a global.
+RAZORBACK, INDEX = 13004, (PUSH_PRI, LOAD_S_PRI, 12, BOUNDS, 101, XCHG, IDXADDR, LOAD_I)
+
+# The text (or its start; a number: that cell itself), the code around it (first cell counted from the text; None: any),
+# the cell to change, old, new.
 CHECKS = (
     (b"tfdb_\0", 1, (PUSH_ADR, None, SYSREQ_N, None, 3), 6, (ZERO_ALT, EQ), (ADD_C, 1)),
     (b"fw_\0", -6, (PUSH2_C, 0, None, PUSH_ADR, None, PUSH_C, None, SYSREQ_N, None, 4, ZERO_ALT, EQ), -4, (3,), (0,)),
@@ -45,7 +53,15 @@ CHECKS = (
     # Counted from the same text in OnBombDropped, which is right above and asks for a player first.
     (b"TLK_MVM_BOMB_DROPPED\0", 61, (CONST_PRI, None, PUSH_PRI) + (None,) * 7 + (PUSH_C, 2, CALL), 64,
      (LOAD_S_PRI, 20, PUSH_PRI, SYSREQ_N, 38, 1, PUSH_PRI), (ZERO_PRI,) * 5 + (PUSH_C, 3)),
+    # ShowGameText(client, "ico_notify_on_fire", 0, text) in a loop over the players, whose number is the local at -40.
+    (b"ico_notify_on_fire\0", -3, (ZERO_PRI, PUSH_PRI, CONST_PRI, None, PUSH_PRI, LOAD_S_PRI, None, PUSH_PRI, PUSH_C, 4, CALL), 3,
+     (12,), (-40,)),
+    # RazorbackRef[client] == -1 && ... && WeapRef[client] != -1, two times.
+    (RAZORBACK, -1, (CONST_PRI, None) + INDEX + (CONST_ALT, -1, EQ, JZER, None, CONST_PRI, 10140) + INDEX + (JNZ, None, CONST_PRI,
+     8916) + INDEX + (CONST_ALT, -1, EQ, JZER, None, CONST_PRI, 9324) + INDEX + (CONST_ALT, None, NEQ, JZER), 52, (-1,), (0,)),
 )
+# The changes one plugin needs, as numbers of CHECKS: all of them or none.
+PLUGINS = ((0,), (1,), (2,), (3,), (4, 6), (5,), (7, 7))
 
 
 def unpack(raw):
@@ -63,26 +79,28 @@ def sections(data):
 
 
 def change(data):
-    """The plugin with the change, or None when it has it. ValueError: the check is not there."""
+    """The plugin with its changes, or None when it has them. ValueError: the code to correct is not there."""
     parts = dict(sections(data))
     at = parts[".data"][0]
     at += struct.unpack_from("<I", data, at + 8)[0]
-    texts = [data.find(check[0], at) - at for check in CHECKS]
+    texts = [data.find(check[0], at) - at if isinstance(check[0], bytes) else check[0] for check in CHECKS]
     at = parts[".code"][0]
     size, start = struct.unpack_from("<I", data, at)[0], struct.unpack_from("<I", data, at + 12)[0]
     code = struct.unpack_from(f"<{size // 4}i", data, at + start)
-    found = [(i + cell, old, new) for text, (_, first, around, cell, old, new) in zip(texts, CHECKS)
+    found = [(number, i + cell, old, put) for number, (text, (_, first, around, cell, old, put)) in enumerate(zip(texts, CHECKS))
              for i in range(max(0, -first), len(code) - 8)
              if code[i] == text and all(want in (None, code[i + first + n]) for n, want in enumerate(around))]
-    if len(found) != 1:
+    if tuple(n for n, *_ in found) not in PLUGINS:
         raise ValueError("the code to correct is not in this plugin")
-    cell, old, put = found[0]
-    if code[cell:cell + len(put)] == put:
-        return None
-    if code[cell:cell + len(old)] != old:
-        raise ValueError("the code to correct is another one")
     new = bytearray(data)
-    struct.pack_into(f"<{len(put)}i", new, at + start + 4 * cell, *put)
+    for _, cell, old, put in found:
+        if code[cell:cell + len(put)] == put:
+            continue
+        if code[cell:cell + len(old)] != old:
+            raise ValueError("the code to correct is another one")
+        struct.pack_into(f"<{len(put)}i", new, at + start + 4 * cell, *put)
+    if new == data:
+        return None
     return bytes(new)
 
 

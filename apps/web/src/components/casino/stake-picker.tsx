@@ -178,7 +178,7 @@ function usePicks(
 		setHint("");
 		onChange((now) => togglePick(now, item, maxItems));
 	};
-	const addFound = (fresh: StakeItem[]) => {
+	const addFound = (fresh: readonly StakeItem[]) => {
 		const room =
 			maxItems === undefined ? fresh.length : maxItems - picked.length;
 		setHint(
@@ -194,7 +194,10 @@ function usePicks(
 }
 
 /** The listed items that are free to add. */
-function freshOf(items: StakeItem[] | undefined, pickedSet: Set<string>) {
+function freshOf(
+	items: readonly StakeItem[] | undefined,
+	pickedSet: Set<string>
+) {
 	return (items ?? []).filter(
 		(item) => !(item.blocked || pickedSet.has(item.id))
 	);
@@ -258,8 +261,13 @@ function StakeToolbar({
 /** On a phone: a button that opens the picker as a bottom drawer. */
 function MobilePicker({
 	hasPicks,
+	note,
 	...props
-}: ItemPickerProps<StakeItem> & { footer: ReactNode; hasPicks: boolean }) {
+}: ItemPickerProps<StakeItem> & {
+	footer: ReactNode;
+	hasPicks: boolean;
+	note: string;
+}) {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
@@ -272,7 +280,7 @@ function MobilePicker({
 			</Button>
 			<ItemPickerDialog
 				{...props}
-				description={NOTE}
+				description={note}
 				onOpenChange={setOpen}
 				open={open}
 				title="Pick items"
@@ -281,30 +289,34 @@ function MobilePicker({
 	);
 }
 
-/**
- * Pick items from the player's inventory for a game. The parent holds the
- * picked items, so they stay picked while a search shows others.
- */
-export function StakePicker({
-	picked,
-	onChange,
-	maxItems,
-	blocked,
-	bulk = false,
-	extra,
-}: {
-	picked: CasinoItem[];
-	onChange: Dispatch<SetStateAction<CasinoItem[]>>;
-	maxItems?: number;
-	/** The game's own rule (keep it stable: useCallback or module level). */
-	blocked?: StakeRule;
+interface PickProps {
 	/** "Add all" and "Clear", for a game that takes many items (giveaways). */
 	bulk?: boolean;
 	/** The game's own controls over the list (a random pick by value). */
 	extra?: ReactNode;
-}) {
+	maxItems?: number;
+	onChange: Dispatch<SetStateAction<CasinoItem[]>>;
+	picked: CasinoItem[];
+}
+
+/** Where the items come from, and what the list says about them. */
+type PickSource = Pick<
+	ItemPickerProps<StakeItem>,
+	"empty" | "error" | "items" | "loading" | "onRetry" | "onSearch"
+> & { note: string; search?: string };
+
+function PickFrom({
+	bulk = false,
+	extra,
+	maxItems,
+	note,
+	onChange,
+	picked,
+	search = "",
+	...source
+}: PickProps & PickSource) {
 	const mobile = useIsMobile();
-	const { items, list, onSearch, search } = useStakeList(blocked, bulk);
+	const { items } = source;
 	const picks = usePicks(picked, onChange, maxItems);
 	const fresh = freshOf(items, picks.pickedSet);
 	const buttons = bulk ? (
@@ -317,14 +329,9 @@ export function StakePicker({
 		/>
 	) : undefined;
 	const common: ItemPickerProps<StakeItem> = {
+		...source,
 		defaultSort: "value-desc",
-		empty: emptyFor(search),
-		error: list.error,
-		items,
-		loading: list.isPending,
 		meta: (item) => <Credits cents={item.price} />,
-		onRetry: () => list.refetch(),
-		onSearch,
 		onToggle: picks.toggle,
 		picked: picks.ids,
 		toolbar:
@@ -340,6 +347,7 @@ export function StakePicker({
 					{...common}
 					footer={picks.hint || countLine(picked.length, maxItems)}
 					hasPicks={picked.length > 0}
+					note={note}
 				/>
 			) : (
 				<ItemPicker
@@ -355,8 +363,57 @@ export function StakePicker({
 				)}
 				role="status"
 			>
-				{picks.hint || NOTE}
+				{picks.hint || note}
 			</p>
 		</div>
+	);
+}
+
+/**
+ * Pick items from the player's inventory for a game. The parent holds the
+ * picked items, so they stay picked while a search shows others.
+ */
+export function StakePicker({
+	blocked,
+	...props
+}: PickProps & {
+	/** The game's own rule (keep it stable: useCallback or module level). */
+	blocked?: StakeRule;
+}) {
+	const { items, list, onSearch, search } = useStakeList(
+		blocked,
+		props.bulk ?? false
+	);
+	return (
+		<PickFrom
+			{...props}
+			empty={emptyFor(search)}
+			error={list.error}
+			items={items}
+			loading={list.isPending}
+			note={NOTE}
+			onRetry={() => list.refetch()}
+			onSearch={onSearch}
+			search={search}
+		/>
+	);
+}
+
+/** The same picker over items the page already has: a guild's prize pool. */
+export function PoolPicker({
+	items,
+	...props
+}: PickProps & { items: readonly CasinoItem[] }) {
+	const listed = useMemo(
+		() =>
+			items.map((item) => ({ ...item, blocked: null, valueCents: item.price })),
+		[items]
+	);
+	return (
+		<PickFrom
+			{...props}
+			items={listed}
+			note="These are the items in your guild's prize pool."
+		/>
 	);
 }

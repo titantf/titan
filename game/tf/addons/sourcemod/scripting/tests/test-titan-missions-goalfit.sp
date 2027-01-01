@@ -23,6 +23,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-missions-goalfit");
 	Tests_Run("GoalFit_Needs", Test_Needs);
 	Tests_Run("GoalFit_Enough", Test_Enough);
+	Tests_Run("GoalFit_Shared", Test_Shared);
 	Tests_Run("GoalFit_Why", Test_Why);
 	Tests_End();
 }
@@ -45,6 +46,18 @@ void Test_Enough()
 	AssertFalse("one short", GoalFit_Enough(16, 17));
 	AssertFalse("none", GoalFit_Enough(0, 1));
 	AssertFalse("not known", GoalFit_Enough(TITAN_LEFT_UNKNOWN, 1));
+}
+
+void Test_Shared()
+{
+	AssertEq("one tank is enough for six", GoalFit_Shared(5, 6), 1);
+	AssertEq("just one each", GoalFit_Shared(6, 6), 1);
+	AssertEq("one more", GoalFit_Shared(7, 6), 2);
+	AssertEq("one player", GoalFit_Shared(3, 1), 3);
+	AssertEq("nobody", GoalFit_Shared(3, 0), 3);
+	AssertTrue("no rule", GoalFit_NoFilter(""));
+	AssertTrue("an empty rule", GoalFit_NoFilter("{}"));
+	AssertFalse("a rule", GoalFit_NoFilter("{\"attacker\":{\"class\":\"heavy\"}}"));
 }
 
 void Test_Why()

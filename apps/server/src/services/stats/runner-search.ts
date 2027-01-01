@@ -1,14 +1,13 @@
 // Who a search in a list of runs finds (MvM #1893, Deathrun #4164), and whose
 // runs the public lists never single out.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 import { ProfileModel } from "@hype/db";
 
 import { socialForbidden } from "../social/errors";
 import { cached } from "./cache";
 
 const NAMES_CACHE_MS = 60_000;
-
-const STEAM_ID = /^7656119\d{10}$/;
 
 /** Private profiles (Settings, Privacy). */
 const PRIVATE = { "settings.privateProfile": true } as const;
@@ -64,7 +63,7 @@ export async function runnersNamed(
 	runners: () => Promise<string[]>,
 	q: string
 ): Promise<string[]> {
-	if (STEAM_ID.test(q)) {
+	if (isSteamId64(q)) {
 		return (await isPrivate(q)) ? [] : [q];
 	}
 	// Not a search in all profiles (#3104): thousands start with the same two

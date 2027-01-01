@@ -36,11 +36,13 @@ export async function seesBook(
 /**
  * Inside the payment: whether the item still fills an empty place. Two friends
  * write the same lock row first, so one of them retries and sees the other's
- * gift.
+ * gift. A present the viewer did not wrap does not fill it, as in the list
+ * (./missing.ts): a refusal would tell what is inside.
  */
 export async function stillMissing(
 	userId: ObjectId,
 	itemId: ObjectId,
+	viewerId: string,
 	session: ClientSession
 ): Promise<boolean> {
 	if (!bookItemIds(await storeCatalog()).has(String(itemId))) {
@@ -52,7 +54,10 @@ export async function stillMissing(
 		{ session, upsert: true }
 	);
 	const where = { itemId, userId };
-	const copy = await InventoryItemModel.exists(where).session(session);
+	const copy = await InventoryItemModel.exists({
+		...where,
+		"wrap.by": { $in: [null, oid(viewerId)] },
+	}).session(session);
 	const slot = await CollectionSlotModel.exists(where).session(session);
 	return !(copy || slot);
 }

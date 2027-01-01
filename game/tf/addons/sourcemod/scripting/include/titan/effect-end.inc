@@ -88,6 +88,11 @@ stock void Titan_EndEffectsUnder(int parent)
 				Titan_EndEffect(effect);
 				break;
 			}
+			// SourceMod reads nothing from a player who has left, though the entity is still there.
+			if (above > 0 && above <= MaxClients && !IsClientConnected(above))
+			{
+				break;
+			}
 		}
 	}
 }

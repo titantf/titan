@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import { refusalAlert } from "../../../jobs/tf2-item-prices";
 import { readListings } from "./backpack-tf";
-import { currencyPrice, PRICE_PRIORITY } from "./item-prices";
+import { currencyPrice, PRICE_MAX_AGE_MS, PRICE_PRIORITY } from "./item-prices";
 import { answeredRow } from "./refresh";
 
 const NOW = Date.UTC(2026, 11, 22);
@@ -48,6 +48,7 @@ describe("reading listings", () => {
 		expect(await outcome(401)).toBe("refused");
 		expect(await outcome(403)).toBe("refused");
 		expect(await outcome(404)).toBe("unknown");
+		expect(await outcome(400)).toBe("failed");
 		expect(await outcome(502)).toBe("failed");
 	});
 
@@ -113,6 +114,21 @@ describe("a row after an answer", () => {
 			scrap: null,
 		});
 	});
+
+	test("an empty answer keeps the price while it is young enough", () => {
+		const priced = (age: number) => ({
+			...row,
+			fetchedAt: new Date(NOW - age),
+			scrap: 18,
+		});
+		expect(answeredRow(priced(HOUR_MS), null, 1, NOW)).toEqual({
+			nameAt: 0,
+			nextFetchAt: new Date(NOW + 6 * HOUR_MS),
+		});
+		expect(
+			answeredRow(priced(PRICE_MAX_AGE_MS + HOUR_MS), null, 1, NOW)
+		).toMatchObject({ fetchedAt: new Date(NOW), listings: 0, scrap: null });
+	});
 });
 
 describe("keys and metal", () => {
@@ -128,5 +144,30 @@ describe("keys and metal", () => {
 			source: "metal",
 		});
 		expect(currencyPrice(205, 504)).toBeUndefined();
+	});
+
+	test("a key at the market's price says what it was taken from", () => {
+		const updatedAt = new Date(NOW).toISOString();
+		const market = {
+			gems: 66_700,
+			keyScrap: 504,
+			listings: 40,
+			scrap: 667,
+			source: "listings",
+			updatedAt,
+		} as const;
+		expect(currencyPrice(5021, 667, market)).toEqual({
+			gems: 66_700,
+			keyScrap: 667,
+			listings: 40,
+			scrap: 667,
+			source: "shop",
+			updatedAt,
+		});
+		expect(currencyPrice(5002, 667, market)).toMatchObject({
+			keyScrap: 667,
+			listings: 0,
+			scrap: 9,
+		});
 	});
 });

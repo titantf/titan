@@ -28,6 +28,7 @@ import { saveChoice, savedText } from "../lib/saved-choice";
 import { SIDEBAR_ITEMS } from "../lib/sidebar-items";
 import { call } from "../lib/tauri";
 import { useNavMarks } from "../lib/use-nav-marks";
+import "../lib/typed-chat";
 
 const CHANNELS_POLL_MS = 15_000;
 /** Out of focus while TF2 runs (lib/activity.ts, #1101). */

@@ -1,7 +1,8 @@
 // Emote reactions on threads (legacy react_thread.php) and on replies (#1235):
 // one set of rules for both. Adding notifies the author once a day per player
 // and pays the daily react reward (2 gems). Archived and locked threads keep
-// their reactions, and those of their replies, read-only.
+// their reactions, and those of their replies, read-only; a thread whose
+// author turned reactions off shows and takes none (#6345).
 import type {
 	ReactionGroup,
 	ToggleReactionResponse,
@@ -14,14 +15,21 @@ import {
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { blockersAmong } from "../social/block-checks";
+import { assertNotBlocked } from "../social/block-checks";
 import { assertNotArchived } from "./archive";
 import { findComment, isShown } from "./comment-likes";
-import { emoteExists } from "./emotes";
 import { commentNotFound, ForumError, isDuplicateKey } from "./errors";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
 import { type ForumNotificationInput, notifyForum, quote } from "./notify";
 import { replyReactions, threadReactions } from "./reaction-groups";
+import {
+	assertFits,
+	type Reacted,
+	reactionKey,
+	reactionKeyBesideLike,
+	reactionsOff,
+	storedKey,
+} from "./reaction-key";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, type ThreadDoc, type Viewer } from "./shared";
 
@@ -33,11 +41,14 @@ type Reactor = Viewer & { name?: string };
 /** One player's one emote on a thread or a reply. */
 interface Reaction {
 	add: (session: ClientSession) => Promise<void>;
+	/** Throws for what nobody can react with (any more); asked before adding. */
+	assertReal: () => Promise<unknown>;
 	exists: (session: ClientSession) => Promise<boolean>;
 	/** Everyone's reactions there, as the answer shows them. */
 	groups: () => Promise<ReactionGroup[]>;
 	/** What its author is told. */
 	note: ForumNotificationInput;
+	reacted: (session: ClientSession) => Promise<Reacted>;
 	/** False: it was not there. */
 	remove: (session: ClientSession) => Promise<boolean>;
 }
@@ -53,13 +64,15 @@ export function assertOpen(
 	}
 }
 
-async function assertEmote(id: string): Promise<void> {
-	if (!(await emoteExists(id))) {
-		throw new ForumError(400, "INVALID_EMOTE", "Unknown emote.");
+/** What reactions need besides an open thread: its author's switch. */
+function assertReactable(thread: ThreadDoc): void {
+	assertOpen(thread);
+	if (thread.allowReactions === false) {
+		throw reactionsOff();
 	}
 }
 
-/** Tells the author, unless they blocked the player or heard it today. */
+/** Tells the author, unless they heard it today. */
 async function notifyAuthor(
 	note: ForumNotificationInput,
 	userId: ObjectId,
@@ -77,22 +90,18 @@ async function notifyAuthor(
 		senderId: userId,
 		type: note.type,
 	}).session(session);
-	if (told) {
-		return;
-	}
-	const blockers = await blockersAmong(userId, [note.recipientId]);
-	if (blockers.size === 0) {
+	if (!told) {
 		await notifyForum([note], session);
 	}
 }
 
 /**
  * Sets a reaction to `desired`, or toggles it when that is left out. Pays and
- * notifies only when one is added.
+ * notifies only when one is added. A player its author blocked adds none.
  */
 async function setReaction(
 	reaction: Reaction,
-	userId: ObjectId,
+	{ emoteId, userId }: { emoteId: ObjectId; userId: ObjectId },
 	desired: boolean | undefined
 ): Promise<ToggleReactionResponse> {
 	const outcome = await withTransaction(async (session) => {
@@ -103,6 +112,9 @@ async function setReaction(
 		} else if ((await reaction.remove(session)) || desired === false) {
 			return { reacted: false, reward: null };
 		}
+		await reaction.assertReal();
+		await assertNotBlocked(userId, reaction.note.recipientId);
+		assertFits(await reaction.reacted(session), emoteId);
 		await reaction.add(session);
 		await notifyAuthor(reaction.note, userId, session);
 		const reward = await claimDailyForumReward(userId, "forumReact", {
@@ -127,16 +139,16 @@ async function setReaction(
 export async function toggleReaction(
 	viewer: Reactor,
 	param: string,
-	emoteId: string,
+	reactionId: string,
 	/** Explicit target state (PUT — safe to retry); omitted → toggle. */
 	desired?: boolean
 ): Promise<ToggleReactionResponse> {
 	const thread = await findThread(param);
-	assertOpen(thread);
-	await assertEmote(emoteId);
+	assertReactable(thread);
+	const { emoji, emoteId } = storedKey(reactionId);
 	const userId = new Types.ObjectId(viewer.id);
 	const key = {
-		emoteId: new Types.ObjectId(emoteId),
+		emoteId,
 		threadId: thread._id,
 		userId,
 	};
@@ -150,9 +162,10 @@ export async function toggleReaction(
 	return setReaction(
 		{
 			add: async (session) => {
-				await ForumReactionModel.create([key], { session });
+				await ForumReactionModel.create([{ ...key, emoji }], { session });
 				await count(1, session);
 			},
+			assertReal: () => reactionKey(reactionId),
 			exists: async (session) =>
 				Boolean(await ForumReactionModel.exists(key).session(session)),
 			groups: () => threadReactions(thread._id, viewer.id),
@@ -164,6 +177,18 @@ export async function toggleReaction(
 				title: "New Reaction",
 				type: "forum.reaction",
 			},
+			reacted: async (session) => {
+				const { threadId } = key;
+				return {
+					kinds: await ForumReactionModel.distinct("emoteId", {
+						threadId,
+					}).session(session),
+					own: await ForumReactionModel.countDocuments({
+						threadId,
+						userId,
+					}).session(session),
+				};
+			},
 			remove: async (session) => {
 				const removed = await ForumReactionModel.deleteOne(key, { session });
 				if (removed.deletedCount === 0) {
@@ -173,7 +198,7 @@ export async function toggleReaction(
 				return true;
 			},
 		},
-		userId,
+		key,
 		desired
 	);
 }
@@ -185,26 +210,29 @@ export async function toggleReaction(
 export async function setReplyReaction(
 	viewer: Reactor,
 	commentId: string,
-	emoteId: string,
+	reactionId: string,
 	reacted: boolean
 ): Promise<ToggleReactionResponse> {
 	const comment = await findComment(commentId);
 	if (!(await isShown(comment))) {
 		throw commentNotFound();
 	}
-	assertOpen(await findThread(String(comment.threadId)));
-	await assertEmote(emoteId);
+	assertReactable(await findThread(String(comment.threadId)));
+	const { emoji, emoteId } = storedKey(reactionId);
 	const userId = new Types.ObjectId(viewer.id);
 	const key = {
 		commentId: comment._id,
-		emoteId: new Types.ObjectId(emoteId),
+		emoteId,
 		userId,
 	};
 	return setReaction(
 		{
 			add: async (session) => {
-				await ForumCommentReactionModel.create([key], { session });
+				await ForumCommentReactionModel.create([{ ...key, emoji }], {
+					session,
+				});
 			},
+			assertReal: () => reactionKeyBesideLike(reactionId),
 			exists: async (session) =>
 				Boolean(await ForumCommentReactionModel.exists(key).session(session)),
 			groups: async () =>
@@ -220,6 +248,15 @@ export async function setReplyReaction(
 				title: "New Reaction",
 				type: "forum.reaction",
 			},
+			reacted: async (session) => ({
+				kinds: await ForumCommentReactionModel.distinct("emoteId", {
+					commentId: key.commentId,
+				}).session(session),
+				own: await ForumCommentReactionModel.countDocuments({
+					commentId: key.commentId,
+					userId,
+				}).session(session),
+			}),
 			remove: async (session) => {
 				const removed = await ForumCommentReactionModel.deleteOne(key, {
 					session,
@@ -227,7 +264,7 @@ export async function setReplyReaction(
 				return removed.deletedCount > 0;
 			},
 		},
-		userId,
+		key,
 		reacted
 	);
 }

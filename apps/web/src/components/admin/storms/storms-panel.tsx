@@ -46,11 +46,7 @@ export function StormsPanel() {
 			{({ hours, now, settings, storms }) => (
 				<div className="space-y-6">
 					<StormListCard settings={settings} storms={storms} />
-					{/* Saved settings from somewhere else start the form again. */}
-					<StormSettingsForm
-						key={JSON.stringify(settings)}
-						settings={settings}
-					/>
+					<StormSettingsForm settings={settings} />
 					<StormHoursCard hours={hours} now={now} />
 				</div>
 			)}

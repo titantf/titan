@@ -33,6 +33,10 @@ void Duels_OnCancelResult(int actor, TitanEventStatus status, const char[] code,
 			g_Duel[actor].pending = false;
 			if (StrEqual(code, "DUEL_CLOSED") || StrEqual(code, "DUEL_NOT_FOUND"))
 			{
+				if (g_Duel[actor].role == Role_Challenger && GetClientOfUserId(g_Duel[actor].peerUserId) == 0)
+				{
+					Casino_Reply(actor, "The opponent is no longer valid."); // left with the answer on its way (#6500)
+				}
 				Duels_ClearState(actor);
 			}
 		}
@@ -70,6 +74,18 @@ void Duels_OnCancelResult(int actor, TitanEventStatus status, const char[] code,
 			Casino_Reply(opponent, "You did not respond to %s's %s battle invitation.", cName, coin ? "coinflip" : "rps");
 		}
 	}
+	else if (StrEqual(reason, "cancelled")) // one of them started another battle (#6501)
+	{
+		if (actor == challenger)
+		{
+			Casino_Reply(opponent, "%s cancelled the %s battle.", cName, coin ? "coinflip" : "rps");
+		}
+		else
+		{
+			Casino_Reply(challenger, "%s cancelled the %s battle.%s", oName, coin ? "coinflip" : "rps",
+				g_Duel[challenger].stakeCoins > 0 ? " You have your Lucky Coins back." : "");
+		}
+	}
 	Casino_SoundTo(challenger, SND_DUEL_REJECTED);
 	Casino_SoundTo(opponent, SND_DUEL_REJECTED);
 	Duels_Finish(challenger, opponent, duelId);
@@ -86,6 +102,7 @@ void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code,
 		if (actor > 0)
 		{
 			g_Duel[actor].pending = false;
+			g_Duel[actor].accepting = false;
 			if (StrEqual(code, "DUEL_CLOSED") || StrEqual(code, "DUEL_EXPIRED") || StrEqual(code, "DUEL_NOT_FOUND"))
 			{
 				Casino_Reply(actor, "The opponent is no longer valid.");

@@ -11,7 +11,7 @@ function sampleString(s: Schema): string {
 	if (pattern.includes("a-f0-9") && pattern.includes("24")) {
 		return OBJECT_ID;
 	}
-	if (pattern.includes("7656119")) {
+	if (pattern.includes("7656")) {
 		return "76561198000000001";
 	}
 	if (s.format === "uuid") {

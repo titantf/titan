@@ -50,6 +50,10 @@ const TOUCH_CODE = [
 ];
 const TOUCH_PLACE = 16;
 
+// A function that reads a member: mov eax, [eax + 512].
+const BY_NAME = "_ZN15CEconItemSchema28GetAttributeDefinitionByNameEPKc";
+const BY_NAME_CODE = [0x8b, 0x80, 0x00, 0x02, 0x00, 0x00, 0xc3];
+
 /** A 32-bit ELF library with CTFPlayer's two vtables, a symbol table and one relocation. */
 function library(): Buffer {
 	const strings = ["\0"];
@@ -80,8 +84,11 @@ function library(): Buffer {
 	const code = words.length * 4 + 4;
 	addSymbol(HAS_FLAG, BASE + code, 16);
 	addSymbol(TOUCH, BASE + code + 16, TOUCH_CODE.length);
-	const data = Buffer.alloc(code + 16 + TOUCH_CODE.length);
+	const byName = code + 16 + TOUCH_CODE.length;
+	addSymbol(BY_NAME, BASE + byName, BY_NAME_CODE.length);
+	const data = Buffer.alloc(byName + BY_NAME_CODE.length);
 	data.set(TOUCH_CODE, code + 16);
+	data.set(BY_NAME_CODE, byName);
 	words.forEach((word, i) => {
 		data.writeUInt32LE(word, i * 4);
 	});
@@ -288,6 +295,23 @@ describe("gamedata-check.py", () => {
 			"STALE other.txt: signature Gone is not in server_srv.so\n" +
 				"1 files: 0 offsets right, 0 wrong, 2 not in a vtable (not checked), 1 stale signatures\n"
 		);
+	});
+
+	test("a member of the item schema must be where the game's own function reads it", async () => {
+		const member = (offset: number) =>
+			games(
+				`"tf" { ${offsets({ "CEconItemSchema::m_AttributeMap": offset })} }`
+			);
+		const path = gamedata("tf2.econ_data.txt", member(512));
+		const right = await check(path);
+		expect(right.code).toBe(0);
+		expect(right.out).toContain("1 offsets right, 0 wrong, 0 not in a vtable");
+		gamedata("tf2.econ_data.txt", member(476));
+		expect(await check(path, "--quiet")).toEqual({
+			code: 1,
+			out: `WRONG tf2.econ_data.txt: CEconItemSchema::m_AttributeMap is 476, but ${BY_NAME} does not use that place\n`,
+			err: "",
+		});
 	});
 
 	const place = (offset: number) =>

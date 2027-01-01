@@ -27,7 +27,7 @@
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /users/:id/trade-bans, /trade-bans/*  mod     trade bans and their appeals (#1695), see ./admin/trade-bans.ts
 //   /users/:id/shadow-bans, /shadow-bans/*  mod  shadow bans, staff only (#261), see ./admin/shadow-bans.ts
-//   GET    /users/:id/anticheat-detections  mod  what the anti-cheat saw (#2911), see ./admin/anticheat-detections.ts
+//   GET    /users/:id/anticheat-detections, /anticheat-detections/:steamId  mod  what the anti-cheat saw (#2911), see ./admin/anticheat-detections.ts
 //   GET    /cheater-lists, /users/:id/cheater-lists  mod  public lists of known cheaters (#2907), see ./admin/cheater-lists.ts
 //   /trade-ratings/:id/remove  mod     take a trade rating out of the score (#1695), see ./admin/trade-ratings.ts
 //   /mission-runs/:id/valid               mod     mark an MvM run invalid or valid again (#1831), see ./admin/mission-runs.ts

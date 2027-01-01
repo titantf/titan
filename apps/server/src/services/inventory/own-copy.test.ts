@@ -82,3 +82,19 @@ describe("the copy Open and Use take", () => {
 		expect(await copyOf(def)).toBeNull();
 	});
 });
+
+test("a present of somebody else is not counted, so it stays a surprise", async () => {
+	const { userId } = currentOwner();
+	const def = await makeItem({ type: "Hat" });
+	const mine = () => ownedCopies(String(def._id), toObjectId(userId));
+	const at = new Date();
+	await give(def, { wrap: { at, by: toObjectId("1".repeat(24)) } });
+	expect(await mine()).toEqual({ copies: 0, copy: null, sellableId: null });
+	// Their own present and a plain copy count as before.
+	await give(def, { wrap: { at, by: toObjectId(userId) } });
+	await give(def);
+	expect(await mine()).toMatchObject({ copies: 2 });
+	// An old stack is as many copies as it holds (#6706).
+	await give(def, { quantity: 5 });
+	expect(await mine()).toMatchObject({ copies: 7 });
+});

@@ -277,8 +277,27 @@ bool Times_InWave()
 	return s_bTimesRun && g_bWaveActive;
 }
 
+/**
+ * !times has a run to show. `last`: the finished one, which stays until the next starts (#5167). `other`: another
+ * mission was loaded since, so stars and best times are not of this run (#6379).
+ */
+bool Times_Shown(bool &last, bool &other)
+{
+	char popfile[PLATFORM_MAX_PATH];
+	Mvm_Popfile(popfile, sizeof(popfile));
+	last = s_bTimesDone;
+	other = !StrEqual(popfile, s_sTimesPopfile);
+	return last || (s_bTimesRun && !other);
+}
+
+/** Milliseconds of a wave of the run, 0 for one that is not won. */
+int Times_WonMs(int wave)
+{
+	return s_iTimesWave[wave];
+}
+
 /** Lost tries of the run. */
-stock int Times_Lost()
+int Times_Lost()
 {
 	return s_iTimesLost;
 }
@@ -400,7 +419,7 @@ void Times_Close()
 	s_iTimesCheatCarry = CHEAT_NONE;
 }
 
-static void Times_Rank(char[] out, int maxlen)
+void Times_Rank(char[] out, int maxlen)
 {
 	char text[80];
 	if (s_iTimesCheat != CHEAT_NONE)
@@ -418,74 +437,6 @@ static void Times_Rank(char[] out, int maxlen)
 	FormatEx(out, maxlen, "not ranked: %s", text);
 }
 
-public Action Command_Times(int client, int args)
-{
-	if (client == 0)
-	{
-		ReplyToCommand(client, "%sThe times are a menu in the game.", TITAN_TAG_PLAIN);
-		return Plugin_Handled;
-	}
-	Times_Menu(client);
-	return Plugin_Handled;
-}
-
-/** Rows on a page of the !times menu: a wave takes two lines, and a page holds 511 bytes. */
-#define TIMES_MENU_ROWS 5
-
-static void Times_Menu(int client)
-{
-	char run[TIMES_LEN], rank[80], line[128], stars[128], lost[32];
-	Times_Text(Times_RunMs(), run, sizeof(run));
-	Times_Rank(rank, sizeof(rank));
-	Titan_WrapText(rank, rank, sizeof(rank));
-	if (Rating_Times(stars, sizeof(stars)))
-	{
-		Format(stars, sizeof(stars), "\n%s", stars);
-	}
-	Menu menu = new Menu(Times_OnMenu);
-	if (!s_bTimesRun && !s_bTimesDone)
-	{
-		Titan_MenuTitle(menu, "Run times\nThe won waves of a run count." ... FIT_FILLER, stars);
-	}
-	else
-	{
-		if (s_iTimesLost > 0)
-		{
-			FormatEx(lost, sizeof(lost), ", lost tries: %d", s_iTimesLost);
-		}
-		Titan_MenuTitle(menu, "%s %s%s\n%s" ... FIT_FILLER, s_bTimesDone ? "Last run" : "This run", run, lost, rank, stars);
-	}
-	menu.AddItem("records", "Star times and best runs");
-	int waves = Mvm_TotalWaves();
-	for (int wave = 1; wave <= TIMES_WAVES; wave++)
-	{
-		if ((wave <= waves || s_iTimesWave[wave] > 0) && Rating_WaveLine(client, wave, s_iTimesWave[wave], line, sizeof(line)))
-		{
-			menu.AddItem("", line, ITEMDRAW_DISABLED);
-		}
-	}
-	if (menu.ItemCount == 1)
-	{
-		menu.AddItem("", "No wave won yet", ITEMDRAW_DISABLED);
-	}
-	menu.Pagination = TIMES_MENU_ROWS;
-	Titan_FitMenu(menu, "run times menu");
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Times_OnMenu(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Select)
-	{
-		Records_OpenHere(client); // the one row that can be picked
-	}
-	return 0;
-}
-
 /** TIMES_STATE_*: of the run, and before wave 1 of the run that starts next. */
 int Times_State()
 {
@@ -496,3 +447,5 @@ int Times_State()
 	}
 	return (before ? s_iTimesCarry : s_iTimesWhy) != TIMES_RANKED ? TIMES_STATE_UNRANKED : TIMES_STATE_RANKED;
 }
+
+#include "times-menu.sp"

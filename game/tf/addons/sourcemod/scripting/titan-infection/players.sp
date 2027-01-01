@@ -207,6 +207,15 @@ public void Frame_PlayersArm(int userid)
 			TF2_RemoveWeaponSlot(client, slot);
 		}
 	}
+	int shield = -1; // worn, so in no slot: it would block damage and let them charge (#6426)
+	while (TF2_GetPlayerClass(client) == TFClass_DemoMan && (shield = FindEntityByClassname(shield, "tf_wearable_demoshield")) != -1)
+	{
+		if (GetEntPropEnt(shield, Prop_Send, "m_hOwnerEntity") == client)
+		{
+			TF2_RemoveWearable(client, shield);
+			break;
+		}
+	}
 	int melee = GetPlayerWeaponSlot(client, TFWeaponSlot_Melee);
 	if (melee > MaxClients)
 	{

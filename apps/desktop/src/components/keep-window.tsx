@@ -5,7 +5,7 @@ import { isQueued } from "@hype/site/components/servers/queue/queue-model";
 import { useServerQueue } from "@hype/site/components/servers/queue/use-queue";
 import { useEffect } from "react";
 
-import { call } from "../lib/tauri";
+import { useKeepWindow } from "../lib/keep-window";
 
 /**
  * In the tray Windows lets the launcher's window go (src-tauri/src/unload.rs),
@@ -43,16 +43,6 @@ export function KeepWindow({ alone }: { alone: boolean }) {
 		return () => document.removeEventListener("visibilitychange", ask);
 	}, [alone, askChallenge, askParty, askQueue]);
 
-	useEffect(() => {
-		if (!keep) {
-			return;
-		}
-		const tell = (on: boolean) =>
-			call("keep_window", { keep: on }).catch(() => undefined);
-		tell(true);
-		return () => {
-			tell(false);
-		};
-	}, [keep]);
+	useKeepWindow(keep);
 	return null;
 }

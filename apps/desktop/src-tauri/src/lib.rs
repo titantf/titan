@@ -158,8 +158,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         let state = handle.state::<AppState>();
-        auth::restore_session(&state).await;
+        let readable = auth::restore_session(&state).await;
         let signed_in = state.session.read().await.is_some();
+        if !(readable || signed_in) {
+            auth::failed::session_unreadable(&handle);
+        }
         let _ = handle.emit(auth::EVENT_AUTH_CHANGED, signed_in);
         favorite_sync::spawn(&handle, true);
         account_settings::spawn_first(&handle);
@@ -168,7 +171,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let handle = app.handle().clone();
-    tauri::async_runtime::spawn(async move { custom::huds::recover(&handle.state::<AppState>()).await });
+    tauri::async_runtime::spawn(async move {
+        let state = handle.state::<AppState>();
+        custom::huds::recover(&state).await;
+        custom::backup::drop_cut_off(&state).await;
+    });
     updater::spawn_background_checks(app.handle());
     content::queue::spawn_auto_update(app.handle());
     content::queue::spawn_report(app.handle());
@@ -361,7 +368,6 @@ pub fn run() {
             chat::chat_messages,
             chat::chat_send,
             chat::chat_delete,
-            chat::chat_emotes,
             chat::chat_stream,
             chat::chat_stream_close,
             window_chrome::window_chrome,
@@ -372,6 +378,7 @@ pub fn run() {
             front::window_in_front,
             updater::update_status,
             updater::check_for_update,
+            updater::dismiss_update,
             updater::install_update,
         ])
         .build(context);

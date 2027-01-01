@@ -1,6 +1,7 @@
 // How many items a pick may hold (a giveaway takes up to GIVEAWAY_RULES.maxItems,
 // a lottery contribution up to LOTTERY_RULES.maxItems): picks up to the
 // limit ("Add all"), and the line under the form that names it.
+import { ApiError } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 
 /**
@@ -31,6 +32,23 @@ export const togglePick = <T extends { id: string }>(
 		? picked.filter((i) => i.id !== item.id)
 		: addAll(picked, [item], maxItems);
 
+/** The picks that are still in the list they came from: another player can take one first. */
+export const stillThere = <T extends { id: string }>(
+	picked: readonly T[],
+	list: readonly { id: string }[]
+): T[] => {
+	const there = new Set(list.map((i) => i.id));
+	return picked.filter((i) => there.has(i.id));
+};
+
+/**
+ * The picks after the server refused them. An item that is gone (sold or
+ * traded in another tab) is in no list any more, so nobody could take it out:
+ * the pick starts again. Any other error keeps it for the next try.
+ */
+export const picksAfterRefusal = <T>(picked: T[], error: unknown): T[] =>
+	error instanceof ApiError && error.code === "ITEM_UNAVAILABLE" ? [] : picked;
+
 /** Every copy of every group as an item of its own ("Select all"), with its own number. */
 export const copiesOf = <T extends { id: string; serial?: number | null }>(
 	groups: readonly {
@@ -48,6 +66,8 @@ export const copiesOf = <T extends { id: string; serial?: number | null }>(
 const GIVEAWAY = { name: "A giveaway", todo: "create it" };
 /** A lottery contribution, for `itemsLine`. */
 export const CONTRIBUTION = { name: "A contribution", todo: "send it" };
+/** Items a member adds to the prize pool of their guild, for `itemsLine`. */
+export const POOL_ADD = { name: "One add", todo: "add them" };
 
 /**
  * "1,200 of up to 5,000 items", or what to remove when there are too many.

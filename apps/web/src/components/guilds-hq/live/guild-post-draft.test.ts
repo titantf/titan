@@ -14,7 +14,11 @@ import {
 const WRITTEN: GuildPostDraft = {
 	audience: "everyone",
 	content: "Raid tonight at nine",
-	settings: { approveReplies: true, replyAudience: "followers" },
+	settings: {
+		allowReactions: true,
+		approveReplies: true,
+		replyAudience: "followers",
+	},
 };
 
 describe("a guild post being written", () => {

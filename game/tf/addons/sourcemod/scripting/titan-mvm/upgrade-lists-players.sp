@@ -26,7 +26,8 @@ public void UpLists_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 void UpLists_Spawned(int client)
 {
 	int class = view_as<int>(TF2_GetPlayerClass(client));
-	if (Upgrade_IsBot(client) || class < 1 || TF2_GetClientTeam(client) != TFTeam_Red)
+	// The players are BLU on Attack on Teufort (#6408).
+	if (Upgrade_IsBot(client) || class < 1 || GetClientTeam(client) != Mvm_HumanTeam())
 	{
 		return;
 	}

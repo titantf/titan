@@ -8,6 +8,10 @@
 import { isAgentTagsTag } from "@hype/contracts/agent-tags";
 import { eventEffectOf } from "@hype/contracts/event-effects";
 
+export const normalizeTags = (tags: string[]) => [
+	...new Set(tags.map((t) => t.trim()).filter(Boolean)),
+];
+
 /** The tag in any case. */
 export const RAID_TAG_RE = /^raid$/i;
 

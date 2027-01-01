@@ -17,7 +17,8 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
-import { SlipRow, TableBar } from "../tables/slip-bar";
+import { unansweredBet } from "../tables/repeat-bet";
+import { HELD_WORDS, SlipRow, TableBar } from "../tables/slip-bar";
 import { TitanChip } from "../tables/titan-chip";
 import { TurnPart } from "../tables/turn-part";
 import { useTimeUp } from "../tables/use-round-clock";
@@ -53,15 +54,20 @@ const seatAt = (
 /** What the row under the chips says. */
 function BetText({
 	full,
+	held,
 	placed,
 	waiting,
 }: {
 	full: boolean;
+	held: boolean;
 	placed: number;
 	waiting: number;
 }) {
 	if (full) {
 		return "Every seat is taken. You can bet on the next round.";
+	}
+	if (held) {
+		return HELD_WORDS;
 	}
 	if (waiting > 0) {
 		return (
@@ -107,6 +113,8 @@ function BetBar({
 	const placed = seatAt(round.seats, view.mine)?.coins ?? 0;
 	const full = isTableFull(view);
 	const locked = timeUp || full || place.isPending;
+	const unanswered = unansweredBet(place, round.number);
+	const held = unanswered !== null;
 	const earlier = lastBet(seatAt(view.last?.seats, view.mineLast));
 	const add = (coins: number) => {
 		const error = betError({
@@ -130,7 +138,7 @@ function BetBar({
 					<Button
 						aria-label={`Add ${coins} lucky coins`}
 						className="h-12 min-w-0 flex-1 px-0"
-						disabled={locked}
+						disabled={locked || held}
 						key={coins}
 						onClick={() => add(coins)}
 						variant="ghost"
@@ -142,10 +150,16 @@ function BetBar({
 			<SlipRow
 				busy={place.isPending}
 				filled={waiting > 0}
+				held={held}
 				locked={locked}
-				onClear={() => onTaps([])}
+				onClear={() => {
+					place.reset();
+					onTaps([]);
+				}}
 				onPlace={() =>
-					place.mutate({ coins: waiting, round: round.number, table })
+					place.mutate(
+						unanswered ?? { coins: waiting, round: round.number, table }
+					)
 				}
 				onRepeat={
 					earlier !== null && placed === 0 && !full ? () => add(earlier) : null
@@ -154,7 +168,7 @@ function BetBar({
 				placeLabel={placed > 0 ? "Add to bet" : "Place bet"}
 				signedIn={signedIn}
 			>
-				<BetText full={full} placed={placed} waiting={waiting} />
+				<BetText full={full} held={held} placed={placed} waiting={waiting} />
 			</SlipRow>
 		</TableBar>
 	);

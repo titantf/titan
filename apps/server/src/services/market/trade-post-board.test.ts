@@ -316,6 +316,21 @@ describe("the board", () => {
 		]);
 		expect(await searchCatalog("unusual team")).toHaveLength(1);
 	});
+
+	test("the plain item is found among many longer names", async () => {
+		await Promise.all(
+			["Airwolf", "Backwoods", "Carbonado"].map((look) =>
+				makeItem(`${look} Scattergun`, "Decorated")
+			)
+		);
+		await makeItem("Scattergun", "Unique");
+		invalidateStoreCatalog();
+		const hits = await searchCatalog("scattergun", 2);
+		expect(hits.map((h) => h.name)).toEqual([
+			"Scattergun",
+			"Airwolf Scattergun",
+		]);
+	});
 });
 
 describe("staff close", () => {

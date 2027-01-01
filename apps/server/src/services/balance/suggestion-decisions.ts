@@ -19,6 +19,7 @@ import { BalanceSuggestionModel, type mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError, notFound } from "../../lib/errors";
+import { Failures } from "../../lib/failures";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { type Actor, notifyUser, toObjectId } from "../workshop/common";
 import {
@@ -115,7 +116,10 @@ const closeVote = (doc: SuggestionDoc): Promise<boolean> =>
 		return true;
 	});
 
-/** Ends the votes whose time is over. */
+/**
+ * Ends the votes whose time is over. One that fails stays open for the next
+ * run and does not hold up the votes after it.
+ */
 export async function closeBalanceVotes(
 	signal?: AbortSignal
 ): Promise<{ closed: number }> {
@@ -126,14 +130,20 @@ export async function closeBalanceVotes(
 		.sort({ closesAt: 1 })
 		.limit(CLOSE_BATCH)
 		.lean<SuggestionDoc[]>();
+	const failures = new Failures();
 	let closed = 0;
 	for (const doc of due) {
 		if (signal?.aborted) {
 			break;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction at a time
-		closed += (await closeVote(doc)) ? 1 : 0;
+		const done = await failures.run(
+			{ action: "balance.vote_close_failed", suggestionId: String(doc._id) },
+			() => closeVote(doc)
+		);
+		closed += done ? 1 : 0;
 	}
+	failures.throwIfAny("votes on weapon changes could not be closed");
 	return { closed };
 }
 

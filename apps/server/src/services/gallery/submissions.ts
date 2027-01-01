@@ -25,11 +25,13 @@ import type {
 	GallerySubmission,
 	GallerySubmissionsOpen,
 } from "@hype/contracts/gallery-submissions-schemas";
+import { nextUtcDay, utcDay } from "@hype/contracts/utc-day";
 import {
 	GalleryImageModel,
 	GallerySubmissionModel,
 	GallerySubmitBanModel,
 	mongoose,
+	RateLimitModel,
 } from "@hype/db";
 
 import { galleryObjectKeys } from "./images";
@@ -152,12 +154,47 @@ export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 export const isSubmitBanned = async (userId: string) =>
 	(await GallerySubmitBanModel.exists({ userId })) !== null;
 
-/** Sent in today (UTC), every status. */
-export const countToday = (userId: string, now = new Date()) =>
-	GallerySubmissionModel.countDocuments({
+/** How many submissions of the day of `now` (UTC) the player deleted. */
+const deletedKey = (userId: string, now: Date) =>
+	`gallery.submissions.deleted:${userId}:${utcDay(now)}`;
+
+/**
+ * Keeps a deleted submission in the count of the day it was sent in. Only a
+ * number stays, and it goes by itself when that day is over.
+ */
+export async function countDeleted(
+	userId: string,
+	createdAt: Date,
+	now: Date,
+	session: mongoose.ClientSession
+): Promise<void> {
+	if (createdAt < startOfUtcDay(now)) {
+		return;
+	}
+	await RateLimitModel.updateOne(
+		{ key: deletedKey(userId, createdAt) },
+		{ $inc: { count: 1 }, $set: { resetAt: nextUtcDay(createdAt) } },
+		{ session, upsert: true }
+	);
+}
+
+/** Sent in today (UTC), every status, and the ones deleted since. */
+export async function countToday(
+	userId: string,
+	now = new Date()
+): Promise<number> {
+	// The rows first: one deleted between the two reads counts twice, never
+	// not at all.
+	const kept = await GallerySubmissionModel.countDocuments({
 		createdAt: { $gte: startOfUtcDay(now) },
 		userId,
 	});
+	const deleted = await RateLimitModel.findOne(
+		{ key: deletedKey(userId, now) },
+		{ count: 1 }
+	).lean<{ count: number }>();
+	return kept + (deleted?.count ?? 0);
+}
 
 export function dailyLimit() {
 	return new GallerySubmissionError(

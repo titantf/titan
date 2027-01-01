@@ -246,6 +246,13 @@ describe("duplicate, clear and delete", () => {
 		expect(presets.slice(0, 3).map(({ id }) => id)).toEqual([0, 8, 1]);
 	});
 
+	test("the name of a duplicate fits the game's menu too (#6468)", async () => {
+		const { call } = await setup();
+		await call("PATCH", "/presets/0", { name: "亀".repeat(21) });
+		const copy = await call<LoadoutPresetView>("POST", "/presets/0/duplicate");
+		expect(copy.name).toBe(`${"亀".repeat(20)} 2`);
+	});
+
 	test("Clear and Undo", async () => {
 		const { call } = await setup();
 		await call("PUT", `/0/${DYE}`, { inventoryId: await dye("Red") });

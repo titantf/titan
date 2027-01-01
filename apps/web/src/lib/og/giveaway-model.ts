@@ -39,7 +39,7 @@ function stateOf(g: GiveawayDetail, now: Date): string {
 	}
 	const ended = `Ended ${DATE.format(new Date(g.endedAt ?? g.endsAt))}.`;
 	if (g.returnedToHost) {
-		return `There was no winner, so the items went back to the host. ${ended}`;
+		return `There was no winner, so the items went back to ${g.fromPool ? "the prize pool" : "the host"}. ${ended}`;
 	}
 	const winner = knownName(g.winner);
 	return [

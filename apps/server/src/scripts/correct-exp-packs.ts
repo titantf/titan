@@ -11,13 +11,12 @@
 import { text } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 
+import { isSteamId64 } from "@hype/contracts/tf2-shared/steam-id64";
 import { createDb, mongoose } from "@hype/db";
 import { describeMongoUrl } from "@hype/db/lib/mongo-url";
 
 import { ENV } from "../env.server";
 import { correctExpPacks } from "../services/inventory/exp-pack-correction";
-
-const STEAM_ID_RE = /^7656119\d{10}$/u;
 
 const { values } = parseArgs({
 	options: {
@@ -30,7 +29,7 @@ const whenShort = values["lower-spent"] === true ? "lowerSpent" : "stop";
 
 const lines = (await text(process.stdin)).split("\n").map((l) => l.trim());
 const players = [...new Set(lines.filter((line) => line !== ""))];
-if (players.length === 0 || players.some((id) => !STEAM_ID_RE.test(id))) {
+if (players.length === 0 || players.some((id) => !isSteamId64(id))) {
 	console.error("The list needs one SteamID64 per line");
 	process.exit(2);
 }

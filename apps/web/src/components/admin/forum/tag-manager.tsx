@@ -5,34 +5,30 @@ import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { hexColor } from "@/components/forum/author-chip";
 import type { Category } from "@/components/forum/types";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useSavedForm } from "@/hooks/use-saved-form";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
-import { cleanColor, colorError } from "./category-form";
+import { colorError } from "./category-form";
+import {
+	readTags,
+	type TagBody,
+	type TagDraft,
+	tagBody,
+	tagChanges,
+	toDraft,
+} from "./tag-form";
 
 const KEY = ["forum", "categories"] as const;
 
-interface Draft {
-	color: string;
-	description: string;
-	name: string;
-	/** As typed: a number would put a 0 in an emptied field, and eat a minus. */
-	priority: string;
-}
-
-const toDraft = (c?: Category): Draft => ({
-	color: c?.color ?? "",
-	description: c && c.description !== "No description." ? c.description : "",
-	name: c?.name ?? "",
-	priority: String(c?.priority ?? 0),
-});
+const NEW_TAG: Partial<Category> = {};
 
 /**
  * From 640px on the tags are a table: every row and the names above it. The
@@ -80,22 +76,33 @@ function Row({
 	deleting?: boolean;
 	initial?: Category;
 	/** `onSaved` once it is stored: a refused tag keeps its text. */
-	onSave: (draft: Draft, onSaved: () => void) => void;
+	onSave: (
+		draft: TagDraft,
+		base: Partial<Category>,
+		onSaved: () => void
+	) => void;
 	onDelete?: () => void;
 	saving: boolean;
 }) {
 	const id = useId();
 	const field = { color: `${id}-color`, priority: `${id}-priority` };
 	const form = useFormErrors();
-	const [draft, setDraft] = useState<Draft>(toDraft(initial));
-	const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+	// Without typed changes the row follows the list: an old priority would
+	// undo a new order.
+	const { base, draft, saved, setDraft } = useSavedForm(
+		initial ?? NEW_TAG,
+		toDraft
+	);
+	const set = <K extends keyof TagDraft>(key: K, value: TagDraft[K]) =>
 		setDraft((d) => ({ ...d, [key]: value }));
 	// Every row has the same fields: their names say which tag they are for.
 	const tag = initial?.name ?? "the new tag";
 	const onSaved = () => {
-		if (!initial) {
+		if (initial) {
+			saved(draft, { ...base, ...tagBody(draft) });
+		} else {
 			// What was typed during the save stays.
-			setDraft((now) => (now === draft ? toDraft() : now));
+			setDraft((now) => (now === draft ? toDraft(NEW_TAG) : now));
 		}
 	};
 	return (
@@ -106,7 +113,7 @@ function Row({
 			)}
 			noValidate
 			onSubmit={form.onSubmit(
-				() => onSave(draft, onSaved),
+				() => onSave(draft, base, onSaved),
 				() => ({ [field.color]: colorError(draft.color) })
 			)}
 		>
@@ -205,24 +212,18 @@ export function TagManager({ initial }: { initial: Category[] }) {
 	const queryClient = useQueryClient();
 	const { data } = useQuery({
 		initialData: { items: initial },
-		queryFn: () => api.get<{ items: Category[] }>("/api/forum/categories"),
+		queryFn: readTags,
 		queryKey: KEY,
 	});
 	const done = (message: string) => {
 		toast.success(message);
 		queryClient.invalidateQueries({ queryKey: KEY });
 	};
-	const payload = (d: Draft) => ({
-		color: cleanColor(d.color),
-		description: d.description,
-		name: d.name,
-		priority: Number(d.priority) || 0,
-	});
 	const save = useMutation({
-		mutationFn: ({ id, draft }: { id?: string; draft: Draft }) =>
+		mutationFn: ({ body, id }: { body: Partial<TagBody>; id?: string }) =>
 			id
-				? api.patch(`/api/forum/categories/${id}`, payload(draft))
-				: api.post("/api/forum/categories", payload(draft)),
+				? api.patch(`/api/forum/categories/${id}`, body)
+				: api.post("/api/forum/categories", body),
 		onError: (e) => toast.error(errorMessage(e)),
 		onSuccess: () => done("Tag saved."),
 	});
@@ -259,13 +260,18 @@ export function TagManager({ initial }: { initial: Category[] }) {
 					initial={c}
 					key={c.id}
 					onDelete={() => remove.mutate(c.id)}
-					onSave={(draft) => save.mutate({ draft, id: c.id })}
+					onSave={(draft, base, onSaved) =>
+						save.mutate(
+							{ body: tagChanges(draft, base), id: c.id },
+							{ onSuccess: onSaved }
+						)
+					}
 					saving={save.isPending}
 				/>
 			))}
 			<Row
-				onSave={(draft, onSaved) =>
-					save.mutate({ draft }, { onSuccess: onSaved })
+				onSave={(draft, _base, onSaved) =>
+					save.mutate({ body: tagBody(draft) }, { onSuccess: onSaved })
 				}
 				saving={save.isPending}
 			/>

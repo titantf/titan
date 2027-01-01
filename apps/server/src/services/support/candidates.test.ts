@@ -209,6 +209,36 @@ describe("player support", () => {
 		expect(detail.concerns).toHaveLength(0);
 	});
 
+	test("the limit holds for candidates backed at the same moment", async () => {
+		const ids: string[] = [];
+		for (let i = 0; i <= SUPPORT_RULES.maxActiveSupports; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one ticket at a time keeps ticket numbers in order
+			const applicant = await player();
+			const res = await submitStaffApplication(applicant, "moderator", input());
+			ids.push(res.candidateId as string);
+		}
+		const fan = await player();
+		const results = await Promise.all(
+			ids.map((id) => code(supportCandidate(fan, id, "")))
+		);
+		expect(results.filter((result) => result !== null)).toEqual([
+			"SUPPORT_LIMIT",
+		]);
+		expect(
+			await StaffApplicationVoteModel.countDocuments({ userId: fan.userId })
+		).toBe(SUPPORT_RULES.maxActiveSupports);
+	});
+
+	test("players who back a candidate at the same moment all count", async () => {
+		const id = (
+			await submitStaffApplication(await player(), "moderator", input())
+		).candidateId as string;
+		const fans = await Promise.all(Array.from({ length: 6 }, () => player()));
+		await Promise.all(fans.map((fan) => supportCandidate(fan, id, "")));
+		const row = await StaffApplicationModel.findById(id).lean();
+		expect(row?.supporters).toBe(fans.length);
+	});
+
 	test("new accounts, low playtime, staff and the candidate can't back", async () => {
 		const c = await player();
 		const id = (await submitStaffApplication(c, "moderator", input()))

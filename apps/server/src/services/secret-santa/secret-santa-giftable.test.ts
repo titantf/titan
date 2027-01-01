@@ -255,5 +255,7 @@ describe("gift picker list", () => {
 		expect(byId.get(String(staked._id))?.blocked).toBe(heldReason("Coinflip"));
 		expect(byId.get(String(staked._id))?.valueCents).toBe(900);
 		expect(heldReason("Something new")).toContain("Held by");
+		// Also a prize of the guild, which somebody else gives away (#6339).
+		expect(heldReason("Giveaway")).not.toContain("you started");
 	});
 });

@@ -360,7 +360,7 @@ addons_install() {
 		[[ -f $SM/extensions/socket.ext.so ]] || tf2_install "$M_SOCK" "$SM/extensions/"
 		as_tf2 mkdir -p "$SM/plugins/disabled/mannvsmann" "$SM/plugins/disabled/randomizer" "$SM/plugins/disabled/gungame" "$SM/plugins/disabled/jump" \
 			"$SM/configs/randomizer" "$SM/translations/ru" "$SM/translations/pt" "$TF/scripts/items"
-		# MannVsMann is our build of the release's source: no script error for a sound of a player who left (plugins/mannvsmann, #6331).
+		# MannVsMann is our build of the release's source: no script error for a sound of a player who left, and revive markers have a model (plugins/mannvsmann, #6331, #6686).
 		bash "$G/scripts/compile-mannvsmann.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$x/mannvsmann.smx" >>"$LOG" 2>&1 \
 			|| { say "MannVsMann compile FAILED (see $LOG)"; exit 1; }
 		chmod a+r "$x/mannvsmann.smx"
@@ -401,13 +401,14 @@ addons_install() {
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
 	# Archive plugins corrected by dodgeball_maps.py, which says how: Dodgeball and Fort Wars on Workshop maps (#4086, #4096),
-	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144), a Medic's revives against Freak Fortress's Blitzkrieg (#4540), its Gray Mann's bomb (#4750).
-	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton freakfortress/ff2r_gray_abilities freakfortress/ff2r_danmaku_abilities; do
+	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144), a Medic's revives against Freak Fortress's Blitzkrieg (#4540) and
+	# his line on the screen (#6685), its Gray Mann's bomb (#4750), its Epic Scout's weapon switch (#6684).
+	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton freakfortress/ff2r_{gray,danmaku,epic}_abilities; do
 		[[ -f $SM/plugins/disabled/$x.smx ]] || continue
 		n=${x#*/}.smx
 		if python3 -I "$G/server/dodgeball_maps.py" "$SM/plugins/disabled/$x.smx" "$BUILD/$n" >>"$LOG" 2>&1; then
 			chmod a+r "$BUILD/$n"; tf2_install "$BUILD/$n" "$SM/plugins/disabled/${x%/*}/"
-		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144, #4540, #4750)"; fi
+		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144, #4540, #4750, #6531)"; fi
 	done
 	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
 	# on a map without data/prophunt/maps/<first two parts of the map name>.cfg (data/prophunt/README.md).

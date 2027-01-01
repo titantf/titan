@@ -25,6 +25,8 @@ export const notificationPrefsSchema = new Schema(
 		categories: { default: () => ({}), type: pushCategoriesSchema },
 		/** "Event starting soon" for events you RSVP'd to (in-app and push). */
 		eventReminders: { default: true, type: Boolean },
+		/** A guild-only giveaway started in their guild (#6337). */
+		guildGiveaways: { default: true, type: Boolean },
 		/** Notifications of the launcher (#1532). */
 		launcher: { default: true, type: Boolean },
 		launcherQuietInGame: { default: true, type: Boolean },

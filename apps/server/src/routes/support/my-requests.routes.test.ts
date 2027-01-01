@@ -4,9 +4,19 @@
 import { describe, expect, test } from "bun:test";
 import type { PageResult } from "@hype/contracts/pagination";
 import type { TicketListItem, TicketThread } from "@hype/contracts/support";
-import { BanAppealModel, SupportTicketModel, TICKET_STATUS } from "@hype/db";
+import {
+	BanAppealModel,
+	NotificationModel,
+	SupportTicketModel,
+	TICKET_STATUS,
+} from "@hype/db";
 
 import { storeOf } from "../../services/support/cases";
+import { notifyUser } from "../../services/support/notify";
+import {
+	supportReplyNotification,
+	ticketClosedNotification,
+} from "../../services/support/ticket-replies";
 import type { SessionUser } from "../../testing/session-users";
 import { loadParityAdminSuite } from "../admin/parity-admin.fixtures";
 
@@ -139,5 +149,35 @@ describe("My requests (#1629)", () => {
 			expect((await call("GET", admin, { user: staff.mod })).status).toBe(200);
 		}
 		expect((await list(other)).items).toEqual([]);
+	});
+});
+
+describe("the bell of a ticket that was read", () => {
+	const unread = (user: SessionUser) =>
+		NotificationModel.countDocuments({ read: false, recipientId: user.id });
+
+	test("its notices up to that moment are read, newer and other ones stay", async () => {
+		const player = await makeUser("user", "bellreader");
+		const other = await makeUser("user", "bellother");
+		const number = await record(player, CATEGORIES.ticket);
+		await notifyUser(player.id, supportReplyNotification(number));
+		await notifyUser(player.id, ticketClosedNotification(number));
+		await notifyUser(player.id, supportReplyNotification(number + 5000));
+		await notifyUser(other.id, supportReplyNotification(number));
+		const read = (user: SessionUser | undefined, at: Date) =>
+			call("POST", `${LIST}/${number}/read`, {
+				body: { at: at.toISOString() },
+				user,
+			});
+		const now = Date.now();
+
+		expect((await read(undefined, new Date())).status).toBe(401);
+		// The page was loaded before staff answered.
+		expect((await read(player, new Date(now - 60_000))).status).toBe(200);
+		expect(await unread(player)).toBe(3);
+
+		expect((await read(player, new Date(now + 1000))).status).toBe(200);
+		expect(await unread(player)).toBe(1);
+		expect(await unread(other)).toBe(1);
 	});
 });

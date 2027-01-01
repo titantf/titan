@@ -42,7 +42,7 @@ import { banStaffJoinIp, hideIps, hidePayloadIps } from "./ip-bans";
 import { refuseMovedAccount } from "./moved-account";
 import { notifyActor, postAdminDiscord } from "./notify";
 import { canTarget, staffRights } from "./roles";
-import { toUnix } from "./util";
+import { givenUpTo, toUnix } from "./util";
 
 type BansBody = z.infer<typeof BansSection>;
 
@@ -235,7 +235,11 @@ async function liftOwnBans(
 	session: mongoose.ClientSession
 ) {
 	const active = activeBanFilter(targetSteamId, ctx.occurredAt, "any");
-	const own = await BanModel.find({ ...active, bannedById: actorId })
+	const own = await BanModel.find({
+		...active,
+		...givenUpTo(ctx.occurredAt),
+		bannedById: actorId,
+	})
 		.select({ createdAt: 1, servers: 1 })
 		.session(session)
 		.lean();
@@ -283,19 +287,18 @@ async function clearUserBan(
 	targetSteamId: string,
 	session: mongoose.ClientSession
 ): Promise<boolean> {
-	const user = await UserModel.findOneAndUpdate(
+	const user = await UserModel.findOne(
 		{ banned: true, movedAt: null, steamId: targetSteamId },
-		{
-			$set: {
-				banExpires: null,
-				banned: false,
-				banReason: null,
-				updatedAt: new Date(),
-			},
-		},
-		{ projection: { _id: 1 }, session }
-	).lean();
-	return Boolean(user);
+		{ _id: 1 }
+	)
+		.session(session)
+		.lean();
+	if (!user?._id) {
+		return false;
+	}
+	// No Ban row for every server is left: without a SteamID it only clears.
+	await mirrorActiveBan(user._id, null, new Date(), session);
+	return true;
 }
 
 /** Staff log, the actor's notice and the admin Discord post of an in-game unban. */

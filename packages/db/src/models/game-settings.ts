@@ -64,6 +64,7 @@ export const gameSettingsSchema = new Schema(
 		mentionSound: { min: 0, type: Number }, // (new) the free sound heard when mentioned, its place in FREE_MENTION_SOUNDS; 0 Titan's own (#2013)
 		mentionSoundVolume: { max: 100, min: 10, type: Number }, // (new) its volume in percent, 100 unless changed
 		mentionSounds: { type: Boolean }, // (new) a sound when mentioned, on unless turned off
+		merchantVoices: { type: Boolean }, // (new) voices of the merchants on the map, on unless turned off (#6847)
 		missionProgress: { default: true, type: Boolean }, // missionprogress
 		missionStats: { default: true, type: Boolean }, // missionstats
 		missions: { default: true, type: Boolean }, // missions

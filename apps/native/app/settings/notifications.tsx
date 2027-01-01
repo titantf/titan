@@ -18,6 +18,7 @@ import {
 	View,
 } from "react-native";
 
+import { GuildSwitches } from "@/components/guild-switches";
 import { NewHere } from "@/components/new-mark";
 import { PushDeviceRow } from "@/components/push-device-row";
 import {
@@ -44,6 +45,7 @@ import {
 	getPushPermission,
 	isPushOptedOut,
 	isThisDevice,
+	markDeviceOptedOut,
 	optOutThisDevice,
 	type PushPermission,
 	requestPushPermission,
@@ -106,8 +108,12 @@ function useRemoveDevice(onThisDeviceRemoved: () => void) {
 		Awaited<ReturnType<typeof snapshot>>
 	>({
 		invalidate: () => [keys.pushTokens()],
-		onError: (_error, _id, saved) => rollback(queryClient, saved),
+		onError: (_error, id, saved) => {
+			rollback(queryClient, saved);
+			markDeviceOptedOut(id, false);
+		},
 		onMutate: async (id) => {
+			await markDeviceOptedOut(id, true);
 			const saved = await snapshot(queryClient, [keys.pushTokens()]);
 			queryClient.setQueryData<PushTokenList>(keys.pushTokens(), (data) =>
 				mapItems(data, (d) => (d.id === id ? null : d))
@@ -408,6 +414,7 @@ export default function NotificationSettingsScreen() {
 					</View>
 
 					<WishlistSwitches onChange={update.mutate} prefs={data} />
+					<GuildSwitches onChange={update.mutate} prefs={data} />
 
 					<SectionTitle action={<NewHere anchor="notification-topics" />}>
 						Categories

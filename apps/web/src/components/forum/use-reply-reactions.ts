@@ -1,13 +1,13 @@
 "use client";
 
 import { FORUM_REPLY_SORTS } from "@hype/contracts/forum";
+import { withReaction } from "@hype/contracts/reaction-state";
 import { instantView } from "@/lib/instant-save";
 import {
 	type CommentsData,
 	commentListKey,
 	commentsKey,
 } from "./comments-query";
-import { withReaction } from "./own-reaction";
 import {
 	type CommentPages,
 	changeReply,

@@ -12,28 +12,31 @@ import {
 
 import type { ObjectId } from "./mongo";
 import { Types } from "./mongo";
+import { liftNestedReplies } from "./nested-replies";
+import { goneComments } from "./reply-count";
 import type { ThreadDoc } from "./shared";
 
 /**
  * Rebuild caches from the source collections (after a legacy import, or to fix
  * drift): viewCount, commentCount, reactionCount, lastActivityAt, tagIds,
- * comment likeCount, poll back-references. Pure recomputation → idempotent.
+ * comment likeCount, poll back-references. Imported replies saved under
+ * another reply move under their top-level comment first, so that they show.
+ * Idempotent.
  */
 export async function reindexForum(
 	log: (message: string) => void = () => undefined
 ): Promise<{ comments: number; threads: number }> {
+	const lifted = await liftNestedReplies();
+	if (lifted > 0) {
+		log(`moved ${lifted} replies under their top-level comment`);
+	}
 	const byThread = { $group: { _id: "$threadId", n: { $sum: 1 } } };
-	// Replies under a deleted top-level comment do not show (./reply-count.ts).
-	const gone = await ForumCommentModel.find({
-		deleted: { $ne: 0 },
-		parentId: null,
-	})
-		.select({ _id: 1 })
-		.lean<{ _id: ObjectId }[]>();
+	// Replies under a top-level comment that is gone do not show.
+	const gone = await goneComments();
 	const shown = {
 		$match: {
 			deleted: 0,
-			parentId: { $nin: gone.map((comment) => comment._id) },
+			parentId: { $nin: gone },
 		},
 	};
 	const [views, reactions, comments, activity, tags, likes, threads] =

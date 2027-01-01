@@ -26,6 +26,7 @@ import { announce } from "@/lib/a11y";
 import { formatNumber, formatNumberFull } from "@/lib/format";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
+import { unansweredBet } from "../tables/repeat-bet";
 import { useSecondsLeft, useTimeUp } from "../tables/use-round-clock";
 import { pocketWords, ROULETTE_CHIPS, slipError } from "./board";
 import { Pocket } from "./pocket";
@@ -126,6 +127,10 @@ function useTellResult(
 	}, [landed, payout, pocket]);
 }
 
+/** The viewer's bets in the round that ended last, if there were any. */
+const seatInLast = ({ last, mineLast }: RouletteView): RouletteSeat | null =>
+	mineLast?.number === last[0]?.number ? mineLast : null;
+
 /** One table: its wheel, its board and the slip. Mounted per table. */
 export function RouletteTableView({
 	clockOffset,
@@ -143,7 +148,7 @@ export function RouletteTableView({
 	const turning = newestNumber !== landed;
 	const shown = last.filter(({ number }) => number <= landed);
 	const pocket = shown[0]?.pocket ?? null;
-	const lastSeat = mineLast?.number === newest?.number ? mineLast : null;
+	const lastSeat = seatInLast(view);
 	const closed = useTimeUp(round.spinAt, clockOffset);
 
 	const [between, setBetween] = useState(false);
@@ -158,6 +163,7 @@ export function RouletteTableView({
 	useTellResult(landed, pocket, lastSeat);
 
 	const locked = turning || closed || place.isPending;
+	const unanswered = unansweredBet(place, round.number);
 	const placed = mine?.bets ?? [];
 	// The chips stay on the board until the wheel has stopped.
 	const onBoard = turning ? (lastSeat?.bets ?? []) : placed;
@@ -242,7 +248,7 @@ export function RouletteTableView({
 						</div>
 						<RouletteBoard
 							between={between}
-							locked={locked}
+							locked={locked || unanswered !== null}
 							onBet={(spot) => add([{ coins: chip, spot }])}
 							placed={onBoard}
 							waiting={slip}
@@ -253,15 +259,17 @@ export function RouletteTableView({
 				<SlipBar
 					busy={place.isPending}
 					chip={chip}
+					held={unanswered !== null}
 					locked={locked}
 					onChip={setChip}
-					onClear={() => setTaps([])}
+					onClear={() => {
+						place.reset();
+						setTaps([]);
+					}}
 					onPlace={() =>
-						place.mutate({
-							bets: slip,
-							round: round.number,
-							table,
-						})
+						place.mutate(
+							unanswered ?? { bets: slip, round: round.number, table }
+						)
 					}
 					onRepeat={
 						repeat && placed.length === 0 && !turning ? () => add(repeat) : null

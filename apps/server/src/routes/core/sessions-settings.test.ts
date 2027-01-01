@@ -344,6 +344,25 @@ describe("/api/core/settings", () => {
 		}
 	});
 
+	test("without Titan+ a banner and a profile URL can be taken off (#6478)", async () => {
+		const a = await makeUser({
+			background: "https://titan.tf/banner.png",
+			customUrl: `kept${seq}`,
+			plusUntil: new Date(Date.now() - 1000),
+		});
+		const save = async (body: Record<string, string>) =>
+			(await call("PATCH", "/api/core/settings/plus", a, body)).status;
+		expect(await save({})).toBe(403);
+		expect(await save({ customUrl: "another" })).toBe(403);
+		expect(await save({ background: "", customTitle: "" })).toBe(403);
+		expect((await profileOf(a.id))?.background).not.toBe("");
+		expect(await save({ background: "" })).toBe(200);
+		expect(await save({ customUrl: "" })).toBe(200);
+		const profile = await profileOf(a.id);
+		expect(profile?.background).toBe("");
+		expect(profile?.customUrl ?? null).toBeNull();
+	});
+
 	test("each Plus key write stamps only its own plusUpdatedAt.<key>", async () => {
 		const a = await makeUser({ plusUntil: plusUntil() });
 		const t0 = Date.now();

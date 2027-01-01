@@ -5,8 +5,8 @@
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
-import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
+import { SampleSkeleton } from "@/components/site/skullet";
 
 import { ChatRow, LastMessage } from "../chat-row";
 import { GroupAvatar } from "./group-avatar";
@@ -16,6 +16,7 @@ import {
 	type ChatRowView,
 	useGroupChats,
 } from "./group-queries";
+import { SAMPLE_CHAT_ROWS } from "./group-samples";
 import { chatAddress } from "./group-text";
 
 function Preview({
@@ -40,6 +41,46 @@ function Preview({
 	);
 }
 
+function GroupRows({
+	active,
+	emotes,
+	rows,
+}: {
+	active: string | null;
+	emotes: Record<string, string>;
+	rows: ChatRowView[];
+}) {
+	const router = useRouter();
+	return (
+		<ul aria-label="Guild and group chats" className="space-y-0.5 pb-0.5">
+			{rows.map((row) => (
+				<ChatRow
+					active={row.ref === active}
+					at={row.last?.at ?? null}
+					avatar={<GroupAvatar chat={row} />}
+					href={chatAddress(row.ref)}
+					key={row.id}
+					kind={row.kind === "guild" ? "Guild" : "Group"}
+					menu={{
+						rows: () => [
+							{
+								id: "open",
+								label: "Open chat",
+								run: () => router.push(chatAddress(row.ref) as Route),
+							},
+						],
+						title: row.name,
+					}}
+					muted={row.muted}
+					name={row.name}
+					preview={<Preview emotes={emotes} last={row.last} />}
+					unread={row.unread}
+				/>
+			))}
+		</ul>
+	);
+}
+
 export function GroupChats({
 	active,
 	initial,
@@ -52,7 +93,6 @@ export function GroupChats({
 	/** Shows only the chats with this in their name. */
 	q: string;
 }) {
-	const router = useRouter();
 	const list = useGroupChats(initial);
 	const { data } = list;
 	if (!data) {
@@ -64,10 +104,9 @@ export function GroupChats({
 				title="Couldn't load your group chats"
 			/>
 		) : (
-			<MoreSkeleton
-				className="h-16 rounded-2xl"
-				label="Loading your group chats"
-			/>
+			<SampleSkeleton id="group-chats" label="Loading your group chats">
+				<GroupRows active={null} emotes={{}} rows={SAMPLE_CHAT_ROWS} />
+			</SampleSkeleton>
 		);
 	}
 	const word = q.toLowerCase();
@@ -89,32 +128,7 @@ export function GroupChats({
 				</ul>
 			) : null}
 			{rows.length > 0 ? (
-				<ul aria-label="Guild and group chats" className="space-y-0.5 pb-0.5">
-					{rows.map((row) => (
-						<ChatRow
-							active={row.ref === active}
-							at={row.last?.at ?? null}
-							avatar={<GroupAvatar chat={row} />}
-							href={chatAddress(row.ref)}
-							key={row.id}
-							kind={row.kind === "guild" ? "Guild" : "Group"}
-							menu={{
-								rows: () => [
-									{
-										id: "open",
-										label: "Open chat",
-										run: () => router.push(chatAddress(row.ref) as Route),
-									},
-								],
-								title: row.name,
-							}}
-							muted={row.muted}
-							name={row.name}
-							preview={<Preview emotes={data.emotes} last={row.last} />}
-							unread={row.unread}
-						/>
-					))}
-				</ul>
+				<GroupRows active={active} emotes={data.emotes} rows={rows} />
 			) : null}
 		</>
 	);

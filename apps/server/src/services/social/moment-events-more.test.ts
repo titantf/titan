@@ -1,6 +1,6 @@
 // The newest moments (#1739): which milestones make a post, and that something
 // that happens once is told once.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import {
 	DELETED,
@@ -138,6 +138,26 @@ describe("wedding anniversaries", () => {
 		expect(await shareAnniversaries(TODAY)).toEqual({ couples: 1, posted: 0 });
 		const [post] = await visible(source);
 		expect(post?.payload).toMatchObject({ partnerSteamId, years: 3 });
+	});
+
+	test("a post that fails does not keep back the other couples (#6482)", async () => {
+		await marry("2023-06-15T20:00:00Z");
+		await marry("2024-06-15T20:00:00Z");
+		const posts = () => PostModel.countDocuments({ kind: "anniversary" });
+		const before = await posts();
+		const spy = spyOn(PostModel, "exists").mockImplementationOnce((() =>
+			Promise.reject(new Error("no answer"))) as never);
+		try {
+			await expect(shareAnniversaries(TODAY)).rejects.toThrow(
+				"1 wedding anniversaries could not be posted"
+			);
+		} finally {
+			spy.mockRestore();
+		}
+		expect((await posts()) - before).toBe(1);
+		// Another run for the same day posts the one that is missing.
+		expect(await shareAnniversaries(TODAY)).toEqual({ couples: 2, posted: 1 });
+		expect((await posts()) - before).toBe(2);
 	});
 
 	test("none when either partner is private or turned it off", async () => {

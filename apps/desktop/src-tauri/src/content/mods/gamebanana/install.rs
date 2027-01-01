@@ -24,7 +24,7 @@ use crate::content::auto_update::names_beside;
 use crate::content::disk::free_if_full;
 use crate::content::manifest::{InstallMode, LocalFile};
 use crate::content::mods::catalog::Group;
-use crate::content::mods::{bytes_here, clashing_with, edits, group_of, join};
+use crate::content::mods::{bytes_here, clashing_with, edits, group_of};
 use crate::content::speed::Meter;
 use crate::content::{
     available_space, emit, job_key, now_secs, remove_dir_if_exists, swap_into_place, InstallReport, PackPaths, Phase,
@@ -214,7 +214,7 @@ impl Job {
         let mut files = Vec::new();
         for placed in choices::taken(&parts, &choice)? {
             let item = &unpacked.items[placed.item];
-            let to = join(&next, &placed.path)?;
+            let to = layout::join(&next, &placed.path)?;
             if let Some(parent) = to.parent() {
                 std::fs::create_dir_all(parent)?;
             }

@@ -226,6 +226,12 @@ const progressSnapshot = () => progressState;
 export const isActivePhase = (phase: ProgressEvent["phase"] | undefined) =>
 	phase !== undefined && !TERMINAL_PHASES.has(phase);
 
+/** Whether a pack's operation runs; drawn again only when that changes. */
+export const useIsActive = (key: string) =>
+	useSyncExternalStore(subscribeProgress, () =>
+		isActivePhase(progressState[key]?.phase)
+	);
+
 /** Mount once at the app root: records `content://progress` events. */
 export function useContentProgressListener() {
 	const client = useQueryClient();

@@ -135,7 +135,13 @@ export const RULES: readonly RuleSection[] = [
 	{
 		id: "enforcement",
 		texts: [
-			"Staff enforce these rules with bans, mutes and gags. How bans work is set out in the Terms of Service: website bans can be for a number of days or permanent, and bans issued in game last up to 7 days.",
+			"Staff enforce these rules with strikes, bans, mutes and gags. When you break a rule, staff can give you a strike. You are told at once, with the reason and how many you have.",
+			"The first and second strike are warnings. Staff can add a timed ban or a mute to them.",
+			"The third strike is a permanent ban from the website and every Titan server.",
+			"Strikes do not expire; they count until staff take them back. One incident gives you one strike at most.",
+			"Cheating, raiding our Discord server and spam floods are a permanent ban at once, without strikes.",
+			"When you are signed in, your strikes are listed at the top of the Ban Board. Only you and the staff can see them. If a strike is wrong, open a support ticket. If you are banned because of it, appeal the ban.",
+			"How bans work is set out in the Terms of Service: website bans can be for a number of days or permanent, and bans issued in game last up to 7 days, except for the permanent ban at the third strike.",
 			"Only bans you believe are mistaken can be appealed. When a sign-in is refused because of a ban, the site shows the reason, the end date and an appeal form; staff answer the appeal on that page. A banned player who joins a game server is pointed to titan.tf/support.",
 		],
 		title: "Enforcement and appeals",

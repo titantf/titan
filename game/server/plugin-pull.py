@@ -38,10 +38,11 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 DEST_RE = re.compile(r"^(disabled/((slender|randomizer|mannvsmann|jump|deathrun|freakfortress)/)?)?[A-Za-z0-9._+-]{1,96}\.smx$")
 # next to plugins/ (github): gamedata, translations, the language folders of titan's phrase files (#2055) and the goal
 # files of the MvM challenges (#1551), and the lists titan's plugins read (#2590)
-EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"
+EXTRA_RE = re.compile(r"^((gamedata(/custom)?|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"
                       r"|translations/[a-z]{2,3}(_[a-z])?/titan-[a-z0-9-]{1,60}\.phrases\.txt"
                       r"|configs/mvm-challenges/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
-                      r"|configs/pets\.cfg|configs/titan/(precache\.default|content-defaults)\.txt"
+                      r"|configs/(pets|sb_weapons)\.cfg|configs/(x10\.(default|vshff2)|x1000\.(mvm|pvp))\.txt"
+                      r"|configs/titan/(precache\.default|content-defaults)\.txt"
                       r"|configs/titan/bootstrap\.default\.json|configs/titan/modes/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.ini)$")
 # The boss files of Slender Fortress (#2726) and Freak Fortress (#5070). Slender Fortress loads every file of its
 # folders, so a rollback takes a new one away again; titan-tf2loadout does so with its custom weapons (#886)
@@ -209,7 +210,8 @@ def swap(a, parts, manifests, installed):
     for f, part in sorted(parts, key=lambda p: p[0]["name"].endswith(".smx")):
         os.replace(part, dest_of(a, f["name"]))
         log(f"  staged {f['name']} for the next map change")
-    write_json(os.path.join(run, "pull.json"), info)
+    # when the last file was in place: a map that started before this can have the old plugins (plugin_load.py)
+    write_json(os.path.join(run, "pull.json"), {**info, "swapped": int(time.time())})
     prune(a.backup_dir, a.keep)
     # for --say (root, after this run): the chat warning of this run
     write_json(os.path.join(a.backup_dir, "announce.json"), {"run": stamp, "version": ", ".join(m["version"] for m in manifests)})
@@ -281,7 +283,7 @@ def stage(a, sources, fetch, delay=0):
 def pull(a):
     sm = os.path.dirname(a.plugins_dir)
     for d in (a.plugins_dir, os.path.join(a.plugins_dir, "disabled"),
-              *(os.path.join(a.plugins_dir, "disabled", mode) for mode in github.MODES), os.path.join(sm, "gamedata"),
+              *(os.path.join(a.plugins_dir, "disabled", mode) for mode in github.MODES), os.path.join(sm, "gamedata"), os.path.join(sm, "gamedata", "custom"),
               os.path.join(sm, "translations"), *glob.glob(os.path.join(sm, "translations", "*", "")),
               os.path.join(sm, github.GOALS), *(d for top in (*github.BOSSES, github.CUSTOM) for d, _, _ in os.walk(os.path.join(sm, top)))):  # left by a killed run
         for name in os.listdir(d) if os.path.isdir(d) else []:

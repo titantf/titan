@@ -4,6 +4,7 @@
 //   the vote existed, or by a script;
 // - voters who have not voted are reminded once, and an overdue vote is handed
 //   to root once, with the rules for bans (../admin/staff-vote.ts).
+// One that fails waits for the next run and does not hold up the others.
 import type { WorkshopReviewKind } from "@hype/contracts/workshop-reviews";
 import {
 	BalanceSuggestionModel,
@@ -13,6 +14,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { careForVote } from "../admin/staff-vote";
 import { openSuggestionReview } from "../balance/suggestion-decisions";
 import type { SuggestionDoc } from "../balance/suggestions";
@@ -85,8 +87,7 @@ async function openForSuggestion(id: ObjectId, now: Date): Promise<boolean> {
 	});
 }
 
-/** Puts everything that waits for staff to the vote. */
-export async function openMissingReviews(now = new Date()): Promise<number> {
+async function openMissing(now: Date, failures: Failures): Promise<number> {
 	const running = await WorkshopReviewModel.distinct("subjectId", {
 		status: "open",
 	});
@@ -103,21 +104,38 @@ export async function openMissingReviews(now = new Date()): Promise<number> {
 	let opened = 0;
 	for (const { _id } of submissions) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction each, in order
-		opened += (await openForSubmission(_id, now)) ? 1 : 0;
+		const done = await failures.run(
+			{ action: "workshop_review.open_failed", submissionId: String(_id) },
+			() => openForSubmission(_id, now)
+		);
+		opened += done ? 1 : 0;
 	}
 	for (const { _id } of suggestions) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction each, in order
-		opened += (await openForSuggestion(_id, now)) ? 1 : 0;
+		const done = await failures.run(
+			{ action: "workshop_review.open_failed", suggestionId: String(_id) },
+			() => openForSuggestion(_id, now)
+		);
+		opened += done ? 1 : 0;
 	}
+	return opened;
+}
+
+/** Puts everything that waits for staff to the vote. */
+export async function openMissingReviews(now = new Date()): Promise<number> {
+	const failures = new Failures();
+	const opened = await openMissing(now, failures);
+	failures.throwIfAny("staff votes on the Workshop could not be opened");
 	return opened;
 }
 
 export async function sweepWorkshopReviews(
 	now = new Date()
 ): Promise<WorkshopSweepResult> {
+	const failures = new Failures();
 	const result: WorkshopSweepResult = {
 		escalated: 0,
-		opened: await openMissingReviews(now),
+		opened: await openMissing(now, failures),
 		reminded: 0,
 	};
 	const rows = await WorkshopReviewModel.find({ status: "open" })
@@ -126,11 +144,15 @@ export async function sweepWorkshopReviews(
 		.lean<ReviewRow[]>();
 	for (const row of rows) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per vote, in order
-		const step = await careFor(row, now);
+		const step = await failures.run(
+			{ action: "workshop_review.sweep_failed", reviewId: String(row._id) },
+			() => careFor(row, now)
+		);
 		if (step) {
 			result[step] += 1;
 		}
 	}
+	failures.throwIfAny("staff votes on the Workshop could not be looked after");
 	return result;
 }
 

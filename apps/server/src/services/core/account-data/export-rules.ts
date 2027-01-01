@@ -19,6 +19,46 @@ export const EXPORT_OWN_ROWS: Record<string, string[]> = {
 	social_messages: ["senderId", "recipientId"],
 };
 
+/** What the site shows of a copy in gift wrap to who did not wrap it. */
+const PRESENT_FIELDS = new Set([
+	"_id",
+	"createdAt",
+	"favourite",
+	"quantity",
+	"steamId",
+	"updatedAt",
+	"userId",
+	"wrap",
+]);
+
+type Row = Record<string, unknown>;
+
+/**
+ * A present that the player did not unwrap yet, without what is inside: the
+ * site keeps that a surprise, so the file does too (#6448). Every other row
+ * as it is.
+ */
+export function withoutSurprise(
+	collection: string,
+	row: Row,
+	userId: string
+): Row {
+	if (collection === "birthday_gifts") {
+		const waits = row.state === "wrapped" && String(row.receiverId) === userId;
+		return waits
+			? Object.fromEntries(
+					Object.entries(row).filter(([field]) => field !== "items")
+				)
+			: row;
+	}
+	const wrap = collection === "store_inventory" ? row.wrap : null;
+	return wrap && String((wrap as { by?: unknown }).by) !== userId
+		? Object.fromEntries(
+				Object.entries(row).filter(([field]) => PRESENT_FIELDS.has(field))
+			)
+		: row;
+}
+
 /** Staff's own triage of a support record, whatever its kind. */
 const CASE_TRIAGE = ["assigneeId", "bug", "github", "priority", "tags"];
 

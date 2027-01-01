@@ -43,6 +43,21 @@ const hidePlayersNow = async (page) => {
 	});
 };
 
+/** "Ends in 2 d" and "Arrives in 3 days" would be wrong by next week. */
+const hideOfferDates = async (page) => {
+	await pause(page);
+	await page.evaluate(() => {
+		for (const line of document.querySelectorAll(
+			'[aria-labelledby="limited-offers-title"] p'
+		)) {
+			const text = line.textContent.trim();
+			if (text.startsWith("Arrives in") || text.startsWith("Ends in")) {
+				line.style.display = "none";
+			}
+		}
+	});
+};
+
 /** /inventory asks to sign in: the items of the Leaderboards' first player. */
 const openTopInventory = async (page) => {
 	const profile = await page
@@ -91,7 +106,11 @@ const SECTIONS = {
 	leaderboards: { pad: 8, path: "/leaderboards/career", top: "main .podium" },
 	loadout: { path: "/loadout" },
 	maps: { path: "/maps", top: '[aria-labelledby="new-maps-title"]' },
-	market: { path: "/market", top: '[aria-labelledby="limited-offers-title"]' },
+	market: {
+		path: "/market",
+		steps: hideOfferDates,
+		top: '[aria-labelledby="limited-offers-title"]',
+	},
 	outpost: {
 		pad: 4,
 		path: "/outpost",
@@ -137,7 +156,8 @@ const SECTIONS = {
 	theme: { path: "/theme" },
 	"weapon-votes": { path: "/workshop/balance" },
 	weapons: { path: "/weapons" },
-	workshop: { path: "/workshop" },
+	// The most viewed work that is in the game, not whatever was sent in last.
+	workshop: { path: "/workshop?statuses=accepted&sort=popular" },
 };
 
 const VIEW = { height: 900, width: 1280 };

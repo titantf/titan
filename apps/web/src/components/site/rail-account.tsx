@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 
+import { useShownBalances } from "@/hooks/use-shown-balances";
 import type { Me } from "@/lib/types";
 
 import { Balances } from "./balances";
@@ -34,6 +35,7 @@ export function RailAccount({
 	onNavigate?: () => void;
 }) {
 	const pathname = usePathname();
+	const balances = useShownBalances(me.balances);
 	// The drawer passes `onNavigate`; the rail does not.
 	const drawer = onNavigate !== undefined;
 	return (
@@ -41,7 +43,7 @@ export function RailAccount({
 			<div className="rail-label w-64" data-quiet-balances="" style={LATE}>
 				<Balances
 					align={drawer ? "center" : "end"}
-					balances={me.balances}
+					balances={balances}
 					className="flex w-full [&>span:not(:first-child)]:shrink-0 [&>span]:flex-auto [&>span]:gap-1 [&>span]:px-0.5"
 					onNavigate={onNavigate}
 					side={drawer ? "top" : "right"}

@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { errorMessage } from "@/lib/api-client";
+import { HELD_WORDS } from "../tables/slip-bar";
 import { TurnPart } from "../tables/turn-part";
 import { buyInRange, buyInSteps, type CoinRange, slideTo } from "./table-state";
 
@@ -84,6 +85,7 @@ export function BuyInPanel({
 	balance,
 	busy,
 	error,
+	held,
 	onCancel,
 	onSend,
 	sendLabel,
@@ -96,6 +98,8 @@ export function BuyInPanel({
 	busy: boolean;
 	/** Why the server said no, or null. */
 	error: Error | null;
+	/** Coins that were sent and got no answer: only these can be sent again. */
+	held?: number;
 	onCancel: () => void;
 	onSend: (coins: number) => void;
 	sendLabel: string;
@@ -108,11 +112,17 @@ export function BuyInPanel({
 	const [picked, setPicked] = useState<number | null>(null);
 	const { big, max } = POKER_LIMITS[table];
 	const usual = stack > 0 ? max : max / 2;
-	const coins = range ? slideTo(picked ?? usual, range, 1) : 0;
+	const fresh = range ? slideTo(picked ?? usual, range, 1) : 0;
+	// The stack may already hold them: the range is another one then (#6528).
+	const coins = held ?? fresh;
+	const waits = held !== undefined;
 	return (
 		<TurnPart asked label={title}>
 			<p className="px-1.5 font-medium">{title}</p>
-			{range ? (
+			{waits ? (
+				<p className="px-1.5 text-muted-foreground text-sm">{HELD_WORDS}</p>
+			) : null}
+			{range && !waits ? (
 				<CoinPicker
 					coins={coins}
 					locked={busy}
@@ -120,9 +130,8 @@ export function BuyInPanel({
 					range={range}
 					step={big}
 				/>
-			) : (
-				<TooFew table={table} />
-			)}
+			) : null}
+			{range || waits ? null : <TooFew table={table} />}
 			{error ? (
 				<p className="px-1.5 text-destructive text-sm" role="alert">
 					{errorMessage(error)}
@@ -138,7 +147,7 @@ export function BuyInPanel({
 				>
 					Cancel
 				</Button>
-				{range ? (
+				{range || waits ? (
 					<Button
 						busy={busy}
 						className="h-12 min-w-0 flex-2"

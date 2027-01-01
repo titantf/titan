@@ -226,15 +226,20 @@ describe("scoped boards read from an index in sort order", () => {
 	});
 
 	test("no reply of the rank table read is larger than one batch (#2032)", async () => {
-		// Every player has another score, so the read returns N rows.
-		const batch = 500;
+		const batch = 10;
+		// Most totals on prod have a fraction.
+		await ProfileModel.collection.updateMany({}, { $inc: { score: 0.25 } });
 		const { ops, result } = await profileOps(() => loadRankTable(batch), {
 			ns: namespaceOf("profiles"),
 			op: { $in: ["command", "getmore"] },
 		});
-		expect(placeIn(result.everyone, N - 9)).toEqual({ rank: 9, total: N });
+		expect(placeIn(result.everyone, N - 8.75)).toEqual({
+			rank: 9,
+			total: N,
+		});
 		const rows = ops.map((op) => Number(op.nreturned ?? 0));
-		expect(rows.reduce((sum, n) => sum + n, 0)).toBe(N);
 		expect(Math.max(...rows)).toBe(batch);
+		// Every player has another score: lists of them, not a row each (#5724).
+		expect(rows.reduce((sum, n) => sum + n, 0)).toBeLessThan(N / 10);
 	});
 });

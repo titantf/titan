@@ -6,11 +6,10 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { PageContainer } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 
-import { BlueprintsSkeleton } from "./blueprints-skeleton";
+import { BlueprintsFrame, BlueprintsSkeleton } from "./blueprints-skeleton";
 import { BlueprintsView } from "./blueprints-view";
 import { useCraft, useCrafting, useFreeItem } from "./use-crafting";
 import { Workbench } from "./workbench";
@@ -41,13 +40,13 @@ export function BlueprintsPage({
 	}
 	if (crafting.error && !crafting.data) {
 		return (
-			<PageContainer>
+			<BlueprintsFrame note="Craft items out of items you own.">
 				<QueryError
 					error={crafting.error}
 					onRetry={() => crafting.refetch()}
 					title="Couldn't load your items"
 				/>
-			</PageContainer>
+			</BlueprintsFrame>
 		);
 	}
 	const state = crafting.data ?? null;

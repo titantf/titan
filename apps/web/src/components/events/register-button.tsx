@@ -8,6 +8,7 @@ import { toast } from "@/lib/toast";
 
 import type { EventItem } from "./types";
 import { useEventAnswer } from "./use-event-answer";
+import { REMINDER_NOTE, startsSoon } from "./utils";
 
 /**
  * Register on the card of an event that has not started (#2030): the same as
@@ -29,7 +30,9 @@ export function RegisterButton({ event }: { event: EventItem }) {
 				answer.mutate("yes", {
 					onSuccess: () =>
 						toast.success(
-							"You're going. We will remind you 30 minutes before it starts."
+							startsSoon(event, Date.now())
+								? "You're going. It starts in less than 30 minutes."
+								: `You're going. ${REMINDER_NOTE}`
 						),
 				})
 			}

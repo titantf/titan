@@ -1,5 +1,7 @@
 // Tiny in-process TTL cache with in-flight de-duplication for expensive,
 // public, read-only aggregates (leaderboards, world map).
+import { trackWork } from "../../lib/memory-watch";
+
 interface Entry {
 	expires: number;
 	/** The value loaded (a stale value is served only once it has). */
@@ -75,6 +77,20 @@ function dropOldest(pick: (entry: Entry) => boolean): void {
 /** Number of cached keys (tests). */
 export const cacheSize = (): number => entries.size;
 
+const KEY_ID = /[\da-f]{24}|\d{5,}/g;
+
+/** What a key reads, without the player or item it is for. */
+const readName = (key: string): string =>
+	key.split(":", 3).join(":").replace(KEY_ID, "*");
+
+/** `compute()`, noted for the memory jumps (#5724). */
+function load<T>(key: string, compute: () => Promise<T>): Promise<T> {
+	const value = compute();
+	const done = trackWork("read", () => readName(key));
+	value.then(done, done);
+	return value;
+}
+
 /**
  * `compute()`'s value under `key` for `ttlMs`. With `staleMs`, an expired
  * value is still answered for that long while one background `compute()`
@@ -94,7 +110,7 @@ export function cached<T>(
 	if (hit?.ready && hit.staleUntil > now) {
 		if (!hit.refreshing) {
 			hit.refreshing = true;
-			const next = compute();
+			const next = load(key, compute);
 			next.then(
 				() => {
 					if (entries.get(key) === hit) {
@@ -108,7 +124,7 @@ export function cached<T>(
 		}
 		return hit.value as Promise<T>;
 	}
-	return store(key, ttlMs, staleMs, compute());
+	return store(key, ttlMs, staleMs, load(key, compute));
 }
 
 function store<T>(

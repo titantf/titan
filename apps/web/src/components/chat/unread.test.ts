@@ -10,7 +10,6 @@ import {
 	deletedSince,
 	mergeLines,
 	newestAt,
-	newMessagesLabel,
 	UNREAD_DIVIDER_ID,
 	unreadSince,
 	withDivider,
@@ -147,10 +146,4 @@ describe("lines deleted since an earlier read", () => {
 		const items = lines("a", "b");
 		expect(deletedSince(items, { hasMore: true, items })).toEqual([]);
 	});
-});
-
-test("jump button count", () => {
-	expect(newMessagesLabel(1)).toBe("1 new message");
-	expect(newMessagesLabel(3)).toBe("3 new messages");
-	expect(newMessagesLabel(140)).toBe("99+ new messages");
 });

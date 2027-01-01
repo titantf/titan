@@ -123,7 +123,8 @@ export const HireOfferPayload = z
 		kind: z.enum(HIRE_GAME_KINDS),
 		maxMinutes: minutes,
 		minMinutes: minutes,
-		note: cleanString(L.noteMax).default(""),
+		/** Left out: the note of the offer stays as it is (#6427). */
+		note: cleanString(L.noteMax).optional(),
 		pricePerMinute: price,
 	})
 	.refine((o) => o.minMinutes <= o.maxMinutes, {

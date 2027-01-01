@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { ACHIEVEMENTS } from "./catalog";
 import { coinRequest } from "./coin-sheet";
 
-const sheetOf = (id: string, value: number) =>
-	coinRequest(id, value, "You")?.sheet();
+const sheetOf = (id: string, value: number, kept?: number) =>
+	coinRequest(id, value, "You", kept)?.sheet();
 
 describe("an achievement in the badge window (#1430)", () => {
 	test("the four metals, the current one and the way on", () => {
@@ -27,6 +27,14 @@ describe("an achievement in the badge window (#1430)", () => {
 		const top = sheetOf("the-whole-pot", 100);
 		expect(top?.next).toBe("The top coin.");
 		expect(top?.percent).toBeNull();
+	});
+
+	test("a coin the player keeps, with a number below its goal (#6324)", () => {
+		// Contractor: 5, 25, 100 and 500 contracts.
+		const sheet = sheetOf("contractor", 3, 1);
+		expect(sheet?.current).toBe(1);
+		expect(sheet?.next).toBe("97 more for Gold.");
+		expect(sheet?.percent).toBe(0);
 	});
 
 	test("every achievement has one, an unknown id none", () => {

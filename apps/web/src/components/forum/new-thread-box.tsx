@@ -14,6 +14,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { moveFocus } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { MarkdownEditor } from "./markdown-editor";
+import { ReactionsSwitch } from "./reactions-switch";
 import { TagSelect } from "./tag-select";
 import { THREAD_MAX_LENGTH, textProblem } from "./text-check";
 import { ThreadDrafts } from "./thread-drafts";
@@ -44,11 +45,24 @@ export function NewThreadBox({
 		queryKey: ["forum", "categories"],
 		staleTime: 60_000,
 	});
-	const { key, message, onMessage, onThread, session, thread } = useNewThread(
-		data?.items
-	);
+	const {
+		allowReactions,
+		key,
+		message,
+		onAllowReactions,
+		onMessage,
+		onThread,
+		session,
+		thread,
+	} = useNewThread(data?.items);
 	const { poll, tagIds, title } = thread;
-	const save = useSaveThread({ message, onSaved: onCreated, session, thread });
+	const save = useSaveThread({
+		allowReactions,
+		message,
+		onSaved: onCreated,
+		session,
+		thread,
+	});
 	const form = useFormErrors();
 	useEffect(() => {
 		if (focused) {
@@ -117,6 +131,11 @@ export function NewThreadBox({
 						value={tagIds}
 					/>
 				) : null}
+				<ReactionsSwitch
+					checked={allowReactions}
+					disabled={!session}
+					onChange={onAllowReactions}
+				/>
 				<div className="flex flex-wrap items-center justify-end gap-2">
 					{session ? (
 						<ThreadDrafts

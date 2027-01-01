@@ -94,7 +94,10 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/",
-		describe({ status: 201 }),
+		describe({
+			errors: [{ code: "CATEGORY_NAME_TAKEN", status: 409 }],
+			status: 201,
+		}),
 		requireAccess("forumTags"),
 		idempotent(),
 		validate("json", categorySchema),
@@ -103,6 +106,12 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 	)
 	.patch(
 		"/:id",
+		describe({
+			errors: [
+				{ code: "CATEGORY_NOT_FOUND", status: 404 },
+				{ code: "CATEGORY_NAME_TAKEN", status: 409 },
+			],
+		}),
 		requireAccess("forumTags"),
 		idempotent(),
 		validate("param", idParam),

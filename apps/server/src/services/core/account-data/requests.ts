@@ -343,6 +343,14 @@ export async function runDeletion(
 		return failed ? "failed" : "retry";
 	}
 	const completedAt = new Date();
+	// Before the record is finished, which clears the contacts: a run that stops
+	// in between runs again, and the email has the same key then (#6676).
+	const notice = await sendDeletionNotice(
+		String(row._id),
+		String(userId),
+		contacts,
+		completedAt
+	);
 	await AccountDeletionModel.updateOne(
 		{ _id: row._id },
 		{
@@ -369,12 +377,6 @@ export async function runDeletion(
 			{ id: String(row._id) }
 		);
 	}
-	const notice = await sendDeletionNotice(
-		String(row._id),
-		String(userId),
-		contacts,
-		completedAt
-	);
 	ctx.log("account deletion done", { id: String(row._id), notice });
 	return "done";
 }

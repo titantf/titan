@@ -36,7 +36,9 @@ export async function recordEventView(
 	}
 	const res = await EventModel.updateOne(
 		{ _id: eventId },
-		{ $inc: { views: 1 } }
+		{ $inc: { views: 1 } },
+		// A view is no edit: staff approve the version they read (./moderation).
+		{ timestamps: false }
 	);
 	return res.modifiedCount === 1;
 }

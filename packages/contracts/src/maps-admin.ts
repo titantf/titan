@@ -13,6 +13,7 @@ import {
 	mapShotSchema,
 } from "./maps";
 import { DEFAULT_LIMIT, MAX_LIMIT } from "./pagination";
+import { steamId64Schema } from "./tf2-shared/ids";
 
 export const MAP_TITLE_MAX = 60;
 export const MAP_DESCRIPTION_MAX = 2000;
@@ -29,8 +30,6 @@ export const MAP_SHOT_UPLOAD_TYPES = [
 /** Most shots one PATCH may approve or hide at once. */
 export const MAP_SHOTS_PATCH_MAX = 50;
 
-/** SteamID64 of a person: 17 digits starting 7656119. */
-export const STEAM_ID64_RE = /^7656119\d{10}$/;
 /** Steam Workshop file id. */
 export const WORKSHOP_ID_RE = /^\d{1,20}$/;
 
@@ -155,7 +154,7 @@ export const mapAdminPatchBodySchema = z
 			.array(
 				z.object({
 					name: z.string().trim().min(1).max(MAP_CREATOR_NAME_MAX),
-					steamId: z.string().regex(STEAM_ID64_RE).nullable(),
+					steamId: steamId64Schema.nullable(),
 				})
 			)
 			.max(MAP_CREATORS_MAX),

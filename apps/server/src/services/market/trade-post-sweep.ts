@@ -2,13 +2,13 @@
 // after 14 days without a bump; posts whose every item left the inventory)
 // and the staff close. Nothing here moves items, credits or gems.
 import { TRADE_POST_EXPIRY_DAYS } from "@hype/contracts/trade-post-limits";
-import { TradePostModel } from "@hype/db";
+import { TradePostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { type Id, MarketError, notify, toObjectId } from "./common";
+import { closeUpdate } from "./trade-post-close";
 import { everyItemGone, goneItems, type PostLean } from "./trade-post-views";
-import { closeUpdate } from "./trade-post-write";
 
 const postHref = (post: Pick<PostLean, "code">) => `/market/posts/${post.code}`;
 
@@ -65,7 +65,8 @@ export async function expirePosts(
 				status: "open",
 				...(after ? { _id: { $gt: after } } : {}),
 			},
-			{ _id: 1 }
+			{ _id: 1 },
+			WITH_GUILD_ONLY
 		)
 			.sort({ _id: 1 })
 			.limit(batch)
@@ -101,10 +102,14 @@ export async function closeEmptyPosts(now = new Date(), batch = 200) {
 	let after: PostLean["_id"] | null = null;
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: batched sweep
-		const posts: PostLean[] = await TradePostModel.find({
-			status: "open",
-			...(after ? { _id: { $gt: after } } : {}),
-		})
+		const posts: PostLean[] = await TradePostModel.find(
+			{
+				status: "open",
+				...(after ? { _id: { $gt: after } } : {}),
+			},
+			null,
+			WITH_GUILD_ONLY
+		)
 			.sort({ _id: 1 })
 			.limit(batch)
 			.lean<PostLean[]>();
@@ -169,7 +174,9 @@ export async function staffClosePost(
 			{ returnDocument: "after", session }
 		).lean<PostLean>();
 		if (!post) {
-			const exists = await TradePostModel.exists({ _id }).session(session);
+			const exists = await TradePostModel.exists({ _id })
+				.setOptions(WITH_GUILD_ONLY)
+				.session(session);
 			throw exists
 				? new MarketError(
 						409,

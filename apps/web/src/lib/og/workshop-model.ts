@@ -28,12 +28,16 @@ import { clampText, countOf } from "./text";
 
 const TITLE_MAX = 90;
 const TEXT_MAX = 200;
+/** Name tags and titles: their picture is words, and a cut would take some. */
+const IS_WORDS = /\b(?:tag|title)\b/i;
+/** A web address in the text says nothing on a picture, nor does "here: ". */
+const ADDRESSES = /\s*:?\s*\bhttps?:\/\/\S+/gi;
 
 /** The submission's own picture, else the item's, else the Titan mark. */
 function submissionArt({ images, submission }: WorkshopDetail): DetailArt {
 	const src = submission.thumbnail || images[0]?.url;
 	if (src) {
-		return { kind: "cover", src };
+		return { kind: IS_WORDS.test(submission.itemType) ? "shot" : "cover", src };
 	}
 	const item = submission.itemImage || submission.weaponImage;
 	return item
@@ -71,7 +75,7 @@ export function submissionCard(detail: WorkshopDetail): DetailCardModel | null {
 			clampText(
 				sentences(
 					missionFacts(detail),
-					htmlToPlainText(submission.descriptionHtml)
+					htmlToPlainText(submission.descriptionHtml).replace(ADDRESSES, "")
 				),
 				TEXT_MAX
 			) || null,

@@ -1,6 +1,25 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAP_MODE_LABEL, MAP_MODES, modeOfMap } from "./maps-limits";
+import {
+	MAP_MODE_LABEL,
+	MAP_MODES,
+	MAP_NAME_RE,
+	modeOfMap,
+} from "./maps-limits";
+
+describe("the name of a map", () => {
+	test("as the game writes it, also with an exclamation mark (#6433)", () => {
+		for (const name of ["koth_viaduct", "trade_wow!_v2", "cp_5gorge.b2-fix"]) {
+			expect(MAP_NAME_RE.test(name)).toBe(true);
+		}
+	});
+
+	test("no path, space or text of a page", () => {
+		for (const name of ["", "!wow", "../maps", "a/b", "a b", "a<b>"]) {
+			expect(MAP_NAME_RE.test(name)).toBe(false);
+		}
+	});
+});
 
 describe("the mode of a map", () => {
 	test("a prefix that is a mode, and prefixes with another name", () => {

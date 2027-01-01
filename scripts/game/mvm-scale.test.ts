@@ -20,6 +20,7 @@ const pure = read("titan-mvm/scale-pure.sp");
 const x1000 = read("titan-mvm/scale-x1000.sp");
 const big = read("titan-mvm/scale-big.sp");
 const result = read("titan-mvm/scale-result.sp");
+const aot = read("titan-mvm/scale-aot.sp");
 const difficulty = read("include/titan/difficulty.inc");
 /** A factor that is 1.0 while g_bScaleX1000 is false. */
 const X1000_OR_ONE = /return g_bScaleX1000 \? .+ : 1\.0;/u;
@@ -290,6 +291,25 @@ describe("robots, tanks and Legends with TF2x1000 (#1464, #1466)", () => {
 		expect(frame).toContain("!g_bScaleX1000");
 		expect(frame).toContain("Charge_IsLegendName(title)");
 		expect(frame).toContain("Scale_BigHealth(base, factor, ");
+	});
+
+	test("Attack on Teufort maps have a scaling of their own with x1000 only, mvm_ maps never (#6343)", () => {
+		expect(scale).toContain('#include "scale-aot.sp"');
+		expect(aot).toContain('CreateConVar("titan_mvm_scale_aot", "50", ');
+		const players = body(aot, "int ScaleAot_Players(bool on)");
+		for (const need of ["Scale_X1000()", "Mvm_IsAOT()", "Mvm_Playing()"]) {
+			expect(players).toContain(need);
+		}
+		expect(players).toContain('!Mvm_MapContains("mvm_")');
+		expect(body(scale, "bool Scale_Active()")).toContain(
+			'Mvm_MapContains("mvm_")'
+		);
+		// Attack on Teufort multiplies the health a tank spawns with itself.
+		const entities = read("titan-mvm/entities.sp");
+		expect(entities).toContain("ScaleAot_TankMade();");
+		expect(body(entities, "public void Hook_TankSpawn(int entity)")).toContain(
+			"ScaleAot_TankOut();"
+		);
 	});
 
 	test("every wave that ends is logged, scaled or not (#1855)", () => {

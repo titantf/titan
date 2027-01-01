@@ -4,7 +4,7 @@
  * fireworks. Colours are tokens; nothing here takes room on the page.
  */
 :root {
-	/* Fireworks and confetti (lib/fireworks.ts): deep enough for a white page. */
+	/* Fireworks and confetti (lib/fireworks.ts, lib/confetti-fall.ts): deep enough for a white page. */
 	--ny-0: oklch(0.72 0.16 76);
 	--ny-1: oklch(0.6 0.23 22);
 	--ny-2: oklch(0.6 0.25 350);
@@ -92,6 +92,7 @@ html:root[data-season][data-new-year] {
 	}
 }
 @media print {
+	.new-year-confetti,
 	.new-year-glow,
 	.new-year-show {
 		display: none;

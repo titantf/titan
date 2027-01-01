@@ -12,7 +12,12 @@ import {
 	type TradePostUser,
 	type TradePostWantKind,
 } from "@hype/contracts/trade-posts";
-import { InventoryItemModel, TradeOfferModel, TradePostModel } from "@hype/db";
+import {
+	InventoryItemModel,
+	TradeOfferModel,
+	TradePostModel,
+	type WITH_GUILD_ONLY,
+} from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { loadUserCards, type UserCard } from "../core/user-cards";
@@ -43,6 +48,8 @@ export interface PostLean {
 	code: string;
 	createdAt: Date;
 	expiresAt: Date;
+	guildId?: ObjectId | null;
+	guildOnly?: boolean;
 	has: { inventoryItemId: ObjectId; itemId: ObjectId }[];
 	hasCredits: number;
 	hasGems: number;
@@ -192,6 +199,7 @@ export async function toPostViews(
 			code: p.code,
 			createdAt: createdIsoOf(p),
 			expiresAt: p.expiresAt.toISOString(),
+			...(p.guildOnly ? { guildOnly: true } : {}),
 			has: {
 				credits: p.hasCredits,
 				gems: p.hasGems,
@@ -247,13 +255,28 @@ export async function toPostView(
 	return view;
 }
 
-/** Find a post by its id or its short share code; null when neither matches. */
-export async function findPostByRef(ref: string): Promise<PostLean | null> {
+/**
+ * Find a post by its id or its short share code; null when neither matches.
+ * Guild-only posts only with WITH_GUILD_ONLY: check the reader next
+ * (./guild-posts).
+ */
+export async function findPostByRef(
+	ref: string,
+	options: Partial<typeof WITH_GUILD_ONLY> = {}
+): Promise<PostLean | null> {
 	if (isObjectIdString(ref)) {
-		return await TradePostModel.findById(toObjectId(ref)).lean<PostLean>();
+		return await TradePostModel.findById(
+			toObjectId(ref),
+			null,
+			options
+		).lean<PostLean>();
 	}
 	if (TRADE_POST_CODE_RE.test(ref)) {
-		return await TradePostModel.findOne({ code: ref }).lean<PostLean>();
+		return await TradePostModel.findOne(
+			{ code: ref },
+			null,
+			options
+		).lean<PostLean>();
 	}
 	return null;
 }

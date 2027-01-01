@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { spawnSync, TOML, YAML } from "bun";
+import { Glob, spawnSync, TOML, YAML } from "bun";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -36,6 +36,8 @@ const USES_LINE = /uses:\s*([^\s#]+)(.*)$/gm;
 const SHA_REF = /@[0-9a-f]{40}$/;
 const TAG_COMMENT = /#\s*\S+/;
 const WORKSPACE_MANIFEST = /^(apps|packages)\/[^/]+\/package\.json$/;
+const GAME_TEST_CODE = /^scripts\/game\/[^/]+\.ts$/;
+const OUTSIDE_IMPORT = /from "\.\.\/\.\.\/((?:apps|packages)\/[^"]+)"/g;
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const SM = "game/tf/addons/sourcemod";
 const AUTO_UPDATE_OFF = /^\s*"DisableAutoUpdate"\s+"yes"/mu;
@@ -328,6 +330,24 @@ describe("CI workflows", () => {
 		>;
 		const wanted = new Set(Object.values(filters).flat());
 		expect([...push.paths].sort()).toEqual([...wanted].sort());
+	});
+
+	// A file they import without a filter breaks them while main is green (#6592).
+	test("the game suite runs for every file its tests import", () => {
+		const { game } = YAML.parse(read(".github/paths-filter.yml")) as {
+			game: string[];
+		};
+		const globs = game.map((pattern) => new Glob(pattern));
+		const missed = TRACKED.filter((path) => GAME_TEST_CODE.test(path))
+			.flatMap((path) => [...read(path).matchAll(OUTSIDE_IMPORT)])
+			.map(([, path = ""]) => path)
+			.filter(
+				(path) =>
+					!["", ".ts", ".tsx", "/index.ts"].some((end) =>
+						globs.some((glob) => glob.match(`${path}${end}`))
+					)
+			);
+		expect([...new Set(missed)]).toEqual([]);
 	});
 
 	// The game and desktop suites run beside CI in suites.yml, so the CI run

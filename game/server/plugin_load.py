@@ -3,7 +3,9 @@ a server with no human players, and a server with players gets at most one chat 
 
 - The map running now and when it started come from SourceMod's own log: logs/L<date>.log has a line
   `-------- Mapchange to <map> --------` at every map start. A pull (a <backup-dir>/<UTC time>/ folder) made at or after
-  that start is staged but not loaded: SourceMod loads changed plugin files at the next map change.
+  that start is staged but not loaded: SourceMod loads changed plugin files at the next map change. The folder has the
+  time the swap began: when a map started before its last file was in place ("swapped" in pull.json), or within
+  UPLOAD_SETTLE of that, nobody knows which plugins that map got, so the pull still counts as staged.
 - Staged and no human players (players.py, the public server query): `changelevel <the same map>` through the console
   pipe, once the map has run SETTLE seconds and at most once per GAP. When the next map start shows up in the log it says
   `titan-plugin-pull: loaded N staged plugin updates on an empty server (...)`.
@@ -24,7 +26,7 @@ MAP_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}(/[A-Za-z0-9_][A-Za-z0-9_
 SETTLE = 60  # seconds: a map younger than this may still be loading, no reload yet
 LABEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,47}")  # an uploaded plugin's name, for the chat
 GAP = 300  # seconds: at most one reload per 5 minutes; a reload that changed no map is given up after this
-UPLOAD_SETTLE = 10  # seconds: plugin_uploads.py counts a version as loaded when the map started this long after its swap
+UPLOAD_SETTLE = 10  # seconds: a version counts as loaded when the map started this long after its swap (plugin_uploads.py too)
 TAIL = 1 << 20  # bytes read from the end of each log file
 
 
@@ -86,7 +88,7 @@ def map_start(sm_dir):
 
 
 def staged_since(backup_dir, since):
-    """(plugin files, pulls) swapped in at or after `since` (epoch): they load at the next map change."""
+    """(plugin files, pulls) swapped in at or after `since` (epoch), or too short before it: they load at the next map change."""
     try:
         runs = [d for d in os.listdir(backup_dir) if STAMP_RE.match(d)]
     except OSError:
@@ -94,15 +96,28 @@ def staged_since(backup_dir, since):
     files, pulls = set(), 0
     for run in runs:
         try:
-            if calendar.timegm(time.strptime(run, "%Y%m%dT%H%M%SZ")) < since:
-                continue
+            began = calendar.timegm(time.strptime(run, "%Y%m%dT%H%M%SZ"))
         except ValueError:
             continue
+        info = read_small(os.path.join(backup_dir, run, "pull.json"))
+        swapped = info.get("swapped")
+        if began < since and not (type(swapped) is int and swapped + UPLOAD_SETTLE > since):
+            continue
         pulls += 1
-        staged = read_small(os.path.join(backup_dir, run, "pull.json")).get("staged")
+        staged = info.get("staged")
         if isinstance(staged, list):
             files.update(n for n in staged if isinstance(n, str))
     return len(files), pulls
+
+
+def last_swap(backup_dir):
+    """When the files of the newest pull were all in place (epoch), 0 when its record does not say."""
+    try:
+        newest = max(d for d in os.listdir(backup_dir) if STAMP_RE.match(d))
+    except (OSError, ValueError):
+        return 0
+    swapped = read_small(os.path.join(backup_dir, newest, "pull.json")).get("swapped")
+    return swapped if type(swapped) is int else 0
 
 
 def uploads_since(plugins_dir, since):
@@ -193,8 +208,8 @@ def after_pull(a, fresh, count_humans):
             version = name
         files, pulls = files + more, pulls + runs
         n = count_humans() if pulls else None
-        rest = newest + UPLOAD_SETTLE - now
-        if n == 0 and 0 < rest <= UPLOAD_SETTLE:  # a map start right after the swap would not count for the site
+        rest = max(newest, last_swap(a.backup_dir)) + UPLOAD_SETTLE - now
+        if n == 0 and 0 < rest <= UPLOAD_SETTLE:  # a map start right after the swap would not count as loaded
             wait(rest)
             n, now = count_humans(), time.time()
         if not pulls:

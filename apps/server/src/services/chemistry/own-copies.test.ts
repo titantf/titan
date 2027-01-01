@@ -2,8 +2,16 @@
 // counted or poured in (#4269).
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 
+import { findFlairItem } from "@hype/contracts/flair-catalog";
+import {
+	SITE_FLAIR_IDS,
+	SITE_ITEM_TYPE,
+	siteItemFunction,
+	siteItemLegacyId,
+} from "@hype/contracts/site-items";
 import {
 	InventoryItemModel,
+	ProfileModel,
 	TradeItemModel,
 	TradeOfferModel,
 	TradePostModel,
@@ -151,6 +159,49 @@ test("a copy in an open trade is never counted or poured in (#4637)", async () =
 		{ $set: { status: "declined" } }
 	);
 	expect((await addCopies(owner, run.id, 10, true)).added).toBe(1);
+});
+
+test("one copy of a look worn on the website stays (#6703)", async () => {
+	const hat = SITE_FLAIR_IDS.map(findFlairItem).find(
+		(item) => item?.kind === "hat" && item.source.kind === "shop"
+	);
+	const looks = [
+		{
+			id: "stance-1",
+			source: "wardrobe",
+			worn: { wardrobe: { stance: "stance-1" } },
+		},
+		{ id: hat?.id ?? "", source: "flair", worn: { flair: { hat: hat?.id } } },
+	] as const;
+	for (const { id, source, worn } of looks) {
+		// biome-ignore lint/performance/noAwaitInLoops: one player after the other
+		const owner = await makeOwner();
+		const target = await makeItem({
+			function: siteItemFunction({ id, source }),
+			legacyId: siteItemLegacyId({ id, source }),
+			type: SITE_ITEM_TYPE,
+		});
+		const eligible = async () =>
+			(await countEligible(owner, [target._id])).get(String(target._id));
+		const run = await startSet(owner, await giveSet(owner, target));
+		await giveCopies(owner, target._id, 3);
+		expect(await eligible()).toBe(3);
+		await ProfileModel.updateOne({ userId: owner.userId }, { $set: worn });
+		expect(await eligible()).toBe(2);
+		expect(await countCopies(owner, target._id)).toEqual({
+			eligible: 2,
+			protectedCopies: 1,
+		});
+		expect((await addCopies(owner, run.id, 10, false)).added).toBe(2);
+		expect(
+			await InventoryItemModel.countDocuments({
+				itemId: target._id,
+				userId: owner.userId,
+			})
+		).toBe(1);
+		// Picked by the player, it goes in.
+		expect((await addCopies(owner, run.id, 1, true)).added).toBe(1);
+	}
 });
 
 test("the lowest level goes in first, not the oldest copy (#4638)", async () => {

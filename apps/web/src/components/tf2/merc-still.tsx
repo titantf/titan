@@ -68,8 +68,9 @@ export function MercStill({
 	cls: MercSpec["cls"];
 	/** TF2's number of the effect; one of our own drawings has no still. */
 	effect?: MercSpec["unusual"];
-	/** "low" for one in the page's HTML, so it waits for the styles. */
-	fetchPriority?: "low";
+	/** "low" for one in the page's HTML, so it waits for the styles; "high" for
+	 * the page's largest picture, so it does not wait for the scripts. */
+	fetchPriority?: "high" | "low";
 	/** What it shows; decorative without one. */
 	label?: string;
 	team?: MercSpec["team"];

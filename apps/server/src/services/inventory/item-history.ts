@@ -9,7 +9,8 @@
 // its first move: it gets a serial and a first entry marked
 // `recorded: false` ("earlier history was not recorded"), then the movement
 // itself. A row that is an old stack (quantity above 1) is followed as one
-// row; units inside it are not tracked.
+// row; a unit that is used, sold back or deleted out of it is adopted as a
+// copy of its own (./item-gateway-unit.ts).
 import { BRED_VIA } from "@hype/contracts/item-history";
 import type { ItemGiftVia } from "@hype/contracts/item-origin";
 import type { ItemActivity, ItemSource } from "@hype/contracts/item-source";

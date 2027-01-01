@@ -249,18 +249,16 @@ function RaidCard({
 	now,
 	raid,
 	rows,
-	thumbnails,
 }: {
 	/** Another card stands in the same row. */
 	beside: boolean;
 	now: number | null;
 	raid: PlayLiveRaid;
 	rows: readonly Row[];
-	thumbnails: ReadonlyMap<string, string>;
 }) {
 	const best = bestRow(rows);
 	const shown = best ?? rows[0];
-	const thumb = shown ? coverOf(shown.server, thumbnails) : null;
+	const thumb = shown ? coverOf(shown.server) : null;
 	const large = beside && thumb ? mapSrc(thumb, 1024) : null;
 	const servers = rows.length > 0 ? rows.length : raid.servers;
 	const bonus = `${raid.multiplier}X gems and XP`;
@@ -429,7 +427,6 @@ export function LiveNow({
 	rows,
 	seed,
 	signedIn,
-	thumbnails,
 }: {
 	/** The page's server rows (browser-model `toRows`), for Join. */
 	rows: readonly Row[];
@@ -437,8 +434,6 @@ export function LiveNow({
 	seed: PlayLive | null;
 	/** Signed in: also read the viewer's own damage and points. */
 	signedIn: boolean;
-	/** Map pictures by map name, for the raid's picture. */
-	thumbnails: ReadonlyMap<string, string>;
 }) {
 	const feed = useLiveFeed(seed);
 	const now = useClock();
@@ -469,7 +464,6 @@ export function LiveNow({
 					now={now}
 					raid={cards.raid}
 					rows={raidRows(rows)}
-					thumbnails={thumbnails}
 				/>
 			) : null}
 			{cards.goal ? <GoalCard mine={mine} now={now} week={cards.goal} /> : null}

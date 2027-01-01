@@ -298,6 +298,10 @@ void MaIntel_OnDisconnect(int client)
 
 public void MaIntel_OnDeath(Event event, const char[] name, bool dontBroadcast)
 {
+	if ((event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0)
+	{
+		return; // a feign: the Spy lives and keeps the intel (#6412)
+	}
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0 && IsClientInGame(client))
 	{

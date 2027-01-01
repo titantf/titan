@@ -2,6 +2,19 @@
 
 use tauri::{AppHandle, Runtime};
 
+/// Steps whose failure is a client error (#854). A failed check is most
+/// often just offline, so it only shows in the app and the log.
+const REPORTED_STEPS: [&str; 3] = ["download", "signature", "install"];
+
+/// True the first time `step` fails in this update attempt (reported steps only).
+pub fn should_report(reported: &mut Vec<&'static str>, step: &'static str) -> bool {
+    if !REPORTED_STEPS.contains(&step) || reported.contains(&step) {
+        return false;
+    }
+    reported.push(step);
+    true
+}
+
 /// The report for a failed step, in the UI crash reporter's shape
 /// (`commands::client_error_body`): no user folder names, no URL queries.
 fn failure_report(step: &str, message: &str) -> crate::commands::ClientErrorReport {
@@ -57,6 +70,18 @@ fn scrub(message: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_reported_step_is_sent_once_per_attempt() {
+        let mut reported = Vec::new();
+        assert!(!should_report(&mut reported, "check"));
+        assert!(should_report(&mut reported, "download"));
+        assert!(!should_report(&mut reported, "download"));
+        assert!(should_report(&mut reported, "signature"));
+        assert!(should_report(&mut reported, "install"));
+        reported.clear();
+        assert!(should_report(&mut reported, "download"));
+    }
 
     #[test]
     fn failure_report_hides_user_folders_and_url_queries() {

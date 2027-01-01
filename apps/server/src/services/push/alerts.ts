@@ -11,9 +11,13 @@ import {
 	NotificationModel,
 	ProfileModel,
 	PushOnceModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
+
+import { Failures } from "../../lib/failures";
+import { EVENT_REMINDER_NOTICE, stillInGuild } from "../events/guild-exits";
 import { cleanHostname, isSeeding, prettyMapName } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
 
@@ -52,12 +56,139 @@ async function withoutReminderOptOuts<T extends { userId: ObjectId }>(
 	return rsvps.filter((r) => !skip.has(String(r.userId)));
 }
 
+interface ReminderEvent {
+	_id: ObjectId;
+	guildId?: ObjectId | null;
+	guildOnly?: boolean | null;
+	startAt: Date;
+	title: string;
+}
+
+interface Reminder {
+	event: ReminderEvent;
+	/** The PushOnce claim of this event and start time. */
+	key: string;
+	now: Date;
+}
+
+const pushOnceRow = ({ event }: Reminder, key: string) => ({
+	expiresAt: new Date(event.startAt.getTime() + 86_400_000),
+	key,
+});
+
+/** The Going/Maybe players to remind, all of them or the late ones. */
+async function playersToRemind(
+	{ event }: Reminder,
+	answeredSince: Date | null,
+	session: mongoose.ClientSession
+): Promise<{ userId: ObjectId }[]> {
+	const rsvps = await EventRegistrationModel.find(
+		{
+			eventId: event._id,
+			response: { $in: ["yes", "maybe"] },
+			...(answeredSince ? { respondedAt: { $gte: answeredSince } } : {}),
+		},
+		{ userId: 1 },
+		{ session }
+	).lean();
+	return await withoutReminderOptOuts(
+		event.guildOnly && rsvps.length > 0
+			? await stillInGuild(rsvps, event.guildId, session)
+			: rsvps,
+		session
+	);
+}
+
+async function remind(
+	{ event, now }: Reminder,
+	players: { userId: ObjectId }[],
+	session: mongoose.ClientSession
+): Promise<number> {
+	if (players.length === 0) {
+		return 0;
+	}
+	const minutes = Math.max(
+		1,
+		Math.round((event.startAt.getTime() - now.getTime()) / 60_000)
+	);
+	await NotificationModel.insertMany(
+		players.map((r) => ({
+			category: "activity",
+			message: `${event.title} starts in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+			payload: {
+				eventId: String(event._id),
+				href: `/events/${String(event._id)}`,
+			},
+			recipientId: r.userId,
+			title: "Event starting soon",
+			type: EVENT_REMINDER_NOTICE,
+		})),
+		{ session }
+	);
+	return players.length;
+}
+
+/** The first run for this event and start time: everyone who answered. */
+const remindAll = (reminder: Reminder): Promise<number> =>
+	withTransaction(async (session) => {
+		await PushOnceModel.create([pushOnceRow(reminder, reminder.key)], {
+			session,
+		});
+		const players = await playersToRemind(reminder, null, session);
+		return await remind(reminder, players, session);
+	});
+
 /**
- * Notify RSVPs of events starting within EVENT_REMINDER_LEAD_MS. Exactly once
- * per (event, start time): the PushOnce claim and the notifications commit
- * together, so reruns and concurrent runners skip it. Each occurrence of a
- * recurring series is its own event (own startAt and RSVPs). Players who
- * switched off `notificationPrefs.eventReminders` get nothing.
+ * A later run: who answered since the first one (`since`) and was not told
+ * yet (#6443). Each of them gets a claim of their own, so two runs at once or
+ * a changed answer never remind twice.
+ */
+const remindLate = (reminder: Reminder, since: Date): Promise<number> =>
+	withTransaction(async (session) => {
+		const late = await playersToRemind(reminder, since, session);
+		if (late.length === 0) {
+			return 0;
+		}
+		const claimOf = (userId: ObjectId) => `${reminder.key}:${String(userId)}`;
+		const told = await NotificationModel.find(
+			{
+				createdAt: { $gte: since },
+				"payload.eventId": String(reminder.event._id),
+				recipientId: { $in: late.map((r) => r.userId) },
+				type: EVENT_REMINDER_NOTICE,
+			},
+			{ recipientId: 1 },
+			{ session }
+		).lean();
+		const claims = await PushOnceModel.find(
+			{ key: { $in: late.map((r) => claimOf(r.userId)) } },
+			{ key: 1 },
+			{ session }
+		).lean();
+		const skip = new Set([
+			...told.map((n) => claimOf(n.recipientId)),
+			...claims.map((c) => c.key),
+		]);
+		const players = late.filter((r) => !skip.has(claimOf(r.userId)));
+		if (players.length === 0) {
+			return 0;
+		}
+		await PushOnceModel.insertMany(
+			players.map((r) => pushOnceRow(reminder, claimOf(r.userId))),
+			{ session }
+		);
+		return await remind(reminder, players, session);
+	});
+
+/**
+ * Notify RSVPs of events starting within EVENT_REMINDER_LEAD_MS. Once per
+ * player, event and start time: the PushOnce claim and the notifications
+ * commit together. The first run tells everyone who answered, the runs after
+ * it who answered since (#6443). Each occurrence of a recurring series is its
+ * own event (own startAt and RSVPs). Players who switched off
+ * `notificationPrefs.eventReminders` get nothing, and only the members its
+ * guild has now hear of a guild-only event (#6338). An event that fails does
+ * not hold up the others; the next run tries it again.
  */
 export async function runEventReminders({
 	now = new Date(),
@@ -75,63 +206,41 @@ export async function runEventReminders({
 			$lte: new Date(now.getTime() + EVENT_REMINDER_LEAD_MS),
 		},
 	})
-		.select({ startAt: 1, title: 1 })
+		.setOptions(WITH_GUILD_ONLY)
+		.select({ guildId: 1, guildOnly: 1, startAt: 1, title: 1 })
 		.limit(200)
-		.lean();
+		.lean<ReminderEvent[]>();
+	const failures = new Failures();
 	for (const event of events) {
 		if (signal?.aborted) {
 			break;
 		}
-		const key = `event-starting:${String(event._id)}:${event.startAt.getTime()}`;
-		const minutes = Math.max(
-			1,
-			Math.round((event.startAt.getTime() - now.getTime()) / 60_000)
-		);
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one transaction per event (exactly-once claim)
-			const notified = await withTransaction(async (session) => {
-				await PushOnceModel.create(
-					[
-						{
-							expiresAt: new Date(event.startAt.getTime() + 86_400_000),
-							key,
-						},
-					],
-					{ session }
-				);
-				const rsvps = await EventRegistrationModel.find(
-					{ eventId: event._id, response: { $in: ["yes", "maybe"] } },
-					{ userId: 1 },
-					{ session }
-				).lean();
-				const regs = await withoutReminderOptOuts(rsvps, session);
-				if (regs.length === 0) {
-					return 0;
+		const eventId = String(event._id);
+		const key = `event-starting:${eventId}:${event.startAt.getTime()}`;
+		const reminder: Reminder = { event, key, now };
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction per event (exactly-once claim)
+		await failures.run(
+			{ action: "push.event_reminder_failed", eventId },
+			async () => {
+				const first = await PushOnceModel.findOne({ key }, { _id: 1 }).lean<{
+					_id: ObjectId;
+				}>();
+				try {
+					const notified = first
+						? await remindLate(reminder, first._id.getTimestamp())
+						: await remindAll(reminder);
+					stats.events += first ? 0 : 1;
+					stats.notified += notified;
+				} catch (error) {
+					// Another run was first.
+					if (!isDuplicateKeyError(error)) {
+						throw error;
+					}
 				}
-				await NotificationModel.insertMany(
-					regs.map((r) => ({
-						category: "activity",
-						message: `${event.title} starts in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
-						payload: {
-							eventId: String(event._id),
-							href: `/events/${String(event._id)}`,
-						},
-						recipientId: r.userId,
-						title: "Event starting soon",
-						type: "event.starting_soon",
-					})),
-					{ session }
-				);
-				return regs.length;
-			});
-			stats.events += 1;
-			stats.notified += notified;
-		} catch (error) {
-			if (!isDuplicateKeyError(error)) {
-				throw error;
 			}
-		}
+		);
 	}
+	failures.throwIfAny("event reminders could not be sent");
 	return stats;
 }
 

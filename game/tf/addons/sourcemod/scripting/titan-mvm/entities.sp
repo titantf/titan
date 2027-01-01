@@ -30,6 +30,7 @@ void Entities_OnCreated(int entity, const char[] classname)
 	else if (StrEqual(classname, "tank_boss"))
 	{
 		SDKHook(entity, SDKHook_SpawnPost, Hook_TankSpawn);
+		ScaleAot_TankMade();
 		ChaosFx_HookTank(entity);
 	}
 	else if (StrEqual(classname, "tf_wearable", false) && Mvm_IsMvM())
@@ -91,6 +92,7 @@ public void Hook_RuneSpawn(int rune)
 public void Hook_TankSpawn(int entity)
 {
 	SDKUnhook(entity, SDKHook_SpawnPost, Hook_TankSpawn);
+	ScaleAot_TankOut();
 	Novus_HookTank(entity);
 	ScaleX1000_OnTank(entity);
 	ScaleTank_OnTank(entity);

@@ -28,11 +28,13 @@ import {
 	TradeItemModel,
 	TradeOfferModel,
 	TradePostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { brokenAmong, NOT_BROKEN } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
+import { eitherBlocked } from "../social/block-checks";
 import {
 	type Actor,
 	asCopy,
@@ -47,6 +49,7 @@ import {
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
+import { assertOfferGuild, isForViewer, opensPost } from "./guild-posts";
 import { copyHold, loadOwnerHold } from "./item-hold";
 import { loadMoveRefusals } from "./item-refusals";
 import { shareTradePost } from "./trade-post-news";
@@ -121,6 +124,12 @@ export async function offerStateOf(
 	if (String(post.userId) === String(viewerId)) {
 		return "self";
 	}
+	if (await eitherBlocked(viewerId, post.userId)) {
+		return "blocked";
+	}
+	if (!(await isForViewer(post, viewerId))) {
+		return "guild";
+	}
 	if (await nothingToTrade(post)) {
 		return "stopped";
 	}
@@ -135,7 +144,17 @@ const STATE_ERRORS: Record<
 	Exclude<TradePostOfferState, "ok" | "signed_out">,
 	[400 | 403 | 409, string, string]
 > = {
+	blocked: [
+		403,
+		"BLOCKED",
+		"One of you blocked the other, so you can't trade with this player.",
+	],
 	closed: [409, "POST_CLOSED", "This trade post is closed."],
+	guild: [
+		403,
+		"GUILD_ONLY",
+		"Only members of the guild can make an offer from this post.",
+	],
 	offers_off: [
 		403,
 		"OFFERS_DISABLED",
@@ -171,9 +190,12 @@ export async function resolveOfferPartner(
 		return requireOfferPartner(input, actor.userId);
 	}
 	const post = await TradePostModel.findById(
-		toObjectId(input.postId)
+		toObjectId(input.postId),
+		null,
+		WITH_GUILD_ONLY
 	).lean<PostLean>();
-	if (!post) {
+	const viewer = { id: actor.userId, isStaff: false };
+	if (!(post && (await opensPost(post, viewer)))) {
 		throw new MarketError(404, "NOT_FOUND", "This trade post does not exist.");
 	}
 	const state = await offerStateOf(post, actor.userId);
@@ -205,14 +227,15 @@ export async function resolveOfferPartner(
 }
 
 /**
- * Inside the send transaction: the sender's pending offers on the post again.
+ * Inside the send transaction: both players are still in the guild of a
+ * guild-only post (#6340), and the sender's pending offers on the post again.
  * Two sends of one player write the same lock row first, so one of them
  * retries (WriteConflict) and sees the other's offer. An offer with the same
  * `requestId` is this one sent twice: the insert finds that.
  */
 export async function assertPostOfferRoom(
 	postId: string,
-	senderId: ObjectId,
+	{ partnerId, senderId }: { partnerId: ObjectId; senderId: ObjectId },
 	requestId: string | undefined,
 	session: Session
 ): Promise<void> {
@@ -220,6 +243,10 @@ export async function assertPostOfferRoom(
 		{ key: `post-offer:${postId}:${String(senderId)}` },
 		{ $inc: { n: 1 } },
 		{ session, upsert: true }
+	);
+	await assertOfferGuild(
+		{ partnerId, postId: toObjectId(postId), senderId },
+		session
 	);
 	const pending = await TradeOfferModel.countDocuments(
 		{
@@ -269,7 +296,8 @@ const stillShows = (offer: AcceptedOffer, items: ObjectId[]) => ({
  * marks that post traded (only if it is still open) and frees its slot.
  * Offers without a `postId`, offers that asked for nothing (#4311), posts
  * already closed, and posts edited since to show something else (#3964) change
- * nothing. The feed names what was traded, not the rest of the post (#4312).
+ * nothing. The feed names what was traded, not the rest of the post (#4312),
+ * and nothing of a guild-only post (#6340).
  */
 export async function markPostTraded(
 	offer: AcceptedOffer,
@@ -300,7 +328,7 @@ export async function markPostTraded(
 		},
 		{ session }
 	).lean<PostLean>();
-	if (post) {
+	if (post && !post.guildOnly) {
 		const asked = new Set(items.map(String));
 		await shareTradePost(
 			"trade_sold",

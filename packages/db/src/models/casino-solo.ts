@@ -13,6 +13,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { defineModel } from "../lib/model";
 
 const { ObjectId } = Schema.Types;
+const YEAR_SECONDS = 365 * 86_400;
 
 export const CASINO_SOLO_STATUSES = [
 	"ready",
@@ -96,6 +97,12 @@ casinoSoloRoundSchema.index(
 casinoSoloRoundSchema.index(
 	{ status: 1 },
 	{ partialFilterExpression: { status: "open" } }
+);
+// A round goes by itself a year after its end. One that is ready or open has no
+// `settledAt` and stays. The coins stay in the ledger.
+casinoSoloRoundSchema.index(
+	{ settledAt: 1 },
+	{ expireAfterSeconds: YEAR_SECONDS }
 );
 export type CasinoSoloRound = InferSchemaType<typeof casinoSoloRoundSchema>;
 export const CasinoSoloRoundModel = defineModel(

@@ -8,11 +8,14 @@ import {
 	CasinoTableStackModel,
 	ChallengeSetModel,
 	CoinflipModel,
+	ExchangeOrderModel,
 	FactionModel,
 	GiveawayModel,
 	GuildModel,
 	HireJobModel,
 	JackpotModel,
+	KEY_PAYMENT_OPEN_STATUSES,
+	KeyPaymentOrderModel,
 	LotteryItemModel,
 	LotteryModel,
 	LotteryTicketModel,
@@ -27,6 +30,7 @@ import {
 	SponsoredQuestModel,
 	TradeOfferModel,
 	VoteBetModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 
 import { CHARGING_SUBSCRIPTION } from "../../commerce/staff-perk";
@@ -88,7 +92,10 @@ export async function getBlockers(
 			ended: false,
 			"participants.userId": userId,
 		}),
-		GiveawayModel.countDocuments({ hostId: userId, status: "active" }),
+		GiveawayModel.countDocuments({
+			hostId: userId,
+			status: "active",
+		}).setOptions(WITH_GUILD_ONLY),
 		HireJobModel.countDocuments({ busyIds: userId, open: true }),
 		MarketAuctionModel.countDocuments({
 			$or: [{ sellerId: userId }, { leaderId: userId }],
@@ -129,6 +136,16 @@ export async function getBlockers(
 			rewardsFrom: userId,
 			rewardsReturnedAt: null,
 		}),
+		// Paid or to be paid: their refund and their delivery need the profile.
+		ExchangeOrderModel.countDocuments({
+			status: { $in: ["awaiting_payment", "awaiting_trade", "pending"] },
+			userId,
+		}),
+		// By status: one that was paid late is accepted without `open`.
+		KeyPaymentOrderModel.countDocuments({
+			status: { $in: [...KEY_PAYMENT_OPEN_STATUSES] },
+			userId,
+		}),
 	]);
 	const [
 		listings,
@@ -155,6 +172,8 @@ export async function getBlockers(
 		playerContracts,
 		lottery,
 		eventRewards,
+		exchangeOrders,
+		keyOrders,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -187,5 +206,7 @@ export async function getBlockers(
 	push("player-contracts", playerContracts);
 	push("lottery", lottery);
 	push("event-rewards", eventRewards);
+	push("exchange-orders", exchangeOrders);
+	push("key-orders", keyOrders);
 	return found;
 }

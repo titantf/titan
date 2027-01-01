@@ -9,6 +9,7 @@ import { activeBanFilter, longestActiveBan } from "@hype/db/lib/bans";
 
 import { forgetBanLockouts } from "../../lib/ban-gate";
 import { logEvent } from "../../lib/request-log";
+import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { bumpRevs, revFromDate } from "../game/core/revs";
 import { queueStaffRefresh } from "./staff-sync";
 
@@ -18,7 +19,8 @@ type Id = string | mongoose.Types.ObjectId;
 /**
  * Mirror the longest active Ban row onto the user (or clear the mirror when
  * none is left), so the sign-in check and getActiveBan agree. An account a
- * player was moved away from (#246) stays locked whatever its bans say.
+ * player was moved away from (#246) stays locked whatever its bans say. The
+ * Discord roles follow the ban once the transaction is over.
  */
 export async function mirrorActiveBan(
 	userId: Id,
@@ -41,6 +43,7 @@ export async function mirrorActiveBan(
 		},
 		{ session }
 	);
+	checkRolesOfUser(userId, session);
 }
 
 /**
@@ -67,6 +70,8 @@ export async function resyncBans(
 }
 
 export interface LiftInput {
+	/** Only these rows; unset: every active ban. */
+	banIds?: readonly mongoose.Types.ObjectId[];
 	issuedUpTo?: Date;
 	revokedById: Id | null;
 	target: { id: Id; steamId: string | null };
@@ -98,6 +103,7 @@ export async function liftActiveBanRows(
 	const filter = {
 		...activeBanFilter(target.steamId, now, "any"),
 		...(input.issuedUpTo ? { createdAt: { $lte: input.issuedUpTo } } : {}),
+		...(input.banIds ? { _id: { $in: [...input.banIds] } } : {}),
 	};
 	const rows = await BanModel.find(filter, { bannedById: 1, createdAt: 1 })
 		.session(session)

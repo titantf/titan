@@ -20,7 +20,7 @@ feedMedals feedMissions feedPacks feedPlaytime feedPurchases feedRebirths
 feedReputation feedSanta feedScreenshots feedSeasons feedThreads feedTitles
 feedTrades feedUnusuals feedWeapons feedWeddings feedWorkshop globalChat
 gravestones itemNotifications jobProgress jobStats levelHudTitle
-levelUpSounds lootSounds maHints mentionSounds missionProgress missionStats missions
+levelUpSounds lootSounds maHints mentionSounds merchantVoices missionProgress missionStats missions
 mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
 othersFlair questNotifications roundNotifications
 roundEndMusic roundStartMusic saySounds saySoundsChat

@@ -71,6 +71,7 @@ const NOTIFICATION_KINDS: Record<string, { reason: string; weight: number }> = {
 	"social.mention": { reason: "Mentioned you", weight: 10 },
 	"social.profile_comment": { reason: "Wrote on your profile", weight: 10 },
 	"social.quote": { reason: "Quoted your post", weight: 10 },
+	"social.reaction": { reason: "Reacted to your post", weight: 4 },
 	"social.repost": { reason: "Reposted your post", weight: 4 },
 	"supply.gift": { reason: "Sent you a gift", weight: 15 },
 };

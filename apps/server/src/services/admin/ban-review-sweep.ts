@@ -8,6 +8,8 @@
 //   once;
 // - a case still open after STAFF_VOTE_DUE_DAYS is escalated to root, once.
 //   The ban stays as it is: a stalled vote never lifts a ban.
+// A case or appeal that fails waits for the next run and does not hold up the
+// ones after it.
 import { OPEN_BAN_APPEAL_STATUSES } from "@hype/contracts/ban-appeal";
 import {
 	BAN_REVIEW_KIND_TEXT,
@@ -23,6 +25,7 @@ import {
 } from "@hype/db";
 import { activeBanFilter, userMirrorBanned } from "@hype/db/lib/bans";
 import { withTransaction } from "@hype/db/lib/tx";
+import { Failures } from "../../lib/failures";
 import {
 	APPEAL_ENDED_TEXT,
 	mailAppealDecision,
@@ -68,14 +71,19 @@ export async function sweepBanReviews(now = new Date()): Promise<SweepResult> {
 		escalated: 0,
 		reminded: 0,
 	};
+	const failures = new Failures();
 	for (const doc of cases) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per case, in order
-		const step = await sweepOne(doc, now);
+		const step = await failures.run(
+			{ action: "ban_review.sweep_failed", reviewId: String(doc._id) },
+			() => sweepOne(doc, now)
+		);
 		if (step) {
 			result[step] += 1;
 		}
 	}
-	result.appeals = await answerEndedAppeals(now);
+	result.appeals = await answerEndedAppeals(now, failures);
+	failures.throwIfAny("ban reviews or appeals could not be looked after");
 	return result;
 }
 
@@ -127,23 +135,30 @@ async function endedAppeals(now: Date): Promise<OpenAppeal[]> {
 }
 
 /** Answer those appeals, at most a batch per run; the rest wait an hour. */
-async function answerEndedAppeals(now: Date): Promise<number> {
+async function answerEndedAppeals(
+	now: Date,
+	failures: Failures
+): Promise<number> {
 	const appeals = await endedAppeals(now);
 	let answered = 0;
 	for (const { number } of appeals.slice(0, BATCH)) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per appeal, in order
-		const mail = await withTransaction((session) =>
-			postAppealDecision(
-				{ number },
-				{
-					byId: null,
-					message: APPEAL_ENDED_TEXT,
-					note: null,
-					outcome: "accepted",
-				},
-				now,
-				session
-			)
+		const mail = await failures.run(
+			{ action: "ban_appeal.answer_failed", appeal: number },
+			() =>
+				withTransaction((session) =>
+					postAppealDecision(
+						{ number },
+						{
+							byId: null,
+							message: APPEAL_ENDED_TEXT,
+							note: null,
+							outcome: "accepted",
+						},
+						now,
+						session
+					)
+				)
 		);
 		if (mail) {
 			mailAppealDecision(mail);

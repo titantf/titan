@@ -82,6 +82,8 @@ describe("recordDetections", () => {
 		});
 		expect(posted).toHaveLength(1);
 		expect(posted[0]?.author.name).toBe("a");
+		// No titan.tf account: the staff page of the Steam account (#6454).
+		expect(posted[0]?.url).toEndWith("/admin/users/steam/76561197960265729");
 		expect(posted[0]?.description).toContain(
 			"Command number jump: 2 (1 with a bad connection)"
 		);

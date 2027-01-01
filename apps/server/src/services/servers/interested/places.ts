@@ -48,7 +48,7 @@ import {
 } from "../challenge-now/rules";
 import { loadWorld } from "../challenge-now/world";
 import type { ServerView } from "../live";
-import { loadQueueWorld } from "../queue/world";
+import { loadQueueWorld, mostSeats } from "../queue/world";
 import { findContract, type WantedContract } from "./contracts";
 
 /** A list of players asks about the same servers: they are read this often. */
@@ -364,13 +364,25 @@ async function playlistPlace(
 		: null;
 }
 
+/** A party for one server is never larger than what that server can seat. */
+export const seatedOn = (place: Place, seats: number): Place => ({
+	...place,
+	size: Math.min(place.size, seats),
+});
+
+const onServer = async (
+	place: Place | null,
+	serverId: string | null
+): Promise<Place | null> =>
+	place && serverId ? seatedOn(place, await mostSeats([serverId])) : place;
+
 async function readPlace(
 	target: InterestedTarget,
 	now: Date
 ): Promise<Place | null> {
 	switch (target.kind) {
 		case "server":
-			return await serverPlace(target, now);
+			return await onServer(await serverPlace(target, now), target.serverId);
 		case "mode":
 			return await playlistPlace(target, now);
 		case "map":
@@ -380,7 +392,10 @@ async function readPlace(
 				findContract(target.contractId, now),
 				openWorld(now),
 			]);
-			return contract && contractPlace(contract, world);
+			return (
+				contract &&
+				(await onServer(contractPlace(contract, world), contract.serverId))
+			);
 		}
 		default:
 			return await missionPlace(target, now);

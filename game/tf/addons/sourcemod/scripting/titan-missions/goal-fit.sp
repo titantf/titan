@@ -10,7 +10,12 @@ bool GoalFit_Mission(MissionDef def, bool scoring, char[] why, int maxlen)
 		return true;
 	}
 	// Playing to a score takes anything that comes at all: the other goals help.
-	int goal = scoring ? 1 : TitanMission_Goal(def.points, GoalFit_Humans());
+	int humans = GoalFit_Humans();
+	int goal = scoring ? 1 : TitanMission_Goal(def.points, humans);
+	if (what == TITAN_LEFT_TANKS && GoalFit_NoFilter(def.filter))
+	{
+		goal = GoalFit_Shared(goal, humans); // #6425
+	}
 	int left = Titan_MissionLeft(what, MISSION_TIME);
 	if (GoalFit_Enough(left, goal))
 	{

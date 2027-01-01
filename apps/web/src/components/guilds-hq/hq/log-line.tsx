@@ -3,10 +3,13 @@ import {
 	ArrowDownCircleIcon,
 	ArrowUpCircleIcon,
 	CrownIcon,
+	GiftIcon,
 	PinIcon,
 	SwordsIcon,
 	Trash2Icon,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LevelNum, Num } from "@/components/core/num";
@@ -117,6 +120,18 @@ function dropParts(entry: Extract<ActivityEntry, { kind: "drop" }>): LineParts {
 	};
 }
 
+/** Names in one line of the log; the rest is a number. */
+const NAMED = 3;
+
+/** "Fancy Hat", "Fancy Hat, Scarf and 4 more". */
+function namesLine(items: readonly string[]): string {
+	const names = items.map(plainText);
+	const rest = names.length - NAMED;
+	return rest > 0
+		? `${names.slice(0, NAMED).join(", ")} and ${rest} more`
+		: names.join(", ");
+}
+
 /** The small picture and the sentence of one line of the guild log. */
 export function logLine(entry: ActivityEntry): LineParts {
 	switch (entry.kind) {
@@ -201,6 +216,37 @@ export function logLine(entry: ActivityEntry): LineParts {
 			};
 		case "drop":
 			return dropParts(entry);
+		case "giveaway":
+		case "giveaway_won":
+			return {
+				icon: <GiftIcon aria-hidden="true" className={ICON} />,
+				text: (
+					<>
+						<Who player={entry.player} />{" "}
+						{entry.kind === "giveaway" ? "started" : "won"} the giveaway{" "}
+						<Link
+							className="font-semibold hover:underline"
+							href={`/arcade/giveaways/${entry.giveaway.number}` as Route}
+						>
+							{plainText(entry.giveaway.title)}
+						</Link>
+						{entry.kind === "giveaway" && entry.giveaway.fromPool
+							? " from the prize pool"
+							: null}
+					</>
+				),
+			};
+		case "pool_added":
+			return {
+				icon: <GiftIcon aria-hidden="true" className={ICON} />,
+				text: (
+					<>
+						<Who player={entry.player} /> added{" "}
+						<b className="font-semibold">{namesLine(entry.items)}</b> to the
+						prize pool
+					</>
+				),
+			};
 		case "picked":
 		case "pinned":
 			return {

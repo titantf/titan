@@ -23,7 +23,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use super::console::{self, Log};
-use super::{process_open, START_WINDOW};
+use super::phase::START_WINDOW;
+use super::process_open;
 use crate::state::AppState;
 use crate::steam::running;
 

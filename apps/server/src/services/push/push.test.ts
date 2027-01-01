@@ -285,6 +285,7 @@ describe("notification preferences", () => {
 		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
 		expect(prefs.push).toBe(true);
 		expect(prefs.eventReminders).toBe(true);
+		expect(prefs.guildGiveaways).toBe(true);
 		expect(prefs.launcher).toBe(true);
 		expect(prefs.launcherQuietInGame).toBe(true);
 		expect(prefs.newVotes).toBe(true);

@@ -14,11 +14,12 @@ import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
+import { shownBalance } from "@/lib/held-coins";
 import { optionalPart } from "@/lib/optional-part";
 import { ChoiceRow, Fact, SoloBetForm, useStake } from "./bet-form";
 import { SoloFrame, SoloLayout } from "./solo-frame";
 import { SoloRoundPanel } from "./solo-round-panel";
-import { coinsOf, plinkoBest, resultText, shownBalance } from "./solo-state";
+import { coinsOf, plinkoBest, resultText } from "./solo-state";
 import { useDrops } from "./use-drops";
 
 /** Loads after the page: without it the results still come in. */

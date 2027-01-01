@@ -41,15 +41,16 @@ export const pushReceipts = defineJob({
 });
 
 /**
- * "Event starting soon" for RSVPs (30 min ahead, once per event start). The
+ * "Event starting soon" for RSVPs (30 min ahead, once per player and event start). The
  * delayed job queue runs it at each event's startAt minus 30 minutes
- * (jobs/stream/arm-rules.ts); the backstop runs twice per 30 minute window.
+ * (jobs/stream/arm-rules.ts); the backstop runs twice per 30 minute window,
+ * and tells who answered since (#6443).
  */
 export const pushEventReminders = defineJob({
 	name: "push-event-reminders",
 	async run(ctx) {
 		const stats = await runEventReminders({ signal: ctx.signal });
-		if (stats.events > 0) {
+		if (stats.events > 0 || stats.notified > 0) {
 			ctx.log("event reminders", { ...stats });
 		}
 		return stats;

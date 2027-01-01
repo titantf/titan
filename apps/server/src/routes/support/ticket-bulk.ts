@@ -44,6 +44,12 @@ const target = {
 		})
 		.optional()
 		.describe("Every ticket the staff list filter matches"),
+	listedAt: z.iso
+		.datetime()
+		.optional()
+		.describe(
+			"With a filter: when the list was loaded. Close, delete and the status waiting skip a ticket the player opened or answered after it"
+		),
 	numbers: z
 		.array(z.number().int().positive())
 		.min(1)
@@ -54,7 +60,7 @@ const target = {
 		.record(z.string(), z.iso.datetime())
 		.optional()
 		.describe(
-			"By ticket number: its last reply (or creation) on the list. Close and delete skip a ticket with a newer answer of the player"
+			"By ticket number: its last reply (or creation) on the list. Close, delete and the status waiting skip a ticket with a newer answer of the player"
 		),
 };
 

@@ -28,9 +28,16 @@ export function registerCommsEvents(): void {
 		const end = new Date(ctx.occurredAt.getTime() + p.minutes * 60_000);
 		// Lifted, or it waited in a server's queue until it was over.
 		const until = p.minutes > 0 && end > new Date() ? end : null;
-		await setNetworkGag(p.targetSteamId, p.kind, until);
+		const isNewest = await setNetworkGag(
+			p.targetSteamId,
+			p.kind,
+			until,
+			ctx.occurredAt
+		);
 		ctx.touch(p.targetSteamId, "comms");
 		ctx.audit({ targetSteamId: p.targetSteamId });
-		return { until: toUnix(until) };
+		// A newer change from another server stays, and is what counts here too.
+		const ends = isNewest ? null : await networkGagEnds(p.targetSteamId);
+		return { until: toUnix(ends ? ends[p.kind] : until) };
 	});
 }

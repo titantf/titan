@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { TRADE_POST_OFFERS_SHOWN } from "@hype/contracts/trade-posts";
 import {
+	BlockModel,
 	InventoryItemModel,
 	LedgerEntryModel,
 	mongoose,
@@ -114,6 +115,26 @@ describe("offers made from a post", () => {
 		const dates = offers?.slice(1).map((o) => o.createdAt) ?? [];
 		expect(dates).toEqual([...dates].sort().reverse());
 		expect(shown.offerCount).toBe(1);
+	});
+
+	test("is not offered between players who blocked each other", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		const stateFor = async () =>
+			(await getPostDetail(post.id, { id: sender.userId, isStaff: false }))
+				.offerState;
+		for (const [blockerId, blockedId] of [
+			[poster.userId, sender.userId],
+			[sender.userId, poster.userId],
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one block at a time, the next after this one is gone
+			await BlockModel.create({ blockedId, blockerId });
+			expect(await stateFor()).toBe("blocked");
+			await expect(
+				offerFrom(sender, post.id, { theirItems: [onPost.inv] })
+			).rejects.toMatchObject({ code: "BLOCKED" });
+			await BlockModel.deleteMany({});
+		}
+		expect(await stateFor()).toBe("ok");
 	});
 
 	test("an offer may only ask for what the post shows", async () => {

@@ -153,6 +153,7 @@ describe("settings from outside the game", () => {
 			mentionSound: 0,
 			mentionSoundVolume: 100,
 			mentionSounds: true,
+			merchantVoices: true,
 			music: true,
 			roundEndMusic: true,
 			roundEndMusicTold: false,
@@ -189,6 +190,7 @@ describe("settings from outside the game", () => {
 				mentionSound: 3,
 				mentionSoundVolume: 40,
 				mentionSounds: 0,
+				merchantVoices: 0,
 				music: 0,
 				roundEndMusic: 0,
 				roundEndMusicTold: 1,
@@ -220,6 +222,7 @@ describe("settings from outside the game", () => {
 			mentionSound: 3,
 			mentionSoundVolume: 40,
 			mentionSounds: false,
+			merchantVoices: false,
 			roundEndMusic: false,
 			roundEndMusicTold: true,
 			roundStartMusic: false,
@@ -258,11 +261,7 @@ describe("settings from outside the game", () => {
 			headSize: 4,
 		});
 		// The newest choice wins, wherever it was made.
-		await savePlayerSettings(
-			profileId,
-			{ bodySize: 0, glow: false },
-			new Date(Date.now() + 1000)
-		);
+		await savePlayerSettings(profileId, { bodySize: 0, glow: false }, soon());
 		expect(await settings()).toMatchObject({ ...normal, headSize: 4 });
 		expect(
 			settingsBody({ gameSettings: { bodySize: 9, glow: "yes" } })

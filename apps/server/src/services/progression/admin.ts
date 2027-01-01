@@ -169,7 +169,20 @@ async function slugGuard<T>(fn: () => Promise<T>): Promise<T> {
 	}
 }
 
+/**
+ * A level pays when a player reaches it, and the pass that started last gets
+ * the XP: one without rewards would take it from the season's pass for nothing.
+ */
+const noRewards = () =>
+	new ProgressionAdminError(
+		409,
+		"PASS_NEEDS_REWARDS",
+		"This battle pass has no rewards yet. Add its rewards, then switch it on."
+	);
+
+/** A new pass has no rewards yet, so it starts switched off. */
 export function createCampaign(input: {
+	enabled?: boolean;
 	endsAt: Date;
 	startsAt: Date;
 	[key: string]: unknown;
@@ -180,6 +193,9 @@ export function createCampaign(input: {
 			"CAMPAIGN_ENDS_BEFORE_START",
 			"Campaign must end after it starts"
 		);
+	}
+	if (input.enabled) {
+		throw noRewards();
 	}
 	return slugGuard(async () =>
 		toCampaignDto((await CampaignModel.create(input)) as CampaignDoc)
@@ -216,6 +232,13 @@ export function updateCampaign(
 ): Promise<AdminCampaignDto> {
 	return slugGuard(async () => {
 		await assertSeasonDates(id, input);
+		if (
+			input.enabled === true &&
+			!(await BattlepassRewardModel.exists({ campaignId: id })) &&
+			(await CampaignModel.exists({ _id: id }))
+		) {
+			throw noRewards();
+		}
 		const campaign = await CampaignModel.findByIdAndUpdate(
 			id,
 			{ $set: input },

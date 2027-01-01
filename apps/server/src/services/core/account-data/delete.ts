@@ -22,12 +22,15 @@ import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseWeddings } from "../../chat/weddings";
 import { checkRolesOfDiscord } from "../../discord-bot/role-nudge";
 import { eraseRsvps } from "../../events/rsvp";
+import { leaveFactionForDeletion } from "../../factions/account-deletion";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
 import { endRaidForDeletion } from "../../fortune/account-deletion";
+import { eraseForumContent } from "../../forum/account-deletion";
 import { eraseWaitingFiles } from "../../gallery/videos-upload";
 import { refundBountiesOn } from "../../game/casino/bounty-refund";
 import { leaveGuildForDeletion } from "../../guilds/account-deletion";
+import { GIVEN_AWAY } from "../../inventory/item-gateway-steam";
 import { playerLeavesStadiums } from "../../inventory/pets/stadium-exits";
 import { eraseLiveTrades } from "../../market/live-trade-close";
 import { eraseAppsOf } from "../../oauth-apps/apps";
@@ -106,10 +109,13 @@ async function clearOwned(
 	}
 	const { collection } = plan.model;
 	if (plan.mode === "delete") {
+		// What they gave to a prize pool is not theirs any more (#6339).
+		const own =
+			plan.collection === "bank" ? { ...filter, $nor: [GIVEN_AWAY] } : filter;
 		const n =
 			plan.collection === "chat_messages"
 				? await deleteChat(filter, now)
-				: (await collection.deleteMany(filter)).deletedCount;
+				: (await collection.deleteMany(own)).deletedCount;
 		bump(tally.deleted, plan.collection, n);
 		return;
 	}
@@ -311,15 +317,20 @@ async function leaveDiscord(discordIds: readonly string[]): Promise<void> {
 }
 
 /**
- * Leave the guild, every group and every pet stadium (#3613). The plans only
- * see rows: a guild counts its members, a group needs a new owner, and a
- * stadium without pets is free.
+ * Leave the guild, the faction, every group and every pet stadium (#3613).
+ * The plans only see rows: a guild and a faction count their members, a group
+ * needs a new owner, and a stadium without pets is free.
  */
 async function leaveTogether(userId: mongoose.Types.ObjectId, tally: Tally) {
 	try {
 		await leaveGuildForDeletion(userId);
 	} catch {
 		tally.failed.push("guild_members");
+	}
+	try {
+		await leaveFactionForDeletion(userId);
+	} catch {
+		tally.failed.push("faction_members");
 	}
 	try {
 		await leaveAllGroups(userId);
@@ -342,6 +353,26 @@ async function eraseApps(userId: mongoose.Types.ObjectId, tally: Tally) {
 	}
 }
 
+/** Before the plans: these rows name the files that go with them. */
+async function eraseFiles(userId: mongoose.Types.ObjectId, tally: Tally) {
+	const steps = [
+		["theme_designs", eraseDesigns],
+		["look_pieces", erasePieces],
+		// The drafts say which pictures were never posted.
+		["social_post_drafts", eraseDrafts],
+		// The private files that wait for staff.
+		["gallery_video_uploads", eraseWaitingFiles],
+	] as const;
+	for (const [collection, erase] of steps) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one collection at a time keeps the load low
+			bump(tally.deleted, collection, await erase(userId));
+		} catch {
+			tally.failed.push(collection);
+		}
+	}
+}
+
 /**
  * Erase the account of `subject`: every planned collection, then the account
  * itself. When a step on the player's own rows fails, the account is left in
@@ -359,34 +390,7 @@ export async function eraseAccount(
 	const active = plans.filter(
 		(p) => p.mode === "delete" || p.mode === "anonymise"
 	);
-	try {
-		// Before the plans: the designs name the pictures made for them.
-		const designs = await eraseDesigns(subject.userId);
-		bump(tally.deleted, "theme_designs", designs);
-	} catch {
-		tally.failed.push("theme_designs");
-	}
-	try {
-		// Before the plans, for the same reason.
-		const pieces = await erasePieces(subject.userId);
-		bump(tally.deleted, "look_pieces", pieces);
-	} catch {
-		tally.failed.push("look_pieces");
-	}
-	try {
-		// Before the plans: the drafts say which pictures were never posted.
-		const drafts = await eraseDrafts(subject.userId);
-		bump(tally.deleted, "social_post_drafts", drafts);
-	} catch {
-		tally.failed.push("social_post_drafts");
-	}
-	try {
-		// Before the plans: the rows name the private files that wait for staff.
-		const uploads = await eraseWaitingFiles(subject.userId);
-		bump(tally.deleted, "gallery_video_uploads", uploads);
-	} catch {
-		tally.failed.push("gallery_video_uploads");
-	}
+	await eraseFiles(subject.userId, tally);
 	try {
 		// Before the profile goes: it names the pictures of their avatar.
 		await eraseAvatarPictures(subject.userId);
@@ -415,14 +419,16 @@ export async function eraseAccount(
 	} catch {
 		tally.failed.push("event_registrations");
 	}
+	await eraseForumContent(subject.userId, tally);
 	await eraseApps(subject.userId, tally);
 	await endRaid(subject.userId, tally);
-	// Rows that stay for the retry: a member whose guild still counts them,
-	// referrals whose new player was not told, answers an event still counts,
-	// apps other players still share with, and a raid with coins of another
-	// player.
+	// Rows that stay for the retry: what a guild, a faction, an event or a forum
+	// thread still counts, referrals whose new player was not told, apps other
+	// players still share with, and a raid with coins of another player.
 	const kept = [
 		"event_registrations",
+		"faction_members",
+		"forum_comments",
 		"fortune_boards",
 		"guild_members",
 		"oauthClient",

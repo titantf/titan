@@ -104,6 +104,8 @@ export interface OwnPet extends PetView {
 	/** How full it is, 0 to 100. */
 	food: number;
 	hunger: PetHunger;
+	/** Worn in any loadout, also by one class or in one that is not active. */
+	inLoadout: boolean;
 	/** Its perks now, with hunger applied; empty when it is starving. */
 	perksNow: PetPerkView[];
 }

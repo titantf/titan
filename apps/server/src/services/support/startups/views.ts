@@ -29,6 +29,7 @@ import {
 	orderEnded,
 	toInvoiceRow,
 	toServer,
+	toSponsorInvoiceRow,
 } from "./shared";
 
 /**
@@ -99,7 +100,7 @@ export async function getServer(number: number, actor: Actor) {
 		billing: billing && access === "root" ? { ...billing, pay: null } : billing,
 		canCancel: access === "owner",
 		canEdit: master,
-		invoices: invoices.map(toInvoiceRow),
+		invoices: invoices.map((i) => toSponsorInvoiceRow(i, order)),
 		lastPayment:
 			order.status === "active" && lastPaid ? toInvoiceRow(lastPaid) : null,
 		live: order.ip
@@ -174,7 +175,7 @@ export async function listMyInvoices(userId: string, query: CursorQuery) {
 		items: page.items.map((i) => {
 			const o = byId.get(String(i.orderId));
 			return {
-				...toInvoiceRow(i),
+				...toSponsorInvoiceRow(i, o),
 				order: o
 					? { gamemode: o.gamemode, number: o.number, status: o.status }
 					: null,

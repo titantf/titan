@@ -1,12 +1,15 @@
+import type { OwnReaction } from "@hype/contracts/reaction-state";
 import { cn } from "heroui-native/utils";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { ForumText } from "@/components/forum/forum-text";
+import { ReactionRow } from "@/components/forum/reactions";
 import { Avatar } from "@/components/ui";
 import { useNow } from "@/hooks/use-now";
-import { plural, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import type { ForumRow } from "@/lib/forum";
+import type { Box } from "@/lib/reactions";
 import type { ForumAuthor, ForumComment } from "@/lib/types";
 
 /** Deeper replies stay at this step, so their text keeps its width. */
@@ -62,45 +65,57 @@ function CommentText({ comment: { fold, html } }: { comment: ForumComment }) {
 	);
 }
 
-/** One comment or reply; `onReply` is absent where nobody can reply. */
+/** One comment or reply; what the viewer cannot do here is absent. */
 export function CommentRow({
 	highlighted,
+	onLike,
+	onOpenTray,
+	onReact,
 	onReply,
 	row: { comment, depth },
 }: {
 	highlighted: boolean;
+	onLike?: (comment: ForumComment) => void;
+	/** The heart was held, or the button for reactions pressed (#6345). */
+	onOpenTray?: (comment: ForumComment, anchor: Box) => void;
+	onReact?: (comment: ForumComment, reaction: OwnReaction) => void;
 	onReply?: (comment: ForumComment) => void;
 	row: ForumRow;
 }) {
 	return (
 		<View
 			className={cn(
-				"gap-2 border-border border-b py-3 pr-4",
+				"gap-1 border-border border-b pt-3 pr-4 pb-1",
 				highlighted && "bg-surface-tertiary"
 			)}
 			style={{ paddingLeft: 16 + Math.min(depth, MAX_INDENT) * 16 }}
 		>
 			<Byline author={comment.author} date={comment.createdAt} />
 			<CommentText comment={comment} />
-			<View className="flex-row items-center gap-4">
-				{comment.likes > 0 ? (
-					<Text className="text-muted text-xs">
-						{plural(comment.likes, "like")}
-					</Text>
-				) : null}
+			<ReactionRow
+				groups={comment.reactions}
+				heart={{
+					count: comment.likes,
+					liked: comment.liked,
+					onToggle: onLike ? () => onLike(comment) : undefined,
+				}}
+				label={`React to ${comment.author.name}`}
+				onOpen={
+					onOpenTray ? (anchor) => onOpenTray(comment, anchor) : undefined
+				}
+				onReact={onReact ? (reaction) => onReact(comment, reaction) : undefined}
+			>
 				{onReply ? (
 					<Pressable
 						accessibilityLabel={`Reply to ${comment.author.name}`}
 						accessibilityRole="button"
-						className="active:opacity-60"
-						// With the text's 16 this is 44 high, and stays inside the row.
-						hitSlop={{ bottom: 12, left: 14, right: 14, top: 16 }}
+						className="h-11 min-w-11 justify-center active:opacity-60"
 						onPress={() => onReply(comment)}
 					>
 						<Text className="font-medium text-muted text-xs">Reply</Text>
 					</Pressable>
 				) : null}
-			</View>
+			</ReactionRow>
 		</View>
 	);
 }

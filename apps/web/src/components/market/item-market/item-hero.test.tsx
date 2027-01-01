@@ -23,19 +23,30 @@ const ITEM: MarketItem = {
 
 const DESCRIPTION = /<p class="([^"]*whitespace-pre-line[^"]*)">([^<]*)<\/p>/;
 
-test("the item page shows every line of the description", () => {
-	const html = renderWithSwitches(
+const heroOf = (item: MarketItem) =>
+	renderWithSwitches(
 		<ItemHero
 			cheapest={undefined}
 			count="0"
-			item={ITEM}
+			item={item}
 			onBuy={() => undefined}
 			pending={false}
 			viewer={null}
 		/>,
 		null
 	);
+
+test("the item page shows every line of the description", () => {
+	const html = heroOf(ITEM);
 	const [, classes = "", text = ""] = html.match(DESCRIPTION) ?? [];
 	expect(text).toContain(LAST);
 	expect(classes).not.toContain("line-clamp");
+});
+
+test("the shop price shows in credits, also for an item sold for gems", () => {
+	expect(heroOf({ ...ITEM, price: 1000 })).toContain("shop price");
+	const inGems = heroOf({ ...ITEM, shopValue: 650 });
+	expect(inGems).toContain("shop price in gems is worth");
+	expect(inGems).toContain("$6.50");
+	expect(heroOf(ITEM)).not.toContain("shop price");
 });

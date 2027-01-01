@@ -42,7 +42,7 @@ export function useDefence({
 	onLeave,
 	onOver,
 }: {
-	/** The page closes in the middle of a run. */
+	/** Another page of the site opens in the middle of a run. */
 	onLeave: (finished: FinishedDefence) => void;
 	onOver: (finished: FinishedDefence) => void;
 }) {
@@ -104,23 +104,29 @@ export function useDefence({
 		return () => cancelAnimationFrame(frame);
 	}, [handIn, playing]);
 
-	/** A closed tab or another page in the middle of a run: the waves held so
-	 * far still count. */
+	/**
+	 * A closed tab or another page in the middle of a run: the waves held so far
+	 * still count. What is sent is final, so the fight ends here too: Back can
+	 * bring this page back as it was, and waves held after that would be lost
+	 * (#6442).
+	 */
 	useEffect(() => {
+		const held = () => (run.current?.game.held ?? 0) > 0;
 		const leave = () => {
-			const fight = run.current;
-			if (fight && fight.game.held > 0) {
-				calls.current.onLeave(finishedOf(fight));
+			if (held()) {
+				finish();
 			}
 		};
 		window.addEventListener("pagehide", leave);
 		return () => {
 			window.removeEventListener("pagehide", leave);
-			leave();
+			if (run.current && held()) {
+				calls.current.onLeave(finishedOf(run.current));
+			}
 			run.current = null;
 			clearTimeout(closing.current);
 		};
-	}, []);
+	}, [finish]);
 
 	const begin = useCallback(({ day, seed }: DefenceRunView) => {
 		const fight: DefenceRun = {

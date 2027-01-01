@@ -9,8 +9,6 @@
 
 /** Seconds after the end of a round: what the end itself counts is in by then. */
 #define SUMMARY_DELAY 3.0
-/** Bytes of a contract name in a line. */
-#define SUMMARY_NAME 48
 
 ArrayList g_hSummary[MAXPLAYERS + 1];
 Handle g_hSummaryTimer;
@@ -65,16 +63,8 @@ void Summary_Add(int client, const char[] id, const char[] label, const char[] n
 	{
 		g_hSummary[client] = new ArrayList(sizeof(SummaryEntry));
 	}
-	char title[192];
-	strcopy(title, sizeof(title), name);
-	Titan_HintCut(title, SUMMARY_NAME);
 	SummaryEntry entry;
-	strcopy(entry.id, sizeof(entry.id), id);
-	strcopy(entry.label, sizeof(entry.label), label);
-	strcopy(entry.name, sizeof(entry.name), title);
-	entry.gained = gained;
-	entry.current = current;
-	entry.goal = goal;
+	Summary_Entry(entry, id, label, name, gained, current, goal);
 	Summary_Merge(g_hSummary[client], entry);
 }
 
@@ -112,6 +102,7 @@ static void Summary_Tell()
 {
 	int players = 0;
 	int goals = 0;
+	char told[768];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (g_hSummary[client] == null)
@@ -122,7 +113,7 @@ static void Summary_Tell()
 		{
 			players++;
 			goals += g_hSummary[client].Length;
-			Summary_Print(client, g_hSummary[client]);
+			Summary_Print(client, g_hSummary[client], told, sizeof(told));
 		}
 		Summary_ResetClient(client);
 	}
@@ -130,24 +121,25 @@ static void Summary_Tell()
 	{
 		g_bSummaryLogged = true;
 		LogMessage("Contract summary: first of this map told %d players about %d contracts, %d updates came from other plugins (#347)", players, goals, g_iSummaryFed);
+		LogMessage("Contract summary as sent (#6841): %s", told);
 	}
 }
 
-static void Summary_Print(int client, ArrayList totals)
+/** Sends the summary; `told` gets the text of the first one, for the log. */
+static void Summary_Print(int client, ArrayList totals, char[] told, int maxlen)
 {
-	Summary_Sort(totals);
-	int shown = Summary_Shown(totals.Length);
-	char line[192];
-	SummaryEntry entry;
-	for (int i = 0; i < shown; i++)
+	ArrayList lines = Summary_Lines(totals, Titan_IsMvM());
+	bool first = told[0] == '\0';
+	char line[SUMMARY_LINE], text[SUMMARY_LINE];
+	for (int i = 0; i < lines.Length; i++)
 	{
-		totals.GetArray(i, entry);
-		Summary_Line(entry, line, sizeof(line));
-		Titan_PrintPlain(client, "%s%s%s", i > 0 ? "" : Titan_IsMvM() ? "This wave: " : "This round: ",
-			Summary_Done(entry) ? TITAN_COLOR_GOOD : "", line);
+		lines.GetString(i, line, sizeof(line));
+		Titan_PrintPlain(client, "%s", line);
+		if (first)
+		{
+			Titan_ChatLineText(line, text, sizeof(text));
+			Format(told, maxlen, "%s%s%s", told, i > 0 ? " | " : "", text);
+		}
 	}
-	if (totals.Length > shown)
-	{
-		Titan_PrintPlain(client, "And %d more.", totals.Length - shown);
-	}
+	delete lines;
 }

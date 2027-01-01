@@ -1,4 +1,5 @@
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
+import type { GuildPool } from "@hype/contracts/guild-pool";
 import type { GuildRivalTrophies } from "@hype/contracts/guild-rivals";
 import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail, GuildSummary } from "@hype/contracts/guilds";
@@ -7,8 +8,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import type { GiveawayRow } from "@/components/casino/types";
+import type { EventItem } from "@/components/events/types";
+import { guildEventsRange } from "@/components/events/utils";
 import { GuildHqLive } from "@/components/guilds-hq/live/guild-hq-live";
 import type { GuildPostsPage } from "@/components/guilds-hq/live/guild-posts";
+import type { TradePostPage } from "@/components/market/posts/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -22,6 +27,9 @@ const LOG_LINES = 8;
 
 /** Guild posts on the page; as GUILD_POSTS_FIRST of the list. */
 const POSTS = 5;
+
+/** Guild-only trade posts on the page; as GUILD_TRADE_POSTS of the list. */
+const TRADE_POSTS = 5;
 
 const MINUTE_MS = 60_000;
 
@@ -62,13 +70,40 @@ export default async function GuildPage({ params }: Props) {
 	// The week's picked contracts, the rival and the trophies are for members and root.
 	const api = `/api/guilds/${encodeURIComponent(detail.guild.tag)}`;
 	const member = Boolean(detail.viewer.rank) || detail.viewer.staff.manage;
-	const [contracts, rivalTrophies, activity, posts, board] = await Promise.all([
+	const own = detail.viewer.guildTag === detail.guild.tag;
+	const [
+		contracts,
+		rivalTrophies,
+		activity,
+		posts,
+		board,
+		giveaways,
+		events,
+		pool,
+		tradePosts,
+	] = await Promise.all([
 		member ? apiGetOrNull<GuildContractWeek>(`${api}/contracts`) : null,
 		member ? apiGetOrNull<GuildRivalTrophies>(`${api}/rival-trophies`) : null,
 		apiGetOrNull<GuildActivity>(`${api}/activity`, { limit: LOG_LINES }),
 		apiGetOrNull<GuildPostsPage>(`${api}/posts`, { limit: POSTS }),
 		// Only its total is used: "#3 of 24 guilds".
 		apiGetOrNull<PageResult<GuildSummary>>("/api/guilds", { limit: 1 }),
+		own
+			? apiGetOrNull<{ items: GiveawayRow[] }>("/api/casino/giveaways")
+			: null,
+		own
+			? apiGetOrNull<{ items: EventItem[] }>(
+					"/api/events/range",
+					guildEventsRange(nowMs)
+				)
+			: null,
+		own ? apiGetOrNull<GuildPool>("/api/casino/guild-pool") : null,
+		own
+			? apiGetOrNull<TradePostPage>("/api/market/posts", {
+					guild: "1",
+					limit: TRADE_POSTS,
+				})
+			: null,
 	]);
 	const { guild } = detail;
 	return (
@@ -87,9 +122,18 @@ export default async function GuildPage({ params }: Props) {
 				boardTotal={board?.total ?? null}
 				contracts={contracts}
 				detail={detail}
+				events={events}
+				giveaways={
+					giveaways && {
+						// Only the members of the guild are sent these.
+						items: giveaways.items.filter((giveaway) => giveaway.guild),
+					}
+				}
 				nowMs={nowMs}
+				pool={pool}
 				posts={posts}
 				rivalTrophies={rivalTrophies}
+				tradePosts={tradePosts}
 			/>
 		</>
 	);

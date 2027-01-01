@@ -63,4 +63,18 @@ describe("the answer of a bet on the table", () => {
 		expect(table.reads()).toBe(1);
 		table.close();
 	});
+
+	test("the answer of the first try does not turn the clock back", () => {
+		const client = new QueryClient();
+		const shown = { now: "2026-07-01T12:00:20.000Z", round: 8 };
+		client.setQueryData(KEY, shown);
+		putView(client, KEY, { now: "2026-07-01T12:00:05.000Z", round: 7 });
+		expect(client.getQueryData<typeof shown>(KEY)).toEqual(shown);
+		expect(client.getQueryState(KEY)?.isInvalidated).toBe(true);
+
+		const newer = { now: "2026-07-01T12:00:21.000Z", round: 8 };
+		putView(client, KEY, newer);
+		expect(client.getQueryData<typeof shown>(KEY)).toEqual(newer);
+		client.clear();
+	});
 });

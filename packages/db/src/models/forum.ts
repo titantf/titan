@@ -128,6 +128,8 @@ export type PollVote = InferSchemaType<typeof pollVoteSchema>;
 const forumThreadSchema = new Schema(
 	{
 		...legacyField, // id (old links /forum/thread/<int> resolve via legacyId)
+		/** False: the author turned reactions off (new, #6345). Unset: on. */
+		allowReactions: { type: Boolean },
 		/** When the answer was marked, and by whom (#1238). */
 		answeredAt: { type: Date },
 		answeredById: { ref: "User", type: ObjectId },
@@ -334,6 +336,8 @@ const forumReactionSchema = new Schema(
 	{
 		...legacyField, // id
 		createdAt: { default: Date.now, type: Date }, // date
+		/** A standard emoji (new, #6344); `emoteId` is then made from it. */
+		emoji: { type: String },
 		emoteId: { ref: "Emote", required: true, type: ObjectId }, // reaction → emote.id (chat package)
 		threadId: { ref: "ForumThread", required: true, type: ObjectId }, // thread_id
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → User

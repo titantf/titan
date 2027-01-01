@@ -7,6 +7,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { hideGuildOnly } from "./social-post-visibility";
 
 // The community server: roles and activity credits.
 export * from "./discord-community";
@@ -65,6 +66,9 @@ const eventSchema = new Schema(
 		feePaidBy: { ref: "User", type: ObjectId },
 		/** (new) When staff rejected it and the gems went back. */
 		feeRefundedAt: { type: Date },
+		/** (new, #6338) The guild whose members alone see it, with `guildOnly`. */
+		guildId: { ref: "Guild", type: ObjectId },
+		guildOnly: { type: Boolean },
 		/** Host. Unset = system-hosted event (legacy steamid '0'). */
 		hostId: { ref: "User", type: ObjectId }, // steamid → user
 		hostSteamId: { type: String }, // steamid (Steam3 → SteamID64), denormalized for display
@@ -110,6 +114,14 @@ eventSchema.index({ parentId: 1, pending: 1, _id: -1 });
 // Staff list sorted by newest submitted, and by most "going" RSVPs.
 eventSchema.index({ parentId: 1, _id: -1 });
 eventSchema.index({ parentId: 1, "rsvpCounts.yes": -1, startAt: 1 });
+// The events of one guild for its members alone (#6338).
+eventSchema.index(
+	{ guildId: 1, startAt: 1 },
+	{ partialFilterExpression: { guildOnly: true } }
+);
+// Guild-only events are left out of every read that does not ask for them
+// (WITH_GUILD_ONLY). Whoever asks checks the reader first.
+hideGuildOnly(eventSchema);
 
 export const EventModel = defineModel("Event", eventSchema);
 /** Named `CommunityEvent` to avoid shadowing the DOM `Event` type. */

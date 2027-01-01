@@ -1,9 +1,9 @@
 // Staff applications (apply.php). Moderator is open to players; admin comes
 // after it, for current moderators with a moderator's record (#1509); Hero (a community title, not a staff role: accepting
 // one grants nothing, staff answer and close it) is open to any player
-// who is not staff. Card designer (#897) is open to any signed-in player while
-// CARD_DESIGNER_APPLICATIONS_OPEN is true; staff accept one with the action in
-// ./card-designer-review.ts, which gives the title and sends the brief. Each
+// who is not staff. Card designer (#897) is open to any signed-in player until
+// its deadline (cardDesignerApplicationsOpen); staff accept one with the action
+// in ./card-designer-review.ts, which gives the title and sends the brief. Each
 // application opens a conversation with staff (its own record, ../cases.ts,
 // #1629) and, when the applicant opts in (not for card designers), a public
 // candidacy that players can support (./candidates.ts).
@@ -11,7 +11,7 @@ import {
 	APPLICATION_STATUSES,
 	isDecidedApplicationStatus,
 } from "@hype/contracts/admin-applications";
-import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
+import { cardDesignerApplicationsOpen } from "@hype/contracts/card-designers";
 import {
 	APPLICATION_QUESTIONS,
 	type Question,
@@ -175,10 +175,11 @@ async function assertNoneSentMeanwhile(userId: string, session: ClientSession) {
 function positionBlock(
 	actor: Actor,
 	position: StaffPosition,
-	pending: boolean
+	pending: boolean,
+	now: Date
 ): string | null {
 	if (position === "card-designer") {
-		if (!CARD_DESIGNER_APPLICATIONS_OPEN) {
+		if (!cardDesignerApplicationsOpen(now)) {
 			return "Card designer applications are closed.";
 		}
 		return pending ? "You already have an application under review." : null;
@@ -199,7 +200,7 @@ function positionBlock(
 /** Applications are rate-limited to a few a day; the history is a short, bounded list. */
 const APPLICATION_HISTORY_LIMIT = 100;
 
-export async function applicationOverview(actor: Actor) {
+export async function applicationOverview(actor: Actor, now = new Date()) {
 	const [rows, pending, eligibility] = await Promise.all([
 		StaffApplicationModel.find({ userId: actor.userId })
 			.sort({ _id: -1 })
@@ -212,7 +213,7 @@ export async function applicationOverview(actor: Actor) {
 	// how many requirements (#500) the account meets; submit needs all of them.
 	const positions = Object.fromEntries(
 		STAFF_POSITIONS.map((p) => {
-			const reason = positionBlock(actor, p, pending);
+			const reason = positionBlock(actor, p, pending, now);
 			return [
 				p,
 				{ canApply: reason === null, eligibility: eligibility[p], reason },
@@ -240,10 +241,11 @@ export async function applicationOverview(actor: Actor) {
 export async function submitStaffApplication(
 	actor: Actor,
 	position: StaffPosition,
-	input: StaffApplicationInput
+	input: StaffApplicationInput,
+	now = new Date()
 ) {
 	const pending = await hasOpenApplication(actor.userId);
-	const block = positionBlock(actor, position, false);
+	const block = positionBlock(actor, position, false, now);
 	if (block) {
 		throw supportForbidden(block);
 	}
@@ -254,7 +256,6 @@ export async function submitStaffApplication(
 	await assertEligible(actor, position);
 	const title = STAFF_POSITION_TITLES[position];
 	const nickname = input.answers.nickname || actor.name;
-	const now = new Date();
 	const applicationId = new mongoose.Types.ObjectId();
 	// Only positions with a candidacy are ever listed for player support.
 	const listed = input.listed && isCandidatePosition(position);

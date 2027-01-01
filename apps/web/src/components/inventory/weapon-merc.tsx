@@ -11,7 +11,7 @@
 import type { WeaponClass } from "@hype/contracts/weapon-loadout";
 import type { MercFigure, MercRobot, MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
@@ -70,6 +70,27 @@ function RobotLabel({
 	);
 }
 
+function ClassStill({
+	cls,
+	team,
+}: {
+	cls: WeaponClass;
+	team: NonNullable<MercWeapons["team"]>;
+}) {
+	return (
+		// biome-ignore lint/performance/noImgElement: a fixed cut-out from public/, already sized
+		<img
+			alt=""
+			className="size-full object-contain p-3"
+			decoding="async"
+			fetchPriority="high"
+			height={400}
+			src={`/art/classes/${cls.id}-${team}.webp`}
+			width={320}
+		/>
+	);
+}
+
 export function WeaponMerc({
 	back,
 	backName,
@@ -81,6 +102,7 @@ export function WeaponMerc({
 	kept,
 	kit,
 	slot,
+	still,
 	team = "red",
 }: Omit<MercWeapons, "cls" | "items"> & {
 	/** The name of what is on their back, for screen readers. */
@@ -91,6 +113,8 @@ export function WeaponMerc({
 	holding: string;
 	/** What the class has equipped in TF2; undefined while it is asked for. */
 	items: MercWeapons["items"] | undefined;
+	/** What stands there until the 3D is drawn; the class when left out. */
+	still?: ReactNode;
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const reached = useReached(box);
@@ -151,16 +175,9 @@ export function WeaponMerc({
 			style={BACKDROP}
 		>
 			{ready ? null : (
-				// biome-ignore lint/performance/noImgElement: a fixed cut-out from public/, already sized
-				<img
-					alt=""
-					className="absolute inset-0 size-full object-contain p-3"
-					decoding="async"
-					fetchPriority="high"
-					height={400}
-					src={`/art/classes/${cls.id}-${team}.webp`}
-					width={320}
-				/>
+				<div className="absolute inset-0">
+					{still ?? <ClassStill cls={cls} team={team} />}
+				</div>
 			)}
 			{offer ? (
 				<ShowIn3dButton

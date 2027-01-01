@@ -13,7 +13,7 @@ import type {
 import { type SoloGame, soloPayout } from "@hype/contracts/solo-rules";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-import { ROLE_USERS } from "../env";
+import { ROLE_USERS, type SessionRole } from "../env";
 import { type Api, clickUntil } from "../flows/helpers";
 import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
 import { SLOW } from "../social-proof/kit";
@@ -21,6 +21,8 @@ import { inDatabase } from "../two-step/kit";
 import { coinsAt, enter, giveCoins } from "./kit";
 
 const PLAYER = "user2";
+/** Nobody else moves the coins of this player: Slide reads the whole balance. */
+const ALONE = "mod";
 const BET = 10;
 const MINES = 3;
 const IPAD = { height: 1180, width: 820 };
@@ -48,10 +50,14 @@ const ORDER_RE = /order=([\d,]+)/;
 const pathOf = (game: SoloGame) => `/arcade/${game}`;
 const apiOf = (game: SoloGame) => `/api/casino/${game}`;
 
-async function openGame(browser: Browser, game: SoloGame) {
-	giveCoins(PLAYER);
-	inDatabase("say the age", OF_AGE, { KEY: ROLE_USERS[PLAYER] });
-	const session = await enter(browser, PLAYER);
+async function openGame(
+	browser: Browser,
+	game: SoloGame,
+	player: SessionRole = PLAYER
+) {
+	giveCoins(player);
+	inDatabase("say the age", OF_AGE, { KEY: ROLE_USERS[player] });
+	const session = await enter(browser, player);
 	const main = session.page.getByRole("main").first();
 	await session.page.goto(pathOf(game));
 	await expect(main.getByLabel("Lucky coins", { exact: true })).toBeVisible(
@@ -107,6 +113,17 @@ async function expectFair(
 	);
 	expect(body).toMatchObject({ computedHash: hash, hash, matches: true });
 	await expectFits(page);
+}
+
+const WALLET_RE = /Lucky coins: ([\d,]+)/;
+
+/** The lucky coins at the top of the site. */
+async function coinsOnTop(page: Page): Promise<number> {
+	const title = await page
+		.getByTestId("balances")
+		.first()
+		.getAttribute("title");
+	return Number(WALLET_RE.exec(title ?? "")?.[1]?.replaceAll(",", ""));
 }
 
 /** After a bet the bar lies under the board, not on its result. */
@@ -236,7 +253,7 @@ test("Slide: the reel runs to its result, also without motion (#6313)", async ({
 	browser,
 }) => {
 	test.setTimeout(300_000);
-	const game = await openGame(browser, "slide");
+	const game = await openGame(browser, "slide", ALONE);
 	const { api, main, now, page, shoot } = game;
 	const before = await coinsAt(api, "slide");
 	const slide = main.getByRole("button", { exact: true, name: "Slide" });
@@ -245,12 +262,23 @@ test("Slide: the reel runs to its result, also without motion (#6313)", async ({
 	await shoot("slide-table");
 	await expectFits(page);
 	await main.getByLabel("Lucky coins", { exact: true }).fill(String(BET));
+	// The lowest target nearly always wins, so there is a win to keep quiet.
+	await main.getByRole("textbox", { name: "Target" }).fill("1.01");
+	const top = await coinsOnTop(page);
 	await clickUntil(slide, status.getByText(/^The reel is running/));
 	for (const shot of ["a", "b", "c", "d"]) {
+		const shown = await coinsOnTop(page);
+		if (await status.getByText(/^The reel is running/).isVisible()) {
+			expect(shown).toBe(top - BET);
+		}
 		await now(`slide-runs-${shot}`);
 		await page.waitForTimeout(400);
 	}
 	await expect(status).toContainText("It stopped at", SLOW);
+	const [run] = await roundsOf<SlideRound>(api, "slide");
+	await expect
+		.poll(() => coinsOnTop(page), SLOW)
+		.toBe(top - BET + (run?.payout ?? 0));
 	await shoot("slide-over");
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.setViewportSize(PHONE);

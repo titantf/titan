@@ -20,6 +20,7 @@ import {
 	RconCommandModel,
 	SafeModel,
 	StoreItemModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import {
 	type CursorPage,
@@ -68,7 +69,11 @@ function highestRoundNumber(
 	const opts = { session, sort: { number: -1 as const } };
 	switch (key) {
 		case "seq:giveaway":
-			return GiveawayModel.findOne({}, { number: 1 }, opts).lean();
+			return GiveawayModel.findOne(
+				{},
+				{ number: 1 },
+				{ ...opts, ...WITH_GUILD_ONLY }
+			).lean();
 		case "seq:lottery":
 			return LotteryModel.findOne({}, { number: 1 }, opts).lean();
 		default:

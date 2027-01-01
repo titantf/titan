@@ -92,7 +92,8 @@ export async function giftWish(
 				if (
 					deletedCount === 0 &&
 					!(
-						forBook && (await stillMissing(recipient.userId, item._id, session))
+						forBook &&
+						(await stillMissing(recipient.userId, item._id, viewer.id, session))
 					)
 				) {
 					throw new CommerceError(

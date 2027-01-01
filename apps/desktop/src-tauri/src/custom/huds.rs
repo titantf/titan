@@ -167,6 +167,20 @@ pub(super) async fn switch(state: &AppState, name: String, enabled: bool, runnin
     Ok(others)
 }
 
+/// A restored backup brought a HUD, and one it doesn't have stayed on (`kept`):
+/// that one is parked, as TF2 uses one. Returns what was parked.
+pub(super) async fn make_room(state: &AppState, kept: &[String], running: Running) -> AppResult<Vec<String>> {
+    let tf2 = state.tf2().await?;
+    let on = listed(tf2.clone()).await?.into_iter().filter(|hud| hud.enabled).map(|hud| hud.name);
+    let (stayed, brought): (Vec<String>, Vec<String>) = on.partition(|name| kept.contains(name));
+    if stayed.is_empty() || brought.is_empty() {
+        return Ok(Vec::new());
+    }
+    Swap::start(state, &tf2, running, &stayed, Incoming::Nothing).await?.finish().await;
+    log::info!("huds: the backup's {brought:?} is in use, parked: {stayed:?}");
+    Ok(stayed)
+}
+
 /// Parks the HUD in use, so TF2 shows its own.
 #[tauri::command]
 pub async fn park_hud(state: State<'_, AppState>, name: String) -> AppResult<()> {

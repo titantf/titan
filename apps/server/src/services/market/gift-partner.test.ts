@@ -21,8 +21,8 @@ import {
 } from "../../testing/db";
 import type { Actor } from "./common";
 import {
-	acceptsOpenGifts,
 	getGiftSetting,
+	giftAccess,
 	isGiftOnly,
 	setGiftSetting,
 } from "./gift-partner";
@@ -124,7 +124,8 @@ describe("the gift setting", () => {
 		const [ann, ben] = [await makeUser("Ann"), await makeUser("Ben")];
 		expect(await getGiftSetting(ann.userId)).toEqual({ openGifts: false });
 		expect(await setGiftSetting(ann.userId, true)).toEqual({ openGifts: true });
-		expect(await acceptsOpenGifts(String(ann.userId))).toEqual({
+		expect(await giftAccess(String(ann.userId), ben.userId)).toEqual({
+			needsLink: false,
 			openGifts: true,
 		});
 		expect(await getGiftSetting(ben.userId)).toEqual({ openGifts: false });
@@ -132,8 +133,26 @@ describe("the gift setting", () => {
 			openGifts: false,
 		});
 		await expect(
-			acceptsOpenGifts(String(new mongoose.Types.ObjectId()))
+			giftAccess(String(new mongoose.Types.ObjectId()), ben.userId)
 		).rejects.toMatchObject({ code: "PARTNER_NOT_FOUND" });
+	});
+
+	test("a trade link is asked for only where one lets the gift in (#6749)", async () => {
+		const sender = await makeUser("Asker", { credits: 5000 });
+		const needsLink = async (settings: Record<string, unknown>) => {
+			const to = await makeUser("Asked", {}, settings);
+			const access = await giftAccess(String(to.userId), sender.userId);
+			return { access: access.needsLink, to };
+		};
+		expect((await needsLink({})).access).toBe(true);
+		expect((await needsLink({ tradeOffersTitan: "private" })).access).toBe(
+			false
+		);
+		const open = await needsLink({ tradeOffersTitan: "everyone" });
+		expect(open.access).toBe(false);
+		// The same answer as the offer itself gets.
+		const sent = await sendOffer(sender, offerTo(open.to, { myCredits: 100 }));
+		expect(sent.id).toBeDefined();
 	});
 });
 

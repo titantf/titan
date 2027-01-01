@@ -41,6 +41,7 @@
 		--dock-rail: calc(1rem + var(--rail-chosen, 17rem));
 		--rail-pad: 1rem;
 		--rail-edge: var(--dock-rail);
+		--rail-auto-tree: block;
 		width: var(--dock-rail);
 		margin-left: max(0px, (100% - var(--page-max) - var(--dock-rail)) / 2);
 		transition: none;

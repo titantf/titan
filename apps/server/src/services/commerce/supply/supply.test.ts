@@ -8,6 +8,7 @@ import { SUPPLY_ORDER_STATUSES } from "@hype/contracts/supply";
 import {
 	InventoryItemModel,
 	ShopPurchaseModel,
+	StoreItemModel,
 	SUPPLY_ORDER_STATUS_VALUES,
 	SupplyBuyerCountModel,
 	SupplyOrderModel,
@@ -364,6 +365,51 @@ describe("sale rules of the items in an offer (#5185)", () => {
 		expect(
 			[plain, plus, enough, short].filter((id) => onShelf.has(id))
 		).toEqual([plain, plus, enough]);
+	});
+});
+
+describe("the page's one read (#1459)", () => {
+	test("each offer has its own items and only the viewer's own orders", async () => {
+		const [a, b] = [
+			await makeUser({ credits: 5000 }),
+			await makeUser({ credits: 5000 }),
+		];
+		const shared = await makeItem({ name: "Shared hat" });
+		const gone = await makeItem({ name: "Removed hat" });
+		const pair = await makeOffer({
+			items: [
+				{ itemId: gone, quantity: 2 },
+				{ itemId: shared, quantity: 1 },
+			],
+		});
+		const single = await makeOffer({
+			items: [{ itemId: shared, quantity: 3 }],
+		});
+		await StoreItemModel.deleteOne({ _id: gone });
+		await buySupplyOffer(a, single, credits, key());
+		await buySupplyOffer(b, single, credits, key());
+		await buySupplyOffer(b, single, credits, key());
+		const seenBy = async (viewer: string | null) =>
+			new Map(
+				(await supplyPage(viewer)).offers.map((o) => [
+					o.id,
+					{ bought: o.bought, items: o.items.map((i) => [i.name, i.quantity]) },
+				])
+			);
+		const pairItems = [
+			["Unknown item", 2],
+			["Shared hat", 1],
+		];
+		const forA = await seenBy(String(a));
+		expect(forA.get(pair)).toEqual({ bought: 0, items: pairItems });
+		expect(forA.get(single)).toEqual({
+			bought: 1,
+			items: [["Shared hat", 3]],
+		});
+		expect((await seenBy(String(b))).get(single)?.bought).toBe(2);
+		const signedOut = await seenBy(null);
+		expect(signedOut.get(pair)).toEqual({ bought: 0, items: pairItems });
+		expect(signedOut.get(single)?.bought).toBe(0);
 	});
 });
 

@@ -213,7 +213,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 	int page = obj.GetInt("page");
 	int pages = obj.GetInt("pages");
 
-	Menu menu = new Menu(Backpack_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+	Menu menu = new Menu(Backpack_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel | MenuAction_DisplayItem);
 	switch (g_Menu[client].view)
 	{
 		case View_All:
@@ -316,6 +316,15 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	if (action == MenuAction_End)
 	{
 		delete menu;
+		return 0;
+	}
+	if (action == MenuAction_DisplayItem)
+	{
+		// Next and Back call nothing else: a redraw behind stays on the screen the player turned to.
+		if (item < g_Menu[client].listPosition || item >= g_Menu[client].listPosition + BACKPACK_ROWS_ON_SCREEN)
+		{
+			g_Menu[client].listPosition = item;
+		}
 		return 0;
 	}
 	if (action == MenuAction_Cancel || action == MenuAction_Select)

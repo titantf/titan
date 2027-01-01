@@ -40,11 +40,7 @@ void Actions_Offer(int client)
 	payload.SetInt("pricePerMinute", g_Choice[client].price);
 	payload.SetInt("minMinutes", g_Choice[client].minMinutes);
 	payload.SetInt("maxMinutes", g_Choice[client].maxMinutes);
-	int own = Hire_OfferOf(client);
-	if (own != -1)
-	{
-		payload.SetString("note", g_Offers[own].note); // written on the site, kept here
-	}
+	// No note: it is written on the site, and the site keeps it when none comes (#6427).
 	if (Actions_Emit(client, TITAN_EV_HIRE_OFFER, payload, TITAN_EV_HIRE_OFFER_FLAGS, Actions_OnOffer))
 	{
 		Menu_RememberOffer(client);

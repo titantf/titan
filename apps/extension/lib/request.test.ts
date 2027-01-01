@@ -162,6 +162,8 @@ describe("popup data", () => {
 		);
 		const data = await loadPopupData(api, "0.1.0");
 		expect(data.me).toEqual(me as never);
+		// The servers did not answer, but the site did: the account stays.
+		expect(data.error).toBeNull();
 		expect(data.meError).toBeNull();
 	});
 
@@ -188,7 +190,7 @@ describe("popup data", () => {
 		expect(data.serversError).toBe("Too many requests");
 	});
 
-	test("reports the site as unreachable only when both server calls fail", async () => {
+	test("reports the site as unreachable when neither servers nor an account load", async () => {
 		const { api } = client(() => ({ status: 503 }));
 		const data = await loadPopupData(api, "0.1.0");
 		expect(data.error).toBe("titan.tf is unreachable.");

@@ -18,6 +18,10 @@ const RESTORE_MARGIN: u64 = 64 * 1024 * 1024;
 /// Newest `pre-restore/<ts>` folders kept; older ones are deleted.
 const KEEP_PRE_RESTORE: usize = 3;
 
+/// In a staging folder while the backup unpacks into it. Without it the folder
+/// may hold what moves were taking out of the custom folders.
+const UNPACKING: &str = "titan-unpacking";
+
 #[derive(Debug, serde::Deserialize)]
 struct Marker {
     app: String,
@@ -52,6 +56,28 @@ pub(super) fn unique_dir(root: &Path, ts: u64) -> AppResult<PathBuf> {
         }
     }
     Err(AppError::AlreadyExists(root.display().to_string()))
+}
+
+/// Folders a restore that was cut off while it unpacked left in `root`.
+fn cut_off(root: &Path) -> Vec<PathBuf> {
+    let Ok(read) = std::fs::read_dir(root) else { return Vec::new() };
+    read.filter_map(|entry| Some(entry.ok()?.path())).filter(|dir| dir.join(UNPACKING).is_file()).collect()
+}
+
+/// [`cut_off`] for every drive a restore unpacks on.
+pub(super) fn all_cut_off(tf2: &Tf2Install) -> Vec<PathBuf> {
+    let homes = find_places(tf2, crate::fsutil::crosses_drives).map(|(_, homes)| homes).unwrap_or_default();
+    homes.iter().flat_map(|home| cut_off(&home.restore_staging_dir())).collect()
+}
+
+/// They only take space: nothing of the player's is in there yet.
+pub(super) fn drop_dirs(dirs: &[PathBuf]) {
+    for dir in dirs {
+        match crate::fsutil::remove_dir_if_exists(dir) {
+            Ok(_) => log::info!("dropped a restore that was cut off: {}", dir.display()),
+            Err(e) => log::warn!("a restore that was cut off still takes space: {e}"),
+        }
+    }
 }
 
 /// `custom/titan-<key>` / `custom_disabled/titan-<key>` → lowercase folder name.
@@ -318,6 +344,7 @@ pub(super) fn restore_with(
         needed[place.home] = needed[place.home].saturating_add(size);
     }
     for (home, needed) in homes.iter().zip(needed) {
+        drop_dirs(&cut_off(&home.restore_staging_dir()));
         std::fs::create_dir_all(home.staging_dir())?;
         let available = fs4::available_space(home.staging_dir())?;
         if needed > available {
@@ -332,6 +359,9 @@ pub(super) fn restore_with(
             path: unique_dir(&home.restore_staging_dir(), ts)?,
             armed: true,
         });
+    }
+    for dir in &staging {
+        File::create(dir.path.join(UNPACKING))?;
     }
     let total = archive.len() as u64;
     let mut files = 0u64;
@@ -378,6 +408,9 @@ pub(super) fn restore_with(
         }
     }
 
+    for dir in &staging {
+        std::fs::remove_file(dir.path.join(UNPACKING))?;
+    }
     let mut previous = Vec::new();
     for home in &homes {
         previous.push(unique_dir(&home.pre_restore_dir(), ts)?);
@@ -386,9 +419,14 @@ pub(super) fn restore_with(
     // Keep installed Titan packs (backups skip them by default) and what older
     // backups left out by its name: move them into the restored tree. Behind a
     // link they stay where they are.
+    let mut kept = Vec::new();
     let carry = |name: &std::ffi::OsStr| {
         titan_name(&name.to_string_lossy()).is_some_and(|n| !validated.titan.contains(&n))
     };
+    for place in places.iter().filter(|p| p.top == CUSTOM_DIR) {
+        let names = names_in(&place.dir)?.into_iter().filter(|name| carry(name));
+        kept.extend(names.map(|name| name.to_string_lossy().into_owned()));
+    }
     for place in places.iter().filter(|p| !p.linked) {
         let restored = staging[place.home].path.join(place.top);
         for name in names_in(&place.dir)?.into_iter().filter(|name| carry(name)) {
@@ -443,5 +481,5 @@ pub(super) fn restore_with(
         prune_old_dirs(&home.pre_restore_dir(), KEEP_PRE_RESTORE);
     }
     progress(total, total);
-    Ok(RestoreReport { files, previous })
+    Ok(RestoreReport { files, previous, kept })
 }

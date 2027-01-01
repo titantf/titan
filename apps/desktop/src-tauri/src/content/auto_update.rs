@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager};
 use super::manifest::{is_valid_key, PackStatus, PACK_PREFIX};
 use super::mods::gamebanana::{self, is_own_folder, record::id_of};
 use super::queue::{push, Item, Queue};
-use super::{damage, job_key, list_content_packs_in, pictures, remove_dir_if_exists, PackPaths};
+use super::{damage, job_key, list_content_packs_in, pictures, remove_dir_if_exists, PackPaths, PackView};
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
 
@@ -41,22 +41,27 @@ fn due(since: Option<Duration>, reached: bool, closed: bool, running: Option<boo
     }
 }
 
+/// What the queue has to do for outdated `packs`. A pack that is damaged again
+/// after a repair that worked waits for the player: something keeps taking its
+/// files. One whose repair failed is tried again (#3582).
+pub(super) fn to_queue(packs: impl Iterator<Item = PackView>, queue: &Queue) -> Vec<Item> {
+    let items = packs.map(|pack| Item {
+        repair: damage::is_repair(&pack),
+        auto: Some(pack.name),
+        ..Item::new(pack.key)
+    });
+    items.filter(|item| !item.repair || !queue.was_repaired(&item.key)).collect()
+}
+
 /// Installed packs titan.tf has a newer version of, or that lost files; `None`
-/// when it can't be reached. A pack that is damaged again after a repair that
-/// worked waits for the player: something keeps taking its files. One whose
-/// repair failed is tried again (#3582).
+/// when it can't be reached.
 async fn outdated(state: &AppState, queue: &Queue) -> Option<Vec<Item>> {
     let list = list_content_packs_in(state).await.ok()?;
     if list.offline_reason.is_some() {
         return None;
     }
     let packs = list.packs.into_iter().filter(|pack| pack.status == PackStatus::Outdated);
-    let items = packs.map(|pack| Item {
-        repair: damage::is_repair(&pack),
-        auto: Some(pack.name),
-        ..Item::new(pack.key)
-    });
-    Some(items.filter(|item| !item.repair || !queue.was_repaired(&item.key)).collect())
+    Some(to_queue(packs, queue))
 }
 
 /// Packs with a copy of their last version set aside by a swap. Mods from

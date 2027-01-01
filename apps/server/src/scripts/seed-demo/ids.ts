@@ -123,6 +123,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"admin/support/servers/[number]": field(order, "number"),
 			"admin/support/tickets/[number]": field(ticket, "number"),
 			"admin/users/[id]": s.user("u33").id,
+			"admin/users/steam/[steamId]": other.steamId,
 			"battlepass/[slug]": field(campaign, "slug"),
 			"blog/[id]": str(blog?._id),
 			"calendar/[id]": str(calendar?._id),

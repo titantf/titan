@@ -97,6 +97,8 @@ const strikeSchema = new Schema(
 	{ collection: "strikes" }
 );
 strikeSchema.index({ userId: 1, createdAt: -1 });
+// At each sign-in: strikes a deleted account left behind (../lib/kept-bans.ts).
+strikeSchema.index({ steamId: 1 });
 strikeSchema.index(
 	{ incidentKey: 1 },
 	{

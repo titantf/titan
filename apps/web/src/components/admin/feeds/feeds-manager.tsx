@@ -21,7 +21,7 @@ import { FeedDeleteDialog, FeedTestDialog } from "./feed-dialogs";
 import { FeedFormDialog } from "./feed-form-dialog";
 import { needsAttention, sortByHealth } from "./feed-health";
 import { FeedLog } from "./feed-log";
-import type { TestState } from "./feed-test-panel";
+import { answered, type TestState } from "./feed-test-panel";
 import type { FeedsSource } from "./feeds-source";
 import { FeedsTable } from "./feeds-table";
 import type { AdminFeed, FeedsSnapshot } from "./types";
@@ -156,11 +156,15 @@ export function FeedsManager({
 	});
 	const test = useMutation({
 		mutationFn: (url: string) => source.test(url),
-		onError: (error) =>
-			setTestState({ message: errorMessage(error), status: "error" }),
-		onMutate: () => setTestState({ status: "pending" }),
+		onError: (error, url) =>
+			setTestState((state) =>
+				answered(state, url, { message: errorMessage(error), status: "error" })
+			),
+		onMutate: (url) => setTestState({ status: "pending", url }),
 		onSuccess: (result, url) => {
-			setTestState({ result, status: "done", url });
+			setTestState((state) =>
+				answered(state, url, { result, status: "done", url })
+			);
 			refresh();
 		},
 	});

@@ -151,7 +151,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 			const base = `/api/events/${event.id}`;
 			switch (action.kind) {
 				case "approve":
-					return api.post(`${base}/approve`);
+					return api.post(`${base}/approve`, { version: event.version });
 				case "restore":
 					return api.post(`${base}/restore`, { all: action.all });
 				default:
@@ -175,6 +175,9 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 	const canDelete = permissions.canModerate || permissions.isHost;
 	// Staff removing someone else's event must give a reason (the host is told).
 	const mustExplain = permissions.canModerate && !permissions.isHost;
+	const oneDate = event.guild
+		? "The guild no longer sees it. This can't be undone."
+		: `This hides the event from the calendar.${mustExplain ? "" : " Gems paid to create it do not come back."}`;
 	if (!(permissions.canEdit || canDelete)) {
 		return null;
 	}
@@ -188,7 +191,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 					<PencilIcon /> Edit
 				</Link>
 			) : null}
-			{permissions.canModerate && event.deleted ? (
+			{permissions.canModerate && event.deleted && !event.guild ? (
 				<>
 					<Button
 						busy={mutation.isPending}
@@ -243,7 +246,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 					description={
 						recurring
 							? "Delete only this occurrence, or every occurrence of the series."
-							: `This hides the event from the calendar.${mustExplain ? "" : " Gems paid to create it do not come back."}`
+							: oneDate
 					}
 					onSubmit={(reason, all) =>
 						mutation.mutateAsync({ all, kind: "delete", reason })

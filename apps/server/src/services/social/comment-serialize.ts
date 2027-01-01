@@ -1,5 +1,6 @@
 // How comments reach the client: author, marks, likes and rendered text.
 // Held replies (#788) use the same shape, flagged awaitingApproval.
+import type { ReactionGroup } from "@hype/contracts/forum";
 import {
 	mongoose,
 	PostLikeModel,
@@ -17,12 +18,15 @@ import {
 	renderContentHtml,
 } from "./content-text";
 import { loadEventHosts } from "./page-threads";
+import { reactionsOn } from "./reactions-read";
 import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 
 export interface FeedComment {
+	/** People may react to it: the switch of its post (#6345). */
+	allowReactions: boolean;
 	author: AuthorSummary;
 	/**
 	 * (#788) Held for the post author's approval: only they and its writer
@@ -52,6 +56,8 @@ export interface FeedComment {
 	likedByPostAuthor: boolean;
 	message: string;
 	postId: string;
+	/** Its reactions (#6345), the most used first; none while they are off. */
+	reactions: ReactionGroup[];
 	/** A reply: the top-level comment it sits under; null for a top-level one. */
 	replyTo: string | null;
 }
@@ -69,19 +75,21 @@ export interface CommentLean {
 	likeCount?: number;
 	message?: string;
 	postId: ObjectIdT;
+	reactionCount?: number | null;
 	replyToId?: ObjectIdT | null;
 }
 
 /**
  * For each comment: whether the author of the post it is under wrote or liked
  * it, and on an event's page whether a host wrote it (#400). Posts without a
- * player as author (news) have none of these.
+ * player as author (news) have none of these. `reactsOn`: its post takes
+ * reactions (#6345).
  */
 async function postAuthorMarks(comments: CommentLean[]) {
 	const postIds = new Map(comments.map((c) => [String(c.postId), c.postId]));
 	const posts = await PostModel.find(
 		{ _id: { $in: [...postIds.values()] } },
-		"authorId pageId pageType",
+		"allowReactions authorId pageId pageType",
 		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
 	).lean();
 	const authorOf = new Map<string, string>();
@@ -104,7 +112,11 @@ async function postAuthorMarks(comments: CommentLean[]) {
 			: Promise.resolve([]),
 	]);
 	const liked = new Set(likes.map((l) => `${l.postId}:${l.userId}`));
-	return (c: CommentLean) => {
+	const open = new Set(
+		posts.filter((p) => p.allowReactions).map((p) => String(p._id))
+	);
+	const reactsOn = (c: CommentLean) => open.has(String(c.postId));
+	const marksOf = (c: CommentLean) => {
 		const postAuthor = authorOf.get(String(c.postId));
 		const authorId = String(c.authorId);
 		const isPostAuthor = postAuthor === authorId;
@@ -120,6 +132,7 @@ async function postAuthorMarks(comments: CommentLean[]) {
 				liked.has(`${c._id}:${postAuthor}`),
 		};
 	};
+	return { marksOf, reactsOn };
 }
 
 const idOrNull = (id: ObjectIdT | null | undefined) => (id ? String(id) : null);
@@ -132,7 +145,7 @@ export async function serializeComments(
 		return [];
 	}
 	const viewerId = viewer ? new ObjectId(viewer.id) : null;
-	const [authors, marks, liked, text] = await Promise.all([
+	const [authors, { marksOf, reactsOn }, liked, text] = await Promise.all([
 		loadAuthors(comments.map((c) => c.authorId)),
 		postAuthorMarks(comments),
 		viewerId
@@ -146,12 +159,14 @@ export async function serializeComments(
 		loadContentRenderContext(comments),
 	]);
 	const likedSet = new Set(liked.map((l) => String(l.postId)));
+	const reactions = await reactionsOn(comments.filter(reactsOn), viewer?.id);
 	const moderator = isModerator(asShown(viewer));
 	return comments.map((c) => {
 		const authorId = String(c.authorId);
 		const isOwner = Boolean(viewer && viewer.id === authorId);
 		return {
-			...marks(c),
+			...marksOf(c),
+			allowReactions: reactsOn(c),
 			author: authors.get(authorId) ?? unknownAuthor(authorId),
 			canDelete: isOwner || moderator,
 			canEdit: isOwner,
@@ -166,6 +181,7 @@ export async function serializeComments(
 			liked: likedSet.has(String(c._id)),
 			message: contentText(c),
 			postId: String(c.postId),
+			reactions: reactions.get(String(c._id)) ?? [],
 			replyTo: idOrNull(c.replyToId),
 		};
 	});
@@ -194,6 +210,7 @@ export async function serializeHeld(
 	);
 	return rows.map((c) => ({
 		...c,
+		allowReactions: false,
 		awaitingApproval: true,
 		canDelete: true,
 		canEdit: false,

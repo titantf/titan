@@ -39,6 +39,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_Extra and Scale_TierDamage (#1464)", Test_Extra);
 	Tests_Run("Scale_TankHealth and Scale_KeepShare (#1464)", Test_TankHealth);
 	Tests_Run("Scale_BigHealth (#1855)", Test_BigHealth);
+	Tests_Run("Scale_TeamHealth and Scale_BossHealth (#6343)", Test_TeamHealth);
 	Tests_Run("Scale_TankLimit and Scale_TankRate (#1698)", Test_TankLimit);
 	Tests_Run("Scale_SpentAfter (#2710)", Test_SpentAfter);
 	Tests_Run("Scale_Drop", Test_Drop);
@@ -287,6 +288,25 @@ void Test_BigHealth()
 	AssertEq("a share of 100 changes nothing", Scale_BigHealth(50000.0, 6.0, 10000.0, 100.0), 300000);
 	AssertEq("0 is off", Scale_BigHealth(50000.0, 6.0, 0.0, 25.0), 300000);
 	AssertEq("at least 1", Scale_BigHealth(0.0, 6.0, 10000.0, 25.0), 1);
+}
+
+void Test_TeamHealth()
+{
+	AssertEq("nobody", RoundToNearest(Scale_TeamHealth(0, 2, 50.0, 1.3) * 100.0), 100);
+	AssertEq("one player", RoundToNearest(Scale_TeamHealth(1, 2, 50.0, 1.3) * 100.0), 100);
+	AssertEq("two players, a 666 mission", RoundToNearest(Scale_TeamHealth(2, 2, 50.0, 2.0) * 100.0), 100);
+	AssertEq("three, advanced", RoundToNearest(Scale_TeamHealth(3, 2, 50.0, 1.3) * 100.0), 165);
+	AssertEq("six, normal", RoundToNearest(Scale_TeamHealth(6, 2, 50.0, 1.0) * 100.0), 300);
+	AssertEq("six, expert", RoundToNearest(Scale_TeamHealth(6, 2, 50.0, 1.5) * 100.0), 400);
+	AssertEq("ten, advanced", RoundToNearest(Scale_TeamHealth(10, 2, 50.0, 1.3) * 100.0), 620);
+	AssertEq("0 percent is off", RoundToNearest(Scale_TeamHealth(10, 2, 0.0, 1.3) * 100.0), 100);
+	AssertEq("a plain robot", Scale_BossHealth(300.0, 3.6, 10000.0), 1080);
+	AssertEq("one at the limit", Scale_BossHealth(10000.0, 3.6, 10000.0), 36000);
+	AssertEq("a boss of 40,000 keeps its health", Scale_BossHealth(40000.0, 3.6, 10000.0), 40000);
+	AssertEq("until a robot at the limit has more", Scale_BossHealth(40000.0, 6.0, 10000.0), 60000);
+	AssertEq("a boss of 90,000 for ten", Scale_BossHealth(90000.0, 6.2, 10000.0), 90000);
+	AssertEq("a factor of 1", Scale_BossHealth(40000.0, 1.0, 10000.0), 40000);
+	AssertEq("no limit", Scale_BossHealth(40000.0, 2.0, 0.0), 80000);
 }
 
 void Test_TankLimit()

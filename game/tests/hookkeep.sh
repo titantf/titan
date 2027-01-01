@@ -97,8 +97,9 @@ round() { # keep-*, order: 1 when the server stopped
 	local keep="disabled/$1" crits=disabled/crits s
 	local load=("sm plugins load $crits" "sm plugins load $keep" hk_weapons)
 	[[ $2 == first ]] || load=("sm plugins load $keep" hk_weapons "sm plugins load $crits")
+	load+=(hk_short)
 	for s in "${load[@]}"; do step "$s" || die "the server stopped before the update: $s"; done
-	grep -q 'HOOKKEEP classes=4' $LOG || die "the four weapons were not seen"
+	grep -q 'HOOKKEEP classes=5' $LOG || die "the four weapons and the one that was gone at once were not all seen"
 	if [[ $1 == keep-check ]]; then
 		(($(grep -c 'so ours is off again' $LOG) == 4)) || die "the check did not take our hook off"
 	else

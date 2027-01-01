@@ -81,7 +81,7 @@ const NOW = "now";
 const NOW_RE = /^now$/u;
 /** A guild's tag, a map's file name and the code of a trade post or loadout. */
 const TAG_RE = /^[a-z0-9]{2,5}$/u;
-const MAP_RE = /^\w[\w.-]{0,127}$/u;
+const MAP_RE = /^\w[\w.!-]{0,127}$/u;
 const TRADE_RE = /^(?:[a-f0-9]{24}|[bcdfghjkmnpqrstvwxz2-9]{7})$/u;
 const LOADOUT_RE = /^[0-9A-Za-z]{10}$/u;
 

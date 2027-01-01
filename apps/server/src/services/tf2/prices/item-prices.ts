@@ -1,6 +1,7 @@
-// The prices the Outpost shows beside TF2 items (#1375). Keys and metal are
-// priced by the shop; every other item by its row in tf2_item_prices, which
-// only the tf2-item-prices job fills (./refresh.ts). A page view never waits
+// The prices the Outpost shows beside TF2 items (#1375). Metal has its own
+// value; every other item, keys too (#6572), its row in tf2_item_prices, which
+// only the tf2-item-prices job fills (./refresh.ts). Without a fresh row a key
+// counts at the shop's price. A page view never waits
 // for backpack.tf: it reads the rows there are and puts the items without one
 // in line. No price known means no price, never a guess.
 
@@ -42,6 +43,7 @@ export const PRICE_PRIORITY = { backpack: 1, trade: 0 } as const;
 type PricePriority = (typeof PRICE_PRIORITY)[keyof typeof PRICE_PRIORITY];
 
 export const KEY = 5021;
+const A_KEY: ItemSpec = { defindex: KEY };
 /** Metal by definition index, in scrap. */
 const METAL_SCRAP: ReadonlyMap<number, number> = new Map([
 	[5000, 1],
@@ -72,25 +74,39 @@ export function keyScrap(): Promise<number | null> {
 	});
 }
 
+/** A key's market price as the whole number that prices are measured in. */
+export const wholeScrap = (scrap: number): number =>
+	Math.max(1, Math.round(scrap));
+
 /** Gems for a value in scrap, at the gems the shop pays for refined metal. */
 export const scrapToGems = (scrap: number): number =>
 	Math.round((scrap * BUY_GEMS_PER_REFINED) / SCRAP_PER_REFINED);
 
-/** What a key or a piece of metal is worth; undefined for any other item. */
+/**
+ * What a key or a piece of metal is worth; undefined for any other item.
+ * `market` is the key's price on backpack.tf that `scrapPerKey` came from;
+ * without one it is the shop's.
+ */
 export function currencyPrice(
 	defindex: number,
-	scrapPerKey: number
+	scrapPerKey: number,
+	market?: ItemPrice
 ): ItemPrice | undefined {
 	const scrap = defindex === KEY ? scrapPerKey : METAL_SCRAP.get(defindex);
-	return scrap === undefined
-		? undefined
-		: {
-				gems: scrapToGems(scrap),
-				keyScrap: scrapPerKey,
-				listings: 0,
-				scrap,
-				source: defindex === KEY ? "shop" : "metal",
-			};
+	if (scrap === undefined) {
+		return;
+	}
+	const isKey = defindex === KEY;
+	return {
+		gems: scrapToGems(scrap),
+		keyScrap: scrapPerKey,
+		listings: 0,
+		scrap,
+		source: isKey ? "shop" : "metal",
+		...(isKey && market
+			? { listings: market.listings, updatedAt: market.updatedAt }
+			: {}),
+	};
 }
 
 type PriceRow = Pick<
@@ -206,9 +222,7 @@ interface PriceRows {
 /** The rows of these items, read at once; null while keys have no price. */
 async function readRows(
 	items: readonly ItemSpec[],
-	priority: PricePriority,
-	hasOwnPrice = ({ defindex }: ItemSpec) =>
-		defindex === KEY || METAL_SCRAP.has(defindex)
+	priority: PricePriority
 ): Promise<PriceRows | null> {
 	const scrapPerKey = await keyScrap();
 	if (scrapPerKey === null) {
@@ -218,7 +232,9 @@ async function readRows(
 	const current = (item: ItemSpec) => asCurrentKey(catalog, item);
 	const targets = new Map<string, PriceTarget>();
 	for (const item of items.map(current)) {
-		const target = hasOwnPrice(item) ? null : priceTarget(catalog, item);
+		const target = METAL_SCRAP.has(item.defindex)
+			? null
+			: priceTarget(catalog, item);
 		if (target) {
 			targets.set(target.key, target);
 		}
@@ -265,18 +281,41 @@ export async function loadItemPrices(
 		return noPrices;
 	}
 	try {
-		const read = await readRows(items, priority);
+		// The key's row is the measure of every other price.
+		const read = await readRows([...items, A_KEY], priority);
 		if (!read) {
 			return noPrices;
 		}
 		const { current, now, rowOf, scrapPerKey } = read;
+		const market = rowPrice(rowOf(A_KEY), scrapPerKey, now);
+		const keyRate = market ? wholeScrap(market.scrap) : scrapPerKey;
 		return (item) =>
-			currencyPrice(current(item).defindex, scrapPerKey) ??
-			rowPrice(rowOf(item), scrapPerKey, now);
+			currencyPrice(current(item).defindex, keyRate, market) ??
+			rowPrice(rowOf(item), keyRate, now);
 	} catch {
 		return noPrices;
 	}
 }
+
+/**
+ * The scrap a key trades for on backpack.tf; null without a price young
+ * enough.
+ */
+export async function marketKeyScrap(
+	catalog: PriceCatalog
+): Promise<number | null> {
+	const target = priceTarget(catalog, A_KEY);
+	const row = target
+		? await Tf2ItemPriceModel.findOne({ key: target.key }).lean<PriceRow>()
+		: null;
+	return rowPrice(row ?? undefined, 1, Date.now())?.scrap ?? null;
+}
+
+/** What a key counts for in a sale price, by its `marketKeyScrap`. */
+export const saleKeyRate = (
+	market: number | null,
+	scrapPerKey: number
+): number | null => market && Math.max(scrapPerKey, market);
 
 /**
  * The scrap a key counts for when the site sells an item asked for in keys:
@@ -287,12 +326,7 @@ export async function saleKeyScrap(
 	catalog: PriceCatalog,
 	scrapPerKey: number
 ): Promise<number | null> {
-	const target = priceTarget(catalog, { defindex: KEY });
-	const row = target
-		? await Tf2ItemPriceModel.findOne({ key: target.key }).lean<PriceRow>()
-		: null;
-	const market = rowPrice(row ?? undefined, scrapPerKey, Date.now());
-	return market ? Math.max(scrapPerKey, market.scrap) : null;
+	return saleKeyRate(await marketKeyScrap(catalog), scrapPerKey);
 }
 
 /**
@@ -313,16 +347,15 @@ export async function loadSalePrices(
 	try {
 		const read = await readRows(
 			// The key's row is needed for every item asked for in keys (./refresh.ts).
-			[...items, { defindex: KEY }],
-			PRICE_PRIORITY.trade,
-			({ defindex }) => METAL_SCRAP.has(defindex)
+			[...items, A_KEY],
+			PRICE_PRIORITY.trade
 		);
 		if (!read) {
 			return none;
 		}
 		const { current, now, rowOf, scrapPerKey } = read;
 		// Traders count every key the same: one row for all of them.
-		const keySale = saleScrapOf(rowOf({ defindex: KEY }), now, toShow);
+		const keySale = saleScrapOf(rowOf(A_KEY), now, toShow);
 		return (item) => {
 			if (current(item).defindex === KEY) {
 				return keySale && Math.max(scrapPerKey, keySale);

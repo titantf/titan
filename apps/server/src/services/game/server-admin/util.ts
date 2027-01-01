@@ -13,6 +13,14 @@ export function toUnix(d: Date | null | undefined): number | null {
 	return s > MAX_UNIX ? null : s;
 }
 
+/**
+ * Bans given up to the second of `at`, for an unban: one that arrives late never
+ * lifts a ban given after it. The game stamps whole seconds.
+ */
+export const givenUpTo = (at: Date) => ({
+	createdAt: { $not: { $gte: new Date(at.getTime() + 1000) } },
+});
+
 /** Opaque, deterministic rev of a collection state (count + newest update). */
 export function revOf(count: number, newest: Date | null | undefined): string {
 	return createHash("sha256")

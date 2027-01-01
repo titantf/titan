@@ -10,6 +10,7 @@
 # A disk that is nearly full is told to staff first (titantf/titan#2422), once a day while it stays full.
 # On the one server with $R/site-watch it also looks at the website, which cannot say itself that it is down (#2428).
 # The jobs around the game (HELPERS) are looked at too: staff hear of one that keeps failing (titantf/titan#4169).
+# A server that setup.sh stopped for its work is left to setup.sh.
 # Keep a stopped server down: sudo touch /srv/titan/health-hold (remove the file afterwards).
 # Lines in the journal: journalctl -t titan-health. A hang restart first saves the console tail with crash-capture.sh.
 set -u
@@ -114,7 +115,10 @@ helpers
 st=$(state)
 case "$st" in
 	active) ;;
-	inactive|failed) log "unit $st, starting"; systemctl reset-failed titan-tf2; systemctl start titan-tf2; exit 0 ;;
+	inactive|failed)
+		# It would run with half of the new files (#6459). When setup.sh fails, the next check starts it.
+		pgrep -f 'game/server/setup\.sh' > /dev/null && { log "unit $st, setup.sh runs: skip"; exit 0; }
+		log "unit $st, starting"; systemctl reset-failed titan-tf2; systemctl start titan-tf2; exit 0 ;;
 	*) log "unit $st, skip"; exit 0 ;;
 esac
 start=$(systemctl show titan-tf2 -p ExecMainStartTimestampMonotonic --value); now=$(awk '{print int($1*1000000)}' /proc/uptime)

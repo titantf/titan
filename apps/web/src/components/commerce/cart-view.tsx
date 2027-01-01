@@ -54,6 +54,7 @@ import {
 	cartWithDrafts,
 	missingFor,
 	mostInCart,
+	placesInUse,
 } from "./cart-change";
 import { CartVoucherBox } from "./cart-voucher";
 import { CheckoutButton } from "./checkout-button";
@@ -267,7 +268,7 @@ export function CartView() {
 								const balance =
 									me?.balances[line.item.currency ?? "credits"] ?? 0;
 								const limit =
-									line.quantity + Math.max(0, CART_LIMIT - shown.count);
+									line.quantity + Math.max(0, CART_LIMIT - placesInUse(shown));
 								return (
 									<CartLineRow
 										key={line.item.id}
@@ -304,7 +305,7 @@ export function CartView() {
 									<span className="text-muted-foreground">Items</span>
 									<span className="tabular-nums">{shown.count}</span>
 								</div>
-								{shown.count >= CART_LIMIT ? (
+								{placesInUse(shown) >= CART_LIMIT ? (
 									<p className="text-muted-foreground text-xs">
 										Your cart is full: it holds at most {CART_LIMIT} items. For
 										more of one item, open it in the shop and buy up to{" "}

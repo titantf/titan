@@ -141,9 +141,9 @@ export const feedsRoutes = new Hono<AppEnv>()
 			const patch = c.req.valid("json");
 			const actor = staffActorOf(c);
 			return c.json(
-				"dailyCap" in patch
-					? await updateFeed(actor, id, patch)
-					: await setFeedPaused(actor, id, patch.paused)
+				"paused" in patch
+					? await setFeedPaused(actor, id, patch.paused)
+					: await updateFeed(actor, id, patch)
 			);
 		}
 	)

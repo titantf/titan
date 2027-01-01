@@ -11,6 +11,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -299,6 +300,19 @@ describe("mapfetch nav meshes", () => {
 		// the hand-placed map and nav are not managed: untouched
 		expect(existsSync(navOf("mvm_keep"))).toBe(true);
 		expect(existsSync(bspOf("mvm_byhand"))).toBe(true);
+	});
+
+	test("eviction deletes what an interrupted download left, never one that may still run", async () => {
+		const old = join(maps, ".fetch-old.bz2");
+		const live = join(maps, ".fetch-live.bsp");
+		writeFileSync(old, "x");
+		writeFileSync(live, "x");
+		const before = Date.now() / 1000 - 2 * 3600;
+		utimesSync(old, before, before);
+		expect((await helper(["evict"])).code).toBe(0);
+		expect(existsSync(old)).toBe(false);
+		expect(existsSync(live)).toBe(true);
+		rmSync(live);
 	});
 
 	// titantf/titan#1273: a campaign map is never evicted, the temp file is not counted twice, and a

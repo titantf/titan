@@ -12,7 +12,9 @@ import {
 	TradeItemModel,
 	TradeOfferModel,
 } from "@hype/db";
+import { sleep } from "bun";
 
+import { postsDone } from "../../lib/discord-work";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -23,7 +25,12 @@ import {
 import { mailItem } from "./mail-item";
 import { registerEmailEnqueue } from "./queue";
 import { tradeOfferData } from "./templates/commerce";
-import { emailReceipt, emailTradeOffer, settleEmailTriggers } from "./triggers";
+import {
+	emailPresent,
+	emailReceipt,
+	emailTradeOffer,
+	settleEmailTriggers,
+} from "./triggers";
 
 const newId = () => new mongoose.Types.ObjectId();
 
@@ -176,4 +183,29 @@ describe("the receipt of a card payment", () => {
 			waitsForStaff: false,
 		});
 	});
+});
+
+test("a shutdown waits for a mail that is not in the outbox yet (#6677)", async () => {
+	const steps: string[] = [];
+	const reached = Promise.withResolvers<void>();
+	const write = Promise.withResolvers<void>();
+	registerEmailEnqueue(async () => {
+		reached.resolve();
+		await write.promise;
+		steps.push("mail");
+		throw new Error("not sent in this test");
+	});
+	emailPresent({
+		fromUserId: newId(),
+		noticeId: newId(),
+		toUserId: newId(),
+	});
+	await reached.promise;
+	// What index.ts waits for before it closes the database.
+	const done = postsDone().then(() => steps.push("shutdown"));
+	await sleep(50);
+	expect(steps).toEqual([]);
+	write.resolve();
+	await done;
+	expect(steps).toEqual(["mail", "shutdown"]);
 });

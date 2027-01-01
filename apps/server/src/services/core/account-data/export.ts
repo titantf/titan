@@ -15,7 +15,7 @@ import { AccountExportModel, mongoose } from "@hype/db";
 import type { z } from "zod";
 
 import { exportFilter } from "./export-filter";
-import { EXPORT_HIDDEN } from "./export-rules";
+import { EXPORT_HIDDEN, withoutSurprise } from "./export-rules";
 import {
 	accountPlans,
 	type CollectionPlan,
@@ -35,6 +35,7 @@ export const EXPORT_NOTES = [
 	"This file holds the rows the site keeps about you, by collection, as stored.",
 	"Other players are shown as 'another player'. Passwords, session tokens, game seeds and other secrets are left out.",
 	"What staff wrote for each other, such as notes on an appeal or a ticket, is left out too.",
+	"A present that you have not unwrapped yet is in the file without what is inside.",
 	"A collection with more rows than rowLimit is cut there and marked truncated. Ask staff for the rest through a support ticket.",
 	"Collections under 'failed' could not be read in time. Try again later or ask staff through a support ticket.",
 	"Data from the old site that was never moved to the new database is not in this file.",
@@ -102,7 +103,13 @@ async function readCollection(
 	const rows = docs
 		.slice(0, ROW_LIMIT)
 		.sort((a, b) => byText(String(a._id), String(b._id)))
-		.map((doc) => redactDocument(shownNow(plan.collection, doc, now), ctx));
+		.map((doc) => {
+			const shown = shownNow(plan.collection, doc, now);
+			return redactDocument(
+				withoutSurprise(plan.collection, shown, ctx.userId),
+				ctx
+			);
+		});
 	return { count: rows.length, rows, truncated };
 }
 

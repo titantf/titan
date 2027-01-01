@@ -68,6 +68,17 @@ describe("weapon lists from titan.tf", () => {
 			expect(source).toContain("Balance_MarkOptional();");
 		});
 
+		test(`${plugin}: a charged Mangler shot lasts (#6376)`, () => {
+			const from = source.indexOf("public Action Timer_EnableBuilding(");
+			const on = source.slice(from, source.indexOf("\n}\n", from));
+			const set = on.indexOf('"m_bDisabled", 0)');
+			expect(set).toBeGreaterThan(-1);
+			for (const check of ["buildingOffUntil[building]", '"m_bHasSapper"']) {
+				expect(on.indexOf(check), check).toBeGreaterThan(-1);
+				expect(on.indexOf(check), check).toBeLessThan(set);
+			}
+		});
+
 		test(`${plugin}: the lists and files are the website's`, () => {
 			expect(setting("BALANCE_DEFAULT")).toBe(list);
 			const over = BALANCE_LISTS[list].over as "ff2" | "x1000-mvm";

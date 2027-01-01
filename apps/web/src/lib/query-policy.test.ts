@@ -242,6 +242,28 @@ describe("livePoll", () => {
 		expect(lobby(lobbyQuery)).toBe(3000);
 	});
 
+	test("a failed read is asked again soon while the stream is open (#6854)", () => {
+		setLiveState({ scopes: ["public"], status: "open" });
+		const lobby = livePoll(3000);
+		const wait = (error: unknown) =>
+			lobby({
+				queryKey: COINFLIP_LOBBY_KEY,
+				state: {
+					data: undefined,
+					error,
+					fetchFailureCount: error ? 1 : 0,
+					status: error ? "error" : "success",
+				},
+			});
+		expect(wait(api(503, "DATABASE_UNAVAILABLE"))).toBe(6000);
+		expect(wait(new TypeError("offline"))).toBe(6000);
+		// The edge's block lasts 10 s.
+		expect(wait(api(429, "HTTP_429", 10_000))).toBe(10_000);
+		// A cancelled flip is gone for good.
+		expect(wait(api(404, "NOT_FOUND"))).toBe(LIVE_SAFETY_POLL_MS);
+		expect(wait(null)).toBe(LIVE_SAFETY_POLL_MS);
+	});
+
 	test("a key no topic refreshes keeps polling", () => {
 		setLiveState({ scopes: ["public", "own", "admin"], status: "open" });
 		const interval = livePoll(5000);

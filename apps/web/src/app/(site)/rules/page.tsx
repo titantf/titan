@@ -273,10 +273,40 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					Staff enforce these rules with bans, mutes and gags. How bans work is
-					set out in the <Link href="/terms#bans">Terms of Service</Link>:
-					website bans can be for a number of days or permanent, and bans issued
-					in game last up to 7 days.
+					Staff enforce these rules with strikes, bans, mutes and gags. When you
+					break a rule, staff can give you a strike. You are told at once, with
+					the reason and how many you have.
+				</p>
+				<ul>
+					<li>
+						The first and second strike are warnings. Staff can add a timed ban
+						or a mute to them.
+					</li>
+					<li>
+						The third strike is a permanent ban from the website and every Titan
+						server.
+					</li>
+					<li>
+						Strikes do not expire; they count until staff take them back. One
+						incident gives you one strike at most.
+					</li>
+					<li>
+						Cheating, raiding our Discord server and spam floods are a permanent
+						ban at once, without strikes.
+					</li>
+				</ul>
+				<p>
+					When you are signed in, your strikes are listed at the top of the{" "}
+					<Link href="/bans">Ban Board</Link>. Only you and the staff can see
+					them. If a strike is wrong, open a{" "}
+					<Link href="/support">support ticket</Link>. If you are banned because
+					of it, appeal the ban.
+				</p>
+				<p>
+					How bans work is set out in the{" "}
+					<Link href="/terms#bans">Terms of Service</Link>: website bans can be
+					for a number of days or permanent, and bans issued in game last up to
+					7 days, except for the permanent ban at the third strike.
 				</p>
 				<p>
 					Only bans you believe are mistaken can be appealed. When a sign-in is
@@ -312,7 +342,7 @@ export default function RulesPage() {
 				}
 				sections={SECTIONS}
 				title="Rules"
-				updated="2026-12-28"
+				updated="2027-01-01"
 			/>
 		</>
 	);

@@ -3,7 +3,10 @@
 // commands, content, applications).
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
+import {
+	CARD_DESIGNER_DEADLINE,
+	cardDesignerApplicationsOpen,
+} from "@hype/contracts/card-designers";
 import {
 	FeatureFlagModel,
 	GameContentFileModel,
@@ -174,14 +177,22 @@ describe("bootstrap server sections", () => {
 			flat: Record<string, string>;
 			sections: Record<string, Record<string, unknown>>;
 		}>(sim, "/bootstrap");
+		const open = cardDesignerApplicationsOpen(new Date());
 		expect(boot.body.sections.applications).toEqual({
-			cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN,
+			cardDesigner: open,
 			withdrawals: false,
 		});
-		expect(boot.body.flat["applications.cardDesigner"]).toBe(
-			CARD_DESIGNER_APPLICATIONS_OPEN ? "1" : "0"
-		);
+		expect(boot.body.flat["applications.cardDesigner"]).toBe(open ? "1" : "0");
 		expect(boot.body.flat["applications.withdrawals"]).toBe("0");
+	});
+
+	test("applications: the call for card designers ends with its deadline", async () => {
+		const config = tradebotConfigFromEnv({});
+		const open = async (now: Date) =>
+			(await applicationsSectionBody(config, now)).cardDesigner;
+		const lastMoment = new Date(`${CARD_DESIGNER_DEADLINE}T23:59:59.999Z`);
+		expect(await open(lastMoment)).toBe(true);
+		expect(await open(new Date(lastMoment.getTime() + 1))).toBe(false);
 	});
 
 	test("applications: withdrawals follow the site's own switch (#1815)", async () => {

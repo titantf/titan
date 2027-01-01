@@ -8,7 +8,7 @@
 #            with a deadline 15 min out; titan-server warns in game (10, 5, 1 min) and restarts at the next map
 #            change, when the server empties, or at the deadline. If the plugin does not, this script restarts
 #            2 min after the deadline. During an MvM run the plugin waits for the end of the mission, 4 h at most,
-#            so on an mvm_ map this script waits that long too. In a New Year show (titantf/titan#2770) the plugin
+#            so on an MvM server or an mvm_ map this script waits that long too. In a New Year show (titantf/titan#2770) the plugin
 #            waits up to 20 min with players on, so this script does not restart then, nor in the 3 min after it.
 #            Also: a game process over MEM_MAX restarts when nobody is on (titantf/titan#72).
 set -u
@@ -19,6 +19,7 @@ F=$R/tf2-update.restarted # (root's) and not $R/state (tf2's): root never writes
 WINDOW=900; GRACE=120; QUIET=2700
 MVM_GRACE=14580   # TF2UPDATE_RUN_MAX (titan-server/pure.sp) + its last 1 min warning + GRACE
 MEM_MAX=2000   # MB
+KIND=$(sed -n 's/^TITAN_GAMEMODES="\{0,1\}\([a-z0-9]*\).*/\1/p' "${TITAN_ENV:-/etc/titan/server.env}" 2>/dev/null)
 PAUSE=${TITAN_PAUSE:-/usr/local/lib/plugin-pull}   # plugin_pause.py: the minutes of the shows
 X=$R/tf2-update.failed   # since when --boot does not get the build that Steam asks for (titantf/titan#3188)
 G=$R/gamedata.alert   # the gamedata does not fit the TF2 update, and staff are not told yet
@@ -84,8 +85,11 @@ if [ "${1:-}" = "--boot" ]; then
 fi
 now=$(date +%s)
 restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
+update(){ date +%s > "$F"; restart "$1"; }   # QUIET starts here: --boot finds no pending file any more (#6464)
 # Staff keep a stopped server down with this file (HEALTH-CHECK.md): no update starts it (#5396).
 [ -e "$R/health-hold" ] && ! systemctl is-active -q titan-tf2 && exit 0
+# setup.sh stops the game, changes its files and starts it again: a start in between mixes old and new ones (#6459).
+pgrep -f 'game/server/setup\.sh' >/dev/null && { say "setup.sh runs: no look at updates now"; exit 0; }
 n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
 # TF2 keeps 20 to 30 MB on most map changes and never gives it back: about 900 MB after a start, 2.4 GB a day and a
 # half later. The game is 32-bit and dies near 4 GB (#691), so a big one restarts while the server is empty.
@@ -98,7 +102,7 @@ up=$(current)
 [ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
 why="Steam has a newer build"
 if [ "$n" = "0" ] || ! systemctl is-active -q titan-tf2; then
-  restart "out of date ($(ver), $why), nobody on: restarting to update"
+  update "out of date ($(ver), $why), nobody on: restarting to update"
 fi
 # Players on, or no answer (the game can ban this machine's own address after failed rcon logins): an unknown
 # count is not "nobody", so it gets the warned window too, and the plugin restarts at once if it is empty.
@@ -115,7 +119,9 @@ if ! [ -s "$P" ]; then
 fi
 dl=$(tr -dc '0-9' < "$P"); dl=${dl:-0}
 run=""
-case "$(python3 $R/bin/players.py map local "$PORT" 2>/dev/null)" in
+# Attack on Teufort missions run on cp_, pl_ and koth_ maps, so an MvM server waits on every map (#6457).
+map=mvm_; [ "$KIND" = mvm ] || map=$(python3 $R/bin/players.py map local "$PORT" 2>/dev/null)
+case "$map" in
   mvm_*) GRACE=$MVM_GRACE; run=" (during an MvM run: after the mission, 4 h later at most)" ;;
 esac
 # A show, or the 3 min after it in which the plugin warns and restarts. No plugin_pause.py: no show.
@@ -129,6 +135,6 @@ if [ "$now" -ge $((dl + GRACE)) ] && show; then
   exit 0
 fi
 if [ "$now" -ge $((dl + GRACE)) ]; then
-  restart "update deadline passed ($(ver), $why), $who: restarting to update"
+  update "update deadline passed ($(ver), $why), $who: restarting to update"
 fi
 say "update pending ($(ver)), $who: restart at the next map change or by $(TZ=Asia/Singapore date -d @"$dl" '+%T') SGT$run"

@@ -19,9 +19,9 @@ import { clearDrafts, restorePosted } from "@/lib/drafts";
 import {
 	REPEAT_WINDOW_MS,
 	registerMutationReplay,
-	resumeInFlight,
 	shouldPersistMutation,
 } from "@/lib/mutations";
+import { readCache, writeCache } from "@/lib/saved-cache";
 import { sessionGate } from "@/lib/session-store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,9 +59,13 @@ registerMutationReplay(queryClient, {
 		apiFetch(req.path, { body: req.body, idempotencyKey, method: req.method }),
 });
 
+/** A new build drops the old data (response shapes may have changed). */
+const LIFE = { buster: APP_VERSION, maxAge: DAY_MS };
+
 export const persister = createAsyncStoragePersister({
-	deserialize: (text) => resumeInFlight(JSON.parse(text)),
+	deserialize: (text) => readCache(text, LIFE),
 	key: "hype.query-cache.v1",
+	serialize: (client) => writeCache(client),
 	storage: AsyncStorage,
 	throttleTime: 1000,
 });
@@ -70,8 +74,7 @@ export const persister = createAsyncStoragePersister({
 const NOT_PERSISTED = new Set(["/api/servers/playercount"]);
 
 export const persistOptions = {
-	// A new build drops the old cache (response shapes may have changed).
-	buster: APP_VERSION,
+	...LIFE,
 	dehydrateOptions: {
 		// Only replayable API mutations (see registerMutationReplay).
 		shouldDehydrateMutation: shouldPersistMutation,
@@ -80,7 +83,6 @@ export const persistOptions = {
 			query.queryKey[0] === "api" &&
 			!NOT_PERSISTED.has(String(query.queryKey[1])),
 	},
-	maxAge: DAY_MS,
 	persister,
 };
 

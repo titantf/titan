@@ -116,6 +116,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	LoadCycle();
+	FetchCycle();
 	ReportPlayed();
 	RequestFrame(Frame_NextmapReady);
 }

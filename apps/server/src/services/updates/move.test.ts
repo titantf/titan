@@ -27,6 +27,7 @@ const {
 } = await import("@hype/db");
 const { moveToUpdates } = await import("./move");
 const { syncHypeRecords } = await import("./hype-sync");
+const { clearCache } = await import("../stats/cache");
 const { listUpdates } = await import("./queries");
 const { newUpdates } = await import("../whats-new/more-lists");
 
@@ -52,6 +53,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+	clearCache("whats-new:");
 	await Promise.all(MODELS.map((m) => m.collection.deleteMany({})));
 });
 
@@ -209,6 +211,27 @@ describe("in-game news", () => {
 			"Double XP",
 			"Old times",
 		]);
+	});
+});
+
+describe("what is new on the Updates page", () => {
+	test("a patch counts, a blog post has a page of its own (#6474)", async () => {
+		const entry = (title: string, type: string, kind: string) => ({
+			body: { format: "site", text: "Text" },
+			createdAt: at(-2),
+			date: at(-2),
+			slug: title,
+			source: { id: title, kind, url: "https://titan.tf/x" },
+			title,
+			type,
+			updatedAt: at(-2),
+		});
+		const { insertedIds } = await UpdateEntryModel.collection.insertMany([
+			entry("Patch", "patch", "hype-patches"),
+			entry("Post", "blog", "hype-blog"),
+		]);
+		const { items } = await newUpdates();
+		expect(items.map(({ id }) => id)).toEqual([String(insertedIds[0])]);
 	});
 });
 

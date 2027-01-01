@@ -33,7 +33,13 @@ import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
 import { syncRoleGrant } from "../core/roles";
 import { makeUser, setupAdminDatabase } from "./admin.fixtures";
 import { buildEmbed } from "./discord";
-import { flagsForRole, removeStaff, upsertStaff } from "./staff";
+import {
+	assertRoleSeen,
+	flagsForRole,
+	removeStaff,
+	type SeenRole,
+	upsertStaff,
+} from "./staff";
 import { listTeam } from "./team";
 import { canSeeSessionDetails, getUserDetail, searchUsers } from "./users";
 
@@ -86,6 +92,27 @@ describe("staff roles (RoleGrant is the only store)", () => {
 		);
 		expect((await syncRoleGrant(u.steamId)).role).toBe("user");
 		expect((await UserModel.findById(u.id).lean())?.role).toBe("user");
+	});
+
+	test("an edit that started from an older role is refused", async () => {
+		const u = await makeUser();
+		const role = { flags: "o:20", nickname: "Modder", role: "mod" } as const;
+		await upsertStaff(u.id, u.steamId, { ...role, expiresAt: null });
+		const opened: SeenRole = { expiresAt: null, flags: "o:20", servers: ["*"] };
+		await assertRoleSeen(u.steamId, opened);
+
+		// Another owner ends the role while the form is open.
+		const expiresAt = new Date(Date.now() + 60_000);
+		await upsertStaff(u.id, u.steamId, { ...role, expiresAt });
+		await expect(assertRoleSeen(u.steamId, opened)).rejects.toMatchObject({
+			code: "CHANGED_MEANWHILE",
+			status: 409,
+		});
+		await assertRoleSeen(u.steamId, { ...opened, expiresAt });
+
+		// A site role without a grant.
+		const other = await makeUser();
+		await assertRoleSeen(other.steamId, { ...opened, flags: "" });
 	});
 
 	test("the start on the team is kept by an edit and reset by a break", async () => {

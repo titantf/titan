@@ -102,6 +102,10 @@ void Test_FormatIdle()
 	AssertStrEq("one hour", text, "AFK for 1 hour 2 mins");
 	Hud_FormatIdle(7200, text, sizeof(text));
 	AssertStrEq("two hours", text, "AFK for 2 hours 0 min");
+	Hud_FormatIdle(6300, text, sizeof(text));
+	AssertStrEq("an hour and 45 minutes is not two hours", text, "AFK for 1 hour 45 mins");
+	Hud_FormatIdle(7199, text, sizeof(text));
+	AssertStrEq("never 60 minutes", text, "AFK for 1 hour 59 mins");
 }
 
 /** "<current> " + `filled` bar cells + two spaces per empty cell. */

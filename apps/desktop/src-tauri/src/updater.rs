@@ -110,6 +110,8 @@ pub enum Phase {
 pub struct UpdateStatus {
     pub configured: bool,
     pub current_version: String,
+    /// The player chose "Later": the prompt stays away until the next start.
+    pub later: bool,
     #[serde(flatten)]
     pub phase: Phase,
 }
@@ -129,6 +131,8 @@ pub struct UpdaterSlot {
     busy: AtomicBool,
     /// The plugin said goodbye for the installer: no window or tray icon is left.
     left: AtomicBool,
+    /// See [`UpdateStatus::later`]. Kept here: the window goes while in the tray.
+    later: AtomicBool,
     /// The last check, download or install failed, also one out of sight.
     failed: AtomicBool,
     /// Steps already reported in this update attempt (#854).
@@ -150,6 +154,7 @@ fn status<R: Runtime>(app: &AppHandle<R>, phase: Phase) -> UpdateStatus {
     UpdateStatus {
         configured: pubkey().is_some(),
         current_version: app.package_info().version.to_string(),
+        later: app.state::<UpdaterSlot>().later.load(Ordering::Acquire),
         phase,
     }
 }
@@ -163,8 +168,9 @@ fn set_phase<R: Runtime>(app: &AppHandle<R>, phase: Phase) {
 }
 
 /// Checks and, when a new version exists, downloads it. Returns the phase
-/// it ended in, `Error` after any failure. While a finished download waits for the restart this happens
-/// out of sight: that one stays ready until a newer one takes its place.
+/// it ended in, `Error` after any failure. While a finished download waits for
+/// the restart this happens out of sight: that one stays ready until a newer
+/// one takes its place.
 async fn check_and_download(app: &AppHandle) -> Phase {
     if pubkey().is_none() {
         return Phase::Idle;
@@ -274,7 +280,7 @@ fn fail_saying<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: Stri
         .state::<UpdaterSlot>()
         .reported
         .lock()
-        .map(|mut reported| should_report(&mut reported, step))
+        .map(|mut reported| report::should_report(&mut reported, step))
         .unwrap_or(false);
     if first {
         report::report_failure(app, step, &message);
@@ -286,19 +292,6 @@ fn fail_saying<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: Stri
         set_phase(app, phase);
     }
     ended
-}
-
-/// Steps whose failure is a client error (#854). A failed check is most
-/// often just offline, so it only shows in the app and the log.
-const REPORTED_STEPS: [&str; 3] = ["download", "signature", "install"];
-
-/// True the first time `step` fails in this update attempt (reported steps only).
-fn should_report(reported: &mut Vec<&'static str>, step: &'static str) -> bool {
-    if !REPORTED_STEPS.contains(&step) || reported.contains(&step) {
-        return false;
-    }
-    reported.push(step);
-    true
 }
 
 /// Checks unless a check is running already (`None`).
@@ -355,6 +348,18 @@ pub fn check_for_update(app: AppHandle) -> UpdateStatus {
     status(&app, phase)
 }
 
+/// "Later" on the prompt.
+#[tauri::command]
+pub fn dismiss_update(app: AppHandle) -> UpdateStatus {
+    put_off(&app)
+}
+
+fn put_off<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
+    let slot = app.state::<UpdaterSlot>();
+    slot.later.store(true, Ordering::Release);
+    status(app, slot.phase())
+}
+
 /// Installs the downloaded update and restarts into the new version. On
 /// Windows the plugin starts the installer and exits; the installer opens
 /// the app again when it is done. Refused while content work is running,
@@ -408,6 +413,7 @@ mod tests {
         serde_json::to_value(UpdateStatus {
             configured: true,
             current_version: "0.1.0".into(),
+            later: false,
             phase,
         })
         .unwrap()
@@ -417,13 +423,14 @@ mod tests {
     fn status_is_flat_with_a_phase_tag() {
         assert_eq!(
             json_of(Phase::UpToDate),
-            json!({ "configured": true, "currentVersion": "0.1.0", "phase": "upToDate" })
+            json!({ "configured": true, "currentVersion": "0.1.0", "later": false, "phase": "upToDate" })
         );
         assert_eq!(
             json_of(downloading("0.1.1", 512, Some(2048))),
             json!({
                 "configured": true,
                 "currentVersion": "0.1.0",
+                "later": false,
                 "phase": "downloading",
                 "version": "0.1.1",
                 "downloaded": 512,
@@ -435,6 +442,7 @@ mod tests {
             json!({
                 "configured": true,
                 "currentVersion": "0.1.0",
+                "later": false,
                 "phase": "ready",
                 "version": "0.1.1",
                 "notes": null
@@ -444,23 +452,21 @@ mod tests {
     }
 
     #[test]
-    fn each_reported_step_is_sent_once_per_attempt() {
-        let mut reported = Vec::new();
-        assert!(!should_report(&mut reported, "check"));
-        assert!(should_report(&mut reported, "download"));
-        assert!(!should_report(&mut reported, "download"));
-        assert!(should_report(&mut reported, "signature"));
-        assert!(should_report(&mut reported, "install"));
-        reported.clear();
-        assert!(should_report(&mut reported, "download"));
-    }
-
-    #[test]
     fn signature_errors_are_their_own_step() {
         let bad = tauri_plugin_updater::Error::SignatureUtf8("x".into());
         assert_eq!(download_step(&bad), "signature");
         let offline = tauri_plugin_updater::Error::Network("timed out".into());
         assert_eq!(download_step(&offline), "download");
+    }
+
+    #[test]
+    fn later_holds_for_a_page_that_loads_again() {
+        let app = tauri::test::mock_app();
+        app.manage(UpdaterSlot::default());
+        let waiting = Phase::Ready { version: "0.1.1".into(), notes: None };
+        assert!(!status(app.handle(), waiting.clone()).later);
+        assert!(put_off(app.handle()).later);
+        assert!(status(app.handle(), waiting).later);
     }
 
     #[test]

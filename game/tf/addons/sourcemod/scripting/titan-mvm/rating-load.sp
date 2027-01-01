@@ -52,9 +52,10 @@ void Load_AddTo(JSONObject payload, int team)
 	}
 	JSONObject load = new JSONObject();
 	bool scaled = Scale_Active();
-	load.SetInt("healthPercent", scaled ? RoundToNearest(Scale_Health(team) * 100.0) : 100);
+	float aot = g_iScaleAot > 0 ? ScaleAot_Health(team, g_iScaleTier) : 1.0; // robots only, no tanks (#6343)
+	load.SetInt("healthPercent", scaled ? RoundToNearest(Scale_Health(team) * 100.0) : RoundToNearest(aot * 100.0));
 	load.SetInt("keepPercent", scaled && Scale_CountOn() ? Scale_KeepPercent(team, g_cvScaleCount.FloatValue) : 100);
-	load.SetInt("tankPercent", scaled ? RoundToNearest(Scale_X1000Tank() * 100.0) : 100);
+	load.SetInt("tankPercent", scaled ? RoundToNearest(Scale_X1000Tank() * 100.0) : RoundToNearest(100.0 / aot));
 	load.Set("waves", s_hLoadWaves);
 	payload.Set("load", load);
 	delete load;
@@ -204,10 +205,7 @@ static void Load_Waves(KeyValues kv, const char[] path)
 					continue;
 				}
 				Load_Spawn(kv, spawn, 0);
-				if (spawn.units.Count() > 0.0)
-				{
-					spawns.PushArray(spawn);
-				}
+				spawns.PushArray(spawn); // also one without robots: others wait for it (#6763)
 			}
 			while (kv.GotoNextKey());
 			kv.GoBack();

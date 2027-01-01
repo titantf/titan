@@ -171,7 +171,6 @@ export function answersOf(look) {
 				emotes: {},
 				global: { players: 2, slots: 38 },
 			},
-			chat_emotes: { items: [], quota: null },
 			chat_messages: {
 				cursor,
 				emotes: {},

@@ -75,6 +75,7 @@ export const profileOf = (steamId: string) =>
 		score?: number;
 		stats?: { questsCompleted?: number };
 		userId: Oid;
+		yellowgems?: number;
 	}>();
 
 export async function joined(sim: SimServer, ...steamIds: string[]) {

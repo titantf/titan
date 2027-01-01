@@ -77,6 +77,24 @@ async function rowsOfVersion(
 	return rows;
 }
 
+/** A pass that is on takes the players' XP, so its track is never empty. */
+async function assertPassIsOff(
+	campaignId: string,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const on = await CampaignModel.exists({
+		_id: campaignId,
+		enabled: { $ne: false },
+	}).session(session);
+	if (on) {
+		throw new ProgressionAdminError(
+			409,
+			"PASS_NEEDS_REWARDS",
+			"This battle pass is on, so it needs a reward. Switch it off to empty it."
+		);
+	}
+}
+
 /** Replaces the whole reward track, if it is still the one of `version`. */
 export async function replaceCampaignRewards(
 	campaignId: string,
@@ -103,6 +121,9 @@ export async function replaceCampaignRewards(
 	}
 	return await withTransaction(async (session) => {
 		const before = await rowsOfVersion(campaignId, version, session);
+		if (rewards.length === 0) {
+			await assertPassIsOff(campaignId, session);
+		}
 		await assertNoGemPrices(itemIds, session);
 		await BattlepassRewardModel.deleteMany({ campaignId }, { session });
 		if (rewards.length > 0) {

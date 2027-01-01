@@ -168,6 +168,18 @@ test("turning an open folder off keeps it open", async ({ page }) => {
 	).toBeVisible();
 });
 
+test("the keyboard stays on the switch it turned", async ({ page }) => {
+	await open(page, "custom", ["no-auto-update"]);
+	await page.getByRole("switch", { name: "Disable temp" }).focus();
+	await page.keyboard.press("Space");
+	const off = page.getByRole("switch", { name: "Enable temp" });
+	await expect(off).toBeFocused();
+	await page.keyboard.press("Space");
+	await expect(
+		page.getByRole("switch", { name: "Disable temp" })
+	).toBeFocused();
+});
+
 test("a folder that can't be read says so and can be tried again", async ({
 	page,
 }) => {

@@ -16,9 +16,12 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { opensEveryPage } from "../../lib/owner-or-root";
+import { endGuildGiveaways } from "../casino/giveaway-guild";
 import { getActiveBan } from "../core/bans";
+import { cancelGuildEvents } from "../events/guild-exits";
 import { dropGuildPlots } from "../farm/guild-plots";
 import { guildLeavesStadiums } from "../inventory/pets/stadium-exits";
+import { disbandGuildPosts } from "../market/guild-post-exits";
 import {
 	guildChatDeleted,
 	guildChatMemberChanged,
@@ -339,6 +342,20 @@ export async function deleteGuild(
 		members.map((m) => m.userId),
 		session
 	);
+	// Its own giveaways end without a draw, the hosts get their items (#6337).
+	await endGuildGiveaways(
+		guild,
+		members.map((m) => m.userId),
+		session
+	);
+	// So are its own coming events: they are cancelled (#6338).
+	await cancelGuildEvents(
+		guild._id,
+		members.map((m) => m.userId),
+		session
+	);
+	// Its own trade posts close (#6340).
+	await disbandGuildPosts(guild._id, session);
 	await deleteGuildSocial(guild._id, byId, session);
 	await withdrawAnnouncement(guild._id, byId, session);
 	await notifyAll(

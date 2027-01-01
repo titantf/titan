@@ -17,6 +17,7 @@ import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailTradeOffer } from "../email/triggers";
 import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
+import { ITEM_STACK, isStack, stackMessage } from "../inventory/old-stack";
 import { blockRefusal } from "../social/block-checks";
 
 import {
@@ -71,6 +72,7 @@ export const ownedItems = Effect.fnUntraced(function* (
 				...AGREED_FIELDS,
 				heldUntil: 1,
 				itemId: 1,
+				quantity: 1,
 				serial: 1,
 				"weapon.brokenAt": 1,
 			},
@@ -86,6 +88,10 @@ export const ownedItems = Effect.fnUntraced(function* (
 	}
 	if (rows.some(isBroken)) {
 		return yield* marketFail(409, ITEM_BROKEN, brokenMessage("traded"));
+	}
+	const stack = rows.find(isStack);
+	if (stack) {
+		return yield* marketFail(409, ITEM_STACK, stackMessage(stack, "traded"));
 	}
 	// Asked again when the offer is accepted (the item gateway).
 	yield* tryFromPromise(
@@ -239,7 +245,13 @@ const createOffer = Effect.fnUntraced(function* (
 			const { postId } = input;
 			if (postId) {
 				yield* tryFromPromise(
-					() => assertPostOfferRoom(postId, senderId, requestId, session),
+					() =>
+						assertPostOfferRoom(
+							postId,
+							{ partnerId, senderId },
+							requestId,
+							session
+						),
 					isMarketError
 				);
 			}

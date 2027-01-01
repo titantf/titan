@@ -16,7 +16,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { LiveStatus } from "@/components/live/live-status";
 import { announceJoin } from "@/components/servers/announce-join";
 import type { MenuBackdrop } from "@/components/servers/lobby/menu-backdrops";
-import { useMapThumbnails } from "@/components/servers/use-map-thumbnails";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -36,8 +35,8 @@ import { useListFavorites } from "./use-favorites";
 /**
  * The Play page's ONE data container: every request the page makes for the
  * servers is here (the list polled every 5 s, the player's ping from their
- * own browser, their favourites, who is signed in, staff map thumbnails).
- * The view under it gets plain props, so when Engineering's new status
+ * own browser, their favourites, who is signed in). The map pictures come
+ * with the servers (`state.mapCover`). The view under it gets plain props, so when Engineering's new status
  * system replaces the heartbeat list, only this file changes.
  */
 export function ServerLobby({
@@ -73,7 +72,6 @@ export function ServerLobby({
 	const { data: viewer } = useMe();
 	const profile = viewer?.profile ?? null;
 	const favorites = useListFavorites(profile !== null);
-	const thumbnails = useMapThumbnails();
 
 	const servers = browser.data?.servers;
 	const statusKnown = browser.data?.statusKnown === true;
@@ -147,7 +145,6 @@ export function ServerLobby({
 				servers={browser.data.servers}
 				statusKnown={browser.data.statusKnown !== false}
 				stockClass={stockClass}
-				thumbnails={thumbnails}
 			/>
 			<p className="mt-6 flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
 				<LiveStatus pollingText="Refreshed every 5 seconds" /> · updated{" "}

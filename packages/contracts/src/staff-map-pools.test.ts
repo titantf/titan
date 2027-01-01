@@ -222,8 +222,10 @@ describe("poolMapsProblem", () => {
 				MISSIONS
 			)
 		).toBe("CP_X is in the group classics twice");
-		expect(poolMapsProblem([entry("cp_x", [], "a{b")], MISSIONS)).toContain(
-			"is not a group name"
-		);
+		for (const group of ["a{b", "King of the Hill/Payload"]) {
+			expect(poolMapsProblem([entry("cp_x", [], group)], MISSIONS)).toContain(
+				"is not a group name"
+			);
+		}
 	});
 });

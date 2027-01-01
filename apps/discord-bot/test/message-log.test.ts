@@ -96,6 +96,30 @@ describe("a long message", () => {
 	});
 });
 
+describe("a picture", () => {
+	const shot = { attachments: [{ filename: "shot_1.png" }] };
+
+	test("that is deleted is named in the log, with or without a text", async () => {
+		const { embeds, event, write } = setup();
+		write("MESSAGE_CREATE", ID, "", shot);
+		event("MESSAGE_DELETE", { id: ID });
+		write("MESSAGE_CREATE", ID, "look", shot);
+		event("MESSAGE_DELETE", { id: ID });
+		const [bare, described] = await embeds();
+		expect(valuesOf(bare, "Files")).toEqual(["`shot_1.png`"]);
+		expect(valuesOf(described, "Text")).toEqual(["look"]);
+		expect(valuesOf(described, "Files")).toEqual(["`shot_1.png`"]);
+	});
+
+	test("that goes in a bulk delete is named too", async () => {
+		const { embeds, event, write } = setup();
+		write("MESSAGE_CREATE", ID, "", shot);
+		event("MESSAGE_DELETE_BULK", { ids: [ID] });
+		const [embed] = await embeds();
+		expect(String(embed?.description)).toEndWith(`<@${USER}>: \`shot_1.png\``);
+	});
+});
+
 describe("a bulk delete", () => {
 	const idOf = (n: number) => String(BigInt(ID) + BigInt(n));
 

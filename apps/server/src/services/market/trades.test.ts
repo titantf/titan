@@ -110,6 +110,33 @@ describe("trade offers", () => {
 		expect(given?.weapon?.title).toBe("Giant Heavy's Minigun");
 	});
 
+	test("an old stack is never traded as one item (#6582)", async () => {
+		const { a1, alice, b1, bob, secret } = await setupTrade();
+		const offer = await sendOffer(
+			alice,
+			offerInput(bob, secret, { myItems: [String(a1._id)] })
+		);
+		// Offers from before the check can still hold one.
+		await InventoryItemModel.updateMany({}, { $set: { quantity: 3 } });
+		await expect(acceptOffer(bob, offer.id)).rejects.toMatchObject({
+			code: "TRADE_INVALID",
+		});
+		expect((await TradeOfferModel.findById(offer.id).lean())?.status).toBe(
+			"invalid"
+		);
+		const kept = await InventoryItemModel.findById(a1._id).lean();
+		expect(String(kept?.userId)).toBe(String(alice.userId));
+		for (const items of [
+			{ myItems: [String(a1._id)] },
+			{ theirItems: [String(b1._id)] },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one side after the other
+			await expect(
+				sendOffer(alice, offerInput(bob, secret, items))
+			).rejects.toMatchObject({ code: "ITEM_STACK" });
+		}
+	});
+
 	test("accept swaps items and currencies once, even when double-clicked", async () => {
 		const { a1, alice, b1, bob, secret } = await setupTrade();
 		const offer = await sendOffer(

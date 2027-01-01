@@ -10,6 +10,7 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/admin/kit/surface";
 import { Num } from "@/components/core/num";
+import { QueryError } from "@/components/site/query-state";
 import { commentHref, postHref } from "@/components/social/post-href";
 import { TimeAgo } from "@/components/social/time-ago";
 
@@ -58,14 +59,22 @@ export function InsightPostView({
 			</div>
 		);
 	}
+	if (query.isError && !post) {
+		return (
+			<QueryError
+				className="rounded-xl bg-tint"
+				error={query.error}
+				onRetry={() => query.refetch()}
+				title="Couldn't load this post"
+			/>
+		);
+	}
 	if (!post) {
 		return (
 			<EmptyState
 				hint="It may have been removed. Pick another one from the list."
 				icon={FileQuestionIcon}
-				title={
-					query.isError ? "Couldn't load this post." : "This post isn't here."
-				}
+				title="This post isn't here."
 			/>
 		);
 	}

@@ -130,6 +130,7 @@ export function MercPoster({
 							className="absolute inset-0"
 							cls={spec.cls}
 							effect={spec.unusual}
+							fetchPriority="high"
 							label={offer ? title : ""}
 							team={spec.team}
 						/>

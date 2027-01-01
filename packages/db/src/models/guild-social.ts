@@ -32,11 +32,25 @@ const guildEventSchema = new Schema(
 		byId: { ref: "User", type: ObjectId },
 		/** Contract name at the time (picked, contract_done). */
 		contract: { type: String },
+		/** The guild-only giveaway (giveaway, giveaway_won), as it was then. */
+		giveaway: {
+			type: new Schema(
+				{
+					/** Its items are from the prize pool (#6339). */
+					fromPool: { type: Boolean },
+					number: { required: true, type: Number },
+					title: { required: true, type: String },
+				},
+				{ _id: false }
+			),
+		},
 		guildId: { ref: "Guild", required: true, type: ObjectId },
 		/** How the member got the item (drop). */
 		how: { enum: GUILD_DROP_HOWS, type: String },
 		/** The rare item (drop). */
 		itemId: { ref: "StoreItem", type: ObjectId },
+		/** Names of the items put in the prize pool (pool_added), one per copy. */
+		items: { default: undefined, type: [String] },
 		kind: { enum: GUILD_EVENT_KINDS, required: true, type: String },
 		/** The guild level reached (level). */
 		level: { type: Number },

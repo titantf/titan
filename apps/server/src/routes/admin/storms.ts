@@ -9,7 +9,7 @@
 import {
 	staffStormsSchema,
 	stormIdParamSchema,
-	stormSettingsSchema,
+	stormSettingsSaveSchema,
 } from "@hype/contracts/overcharge-storm";
 import { Hono } from "hono";
 
@@ -49,13 +49,14 @@ export const stormsAdminRoutes = new Hono<AppEnv>()
 	.patch(
 		"/storms/settings",
 		describe({
+			errors: [{ code: "CHANGED_MEANWHILE", status: 409 }],
 			response: staffStormsSchema,
 			summary: "Change how often and how long Overcharge Storms come",
 		}),
 		requireAccess("storms"),
 		writeLimit,
 		idempotent(),
-		validate("json", stormSettingsSchema),
+		validate("json", stormSettingsSaveSchema),
 		async (c) => c.json(await setStormSettings(actorOf(c), c.req.valid("json")))
 	)
 	.post(

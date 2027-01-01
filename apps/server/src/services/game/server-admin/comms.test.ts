@@ -40,12 +40,14 @@ const comms = async (sim: SimServer) =>
 		"comms"
 	);
 
-async function send(sim: SimServer, kind: "gag" | "mute", minutes: number) {
-	const row = sim.emit("admin.comms", null, {
-		kind,
-		minutes,
-		targetSteamId: PLAYER,
-	});
+async function send(
+	sim: SimServer,
+	kind: "gag" | "mute",
+	minutes: number,
+	occurredAt = sim.now()
+) {
+	const payload = { kind, minutes, targetSteamId: PLAYER };
+	const row = sim.emit("admin.comms", null, payload, { occurredAt });
 	return resultOf(sim, await sim.flush(), row);
 }
 
@@ -104,6 +106,51 @@ describe("admin.comms", () => {
 		log();
 		await sim.flush();
 		expect(minutesLeft((await comms(sim)).gagUntil)).toBe(10);
+	});
+
+	test("an older gag, lift or log line that arrives late changes nothing", async () => {
+		const late = await staffed(app);
+		const sim = await createSimServer(app, { name: "Titan.TF | Two" });
+		sim.connect(PLAYER, "Victim");
+		await sim.flush();
+		const left = async () => minutesLeft((await comms(sim)).gagUntil);
+		const lateLog = async (action: "gag" | "ungag") => {
+			late.emit(
+				"admin.log",
+				MOD,
+				{
+					action,
+					kind: "action",
+					message: `Mod: ${action}`,
+					name: "Mod",
+					targetSteamId: PLAYER,
+				},
+				{ occurredAt: late.now() - 30 }
+			);
+			await late.flush();
+		};
+
+		await send(sim, "gag", 180);
+		const older = await send(late, "gag", 10, late.now() - 30);
+		expect(older.status).toBe("applied");
+		// The answer is the end that counts, not the one that was sent.
+		const { until } = older.result as { until: number | null };
+		expect(minutesLeft(until)).toBe(180);
+		expect(await left()).toBe(180);
+		await send(late, "gag", 0, late.now() - 30);
+		expect(await left()).toBe(180);
+		await lateLog("ungag");
+		expect(await left()).toBe(180);
+
+		// The same after a lift: the player stays free.
+		await send(sim, "gag", 0);
+		await send(late, "gag", 60, late.now() - 30);
+		expect(await left()).toBe(null);
+		await lateLog("gag");
+		expect(await left()).toBe(null);
+		// The mute is a mark of its own.
+		await send(late, "mute", 60, late.now() - 30);
+		expect((await comms(sim)).muteUntil).not.toBe(null);
 	});
 
 	test("a server that is not ours is always told no", async () => {

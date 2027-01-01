@@ -1,9 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
 import { useThemeColor } from "heroui-native/hooks";
 import { Pressable, Text, View } from "react-native";
 
 import { useConnect } from "@/hooks/use-connect";
+import { openScreen } from "@/lib/navigate";
 
 export interface ServerRowData {
 	address: string;
@@ -96,7 +96,7 @@ export function ServerRow({
 				accessibilityRole="button"
 				className="flex-1 flex-row items-center gap-3 py-3 pl-3 active:opacity-60"
 				onPress={() =>
-					router.push({
+					openScreen({
 						params: { id: server.serverId },
 						pathname: "/servers/[id]",
 					})

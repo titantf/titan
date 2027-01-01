@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useIsFocused } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { useThemeColor } from "heroui-native/hooks";
 import { FlatList, Pressable, Text, View } from "react-native";
 
@@ -8,6 +8,7 @@ import { useApi, useInfiniteApi } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-now";
 import { formatCompact, plural, timeAgo } from "@/lib/format";
 import { pinnedFirst } from "@/lib/forum";
+import { openScreen } from "@/lib/navigate";
 import { paths } from "@/lib/query-keys";
 import { nextPageParam } from "@/lib/request";
 import type { ThreadFeedPage, ThreadListItem } from "@/lib/types";
@@ -39,7 +40,7 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
 			accessibilityRole="button"
 			className="gap-1.5 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
-				router.push({ params: { id: thread.id }, pathname: "/forum/[id]" })
+				openScreen({ params: { id: thread.id }, pathname: "/forum/[id]" })
 			}
 		>
 			<View className="flex-row items-center gap-2">

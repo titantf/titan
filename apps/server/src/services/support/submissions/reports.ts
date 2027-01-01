@@ -16,7 +16,6 @@ import {
 	TICKET_STATUS,
 	type TicketRefType,
 	TradeOfferModel,
-	TradePostModel,
 	TradeRatingModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
@@ -56,6 +55,7 @@ import {
 import { mayReportMessage, messageRecord } from "./message-record";
 import { reportedPlayer } from "./reported-player";
 import { withTicketStatus } from "./shared";
+import { mayReportTradePost, reportedTradePost } from "./trade-post-target";
 import { mayReportTrade, tradeRecord } from "./trade-record";
 
 /**
@@ -318,11 +318,7 @@ const CONTENT_TARGETS: Record<
 		label: "Trade post",
 		link: (id) => `${SITE_URL}/market/posts/${id}`,
 		linkText: "Link to Trade Post",
-		// Trade posts have no legacy ids: only an ObjectId can match.
-		find: async (f) =>
-			typeof f._id === "string"
-				? await TradePostModel.findOne({ _id: f._id }).lean<TargetDoc>()
-				: null,
+		find: (f) => reportedTradePost(f._id),
 		subject: (id) => `Trade Post #${id}`,
 	},
 	trade_offer: {
@@ -371,6 +367,9 @@ async function isReadable(
 ): Promise<boolean> {
 	if (isTradeReport(type)) {
 		return mayReportTrade(actor, type, doc);
+	}
+	if (type === "trade_post") {
+		return await mayReportTradePost(actor, doc);
 	}
 	if (type === "private_message") {
 		return mayReportMessage(actor, doc);

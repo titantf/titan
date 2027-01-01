@@ -9,6 +9,10 @@ import {
 	EMPTY_DRAFT,
 	useChatDraft,
 } from "@hype/site/components/chat/chat-drafts";
+import {
+	EmotePicker,
+	emoteAsText,
+} from "@hype/site/components/chat/emote-picker";
 import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -22,6 +26,7 @@ import {
 	ArrowUpIcon,
 	GlobeIcon,
 	LoaderCircleIcon,
+	SmileIcon,
 	UsersIcon,
 } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -33,7 +38,6 @@ import type { FailedMessage } from "../lib/chat-store";
 import { formatNumber } from "../lib/format";
 import { useAccount } from "../lib/queries";
 import { AuthorAvatar } from "./chat-author";
-import { EmotePicker } from "./chat-emotes";
 
 // The header's player list and the composer, shaped like the website's chat
 // (channel-header-actions, composer).
@@ -211,9 +215,19 @@ export function Composer({
 			}}
 		>
 			<EmotePicker
-				className="size-10 rounded-full bg-tint hover:bg-tint-strong"
-				onPick={insertEmote}
-			/>
+				onPick={(emote) => insertEmote(emoteAsText(emote))}
+				trigger={
+					<Button
+						aria-label="Emotes and emoji"
+						className="size-10 rounded-full bg-tint hover:bg-tint-strong"
+						size="icon-sm"
+						type="button"
+						variant="ghost"
+					/>
+				}
+			>
+				<SmileIcon />
+			</EmotePicker>
 			<div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-input transition-shadow focus-within:ring-2 focus-within:ring-ring">
 				<textarea
 					aria-invalid={tooLong || undefined}

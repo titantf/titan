@@ -12,7 +12,7 @@ import { test } from "@playwright/test";
 import { controlNames } from "./suites/a11y";
 import { accountSwitch } from "./suites/account-switch";
 import { appShellFindings } from "./suites/app-shell";
-import { forumSignedOut, forumWriting } from "./suites/forum";
+import { forumReactions, forumSignedOut, forumWriting } from "./suites/forum";
 import { idempotentMutations } from "./suites/mutations";
 import { offlineFeedback } from "./suites/offline";
 import { pagedLists } from "./suites/pagination";
@@ -68,4 +68,5 @@ test.describe("refusals", () => {
 test.describe("forum", () => {
 	signedInAs("u06");
 	forumWriting();
+	forumReactions();
 });

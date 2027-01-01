@@ -91,7 +91,7 @@ export const sponsoredQuestAdminRoutes = new Hono<AppEnv>()
 	.post(
 		"/:id/takedown",
 		describe({
-			errors: [E.notFound, E.wrongState],
+			errors: [E.notFound, E.ownQuest, E.wrongState],
 			response: sponsoredQuestActionResultSchema,
 			summary: "Take down a sponsored quest (all that is not paid goes back)",
 			tags: TAGS,

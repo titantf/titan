@@ -15,8 +15,10 @@ import { countryCode, isUnknownCountry } from "./countries";
 export const RANK_TABLE_TTL_MS = 5 * 60_000;
 /** A site with fewer players counts in the database: exact, and cheap there. */
 export const RANK_TABLE_MIN_PLAYERS = 20_000;
-/** Rows per reply. The API answers other requests between two replies. */
-const RANK_TABLE_BATCH = 5000;
+/** Each country's XP totals come in this many parts, of about equal size. */
+const RANK_TABLE_PARTS = 8;
+/** Parts per reply. The API answers other requests between two replies. */
+const RANK_TABLE_BATCH = 50;
 
 /** The players of one group (everyone, a country), by XP. */
 interface Ladder {
@@ -45,15 +47,44 @@ export function countryKey(stored: string | null | undefined): string | null {
 	return stored;
 }
 
-function ladderOf(counts: Map<number, number>): Ladder {
-	const scores = Float64Array.from(counts.keys()).sort().reverse();
-	const atLeast = new Uint32Array(scores.length);
-	let total = 0;
-	for (const [i, score] of scores.entries()) {
-		total += counts.get(score) ?? 0;
-		atLeast[i] = total;
+/** Some XP totals of a country, and how many players have each of them. */
+interface Part {
+	players: number[];
+	scores: number[];
+}
+
+/** One ladder of `parts`, which may hold the same total more than once. */
+function ladderOf(parts: readonly Part[]): Ladder {
+	const all = new Float64Array(
+		parts.reduce((sum, part) => sum + part.scores.length, 0)
+	);
+	let end = 0;
+	for (const part of parts) {
+		all.set(part.scores, end);
+		end += part.scores.length;
 	}
-	return { atLeast, scores, total };
+	all.sort().reverse();
+	// Each total once, moved to the front.
+	let size = 0;
+	for (const score of all) {
+		if (size === 0 || all[size - 1] !== score) {
+			all[size] = score;
+			size += 1;
+		}
+	}
+	const atLeast = new Uint32Array(size);
+	const ladder: Ladder = { atLeast, scores: all.slice(0, size), total: 0 };
+	for (const { players, scores } of parts) {
+		for (let i = 0; i < scores.length; i += 1) {
+			const at = totalsAtLeast(ladder, scores[i] ?? 0) - 1;
+			atLeast[at] = (atLeast[at] ?? 0) + (players[i] ?? 0);
+		}
+	}
+	for (let i = 0; i < size; i += 1) {
+		ladder.total += atLeast[i] ?? 0;
+		atLeast[i] = ladder.total;
+	}
+	return ladder;
 }
 
 /** How many of the different XP totals of `ladder` are `score` or more. */
@@ -102,49 +133,61 @@ export function placeIn(
 	return { rank, total: Math.max(rank, ladder?.total ?? 0) };
 }
 
-const add = (counts: Map<number, number>, score: number, n: number) =>
-	counts.set(score, (counts.get(score) ?? 0) + n);
-
 /**
  * Reads the table: the {country, score, _id} index only, no documents.
  *
  * The batch size must be an option of the aggregate. `.cursor({ batchSize })`
  * reaches the first reply only: the second then held all other 259,000 rows
  * (15 MB), and the API answered nobody while it read them (titan#2032).
+ *
+ * The totals come as lists of numbers. One row per total made 265,000 objects
+ * every five minutes, and the memory rose by about 200 MB each time (#5724).
  */
 export async function loadRankTable(
 	batchSize = RANK_TABLE_BATCH
 ): Promise<RankTable> {
-	const everyone = new Map<number, number>();
-	const countries = new Map<string, Map<number, number>>();
-	const keys = new Map<string, string | null>();
+	const everyone: Part[] = [];
+	const countries = new Map<string, Part[]>();
 	const rows = ProfileModel.aggregate([
 		{ $sort: { country: 1, score: -1 } },
 		{ $group: { _id: { c: "$country", s: "$score" }, n: { $sum: 1 } } },
+		{
+			$group: {
+				_id: {
+					c: "$_id.c",
+					// XP can be a fraction. Null: no number, a player without XP.
+					part: {
+						$cond: [
+							{ $isNumber: "$_id.s" },
+							{ $mod: [{ $floor: "$_id.s" }, RANK_TABLE_PARTS] },
+							null,
+						],
+					},
+				},
+				players: { $push: "$n" },
+				scores: { $push: "$_id.s" },
+			},
+		},
 	])
 		.allowDiskUse(true)
 		.option({ batchSize })
-		.cursor<{ _id: { c?: string | null; s?: number | null }; n: number }>();
-	for await (const { _id, n } of rows) {
-		if (typeof _id.s !== "number") {
+		.cursor<Part & { _id: { c?: string | null; part: number | null } }>();
+	for await (const { _id, players, scores } of rows) {
+		if (_id.part === null) {
 			continue;
 		}
-		add(everyone, _id.s, n);
-		const stored = _id.c ?? "";
-		let key = keys.get(stored);
-		if (key === undefined) {
-			key = countryKey(stored);
-			keys.set(stored, key);
-		}
+		const part: Part = { players, scores };
+		everyone.push(part);
+		const key = countryKey(_id.c);
 		if (key !== null) {
-			const counts = countries.get(key) ?? new Map<number, number>();
-			countries.set(key, counts);
-			add(counts, _id.s, n);
+			const parts = countries.get(key) ?? [];
+			countries.set(key, parts);
+			parts.push(part);
 		}
 	}
 	return {
 		countries: new Map(
-			[...countries].map(([key, counts]) => [key, ladderOf(counts)])
+			[...countries].map(([key, parts]) => [key, ladderOf(parts)])
 		),
 		everyone: ladderOf(everyone),
 	};

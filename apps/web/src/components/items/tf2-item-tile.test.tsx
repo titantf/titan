@@ -37,6 +37,13 @@ test("a picture address is drawn as it is, with the name as its title", () => {
 	expect(html).not.toContain(HOVER);
 });
 
+test("only the large picture of a page loads before the rest (#1459)", () => {
+	expect(draw(<Tf2ItemTile src={PICTURE} />)).toContain('loading="lazy"');
+	const first = draw(<Tf2ItemTile priority src={PICTURE} />);
+	expect(first).toContain('loading="eager"');
+	expect(first.toLowerCase()).toContain('fetchpriority="high"');
+});
+
 test("an item without a picture shows the default picture", () => {
 	const html = draw(<Tf2ItemTile name="Unknown Hat" src="" />);
 	expect(html).toContain("data-no-picture");

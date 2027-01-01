@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 import { IntentLink } from "@/components/site/intent-link";
-import { useGroup } from "@/components/site/nav-children";
+import { useSection } from "@/components/site/nav-children";
 import { NavFlyout } from "@/components/site/nav-flyout";
 import {
 	FOCUS,
@@ -41,9 +41,10 @@ function Waiting({ className, count }: { className?: string; count: number }) {
  * One staff section as a row of the site's rail (nav-row.tsx, rail.css):
  * the section's icon and name, the work waiting in it as the icon's badge.
  * Its pages work like a site row's pages (nav-flyout.tsx, nav-children.tsx):
- * a tree under the row while you are on one of them (the chevron opens or
- * shuts it), and a flyout beside the rail while the pointer rests on a shut
- * row. The row itself opens the section's first page, as its phone tab does.
+ * a tree under the row while you are on one of them and the rail stands open
+ * (the chevron opens or shuts it), and a flyout beside the rail while the
+ * pointer rests on a shut row. The row itself opens the section's first page,
+ * as its phone tab does.
  */
 export function AdminNavGroup({
 	activeHref,
@@ -59,7 +60,7 @@ export function AdminNavGroup({
 	pathname: string;
 	queues: StaffQueues | undefined;
 }) {
-	const toggle = useGroup(pathname);
+	const section = useSection(pathname);
 	const href = sectionHref(group);
 	const waitingAt = (page: string) =>
 		waitingOn(
@@ -69,7 +70,6 @@ export function AdminNavGroup({
 	const waiting = waitingOn(group.items, queues);
 	const inGroup = group.items.some((i) => i.href === activeHref);
 	const pages = group.items.length > 1;
-	const expanded = pages && toggle.expanded(inGroup);
 
 	const link = (
 		<IntentLink
@@ -97,7 +97,7 @@ export function AdminNavGroup({
 		<li>
 			<NavFlyout
 				aside={(page) => <Waiting count={waitingAt(page)} />}
-				expanded={expanded}
+				expanded={section.expanded(inGroup)}
 				head={false}
 				href={href}
 				isOpen={(page) => page === activeHref}
@@ -106,13 +106,13 @@ export function AdminNavGroup({
 					icon,
 					title,
 				}))}
-				onToggle={toggle.set}
+				onToggle={section.set}
 				title={group.title}
 			>
 				{link}
 			</NavFlyout>
-			{expanded ? (
-				<ul className="pb-1.5">
+			{section.inTree(inGroup) ? (
+				<ul className="rail-tree pb-1.5" {...section.tree}>
 					{group.items.map((item) => {
 						const current = item.href === activeHref;
 						const count = waitingAt(item.href);

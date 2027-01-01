@@ -228,6 +228,7 @@ export async function createGuildPost(
 		input.content,
 		{ guildId: guild._id, only: input.guildOnly },
 		{
+			allowReactions: input.allowReactions,
 			approveReplies: input.approveReplies,
 			linkCard: input.linkCard,
 			poll: input.poll,
@@ -320,7 +321,8 @@ export async function removeGuildPost(
 							? `Removed by the ${GUILD_RANK_LABELS.owner}`
 							: `Removed by an ${GUILD_RANK_LABELS.officer}`,
 				},
-				$unset: { guildPinnedAt: 1 },
+				// Off the guild's and the home feed's pins, also once restored (#811).
+				$unset: { guildPinnedAt: 1, homePinnedAt: 1, homePinnedById: 1 },
 			},
 			{ session }
 		);

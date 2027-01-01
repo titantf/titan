@@ -276,6 +276,45 @@ describe("auto cross-server chat (#813)", () => {
 		expect(missed).toEqual(sent);
 	});
 
+	test("website lines of a gagged player reach no game server", async () => {
+		const sim = await createSimServer(app, { name: "Titan.TF | Six" });
+		interface Page {
+			items: { message: string }[];
+			nextCursor: string;
+		}
+		const listen = async (query: string) =>
+			(await getJson<Page>(sim, `/chat/messages${query}`)).body;
+		const start = (await listen("")).nextCursor;
+		await markNetworkGag(B, GAG);
+		for (const [steamId, message] of [
+			[B, "gagged"],
+			[C, "free"],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: lines in order
+			await ChatMessageModel.create({
+				channel: "global",
+				global: true,
+				message,
+				serverName: "Global",
+				steamId,
+				web: true,
+			});
+		}
+		let live = start;
+		const heard: string[] = [];
+		for (let i = 0; i < 5 && !heard.includes("free"); i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: each call continues from the last cursor
+			const page = await listen(`?after=${live}&wait=5`);
+			heard.push(...page.items.map((line) => line.message));
+			live = page.nextCursor;
+		}
+		expect(heard).toEqual(["free"]);
+		// Only the line's id: read from the database, as after an API restart.
+		const [after] = start.split(".");
+		const missed = await listen(`?after=${after}&limit=5`);
+		expect(missed.items.map((line) => line.message)).toEqual(["free"]);
+	});
+
 	test("a marked player is heard again when the gag is over", async () => {
 		const sim = await createSimServer(app, { name: "Titan.TF | Four" });
 		sim.connect(B, "Bravo");

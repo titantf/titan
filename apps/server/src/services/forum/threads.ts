@@ -52,10 +52,13 @@ import {
 	type ThreadDoc,
 	type Viewer,
 } from "./shared";
+import { assertMayEdit, reactionsUnset } from "./thread-options";
 
 /* ------------------------------ create / edit ----------------------------- */
 
 export interface ThreadInput {
+	/** False: nobody can react to it or its replies (#6345). */
+	allowReactions?: boolean;
 	locked?: boolean;
 	message: string;
 	pinned?: boolean;
@@ -103,6 +106,7 @@ export async function createThread(
 			[
 				{
 					_id: threadId,
+					...(input.allowReactions === false ? { allowReactions: false } : {}),
 					authorId: userId,
 					createdAt: now,
 					lastActivityAt: now,
@@ -210,30 +214,6 @@ async function notifyThreadMentions(opts: {
 	return recipients;
 }
 
-/**
- * Admins edit any thread from its page (#1172); the staff log records it. The
- * author edits their own until it is locked, as replies (#4219).
- */
-function assertMayEdit(thread: ThreadDoc, viewer: Viewer) {
-	if (isAdmin(viewer)) {
-		return;
-	}
-	if (String(thread.authorId) !== viewer.id) {
-		throw new ForumError(
-			403,
-			"FORBIDDEN",
-			"You can only edit your own threads."
-		);
-	}
-	if (thread.locked) {
-		throw new ForumError(
-			403,
-			"THREAD_LOCKED",
-			"This thread is locked. It can no longer be edited."
-		);
-	}
-}
-
 /** Without `tagIds` a thread keeps the categories it has now. */
 type ThreadEdit = Omit<ThreadInput, "tagIds"> & { tagIds?: string[] };
 
@@ -302,6 +282,7 @@ export async function editThread(
 				).quick
 			: true;
 		const set: Record<string, unknown> = {
+			...(input.allowReactions === false ? { allowReactions: false } : {}),
 			...(quick ? {} : { editedAt: new Date() }),
 			message: input.message,
 			...(tagIds ? { tagIds } : {}),
@@ -319,7 +300,7 @@ export async function editThread(
 				authorId: thread.authorId,
 				deleted: FORUM_DELETED.none,
 			},
-			{ $set: set },
+			{ $set: set, ...reactionsUnset(input.allowReactions) },
 			{ session }
 		);
 		if (updated.matchedCount !== 1) {

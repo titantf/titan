@@ -39,6 +39,7 @@ const OWN_ROWS = {
 			"setting-age",
 		],
 		"2026-12-29": ["setting-wishlist-sale", "setting-wishlist-back"],
+		"2026-12-31": ["setting-guild-giveaways"],
 	},
 	"/settings/privacy": { "2026-12-21": ["blocked-players"] },
 } as const satisfies Record<string, Record<string, readonly string[]>>;

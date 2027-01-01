@@ -5,6 +5,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
+	DiscordFeedPostModel,
 	GameAlertModel,
 	GameServerModel,
 	JobRunModel,
@@ -112,6 +113,33 @@ describe("crossing the number", () => {
 		await count(id, 4, 22);
 		expect(await watch(4)).toMatchObject({ opened: 1, posted: 1 });
 		expect(posts).toHaveLength(2);
+	});
+
+	test("posts again when Discord never took the post", async () => {
+		const id = await server();
+		const row = {
+			feed: "tickets" as const,
+			key: `${SERVER_WATCH_JOB}:${at(0).toISOString()}`,
+			staleAt: at(60),
+		};
+		await DiscordFeedPostModel.deleteMany({ key: row.key });
+		result = "queued";
+		await count(id, 0, 21);
+		expect(await watch(0)).toMatchObject({ posted: 1 });
+		await DiscordFeedPostModel.create({ ...row, state: "queued" });
+		await count(id, 61, 21);
+		expect(await watch(61)).toMatchObject({ open: 1, posted: 0 });
+
+		await DiscordFeedPostModel.updateOne(
+			{ key: row.key },
+			{ $set: { state: "failed" } }
+		);
+		result = "sent";
+		await count(id, 62, 21);
+		expect(await watch(62)).toMatchObject({ open: 1, posted: 1 });
+		await count(id, 200, 21);
+		expect(await watch(200)).toMatchObject({ posted: 0 });
+		await DiscordFeedPostModel.deleteMany({ key: row.key });
 	});
 
 	test("two API copies in the same minute send one post", async () => {

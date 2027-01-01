@@ -5,11 +5,13 @@
 import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
 import { SampleSkeleton } from "@/components/site/skullet";
+
+import { type Asked, askedAt, type OlderQuery, olderStep } from "./older-step";
 
 export const FRAME = "flex min-h-0 flex-1 flex-col";
 
@@ -44,19 +46,50 @@ export function Note({ children }: { children: ReactNode }) {
 	);
 }
 
-/** The control above the oldest loaded message. */
+/**
+ * The control above the oldest loaded message. A press lasts until the page is
+ * there or failed, also when the conversation is read again meanwhile.
+ */
 export function OlderMessages({
 	query,
 }: {
-	query: {
+	query: OlderQuery & {
 		error: unknown;
-		fetchNextPage: () => unknown;
-		hasNextPage: boolean;
+		fetchNextPage: (options?: { cancelRefetch?: boolean }) => unknown;
 		isFetchingNextPage: boolean;
-		isFetchNextPageError: boolean;
 	};
 }) {
-	if (query.isFetchingNextPage) {
+	// Read here at every render: the query only tells of changes in what was
+	// read from it, and a press has to know of a refresh that began before it.
+	const {
+		data,
+		errorUpdateCount,
+		fetchNextPage,
+		fetchStatus,
+		hasNextPage,
+		isFetchingNextPage,
+		isFetchNextPageError,
+	} = query;
+	const now = {
+		data,
+		errorUpdateCount,
+		fetchStatus,
+		hasNextPage,
+		isFetchNextPageError,
+	};
+	const [asked, setAsked] = useState<Asked | null>(null);
+	const step = asked ? olderStep(asked, now) : "done";
+	if (asked && step === "done") {
+		setAsked(null);
+	}
+	useEffect(() => {
+		if (step === "ask") {
+			fetchNextPage({ cancelRefetch: false });
+		}
+	}, [fetchNextPage, step]);
+	const ask = () => setAsked(askedAt(now));
+
+	if (isFetchingNextPage || step !== "done") {
 		return (
 			<div className="pb-3">
 				<MoreSkeleton
@@ -66,20 +99,20 @@ export function OlderMessages({
 			</div>
 		);
 	}
-	if (query.isFetchNextPageError) {
+	if (isFetchNextPageError) {
 		return (
 			<div className="pb-3">
 				<QueryError
 					error={query.error}
-					onRetry={() => query.fetchNextPage()}
+					onRetry={ask}
 					title="Couldn't load older messages"
 				/>
 			</div>
 		);
 	}
-	return query.hasNextPage ? (
+	return hasNextPage ? (
 		<div className="flex justify-center pb-3">
-			<Button onClick={() => query.fetchNextPage()} size="sm" variant="outline">
+			<Button onClick={ask} size="sm" variant="outline">
 				Show older messages
 			</Button>
 		</div>

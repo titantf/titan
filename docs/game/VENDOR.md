@@ -46,7 +46,11 @@ whenever a player touched a teleporter. The repo `core.cfg` ships `"yes"`,
 `game/server/setup.sh` forces `"yes"` on the server on every run (its stock
 copy is installed only when missing), and `check:hygiene` fails if either
 changes. To take a gamedata fix, bump the pin: `vendor.sh install` then
-installs the gamedata that ships with that build.
+installs the gamedata that ships with that build. For one wrong value without
+a bump, put only that value in `game/tf/addons/sourcemod/gamedata/custom/`, in
+a file with the name of SourceMod's own: SourceMod reads it second, so it wins.
+`gamedata-check.py` reads both. SourceMod's own extensions read their gamedata
+once, when they load: such a value is live from the next start of the server.
 
 **Installing over a running server.** `vendor.sh install` writes only files
 that differ from the pinned build, each through a temp file renamed over the

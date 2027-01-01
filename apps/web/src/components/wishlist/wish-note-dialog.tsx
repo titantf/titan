@@ -27,14 +27,18 @@ export function WishNoteDialog({
 	onTop?: () => void;
 	wish: Pick<Wish, "item" | "note">;
 }) {
-	const [note, setNote] = useState(wish.note);
+	// The list shows a note before the server has it: compare with the old one.
+	const [before] = useState(wish.note);
+	const [note, setNote] = useState(before);
 	const save = useWishNote();
+	// Open until it is saved: a note that is refused is still there (#6479).
 	const keep = () => {
 		const text = note.trim();
-		if (text !== wish.note) {
-			save.mutate({ itemId: wish.item.id, note: text });
+		if (text === before) {
+			onClose();
+		} else {
+			save.mutate({ itemId: wish.item.id, note: text }, { onSuccess: onClose });
 		}
-		onClose();
 	};
 	return (
 		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
@@ -65,6 +69,7 @@ export function WishNoteDialog({
 						{onTop ? (
 							<Button
 								className="max-md:h-11"
+								disabled={save.isPending}
 								onClick={() => {
 									onTop();
 									keep();
@@ -75,7 +80,11 @@ export function WishNoteDialog({
 								Move to top
 							</Button>
 						) : null}
-						<Button className="max-md:h-11" type="submit">
+						<Button
+							className="max-md:h-11"
+							disabled={save.isPending}
+							type="submit"
+						>
 							Save note
 						</Button>
 					</DialogFooter>

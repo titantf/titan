@@ -10,6 +10,7 @@ import {
 	sectionImage,
 	sectionOf,
 } from "./sections";
+import { SUB_CARDS } from "./sections-sub";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
 const STAGE_ADDRESS = /^\/section-card\/studio\/film\?v=\d+$/;
@@ -34,9 +35,9 @@ describe("section share cards", () => {
 
 	test("a path takes the card of the longest section it is under", () => {
 		expect(sectionOf("/shop")).toBe("shop");
-		expect(sectionOf("/leaderboards/playtime")).toBe("leaderboards");
+		expect(sectionOf("/leaderboards/hours/abc")).toBe("leaderboards");
 		expect(sectionOf("/arcade/giveaways/abc")).toBe("arcade/giveaways");
-		expect(sectionOf("/arcade/jackpot")).toBe("arcade");
+		expect(sectionOf("/arcade/jackpot/12")).toBe("arcade/jackpot");
 		expect(sectionOf("/leaderboards?region=eu")).toBe("leaderboards");
 		expect(sectionOf("/market/posts?page=2")).toBe("market/posts");
 		expect(sectionOf("/workshop/balance")).toBe("workshop/balance");
@@ -48,18 +49,35 @@ describe("section share cards", () => {
 	});
 
 	test("pages that shared the default picture have a card of their own", () => {
-		expect(sectionOf("/support/topics/abc")).toBe("support");
+		expect(sectionOf("/support/topics/abc")).toBe("support/topics");
 		expect(sectionOf("/apply/card-designer")).toBe("apply");
 		expect(sectionOf("/blog?page=2")).toBe("blog");
 		expect(sectionOf("/plus/perks")).toBe("plus");
 		expect(sectionOf("/titan-2")).toBe("titan-2");
 		expect(sectionOf("/missions?map=mvm_decoy")).toBe("missions");
-		expect(sectionOf("/missions/runs")).toBe("missions");
+		expect(sectionOf("/missions/runs")).toBe("missions/runs");
 		expect(sectionOf("/pets?group=animals")).toBe("pets");
 		expect(sectionOf("/pets/stadiums/ctf_2fort")).toBe("pets");
 		expect(sectionOf("/bank/exchange")).toBe("bank");
 		expect(sectionOf("/weapons/scattergun")).toBe("weapons");
 		expect(sectionOf("/login/link")).toBe("login");
+	});
+
+	test("a page below a section says its own name on its section's picture", () => {
+		expect(sectionCard("arcade/farm")).toMatchObject({
+			alt: "Titan Farm on titan.tf",
+			kind: SECTION_CARDS.arcade.kind,
+			picture: SECTION_CARDS.arcade.picture,
+			stage: true,
+			title: "Titan Farm",
+		});
+		for (const [key, { line }] of Object.entries(SUB_CARDS)) {
+			const card = sectionCard(key);
+			expect({ card: card?.line, key }).toEqual({ card: line, key });
+			expect(line.length).toBeLessThanOrEqual(150);
+			expect(existsSync(join(PUBLIC, card?.picture ?? "none"))).toBe(true);
+			expect(key in SECTION_CARDS).toBe(false);
+		}
 	});
 
 	test("the home page, unknown pages and look-alike paths get no section", () => {
@@ -68,6 +86,7 @@ describe("section share cards", () => {
 		expect(sectionOf("/shopping")).toBeNull();
 		expect(sectionOf("/constructor")).toBeNull();
 		expect(sectionCard("toString")).toBeNull();
+		expect(sectionCard("arcade/nothing")).toBeNull();
 	});
 
 	test("the image points at the card route at 1200x630", () => {

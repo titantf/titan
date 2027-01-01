@@ -13,8 +13,9 @@ G="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR=$G/server/plugins/rtd
 OUT=$(dirname "$G")/build/game
 SRC=$OUT/rtd
-# In this order: pumpkintrail.patch changes a file sm112-perks-i-z.patch changes too.
-PATCHES=("$DIR/sm112-core.patch" "$DIR/sm112-perks-a-h.patch" "$DIR/sm112-perks-i-z.patch" "$DIR/pumpkintrail.patch")
+# In this order: pumpkintrail.patch and faults.patch change files the sm112 patches change too.
+PATCHES=("$DIR/sm112-core.patch" "$DIR/sm112-perks-a-h.patch" "$DIR/sm112-perks-i-z.patch" "$DIR/pumpkintrail.patch"
+	"$DIR/faults.patch")
 
 say() { echo "fetch-rtd.sh: $*"; }
 die() { say "$*" >&2; exit 1; }
@@ -60,6 +61,7 @@ for patch in "${PATCHES[@]}"; do
 		|| die "$(basename "$patch") does not apply to $COMMIT"
 done
 grep -q 'IsClientInGame(client)' "$TMP/rtd/scripting/rtd/perks/pumpkintrail.sp" || die "pumpkintrail.patch changed nothing"
+(( $(grep -l 'titan#6531' "$TMP"/rtd/scripting/rtd/perks/*.sp | wc -l) == 7 )) || die "faults.patch did not change its seven perks"
 (cd "$TMP/rtd" && find . -type f -print0 | sort -z | xargs -0 sha256sum > "$TMP/sums")
 mv "$TMP/sums" "$TMP/rtd/.sha256"
 echo "$STAMP" > "$TMP/rtd/.commit"

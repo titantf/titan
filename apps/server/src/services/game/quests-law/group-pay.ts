@@ -123,6 +123,8 @@ async function grant(
 			notice: {
 				data: {
 					battlepassXp: reward.battlepassXp,
+					// The UTC day it pays: the game marks only today's as paid (#6497).
+					day,
 					description: run.description,
 					gems: reward.gems,
 					questId: String(run.questId),

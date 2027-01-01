@@ -179,6 +179,12 @@ export function messagesOf(lines: readonly Line[]): Line[] {
 	return messages;
 }
 
+/** The lines of `text` that the message Discord answered with does not have. */
+const restOf = (text: string, answer: unknown): string => {
+	const had = textOf(field(answer, "content"));
+	return had && text.startsWith(`${had}\n`) ? text.slice(had.length + 1) : "";
+};
+
 export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	const { channelId, log } = deps;
 	const call: BackendPost = backendPost(deps.backend, deps.fetch ?? fetch);
@@ -247,18 +253,22 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		closing.signal.addEventListener("abort", () => resolve(), { once: true });
 	});
 
+	/** Posts what is left of a message, if anything; else answers `done`. */
+	const postRest = (rest: Line, part: number, done: boolean) =>
+		rest.line ? post(rest, part) : done;
+
 	/** Posts one message. False when the bot stops before Discord takes it. */
-	async function post({ id, line }: Line): Promise<boolean> {
+	async function post({ id, line }: Line, part = 0): Promise<boolean> {
 		for (let attempt = 1; ; attempt += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
-			const { status } = await send({
+			const { json, status } = await send({
 				body: {
 					allowed_mentions: { parse: [] },
 					content: line,
 					// The same message sent twice (an answer got lost) is posted once.
 					enforce_nonce: true,
 					flags: QUIET_FLAGS,
-					nonce: id,
+					nonce: `${id}${part || ""}`,
 				},
 				method: "POST",
 				path: `/channels/${channelId}/messages`,
@@ -273,7 +283,9 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 			) {
 				const ok = status >= 200 && status < 300;
 				note("posting in Discord", ok ? "" : `Discord answered ${status}`);
-				return !(lost && stopping);
+				// A message from before a restart comes back without newer lines.
+				const done = !(lost && stopping);
+				return postRest({ id, line: restOf(line, json) }, part + 1, done);
 			}
 			await (stopping ? sleep(GAP_MS) : Promise.race([sleep(wait), stopped]));
 		}
@@ -385,11 +397,17 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	 * What people wrote while no session was open. These carry no nickname, so
 	 * they show under the display name.
 	 */
-	async function readMissed(): Promise<void> {
+	async function readMissed(attempt = 0): Promise<void> {
 		const { json, status } = await send({
 			method: "GET",
 			path: `/channels/${channelId}/messages?limit=${MISSED_LIMIT}`,
 		});
+		const wait = HAND_WAITS_MS[attempt];
+		const lost = status === 0 || status >= 500;
+		if (lost && wait && !closing.signal.aborted) {
+			await Promise.race([sleep(wait), stopped]);
+			return readMissed(attempt + 1);
+		}
 		const ok = status >= 200 && status < 300;
 		note("reading the channel", ok ? "" : `Discord answered ${status}`);
 		const since = Date.now() - MISSED_MS;

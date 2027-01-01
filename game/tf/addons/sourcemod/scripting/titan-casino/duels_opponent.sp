@@ -243,6 +243,7 @@ public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int p
 	if (Casino_Emit(client, TITAN_EV_CASINO_DUEL_ACCEPT, payload, TITAN_EV_CASINO_DUEL_ACCEPT_FLAGS, eventId, sizeof(eventId)))
 	{
 		g_Duel[client].pending = true;
+		g_Duel[client].accepting = true;
 		g_DuelAcceptAt[client] = GetEngineTime();
 		// Instant feedback; the server settles the duel and the result shows who won.
 		Casino_Reply(client, "Accepting the battle…");
@@ -259,6 +260,11 @@ public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int p
 void Duels_OnAnswerRefused(int client)
 {
 	int challenger = Duels_ChallengerOf(client);
+	if (challenger == 0 && g_Duel[client].role == Role_Opponent)
+	{
+		Duels_ClearState(client); // the challenger left meanwhile (#6500)
+		return;
+	}
 	if (challenger > 0 && g_Duel[challenger].expireTimer == null)
 	{
 		Duels_EmitCancel(challenger, "expired");

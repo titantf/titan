@@ -149,6 +149,8 @@ export interface LayoutInput {
 	 * are on"). Null = required mail (no unsubscribe link).
 	 */
 	readonly reason: string | null;
+	/** Required mail: how we have the address, when it is not confirmed yet. */
+	readonly sentTo?: string;
 	/** Defaults to player mail ("Hey name," and "See you on the servers"). */
 	readonly signOff?: SignOff;
 	readonly subject: string;
@@ -197,12 +199,19 @@ export const REASONS = {
 	recap: "recap emails are on",
 } as const;
 
-function footer({ accountGone, ctx, reason }: LayoutInput): Footer {
+const CONFIRMED_ADDRESS = "sent to the address you confirmed on titan.tf";
+
+function footer({
+	accountGone,
+	ctx,
+	reason,
+	sentTo = CONFIRMED_ADDRESS,
+}: LayoutInput): Footer {
 	const settingsUrl = linkUrl(EMAIL_SETTINGS_PATH);
 	const siteUrl = linkUrl("/");
 	const why = reason
 		? `You get this because ${reason}.`
-		: "This is a required account email, sent to the address you confirmed on titan.tf.";
+		: `This is a required account email, ${sentTo}.`;
 	const unsubscribe = reason ? ctx.unsubscribeUrl : null;
 	const link = (url: string, text: string) =>
 		`<a href="${esc(url)}" style="color:${COLORS.muted};text-decoration:underline;">${esc(text)}</a>`;

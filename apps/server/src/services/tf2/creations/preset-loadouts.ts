@@ -188,7 +188,7 @@ async function storeItems(
 			edits.map(({ creationId, payload }) => ({
 				updateOne: {
 					filter: { _id: creationId, userId },
-					update: { $set: { payload } },
+					update: { $set: { payload }, $unset: { untouched: 1 } },
 				},
 			})),
 			{ session }

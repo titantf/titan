@@ -45,6 +45,9 @@ export interface MarketAttempt {
  * *same* attempt, so the server replays the first answer instead of failing
  * with NOT_FOUND / SOLD for an action that went through. A success or a
  * final 4xx retires the key.
+ *
+ * `forget` drops the attempts that got no answer, for when another action
+ * undid what they did: the same `vars` are a new action from then on.
  */
 export function useMarketAction<TVars, TData>(
 	fn: (vars: TVars, attempt: MarketAttempt) => Promise<TData>,
@@ -69,7 +72,7 @@ export function useMarketAction<TVars, TData>(
 		]);
 		router.refresh();
 	};
-	return useMutation({
+	const mutation = useMutation({
 		meta: { refreshed: true },
 		mutationFn: (vars: TVars) =>
 			fn(vars, { idempotencyKey: attempts.keyFor(scopeOf(vars)) }),
@@ -95,4 +98,5 @@ export function useMarketAction<TVars, TData>(
 			refresh();
 		},
 	});
+	return { ...mutation, forget: attempts.clear };
 }

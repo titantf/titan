@@ -4,8 +4,10 @@
 //! [`Part`]; with more than one the player picks.
 
 use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 
 use super::archive::Item;
+use crate::error::{AppError, AppResult};
 use crate::tf2::is_reserved_device_name;
 
 /// Folders TF2 reads inside a folder of `tf/custom`.
@@ -52,6 +54,15 @@ fn is_safe(path: &str) -> bool {
                 && !is_reserved_device_name(part)
                 && !part.chars().any(|c| c.is_control() || "<>:\"|?*\\".contains(c))
         })
+}
+
+/// Where a [`Placed`] file goes in `base`: every name that [`parts`] lets
+/// through, with the brackets and quotes authors use.
+pub fn join(base: &Path, path: &str) -> AppResult<PathBuf> {
+    if !is_safe(path) {
+        return Err(AppError::UnsafePath(path.to_owned()));
+    }
+    Ok(path.split('/').fold(base.to_path_buf(), |dir, part| dir.join(part)))
 }
 
 pub fn is_config(path: &str) -> bool {
@@ -268,5 +279,22 @@ fn name_parts(parts: &mut [Part], archive: &str) {
             _ => name,
         };
         part.name = if name.is_empty() { stem.clone() } else { name };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_that_a_mod_may_have_can_be_written() {
+        let base = Path::new("files");
+        for name in ["materials/It's (new) [v2].vtf", "sound/ui/hit+kill = 100%.wav", "maps/mvm_böse;karte@2.bsp"] {
+            let path = join(base, name).expect(name);
+            assert!(path.starts_with(base) && path.ends_with(name), "{}", path.display());
+        }
+        for name in ["../../evil.cfg", "/etc/evil.cfg", "C:/evil.cfg", "cfg\\evil.cfg", "cfg/con", "cfg//a.cfg", ""] {
+            assert!(matches!(join(base, name), Err(AppError::UnsafePath(_))), "{name}");
+        }
     }
 }

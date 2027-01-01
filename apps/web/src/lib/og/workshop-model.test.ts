@@ -69,6 +69,23 @@ describe("submissionCard", () => {
 		expect(JSON.stringify(submissionCard(DETAIL))).not.toContain("secret");
 	});
 
+	test("a name tag's picture is shown whole, its words are the item", () => {
+		const art = (itemType: string) =>
+			submissionCard(withSubmission({ itemType }))?.art;
+		expect(art("Name Tag")).toEqual({ kind: "shot", src: "/workshop/a.png" });
+		expect(art("Player Title")).toMatchObject({ kind: "shot" });
+		expect(art("Emote")).toMatchObject({ kind: "cover" });
+	});
+
+	test("leaves web addresses out of the text", () => {
+		const card = submissionCard(
+			withSubmission({
+				descriptionHtml: "<p>A rap. Music : https://example.com/watch?v=1</p>",
+			})
+		);
+		expect(card?.text).toEndWith("A rap. Music");
+	});
+
 	test("only accepted work has a card", () => {
 		const waiting: ReviewResult[] = [
 			"changes",

@@ -98,14 +98,18 @@ export async function itemPlaces(
 	copy?: string
 ): Promise<ItemPlaces | null> {
 	const item = await StoreItemModel.findOne(itemRefFilter(ref), {
+		currency: 1,
+		currencyPrice: 1,
 		function: 1,
 		isMarketable: 1,
+		limitSold: 1,
 		name: 1,
 		price: 1,
 		quality: 1,
 		retiredAt: 1,
 		saleEndsAt: 1,
 		saleStartsAt: 1,
+		shopLimit: 1,
 		type: 1,
 	}).lean<StoreItemLean & MoveFlags>();
 	if (!item) {

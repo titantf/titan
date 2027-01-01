@@ -14,8 +14,8 @@ const MAX_BYTES = 8 * 1024 * 1024;
 /** What a wrong token gets. */
 export const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_MANY_REQUESTS = 429;
-const HTTP_SERVER_ERROR = 500;
 
 export type ListingsAnswer =
 	| { listings: unknown[]; outcome: "listings" }
@@ -58,7 +58,8 @@ function refusal(response: Response): ListingsAnswer {
 	if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN) {
 		return { outcome: "refused", status };
 	}
-	return { outcome: status >= HTTP_SERVER_ERROR ? "failed" : "unknown" };
+	// Anything but a 404 says nothing about the item.
+	return { outcome: status === HTTP_NOT_FOUND ? "unknown" : "failed" };
 }
 
 /** Everybody's current listings of one item name. Never throws. */

@@ -9,8 +9,9 @@
 //   ragdoll part of legacy titan/misc/gold.sp; the living are not touched);
 // - Pyroland: Pyrovision ("vision opt in flags", legacy titan/misc/pyrovision.sp);
 //   at the end the user's own `pyroVision` setting is applied again;
-// - Disco: the user's body colour cycles through the rainbow (alpha 255); at
-//   the end the saved `cosmetics.bodyColor` is applied again.
+// - Disco: the user's body colour cycles through the rainbow (alpha 255), not
+//   while a Spy is disguised (#6499); at the end the saved
+//   `cosmetics.bodyColor` is applied again.
 
 #define CHEAT_PITCH_HELIUM 150
 #define CHEAT_PITCH_BARITONE 70
@@ -110,9 +111,20 @@ void Personal_Remove(int client, int cheat)
 	}
 }
 
+/** A colour on the disguise would tell the enemies who the Spy is. */
+static bool Personal_IsDisguised(int client)
+{
+	return TF2_IsPlayerInCondition(client, TFCond_Disguised) || TF2_IsPlayerInCondition(client, TFCond_Disguising);
+}
+
 /** The body colour titan-cosmetics applies on resupply (`cosmetics.bodyColor`, white when unset). */
 static void Personal_RestoreBodyColor(int client)
 {
+	if (Personal_IsDisguised(client))
+	{
+		Titan_UncolorBody(client); // titan-cosmetics gives their own colour back when the disguise goes
+		return;
+	}
 	int r = 255, g = 255, b = 255;
 	if (g_bApi)
 	{
@@ -150,8 +162,11 @@ void Personal_Tick()
 			continue;
 		}
 		g_iDiscoStep[client] = (g_iDiscoStep[client] + 1) % 30;
-		int r, g, b;
-		Personal_Rainbow(g_iDiscoStep[client], r, g, b);
+		int r = 255, g = 255, b = 255;
+		if (!Personal_IsDisguised(client))
+		{
+			Personal_Rainbow(g_iDiscoStep[client], r, g, b);
+		}
 		SetEntityRenderMode(client, RENDER_NORMAL);
 		SetEntityRenderColor(client, r, g, b, 255);
 	}

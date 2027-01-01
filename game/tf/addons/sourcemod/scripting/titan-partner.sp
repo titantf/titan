@@ -339,7 +339,7 @@ public Action Timer_Tick(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Ends the window: every player's counts into one queued report (none when nobody played). */
+/** Ends the window: every player's counts into queued reports of PLAYERS_MAX at most (none when nobody played). */
 void Report_Build()
 {
 	int now = GetTime();
@@ -366,8 +366,6 @@ void Report_Build()
 		g_hLines.Clear();
 		return;
 	}
-	char id[64];
-	FormatEx(id, sizeof(id), "r%d-%d-%06d", now, FindConVar("hostport").IntValue, GetURandomInt() % 1000000);
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	char display[64];
@@ -379,13 +377,26 @@ void Report_Build()
 			display[i] = '_';
 		}
 	}
+	int next = 0;
+	for (int number = GetURandomInt() % 1000000; next < g_hLines.Length; number++)
+	{
+		next = Report_Write(next, from, now, display, number % 1000000);
+	}
+	g_hLines.Clear();
+}
+
+/** Queues one report with the lines from `first` on, as many as fit (one at least). Gives the first line left over. */
+static int Report_Write(int first, int from, int now, const char[] display, int number)
+{
+	char id[64];
+	FormatEx(id, sizeof(id), "r%d-%d-%06d", now, FindConVar("hostport").IntValue, number);
 	int pos = FormatEx(g_sPayload, sizeof(g_sPayload), "{\"v\":1,\"id\":\"%s\",\"from\":%d,\"at\":%d,\"mvm\":%s,\"map\":\"%s\",\"players\":[",
 		id, from, now, g_bMvM ? "true" : "false", display);
 	int written = 0;
 	PartnerLine line;
-	for (int i = 0; i < g_hLines.Length && written < PLAYERS_MAX && pos < sizeof(g_sPayload) - 512; i++)
+	while (first + written < g_hLines.Length && written < PLAYERS_MAX && pos < sizeof(g_sPayload) - 512)
 	{
-		g_hLines.GetArray(i, line);
+		g_hLines.GetArray(first + written, line);
 		int seconds = line.seconds > now - from + TICK_SECONDS ? now - from + TICK_SECONDS : line.seconds;
 		if (seconds > WINDOW_MAX)
 		{
@@ -403,9 +414,9 @@ void Report_Build()
 		pos += FormatEx(g_sPayload[pos], sizeof(g_sPayload) - pos, "}");
 		written++;
 	}
-	g_hLines.Clear();
 	FormatEx(g_sPayload[pos], sizeof(g_sPayload) - pos, "]}");
 	Queue_Write(id, g_sPayload);
+	return first + written;
 }
 
 int FindClientBySteamId(const char[] steamId)

@@ -22,7 +22,14 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import type { Actor, EventError } from "./access";
-import { approveEvent, createEvent, deleteEvent, restoreEvent } from "./events";
+import { recordEventView } from "./engagement";
+import {
+	approveEvent,
+	createEvent,
+	deleteEvent,
+	restoreEvent,
+	updateEvent,
+} from "./events";
 import { eventInputSchema } from "./validation";
 
 setDefaultTimeout(60_000);
@@ -115,6 +122,33 @@ describe("an event that no longer waits", () => {
 		expect(await notices(host)).toEqual(["Event Rejected"]);
 		await restoreEvent(mod, id, { all: true });
 		expect(await stored(id)).toMatchObject({ deleted: false, pending: false });
+	});
+
+	test("changed by the host after staff read it: read again first", async () => {
+		const { host, id } = await waiting();
+		const version = async () =>
+			(await stored(id))?.updatedAt.toISOString() ?? "";
+		const seen = await version();
+		// A page view is no change.
+		expect(await recordEventView(id, "user:1")).toBe(true);
+		expect(await version()).toBe(seen);
+		await new Promise((done) => setTimeout(done, 2));
+		await updateEvent(
+			host,
+			id,
+			eventInputSchema.parse({
+				endAt: soon(3),
+				startAt: soon(2),
+				title: "Something else",
+			})
+		);
+		expect(await refusal(approveEvent(mod, id, { version: seen }))).toContain(
+			"changed this event"
+		);
+		expect((await stored(id))?.pending).toBe(true);
+		expect(await notices(host)).toEqual([]);
+		await approveEvent(mod, id, { version: await version() });
+		expect((await stored(id))?.pending).toBe(false);
 	});
 
 	test("two staff members at once: one approval, one notice", async () => {

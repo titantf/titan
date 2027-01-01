@@ -123,6 +123,10 @@ export function useItemMarket(
 		},
 		{
 			credits: true,
+			// A player has one open order per item, so this was the order of any
+			// attempt whose answer got lost. The same order again is a new one:
+			// with the old key the server would only repeat "placed".
+			onSuccess: () => place.forget(),
 			success: (order) =>
 				t("Buy order cancelled. {price} is back in your balance.", {
 					price: formatCredits(order.refunded, { unit: true }),

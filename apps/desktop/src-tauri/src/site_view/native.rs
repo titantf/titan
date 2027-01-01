@@ -1,14 +1,17 @@
 //! The webview itself (Windows and macOS); the rules are in `site_view.rs`.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use tauri::webview::{Color, Cookie, DownloadEvent, NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Webview, WebviewBuilder, WebviewUrl};
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Runtime, Webview, WebviewBuilder, WebviewUrl,
+};
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
+use super::drafts::{read_script, Drafts};
 use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_FAILED, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE, HAND_OFF_PATH};
 use crate::error::{AppError, AppResult};
 
@@ -29,6 +32,37 @@ fn hold(session: Option<String>) {
         Ok(mut held) => *held = session,
         Err(poisoned) => *poisoned.into_inner() = session,
     }
+}
+
+/// What was typed on the page that closed last (#6395).
+static DRAFTS: Mutex<Drafts> = Mutex::new(Drafts::new());
+
+fn drafts() -> MutexGuard<'static, Drafts> {
+    DRAFTS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// How long the page may take to say what was typed on it: nobody waits for it.
+const TYPED_WAIT: Duration = Duration::from_millis(500);
+
+/// Keeps what is typed on the open page for the next one.
+pub async fn keep_drafts<R: Runtime>(app: &AppHandle<R>, origin: &Url) {
+    let Some(view) = app.get_webview(LABEL) else { return };
+    let ticket = drafts().ticket();
+    let answer = ask(&view, read_script(origin), TYPED_WAIT).await.unwrap_or_else(|e| {
+        log::warn!("cannot read what was typed on the titan.tf page: {e}");
+        None
+    });
+    drafts().keep(ticket, origin, answer.as_deref());
+}
+
+/// Another account, or none: what was typed is not theirs.
+pub fn forget_drafts() {
+    drafts().forget();
+}
+
+/// The page on screen, when one is open.
+pub fn page<R: Runtime>(app: &AppHandle<R>) -> Option<Url> {
+    app.get_webview(LABEL)?.url().ok()
 }
 
 /// The session the open page holds; none when no page is open.
@@ -58,6 +92,7 @@ fn forget_session(view: &Webview, origin: &Url) {
 /// out one on `auth://changed`.
 pub fn signed_out(app: &AppHandle, origin: &Url) {
     hold(None);
+    forget_drafts();
     if let Some(view) = app.get_webview(LABEL) {
         forget_session(&view, origin);
         if let Err(e) = view.close() {
@@ -155,14 +190,20 @@ fn act_if_clicked(app: &AppHandle, next: Step) {
 
 /// Whether `script` answers `true` on the page; no answer is a no.
 async fn asks_true(app: &AppHandle, script: &str) -> AppResult<bool> {
+    let answer = ask(&view(app)?, script.to_owned(), Duration::from_secs(2)).await?;
+    Ok(answer.as_deref() == Some("true"))
+}
+
+/// What `script` answers on the page, as JSON; none when it takes longer than `wait`.
+async fn ask<R: Runtime>(view: &Webview<R>, script: String, wait: Duration) -> tauri::Result<Option<String>> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let tx = Mutex::new(Some(tx));
-    view(app)?.eval_with_callback(script, move |result| {
+    view.eval_with_callback(script, move |result| {
         if let Some(tx) = tx.lock().ok().and_then(|mut slot| slot.take()) {
-            let _ = tx.send(result == "true");
+            let _ = tx.send(result);
         }
     })?;
-    Ok(matches!(tokio::time::timeout(Duration::from_secs(2), rx).await, Ok(Ok(true))))
+    Ok(tokio::time::timeout(wait, rx).await.ok().and_then(Result::ok))
 }
 
 fn browse(app: &AppHandle, url: &Url) -> AppResult<()> {
@@ -180,7 +221,7 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
 
     let (nav_app, nav_origin) = (app.clone(), origin.clone());
     let (new_app, new_origin) = (app.clone(), origin.clone());
-    let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(blank))
+    let mut builder = WebviewBuilder::new(LABEL, WebviewUrl::External(blank))
         .incognito(true)
         .focused(false)
         .background_color(colour)
@@ -249,6 +290,9 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
             }
             let _ = webview.app_handle().emit(EVENT_TITLE, title);
         });
+    if let Some(typed) = drafts().start_script(origin) {
+        builder = builder.initialization_script(typed);
+    }
     let at = rect(area);
     hold(None);
     let view = window.add_child(builder, at.position, at.size)?;
@@ -346,8 +390,14 @@ pub fn send_script(app: &AppHandle, script: &str) {
     }
 }
 
-pub fn close(app: &AppHandle) -> AppResult<()> {
+/// Off the screen at once; what was typed on it goes to the next page.
+pub async fn close(app: &AppHandle, origin: &Url) -> AppResult<()> {
+    if let Some(view) = app.get_webview(LABEL) {
+        let _ = view.hide();
+        keep_drafts(app, origin).await;
+    }
     hold(None);
+    // Signing out may have closed it meanwhile.
     if let Some(view) = app.get_webview(LABEL) {
         view.close()?;
     }

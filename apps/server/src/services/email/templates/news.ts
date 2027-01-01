@@ -9,6 +9,15 @@ import { EmailDataError, type Template } from "./registry";
 
 const PARAGRAPH_BREAK = /\n\s*\n/;
 
+const PREVIEW_MAX = 120;
+const LAST_WORD = /\s+\S*$/;
+
+/** The start of the news for the inbox preview, never cut inside a word. */
+const preview = (text: string): string =>
+	text.length <= PREVIEW_MAX
+		? text
+		: `${text.slice(0, PREVIEW_MAX).replace(LAST_WORD, "")}\u2026`;
+
 /** Hero size as shown: 600 wide, at most 300 tall. */
 const HERO_MAX = 300;
 
@@ -67,7 +76,7 @@ export const news: Template = (data, ctx) => {
 			: null,
 		kicker: { label: "News", tone: "blue" },
 		reason: REASONS.news,
-		preheader: paragraphs[0]?.slice(0, 120) ?? d.title,
+		preheader: preview(paragraphs[0] ?? d.title),
 		subject: d.title,
 		title: d.title,
 	});

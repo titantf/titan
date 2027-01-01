@@ -167,7 +167,7 @@ export async function createCopies(
 
 /* ----------------------------------- end ---------------------------------- */
 
-const endInput = (row: InventoryRowLean, end: ItemEnd) => ({
+export const endInput = (row: InventoryRowLean, end: ItemEnd) => ({
 	actorId: end.actorId,
 	event: end.event,
 	fromUserId: row.userId,

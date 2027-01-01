@@ -118,6 +118,27 @@ async fn an_update_keeps_edited_pictures_until_a_repair() {
 }
 
 #[tokio::test]
+async fn an_install_after_an_uninstall_keeps_edited_pictures() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    publish(&site, "1", &[OLD, KEPT]);
+    player.install(InstallMode::Install).await.expect("install");
+    let mine = player.folder().join(KEPT.0);
+    write(&mine, "edited by the player");
+    uninstall(&player.state, "weare-titan").await.expect("uninstall");
+    assert!(mine.is_file() && !player.has(OLD.0));
+
+    player.state.settings.write().await.picture_packs.insert("weare-titan".to_owned(), player.folder());
+    let report = player.install(InstallMode::Install).await.expect("install again");
+    assert_eq!(report.downloaded_files, 1);
+    assert!(player.has(OLD.0));
+    assert_eq!(std::fs::read_to_string(&mine).expect("read"), "edited by the player");
+
+    player.install(InstallMode::Repair).await.expect("repair");
+    assert_eq!(std::fs::read_to_string(&mine).expect("read"), KEPT.1);
+}
+
+#[tokio::test]
 async fn a_picture_from_a_stopped_update_still_gets_the_next_one() {
     let site = Site::start().await;
     let player = Player::new(&site);

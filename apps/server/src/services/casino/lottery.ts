@@ -205,7 +205,7 @@ async function drawLottery(
 			ref,
 			{ steamId: winning.steamId, userId: winning.userId },
 			session,
-			{ method: "reward", silent: true }
+			{ found: { method: "reward", silent: true } }
 		);
 		await LotteryModel.updateOne(
 			{ _id: lottery._id },

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { Button } from "heroui-native/button";
 import { useThemeColor } from "heroui-native/hooks";
 import { FlatList, Pressable, Text, View } from "react-native";
@@ -17,7 +17,7 @@ import {
 	mapInfiniteItems,
 } from "@/lib/cache";
 import { timeAgo } from "@/lib/format";
-import { openLink } from "@/lib/navigate";
+import { openLink, openScreen } from "@/lib/navigate";
 import { notificationMessage } from "@/lib/notification-text";
 import { keys, paths } from "@/lib/query-keys";
 import type { Me, NotificationItem } from "@/lib/types";
@@ -120,7 +120,7 @@ function SettingsButton() {
 			accessibilityRole="button"
 			className="px-2 active:opacity-60"
 			hitSlop={8}
-			onPress={() => router.push("/settings/notifications")}
+			onPress={() => openScreen("/settings/notifications")}
 		>
 			<Ionicons color={foreground} name="settings-outline" size={20} />
 		</Pressable>

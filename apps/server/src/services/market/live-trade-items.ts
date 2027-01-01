@@ -44,7 +44,9 @@ export async function valued(
 	);
 	return items.map(({ inventoryItemId, item, itemId, lockReason }) => {
 		const price = itemId ? prices.get(itemId) : undefined;
-		const shop = itemId && item.price > 0 ? item.price : null;
+		// A price in gems (#233) counts for what the gems are worth in credits.
+		const worth = item.shopValue ?? item.price;
+		const shop = itemId && worth > 0 ? worth : null;
 		return {
 			inventoryItemId,
 			item,

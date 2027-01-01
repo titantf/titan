@@ -1,0 +1,21 @@
+// SourceMod reads this file after its own gamedata/sm-tf2.games.txt: a value here wins.
+// Only values that are wrong in the pinned build (1.12.0-git7265) belong here. Take one out again when the
+// pin moves to a build that has it: game/server/gamedata-check.py says so when a TF2 update moves it.
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			// CTFGameRules::IsHolidayActive, one too low in the pinned build: TF2_IsHolidayActive() called the
+			// function next to it. Right upstream since alliedmodders/sourcemod#2630.
+			"IsHolidayActive"
+			{
+				"windows"	"140"
+				"windows64"	"140"
+				"linux"		"141"
+				"linux64"	"141"
+			}
+		}
+	}
+}

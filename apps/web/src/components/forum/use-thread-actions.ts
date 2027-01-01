@@ -4,6 +4,7 @@ import type {
 	ForumNotifyLevel,
 	NotifyLevelResponse,
 } from "@hype/contracts/forum";
+import { type OwnReaction, withReaction } from "@hype/contracts/reaction-state";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
@@ -11,7 +12,6 @@ import { deleteOrGone } from "@/lib/delete-gone";
 import { errorMessage } from "@/lib/error-message";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
-import { type OwnReaction, withReaction } from "./own-reaction";
 import type {
 	ReactionGroup,
 	ThreadDetail,

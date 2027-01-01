@@ -23,6 +23,7 @@ import { nextPageNumber } from "@/lib/cache";
 import { formatNumber } from "@/lib/format";
 import { inventoryCountsLabel } from "@/lib/inventory";
 import { copyName } from "@/lib/item-copy";
+import { openScreen } from "@/lib/navigate";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -49,7 +50,7 @@ function ItemRow({
 				accessibilityRole="button"
 				className="flex-1 flex-row items-center gap-3 py-3 pl-4 active:opacity-60"
 				onPress={() =>
-					router.push({ params: { id: item.id }, pathname: "/inventory/[id]" })
+					openScreen({ params: { id: item.id }, pathname: "/inventory/[id]" })
 				}
 			>
 				<ItemThumb item={item} />

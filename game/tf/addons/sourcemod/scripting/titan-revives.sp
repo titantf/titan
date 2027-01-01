@@ -94,6 +94,7 @@ ConVar g_cvHoldLimit;
 bool g_bActive;
 bool g_bPrompted[MAXPLAYERS + 1];
 float g_fTeamChange[MAXPLAYERS + 1]; // GetGameTime() when the player last changed team
+bool g_bSelfKill[MAXPLAYERS + 1];    // their last death was their own doing: reviving them pays nothing (#6411)
 
 #include "titan-revives/gate.sp"
 #include "titan-revives/native.sp"
@@ -203,6 +204,7 @@ public void OnClientDisconnect(int client)
 	Beam_StopFrom(client);
 	g_bPrompted[client] = false;
 	g_fTeamChange[client] = 0.0;
+	g_bSelfKill[client] = false;
 	g_bHudOn[client] = false;
 	Box_Reset(client);
 }
@@ -233,14 +235,25 @@ public void OnEntityDestroyed(int entity)
 
 public void Event_ReviveDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bActive || !Revives_RoundOpen() || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	if (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER)
 	{
 		return;
 	}
 	int userid = event.GetInt("userid");
-	// A self kill (the kill command, own rockets) leaves no marker: no revive XP on demand.
-	if (userid == event.GetInt("attacker"))
+	bool self = userid == event.GetInt("attacker");
+	g_bSelfKill[GetClientOfUserId(userid)] = self;
+	if (!g_bActive || !Revives_RoundOpen())
 	{
+		return;
+	}
+	// A self kill (the kill command, own rockets) leaves no marker of this plugin: no revive XP on demand.
+	// In MvM TF2 makes its own for every death. The one of the kill command goes.
+	if (self)
+	{
+		if (event.GetInt("customkill") == TF_CUSTOM_SUICIDE)
+		{
+			CreateTimer(0.1, Timer_RemoveSelfKillMarker, userid, TIMER_FLAG_NO_MAPCHANGE);
+		}
 		return;
 	}
 	CreateTimer(0.2, Timer_EnsureReviveMarker, userid, TIMER_FLAG_NO_MAPCHANGE);
@@ -291,6 +304,25 @@ public void Event_ReviveTeam(Event event, const char[] name, bool dontBroadcast)
 		Prompt_Stop(client);
 		Hold_Cancel(client);
 	}
+}
+
+/** TF2's marker of a player who used the kill command (#6411). */
+public Action Timer_RemoveSelfKillMarker(Handle timer, any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client < 1 || !IsClientInGame(client) || IsPlayerAlive(client))
+	{
+		return Plugin_Stop;
+	}
+	int marker = -1;
+	while ((marker = FindEntityByClassname(marker, "entity_revive_marker")) != -1)
+	{
+		if (Markers_Owner(marker) == client && !Markers_IsOwn(marker))
+		{
+			AcceptEntityInput(marker, "Kill");
+		}
+	}
+	return Plugin_Stop;
 }
 
 public Action Timer_EnsureReviveMarker(Handle timer, any userid)

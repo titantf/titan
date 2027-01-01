@@ -5,7 +5,6 @@ import {
 	type DefenceBoard,
 	type DefenceBoardRow,
 } from "@hype/contracts/farm-defence";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Table,
@@ -18,6 +17,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { cn } from "@hype/ui/lib/utils";
 
+import { QueryError } from "@/components/site/query-state";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { formatNumber } from "@/lib/format";
@@ -99,7 +99,7 @@ function BoardTable({
  * a count a browser sent.
  */
 export function DefenceBoardSection() {
-	const { data, isError, isPending, isRefetching, refetch } = useDefenceBoard();
+	const { data, error, isError, isPending, refetch } = useDefenceBoard();
 	const [stored, setStored] = useStoredValue(TAB_KEY);
 	const tab = stored === "allTime" ? "allTime" : "today";
 	return (
@@ -138,21 +138,12 @@ export function DefenceBoardSection() {
 				</div>
 			) : null}
 			{isError && !data ? (
-				<div className="flex flex-wrap items-center gap-3 rounded-xl bg-tint px-4 py-6 text-sm">
-					<p className="text-muted-foreground">
-						The leaderboard could not be loaded.
-					</p>
-					<Button
-						disabled={isRefetching}
-						onClick={() => {
-							refetch().catch(() => undefined);
-						}}
-						size="sm"
-						variant="outline"
-					>
-						Try again
-					</Button>
-				</div>
+				<QueryError
+					className="rounded-xl bg-tint"
+					error={error}
+					onRetry={refetch}
+					title="Couldn't load the leaderboard"
+				/>
 			) : null}
 			{data ? (
 				<BoardTable

@@ -22,6 +22,7 @@ import { isCraftedQuality } from "@hype/contracts/items";
 import {
 	ChemistryBenchModel,
 	ChemistrySetProgressModel,
+	mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -168,16 +169,12 @@ export function startSet(
 				"You already have this set running. Complete or abandon it first."
 			);
 		}
-		const from = await destroyRows(
-			owner,
-			item._id,
-			[row._id],
-			"chemistry.start",
-			session
-		);
+		const runId = new mongoose.Types.ObjectId();
+		const from = await destroyRows(owner, item._id, [row._id], runId, session);
 		const [run] = await ChemistrySetProgressModel.create(
 			[
 				{
+					_id: runId,
 					added: 0,
 					...from,
 					needed: recipe.copiesNeeded,
@@ -246,7 +243,7 @@ export function addCopies(
 			owner,
 			run.targetItemId as Id,
 			rows,
-			"chemistry.add",
+			run._id as Id,
 			session
 		);
 		const updated = await ChemistrySetProgressModel.findOneAndUpdate(

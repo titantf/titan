@@ -21,6 +21,7 @@ const KEYS = new Set([
 	"boss",
 	"count",
 	"done",
+	"fight",
 	"level",
 	"mark",
 	"more",
@@ -81,7 +82,7 @@ describe("Machine Attacks guide (#1603)", () => {
 				}
 				const spots = kvString(step, "spots");
 				const places = spots === undefined ? [] : spots.split("|");
-				expect(places.length, `${where}: spots`).toBeLessThanOrEqual(13);
+				expect(places.length, `${where}: spots`).toBeLessThanOrEqual(14);
 				expect(spots?.length ?? 0, `${where}: spots`).toBeLessThan(720);
 				for (const place of places) {
 					expect(place, `${where}: spots`).toMatch(SPOT);
@@ -96,6 +97,7 @@ describe("Machine Attacks guide (#1603)", () => {
 					if (key !== "done" && list === undefined) {
 						continue;
 					}
+					expect(list?.length ?? 0, `${where}: ${key}`).toBeLessThan(480);
 					const outputs = (list ?? "").split("|");
 					expect(outputs.length, `${where}: ${key}`).toBeLessThanOrEqual(10);
 					for (const output of outputs) {

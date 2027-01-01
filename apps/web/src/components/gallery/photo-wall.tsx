@@ -26,18 +26,24 @@ const SIZES =
 const WIDE_SIZES =
 	"(min-width: 1500px) 34vw, (min-width: 1180px) 40vw, (min-width: 860px) 50vw, (min-width: 520px) 66vw, 100vw";
 
+/** The top tiles of a phone: they load ahead of the page's scripts. */
+const FIRST_TILES = 4;
+
 function Tile({
 	image,
 	set,
 	base,
 	varied,
 	eager,
+	first,
 }: {
 	image: GalleryImage;
 	set: GallerySetId;
 	base: string;
 	varied: boolean;
 	eager: boolean;
+	/** One of the first on the screen: ahead of the scripts. */
+	first: boolean;
 }) {
 	const shape = tileShape(image, varied);
 	const title = captionOf(image);
@@ -64,6 +70,7 @@ function Tile({
 								alt=""
 								className={cn("size-full object-cover", VIEWER_THUMB)}
 								decoding="async"
+								fetchPriority={first ? "high" : undefined}
 								height={image.height}
 								loading={eager ? "eager" : "lazy"}
 								ref={imageRef}
@@ -127,6 +134,7 @@ export function PhotoWall({
 					<Tile
 						base={base}
 						eager={index < eagerCount}
+						first={index < Math.min(eagerCount, FIRST_TILES)}
 						image={image}
 						key={image.id}
 						set={set}

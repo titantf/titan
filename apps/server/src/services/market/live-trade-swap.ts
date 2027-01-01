@@ -12,6 +12,7 @@ import { Effect } from "effect";
 import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { transaction } from "../../lib/effect/services";
 import { ITEM_BROKEN } from "../inventory/broken";
+import { ITEM_STACK } from "../inventory/old-stack";
 
 import {
 	type Actor,
@@ -48,7 +49,7 @@ class TableMoved extends Error {
 const isVoid = (error: unknown): error is InsufficientFunds | TradeInvalid =>
 	error instanceof TradeInvalid || error instanceof InsufficientFunds;
 
-const GONE_CODES = new Set(["ITEM_UNAVAILABLE", ITEM_BROKEN]);
+const GONE_CODES = new Set(["ITEM_UNAVAILABLE", ITEM_BROKEN, ITEM_STACK]);
 
 /** The rows of one side, or `TableMoved` when one is not there any more. */
 const sideRows = (

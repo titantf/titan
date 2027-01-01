@@ -9,15 +9,14 @@ import {
 import { WORKSHOP_PUBLISH_STEPS } from "@hype/contracts/workshop-publish";
 import {
 	type mongoose,
+	StoreItemChangeModel,
 	type WorkshopDesign,
 	WorkshopDesignModel,
 	WorkshopPublishModel,
 	type WorkshopPublishRow,
-	WorkshopUploadModel,
 } from "@hype/db";
 
 import type { ClientSession, ObjectId } from "../common";
-import { LIVE } from "../uploads";
 
 type Id = ObjectId | string;
 
@@ -51,20 +50,17 @@ const drawnFile = ({
 	designerKind(kind as DesignerKindId).picture?.folder ? picture : "";
 
 /**
- * The sound or picture sent with a submission. A picture that staff removed
- * is still named: its item is then not published and stays without a price.
+ * The sound or picture sent with a submission. One that staff removed is still
+ * named: its item is then not published and stays without a price (#6578).
  */
 export async function filesOf(submissionId: Id): Promise<SubmittedFiles> {
 	const design = await WorkshopDesignModel.findOne(
 		{ workshopId: submissionId },
 		{ kind: 1, picture: 1, uploadId: 1 }
 	).lean<Pick<WorkshopDesign, "kind" | "picture" | "uploadId">>();
-	const upload = design?.uploadId
-		? await WorkshopUploadModel.exists({ ...LIVE, _id: design.uploadId })
-		: null;
 	return {
 		picture: design ? drawnFile(design) : "",
-		uploadId: upload ? (design?.uploadId ?? null) : null,
+		uploadId: design?.uploadId ?? null,
 	};
 }
 
@@ -102,6 +98,8 @@ export async function requestPublish(
 			$set: {
 				...freshStart(now),
 				...heldPlace,
+				// A price that was never set yet stays the one that waits.
+				...(heldPrice === null ? {} : { heldCurrency, heldPrice }),
 				itemId,
 				picture,
 				uploadId,
@@ -131,14 +129,42 @@ export async function requestPublish(
 	);
 }
 
-/** A close or delete: take out what was published. Nothing was: no-op. */
+/**
+ * A close or delete: take out what was published, or what an item made before
+ * this publishing existed has in the shop (#6577). Nothing was: no-op.
+ */
 export async function requestRemoval(
 	session: ClientSession,
 	submissionId: Id
 ): Promise<void> {
-	await WorkshopPublishModel.updateOne(
+	const now = new Date();
+	const asked = await WorkshopPublishModel.updateOne(
 		{ submissionId, wanted: "published" },
-		{ $set: { ...freshStart(new Date()), wanted: "removed" } },
+		{ $set: { ...freshStart(now), wanted: "removed" } },
 		{ session }
+	);
+	if (asked.matchedCount > 0) {
+		return;
+	}
+	const made = await StoreItemChangeModel.findOne(
+		{ submissionId },
+		{ itemId: 1 }
+	)
+		.session(session)
+		.lean<{ itemId: ObjectId }>();
+	if (!made) {
+		return;
+	}
+	// A row that is there is a removal already: it stays as it is.
+	await WorkshopPublishModel.updateOne(
+		{ submissionId },
+		{
+			$setOnInsert: {
+				...freshStart(now),
+				itemId: made.itemId,
+				wanted: "removed",
+			},
+		},
+		{ session, upsert: true }
 	);
 }

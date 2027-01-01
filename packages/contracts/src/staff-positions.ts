@@ -6,8 +6,8 @@
  * Positions a player can apply for. Admin is open to current moderators only;
  * Hero (legacy apply.php) is a community title, not a staff role, open to any
  * player who is not staff. Card designer (#897) draws a Series 7 card: open
- * to any signed-in player, staff included, while CARD_DESIGNER_APPLICATIONS_OPEN
- * (./card-designers.ts) is true.
+ * to any signed-in player, staff included, until its deadline
+ * (`cardDesignerApplicationsOpen`, ./card-designers.ts).
  */
 export const STAFF_POSITIONS = [
 	"moderator",

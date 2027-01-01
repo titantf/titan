@@ -273,6 +273,23 @@ test("a removed member's invites open nothing any more", async () => {
 	expect((await ok("/join", other, { id })).party?.members).toHaveLength(2);
 });
 
+test("of many, the five newest are shown, the newest first", async () => {
+	const sent: string[] = [];
+	for (let n = 0; n < 6; n += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: one invite after the other
+		const host = await makeUser();
+		const { party } = await ok("/invites", host, { steamId: friend.steamId });
+		const id = party?.id ?? "";
+		await PartyModel.updateOne(
+			{ _id: id },
+			{ $set: { "invites.0.sentAt": new Date(Date.now() - (6 - n) * 1000) } }
+		);
+		sent.push(id);
+	}
+	const { invites } = await read(friend);
+	expect(invites.map(({ id }) => id)).toEqual(sent.slice(1).reverse());
+});
+
 test("a question to join that lapsed can be asked again", async () => {
 	const { id } = await start({ joinMode: "ask" });
 	const asked = async () => {

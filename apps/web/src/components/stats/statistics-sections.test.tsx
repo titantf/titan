@@ -174,7 +174,9 @@ describe("ServerSessions", () => {
 		expect(html).toContain("1.2.3.4:27015");
 		// The numbers that do not fit a phone are in the sort menu.
 		expect(html).toContain("max-w-0");
-		expect(html).toContain("Sessions and playtime, all time");
+		// Two tables, two counts: the name of each says which (#6471).
+		expect(html).toContain("Finished sessions per server");
+		expect(html).toContain("Joins and playtime, all time");
 		expect(html).not.toContain("No server sessions recorded yet");
 	});
 });

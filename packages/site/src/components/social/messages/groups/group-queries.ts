@@ -16,6 +16,7 @@ import type {
 	GroupTyping,
 } from "@hype/contracts/group-chats";
 import {
+	type QueryClient,
 	type QueryKey,
 	useInfiniteQuery,
 	useQuery,
@@ -23,7 +24,7 @@ import {
 import { useRef } from "react";
 
 import type { AuthorSummary } from "@/components/social/types";
-import { api } from "@/lib/api-client";
+import { api, withQuery } from "@/lib/api-client";
 import {
 	GROUP_CHATS_KEY,
 	groupChatKey,
@@ -56,6 +57,13 @@ export type ChatPlace = Pick<ChatCard, "id" | "ref">;
 
 export const messagesKey = (id: string) =>
 	[...groupChatKey(id), "messages"] as const;
+
+/** Drops what was read of a chat the viewer left; the list is read again. */
+export function forgetChat(queryClient: QueryClient, id: string): void {
+	queryClient.removeQueries({ queryKey: groupChatKey(id) });
+	queryClient.removeQueries({ queryKey: groupTypingKey(id) });
+	queryClient.invalidateQueries({ queryKey: GROUP_CHATS_KEY });
+}
 
 /** The list of chats. `initial` is what the page read. */
 export function useGroupChats(initial?: ChatListView) {
@@ -133,10 +141,15 @@ export function useTypingSignal(ref: string) {
 	};
 }
 
+/**
+ * Sends to the chat that is open. The address `guild` is another chat after
+ * the viewer changed guild, so the id goes with it: the server then refuses
+ * what was written for the old guild (#6691).
+ */
 export const useSendGroupMessage = ({ id, ref }: ChatPlace) =>
 	useSendTo<ChatMessageView, ChatView>({
 		listKey: GROUP_CHATS_KEY,
-		path: `${chatPath(ref)}/messages`,
+		path: withQuery(`${chatPath(ref)}/messages`, { chatId: id }),
 		queryKey: messagesKey(id),
 	});
 

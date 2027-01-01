@@ -1,5 +1,5 @@
 // Our build of Roll the Dice (#1813): upstream's 2.5.5 commit with a compiler
-// patch and the Pumpkin Trail fix, built the same way by CI, setup.sh and the
+// patch and the fixes of eight perks, built the same way by CI, setup.sh and the
 // plugin releases. Source pins; the build itself is a step of game.yml.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
@@ -42,13 +42,24 @@ describe("Roll the Dice build (#1813)", () => {
 		).toBe(true);
 	});
 
+	test("PowerPlay ends for a player who has an outline already (#6531)", () => {
+		const patch = read(`${RTD}/faults.patch`);
+		// AttachGlow makes no second outline and the perk returns there, so
+		// it has to be marked as on before that.
+		expect(patch.indexOf("+\tg_eInGodmode.Set(client);")).toBeGreaterThan(-1);
+		expect(patch.indexOf("+\tg_eInGodmode.Set(client);")).toBeLessThan(
+			patch.indexOf(" \tint iGlow = AttachGlow(client);")
+		);
+		expect(changed(patch, REMOVED)).toContain("g_eInGodmode.Set(client);");
+	});
+
 	test("the source is upstream's 2.5.5 commit", () => {
 		const pin = read(`${RTD}/fork.env`);
 		expect(pin).toContain("RTD_REPO=https://github.com/Phil25/RTD.git\n");
 		expect(pin).toContain(
 			"RTD_COMMIT=26aba4fc19b7390fd1e4a8b341bb25abfae4e068\n"
 		);
-		for (const patch of [...SM112, "pumpkintrail.patch"]) {
+		for (const patch of [...SM112, "pumpkintrail.patch", "faults.patch"]) {
 			expect(fetchScript).toContain(`"$DIR/${patch}"`);
 		}
 		// GPL-3.0: the licence comes with the source.

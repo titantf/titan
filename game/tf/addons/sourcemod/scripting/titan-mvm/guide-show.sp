@@ -5,7 +5,7 @@
 
 #include "guide-route.sp"
 
-#define GUIDE_ANNOTATION_ID 88420   // to 88433: one per place, the last for `at`; !spot has 88400 to 88411
+#define GUIDE_ANNOTATION_ID 88420   // to 88434: one per place, the last for `at`; !spot has 88400 to 88411
 #define GUIDE_HEIGHT 16.0           // the marker points this high over the place
 #define GUIDE_FIND_WAIT 5.0         // seconds between two looks for a place that is not there yet
 

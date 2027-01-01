@@ -61,6 +61,7 @@ export type {
 	ForumCategoryDto,
 	ForumComment,
 	ForumCommentList,
+	ReactionGroup,
 	ThreadDetail,
 	ThreadFeedPage,
 	ThreadListItem,

@@ -1,5 +1,6 @@
-// Emote reactions as the API shows them: grouped by emote, with who reacted.
-// A thread's own, or those of a whole page of replies in one read (#1235).
+// Reactions as the API shows them: grouped by emote or emoji, with who
+// reacted. A thread's own, or those of a whole page of replies in one read
+// (#1235). Posts and comments of the feed use the same groups (#6345).
 import type { EmoteLite, ReactionGroup } from "@hype/contracts/forum";
 import { ForumCommentReactionModel, ForumReactionModel } from "@hype/db";
 import { authorOf, type ForumAuthor, loadAuthors } from "./authors";
@@ -11,7 +12,9 @@ const THREAD_MAX = 5000;
 /** Reactions read for one page of replies. */
 const REPLIES_MAX = 10_000;
 
-interface ReactionRow {
+export interface ReactionRow {
+	/** A standard emoji (#6344): it names itself and has no picture. */
+	emoji?: string | null;
 	emoteId: ObjectId;
 	userId: ObjectId;
 }
@@ -24,7 +27,7 @@ interface Names {
 async function namesOf(rows: readonly ReactionRow[]): Promise<Names> {
 	const [authors, emotes] = await Promise.all([
 		loadAuthors(rows.map((r) => r.userId)),
-		findEmotesByIds(rows.map((r) => r.emoteId)),
+		findEmotesByIds(rows.filter((r) => !r.emoji).map((r) => r.emoteId)),
 	]);
 	return { authors, emotes };
 }
@@ -39,10 +42,10 @@ function groupByEmote(
 	for (const row of rows) {
 		const key = String(row.emoteId);
 		const emote = emotes.get(key) ?? {
-			id: key,
+			id: row.emoji || key,
 			image: "",
 			mine: false,
-			name: "unknown",
+			name: row.emoji || "unknown",
 		};
 		const group = groups.get(key) ?? {
 			count: 0,
@@ -62,13 +65,29 @@ function groupByEmote(
 	);
 }
 
+/** The groups of `rows` by what they are on; one without any is left out. */
+export async function groupsBy<T extends ReactionRow>(
+	rows: readonly T[],
+	targetOf: (row: T) => ObjectId,
+	viewerId?: string
+): Promise<Map<string, ReactionGroup[]>> {
+	if (rows.length === 0) {
+		return new Map();
+	}
+	const names = await namesOf(rows);
+	const byTarget = Map.groupBy(rows, (row) => String(targetOf(row)));
+	return new Map(
+		[...byTarget].map(([id, own]) => [id, groupByEmote(own, names, viewerId)])
+	);
+}
+
 /** The reactions on a thread. */
 export async function threadReactions(
 	threadId: ObjectId,
 	viewerId?: string
 ): Promise<ReactionGroup[]> {
 	const rows = await ForumReactionModel.find({ threadId })
-		.select({ emoteId: 1, userId: 1 })
+		.select({ emoji: 1, emoteId: 1, userId: 1 })
 		.limit(THREAD_MAX)
 		.lean<ReactionRow[]>();
 	return rows.length === 0
@@ -84,15 +103,8 @@ export async function replyReactions(
 	const rows = await ForumCommentReactionModel.find({
 		commentId: { $in: [...commentIds] },
 	})
-		.select({ _id: 0, commentId: 1, emoteId: 1, userId: 1 })
+		.select({ _id: 0, commentId: 1, emoji: 1, emoteId: 1, userId: 1 })
 		.limit(REPLIES_MAX)
 		.lean<(ReactionRow & { commentId: ObjectId })[]>();
-	if (rows.length === 0) {
-		return new Map();
-	}
-	const names = await namesOf(rows);
-	const byReply = Map.groupBy(rows, (row) => String(row.commentId));
-	return new Map(
-		[...byReply].map(([id, own]) => [id, groupByEmote(own, names, viewerId)])
-	);
+	return groupsBy(rows, (row) => row.commentId, viewerId);
 }

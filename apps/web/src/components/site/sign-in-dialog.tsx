@@ -7,6 +7,22 @@ import { type ReactNode, useEffect, useState } from "react";
 import { EmailLinkForm } from "@/components/site/email-link-form";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
+const LOGIN = "/login";
+
+/**
+ * Whether the dialog is open. A slot keeps its last page, and so this state,
+ * through a navigation it doesn't match (the Terms link inside). Away from
+ * /login a closed dialog is set to open again, for the next sign-in link.
+ */
+export function useLoginOpen(pathname: string) {
+	const [open, setOpen] = useState(true);
+	const isHere = pathname === LOGIN;
+	if (!(isHere || open)) {
+		setOpen(true);
+	}
+	return { isHere, open, setOpen };
+}
+
 /**
  * Sign-in opened from a link inside the site (`/login`), over the page it
  * was opened from: the intercepted /login (app/(site)/@modal/(.)login,
@@ -18,10 +34,8 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 export function SignInDialog({ children }: { children: ReactNode }) {
 	const router = useRouter();
 	const pathname = usePathname();
-	const [open, setOpen] = useState(true);
-	// A slot keeps its last page through a navigation it doesn't match (the
-	// Terms link inside): the dialog shows only on /login itself.
-	if (pathname !== "/login") {
+	const { isHere, open, setOpen } = useLoginOpen(pathname);
+	if (!isHere) {
 		return null;
 	}
 	return (
@@ -74,7 +88,7 @@ function pageUnderneath(): string | undefined {
 	const previous = new URL(url);
 	if (
 		previous.origin !== window.location.origin ||
-		previous.pathname === "/login"
+		previous.pathname === LOGIN
 	) {
 		return;
 	}

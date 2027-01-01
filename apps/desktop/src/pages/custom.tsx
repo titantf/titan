@@ -27,7 +27,11 @@ import {
 	filterEntries,
 	type InstallFilter,
 } from "../lib/installs";
-import { rowId, setInstallsView, useInstallsView } from "../lib/installs-view";
+import {
+	rowKeys,
+	setInstallsView,
+	useInstallsView,
+} from "../lib/installs-view";
 import { useCommand, useCustom } from "../lib/queries";
 
 const FILTERS: [InstallFilter, string][] = [
@@ -116,6 +120,8 @@ export function CustomPage() {
 		() => filterEntries(data?.entries ?? [], filter, wanted),
 		[data, filter, wanted]
 	);
+
+	const keyOf = useMemo(() => rowKeys(data?.entries ?? []), [data]);
 
 	// One branch per entry that ships the file. Entries come sorted the way TF2
 	// searches tf/custom, so the first one is the copy the game loads.
@@ -207,7 +213,7 @@ export function CustomPage() {
 							</thead>
 							<tbody>
 								{entries.map((entry) => (
-									<InstallationRow entry={entry} key={rowId(entry)} />
+									<InstallationRow entry={entry} key={keyOf(entry)} />
 								))}
 								{entries.length === 0 ? (
 									<tr>

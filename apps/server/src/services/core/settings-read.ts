@@ -104,6 +104,7 @@ function soundsOf(
 		mentionSound: stored?.mentionSound ?? 0,
 		mentionSounds: stored?.mentionSounds ?? true,
 		mentionSoundVolume: stored?.mentionSoundVolume ?? 100,
+		merchantVoices: stored?.merchantVoices ?? true,
 		music: stored?.music ?? true,
 		roundEndMusic: stored?.roundEndMusic ?? true,
 		roundStartMusic: stored?.roundStartMusic ?? true,

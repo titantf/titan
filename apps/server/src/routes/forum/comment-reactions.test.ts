@@ -192,6 +192,48 @@ describe("a reaction on a reply", () => {
 		await expectRefused(await react(bob, newId()), 404, "COMMENT_NOT_FOUND");
 	});
 
+	test("with an emote that was deleted since is taken back (#6364)", async () => {
+		const emoteId = newId();
+		const toThread = (method: string, body: object) =>
+			call(method, `/api/forum/threads/${threadId}/reactions`, bob, {
+				emoteId,
+				...body,
+			});
+		await EmoteModel.create({
+			_id: oid(emoteId),
+			creatorId: oid(alice.id),
+			image: "/emotes/gone.png",
+			name: "gone",
+			steamId: alice.steamId,
+		});
+		await answerOf(await react(bob, replyId, { emoteId }));
+		await answerOf(await toThread("PUT", { reacted: true }));
+		await EmoteModel.deleteOne({ _id: oid(emoteId) });
+
+		const gone = { reacted: false, reactions: [], reward: null };
+		expect(
+			await answerOf(await react(bob, replyId, { emoteId, reacted: false }))
+		).toEqual(gone);
+		expect(await answerOf(await toThread("POST", {}))).toEqual(gone);
+		// Sent again with its state: still off.
+		expect(await answerOf(await toThread("PUT", { reacted: false }))).toEqual(
+			gone
+		);
+		const thread = await ForumThreadModel.findById(threadId).lean();
+		expect(thread?.reactionCount).toBe(0);
+		// Nobody adds it again.
+		await expectRefused(
+			await react(bob, replyId, { emoteId }),
+			400,
+			"INVALID_EMOTE"
+		);
+		await expectRefused(
+			await toThread("PUT", { reacted: true }),
+			400,
+			"INVALID_EMOTE"
+		);
+	});
+
 	test("is refused on a deleted reply and on what is under it", async () => {
 		const nested = await makeNested();
 		await ForumCommentModel.updateOne({ _id: replyId }, { deleted: 1 });
@@ -267,15 +309,15 @@ describe("the author hears about a reaction", () => {
 		expect(await told(alice)).toEqual([]);
 	});
 
-	test("not from a player they blocked", async () => {
+	test("a player they blocked cannot react (#6345)", async () => {
 		await BlockModel.create({
 			blockedId: oid(bob.id),
 			blockerId: oid(alice.id),
 		});
-		await answerOf(await react(bob, replyId));
-		await answerOf(await reactToThread(bob, threadId));
+		await expectRefused(await react(bob, replyId), 403, "BLOCKED");
+		await expectRefused(await reactToThread(bob, threadId), 403, "BLOCKED");
 		expect(await told(alice)).toEqual([]);
-		// Nor of their like, which still counts.
+		// Their like still counts, and nobody hears of it.
 		const like = await call("PUT", `/api/forum/comments/${replyId}/like`, bob, {
 			liked: true,
 		});
@@ -286,5 +328,59 @@ describe("the author hears about a reaction", () => {
 				type: "forum.comment.like",
 			})
 		).toBe(0);
+	});
+});
+
+describe("an emoji (#6344)", () => {
+	test("is a reaction like an emote; what is no emoji is refused", async () => {
+		const { reactions } = await answerOf(
+			await react(bob, replyId, { emoteId: "👍🏽" })
+		);
+		expect(reactions.map((r) => [r.emote.id, r.emote.image, r.mine])).toEqual([
+			["👍🏽", "", true],
+		]);
+		for (const emoteId of ["ok", "👍👍", "7", "❤️"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one after the other
+			const res = await react(bob, replyId, { emoteId });
+			expect(res.status).toBe(400);
+		}
+	});
+});
+
+describe("the author's switch (#6345)", () => {
+	const turn = (user: TestUser, allowReactions: boolean) =>
+		call("PATCH", `/api/forum/threads/${threadId}/options`, user, {
+			allowReactions,
+		});
+	const detail = () =>
+		getJson<ThreadDetail>(`/api/forum/threads/${threadId}`, bob);
+
+	test("on by default; off hides and refuses, on brings them back", async () => {
+		await answerOf(await react(bob, replyId));
+		await answerOf(await reactToThread(bob, threadId));
+		expect((await detail()).viewer.canReact).toBe(true);
+
+		expect((await turn(bob, false)).status).toBe(403);
+		expect((await turn(alice, false)).status).toBe(200);
+		const off = await detail();
+		expect([off.reactions, off.stats.reactions, off.viewer.canReact]).toEqual([
+			[],
+			0,
+			false,
+		]);
+		expect(off.thread.allowReactions).toBe(false);
+		expect(shown((await repliesFor(bob))[0]) ?? []).toEqual([]);
+		await expectRefused(await react(bob, replyId), 403, "REACTIONS_OFF");
+		await expectRefused(
+			await reactToThread(bob, threadId),
+			403,
+			"REACTIONS_OFF"
+		);
+
+		expect((await turn(alice, true)).status).toBe(200);
+		expect((await detail()).reactions).toHaveLength(1);
+		expect(shown((await repliesFor(bob))[0])).toEqual([["smile", 1, true]]);
+		const row = await ForumThreadModel.findById(threadId).lean();
+		expect(row?.allowReactions).toBeUndefined();
 	});
 });

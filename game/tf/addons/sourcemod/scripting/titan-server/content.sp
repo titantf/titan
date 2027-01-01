@@ -322,6 +322,13 @@ static void Content_FetchPage(int page)
 	delete query;
 }
 
+/** Keep the previous complete list; the next bootstrap retries. Also when titan-api goes, as its answer never comes. */
+void Content_DropFetch()
+{
+	delete g_ContentIncoming;
+	g_bContentFetching = false;
+}
+
 public void Content_OnPage(int httpStatus, JSON body, const char[] error, any page)
 {
 	if (g_ContentIncoming == null)
@@ -331,16 +338,22 @@ public void Content_OnPage(int httpStatus, JSON body, const char[] error, any pa
 	}
 	if (httpStatus != 200 || body == null)
 	{
-		// Keep the previous complete list; the next bootstrap retries.
-		delete g_ContentIncoming;
-		g_bContentFetching = false;
+		Content_DropFetch();
 		return;
 	}
 	JSONObject obj = view_as<JSONObject>(body);
 	int pages = obj.GetInt("pages");
-	if (page == 1 && g_sContentFetchingRev[0] == '\0')
+	// The revision of the pages themselves: after a failed call titan-api answers with the saved
+	// page, which can be older than the revision asked for (#6516). The next bootstrap asks again.
+	char rev[sizeof(g_sContentFetchingRev)];
+	if (obj.GetString("rev", rev, sizeof(rev)) && rev[0] != '\0' && !StrEqual(rev, g_sContentFetchingRev))
 	{
-		obj.GetString("rev", g_sContentFetchingRev, sizeof(g_sContentFetchingRev));
+		if (page > 1)
+		{
+			Content_DropFetch();
+			return;
+		}
+		strcopy(g_sContentFetchingRev, sizeof(g_sContentFetchingRev), rev);
 	}
 	JSONArray items = view_as<JSONArray>(obj.Get("items"));
 	if (items != null)

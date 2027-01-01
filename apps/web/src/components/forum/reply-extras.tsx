@@ -1,9 +1,9 @@
+import type { OwnReaction } from "@hype/contracts/reaction-state";
 import { CircleCheckIcon, CircleXIcon, QuoteIcon } from "lucide-react";
 import type { MenuAction } from "@/components/core/action-menu";
 import type { FeedComment } from "@/components/social/types";
 import type { ReplyMarks } from "./reply-list";
 import type { ReplyReaction } from "./reply-reaction";
-import { ReactButton, ReplyReactions } from "./reply-reactions";
 
 /** What the viewer can do with a reply; none of it in a closed thread. */
 export interface ReplyActs {
@@ -24,11 +24,7 @@ export function replyExtras(
 	const { answerId, onAnswer } = marks;
 	const answer = comment.id === answerId;
 	return {
-		actions: onReact ? (
-			<ReactButton comment={comment} onReact={onReact} />
-		) : undefined,
 		answer,
-		footer: <ReplyReactions comment={comment} onReact={onReact} />,
 		moreActions: (): MenuAction[] => {
 			const actions: MenuAction[] = [];
 			if (onQuote) {
@@ -49,5 +45,8 @@ export function replyExtras(
 			}
 			return actions;
 		},
+		onReact: onReact
+			? (reaction: OwnReaction) => onReact({ ...reaction, id: comment.id })
+			: undefined,
 	};
 }

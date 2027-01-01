@@ -221,6 +221,19 @@ describe("roles section scope", () => {
 		).toBe("UNKNOWN_SERVER");
 		expect(await RoleGrantModel.countDocuments({ steamId: ADMIN })).toBe(0);
 	});
+
+	test("a deleted server in a grant does not stop a later edit of the role", async () => {
+		const [pub, mvm] = await twoServers();
+		const servers = [pub.serverId, mvm.serverId];
+		await grant(servers);
+		await GameServerModel.deleteOne({ _id: mvm.serverId });
+
+		expect(await codeOf(grant(servers, "mod"))).toBeNull();
+		expect((await rolesOn(pub)).flags?.replace(/[rt]/g, "")).toBe("cdefgjko");
+		// A new entry still has to exist.
+		const unknown = "0123456789abcdef01234567";
+		expect(await codeOf(grant([...servers, unknown]))).toBe("UNKNOWN_SERVER");
+	});
 });
 
 describe("bans by staff limited to some servers", () => {

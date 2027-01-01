@@ -28,7 +28,7 @@ import {
 	StateView,
 } from "@/components/ui";
 import { rollback, snapshot } from "@/hooks/optimistic";
-import { useApi, usePullToRefresh } from "@/hooks/use-api";
+import { type ApiState, useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
@@ -273,12 +273,13 @@ function PassProgress({
 
 function Battlepass({
 	campaign,
+	detail,
 	now,
 }: {
 	campaign: CampaignSummary;
+	detail: ApiState<BattlepassDetail>;
 	now: number;
 }) {
-	const detail = useApi<BattlepassDetail>(paths.battlepass(campaign.slug));
 	return (
 		<View>
 			<SectionTitle
@@ -301,6 +302,7 @@ function Battlepass({
 					}}
 					error={detail.error}
 					loading={detail.loading}
+					onRetry={detail.refresh}
 				/>
 			)}
 		</View>
@@ -316,11 +318,17 @@ export default function ProgressScreen() {
 		userId ? paths.contractsMine : null
 	);
 	const campaigns = useApi<{ items: CampaignSummary[] }>(paths.battlepasses);
+	const campaign = currentPass(campaigns.data?.items ?? [], now);
+	// Read here, so that a pull asks for the player's level and XP again too.
+	const pass = useApi<BattlepassDetail>(
+		userId && campaign ? paths.battlepass(campaign.slug) : null
+	);
 	const pull = usePullToRefresh(
 		dailies.refresh,
 		quests.refresh,
 		contracts.refresh,
-		campaigns.refresh
+		campaigns.refresh,
+		pass.refresh
 	);
 
 	if (!userId) {
@@ -331,7 +339,6 @@ export default function ProgressScreen() {
 
 	const active = quests.data?.active ?? [];
 	const runs = openContracts(contracts.data?.items ?? [], now);
-	const campaign = currentPass(campaigns.data?.items ?? [], now);
 
 	return (
 		<ScrollView
@@ -352,7 +359,9 @@ export default function ProgressScreen() {
 				/>
 			)}
 
-			{campaign ? <Battlepass campaign={campaign} now={now} /> : null}
+			{campaign ? (
+				<Battlepass campaign={campaign} detail={pass} now={now} />
+			) : null}
 
 			<SectionTitle>Quests</SectionTitle>
 			{active.length > 0 ? (

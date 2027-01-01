@@ -49,6 +49,7 @@ import {
 	TRADE_MAX_ITEMS_PER_SIDE,
 	TRADE_MESSAGE_MAX,
 } from "@hype/contracts/market";
+import { RHYTHM_GRACE_MS } from "@hype/contracts/rhythm-rules";
 import {
 	placeText,
 	SEASON_REWARD_TIERS,
@@ -105,6 +106,12 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 describe("casino docs quote the server's limits", () => {
+	test("hold the beat: the wait for a result", () => {
+		expect(doc("casino/hold-the-beat.mdx")).toContain(
+			`waits **${RHYTHM_GRACE_MS / 1000} seconds** for your result`
+		);
+	});
+
 	test("coinflips: stake limits, auto-cancel after 7 days", () => {
 		const page = doc("casino/coinflips.mdx");
 		expect(page).toContain(

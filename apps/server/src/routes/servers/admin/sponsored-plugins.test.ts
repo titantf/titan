@@ -56,6 +56,7 @@ const {
 	PluginUploadModel,
 	ProfileModel,
 	RoleGrantModel,
+	SponsoredPluginUploadModel,
 	mongoose,
 } = db;
 
@@ -345,6 +346,30 @@ describe("the owner removes an approved plugin", () => {
 		await addCoAdmin(serverId);
 		expect((await removePlugin(serverId, id, friend)).status).toBe(200);
 		expect(await sentTo(serverId)).toEqual([]);
+	});
+
+	test("it stays in the list while the server uses it, whatever came later", async () => {
+		const serverId = await sponsoredServer();
+		const old = await uploaded(serverId);
+		await approve(old.id);
+		const used = await uploaded(serverId, plugin("rocket", "2.0"));
+		await approve(used.id);
+		await SponsoredPluginUploadModel.insertMany(
+			Array.from({ length: 20 }, () => ({
+				name: "laser",
+				ownerId: PLAYER_ID,
+				reason: "No",
+				serverId: new mongoose.Types.ObjectId(serverId),
+				state: "refused",
+				uploader: { id: String(PLAYER_ID), role: "owner" },
+			}))
+		);
+		const olderIds = async () =>
+			(await pluginsOf(serverId)).slice(20).map(({ id }) => id);
+		// Not the first version: the next one took its place.
+		expect(await olderIds()).toEqual([used.id]);
+		expect((await removePlugin(serverId, used.id)).status).toBe(200);
+		expect(await olderIds()).toEqual([]);
 	});
 
 	test("one that waits, or that a newer one replaced, is not on it", async () => {

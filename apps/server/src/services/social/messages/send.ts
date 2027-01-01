@@ -1,7 +1,8 @@
 // Sending a private message (#249). One transaction writes the message, both
 // sides of the conversation and the bell, so a conversation never shows a
-// message its inbox does not know about. Sent twice under one
-// Idempotency-Key it is one message (lib/idempotency.ts).
+// message its inbox does not know about. Only the bell of a player who has the
+// conversation open comes later, if at all (late-bell.ts). Sent twice under
+// one Idempotency-Key it is one message (lib/idempotency.ts).
 import type { SentPrivateMessage } from "@hype/contracts/private-messages";
 import {
 	ConversationModel,
@@ -14,8 +15,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { resolveEmotes } from "../../chat/emotes";
 import { shownMentions } from "../../chat/mention-people";
+import { blockersAmong } from "../block-checks";
 import { SocialError } from "../errors";
 import { userBySteamId } from "../follows";
+import { lookLater, readLately } from "../late-bell";
 import { notify } from "../notify";
 import { messageStop, pairOf, stopError } from "./access";
 import { messageMentions } from "./mentions";
@@ -23,9 +26,6 @@ import { messageMentions } from "./mentions";
 type ObjectId = mongoose.Types.ObjectId;
 
 export const MESSAGE_NOTICE = "social.message";
-
-/** A player who read the conversation this lately has it open: no bell. */
-const READING_MS = 60_000;
 
 /** The other player of a conversation. Throws on an unknown one and yourself. */
 export async function partnerBySteamId(
@@ -96,6 +96,28 @@ async function ring(
 	);
 }
 
+/** Rings when the open conversation did not show message `seq` after all. */
+async function ringIfUnread(
+	senderId: ObjectId,
+	recipientId: ObjectId,
+	seq: number
+): Promise<void> {
+	const blockers = await blockersAmong(senderId, [recipientId]);
+	if (blockers.size > 0) {
+		return;
+	}
+	await withTransaction(async (session) => {
+		const unread = await ConversationModel.exists({
+			partnerId: senderId,
+			readSeq: { $lt: seq },
+			userId: recipientId,
+		}).session(session);
+		if (unread) {
+			await ring(senderId, recipientId, session);
+		}
+	});
+}
+
 /**
  * Sends `text` from one player to another. Throws when they may not write.
  * `picked`: SteamIDs the writer chose from the @ list.
@@ -114,7 +136,7 @@ export async function sendPrivateMessage(
 		messageMentions(text, recipientId, picked),
 		resolveEmotes([text]),
 	]);
-	const sent = await withTransaction(async (session) => {
+	const { reading, sent } = await withTransaction(async (session) => {
 		const at = new Date();
 		const _id = new mongoose.Types.ObjectId();
 		const last = { lastAt: at, lastMessageId: _id };
@@ -155,19 +177,24 @@ export async function sendPrivateMessage(
 			],
 			{ session }
 		);
-		const reading =
-			theirs.readAt && at.getTime() - theirs.readAt.getTime() < READING_MS;
-		if (!reading) {
+		const hasItOpen = readLately(theirs.readAt, at.getTime());
+		if (!hasItOpen) {
 			await ring(senderId, recipientId, session);
 		}
 		return {
-			at: at.toISOString(),
-			id: String(_id),
-			mine: true,
-			seq: theirs.seq,
-			text,
+			reading: hasItOpen,
+			sent: {
+				at: at.toISOString(),
+				id: String(_id),
+				mine: true,
+				seq: theirs.seq,
+				text,
+			},
 		};
 	});
+	if (reading) {
+		lookLater(() => ringIfUnread(senderId, recipientId, sent.seq));
+	}
 	const named = await shownMentions([
 		{ _id: sent.id, mentions, message: text },
 	]);

@@ -178,6 +178,36 @@ describe("store.consume", () => {
 		expect(await LoadoutSlotModel.countDocuments()).toBe(0);
 	});
 
+	test("a present with the same item is no unit left (#1351)", async () => {
+		const ids = await seedCatalog();
+		const itemId = ids.get(CONSUMABLE);
+		const sim = await createSimServer(app);
+		const userId = await join(sim, A);
+		const [present] = await give(A, itemId, 2);
+		const by = (await join(sim, B)) ?? null;
+		const wrap = { at: new Date(), by };
+		await InventoryItemModel.updateOne({ _id: present }, { $set: { wrap } });
+		const slot = { itemId, preset: 0, slot: 17, steamId: A, userId };
+		await LoadoutSlotModel.create(slot);
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { "gameSettings.reloadConsumable": true } }
+		);
+		const use = async () => {
+			const payload = { itemRef: String(CONSUMABLE), slot: 2 };
+			const row = sim.emit("store.consume", A, payload, { immediate: true });
+			return only((await sim.flush()).results, sim, row.seq);
+		};
+		expect((await use()).result).toMatchObject({
+			remaining: 0,
+			unequipped: true,
+		});
+		expect(await LoadoutSlotModel.countDocuments()).toBe(0);
+		// Nor does a late use tell what is inside.
+		expect((await use()).code).toBe("NOT_OWNED");
+		expect(await owned(A, itemId)).toBe(1);
+	});
+
 	test("without reloadConsumable the slot is emptied after every use", async () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);

@@ -30,6 +30,7 @@ import { memo, useDeferredValue, useId, useState } from "react";
 import { customMenuItems } from "../lib/element-menus";
 import { fileCount } from "../lib/files-tree";
 import { formatBytes, formatNumberFull } from "../lib/format";
+import { modKey } from "../lib/gamebanana";
 import {
 	aboutEntry,
 	type ContentType,
@@ -49,7 +50,7 @@ import {
 } from "../lib/installs-view";
 import { useModInstall, useModUpdates } from "../lib/mod-install";
 import { goTo } from "../lib/nav-history";
-import { keys, useCommand } from "../lib/queries";
+import { keys, useCommand, useIsActive } from "../lib/queries";
 import { call } from "../lib/tauri";
 import { timeAgo } from "../lib/time";
 import { useHudSwitch } from "../lib/use-hud-switch";
@@ -290,6 +291,8 @@ function NameCell({
 function useModActions({ enabled, source }: CustomEntry) {
 	const updates = useModUpdates(Boolean(source));
 	const { start } = useModInstall();
+	const [starting, setStarting] = useState(false);
+	const active = useIsActive(source ? modKey(source.id) : "");
 	if (!source) {
 		return null;
 	}
@@ -300,7 +303,16 @@ function useModActions({ enabled, source }: CustomEntry) {
 		name,
 		page,
 		update: update && {
-			run: () => (update.fileId ? start({ id, name }, update.fileId) : page()),
+			busy: starting || active,
+			run: async () => {
+				if (!update.fileId) {
+					page();
+					return;
+				}
+				setStarting(true);
+				await start({ id, name }, update.fileId);
+				setStarting(false);
+			},
 		},
 	};
 }
@@ -338,7 +350,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 			open: () => open.mutate({ enabled, name }),
 			page: mod?.page,
 			toggle: () => turn(!enabled),
-			update: mod?.update?.run,
+			update: mod?.update?.busy ? undefined : mod?.update?.run,
 		});
 	return (
 		<>
@@ -351,8 +363,9 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 					<Switch
 						aria-label={enabled ? `Disable ${name}` : `Enable ${name}`}
 						checked={enabled}
-						disabled={toggle.isPending || use.isPending}
 						onCheckedChange={turn}
+						// Not `disabled`: that takes the keyboard off the switch.
+						readOnly={toggle.isPending || use.isPending}
 					/>
 				</td>
 				<td className="max-w-0 py-1 pr-3">
@@ -381,6 +394,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 						{mod?.update ? (
 							<Button
 								aria-label={`Update ${mod.name}`}
+								busy={mod.update.busy}
 								onClick={mod.update.run}
 								size="icon-sm"
 								variant="ghost"

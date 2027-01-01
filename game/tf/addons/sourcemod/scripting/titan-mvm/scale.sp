@@ -1,7 +1,8 @@
 // titan-mvm: robots follow the number of human defenders (titantf/titan#615, #1073). Six defenders
 // play a mission as designed. Fewer make robots and tanks weaker (health and damage), make waves
 // smaller and allow fewer robots alive at once; more (up to tf_mvm_defenders_team_size, 10 on titan)
-// give them more health. Only on mvm_ maps: Attack on Teufort on other maps keeps its balance.
+// give them more health. Only on mvm_ maps: Attack on Teufort on other maps has a scaling of its own with
+// TF2x1000 (scale-aot.sp, #6343) and none without it.
 //
 // Health and damage: TF2's own population multipliers, tf_populator_health_multiplier as robots
 // and tanks spawn, tf_populator_damage_multiplier on every robot hit. The legacy mvmbalancer.smx
@@ -52,6 +53,8 @@ static ConVar g_cvScaleProgressWave;
 static ConVar g_cvScaleProgressCap;
 static float g_fScaleProgress = 1.0;               // the progress factor set now
 
+#include "scale-aot.sp" // reads the values above
+
 void Scale_Init()
 {
 	g_cvScale = CreateConVar("titan_mvm_scale", "1", "Scale robots to the number of human defenders on mvm_ maps (0 off)", _, true, 0.0, true, 1.0);
@@ -63,6 +66,7 @@ void Scale_Init()
 	g_cvScaleTest = CreateConVar("titan_mvm_scale_defenders", "0", "Tests: scale as if this many defenders were on RED (0 counts the humans)", _, true, 0.0, true, 10.0);
 	ScaleX1000_Init();
 	ScaleBig_Init();
+	ScaleAot_Init();
 	ScaleResult_Init();
 	ScaleSupport_Init();
 	g_cvScale.AddChangeHook(Scale_OnCvarChanged);
@@ -139,7 +143,7 @@ public void Frame_ScaleUpdate(any unused)
 	Scale_Update();
 }
 
-/** Human players on RED (the defenders), or titan_mvm_scale_defenders while a test sets it. */
+/** Human players against the robots (RED on mvm_ maps, Mvm_HumanTeam), or titan_mvm_scale_defenders while a test sets it. */
 int Scale_Defenders()
 {
 	if (g_cvScaleTest.IntValue > 0)
@@ -149,7 +153,7 @@ int Scale_Defenders()
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+		if (Mvm_IsDefender(client))
 		{
 			count++;
 		}
@@ -271,24 +275,30 @@ void Scale_Update()
 	}
 	int defenders = Scale_Active() ? Scale_Defenders() : 0;
 	bool x1000 = Scale_X1000();
-	int tier = x1000 && defenders > 0 ? Titan_CurrentTier() : TitanTier_Normal;
+	int aot = ScaleAot_Players(g_cvScale.BoolValue);
+	int tier = x1000 && (defenders > 0 || aot > 0) ? Titan_CurrentTier() : TitanTier_Normal;
 	int alive = Scale_AliveFor(defenders);
 	float progress = defenders > 0 ? Scale_ProgressNow() : 1.0;
-	if (defenders == g_iScaleDefenders && x1000 == g_bScaleX1000 && tier == g_iScaleTier && alive == g_iScaleAliveCap && progress == g_fScaleProgress)
+	if (defenders == g_iScaleDefenders && aot == g_iScaleAot && x1000 == g_bScaleX1000 && tier == g_iScaleTier && alive == g_iScaleAliveCap && progress == g_fScaleProgress)
 	{
 		return;
 	}
 	g_iScaleDefenders = defenders;
+	g_iScaleAot = aot;
 	g_bScaleX1000 = x1000;
 	g_iScaleTier = tier;
 	g_fScaleProgress = progress;
-	health.FloatValue = Scale_Health(defenders) * progress;
+	health.FloatValue = aot > 0 ? ScaleAot_Health(aot, tier) : Scale_Health(defenders) * progress;
 	damage.FloatValue = Scale_Damage(defenders);
 	Scale_SetAlive(alive);
 	// The robots per wave follow defenders who join mid-wave too (only up).
 	Scale_WaveDefenders(defenders);
 	ScaleX1000_UpdateTanks();
 	ScaleResult_Look();
+	if (aot > 0)
+	{
+		ScaleAot_Log(tier, health.FloatValue);
+	}
 	if (defenders > 0)
 	{
 		char difficulty[16];
@@ -305,6 +315,7 @@ void Scale_Reset()
 	g_fScaleProgress = 1.0;
 	ScaleSpend_Forget();
 	ScaleX1000_Reset();
+	ScaleAot_Reset();
 	ScaleResult_Reset();
 	Scale_EndWave();
 	ConVar health = FindConVar("tf_populator_health_multiplier");
@@ -362,6 +373,7 @@ void Scale_Announce()
 	Scale_Update();
 	Scale_StartWave(false);
 	Scale_ProgressWave();
+	ScaleAot_Announce();
 }
 
 /** Progress (#139) is on for this map and mission now, see Scale_ProgressRuns. */

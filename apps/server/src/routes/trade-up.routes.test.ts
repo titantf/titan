@@ -13,6 +13,11 @@ import {
 import { createHmac, randomUUID } from "node:crypto";
 
 import { TRADE_UP_COUNT } from "@hype/contracts/item-upgrades";
+import {
+	SITE_ITEM_TYPE,
+	siteItemFunction,
+	siteItemLegacyId,
+} from "@hype/contracts/site-items";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../testing/db";
 
@@ -312,6 +317,36 @@ describe("trading up", () => {
 		expect((await tradeUp(ann, ids, AVERAGE)).status).toBe(409);
 		expect(await left([...ids, worn])).toBe(10);
 		expect(await BlueprintCraftModel.countDocuments({})).toBe(0);
+	});
+
+	test("one copy of a look worn on the website stays out (#6703)", async () => {
+		const ann = await makeUser();
+		await makeResults();
+		const look = { id: "stance-1", source: "wardrobe" } as const;
+		const stance = await makeItem({
+			function: siteItemFunction(look),
+			legacyId: siteItemLegacyId(look),
+			price: PRICE,
+			type: SITE_ITEM_TYPE,
+		});
+		const ids = await give(ann, stance._id, 11);
+		const offered = async () =>
+			(await call(ann, "/api/blueprints/me")).json.inventory.map(
+				(item: { id: string }) => item.id
+			);
+		expect(await offered()).toHaveLength(11);
+		await ProfileModel.updateOne(
+			{ userId: ann.userId },
+			{ $set: { wardrobe: { stance: look.id } } }
+		);
+		const [kept = "", ...spare] = ids.toSorted();
+		expect((await offered()).toSorted()).toEqual(spare);
+		const tried = await tradeUp(ann, [kept, ...spare.slice(1)]);
+		expect(tried.status).toBe(409);
+		expect(tried.json.error.code).toBe("CRAFT_INPUTS_CHANGED");
+		expect(await left(ids)).toBe(11);
+		expect((await tradeUp(ann, spare)).status).toBe(200);
+		expect(await left([kept])).toBe(1);
 	});
 
 	test("two at once with the same item make one", async () => {

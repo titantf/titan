@@ -32,17 +32,18 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { RememberedList } from "@/components/site/remembered-list";
 import { AwardBadges } from "@/components/social/award-mark";
 import { EditedLabel } from "@/components/social/edit-history";
+import { Reactions } from "@/components/social/reactions/reaction-chips";
+import { useReactionTray } from "@/components/social/reactions/use-reaction-tray";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { TAP_AREA } from "@/lib/tap-area";
 import { AuthorChip } from "./author-chip";
 import { ThreadComments } from "./comments";
 import type { CommentsData } from "./comments-query";
-import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { TagPill } from "./tag-pill";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
-import { Reactions, Stats } from "./thread-stats";
+import { Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
 import { UnreadJump } from "./unread-jump";
 import { useReplyMarks } from "./use-reply-marks";
@@ -175,24 +176,30 @@ function ThreadFooterRow({
 }) {
 	const { thread, viewer } = detail;
 	const { id } = thread;
-	const usedEmotes = new Set(detail.reactions.map((r) => r.emote.id));
+	const { button, tray } = useReactionTray({
+		groups: detail.reactions,
+		id,
+		onReact: actions.react.mutate,
+	});
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			{thread.tags.map((t) => (
 				<TagPill key={t.id} tag={t} />
 			))}
 			<div className="ml-auto flex items-center gap-1.5">
-				{viewer.canComment ? (
-					<EmotePicker
-						exclude={usedEmotes}
-						onPick={(emote) => actions.react.mutate({ emote, reacted: true })}
-						trigger={
-							<Button className={TAP_AREA} size="sm" variant="outline" />
-						}
-					>
-						<SmilePlusIcon />
-						React
-					</EmotePicker>
+				{viewer.canReact ? (
+					<>
+						<Button
+							className={TAP_AREA}
+							size="sm"
+							variant="outline"
+							{...button}
+						>
+							<SmilePlusIcon />
+							React
+						</Button>
+						{tray}
+					</>
 				) : null}
 				{viewer.notifyLevel ? (
 					<NotifyLevelSelect
@@ -360,7 +367,7 @@ export function ThreadView({
 				/>
 				<ThreadFooterRow actions={actions} detail={detail} />
 				<Reactions
-					canReact={viewer.canComment}
+					canReact={Boolean(viewer.canReact)}
 					id={id}
 					onToggle={({ emote, mine }) =>
 						actions.react.mutate({ emote, reacted: !mine })
@@ -390,6 +397,7 @@ export function ThreadView({
 				<ThreadComments
 					archived={thread.archived}
 					canComment={viewer.canComment}
+					canReact={Boolean(viewer.canReact)}
 					initial={initialComments}
 					locked={thread.locked}
 					marks={marks}

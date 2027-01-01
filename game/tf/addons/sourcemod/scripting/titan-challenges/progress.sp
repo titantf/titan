@@ -66,9 +66,10 @@ public void Progress_OnRound(Event event, const char[] name, bool dontBroadcast)
 static void Progress_Reached(int client, ChallengeSlot slot, char[] doneHint, int maxlen)
 {
 	char line[256];
+	Titan_ContractChatDone(line, sizeof(line), "Campaign Contract", slot.name);
 	slot.completing = true;
 	TitanAPI_FlushCounters(client, true);
-	Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign Contract complete: '%s'. Your rewards are on the way.", slot.name);
+	Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "%s. Your rewards are on the way.", line);
 	Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, "");
 	Titan_HintAdd(doneHint, maxlen, line);
 }
@@ -251,7 +252,7 @@ public void Progress_CheckGoals(any userid)
 		Titan_GoalRefused(client, slot.id);
 		slot.completing = false;
 		g_hSlots[client].SetArray(i, slot, sizeof(slot));
-		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", slot.name);
+		Titan_PrintToChat(client, "The server counted fewer points for " ... TITAN_CONTRACT_NAME ... ", so it is not complete yet. Keep going.", slot.name);
 	}
 }
 

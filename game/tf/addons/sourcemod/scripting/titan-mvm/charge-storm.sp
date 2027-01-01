@@ -94,6 +94,11 @@ public Action Command_OverchargeStorm(int client, int args)
 	}
 	if (!Charge_Active())
 	{
+		if (g_bChaosOn)
+		{
+			Storm_Reply(client, "Charged robots are off while Chaos mode is on. Type !chaos to vote it off.");
+			return Plugin_Handled;
+		}
 		Storm_Reply(client, "Charged robots are off here (titan_mvm_charge, mvm_ maps only).");
 		return Plugin_Handled;
 	}

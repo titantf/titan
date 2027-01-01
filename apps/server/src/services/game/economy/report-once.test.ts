@@ -86,8 +86,8 @@ describe("one small report", () => {
 		queue(1, FULL);
 		const steps = await stepsOf(sim);
 		expect(countOf(steps, "season_players")).toBe(1);
-		// One read for the hours of the week, one write.
-		expect(countOf(steps, "game_playtime_days")).toBe(2);
+		// One write; the hours of the week were read before.
+		expect(countOf(steps, "game_playtime_days")).toBe(1);
 		// The XP boosts use the session that the report read.
 		expect(timesOf(steps, "game_presences.findOne")).toBe(1);
 		expect(timesOf(steps, "game_presences.updateOne")).toBe(1);

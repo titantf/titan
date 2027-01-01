@@ -2,14 +2,8 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
   "description": "Permissions for the launcher's own page. They name the `main` webview, not the window: a titan.tf page shown inside the window (`site_view.rs`) gets none of them. App commands are listed one by one; plugins expose only the file dialogs and event listening (the UI never emits events). The window permissions are the caption buttons and drag and resize areas the UI draws when the native caption is off (Windows 10) or transparent (macOS).",
-  "webviews": [
-    "main"
-  ],
-  "platforms": [
-    "linux",
-    "macOS",
-    "windows"
-  ],
+  "webviews": ["main"],
+  "platforms": ["linux", "macOS", "windows"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
@@ -130,7 +124,6 @@
     "allow-chat-messages",
     "allow-chat-send",
     "allow-chat-delete",
-    "allow-chat-emotes",
     "allow-chat-stream",
     "allow-chat-stream-close",
     "allow-window-chrome",
@@ -141,6 +134,7 @@
     "allow-window-in-front",
     "allow-update-status",
     "allow-check-for-update",
+    "allow-dismiss-update",
     "allow-install-update"
   ]
 }

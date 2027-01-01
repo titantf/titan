@@ -219,7 +219,6 @@ function MapLine({
 export function ServerRow({
 	row,
 	onPick,
-	thumbnails,
 	favorites,
 	quietPing = false,
 	statusKnown = false,
@@ -232,8 +231,6 @@ export function ServerRow({
 	 * page. One that is down has no place there: its name opens the page.
 	 */
 	onPick?: (row: Row) => void;
-	/** Staff map thumbnails by map (use-map-thumbnails.ts), for the cover. */
-	thumbnails?: ReadonlyMap<string, string>;
 	/** The player's favourites: a star leads the row (none without). */
 	favorites?: ListFavorites;
 	/** The status check runs: a server without a state is down, and Join says so. */
@@ -269,7 +266,7 @@ export function ServerRow({
 						"hidden aspect-video w-16 shrink-0 rounded-md sm:block",
 						dead && "opacity-50 grayscale"
 					)}
-					cover={coverOf(server, thumbnails)}
+					cover={coverOf(server)}
 					height={36}
 					map={s?.map}
 					mode={row.mode.key}

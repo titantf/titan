@@ -100,10 +100,10 @@ export async function earnFromEvent(
 export async function payColouredGems(
 	ctx: EventCtx,
 	userId: mongoose.Types.ObjectId,
-	grantReason: string
+	{ reason, ref }: { reason: string; ref?: ColouredGemEarning["ref"] }
 ): Promise<void> {
-	const source = colouredGemSourceOf(grantReason);
+	const source = colouredGemSourceOf(reason);
 	if (source) {
-		await earnFromEvent(ctx, userId, source);
+		await earnFromEvent(ctx, userId, source, { ref });
 	}
 }

@@ -19,6 +19,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
+import { invalidateEmoteCache } from "../core/format";
 import { type ChatAuthor, loadAuthors } from "./authors";
 import { ObjectId } from "./db";
 import { ChatError, isDuplicateKeyError } from "./errors";
@@ -379,6 +380,7 @@ export async function deleteEmote(
 		await EmoteFavouriteModel.deleteMany({ emoteId: id }, { session });
 		await logStaffDelete(actor, emote, session);
 	});
+	invalidateEmoteCache();
 }
 
 /** Add an emote to the actor's favourites (legacy favourite_emote.php). */

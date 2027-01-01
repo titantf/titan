@@ -12,7 +12,11 @@ export const metadata: Metadata = privateMetadata({
 	title: "New event",
 });
 
-export default function NewEventPage() {
+export default async function NewEventPage({
+	searchParams,
+}: PageProps<"/events/new">) {
+	// From the page of a guild: an event for its members alone (#6338).
+	const forGuild = (await searchParams).for === "guild";
 	return (
 		<PageContainer className="max-w-4xl">
 			<EventsNav />
@@ -21,10 +25,10 @@ export default function NewEventPage() {
 				title="New event"
 			/>
 			<RequireSignIn
-				callbackURL="/events/new"
+				callbackURL={forGuild ? "/events/new?for=guild" : "/events/new"}
 				description="Sign in with Steam to host an event."
 			>
-				<EventForm />
+				<EventForm forGuild={forGuild} />
 			</RequireSignIn>
 		</PageContainer>
 	);

@@ -166,7 +166,8 @@ function readListings() {
 			price: 1,
 		})
 			.sort({ createdAt: -1, _id: -1 })
-			.limit(PULSE_SHELF_LIMIT)
+			// A few more than the shelf shows, as for the wanted items.
+			.limit(PULSE_SHELF_LIMIT * 3)
 			.lean<ListedRow[]>(),
 	]);
 }
@@ -241,7 +242,7 @@ async function readPulse(): Promise<MarketPulse> {
 				item: asCopy(item, copies.get(String(l._id))) ?? item,
 				price: l.forItems === true ? null : l.price,
 			})
-		),
+		).slice(0, PULSE_SHELF_LIMIT),
 		mostTraded: withItem(
 			traded,
 			(t) => t.itemId,

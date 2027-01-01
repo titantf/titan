@@ -4,7 +4,12 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { Tf2ItemPriceModel } from "@hype/db";
 
-import { KEY, PRICE_MAX_AGE_MS, saleKeyScrap } from "../tf2/prices/item-prices";
+import {
+	KEY,
+	loadItemPrices,
+	PRICE_MAX_AGE_MS,
+	saleKeyScrap,
+} from "../tf2/prices/item-prices";
 import { tradingDeps } from "../tf2/trading/live-deps";
 import { key } from "../tf2/trading/testing/board";
 import { withdrawPrice, withdrawStock } from "./item-stock";
@@ -66,6 +71,34 @@ describe("a key for gems", () => {
 			payouts: { ...botConfig.payouts, items: false },
 		};
 		expect(await keyGems(closed)).toBe(withdrawPrice(KEY_SCRAP));
+	});
+});
+
+describe("a key beside a trade", () => {
+	const REFINED = { defindex: 5002 } as const;
+
+	test("has the market's price, and other items are measured in it", async () => {
+		await setPrice(A_KEY, KEY_SCRAP + 100);
+		const priceOf = await loadItemPrices([A_KEY, REFINED]);
+		expect(priceOf(A_KEY)).toMatchObject({
+			keyScrap: KEY_SCRAP + 100,
+			scrap: KEY_SCRAP + 100,
+			source: "shop",
+		});
+		expect(priceOf(A_KEY)?.updatedAt).toBeDefined();
+		expect(priceOf(REFINED)?.keyScrap).toBe(KEY_SCRAP + 100);
+	});
+
+	test("has the shop's without a market price of the last 3 days", async () => {
+		await setPrice(A_KEY, KEY_SCRAP + 100, PRICE_MAX_AGE_MS + 60_000);
+		const priceOf = await loadItemPrices([A_KEY, REFINED]);
+		expect(priceOf(A_KEY)).toMatchObject({
+			keyScrap: KEY_SCRAP,
+			listings: 0,
+			scrap: KEY_SCRAP,
+		});
+		expect(priceOf(A_KEY)?.updatedAt).toBeUndefined();
+		expect(priceOf(REFINED)?.keyScrap).toBe(KEY_SCRAP);
 	});
 });
 

@@ -1,5 +1,5 @@
-// The MvM jobs of several steps (#6137): a step that fails fails the job, but
-// the steps after it still pay the players.
+// The jobs of several steps (#6137, #6527): a step that fails fails the job,
+// but the steps after it still run for the players.
 import {
 	afterEach,
 	beforeAll,
@@ -10,7 +10,13 @@ import {
 	spyOn,
 	test,
 } from "bun:test";
+import { rotationTurnAt } from "@hype/contracts/legends-hunt";
 import {
+	LegendBossModel,
+	LegendDeltaModel,
+	LegendHuntModel,
+	LegendOrderModel,
+	mongoose,
 	NovusMissionCompletionModel,
 	NovusRankRewardModel,
 	NovusStarRewardModel,
@@ -24,7 +30,7 @@ import { failOnCall } from "../../market/testing/failpoint";
 import { makePlayers, type TestPlayer } from "../../titles/testing";
 import { FIELD, WAVES } from "../testing/mvm";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { mvmRecordsJob, mvmStarTimesJob } from "./jobs";
+import { legendsFoldJob, mvmRecordsJob, mvmStarTimesJob } from "./jobs";
 
 const DAY_MS = 86_400_000;
 /** The start of the first week that pays. */
@@ -37,10 +43,21 @@ setDefaultTimeout(30_000);
 
 beforeAll(async () => {
 	await setupGameTests([
+		"LegendBoss",
+		"LegendDelta",
+		"LegendHeal",
+		"LegendHunt",
+		"LegendLedger",
+		"LegendNews",
+		"LegendOrder",
+		"LegendOrderTick",
+		"LegendVote",
+		"NewsBot",
 		"NovusMissionCompletion",
 		"NovusRankReward",
 		"NovusStarReward",
 		"NovusStarTimes",
+		"Post",
 	]);
 }, 120_000);
 
@@ -134,4 +151,62 @@ test("owed stars are paid when the new times fail", async () => {
 
 	await mvmStarTimesJob.run(bareContext(mvmStarTimesJob));
 	expect(await stars()).toEqual(paid);
+});
+
+test("a legend whose damage cannot be added up does not stop the others or the orders", async () => {
+	// In the middle of a turn, with the other legends still asleep.
+	const now = new Date("2026-12-01T09:00:00.000Z").getTime();
+	setSystemTime(new Date(now));
+	const hunt = await LegendHuntModel.create({
+		endsAt: new Date(now + 10 * DAY_MS),
+		launchAt: new Date(now - DAY_MS),
+		season: 1,
+	});
+	const front = rotationTurnAt(new Date(now), []).slot;
+	const boss = (slot: number, wakesAt: number) => ({
+		className: "medic",
+		hunt: hunt._id,
+		maxHealth: 1_000_000,
+		name: `Legend ${slot}`,
+		robotHealth: 20_000,
+		season: 1,
+		slot,
+		steamId: `7656119800000010${slot}`,
+		team: "blu",
+		wakesAt: new Date(wakesAt),
+	});
+	const bosses = await LegendBossModel.insertMany([
+		boss((front % 7) + 1, now + DAY_MS),
+		boss(front, now - 60_000),
+	]);
+	await LegendDeltaModel.insertMany(
+		bosses.map(({ _id }) => ({
+			at: new Date(now),
+			bossId: _id,
+			delta: 100,
+			kind: "damage",
+			steamId: "76561198000000201",
+			units: 100,
+			userId: new mongoose.Types.ObjectId(),
+		}))
+	);
+	const damage = async () =>
+		(await LegendBossModel.find({}, { damage: 1 }).sort({ _id: 1 }).lean()).map(
+			(row) => row.damage
+		);
+
+	// The first update of the run is the damage of the first legend.
+	const armed = failOnCall(LegendBossModel, "updateOne");
+	try {
+		await expect(
+			legendsFoldJob.run(bareContext(legendsFoldJob))
+		).rejects.toThrow(STEP_FAILED);
+	} finally {
+		armed.restore();
+	}
+	expect(await damage()).toEqual([0, 100]);
+	expect(await LegendOrderModel.countDocuments()).toBe(3);
+
+	await legendsFoldJob.run(bareContext(legendsFoldJob));
+	expect(await damage()).toEqual([100, 100]);
 });

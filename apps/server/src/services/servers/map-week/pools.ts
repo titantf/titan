@@ -41,6 +41,8 @@ type Session = mongoose.ClientSession;
 
 const SAVE_TRIES = 3;
 const NOT_FOUND = 404;
+const STAFF_CHANGED =
+	"Staff took it out or moved it, so the pool stays as it is.";
 const MESSAGE_MAX = 400;
 
 const log: LogSave = (text, session) =>
@@ -207,6 +209,26 @@ const settled = (week: MapWeekRow, poolId: Id) =>
 	);
 
 /**
+ * Staff took this week's entry out of a pool by hand, or moved it to another
+ * vote group: the pool is theirs, and the page stops saying the map is in it.
+ */
+async function leaveToStaff(
+	week: MapWeekRow,
+	pools: readonly PlayedPool[]
+): Promise<void> {
+	for (const pool of pools) {
+		const row = settled(week, pool._id);
+		if (
+			row?.state === "added" &&
+			!pool.maps.some((entry) => poolEntryKey(entry) === poolEntryKey(row))
+		) {
+			// biome-ignore lint/performance/noAwaitInLoops: rarely more than one
+			await settle(week, row, { message: STAFF_CHANGED, state: "had" });
+		}
+	}
+}
+
+/**
  * Puts the week's map in every pool that can take it. `busy`: pools an older
  * map of the week is still in. Returns how many got it now.
  */
@@ -216,6 +238,7 @@ export async function addToPools(
 	now: Date
 ): Promise<number> {
 	const [pools, catalog] = await Promise.all([playedPools(), poolCatalog()]);
+	await leaveToStaff(week, pools);
 	const open = pools.filter((pool) => {
 		const state = settled(week, pool._id)?.state;
 		return !busy.has(String(pool._id)) && state !== "added" && state !== "had";
@@ -292,7 +315,7 @@ async function takeOut(
 			const rest = maps.filter((entry) => poolEntryKey(entry) !== mine);
 			if (rest.length === maps.length) {
 				await settle(week, row, {
-					message: "Staff took it out or moved it, so the pool stays as it is.",
+					message: STAFF_CHANGED,
 					state: "removed",
 				});
 				return;

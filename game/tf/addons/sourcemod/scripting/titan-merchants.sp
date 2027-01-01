@@ -2,6 +2,8 @@
 // The Quartermaster (Supply Store), the Broker (Marketplace) and the Handler
 // (Contracts) stand on three random spots of the map. Look at one from nearby
 // and use him: his menu opens. He talks in a bubble only players nearby see.
+// His name and job float over his head, he looks at who is near, and he speaks with
+// the voice of his class (#6847).
 //
 // They stand still, so each is a prop with a class model, its idle animation
 // and no collision, not a CBaseNPC bot: no player slot, nothing to hurt, no row
@@ -10,14 +12,16 @@
 // in titan_merchants_modes.
 //
 // Modules (titan-merchants/*.sp): lines (generated from merchants.json), merchants_pure
-// (rules without the game, tested by tests/test-titan-merchants.sp), globals, spawn (on
-// and off the map), talk (the bubble), drop (the rare supply drop), use (looking at
-// him and his menu).
+// (rules without the game, tested by tests/test-titan-merchants.sp), globals, sign (his
+// name over his head), look (he turns to players), clothes (what he wears), spawn (on and
+// off the map), talk (the bubble), voice (what goes with it), drop (the rare supply drop),
+// use (looking at him and his menu).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <sdktools>
+#include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/version>
@@ -25,11 +29,14 @@
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/common/utf8>
+#include <titan/common/worldtext>
+#include <titan/hidden>
 #include <titan/nopay>
 #include <titan/spots>
 #include <titan/spots/track>
 #undef REQUIRE_PLUGIN
 #include <titan/afk>
+#include <titan/api>
 #include <titan/chat>
 #include <titan/modes>
 #include <titan/supply>
@@ -38,7 +45,11 @@
 #include "titan-merchants/lines.sp"
 #include "titan-merchants/merchants_pure.sp"
 #include "titan-merchants/globals.sp"
+#include "titan-merchants/sign.sp"
+#include "titan-merchants/look.sp"
+#include "titan-merchants/clothes.sp"
 #include "titan-merchants/spawn.sp"
+#include "titan-merchants/voice.sp"
 #include "titan-merchants/talk.sp"
 #include "titan-merchants/drop.sp"
 #include "titan-merchants/use.sp"
@@ -77,6 +88,7 @@ public void OnMapStart()
 		Merchants_ResetClient(client);
 	}
 	Drop_MapStart();
+	Voice_MapStart();
 	Spawn_MapStart();
 }
 

@@ -22,7 +22,7 @@ import { serverDate } from "@/lib/server-date";
 
 import { useEveryOwnPet } from "../pet-api";
 import {
-	NoPetYet,
+	NoPetBox,
 	type PetChoice,
 	petChoices,
 	pickedLine,
@@ -200,6 +200,6 @@ export function SendForm({
 			pets={pets.data}
 		/>
 	) : (
-		<NoPetYet />
+		<NoPetBox />
 	);
 }

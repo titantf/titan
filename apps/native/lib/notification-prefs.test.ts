@@ -17,6 +17,7 @@ const prefs: NotificationPreferences = {
 		PUSH_CATEGORIES.map((c) => [c, true])
 	) as NotificationPreferences["categories"],
 	eventReminders: true,
+	guildGiveaways: true,
 	launcher: true,
 	launcherQuietInGame: true,
 	newVotes: true,
@@ -64,6 +65,8 @@ describe("mergePreferences", () => {
 		expect([both.newVotes, both.voteResults]).toEqual([false, false]);
 		const noSales = mergePreferences(prefs, { wishlistSale: false });
 		expect([noSales.wishlistBack, noSales.wishlistSale]).toEqual([true, false]);
+		const noGuild = mergePreferences(prefs, { guildGiveaways: false });
+		expect([noGuild.guildGiveaways, noGuild.push]).toEqual([false, true]);
 	});
 });
 

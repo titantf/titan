@@ -34,14 +34,16 @@ import { usePostUsage } from "./auto-bump";
 import { BOARD_HREF, MY_POSTS_HREF } from "./board-query";
 import { HasItems } from "./has-items";
 import { ListingsUsed } from "./listings-used";
+import { PostAudience } from "./post-audience";
 import { PostCard } from "./post-card";
 import {
 	draftErrors,
-	draftFromPost,
 	draftToBody,
 	draftToPreview,
-	EMPTY_DRAFT,
+	fullItems,
+	newDraftName,
 	type PostDraft,
+	startDraft,
 	withoutGone,
 } from "./post-draft";
 import {
@@ -60,6 +62,30 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 			</h2>
 			{children}
 		</section>
+	);
+}
+
+/** Instead of the form, for a player with as many open posts as allowed. */
+function PostLimit({ open, plus }: { open: number; plus: boolean }) {
+	return (
+		<Empty className="rounded-xl bg-card">
+			<EmptyHeader>
+				<EmptyTitle>You have {open} open trade posts</EmptyTitle>
+				<EmptyDescription>
+					{plus
+						? "That is the most a player can have at once. Close one of them to post another."
+						: `Close one of them to post another. With Titan+ you can have ${OUTPOST_MAX_OPEN_PLUS} at once.`}
+				</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent>
+				<Link
+					className={buttonVariants({ size: "sm" })}
+					href={MY_POSTS_HREF as Route}
+				>
+					My trade posts
+				</Link>
+			</EmptyContent>
+		</Empty>
 	);
 }
 
@@ -92,11 +118,14 @@ function posterFrom(
  * and `onPosted` close it instead of going to another page.
  */
 export function PostForm({
+	forGuild = false,
 	initialPost,
 	onCancel,
 	onPosted,
 	startItem,
 }: {
+	/** A new post that starts as one for the player's guild alone (#6340). */
+	forGuild?: boolean;
 	initialPost?: TradePost;
 	onCancel?: () => void;
 	onPosted?: () => void;
@@ -107,6 +136,7 @@ export function PostForm({
 	const { data: me } = useMe();
 	const id = useId();
 	const ids = {
+		audience: `${id}-audience`,
 		hasCredits: `${id}-has-credits`,
 		hasGems: `${id}-has-gems`,
 		hasSearch: `${id}-has-search`,
@@ -118,14 +148,10 @@ export function PostForm({
 		wantOffers: `${id}-want-offers`,
 		wantSearch: `${id}-want-search`,
 	};
-	const [start] = useState<PostDraft>(() =>
-		initialPost
-			? draftFromPost(initialPost)
-			: { ...EMPTY_DRAFT, hasItems: startItem ? [startItem] : [] }
-	);
+	const [start] = useState(() => startDraft(initialPost, startItem, forGuild));
 	const about = initialPost
 		? `${initialPost.id}:${draftVersion(start)}`
-		: (startItem ?? "");
+		: newDraftName(startItem, forGuild);
 	const [typed, setDraft, clearDraft] = useSessionDraft(
 		draftKey("trade-post", me?.user.id, about),
 		start
@@ -150,20 +176,10 @@ export function PostForm({
 		() => (inventory.data ? withoutGone(typed, byId, initialPost) : typed),
 		[byId, initialPost, inventory.data, typed]
 	);
-	// Items on the most posts allowed. The post being edited does not count against itself.
-	const blocked = useMemo(() => {
-		const own = new Set(
-			initialPost?.has.items.map((entry) => entry.inventoryItemId)
-		);
-		const max = usage.data?.maxPostsPerItem ?? Number.POSITIVE_INFINITY;
-		return new Set(
-			(usage.data?.itemUse ?? [])
-				.filter(
-					(use) => use.posts - (own.has(use.inventoryItemId) ? 1 : 0) >= max
-				)
-				.map((use) => use.inventoryItemId)
-		);
-	}, [usage.data, initialPost]);
+	const blocked = useMemo(
+		() => fullItems(usage.data, initialPost),
+		[usage.data, initialPost]
+	);
 
 	const attempt = useKeptAttempt(
 		draftKey("trade-post-sent", me?.user.id, about)
@@ -197,26 +213,7 @@ export function PostForm({
 
 	const openPosts = usage.data?.openPosts ?? 0;
 	if (!initialPost && usage.data && openPosts >= usage.data.maxOpenPosts) {
-		return (
-			<Empty className="rounded-xl bg-card">
-				<EmptyHeader>
-					<EmptyTitle>You have {openPosts} open trade posts</EmptyTitle>
-					<EmptyDescription>
-						{usage.data.plus
-							? "That is the most a player can have at once. Close one of them to post another."
-							: `Close one of them to post another. With Titan+ you can have ${OUTPOST_MAX_OPEN_PLUS} at once.`}
-					</EmptyDescription>
-				</EmptyHeader>
-				<EmptyContent>
-					<Link
-						className={buttonVariants({ size: "sm" })}
-						href={MY_POSTS_HREF as Route}
-					>
-						My trade posts
-					</Link>
-				</EmptyContent>
-			</Empty>
-		);
+		return <PostLimit open={openPosts} plus={usage.data.plus} />;
 	}
 
 	const balances = me?.balances ?? null;
@@ -331,6 +328,12 @@ export function PostForm({
 			</Step>
 
 			<Step title="3. Notes and offers">
+				<PostAudience
+					editing={Boolean(initialPost)}
+					guildOnly={draft.guildOnly}
+					id={ids.audience}
+					onChange={(guildOnly) => patch({ guildOnly })}
+				/>
 				<div className="space-y-1.5">
 					<div className="flex items-baseline justify-between gap-2">
 						<Label htmlFor={ids.notes}>Notes</Label>
@@ -365,14 +368,15 @@ export function PostForm({
 					<div className="space-y-0.5">
 						<Label htmlFor={ids.offers}>Allow offers from this post</Label>
 						<p className="text-muted-foreground text-xs">
-							Anyone signed in can send you a trade offer for the items on this
-							post, without your trade link. They cannot see or ask for the rest
-							of your inventory, and nothing moves unless you accept. It stops
-							when the post closes. Off: the post is only an advert.
+							{draft.guildOnly ? "Members of your guild" : "Anyone signed in"}{" "}
+							can send you a trade offer for the items on this post, without
+							your trade link. They cannot see or ask for the rest of your
+							inventory, and nothing moves unless you accept. It stops when the
+							post closes. Off: the post is only an advert.
 						</p>
 					</div>
 				</div>
-				{initialPost ? null : (
+				{initialPost || draft.guildOnly ? null : (
 					<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
 						<Switch
 							checked={draft.shareToFeed}

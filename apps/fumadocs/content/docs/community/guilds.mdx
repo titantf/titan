@@ -95,8 +95,8 @@ page so you can find one.
 | Rank | Can do |
 | --- | --- |
 | Guildmaster | Everything below, plus change the settings, promote and demote, remove Officers, hand the guild over and disband it |
-| Officer | Invite players, answer join requests, remove members, pin and remove guild posts, remove chat messages and stop a member from writing in the chat |
-| Member | Write guild posts, chat, leave |
+| Officer | Plan guild events, give away items from the prize pool, invite players, answer join requests, remove members, pin and remove guild posts, remove chat messages and stop a member from writing in the chat |
+| Member | Write guild posts, chat, make guild-only trade posts, add items to the prize pool, leave |
 
 The API keeps the stored rank values `owner` (Guildmaster), `officer` (Officer) and
 `member` (Member); only the names you see changed.
@@ -130,6 +130,62 @@ activity feed.
 A new guild also gets one post in the main activity feed. A player who founds more than one guild
 within 7 days gets it only for the first. A guild that ends its week of contracts with a gold medal
 gets a post too.
+
+## Guild giveaways
+
+Any member can host a [giveaway](/docs/casino/giveaways) that only the guild can enter: choose
+**My guild** under **Who can enter**. Members see the running ones on the guild page, and one post
+in the guild's posts. Nobody else can find them. You can enter after 24 hours in the guild, the same
+time as for guild XP. If you leave or are removed before the draw, you are left out of it.
+
+When a guild is disbanded its running giveaways end without a draw, and the items go back to the
+hosts.
+
+## Prize pool
+
+Every guild has a prize pool on its page. Members put items in, and the guild gives them away to its
+members.
+
+- Any member can press **Add items** and add up to **50** items at a time that they are allowed to
+  give away. **You cannot take them back.** The pool holds up to 1,000 items.
+- Items leave the pool in one way only: a guild-only giveaway that an Officer or the Guildmaster
+  starts with **Give items away**. Nobody can take items out for themselves.
+- Whoever starts the giveaway cannot enter it. The members who added the items can.
+- It runs for at least an hour and takes any number of entries, so everyone has time to enter.
+- If nobody wins, the items go back to the pool.
+- Items only, no credits or gems. Items from a member with a trade ban stay in the pool until the ban
+  is over.
+- What a member added stays in the pool when they leave the guild. When the guild is disbanded, each
+  item goes back to the member who added it, also from a giveaway that still runs.
+
+Only members see the pool, what is in it and who added it.
+
+## Guild events
+
+Officers and the Guildmaster can plan an [event](/docs/community/events) for the guild alone. Press
+**Plan an event** on the guild page, or pick **My guild** under **Who can see it** in the event
+form. It costs no gems and no moderator has to approve it.
+
+- **Only members find it.** It is on the guild page and in the members' own events calendar, on the
+  website, in the phone app and in the in-game `!events` menu, marked as a guild event. Titan staff
+  can open it with its link. It is not announced on Discord or in the game chat.
+- **Members answer** Going, Interested or Can't go, and comment on its page. Going and Interested
+  get the reminder 30 minutes before the start.
+- **Any Officer** can change or cancel it, also one that another Officer planned. Who it is for
+  cannot change later.
+- It has one date, and no co-hosts, contracts, bonuses or effects in the game.
+- A guild can have up to **20** coming events.
+
+A member who leaves or is removed no longer sees the guild's events and gets no reminder. When a
+guild is disbanded, its coming events are cancelled.
+
+## Guild trade posts
+
+Offer an item to your guild first: choose **My guild** under **Who can see it** when you make a
+[trade post](/docs/economy/trade-posts#for-your-guild-only). Members see it on the guild page and on
+the trade posts board, marked **Guild only**, and only they can make an offer. You can open it to
+everyone later. When you leave the guild or it is disbanded, the post closes and you get a
+notification.
 
 ## Guild chat
 
@@ -255,6 +311,8 @@ with the times:
   only)
 - each new guild level and what it gave
 - posts that an Officer or the Guildmaster removed (members only)
+- guild giveaways that started, and who won them (members only)
+- items that a member added to the prize pool (members only)
 - items of **Legendary** quality or better that a member found while playing or unboxed. A
   player with a private profile or a private inventory is left out.
 

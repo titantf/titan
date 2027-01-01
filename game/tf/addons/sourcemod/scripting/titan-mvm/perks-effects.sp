@@ -21,6 +21,7 @@ static bool g_bPerksDamage;                               // players and tanks h
 static bool g_bPerksAttributes[MAXPLAYERS + 1];           // this file set attributes on the player
 static int g_iPerksWinds[MAXPLAYERS + 1];                 // Second Winds used this wave
 static bool g_bPerksRisen[MAXPLAYERS + 1];                // Phoenix used this wave
+static float g_fPerksRiseAt[MAXPLAYERS + 1];              // game time Phoenix brings them back from this death (0 none)
 static float g_fPerksKills[MAXPLAYERS + 1][PERKS_SPREE_KILLS];
 static int g_iPerksAmmo[PERKS_AMMO_MAX] = { INVALID_ENT_REFERENCE, ... };
 
@@ -88,6 +89,7 @@ void PerksEffects_Forget(int client)
 	g_bPerksAttributes[client] = false;
 	g_iPerksWinds[client] = 0;
 	g_bPerksRisen[client] = false;
+	g_fPerksRiseAt[client] = 0.0;
 	for (int kill = 0; kill < PERKS_SPREE_KILLS; kill++)
 	{
 		g_fPerksKills[client][kill] = 0.0;
@@ -267,6 +269,7 @@ void Perks_OnEntityCreated(int entity, const char[] classname)
 public void Event_PerksSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
+	g_fPerksRiseAt[client] = 0.0; // back up: Phoenix does not wait for their next death (#6410)
 	if (client != 0 && g_bPerksDamage)
 	{
 		PerksEffects_HookDamage(client, true);
@@ -414,6 +417,7 @@ static void PerksEffects_Phoenix(int client)
 	RequestFrame(Frame_PerksBlast, pack); // not from inside the hit that killed them
 	if (!Mods_Has(MODS_HARDCORE) && !Mods_Has(MODS_NO_RESPAWNS))
 	{
+		g_fPerksRiseAt[client] = GetGameTime() + PERKS_PHOENIX_SECONDS;
 		CreateTimer(PERKS_PHOENIX_SECONDS, Timer_PerksRise, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 		Titan_PrintToChat(client, "Phoenix: you are back in %d seconds.", RoundToNearest(PERKS_PHOENIX_SECONDS));
 	}
@@ -461,6 +465,12 @@ public void Frame_PerksBlast(DataPack pack)
 public Action Timer_PerksRise(Handle timer, any userId)
 {
 	int client = GetClientOfUserId(userId);
+	// Not the death this timer is for: they were back in between. A timer may run a moment early.
+	if (g_fPerksRiseAt[client] == 0.0 || GetGameTime() < g_fPerksRiseAt[client] - 0.5)
+	{
+		return Plugin_Stop;
+	}
+	g_fPerksRiseAt[client] = 0.0;
 	if (g_bPerksAny && Mods_IsDefender(client) && !IsPlayerAlive(client) && Extras_WaveRunning()
 		&& !Mods_Has(MODS_HARDCORE) && !Mods_Has(MODS_NO_RESPAWNS))
 	{

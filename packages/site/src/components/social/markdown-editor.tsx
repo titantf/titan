@@ -30,6 +30,7 @@ import {
 	keepFocus,
 	ONE_LINE_PROMPT,
 } from "./editor-stage";
+import { ChatEmoteTool, EmoteTool } from "./emote-tool";
 import { ChatGifTool, GifTool, type OnGif } from "./gif-tool";
 import { ChatItemTool, RowItemTool } from "./item-tool";
 
@@ -318,6 +319,11 @@ export function MarkdownEditor({
 				onOpenChange={setAsking}
 				onPick={onGif}
 			/>
+			<EmoteTool
+				className={TOOL_CLASS[toolSize]}
+				onInsert={(text) => editor?.insertText(text)}
+				onOpenChange={setAsking}
+			/>
 			<RowItemTool
 				className={TOOL_CLASS[toolSize]}
 				editor={editor}
@@ -374,6 +380,7 @@ export function MarkdownEditor({
 						second={Boolean(onPictures)}
 						show={items}
 					/>
+					<ChatEmoteTool editor={editor} second={Boolean(onPictures)} />
 					<RichEditor
 						{...editorProps}
 						className="max-h-40 min-w-0 flex-1 overflow-y-auto py-1.5 text-base leading-6"

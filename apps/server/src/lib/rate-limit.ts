@@ -87,6 +87,22 @@ export async function hitMongo(key: string, windowMs: number, cost = 1) {
 	};
 }
 
+/**
+ * Takes `cost` hits off the window of `key` that ends at `resetAt`, and off no
+ * later one. A failure here never changes the answer.
+ */
+export async function giveBackMongo(
+	key: string,
+	resetAt: number,
+	cost: number
+): Promise<void> {
+	await RateLimitModel.updateOne(
+		{ key, resetAt: new Date(resetAt) },
+		{ $inc: { count: -cost } },
+		shortLivedWrite()
+	).catch(() => undefined);
+}
+
 /** Fixed-window rate limiter → 429 `{ error: { code: "RATE_LIMITED" } }`. */
 export const rateLimit = (
 	options: RateLimitOptions
@@ -119,12 +135,7 @@ export const rateLimit = (
 				bucket.count -= cost;
 				return;
 			}
-			// The same window only. A failure here never changes the answer.
-			await RateLimitModel.updateOne(
-				{ key, resetAt: new Date(resetAt) },
-				{ $inc: { count: -cost } },
-				shortLivedWrite()
-			).catch(() => undefined);
+			await giveBackMongo(key, resetAt, cost);
 		};
 		c.header("X-RateLimit-Limit", String(options.max));
 		c.header("X-RateLimit-Remaining", String(Math.max(0, options.max - count)));

@@ -107,7 +107,7 @@ export const NEWS_LABEL: Record<
 		title: "Titan+",
 	},
 	updates: {
-		description: "New blog posts, patch notes and announcements.",
+		description: "New patch notes and announcements.",
 		title: "Updates",
 	},
 	votes: {

@@ -42,6 +42,7 @@ import {
 import { saveServerPreset, serverLink } from "../../inventory/loadout-servers";
 import { readPresets } from "../../inventory/presets/list";
 import { rollsOf } from "../../inventory/presets/undo";
+import { isChosenAfter } from "../../inventory/slot-choice";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
@@ -196,6 +197,34 @@ export function titleChanged(
 	ctx.afterCommit(() => forgetEquippedTitle(owner.userId));
 }
 
+/** Refuses a change that arrives late, after a newer one of the same slot. */
+async function refuseOlder(
+	ctx: EventCtx,
+	userId: ObjectId,
+	where: Parameters<typeof isChosenAfter>[1]
+): Promise<void> {
+	if (await isChosenAfter(userId, where, ctx.occurredAt, ctx.session)) {
+		ctx.reject("NEWER_CHOICE", "A newer choice is in this slot.");
+	}
+}
+
+/** The rolls of the slots that a late "Unequip All" leaves as they are. */
+async function rollsLeft(
+	userId: ObjectId,
+	layers: readonly number[],
+	session: ClientSession
+): Promise<string[]> {
+	const rows = await LoadoutSlotModel.find(
+		{ preset: { $in: layers }, userId },
+		{ preset: 1, slot: 1 },
+		{ session }
+	).lean();
+	return rows.flatMap(({ preset, slot }) => {
+		const key = slotKeyOfId(slot);
+		return key ? [rollSlotId(preset, key)] : [];
+	});
+}
+
 /** "Random Item" in a slot, rolled at once. Never the title (#945). */
 async function equipRandom(
 	ctx: EventCtx,
@@ -224,7 +253,8 @@ async function equipRandom(
 		classType,
 		ctx.session
 	);
-	await randomizeSlot(owner, layer, spec.id, ctx.session);
+	await refuseOlder(ctx, owner.userId, { layer, slot: spec.id });
+	await randomizeSlot(owner, layer, spec.id, ctx.session, ctx.occurredAt);
 	await rollRandomSlots(ctx, owner, layer, { only: [key] });
 	await dropShuffled(owner.userId, preset, layer, key, ctx.session);
 	ctx.touch(owner.steamId, "loadout");
@@ -263,7 +293,11 @@ export function registerLoadoutEvents(): void {
 			return ctx.reject("NOT_EQUIPPABLE", "This item cannot be equipped.");
 		}
 		const layer = await layerFor(owner.userId, preset, key, p.class, session);
-		await equipItem(owner, p.inventoryId as string, layer, spec.id);
+		const where = { copy: row ?? undefined, layer, slot: spec.id };
+		await refuseOlder(ctx, owner.userId, where);
+		await equipItem(owner, p.inventoryId as string, layer, spec.id, {
+			chosenAt: ctx.occurredAt,
+		});
 		await dropRoll(owner.userId, layer, key, session);
 		await dropShuffled(owner.userId, preset, layer, key, session);
 		await rerollPartnerOnClash(ctx, owner, layer, key, String(item._id));
@@ -289,6 +323,7 @@ export function registerLoadoutEvents(): void {
 			p.class,
 			session
 		);
+		await refuseOlder(ctx, owner.userId, { layer, slot: spec.id });
 		await unequipSlot(owner, layer, spec.id);
 		await dropRoll(owner.userId, layer, p.slot, session);
 		await dropShuffled(owner.userId, preset, layer, p.slot, session);
@@ -302,9 +337,14 @@ export function registerLoadoutEvents(): void {
 	registerEvent(itemsUnequipAll, async (ctx, p, session) => {
 		const owner = ownerOf(ctx);
 		const preset = presetOf(ctx, p.preset);
-		const { cleared } = await clearPreset(owner, preset);
+		const { cleared } = await clearPreset(owner, preset, ctx.occurredAt);
+		const layers = layersOf(preset);
+		const left = await rollsLeft(owner.userId, layers, session);
 		await GameLoadoutRollModel.deleteMany(
-			{ ...rollsOf(layersOf(preset)), userId: owner.userId },
+			{
+				slot: { ...rollsOf(layers).slot, $nin: left },
+				userId: owner.userId,
+			},
 			{ session }
 		);
 		ctx.touch(owner.steamId, "loadout");

@@ -90,9 +90,10 @@ async function coverPanel(src: string | null): Promise<Panel> {
 		maxUpscale: 3,
 		width: WIDTH,
 	});
+	// Too small to fill the panel: shown whole, which enlarges it less.
 	return cover
 		? { panel: <Backdrop src={cover} width={WIDTH} /> }
-		: markPanel();
+		: shotPanel(src);
 }
 
 async function shotPanel(src: string | null): Promise<Panel> {

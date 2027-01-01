@@ -1,12 +1,18 @@
 // Bells of guild and group chats (#1964). They ring after the change is
 // saved and may fail without undoing it. A bell also goes to phones and lock
 // screens, so it never holds the text of a message.
-import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
+import {
+	GroupMessageModel,
+	type mongoose,
+	NotificationModel,
+	ProfileModel,
+} from "@hype/db";
 
 import { logEvent } from "../../../lib/request-log";
 import type { StoredMention } from "../../chat/mentions";
 import { markSeenElsewhere } from "../../core/notifications-read";
 import { blockersAmong } from "../block-checks";
+import { lookLater, readLately } from "../late-bell";
 import { notify, type SocialNotification } from "../notify";
 import type { OpenChat } from "./access";
 import {
@@ -15,15 +21,12 @@ import {
 	GROUP_MENTION_NOTICE,
 	GROUP_MESSAGE_NOTICE,
 } from "./bell-kinds";
-import { chatCard } from "./shown";
-import { partiesOf } from "./ticks";
+import { chatCard, type MessageRow } from "./shown";
+import { type Party, partiesOf } from "./ticks";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 export const GROUP_INVITE_NOTICE = "social.group_invite";
-
-/** A player who read the chat this lately has it open: no bell. */
-const READING_MS = 60_000;
 
 const INVITES_HREF = "/messages";
 
@@ -72,20 +75,71 @@ async function ringOnce(
 	await notify(ring.map(make));
 }
 
-/**
- * Tells the members about a new message: whoever is mentioned, also in a
- * muted chat, and the others with one bell per chat until they read it.
- */
-export const ringForMessage = (
+const idsOf = (parties: readonly Party[]): ObjectId[] =>
+	parties.map((party) => party.userId);
+
+/** Tells `userIds` that `sender` wrote: one bell per chat until it is read. */
+const ringInChat = (
 	chat: OpenChat,
 	senderId: ObjectId,
-	mentions: readonly StoredMention[]
-) =>
+	sender: string,
+	userIds: readonly ObjectId[]
+) => {
+	const href = chatHref(chat);
+	return ringOnce(
+		{ "payload.href": href, type: GROUP_MESSAGE_NOTICE },
+		userIds,
+		(recipientId) => ({
+			message: `${sender} wrote in ${chatCard(chat).name}.`,
+			payload: { href },
+			recipientId,
+			senderId,
+			title: chat.kind === "guild" ? "Guild Chat" : "Group Chat",
+			type: GROUP_MESSAGE_NOTICE,
+		})
+	);
+};
+
+/**
+ * Rings for those of `userIds` whose open chat did not show the message after
+ * all. Who left, muted the chat or blocked the sender meanwhile hears nothing,
+ * and nobody hears of a message that was removed.
+ */
+async function ringIfUnread(
+	chat: OpenChat,
+	{ _id, senderId, seq }: MessageRow,
+	userIds: readonly ObjectId[]
+): Promise<void> {
+	const asked = new Set(userIds.map(String));
+	const [there, parties, blockers, sender] = await Promise.all([
+		GroupMessageModel.exists({ _id, removedAt: null }),
+		partiesOf(chat),
+		blockersAmong(senderId, userIds),
+		nameOf(senderId),
+	]);
+	if (!there) {
+		return;
+	}
+	const unread = parties.filter(({ muted, readSeq, userId }) => {
+		const id = String(userId);
+		return asked.has(id) && !muted && readSeq < seq && !blockers.has(id);
+	});
+	await ringInChat(chat, senderId, sender, idsOf(unread));
+}
+
+/**
+ * Tells the members about a new message: whoever is mentioned, also in a
+ * muted chat, and the others with one bell per chat until they read it. Who
+ * has the chat open gets theirs a little later, if it is still unread then.
+ */
+export const ringForMessage = (chat: OpenChat, message: MessageRow) =>
 	bestEffort(async () => {
+		const { senderId } = message;
+		const mentions: readonly StoredMention[] = message.mentions ?? [];
 		const others = (await partiesOf(chat)).filter(
 			(party) => !party.userId.equals(senderId)
 		);
-		const ids = others.map((party) => party.userId);
+		const ids = idsOf(others);
 		const [blockers, named, sender] = await Promise.all([
 			blockersAmong(senderId, ids),
 			mentions.length > 0
@@ -103,12 +157,9 @@ export const ringForMessage = (
 		const heard = others.filter((party) => !blockers.has(String(party.userId)));
 		const href = chatHref(chat);
 		const { name } = chatCard(chat);
-		const justNow = Date.now() - READING_MS;
 		await ringOnce(
 			{ "payload.href": href, senderId, type: GROUP_MENTION_NOTICE },
-			heard
-				.filter((party) => mentioned.has(String(party.userId)))
-				.map((party) => party.userId),
+			idsOf(heard.filter((party) => mentioned.has(String(party.userId)))),
 			(recipientId) => ({
 				message: `${sender} mentioned you in ${name}.`,
 				payload: { href },
@@ -118,23 +169,22 @@ export const ringForMessage = (
 				type: GROUP_MENTION_NOTICE,
 			})
 		);
-		await ringOnce(
-			{ "payload.href": href, type: GROUP_MESSAGE_NOTICE },
-			heard
-				.filter(
-					(party) =>
-						!(party.muted || mentioned.has(String(party.userId))) &&
-						(party.readAt?.getTime() ?? 0) < justNow
-				)
-				.map((party) => party.userId),
-			(recipientId) => ({
-				message: `${sender} wrote in ${name}.`,
-				payload: { href },
-				recipientId,
-				senderId,
-				title: chat.kind === "guild" ? "Guild Chat" : "Group Chat",
-				type: GROUP_MESSAGE_NOTICE,
-			})
+		const rest = heard.filter(
+			(party) => !(party.muted || mentioned.has(String(party.userId)))
+		);
+		const now = Date.now();
+		const reading = idsOf(
+			rest.filter((party) => readLately(party.readAt, now))
+		);
+		// Before the bells below: they may fail, and this one stands alone.
+		if (reading.length > 0) {
+			lookLater(() => ringIfUnread(chat, message, reading));
+		}
+		await ringInChat(
+			chat,
+			senderId,
+			sender,
+			idsOf(rest.filter((party) => !readLately(party.readAt, now)))
 		);
 	});
 

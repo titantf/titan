@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { ServerConnectModel } from "@hype/db";
 
 import { expectIndexed, profiledReads, readsOn } from "../testing/plan-checks";
-import { listEndedGiveaways } from "./casino/giveaway";
+import { listEndedGiveaways } from "./casino/giveaway-reads";
 import { lotteryHistory } from "./casino/lottery-reads";
 import { safeHistory } from "./casino/safe-reads";
 import { getHistory } from "./coinflip/coinflip-queries";

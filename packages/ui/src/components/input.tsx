@@ -10,6 +10,7 @@ function Input({
 	className,
 	defaultValue,
 	onChange,
+	onWheel,
 	ref,
 	type,
 	value,
@@ -30,6 +31,14 @@ function Input({
 				className
 			)}
 			data-slot="input"
+			onWheel={(event) => {
+				onWheel?.(event);
+				// The wheel over a number box being typed in changes the number.
+				// Out of the box first, it only scrolls the page.
+				if (type === "number") {
+					event.currentTarget.blur();
+				}
+			}}
 			type={type}
 			{...props}
 			{...steady}

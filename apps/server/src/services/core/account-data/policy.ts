@@ -96,6 +96,9 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"pet_strays",
 	"player_contract_payouts",
 	"player_contracts",
+	// The poll of a thread that stays, with the votes of others (#6446). One
+	// under their activity post goes first (../../forum/account-deletion.ts).
+	"polls",
 	// The places of the other players in a tournament count from these (#108).
 	"tournament_players",
 	// What a sponsor paid in, and who was paid from it (#174).

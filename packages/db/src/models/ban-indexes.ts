@@ -23,6 +23,12 @@ export function indexBanSchema(schema: Schema): void {
 		{ discordUserId: 1, createdAt: -1 },
 		{ partialFilterExpression: { discordUserId: { $exists: true } } }
 	);
+	// The bans lifted lately (apps/server services/game/server-admin/ban-lifts.ts):
+	// every official game server asks for them every 5 minutes.
+	schema.index(
+		{ revokedAt: -1 },
+		{ partialFilterExpression: { revokedAt: { $exists: true } } }
+	);
 	// The bans a report shows (apps/server services/admin/ban-report.ts).
 	schema.index(
 		{ reportNumber: 1 },

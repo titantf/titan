@@ -278,8 +278,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/rss_blogs.php", "/api/social/rss/blogs"],
 	["/rss_forum", "/api/forum/rss"],
 	["/rss_forum.php", "/api/forum/rss"],
-	["/rss_patches", "/api/social/rss/patches"],
-	["/rss_patches.php", "/api/social/rss/patches"],
+	// The feed of the closed patch archive has nothing newer than 2022.
+	["/rss_patches", "/updates/rss.xml"],
+	["/rss_patches.php", "/updates/rss.xml"],
 	// Staff tools.
 	["/mod", "/admin"],
 	["/admin/activity", "/admin"],

@@ -34,6 +34,7 @@ bool Players_EnsureSession(int client) { return client > 0; }
 int Players_FindBySteamId(const char[] steamid) { return steamid[0] == '\0' ? -1 : 0; }
 void Counters_MoveInFlight(int client, int fromSeq, int toSeq) { }
 void Wal_Init() { }
+Database Wal_Open(const char[] name, char[] error, int maxlength) { return SQLite_UseDatabase(name, error, maxlength); }
 bool Wal_HumansOn() { return false; }
 
 void Results_Dispatch(const char[] eventId, const char[] type, const char[] steamid, TitanEventStatus status, const char[] code, JSONObject result)

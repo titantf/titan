@@ -217,4 +217,14 @@ describe("GET /api/items/catalog/:ref", () => {
 		const hat = await get<CatalogDetail>(`/api/items/catalog/${itemId}`);
 		expect(hat.body.chest).toBe(false);
 	});
+
+	test("says which items have a place in the Collection Book (#6477)", async () => {
+		const inBook = async (type: string) => {
+			const { _id } = await makeStoreItem({ name: `A ${type}`, type });
+			const { body } = await get<CatalogDetail>(`/api/items/catalog/${_id}`);
+			return body.inBook;
+		};
+		expect(await inBook("Chat Dye")).toBe(true);
+		expect(await inBook("Pet")).toBe(false);
+	});
 });

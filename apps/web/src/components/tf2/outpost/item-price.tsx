@@ -37,7 +37,8 @@ export function PriceTag({
 }
 
 function sourceText({ listings, source }: ItemPrice): string | null {
-	if (source === "listings") {
+	// A key at the market's price keeps the source "shop".
+	if (listings > 0) {
 		return `Median of ${countLabel(listings, "backpack.tf listing")}`;
 	}
 	return source === "shop" ? "Key price in the titan.tf shop" : null;

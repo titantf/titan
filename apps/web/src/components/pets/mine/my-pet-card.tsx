@@ -64,8 +64,9 @@ function PetMenu({
 	onAct: (act: PetAct, id: string) => void;
 	own: OwnPet;
 }) {
-	const { equipped, favourite, id } = own;
-	const stays = equipped || favourite;
+	const { favourite, id } = own;
+	const worn = own.equipped || own.inLoadout;
+	const stays = worn || favourite;
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
@@ -112,8 +113,8 @@ function PetMenu({
 				)}
 				{stays ? (
 					<p className="px-1.5 py-1 text-muted-foreground text-xs">
-						{equipped
-							? "Take it off before you sell or trade it."
+						{worn
+							? "Take it off in every loadout before you sell or trade it."
 							: "Take it out of your favourites before you sell or trade it."}
 					</p>
 				) : null}

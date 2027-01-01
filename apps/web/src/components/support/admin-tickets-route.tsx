@@ -147,6 +147,8 @@ export async function AdminTicketsRoute({
 		redirect(sectionHref(section, { q, sort, status, user }));
 	}
 	const sortQuery = sort === DEFAULT_SORT ? undefined : sort;
+	// Before the read: what comes in during it counts as not seen.
+	const listedAt = new Date().toISOString();
 	const res = await load<AdminTicketListData>("/api/support/admin/tickets", {
 		category,
 		group,
@@ -255,6 +257,7 @@ export async function AdminTicketsRoute({
 							group={group}
 							hrefQuery={view}
 							limit={PAGE_SIZE}
+							listedAt={listedAt}
 							path={path}
 							q={q}
 							queue={QUEUE}

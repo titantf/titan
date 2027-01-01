@@ -181,6 +181,10 @@ void Oddity_LawCode(const char[] model, char[] code, int maxlen)
 
 void Oddity_Collect(int client, int pickup)
 {
+	if (Floor_Doomed(pickup))
+	{
+		return; // somebody else took it in this frame
+	}
 	char name[64], model[PLATFORM_MAX_PATH];
 	GetEntPropString(pickup, Prop_Data, "m_iName", name, sizeof(name));
 	GetEntPropString(pickup, Prop_Data, "m_ModelName", model, sizeof(model));

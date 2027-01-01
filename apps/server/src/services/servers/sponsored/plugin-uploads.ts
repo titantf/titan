@@ -130,14 +130,27 @@ const toView = (
 	version: row.version,
 });
 
-/** GET /sponsored/:id/plugins. */
+/**
+ * GET /sponsored/:id/plugins: the newest uploads, and every older one the
+ * server still uses, so its owner can always remove it.
+ */
 export async function sponsoredPlugins(
 	access: SponsoredAccess
 ): Promise<SponsoredPluginList> {
-	const rows = await SponsoredPluginUploadModel.find(ofServer(access))
-		.sort({ createdAt: -1 })
-		.limit(SHOWN)
-		.lean<SponsoredPluginUploadRow[]>();
+	const [newest, approved] = await Promise.all([
+		SponsoredPluginUploadModel.find(ofServer(access))
+			.sort({ createdAt: -1 })
+			.limit(SHOWN)
+			.lean<SponsoredPluginUploadRow[]>(),
+		SponsoredPluginUploadModel.find({ ...ofServer(access), state: "approved" })
+			.sort({ createdAt: -1 })
+			.lean<SponsoredPluginUploadRow[]>(),
+	]);
+	const shown = new Set(newest.map(({ _id }) => String(_id)));
+	const rows = [
+		...newest,
+		...approved.filter(({ _id }) => !shown.has(String(_id))),
+	];
 	const ids = rows.flatMap(({ pluginUploadId }) => pluginUploadId ?? []);
 	if (ids.length === 0) {
 		return { items: rows.map((row) => toView(row, null)) };
@@ -154,16 +167,20 @@ export async function sponsoredPlugins(
 	const standingOf = new Map(
 		standings.map((doc) => [String(doc.uploadId), doc])
 	);
+	const items = rows.map((row) => {
+		const id = String(row.pluginUploadId);
+		return toView(
+			row,
+			row.state === "approved"
+				? rolloutOf(row, docOf.get(id), standingOf.get(id) ?? null, ground)
+				: null
+		);
+	});
 	return {
-		items: rows.map((row) => {
-			const id = String(row.pluginUploadId);
-			return toView(
-				row,
-				row.state === "approved"
-					? rolloutOf(row, docOf.get(id), standingOf.get(id) ?? null, ground)
-					: null
-			);
-		}),
+		items: items.filter(
+			({ id, rollout }) =>
+				shown.has(id) || !(rollout === "removed" || rollout === "replaced")
+		),
 	};
 }
 

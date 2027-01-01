@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { putAnswer, seenAt } from "./page-answer";
+import { keepAnswerAges, putAnswer, seenAt } from "./page-answer";
 
 const KEY = ["page-answer"];
 const STALE_MS = 15_000;
@@ -33,6 +33,50 @@ test("an old answer that Back brings again is read anew", async () => {
 	await read;
 	expect(client.getQueryData<typeof answer>(KEY)).toEqual({ ore: 900 });
 	client.clear();
+});
+
+describe("a client that keeps the age of every first answer", () => {
+	const OLD = Date.now() - 400_000;
+
+	/** When a query that starts with `options` says its answer came. */
+	function ageOf(options: {
+		initialData?: unknown;
+		initialDataUpdatedAt?: number;
+	}) {
+		const client = new QueryClient();
+		keepAnswerAges(client);
+		const observer = new QueryObserver(client, { ...options, queryKey: KEY });
+		const { dataUpdatedAt } = observer.getCurrentResult();
+		client.clear();
+		return dataUpdatedAt;
+	}
+
+	test("knows an old answer of a page that does not say so", () => {
+		const answer = { deals: [] };
+		seenAt(answer, OLD);
+		expect(ageOf({ initialData: answer })).toBe(OLD);
+	});
+
+	test("knows the first page of an endless list", () => {
+		const first = { items: [] };
+		seenAt(first, OLD);
+		const initialData = { pageParams: [null], pages: [first] };
+		expect(ageOf({ initialData })).toBe(OLD);
+	});
+
+	test("takes a new answer for new, and the page's own word", () => {
+		const before = Date.now();
+		expect(ageOf({ initialData: { deals: [] } })).toBeGreaterThanOrEqual(
+			before
+		);
+		const own = { initialData: { deals: [] }, initialDataUpdatedAt: 5 };
+		expect(ageOf(own)).toBe(5);
+	});
+
+	test("leaves a query without a first answer alone", () => {
+		expect(ageOf({})).toBe(0);
+		expect(ageOf({ initialData: null })).toBeGreaterThan(OLD);
+	});
 });
 
 test("a read from before an action does not put the old state back", async () => {

@@ -2,6 +2,8 @@
 // before sending, and what is sent to POST / PATCH /api/forum/categories.
 import type { StaffForumCategory } from "@hype/contracts/staff-content";
 
+import { changedFields } from "@/lib/changed-fields";
+
 const LEADING_HASH_RE = /^#/;
 
 export interface CategoryDraft {
@@ -67,6 +69,13 @@ export function toBody(draft: CategoryDraft, priority?: number): CategoryBody {
 		...(priority === undefined ? {} : { priority }),
 	};
 }
+
+/** What an edit of `category` sends: only what was changed in the form. */
+export const toChanges = (
+	draft: CategoryDraft,
+	category: StaffForumCategory
+): Partial<CategoryBody> =>
+	changedFields(toBody(draft), toBody(toDraft(category)));
 
 /** Priority that sorts after every existing category. */
 export const nextPriority = (items: readonly { priority: number }[]): number =>

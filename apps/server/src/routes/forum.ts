@@ -22,6 +22,7 @@
 //   forum.php categories        GET    /categories, GET /categories/:id (+ admin CRUD)
 //   load_markdown.php           GET    /emotes, GET /mentions?q=, POST /preview
 //   rss_forum.php               GET    /rss
+import { reactionBodySchema } from "@hype/contracts/reactions";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -83,6 +84,7 @@ import { forumInsightRoutes } from "./forum/insights";
 import { forumNotifyLevelRoutes } from "./forum/notify-level";
 import { idParam, PUBLIC_ID_RE, text, wholeText } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
+import { forumThreadOptionRoutes } from "./forum/thread-options";
 import { pollChoiceShape } from "./poll-schema";
 
 /* --------------------------------- helpers -------------------------------- */
@@ -114,6 +116,7 @@ function requireAuthor(c: AppContext): Viewer & { steamId: string } {
 }
 
 const threadSchema = z.object({
+	allowReactions: z.boolean().optional(),
 	locked: z.boolean().optional(),
 	message: wholeText(30_000).refine(Boolean, { message: "Content required" }),
 	pinned: z.boolean().optional(),
@@ -150,6 +153,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	.route("/", forumInsightRoutes)
 	.route("/", forumCommentEditRoutes)
 	.route("/", forumCommentReactionRoutes)
+	.route("/", forumThreadOptionRoutes)
 	.route("/", forumAnswerRoutes)
 	.route("/", forumAwardRoutes)
 	.route("/", forumNotifyLevelRoutes)
@@ -273,7 +277,7 @@ export const forumRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "forum.react", max: 30, windowMs: MINUTE }),
 		once(),
 		validate("param", idParam),
-		validate("json", z.object({ emoteId: objectId })),
+		validate("json", reactionBodySchema.pick({ emoteId: true })),
 		async (c) => {
 			const viewer = requireViewer(c);
 			const name = c.get("profile")?.name || c.get("user")?.name;
@@ -297,7 +301,7 @@ export const forumRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "forum.react", max: 30, windowMs: MINUTE }),
 		onceIfKeyed(),
 		validate("param", idParam),
-		validate("json", z.object({ emoteId: objectId, reacted: z.boolean() })),
+		validate("json", reactionBodySchema),
 		async (c) => {
 			const viewer = requireViewer(c);
 			const name = c.get("profile")?.name || c.get("user")?.name;

@@ -2,7 +2,8 @@
 // settings. What a block hides and refuses lives in ./block-checks.ts.
 // Blocking removes the follows between the two players, both ways, so the
 // blocked player leaves the blocker's Following feed and followers list, and
-// ends the party and guild invites and the marriage proposals between them.
+// ends the friend requests, the party and guild invites and the marriage
+// proposals between them.
 import {
 	BLOCK_MAX,
 	type BlockListPage,
@@ -27,6 +28,7 @@ import { endPartyAsks } from "../servers/party/blocked";
 import { type AuthorSummary, loadAuthors } from "./authors";
 import { SocialError } from "./errors";
 import { userBySteamId } from "./follows";
+import { clearFriendRequestBell, quietly } from "./friend-notices";
 import { countUnfollows } from "./profile-insights/unfollows";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -56,7 +58,8 @@ const blockLimitReached = () =>
 		`You can block at most ${BLOCK_MAX} players.`
 	);
 
-async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
+/** Writes the block unless it exists. Throws BLOCK_LIMIT. */
+async function insertBlock(blockerId: ObjectId, blockedId: ObjectId) {
 	const pair = { blockedId, blockerId };
 	if (await BlockModel.exists(pair)) {
 		return;
@@ -74,6 +77,15 @@ async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
 			throw error;
 		}
 	});
+}
+
+/**
+ * Blocks, then ends what was open between the two. That part runs for a block
+ * that exists too: a call that broke off after the block left it undone, and
+ * pressing Block again has to finish it (#6663).
+ */
+async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
+	await insertBlock(blockerId, blockedId);
 	const between = {
 		$or: [
 			{ followeeId: blockedId, followerId: blockerId },
@@ -90,6 +102,8 @@ async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
 		endPartyAsks(blockerId, blockedId),
 		endGuildInvites(blockerId, blockedId),
 		endProposals(blockerId, blockedId),
+		quietly(clearFriendRequestBell(blockerId, blockedId)),
+		quietly(clearFriendRequestBell(blockedId, blockerId)),
 	]);
 }
 

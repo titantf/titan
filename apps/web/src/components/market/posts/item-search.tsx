@@ -1,6 +1,7 @@
 "use client";
 
 import { shownName } from "@hype/contracts/colour-codes";
+import { TRADE_POST_CATALOG_SHOWN } from "@hype/contracts/trade-post-limits";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
@@ -129,6 +130,11 @@ export function ItemSearch({
 							</button>
 						</li>
 					))}
+					{(query.data?.items.length ?? 0) >= TRADE_POST_CATALOG_SHOWN ? (
+						<li className="px-2 py-1.5 text-muted-foreground text-xs">
+							These are the closest names. Type more of the name to see others.
+						</li>
+					) : null}
 				</ul>
 			) : null}
 		</div>

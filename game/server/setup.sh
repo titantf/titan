@@ -271,7 +271,7 @@ own=(titan-mapfetch titan-chattag); own+=(brofist sm_dev_cmds); [[ ${TITAN_LOCK:
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
 # cash: Set Cash 1.2.0 (#829, #1327), the archive has 1.1.0, which errors when a player leaves right after spawning.
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885). customvotes to votemute: tag and names in chat (#1729).
-for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance customvotes extendmap pose preventnsfwsprays tradechat votemute engipads TF2_DrivableVehicles workshopbrowserstrip; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done   # engipads, TF2_DrivableVehicles: fixed for players who left (#593)
+for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance customvotes extendmap pose preventnsfwsprays tradechat votemute engipads TF2_DrivableVehicles workshopbrowserstrip supersapper; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done   # engipads, TF2_DrivableVehicles: fixed for players who left (#593)
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater sandbox-limits qswf tpa)   # tpa: !tpa (#6106); qswf: floating dropped weapons, unload_gamemodes.cfg loads it (#3969); TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970); Sandbox's prop limits (#3500)
 # Amplifier (#818): x1000 maps (map-cfg/load_base.cfg), FF2, trade_ and gm_ on the hub; every MvM map.
@@ -303,7 +303,7 @@ echo "$COMMIT" > "$BUILD/COMMIT"; chmod -R a+rX "$BUILD"
 
 # install: titan plugins + chosen stock plugins; everything else goes to plugins/disabled
 no_links
-as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/data/sqlite" "$SM/configs/titan/modes" "$SM/gamedata"
+as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/data/sqlite" "$SM/configs/titan/modes" "$SM/gamedata/custom"
 want=" titan-mapfetch.smx "
 for f in "$BUILD"/plugins/*.smx; do
 	# TITAN_GAMEMODES=1: x1000 is one game mode among the others, as on the old Hub. map-cfg/load_base.cfg
@@ -355,7 +355,8 @@ done
 	&& say "TITAN_GAMEMODES=0: titan-mapconfigs is off, map-cfg game modes do not load (set it to 1 in $ENV)"
 # data the titan plugins read (never api.cfg / secrets.cfg: those hold the key, see the key slot below)
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
-tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"; tf2_install "$G/tf/addons/sourcemod/configs/pets.cfg" "$SM/configs/"   # projectile_replacer/_particles (hub plugins); pets_tf2 does not load without its list
+tf2_install "$G"/tf/addons/sourcemod/gamedata/custom/*.txt "$SM/gamedata/custom/"   # SourceMod reads these after its own files of that name
+tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"; tf2_install "$G/tf/addons/sourcemod/configs/pets.cfg" "$SM/configs/"; tf2_install "$G/tf/addons/sourcemod/configs/sb_weapons.cfg" "$SM/configs/"   # projectile_replacer/_particles (hub plugins); pets_tf2 does not load without its list
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
 as_tf2 rm -f "$SM/configs/titan-mvm-autoupgrade.txt"   # the auto-upgrade plans are built into titan-mvm, the old file is not read (#1327)
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
@@ -482,7 +483,8 @@ bash "$G/server/server-archive.sh" check 2>>"$LOG" | while read -r l; do say "$l
 
 # ------------------------------------------------------------------ 8. (re)start the game
 if ! systemctl is-active -q titan-tf2.service; then
-	systemctl start titan-tf2.service; say "started titan-tf2"
+	if [[ -e $R/health-hold ]]; then say "titan-tf2 stays stopped: staff hold it down ($R/health-hold, #6460)"
+	else systemctl start titan-tf2.service; say "started titan-tf2"; fi
 elif [[ $RESTART == no ]]; then
 	say "restart skipped (--no-restart): new files load on the next start"
 else

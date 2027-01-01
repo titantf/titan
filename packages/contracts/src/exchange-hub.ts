@@ -95,6 +95,11 @@ export interface GiftSetting {
 	/** Gift-only trade offers may be opened without this player's trade URL. */
 	openGifts: boolean;
 }
+/** GET /api/commerce/gift-setting/:userId: another player's, for the caller. */
+export interface GiftAccess extends GiftSetting {
+	/** Only with this player's trade URL: nothing else lets the caller in. */
+	needsLink: boolean;
+}
 
 /* ---------------------------- promo codes (staff) -------------------------- */
 

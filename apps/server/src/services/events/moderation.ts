@@ -5,6 +5,7 @@
 import { EventModel, mongoose, NotificationModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { versionOf } from "../../lib/edit-version";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { debtPaidText } from "../tradebot/collect-debt";
 import {
@@ -143,7 +144,7 @@ async function refundRejected(
 }
 
 /** The host's notice and the staff log row of a removal by staff. */
-async function reportStaffRemoval(
+export async function reportStaffRemoval(
 	actor: Actor,
 	event: LoadedEvent,
 	why: string,
@@ -171,7 +172,7 @@ async function reportStaffRemoval(
 }
 
 /** What must hold before staff remove an event of somebody else. */
-async function assertStaffMayRemove(
+export async function assertStaffMayRemove(
 	actor: Actor,
 	{ event, root }: { event: LoadedEvent; root: LoadedEvent },
 	{ all, waiting, why }: { all: boolean; waiting: boolean; why: string },
@@ -194,7 +195,7 @@ async function assertStaffMayRemove(
 	}
 }
 
-interface Removal {
+export interface Removal {
 	all: boolean;
 	reason: string;
 	/** Staff reject an event that waited for review on their page. */
@@ -322,15 +323,26 @@ export async function restoreEvent(
 
 /**
  * Staff: approve a pending event and its series, notifying the host. Dates
- * that were cancelled stay cancelled: `restoreEvent` brings one back.
+ * that were cancelled stay cancelled: `restoreEvent` brings one back. With a
+ * `version`, only while the host changed nothing since staff read it.
  */
-export async function approveEvent(actor: Actor, id: string) {
+export async function approveEvent(
+	actor: Actor,
+	id: string,
+	{ version }: { version?: string } = {}
+) {
 	if (!isStaff(actor)) {
 		throw new EventError("FORBIDDEN");
 	}
 	return await withTransaction(async (session) => {
 		const event = await mustLoad(id, session);
 		assertWaiting(await dateInReview(event, session));
+		if (version !== undefined && version !== versionOf(event)) {
+			throw new EventError(
+				"INVALID_STATE",
+				"The host changed this event after you opened it. Read it again before you approve it."
+			);
+		}
 		const rootId = event.parentId ?? event._id;
 		const res = await EventModel.updateMany(
 			{ ...datesOf(rootId), deleted: false, pending: true },

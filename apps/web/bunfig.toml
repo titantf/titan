@@ -1,1 +1,5 @@
 env = false
+
+[test]
+# Loads the skeleton engine first (see src/lib/testing/preload.ts).
+preload = ["./src/lib/testing/preload.ts"]

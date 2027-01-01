@@ -66,9 +66,8 @@ export function DurationPicker({
 						id={id}
 						max={dateInputValue(last)}
 						min={dateInputValue(tomorrow)}
-						onChange={(e) =>
-							onChange(e.target.value ? `date:${e.target.value}` : "1w")
-						}
+						// Empty while a part of the date is being typed: still a date.
+						onChange={(e) => onChange(`date:${e.target.value}`)}
 						type="date"
 						value={value.slice("date:".length)}
 					/>

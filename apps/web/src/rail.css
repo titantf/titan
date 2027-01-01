@@ -271,9 +271,22 @@
 		}
 	}
 
-	/* The closed rail keeps the open section's tree, so no row moves away from
-	   a pointer that opens the rail. A touch screen has no such pointer: there
-	   the tree is only an empty gap that pushes the last icons off an iPad.
+	/* The open section's pages show by themselves (`data-auto`, nav-children.tsx)
+	   only in a rail that stands open. In one that opens under the pointer they
+	   were an empty gap that pushed the last icons out of view, and pages that
+	   came with the labels would move every row under them (#6241). The menu
+	   beside the page shows them too (site-looks.css). */
+	.rail-tree[data-auto] {
+		display: var(--rail-auto-tree, none);
+	}
+	.rail[data-kept-open],
+	[data-quiet] .rail {
+		--rail-auto-tree: block;
+	}
+
+	/* The closed rail keeps the tree a player opened with the chevron, so no
+	   row moves away from a pointer that opens the rail. A touch screen has no
+	   such pointer: there the tree is only an empty gap on an iPad.
 	   The quiet look shows words in its closed rail, so its tree stays. */
 	@media (hover: none) {
 		@container style(--rail-open: 0) {

@@ -13,15 +13,14 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { InventoryError } from "./errors";
 import { type FoundBatch, recordFound } from "./found";
+import { bankedRowIds, returnBanked } from "./item-gateway-banked";
 import {
 	awardHeld,
-	bankedRowIds,
 	type HeldCopy,
 	type HoldRef,
 	type HoldScope,
 	holdFromInventory,
 	reholdItems as reholdInGateway,
-	returnBanked,
 	returnHeld,
 } from "./item-gateway-hold";
 import { pruneLoadout } from "./loadout";
@@ -120,6 +119,8 @@ export interface HeldAward {
 	 * found-items inbox in the same transaction (their own stake is not found).
 	 */
 	found?: HeldAwardFound;
+	/** Keeps the prize of a guild-only giveaway off the public drops feed (#6337). */
+	offFeed?: boolean;
 	/** Only some of the held rows (a mystery box names its rows and seller). */
 	scope?: HoldScope;
 	/** `via` of the history entry instead of the hold's own. */
@@ -138,6 +139,7 @@ export async function awardHeldItems(
 ): Promise<string[]> {
 	const copies = await awardHeld(ref, winner, session, {
 		event: how.event ?? "won",
+		offFeed: how.offFeed,
 		scope: how.scope,
 		via: how.via,
 	});

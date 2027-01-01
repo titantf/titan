@@ -71,6 +71,7 @@ import {
 	EVENT_LISTING_FIELDS,
 	SERVER_LISTING_FIELDS,
 	SERVER_STAFF_FIELDS,
+	THREAD_LISTING_FIELDS,
 	VIEWER_PROFILE_FIELDS,
 } from "./topic-fields";
 
@@ -139,18 +140,28 @@ const publicRoutes: LiveRoute[] = [
 	},
 	{
 		collection: nameOf(GiveawayModel),
-		hints: (_doc, change) => [{ topic: "giveaways", ...withId(keyOf(change)) }],
+		// A guild-only one (#6337) is not named to the others who listen.
+		hints: (doc, change) => [
+			{
+				topic: "giveaways",
+				...(doc?.guildOnly ? {} : withId(keyOf(change))),
+			},
+		],
 		name: "giveaways",
+		needs: ["guildOnly"],
 		operations: ANY_CHANGE,
 	},
 	...[GiveawayEntryModel, GiveawayItemModel].map(
 		(model): LiveRoute => ({
 			collection: nameOf(model),
 			hints: (doc) => [
-				{ topic: "giveaways", ...withId(idOf(doc, "giveawayId")) },
+				{
+					topic: "giveaways",
+					...(doc?.guildOnly ? {} : withId(idOf(doc, "giveawayId"))),
+				},
 			],
 			name: `giveaways:${nameOf(model)}`,
-			needs: ["giveawayId"],
+			needs: ["giveawayId", "guildOnly"],
 			operations: ADDED_OR_REMOVED,
 		})
 	),
@@ -206,7 +217,7 @@ const publicRoutes: LiveRoute[] = [
 	},
 	{
 		collection: nameOf(PostModel),
-		fields: ["commentCount", "likeCount"],
+		fields: ["commentCount", "likeCount", "reactionCount"],
 		// Only a post known to be for everyone is named. A reply may be under a
 		// guild-only post, and a page's comments (#1636) may be for a few, so
 		// all of these only say "one of them moved". A guestbook post tells
@@ -227,7 +238,7 @@ const publicRoutes: LiveRoute[] = [
 	},
 	{
 		collection: nameOf(ForumThreadModel),
-		fields: ["deleted", "locked", "pinned", "tagIds", "title"],
+		fields: THREAD_LISTING_FIELDS,
 		hints: () => [{ topic: "forum" }],
 		name: "forum",
 		operations: ANY_CHANGE,

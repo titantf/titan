@@ -229,6 +229,17 @@ export type GroupPlayersAdded = z.infer<typeof groupPlayersAddedSchema>;
 
 /** POST /:chat/messages takes what a private message takes. */
 export const sendGroupMessageSchema = sendPrivateMessageSchema;
+/**
+ * POST /:chat/messages?chatId=: the id of the chat the writer has open. The
+ * address `guild` is another chat after they changed guild, and what was
+ * written for the old one is then refused (404 CHAT_NOT_FOUND).
+ */
+export const sendGroupMessageQuerySchema = z.object({
+	chatId: z
+		.string()
+		.regex(/^[a-f0-9]{24}$/u, "Invalid chat")
+		.optional(),
+});
 
 export const muteGroupChatSchema = z.object({ muted: z.boolean() });
 export const silenceGroupMemberSchema = z.object({ silenced: z.boolean() });

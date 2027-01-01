@@ -120,12 +120,62 @@
           "held": "primary"
         },
         "held": "melee",
-        "items": [7, 94],
+        "items": [7, 94, 30408, 605, 606, 30409],
         "team": "red",
         "weapon": 7
       },
       "name": "The Quartermaster",
-      "page": "supply"
+      "page": "supply",
+      "sounds": {
+        "click": [
+          "Engineer.Yes01",
+          "Engineer.Yes03",
+          "Engineer.Thanks01",
+          "Engineer.SpecialCompleted02"
+        ],
+        "greeting": [
+          "Engineer.Thanks01",
+          "Engineer.Yes03",
+          "Engineer.GoodJob01"
+        ],
+        "hidden": ["Engineer.LaughHappy01", "Engineer.LaughHappy02"],
+        "hiddenUndo": ["Engineer.Yes03"],
+        "hover": [
+          "Engineer.LaughShort01",
+          "Engineer.LaughShort02",
+          "Engineer.LaughShort03",
+          "Engineer.LaughShort04",
+          "Engineer.SpecialCompleted06",
+          "Engineer.SpecialCompleted08"
+        ],
+        "playerNear": [
+          "Engineer.GoodJob01",
+          "Engineer.PositiveVocalization01",
+          "Engineer.Yes03"
+        ],
+        "roundLose": [
+          "Engineer.Jeers03",
+          "Engineer.Jeers04",
+          "Engineer.NegativeVocalization02",
+          "Engineer.AutoDejectedTie01"
+        ],
+        "roundStart": [
+          "Engineer.BattleCry03",
+          "Engineer.BattleCry04",
+          "Engineer.BattleCry05"
+        ],
+        "roundWin": [
+          "Engineer.Cheers01",
+          "Engineer.Cheers02",
+          "Engineer.Cheers03",
+          "Engineer.Cheers04",
+          "Engineer.Cheers05",
+          "Engineer.Cheers06",
+          "Engineer.Cheers07"
+        ],
+        "secret": ["Engineer.LaughShort01", "Engineer.LaughShort03"],
+        "supplyDrop": ["Engineer.SpecialCompleted01"]
+      }
     },
     {
       "class": "spy",
@@ -240,12 +290,57 @@
           "team": "blu"
         },
         "held": "melee",
-        "items": [4, 55],
+        "items": [4, 55, 30132, 462, 763],
         "team": "red",
         "weapon": 4
       },
       "name": "The Broker",
-      "page": "market"
+      "page": "market",
+      "sounds": {
+        "click": [
+          "Spy.Thanks01",
+          "Spy.Thanks02",
+          "Spy.Yes02",
+          "Spy.Yes03",
+          "Spy.AutoCappedIntelligence02"
+        ],
+        "greeting": ["Spy.Yes01", "Spy.Yes02", "Spy.Yes03", "Spy.Thanks02"],
+        "hidden": ["Spy.SpecialCompleted07", "Spy.SpecialCompleted12"],
+        "hiddenUndo": ["Spy.SpecialCompleted06"],
+        "hover": [
+          "Spy.Taunts05",
+          "Spy.BattleCry04",
+          "Spy.LaughShort03",
+          "Spy.LaughShort04",
+          "Spy.LaughShort05",
+          "Spy.LaughShort06"
+        ],
+        "playerNear": ["Spy.BattleCry01", "Spy.BattleCry03", "Spy.BattleCry04"],
+        "roundLose": [
+          "Spy.Jeers02",
+          "Spy.Jeers03",
+          "Spy.Jeers04",
+          "Spy.Jeers05",
+          "Spy.AutoDejectedTie01"
+        ],
+        "roundStart": ["Spy.BattleCry02"],
+        "roundWin": [
+          "Spy.Cheers01",
+          "Spy.Cheers02",
+          "Spy.Cheers03",
+          "Spy.Cheers04",
+          "Spy.Cheers05",
+          "Spy.Cheers06",
+          "Spy.Cheers07",
+          "Spy.Cheers08"
+        ],
+        "secret": ["Spy.LaughShort01", "Spy.LaughShort02"],
+        "supplyDrop": [
+          "Spy.PositiveVocalization03",
+          "Spy.PositiveVocalization04",
+          "Spy.PositiveVocalization05"
+        ]
+      }
     },
     {
       "class": "heavy",

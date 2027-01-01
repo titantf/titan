@@ -78,6 +78,28 @@ int Scale_BigHealth(float base, float factor, float from, float share)
 	return health < 1.0 ? 1 : RoundToNearest(health);
 }
 
+/**
+ * Robot health for `players` on Attack on Teufort maps with x1000 (#6343): the first `free` players change nothing, each
+ * one after them adds `percent` percent times the mission's difficulty factor `tier`.
+ */
+float Scale_TeamHealth(int players, int free, float percent, float tier)
+{
+	return players <= free ? 1.0 : 1.0 + float(players - free) * percent * tier / 100.0;
+}
+
+/**
+ * Health there of a robot with `base` in its mission: times `factor` up to `from` health. A stronger one keeps its own
+ * health until a robot of `from` health would have more, so a boss is never harder than a small team is used to.
+ */
+int Scale_BossHealth(float base, float factor, float from)
+{
+	if (factor <= 1.0 || from <= 0.0 || base <= from)
+	{
+		return RoundToNearest(base * factor);
+	}
+	return RoundToNearest(from * factor > base ? from * factor : base);
+}
+
 /** Damage per second on tanks from `damage` in `seconds`; a shorter fight counts as 10 seconds. */
 float Scale_TankRate(float damage, int seconds)
 {

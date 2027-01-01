@@ -7,12 +7,17 @@
 // pictures (services/updates/media.ts).
 import { mongoose } from "@hype/db";
 
+import { logEvent } from "./request-log";
+
 export interface UploadStorage {
 	/** Remove the object. Not an error when it is already gone. */
 	delete: (key: string) => Promise<void>;
 	/** The whole object, or null when there is none (objects are at most ~1.5 MiB). */
 	get: (key: string) => Promise<Uint8Array<ArrayBuffer> | null>;
-	/** Store the object under `key`, replacing what was there. */
+	/**
+	 * Store the object under `key`, replacing what was there. What was there is
+	 * served until the new one is complete, and stays when storing it fails.
+	 */
 	put: (
 		key: string,
 		bytes: Uint8Array,
@@ -32,13 +37,12 @@ export function gridFsStorage(bucketName: string): UploadStorage {
 		}
 		return new mongoose.mongo.GridFSBucket(db, { bucketName });
 	};
-	const remove = async (key: string) => {
+	const removeFiles = async (ids: mongoose.mongo.ObjectId[]) => {
 		const files = bucket();
-		const found = await files.find({ filename: key }).toArray();
-		for (const file of found) {
+		for (const id of ids) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one object per key in practice
-				await files.delete(file._id);
+				await files.delete(id);
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				if (!FILE_NOT_FOUND.test(message)) {
@@ -47,13 +51,19 @@ export function gridFsStorage(bucketName: string): UploadStorage {
 			}
 		}
 	};
+	const idsOf = async (key: string) => {
+		const found = await bucket().find({ filename: key }).toArray();
+		return found.map((file) => file._id);
+	};
 	return {
-		delete: remove,
+		async delete(key) {
+			await removeFiles(await idsOf(key));
+		},
 		async get(key) {
 			const files = bucket();
 			const [file] = await files
 				.find({ filename: key })
-				.sort({ uploadDate: -1 })
+				.sort({ uploadDate: -1, _id: -1 })
 				.limit(1)
 				.toArray();
 			if (!file) {
@@ -66,16 +76,27 @@ export function gridFsStorage(bucketName: string): UploadStorage {
 			return new Uint8Array(Buffer.concat(chunks));
 		},
 		async put(key, bytes, meta) {
-			await remove(key);
-			const files = bucket();
-			await new Promise<void>((resolve, reject) => {
-				const stream = files.openUploadStream(key, {
-					metadata: { contentType: meta.contentType },
-				});
-				stream.once("error", reject);
-				stream.once("finish", () => resolve());
-				stream.end(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length));
+			const before = await idsOf(key);
+			const stream = bucket().openUploadStream(key, {
+				metadata: { contentType: meta.contentType },
 			});
+			// Clean-up that fails is only noted: `get` serves the newest file, and
+			// the next `put` or `delete` of the key takes what is left.
+			const tidy = (ids: mongoose.mongo.ObjectId[]) =>
+				removeFiles(ids).catch((error: unknown) => {
+					logEvent("warn", { action: "upload_storage.leftover", key }, error);
+				});
+			try {
+				await new Promise<void>((resolve, reject) => {
+					stream.once("error", reject);
+					stream.once("finish", () => resolve());
+					stream.end(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length));
+				});
+			} catch (error) {
+				await tidy([stream.id]);
+				throw error;
+			}
+			await tidy(before);
 		},
 	};
 }

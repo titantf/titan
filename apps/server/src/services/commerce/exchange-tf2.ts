@@ -7,6 +7,8 @@ import {
 	StockModel,
 	type StockType,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
 import { CommerceError } from "./errors";
 import {
 	assertAmount,
@@ -14,48 +16,113 @@ import {
 	serializeOrder,
 } from "./exchange";
 import { alertExchangeOrder } from "./exchange-alert";
+import { type BotItems, freeCopies, stockTypeOf } from "./item-stock";
+import { releaseStock } from "./order-settle";
 import { assertTradeUrl } from "./trade-url";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 
 type Id = string | ObjectId;
 
+const outOfStock = () =>
+	new CommerceError(409, "OUT_OF_STOCK", "Not enough stock");
+
+/**
+ * The player's earlier unpaid orders of this type stop holding stock: one
+ * player holds what their newest checkout asks for, not more with every try.
+ * The orders stay, so a payment that still comes in is not lost.
+ */
+async function endOlderHolds(
+	userId: Id,
+	type: ExchangeOrderLean["type"],
+	session: ClientSession
+): Promise<void> {
+	const older = await ExchangeOrderModel.find(
+		{
+			status: "awaiting_payment",
+			stockReserved: { $gt: 0 },
+			type,
+			userId,
+		},
+		null,
+		{ session }
+	).lean<ExchangeOrderLean[]>();
+	if (older.length === 0) {
+		return;
+	}
+	await releaseStock(older, session);
+	await ExchangeOrderModel.updateMany(
+		{ _id: { $in: older.map((order) => order._id) } },
+		{ $set: { stockReserved: 0 } },
+		{ session }
+	);
+}
+
 /**
  * keys.php / ref.php: create an "awaiting payment" order priced from stock.
- * The caller creates the Polar checkout; the webhook marks it paid.
+ * The stock is held from here on, so two buyers never both pay for the last
+ * key; it comes back when the checkout is not made or never paid. While the
+ * bot hands out its items for gems too (`bot`), there must also be a copy that
+ * nobody else gets. The caller creates the Polar checkout; the webhook marks
+ * it paid.
  */
 export async function createTf2Order(
 	userId: Id,
 	kind: StockType,
-	quantity: number
+	quantity: number,
+	bot?: BotItems
 ) {
 	assertAmount(quantity);
 	const profile = await getProfileByUserId(userId);
 	assertTradeUrl(profile);
-	const stock = await StockModel.findOne({ type: kind }).lean<{
-		priceCents: number;
-		quantity: number;
-	}>();
-	if (!stock || stock.priceCents <= 0) {
-		throw new CommerceError(409, "NOT_AVAILABLE", "Not available right now");
-	}
-	if (quantity > stock.quantity) {
-		throw new CommerceError(409, "OUT_OF_STOCK", "Not enough stock");
-	}
-	const order = await ExchangeOrderModel.create({
-		amount: quantity,
-		priceCents: quantity * stock.priceCents,
-		status: "awaiting_payment",
-		steamId: profile.steamId,
-		type: kind === "key" ? "Buy Keys" : "Buy Refined",
-		userId,
+	const type = kind === "key" ? "Buy Keys" : "Buy Refined";
+	const order = await withTransaction(async (session) => {
+		await endOlderHolds(userId, type, session);
+		const stock = await StockModel.findOne({ type: kind }, null, {
+			session,
+		}).lean<{ priceCents: number }>();
+		if (!stock || stock.priceCents <= 0) {
+			throw new CommerceError(409, "NOT_AVAILABLE", "Not available right now");
+		}
+		if (bot && bot.delivery !== "off" && bot.readable) {
+			const free = await freeCopies(bot.copies, session);
+			if (free.filter((copy) => stockTypeOf(copy) === kind).length < quantity) {
+				throw outOfStock();
+			}
+		}
+		const held = await StockModel.updateOne(
+			{ quantity: { $gte: quantity }, type: kind },
+			{ $inc: { quantity: -quantity } },
+			{ session }
+		);
+		if (held.modifiedCount === 0) {
+			throw outOfStock();
+		}
+		const [created] = await ExchangeOrderModel.create(
+			[
+				{
+					amount: quantity,
+					priceCents: quantity * stock.priceCents,
+					status: "awaiting_payment",
+					steamId: profile.steamId,
+					stockReserved: quantity,
+					type,
+					userId,
+				},
+			],
+			{ session }
+		);
+		if (!created) {
+			throw new Error("order insert failed");
+		}
+		return created;
 	});
 	return serializeOrder(order.toObject());
 }
 
 /**
- * Mark a TF2 order paid (webhook). Reserves stock when available. Idempotent
- * for the payment that paid it; a second, different payment for an order that
+ * Mark a TF2 order paid (webhook). Its stock is held since it was made; one
+ * without a hold (`endOlderHolds`) takes it now when available. Idempotent for the payment that paid it; a second, different payment for an order that
  * is no longer awaiting payment (paid twice, or cancelled) is refused so its
  * PaymentOrder is recorded as failed for staff to refund, not as fulfilled.
  */
@@ -87,11 +154,13 @@ export async function markTf2OrderPaid(
 		return { ok: false, reason: "paid amount below order price" };
 	}
 	const kind: StockType = order.type === "Buy Keys" ? "key" : "refined";
-	const reserved = await StockModel.findOneAndUpdate(
-		{ quantity: { $gte: order.amount }, type: kind },
-		{ $inc: { quantity: -order.amount } },
-		{ session }
-	);
+	const reserved =
+		(order.stockReserved ?? 0) >= order.amount ||
+		(await StockModel.findOneAndUpdate(
+			{ quantity: { $gte: order.amount }, type: kind },
+			{ $inc: { quantity: -order.amount } },
+			{ session }
+		));
 	await ExchangeOrderModel.updateOne(
 		{ _id: order._id, status: "awaiting_payment" },
 		{
@@ -135,39 +204,58 @@ export function alertPaidTf2Order(fulfilment: unknown): void {
 		.catch(() => undefined);
 }
 
+/** Removes one unpaid order and puts what it held back in stock, once. */
+const dropUnpaid = (filter: {
+	_id: string | ObjectId;
+	userId?: Id;
+}): Promise<boolean> =>
+	withTransaction(async (session) => {
+		const order = await ExchangeOrderModel.findOneAndDelete(
+			{ ...filter, status: "awaiting_payment" },
+			{ session }
+		).lean<ExchangeOrderLean | null>();
+		if (order) {
+			await releaseStock([order], session);
+		}
+		return order !== null;
+	});
+
 /**
  * Remove a TF2 order whose card checkout could not be made (./checkout).
- * Only while it awaits payment: nothing was reserved or charged for it, the
- * same rule as `expireUnpaidOrders`. Safe to repeat.
+ * Only while it awaits payment: nothing was charged for it, the same rule as
+ * `expireUnpaidOrders`. Safe to repeat.
  */
-export async function dropUnstartedOrder(
+export const dropUnstartedOrder = (
 	orderId: string,
 	userId: Id
-): Promise<boolean> {
-	const { deletedCount } = await ExchangeOrderModel.deleteOne({
-		_id: orderId,
-		status: "awaiting_payment",
-		userId,
-	});
-	return deletedCount > 0;
-}
+): Promise<boolean> => dropUnpaid({ _id: orderId, userId });
 
-/** An unpaid card checkout is dropped after this long. */
+/** An unpaid card checkout is dropped after this long: Polar's page ends then. */
 export const UNPAID_ORDER_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Remove TF2 orders whose card checkout was never paid (awaiting_payment for
- * longer than `maxAgeMs`). Nothing was reserved or charged, so deleting them
- * is safe and idempotent. Late payments are still recorded on the
+ * longer than `maxAgeMs`) and put what they held back in stock. Nothing was
+ * charged, so this is safe and idempotent. Late payments are still recorded on the
  * PaymentOrder ledger (status "failed") for manual handling.
  */
 export async function expireUnpaidOrders(
 	maxAgeMs = UNPAID_ORDER_MAX_AGE_MS,
 	now = new Date()
 ): Promise<number> {
-	const { deletedCount } = await ExchangeOrderModel.deleteMany({
-		date: { $lt: new Date(now.getTime() - maxAgeMs) },
-		status: "awaiting_payment",
-	});
-	return deletedCount;
+	const old = await ExchangeOrderModel.find(
+		{
+			date: { $lt: new Date(now.getTime() - maxAgeMs) },
+			status: "awaiting_payment",
+		},
+		{ _id: 1 }
+	).lean<{ _id: ObjectId }[]>();
+	let dropped = 0;
+	for (const { _id } of old) {
+		// biome-ignore lint/performance/noAwaitInLoops: each order and its stock in one transaction, all on the same stock row
+		if (await dropUnpaid({ _id })) {
+			dropped += 1;
+		}
+	}
+	return dropped;
 }

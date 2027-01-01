@@ -1,9 +1,13 @@
 // titan-challenges: the lines of the contract summary at round end
-// (tests/test-titan-round-summary.sp, titantf/titan#347). Pure: no players, no
-// chat, no API.
+// (tests/test-titan-round-summary.sp, titantf/titan#347, colours and layout #6841). Pure:
+// no players, no API.
 
-/** Chat lines of one summary at most. */
+/** Contracts of one summary at most; the line for the rest counts as one. */
 #define SUMMARY_LINES 4
+/** Bytes of a contract name in a line. */
+#define SUMMARY_NAME 48
+/** Buffer size for one line with its colours. */
+#define SUMMARY_LINE 192
 /** Goals kept per player and round: every campaign contract (CHALLENGES_MAX) and the others. */
 #define SUMMARY_MAX 128
 
@@ -76,22 +80,96 @@ int Summary_Shown(int count)
 	return count <= SUMMARY_LINES ? count : SUMMARY_LINES - 1;
 }
 
-bool Summary_Done(SummaryEntry entry)
+/** Fills `entry`; a name that is too long for a line is cut. */
+void Summary_Entry(SummaryEntry entry, const char[] id, const char[] label, const char[] name, int gained, int current, int goal)
 {
-	return entry.goal > 0 && entry.current >= entry.goal;
+	char title[192];
+	strcopy(title, sizeof(title), name);
+	Titan_HintCut(title, SUMMARY_NAME);
+	strcopy(entry.id, sizeof(entry.id), id);
+	strcopy(entry.label, sizeof(entry.label), label);
+	strcopy(entry.name, sizeof(entry.name), title);
+	entry.gained = gained;
+	entry.current = current;
+	entry.goal = goal;
 }
 
-/** "Daily Contract 'Get 20 kills' +6 (14/20)", or "… +6, complete". */
-void Summary_Line(SummaryEntry entry, char[] out, int maxlen)
+/** The kind a summary names: side, class and market contracts are all the player's own. */
+void Summary_Kind(const char[] label, char[] out, int maxlen)
 {
-	char gained[16], current[16], goal[16];
-	Titan_FormatNumber(entry.gained, gained, sizeof(gained));
-	if (Summary_Done(entry))
+	strcopy(out, maxlen, StrEqual(label, "Campaign Contract") ? "Campaign contracts"
+		: StrEqual(label, "Daily Contract") ? "Daily contracts" : "Your own contracts");
+}
+
+/**
+ * Puts the first `shown` contracts of one kind together: the kind with the largest progress
+ * first, and the order inside a kind stays. Returns how many kinds there are.
+ */
+int Summary_Group(ArrayList totals, int shown)
+{
+	int kinds = 0;
+	int next = 0;
+	char kind[32], other[32];
+	SummaryEntry entry;
+	while (next < shown)
 	{
-		FormatEx(out, maxlen, "%s '%s' +%s, complete", entry.label, entry.name, gained);
-		return;
+		totals.GetArray(next, entry);
+		Summary_Kind(entry.label, kind, sizeof(kind));
+		kinds++;
+		next++;
+		for (int i = next; i < shown; i++)
+		{
+			totals.GetArray(i, entry);
+			Summary_Kind(entry.label, other, sizeof(other));
+			if (!StrEqual(kind, other))
+			{
+				continue;
+			}
+			for (int j = i; j > next; j--)
+			{
+				totals.SwapAt(j, j - 1);
+			}
+			next++;
+		}
 	}
-	Titan_FormatNumber(entry.current, current, sizeof(current));
-	Titan_FormatNumber(entry.goal, goal, sizeof(goal));
-	FormatEx(out, maxlen, "%s '%s' +%s (%s/%s)", entry.label, entry.name, gained, current, goal);
+	return kinds;
+}
+
+/**
+ * The chat lines of one summary, in order: the heading, one line per contract under the name
+ * of its kind (only with more than one kind), and how many more there are. Sorts `totals`.
+ * The caller deletes the list.
+ */
+ArrayList Summary_Lines(ArrayList totals, bool wave)
+{
+	ArrayList lines = new ArrayList(ByteCountToCells(SUMMARY_LINE));
+	if (totals.Length == 0)
+	{
+		return lines;
+	}
+	Summary_Sort(totals);
+	int shown = Summary_Shown(totals.Length);
+	int kinds = Summary_Group(totals, shown);
+	char line[SUMMARY_LINE], kind[32], last[32];
+	FormatEx(line, sizeof(line), TITAN_COLOR_TAG ... "Contract progress this %s", wave ? "wave" : "round");
+	lines.PushString(line);
+	SummaryEntry entry;
+	for (int i = 0; i < shown; i++)
+	{
+		totals.GetArray(i, entry);
+		Summary_Kind(entry.label, kind, sizeof(kind));
+		if (kinds > 1 && !StrEqual(kind, last))
+		{
+			lines.PushString(kind);
+			strcopy(last, sizeof(last), kind);
+		}
+		Titan_ContractChatLine(line, sizeof(line), entry.name, entry.gained, entry.current, entry.goal);
+		lines.PushString(line);
+	}
+	if (totals.Length > shown)
+	{
+		FormatEx(line, sizeof(line), TITAN_COLOR_TAG ... "And %d more", totals.Length - shown);
+		lines.PushString(line);
+	}
+	return lines;
 }

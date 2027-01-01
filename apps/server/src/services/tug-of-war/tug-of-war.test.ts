@@ -28,6 +28,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { failOnCall } from "../market/testing/failpoint";
 import { foldUntil } from "./fold";
 import { runTugOfWar } from "./run";
 import { payTug } from "./settle";
@@ -90,7 +91,8 @@ async function start(options: { pullXp?: number; rewardSetId?: string } = {}) {
 		},
 		START
 	);
-	return { eventId: String(admin.events[0]?.id), rewardSetId };
+	const live = admin.events.find((event) => event.status === "live");
+	return { eventId: String(live?.id), rewardSetId };
 }
 
 async function join(eventId: string, side: TugSide, minutes = 0) {
@@ -329,6 +331,64 @@ describe("the end", () => {
 			rewardProblem: null,
 			winners: 1,
 		});
+	});
+});
+
+describe("an event that fails", () => {
+	/** An event that is over; its winner waits for a contract in the pack. */
+	async function owedEvent() {
+		const { eventId, rewardSetId } = await start();
+		const winner = await join(eventId, "black");
+		await earn(winner, 1, 500);
+		await ChallengeModel.deleteMany({ setId: rewardSetId });
+		expect(await runTugOfWar(after(70))).toEqual({ ended: true, rewarded: 0 });
+		return { rewardSetId, winner };
+	}
+	const refill = (setId: string) =>
+		ChallengeModel.create({ name: "Added later", points: 5, setId });
+	const told = (player: Player) =>
+		NotificationModel.countDocuments({ recipientId: player.userId });
+
+	test("the live event does not hold up the rewards of an ended one", async () => {
+		const { rewardSetId, winner } = await owedEvent();
+		await refill(rewardSetId);
+		await start();
+		// The first update of the run is the claim to say the score.
+		const armed = failOnCall(TugEventModel, "updateOne");
+		try {
+			await expect(runTugOfWar(after(31))).rejects.toThrow(
+				"1 steps of Black vs White failed"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await told(winner)).toBe(1);
+		expect(await runTugOfWar(after(32))).toEqual({ ended: false, rewarded: 0 });
+		expect(
+			await UserChallengeModel.countDocuments({ userId: winner.userId })
+		).toBe(1);
+	});
+
+	test("one ended event does not hold up the next, and is paid later", async () => {
+		const first = await owedEvent();
+		const second = await owedEvent();
+		await refill(first.rewardSetId);
+		await refill(second.rewardSetId);
+		const armed = failOnCall(NotificationModel, "insertMany");
+		try {
+			await expect(runTugOfWar(after(71))).rejects.toThrow(
+				"1 steps of Black vs White failed"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect((await told(first.winner)) + (await told(second.winner))).toBe(1);
+
+		expect((await runTugOfWar(after(72))).rewarded).toBe(1);
+		expect((await runTugOfWar(after(73))).rewarded).toBe(0);
+		expect([await told(first.winner), await told(second.winner)]).toEqual([
+			1, 1,
+		]);
 	});
 });
 

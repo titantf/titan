@@ -9,11 +9,13 @@ import {
 	editEventValues,
 	eventLength,
 	eventRequestBody,
+	guildEventValues,
 	isAllDay,
 	MAX_EVENT_TAGS,
 	newEventValues,
 	saveErrorMessage,
 	withAllDay,
+	withAudience,
 	withDiscordEvent,
 	withStart,
 	withTag,
@@ -54,6 +56,29 @@ describe("newEventValues", () => {
 		const now = new Date(NOW);
 		newEventValues(now);
 		expect(now.getSeconds()).toBe(45);
+	});
+});
+
+describe("an event for the guild alone", () => {
+	test("takes answers and has one date", () => {
+		const values = withAudience(newEventValues(NOW), true);
+		expect(values).toMatchObject({ canRegister: true, guildOnly: true });
+		expect(
+			guildEventValues({
+				...values,
+				repeatEnd: "2026-06-01",
+				repeatInterval: "week",
+			})
+		).toMatchObject({
+			guildOnly: true,
+			repeatEnd: null,
+			repeatInterval: "none",
+		});
+	});
+
+	test("goes back to one for everyone", () => {
+		const values = withAudience(newEventValues(NOW), true);
+		expect(withAudience(values, false).guildOnly).toBe(false);
 	});
 });
 

@@ -21,10 +21,13 @@ const WORDS: Readonly<Record<string, string | undefined>> = {
 	PLUS_REQUIRED: "Auto-bump needs Titan+.",
 	POST_CLOSED: "This trade is closed.",
 	POST_HIDDEN: "A moderator hid this trade.",
+	RATE_LIMITED: "You did this too often. Wait a while, then try again.",
 	STEAM_ACCOUNT_REQUIRED: "Link your Steam account to trade here.",
 	STEAM_NOT_CONFIGURED: "Steam backpacks can't be read right now.",
 	STEAM_RATE_LIMITED: "Steam is busy. Try again in a minute.",
 	STEAM_UNAVAILABLE: "Steam didn't answer. Try again in a minute.",
+	TRADE_BANNED:
+		"You have a trade ban. See why and until when on titan.tf/trade-ban.",
 };
 
 /** The first field problem a refused input names, if it names any. */

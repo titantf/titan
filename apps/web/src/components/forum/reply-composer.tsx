@@ -29,7 +29,7 @@ import { toast } from "@/lib/toast";
 import { ClosedNote } from "./closed-note";
 import { commentsUrl } from "./comments-query";
 import { MarkdownEditor } from "./markdown-editor";
-import { addQuote } from "./quote";
+import { addQuote, answeredAfter } from "./quote";
 import { REPLY_INPUT_ID } from "./reply-input";
 import { REPLY_MAX_LENGTH } from "./reply-source";
 import { textProblem } from "./text-check";
@@ -64,6 +64,7 @@ interface ComposerProps {
 function useReplyDraft({
 	findReply,
 	focusId = null,
+	onCancelReply,
 	onQuoted,
 	quoted,
 	replyTo,
@@ -77,11 +78,18 @@ function useReplyDraft({
 	const picked = replyTo?.id ?? null;
 	const before = useRef<string | null>(null);
 	useEffect(() => {
-		if (session && before.current !== picked) {
+		if (!session || before.current === picked) {
+			return;
+		}
+		const drafted = session.words().replyTo;
+		if (answeredAfter({ drafted, picked, quoted }) === picked) {
 			before.current = picked;
 			session.edit({ replyTo: picked });
+		} else {
+			// The quoted reply was not picked after all: its Reply button still can.
+			onCancelReply();
 		}
-	}, [picked, session]);
+	}, [onCancelReply, picked, quoted, session]);
 	useEffect(() => {
 		if (session && quoted) {
 			session.edit({ text: addQuote(session.words().text, quoted) });

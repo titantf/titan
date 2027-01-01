@@ -11,10 +11,14 @@ import { mirrorSteamBan } from "@hype/db/lib/bans";
 
 import { deliveryAddress, enqueueEmail, normalizeAddress } from "./outbox";
 
+/** More accounts than this that once had one address are not looked at. */
+const SAME_ADDRESS_MAX = 20;
+
 /**
  * The id of the one account whose confirmed contact email is `email`, else
  * null. An address confirmed on two accounts signs in to neither: the player
- * uses Steam and picks the account there.
+ * uses Steam and picks the account there. An account that has another contact
+ * email by now keeps its row of the old one; it does not count (#6675).
  */
 export async function findSignInAccount(email: string): Promise<string | null> {
 	const address = normalizeAddress(email);
@@ -23,16 +27,21 @@ export async function findSignInAccount(email: string): Promise<string | null> {
 		verifiedAt: { $ne: null },
 	})
 		.select({ userId: 1 })
-		.limit(2)
+		.limit(SAME_ADDRESS_MAX + 1)
 		.lean<{ userId: mongoose.Types.ObjectId }[]>();
-	const [row] = rows;
-	if (!row || rows.length > 1) {
+	if (rows.length > SAME_ADDRESS_MAX) {
 		return null;
 	}
-	const userId = String(row.userId);
-	// Still the contact email in Settings (editing it unconfirms the address).
-	const target = await deliveryAddress(userId);
-	return target.ok && target.address === address ? userId : null;
+	const users = await Promise.all(
+		rows.map(async (row) => {
+			const userId = String(row.userId);
+			// Still the contact email in Settings (editing it unconfirms the address).
+			const target = await deliveryAddress(userId);
+			return target.ok && target.address === address ? userId : null;
+		})
+	);
+	const [userId, another] = users.filter((id) => id !== null);
+	return userId && !another ? userId : null;
 }
 
 /**

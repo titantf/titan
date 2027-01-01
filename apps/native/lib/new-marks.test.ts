@@ -26,8 +26,11 @@ const found = (path: string, what: RegExp) =>
 const TO = /\sto="([^"]+)"/g;
 const ANCHOR = /\sanchor="([^"]+)"/g;
 /** Rows of a settings screen that stand in a file of their own. */
-const ROWS_OF: Partial<Record<string, string>> = {
-	"/settings/notifications": "components/wishlist-switches.tsx",
+const ROWS_OF: Partial<Record<string, string[]>> = {
+	"/settings/notifications": [
+		"components/guild-switches.tsx",
+		"components/wishlist-switches.tsx",
+	],
 };
 const PAGE = /<NewHere page="([^"]+)"/g;
 const SCREEN = /\.tsx$/;

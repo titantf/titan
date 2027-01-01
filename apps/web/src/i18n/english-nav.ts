@@ -293,6 +293,7 @@ export const NAV_MESSAGES: readonly string[] = [
 	"Close",
 	"Delete",
 	"Rarity",
+	"Remove",
 	"Save",
 	"Shiny only",
 	"Take out",

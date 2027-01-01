@@ -102,6 +102,32 @@ describe("registering", () => {
 		expect((await listOf(owner)).apps).toHaveLength(0);
 	});
 
+	test("a name that only reads like one of Titan's is refused too", async () => {
+		const owner = await site.makeUser();
+		const { clientId } = await site.registerApp(owner, "Titanium Frags");
+		for (const name of [
+			"Titan\u200B.tf",
+			"Ti\u2060tan TF Login",
+			"\u0422it\u0430n.tf",
+			"\uFF34itan\uFF0Etf",
+			"T1tan.tf",
+			"Titan - TF",
+			"0fficial login",
+			"Offic\u200Dial login",
+		]) {
+			for (const res of [
+				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+				await site.call(owner, "POST", BASE, { ...form, name }),
+				await site.call(owner, "PATCH", `${BASE}/${clientId}`, { name }),
+			]) {
+				expect(res.status).toBe(400);
+				expect(await codeOf(res)).toBe("NAME_NOT_ALLOWED");
+			}
+		}
+		const { apps } = await listOf(owner);
+		expect(apps.map((app) => app.name)).toEqual(["Titanium Frags"]);
+	});
+
 	test("stops at the limit, also for requests at the same time", async () => {
 		const owner = await site.makeUser();
 		const answers = await Promise.all(
@@ -206,6 +232,16 @@ describe("sharing", () => {
 		});
 		await OauthClientModel.updateOne({ clientId }, { disabled: true });
 		expect((await site.call(player, "GET", path)).status).toBe(404);
+	});
+
+	test("the consent page shows names without their colour codes", async () => {
+		const owner = await site.makeUser("<#ef8141>App Maker");
+		const player = await site.makeUser("<#00ff00>Red Fox");
+		const { clientId } = await site.registerApp(owner);
+		const res = await site.call(player, "GET", `${BASE}/${clientId}/consent`);
+		const info = (await res.json()) as OauthConsentInfo;
+		expect(info.app.owner?.name).toBe("App Maker");
+		expect(info.player.name).toBe("Red Fox");
 	});
 
 	test("lists my connected apps, and only I can disconnect mine", async () => {

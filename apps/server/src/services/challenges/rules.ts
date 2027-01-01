@@ -49,8 +49,8 @@ export function rewardLabel(input: RewardInput): string {
 }
 
 /**
- * Set bonus row. Shown when the set has rewards and the requirement is > -1
- * and != 1 (legacy quirk: 1 hides it). Requirement 0 or == N → "ALL N".
+ * Set bonus row. Shown when the set has rewards and the requirement is > -1,
+ * as it is paid (`setBonusReached`). Requirement 0 or == N → "ALL N".
  */
 export function setBonus(
 	rewardRequirement: number,
@@ -58,7 +58,7 @@ export function setBonus(
 	challengeCount: number,
 	completedCount: number
 ): { completed: number; label: string; target: number } | null {
-	if (!(rewardCount > 0 && rewardRequirement > -1 && rewardRequirement !== 1)) {
+	if (!(rewardCount > 0 && rewardRequirement > -1)) {
 		return null;
 	}
 	const all = rewardRequirement === 0 || rewardRequirement === challengeCount;

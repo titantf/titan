@@ -2,6 +2,8 @@
 // kept per channel, with Retry, until they go out or the player signs out.
 import { useSyncExternalStore } from "react";
 
+import { keepInMemory, memoryChanged } from "./page-memory";
+
 /** A message that didn't go out: kept, faded, with a way to send it again. */
 export interface FailedMessage {
 	/** The Idempotency-Key it was sent with, reused by Retry. */
@@ -36,6 +38,17 @@ function createStore<T>(initial: T) {
 const failedStore = createStore<
 	Readonly<Record<string, readonly FailedMessage[]>>
 >({});
+
+// They stay when the window goes to the tray (#6396).
+keepInMemory<Readonly<Record<string, readonly FailedMessage[]>>>(
+	"failed-messages",
+	() => {
+		const all = failedStore.get();
+		return Object.values(all).some((list) => list.length > 0) ? all : null;
+	},
+	failedStore.set
+);
+failedStore.subscribe(memoryChanged);
 
 export const failedMessages = {
 	add(channel: string, message: FailedMessage) {

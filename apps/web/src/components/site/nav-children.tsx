@@ -6,6 +6,7 @@ import { type CSSProperties, useState } from "react";
 import { FOCUS, ICON_BOX, order } from "@/components/site/nav-row";
 import type { NavChild } from "@/config/nav";
 import { useNavMarks } from "@/hooks/use-nav-marks";
+import { useRailStays } from "@/hooks/use-rail-stays";
 
 import { IntentLink } from "./intent-link";
 import { NavFlyout } from "./nav-flyout";
@@ -22,9 +23,33 @@ export function useGroup(pathname: string) {
 		null
 	);
 	return {
+		byHand: toggled?.at === pathname,
 		expanded: (auto: boolean) =>
 			toggled?.at === pathname ? toggled.open : auto,
+		opened: toggled?.open === true,
 		set: (open: boolean) => setToggled({ at: pathname, open }),
+	};
+}
+
+/**
+ * The pages under a first-level row of the rail. On the open page's section
+ * (`auto`) they show by themselves only in a rail that stands open. One that
+ * opens under the pointer keeps them shut, as they would be an empty gap
+ * between its icons (#6241): they come as the flyout, or with the chevron.
+ * Pages a player opened so stay on the section's own pages, and no row moves
+ * away from the pointer that picks one. `inTree` puts them in the document
+ * either way, and `tree` marks the ones no player opened, which src/rail.css
+ * hides there.
+ */
+export function useSection(pathname: string) {
+	const group = useGroup(pathname);
+	const stays = useRailStays();
+	return {
+		expanded: (auto: boolean) =>
+			group.expanded(auto && (stays || group.opened)),
+		inTree: group.expanded,
+		set: group.set,
+		tree: { "data-auto": group.byHand || group.opened ? undefined : "" },
 	};
 }
 
@@ -116,7 +141,7 @@ function TreeItem({
  * under the section's icon and the mark slides onto it (a touch screen drops
  * the tree there, see `rail-tree` in rail.css). `items` and their
  * pages are the ones this viewer may see; `trail` is the open page's path
- * (nav-flyout-model.ts, openTrail).
+ * (nav-flyout-model.ts, openTrail); `tree` comes from useSection.
  */
 export function Children({
 	depth = 1,
@@ -125,6 +150,7 @@ export function Children({
 	onNavigate,
 	pathname,
 	trail,
+	tree,
 }: {
 	depth?: number;
 	index: number;
@@ -132,9 +158,10 @@ export function Children({
 	onNavigate?: () => void;
 	pathname: string;
 	trail: string[];
+	tree?: { "data-auto"?: string };
 }) {
 	return (
-		<ul className={depth === 1 ? "rail-tree pb-1.5" : undefined}>
+		<ul className={depth === 1 ? "rail-tree pb-1.5" : undefined} {...tree}>
 			{items.map((child) => (
 				<TreeItem
 					child={child}

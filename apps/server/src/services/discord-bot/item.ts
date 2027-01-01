@@ -73,6 +73,8 @@ export async function itemView(query: string): Promise<ItemLookup> {
 		shopPriceNow(item.id),
 	]);
 	const listed = groups.find((g) => g.item.id === item.id);
+	// Without those that ask for items: the lowest price leaves them out too.
+	const listings = (listed?.count ?? 0) - (listed?.forItems ?? 0);
 	return {
 		also,
 		item: {
@@ -85,7 +87,7 @@ export async function itemView(query: string): Promise<ItemLookup> {
 			shopPrice,
 			type: item.type,
 		},
-		market: { ...market, listings: listed?.count ?? 0 },
+		market: { ...market, listings },
 		status: "ok",
 	};
 }

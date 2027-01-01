@@ -3,6 +3,7 @@
 // grants, staff changes, bans, Titan+ purchases) into the game within ~1 s.
 import {
 	applicationsSection,
+	banLiftsSection,
 	bansSection,
 	commandsSection,
 	commsSection,
@@ -22,6 +23,7 @@ import {
 	registerServerSection,
 	registerSnapshotSection,
 } from "../core/registry";
+import { banLiftsSectionBody } from "./ban-lifts";
 import { loadBans } from "./bans";
 import { loadComms } from "./comms";
 import { eventHostsSectionBody } from "./event-hosts";
@@ -83,6 +85,9 @@ export function registerServerAdminSections(): void {
 	});
 	registerServerSection(ipBansSection.name, {
 		load: ({ server }) => ipBansSectionBody(server),
+	});
+	registerServerSection(banLiftsSection.name, {
+		load: ({ server }) => banLiftsSectionBody(server),
 	});
 	// Event host over the head while the host's event runs here (#836).
 	registerServerSection(eventHostsSection.name, {

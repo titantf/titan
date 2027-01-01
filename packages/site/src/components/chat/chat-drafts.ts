@@ -85,18 +85,35 @@ export async function sendLine(
 /** The player emptied the box: the same words typed anew are a new message. */
 export const forgetLine = (key: string) => lines.done(key);
 
-function subscribe(listener: () => void) {
+/** Runs `listener` each time a draft changes, until the answer is called. */
+export function watchDrafts(listener: () => void) {
 	listeners.add(listener);
 	return () => {
 		listeners.delete(listener);
 	};
 }
 
+/** Every draft, for the launcher: its window can go and come back. */
+export const allDrafts = (): [string, ChatDraft][] => [...drafts];
+
+/** Drafts of the window that went; text typed since then is newer. */
+export function putDrafts(saved: readonly (readonly [string, ChatDraft])[]) {
+	for (const [key, draft] of saved) {
+		if (!drafts.has(key)) {
+			writeDraft(key, draft);
+		}
+	}
+}
+
 const noDraft = () => EMPTY_DRAFT;
 
 /** The draft of one chat, and the way to change it. */
 export function useChatDraft(key: string) {
-	const draft = useSyncExternalStore(subscribe, () => readDraft(key), noDraft);
+	const draft = useSyncExternalStore(
+		watchDrafts,
+		() => readDraft(key),
+		noDraft
+	);
 	const setDraft = useCallback(
 		(next: ChatDraft) => writeDraft(key, next),
 		[key]

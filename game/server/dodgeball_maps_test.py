@@ -16,6 +16,13 @@ MGE_TEXT = b"Map not supported. MGEMod disabled."
 MGE = [dm.BREAK, dm.PUSH_C, 4, dm.SYSREQ_N, 71, 1, dm.BREAK, dm.PUSH_C, 0, dm.JUMP, 64, 48]
 # Freak Fortress's OnRevivePlayer: GetEntPropEnt(medigun, Prop_Send, "m_hHealingTarget"), then the check of what it healed.
 REVIVE = [dm.PUSH_C, 4, *[dm.BREAK] * 28, dm.LOAD_S_PRI, -12, dm.CONST_ALT, -1, dm.EQ, dm.JZER, 151584, dm.BREAK, 48, 46]
+# The same plugin's ChangeDifficulty: ShowGameText(client, "ico_notify_on_fire", 0, text) in the loop over the players.
+POPUP = [dm.ZERO_PRI, dm.PUSH_PRI, dm.CONST_PRI, 21, dm.PUSH_PRI, dm.LOAD_S_PRI, 12, dm.PUSH_PRI, dm.PUSH_C, 4, dm.CALL, 199860, 48, 46]
+BLITZKRIEG = b"m_hHealingTarget\0ico_notify_on_fire"
+# Epic Scout: RazorbackRef[client] == -1 && !ClassSwap[client] && BodyRef[client] == -1 && WeapRef[client] != -1.
+HOOKS = [dm.BREAK, dm.CONST_PRI, dm.RAZORBACK, *dm.INDEX, dm.CONST_ALT, -1, dm.EQ, dm.JZER, 1, dm.CONST_PRI, 10140, *dm.INDEX,
+         dm.JNZ, 1, dm.CONST_PRI, 8916, *dm.INDEX, dm.CONST_ALT, -1, dm.EQ, dm.JZER, 1, dm.CONST_PRI, 9324, *dm.INDEX,
+         dm.CONST_ALT, -1, dm.NEQ, dm.JZER, 1, dm.BREAK, 48, 46]
 # Gray Mann: the end of OnBombDropped with the text, then OnBombReturn: ReactConceptEnemy(GetClientTeam(activator), text).
 BOMB_OLD, BOMB_NEW = dm.CHECKS[5][4:]
 
@@ -92,14 +99,32 @@ class DodgeballMaps(unittest.TestCase):
         self.assertEqual(self.run_on(new), (3, None))
         self.assertEqual(self.run_on(plugin(hale(HALE_OLD[:7] + (61864,) + HALE_OLD[8:]), text=text)), (1, None))
 
-    def test_a_medics_revive_counts(self):
-        text = b"m_hHealingTarget"
-        code, new = self.run_on(plugin(REVIVE, text=text))
+    def test_blitzkrieg_counts_revives_and_tells_the_players(self):
+        code, new = self.run_on(plugin(REVIVE + POPUP, text=BLITZKRIEG))
         self.assertEqual(code, 0)
         at = REVIVE.index(dm.EQ)
-        self.assertEqual(dm.unpack(new)[24:], dm.unpack(plugin(REVIVE[:at] + [dm.NEQ] + REVIVE[at + 1:], text=text))[24:])
+        revive, popup = REVIVE[:at] + [dm.NEQ] + REVIVE[at + 1:], POPUP[:6] + [-40] + POPUP[7:]
+        wanted = dm.unpack(plugin(revive + popup, text=BLITZKRIEG))[24:]
+        self.assertEqual(dm.unpack(new)[24:], wanted)
         self.assertEqual(self.run_on(new), (3, None))
-        self.assertEqual(self.run_on(plugin(REVIVE[:at - 1] + [0] + REVIVE[at:], text=text)), (1, None))
+        # A server has the plugin with the first change only.
+        code, new = self.run_on(plugin(revive + POPUP, text=BLITZKRIEG))
+        self.assertEqual((code, dm.unpack(new)[24:]), (0, wanted))
+        self.assertEqual(self.run_on(plugin(REVIVE[:at - 1] + [0] + REVIVE[at:] + POPUP, text=BLITZKRIEG)), (1, None))
+        self.assertEqual(self.run_on(plugin(REVIVE + POPUP[:6] + [16] + POPUP[7:], text=BLITZKRIEG)), (1, None))
+        self.assertEqual(self.run_on(plugin(REVIVE, text=BLITZKRIEG)), (1, None))
+
+    def test_epic_scouts_hook_comes_off(self):
+        text = b"special_razorback_shield"
+        at = len(HOOKS) - 7
+        self.assertEqual(HOOKS[at:at + 2], [-1, dm.NEQ])
+        off = HOOKS[:at] + [0] + HOOKS[at + 1:]
+        code, new = self.run_on(plugin(HOOKS * 2, text=text))
+        self.assertEqual(code, 0)
+        self.assertEqual(dm.unpack(new)[24:], dm.unpack(plugin(off * 2, text=text))[24:])
+        self.assertEqual(self.run_on(new), (3, None))
+        self.assertEqual(self.run_on(plugin(HOOKS, text=text)), (1, None))
+        self.assertEqual(self.run_on(plugin(HOOKS + off[:at] + [5] + off[at + 1:], text=text)), (1, None))
 
     def test_a_bomb_that_returns_asks_for_no_player(self):
         text = b"TLK_MVM_BOMB_DROPPED"

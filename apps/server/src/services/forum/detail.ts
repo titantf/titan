@@ -103,6 +103,12 @@ function viewerFlags(
 		canEdit:
 			visible && !archived && (isAdmin(shown) || (isAuthor && !thread.locked)),
 		canModerate: visible && isAdmin(shown),
+		canReact:
+			viewer !== null &&
+			visible &&
+			!thread.locked &&
+			!archived &&
+			thread.allowReactions !== false,
 		isAuthor,
 		signedIn: viewer !== null,
 		subscribed: own?.notifyLevel === "watching",
@@ -121,7 +127,9 @@ async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 			isLegacyThread(thread) ? [thread.message] : []
 		),
 		thread.pollId ? getPollView(thread.pollId, viewer?.id) : null,
-		threadReactions(thread._id, viewer?.id),
+		thread.allowReactions === false
+			? []
+			: threadReactions(thread._id, viewer?.id),
 		commenterStats(thread, viewer),
 		answerOf(thread, viewer),
 	]);
@@ -167,12 +175,13 @@ export async function getThreadDetail(
 		stats: {
 			commenters: extras.commenters.commenters,
 			comments: thread.commentCount ?? 0,
-			reactions: thread.reactionCount ?? 0,
+			reactions: item.reactions,
 			users: extras.commenters.users,
 			views: thread.viewCount ?? 0,
 		},
 		thread: {
 			...item,
+			allowReactions: thread.allowReactions !== false,
 			author: {
 				...item.author,
 				posts: posts.get(String(thread.authorId)) ?? 0,

@@ -1,8 +1,9 @@
 import { Button } from "@hype/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { DownloadIcon } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
 
+import { keys } from "../lib/keys";
 import { useCommand } from "../lib/queries";
 import { errorCode, errorMessage } from "../lib/tauri";
 import { useUpdateStatus } from "../lib/updates";
@@ -30,8 +31,14 @@ export function useRestartToUpdate() {
 export function UpdatePrompt() {
 	const status = useUpdateStatus().data;
 	const restart = useRestartToUpdate();
-	const [dismissed, setDismissed] = useState(false);
-	if (status?.phase !== "ready" || dismissed) {
+	const client = useQueryClient();
+	const later = useCommand("dismiss_update", [], {
+		success: (next) => {
+			client.setQueryData(keys.update, next);
+			return null;
+		},
+	});
+	if (status?.phase !== "ready" || status.later) {
 		return null;
 	}
 	return (
@@ -53,7 +60,7 @@ export function UpdatePrompt() {
 				<div className="mt-3 flex justify-end gap-2">
 					<Button
 						className="rounded-full"
-						onClick={() => setDismissed(true)}
+						onClick={() => later.mutate(undefined)}
 						size="sm"
 						variant="ghost"
 					>

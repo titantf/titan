@@ -2,7 +2,7 @@
 
 import type {
 	StaffStorms,
-	StormSettings,
+	StormSettingsSave,
 } from "@hype/contracts/overcharge-storm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -25,7 +25,7 @@ export const useStaffStorms = () =>
 
 export type StormChange =
 	| { id: string; kind: "cancel"; running: boolean }
-	| { kind: "save"; settings: StormSettings }
+	| { kind: "save"; settings: StormSettingsSave }
 	| { kind: "start" };
 
 const FAILED: Record<StormChange["kind"], string> = {

@@ -9,6 +9,8 @@
 // payload. A report carries its own id, so a retried report pays once.
 import { z } from "zod";
 
+import { steamId64Schema } from "./tf2-shared/ids";
+
 /** `trial`: new server, a share of the XP and a low cap. `partner`: full XP. */
 export const PARTNER_TIERS = ["trial", "partner"] as const;
 export type PartnerTier = (typeof PARTNER_TIERS)[number];
@@ -103,7 +105,7 @@ export const partnerPlayerSchema = z.object({
 	roundWon: count,
 	/** Seconds the player was on a team and not AFK in the window. */
 	seconds: z.number().int().min(0).max(PARTNER_WINDOW_MAX_S),
-	steamId: z.string().regex(/^7656119\d{10}$/u),
+	steamId: steamId64Schema,
 	tankDestroyed: count,
 	waveCompleted: count,
 });

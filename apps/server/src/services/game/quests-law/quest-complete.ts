@@ -113,6 +113,7 @@ export async function completeQuest(
 	}
 	const summary = await ctx.rewards.grant(owner.userId, rewards, {
 		reason: "quests.completed",
+		ref: { id: a.pq._id, type: "PlayerQuest" },
 	});
 	await addGuildXp(
 		{

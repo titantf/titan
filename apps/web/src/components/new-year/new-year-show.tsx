@@ -2,18 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-import { COLORS, Fireworks, type Stage, showPlan } from "@/lib/fireworks";
+import { Fireworks, showPlan } from "@/lib/fireworks";
 import { LATE_MS, type Midnight, newYearLine } from "@/lib/new-year";
-import { SNOW } from "@/lib/seasonal-theme";
 
-/** The theme's colours, `--ny-0` and on (new-year.css). */
-function readPalette(): string[] {
-	const style = getComputedStyle(document.documentElement);
-	return Array.from(
-		{ length: COLORS },
-		(_, i) => style.getPropertyValue(`--ny-${i}`).trim() || "#fff"
-	);
-}
+import { fitCanvas, readPalette } from "./new-year-canvas";
 
 /**
  * One midnight's fireworks and confetti on a fixed, full-screen canvas, with a
@@ -44,18 +36,7 @@ export function NewYearShow({
 		let hiddenAt = 0;
 		let palette = readPalette();
 
-		const fit = (): Stage => {
-			const width = window.innerWidth;
-			const height = window.innerHeight;
-			const phone = width < SNOW.phoneWidth;
-			// Fewer pixels to clear on a big screen; sparks do not need them.
-			const dpr = Math.min(window.devicePixelRatio || 1, phone ? 2 : 1.5);
-			canvas.width = Math.round(width * dpr);
-			canvas.height = Math.round(height * dpr);
-			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			return { height, phone, width };
-		};
-		const stage = fit();
+		const stage = fitCanvas(canvas, ctx);
 		const show = new Fireworks(stage, showPlan(midnight.own, stage.phone));
 
 		const draw = (time: number) => {
@@ -89,7 +70,7 @@ export function NewYearShow({
 				start();
 			}
 		};
-		const onResize = () => show.resize(fit());
+		const onResize = () => show.resize(fitCanvas(canvas, ctx));
 
 		// The colours change with light and dark.
 		const themeObserver = new MutationObserver(() => {

@@ -28,7 +28,7 @@ import type { Tf2Look } from "./preview/tf2-lines";
  * and when it does not load. An element, not a component: the preview card puts
  * its handlers on it.
  */
-function tf2Picture(src: string, onError: () => void) {
+function tf2Picture(src: string, priority: boolean, onError: () => void) {
 	if (!src) {
 		return noPicture({ alt: "", size: 96 });
 	}
@@ -39,8 +39,9 @@ function tf2Picture(src: string, onError: () => void) {
 			alt=""
 			className="size-full object-contain"
 			decoding="async"
+			fetchPriority={priority ? "high" : undefined}
 			height={96}
-			loading="lazy"
+			loading={priority ? "eager" : "lazy"}
 			onError={onError}
 			src={src}
 			width={96}
@@ -49,9 +50,9 @@ function tf2Picture(src: string, onError: () => void) {
 }
 
 /** The picture of `address`, and the default one once that does not load. */
-function useTf2Picture(address: string) {
+function useTf2Picture(address: string, priority: boolean) {
 	const [broken, setBroken] = useState("");
-	return tf2Picture(address === broken ? "" : address, () =>
+	return tf2Picture(address === broken ? "" : address, priority, () =>
 		setBroken(address)
 	);
 }
@@ -113,6 +114,7 @@ export function Tf2ItemTile({
 	look,
 	name,
 	paint,
+	priority = false,
 	quantity = 1,
 	slot = "Cosmetic",
 	small = false,
@@ -133,6 +135,8 @@ export function Tf2ItemTile({
 	name?: string;
 	/** The paint on it, as 0xRRGGBB (a team paint by its RED colour). */
 	paint?: number;
+	/** The large picture at the top of a page: it loads before the rest. */
+	priority?: boolean;
 	/** How many of it; written on the tile when more than one. */
 	quantity?: number;
 	/** The slot it goes in ("Primary", "Cosmetic 1"), for the card; null where
@@ -152,7 +156,7 @@ export function Tf2ItemTile({
 	const worn =
 		paint === undefined || team === undefined ? paint : teamPaint(paint, team);
 	const address = src ?? (icon ? iconUrl(DEFAULT_ASSET_BASE, icon) : "");
-	const drawn = useTf2Picture(address);
+	const drawn = useTf2Picture(address, priority);
 	const picture = sample ? null : drawn;
 	const opens = Boolean(picture && icon && name);
 	return (

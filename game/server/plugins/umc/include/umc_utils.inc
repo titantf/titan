@@ -848,6 +848,7 @@ public Action:Handle_RetryVoteTimer(Handle:timer, Handle:callback)
 
 	Call_StartForward(callback);
 	Call_Finish();
+	CloseHandle(callback);
 
 	return Plugin_Stop;
 }

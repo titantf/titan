@@ -167,6 +167,13 @@ static void Allow(int client, int asker)
 		PrintToChat(client, "%sNobody can teleport to a spectator.", TITAN_TAG);
 		return;
 	}
+	if (!IsPlayerAlive(client))
+	{
+		// The spell lands where the body fell, which can be in a wall or outside the map.
+		PrintToChat(client, "%sYou are dead right now. %N can ask again once you are alive.", TITAN_TAG_NAMES, asker);
+		PrintToChat(asker, "%s%N has accepted your request, but is dead. Ask again once they are alive.", TITAN_TAG_NAMES, client);
+		return;
+	}
 	if (!IsPlayerAlive(asker))
 	{
 		PrintToChat(client, "%s%N is dead right now. They can ask again.", TITAN_TAG_NAMES, asker);

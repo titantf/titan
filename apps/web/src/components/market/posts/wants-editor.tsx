@@ -1,7 +1,10 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { TRADE_POST_MAX_WANTS } from "@hype/contracts/trade-post-limits";
+import {
+	TRADE_POST_CATALOG_SHOWN,
+	TRADE_POST_MAX_WANTS,
+} from "@hype/contracts/trade-post-limits";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
@@ -175,6 +178,7 @@ export function WantsEditor({
 				description="Tap an item to add it, tap it again to drop it."
 				footer={`${count} of ${TRADE_POST_MAX_WANTS}`}
 				minSearch={2}
+				mostFound={TRADE_POST_CATALOG_SHOWN}
 				onOpenChange={setPicking}
 				onToggle={toggle}
 				open={picking}

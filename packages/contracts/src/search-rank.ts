@@ -8,14 +8,28 @@
 const MARKS_RE = /\p{M}+/gu;
 const NOT_TEXT_RE = /[^\p{L}\p{N}]+/gu;
 
-/** Case, accents and punctuation ignored: "koth_Badwater" reads "koth badwater". */
-export const foldText = (text: string): string =>
+/** Letters of their own, with no accent to take off, as a plain keyboard types them. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = {
+	ß: "ss",
+	æ: "ae",
+	đ: "d",
+	ł: "l",
+	ø: "o",
+	œ: "oe",
+};
+const OWN_LETTER_RE = /[ßæđłøœ]/g;
+
+/** Case and accents ignored: "Michałek" reads "michalek". */
+export const foldLetters = (text: string): string =>
 	text
 		.normalize("NFD")
 		.replace(MARKS_RE, "")
 		.toLowerCase()
-		.replace(NOT_TEXT_RE, " ")
-		.trim();
+		.replace(OWN_LETTER_RE, (letter) => PLAIN_LETTERS[letter] ?? letter);
+
+/** Case, accents and punctuation ignored: "koth_Badwater" reads "koth badwater". */
+export const foldText = (text: string): string =>
+	foldLetters(text).replace(NOT_TEXT_RE, " ").trim();
 
 /** What a match is worth, best first. */
 export const MATCH = {

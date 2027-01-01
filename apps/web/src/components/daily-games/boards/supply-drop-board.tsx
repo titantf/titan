@@ -10,6 +10,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 
 import { Crate } from "../art/crate";
+import { boardKey } from "./press";
 
 const haulLabel = (haul: Haul) =>
 	tierFor("supply-drop", HAULS.indexOf(haul)).label;
@@ -43,7 +44,7 @@ export function SupplyDropBoard({
 		<fieldset
 			className="mx-auto grid min-w-0 max-w-xl grid-cols-3 gap-2 pt-3 sm:gap-5"
 			onKeyDown={(event) => {
-				const crate = ["1", "2", "3"].indexOf(event.key);
+				const crate = ["1", "2", "3"].indexOf(boardKey(event) ?? "");
 				if (crate >= 0) {
 					pick(crate);
 				}

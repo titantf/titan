@@ -169,6 +169,32 @@ describe("takeBackAdminXp", () => {
 		);
 	});
 
+	test("an undone action pays when it is done again", async () => {
+		const [mod, player] = [await makeXpUser("mod"), await makeXpUser()];
+		const minute = (m: number) => new Date(at.getTime() + m * 60_000);
+		expect((await ban(mod, player)).xp).toBe(15);
+		await takeBackAdminXp({
+			at: minute(3),
+			reason: "own ban lifted within 10 minutes",
+			source: "ban",
+			sourceId: `ban-${n}`,
+		});
+		// Another kind of action on the player still pays nothing.
+		const appeal = await grantAdminXp({
+			at: minute(4),
+			reason: "appeal",
+			source: "appeal",
+			sourceId: "undone-appeal",
+			target: { steamId: player.steamId },
+			userId: mod.userId,
+		});
+		expect(appeal.xp).toBe(0);
+		expect((await ban(mod, player, minute(5))).xp).toBe(15);
+		// That ban stands, so the next one is a repeat.
+		expect((await ban(mod, player, minute(6))).xp).toBe(0);
+		expect(await total(mod)).toBe(15);
+	});
+
 	test("nothing to take back without a paid grant", async () => {
 		expect(
 			await takeBackAdminXp({ reason: "x", source: "ban", sourceId: "none" })

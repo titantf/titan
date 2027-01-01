@@ -6,8 +6,10 @@ import type {
 import { quoted } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { strangeLine } from "@hype/contracts/strange";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
+import { useEffect } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { CurrencyAmount, CurrencyIcon } from "@/components/currency-amount";
@@ -30,12 +32,13 @@ import {
 } from "@/hooks/use-inventory-actions";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
-import { isNotFound } from "@/lib/api";
+import { apiFetch, isNotFound } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
 import { formatCredits, formatCreditsFull, htmlToText } from "@/lib/format";
 import { isStuckItem, itemElsewhere } from "@/lib/inventory";
 import { copyMarks, copyName } from "@/lib/item-copy";
-import { paths } from "@/lib/query-keys";
+import { openScreen } from "@/lib/navigate";
+import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
@@ -140,7 +143,7 @@ function SellButtons({
 			{item.favourite || actions.refusals?.market ? null : (
 				<Button
 					onPress={() =>
-						router.push({
+						openScreen({
 							params: { item: item.id },
 							pathname: "/market/sell",
 						})
@@ -221,6 +224,25 @@ export default function InventoryItemScreen() {
 	const inspect = useApi<InspectResult>(
 		userId && id ? paths.inventoryItem(id) : null
 	);
+	const queryClient = useQueryClient();
+	const opened = inspect.data !== undefined;
+	// Opening a new copy takes its "new" mark off, as on the website (#226).
+	// The list under this page still shows the mark, so it loads again (#6481).
+	// The item itself opened fine, so a failure says nothing.
+	useEffect(() => {
+		if (opened && id) {
+			apiFetch<{ updated: number }>(paths.inventorySeen, {
+				body: { ids: [id] },
+				method: "POST",
+			})
+				.then(({ updated }) =>
+					updated > 0
+						? queryClient.invalidateQueries({ queryKey: keys.inventory() })
+						: undefined
+				)
+				.catch(() => undefined);
+		}
+	}, [id, opened, queryClient]);
 
 	if (!userId) {
 		return <SignInPrompt message="Sign in to manage your items." />;

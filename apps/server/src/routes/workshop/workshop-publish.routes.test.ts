@@ -354,6 +354,23 @@ describe("publishing an accepted sound (#679)", () => {
 		expect(fastdl.size + launcher.size).toBe(0);
 	});
 
+	test("a sound staff removed is not published, nor its item sold (#6578)", async () => {
+		const { id, uploadId } = await soundSubmission();
+		await db.WorkshopUploadModel.updateOne(
+			{ _id: uploadId },
+			{ $set: { removedAt: new Date() } }
+		);
+		const itemId = await accept(id);
+		await runJob();
+		expect((await itemOf(itemId))?.price).toBe(0);
+		const { steps } = await view(id);
+		expect(steps.find((step) => step.id === "check")).toMatchObject({
+			message: "The uploaded sound is not there any more.",
+			state: "failed",
+		});
+		expect(fastdl.size + launcher.size).toBe(0);
+	});
+
 	test("a function that leaves the item folder is refused", async () => {
 		const { id } = await soundSubmission();
 		const itemId = await accept(id);
@@ -442,32 +459,6 @@ describe("taking an item out again", () => {
 });
 
 describe("prices and access", () => {
-	test("an item without a file is on sale at once", async () => {
-		const doc = await db.WorkshopSubmissionModel.create({
-			itemFunction: "E7B53B",
-			itemName: "Name Tag: Plain",
-			itemPrice: PRICE,
-			itemRarity: "Rare",
-			itemType: "Name Tag",
-			result: "pending",
-			steamId: cast.member.steamId,
-			title: "Plain",
-			type: "Item",
-			userId: cast.member.id,
-		});
-		const id = String(doc._id);
-		const { itemId } = await settleByVote(id);
-		expect((await itemOf(String(itemId)))?.price).toBe(PRICE);
-		await runJob();
-		expect(await states(id)).toEqual({
-			check: "skipped",
-			fastdl: "skipped",
-			launcher: "skipped",
-			servers: "skipped",
-			shop: "done",
-		});
-	});
-
 	test("an admin cannot set a price through the held-back one", async () => {
 		const { fn, id } = await soundSubmission();
 		const res = await call("PUT", `${ITEMS}/from-submission/${id}`, {

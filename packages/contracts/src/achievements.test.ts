@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import {
 	ACHIEVEMENTS,
 	type Achievement,
+	type AchievementNumbers,
 	achievementState,
+	achievementStates,
 	hoursPlayed,
 	reachesGoal,
 	taskText,
@@ -32,6 +34,48 @@ describe("achievements", () => {
 		expect(achievementState(kills, 99).tier).toBe(-1);
 		expect(achievementState(kills, 100).tier).toBe(0);
 		expect(achievementState(kills, 100_000).tier).toBe(3);
+	});
+
+	test("a kept coin stays, and the next one still needs its goal", () => {
+		const contractor = byId("contractor"); // 5, 25, 100, 500
+		expect(achievementState(contractor, 3, 1)).toMatchObject({
+			next: 100,
+			tier: 1,
+			value: 3,
+		});
+		expect(achievementState(contractor, 100, 1).tier).toBe(2);
+		expect(achievementState(contractor, 500, 3).next).toBeNull();
+	});
+
+	test("Contractor reads its own number and the coin the player keeps", () => {
+		const stats = {
+			contractsCompleted: 30,
+			hoursPlayed: 0,
+			kills: 0,
+			lifetimeLevel: 0,
+			robotAssists: 0,
+			robotKills: 0,
+			roundsWon: 0,
+		};
+		const stateOf = (contractorCoin?: AchievementNumbers["contractorCoin"]) =>
+			achievementStates({
+				activity: {},
+				casino: {},
+				stats,
+				...(contractorCoin ? { contractorCoin } : {}),
+			} as AchievementNumbers).find(
+				(state) => state.achievement.id === "contractor"
+			);
+		expect(stateOf({ contracts: 6, tier: -1 })).toMatchObject({
+			tier: 0,
+			value: 6,
+		});
+		expect(stateOf({ contracts: 6, tier: 1 })).toMatchObject({
+			next: 100,
+			tier: 1,
+		});
+		// An API answer from before the coin had a number of its own.
+		expect(stateOf()).toMatchObject({ tier: 1, value: 30 });
 	});
 
 	test("reachesGoal is true only when a new goal lies in the step", () => {

@@ -18,6 +18,7 @@ import {
 	ApiError,
 	attemptFinished,
 	type HttpMethod,
+	isUnauthorized,
 	outcomeUncertain,
 } from "./request";
 
@@ -32,6 +33,10 @@ export interface ApiRequest {
 export interface ApiAttempt<V = unknown> {
 	/** Idempotency-Key shared by every try of this attempt. */
 	key: string;
+	/** Restored too long after it was made: not sent any more. */
+	late?: boolean;
+	/** Restored, and it may have reached the server before the app closed. */
+	maybeSent?: boolean;
 	/** Must count once: see `useApiMutation`'s `once`. */
 	once?: boolean;
 	req: ApiRequest;
@@ -60,7 +65,10 @@ export function isLastInScope(client: QueryClient, scope?: string): boolean {
 	return client.isMutating({ mutationKey: apiMutationKey(scope) }) <= 1;
 }
 
-/** The server keeps an Idempotency-Key for 24 h; after that it would act again. */
+/**
+ * The server keeps an Idempotency-Key for 24 h; after that it would act again.
+ * An action that waited longer for a connection is not sent either.
+ */
 const KEY_LIFE_MS = 23 * 60 * 60 * 1000;
 /** How long a failed `once` action is repeated instead of made anew. */
 export const REPEAT_WINDOW_MS = 15 * 60 * 1000;
@@ -128,22 +136,24 @@ export function shouldPersistMutation({ options, state }: Mutation): boolean {
 /**
  * A stored cache as the app reads it back: actions that were under way are
  * paused, so they resume with the queued ones (same key, so the server
- * repeats its answer). One that may have been sent and is older than its key
- * is left out: sending it now could count twice.
+ * repeats its answer). One older than its key is marked: sending it now could
+ * count twice, so its replay only tells the player.
  */
 export function resumeInFlight<T extends { clientState: DehydratedState }>(
 	stored: T,
 	now = Date.now()
 ): T {
-	const mutations = stored.clientState.mutations
-		.filter(({ state }) => {
-			const maybeSent = !state.isPaused || state.failureCount > 0;
-			return !maybeSent || now - state.submittedAt < KEY_LIFE_MS;
-		})
-		.map((mutation) => ({
-			...mutation,
-			state: { ...mutation.state, isPaused: true },
-		}));
+	const mutations = stored.clientState.mutations.map((mutation) => {
+		const { state } = mutation;
+		const attempt = state.variables as ApiAttempt;
+		const sent = !state.isPaused || state.failureCount > 0;
+		const variables: ApiAttempt = {
+			...attempt,
+			...(sent ? { maybeSent: true } : {}),
+			...(now - state.submittedAt < KEY_LIFE_MS ? {} : { late: true }),
+		};
+		return { ...mutation, state: { ...state, isPaused: true, variables } };
+	});
 	return { ...stored, clientState: { ...stored.clientState, mutations } };
 }
 
@@ -152,6 +162,14 @@ export class ReplayDroppedError extends Error {
 	constructor() {
 		super("Dropped an offline action made by another account");
 		this.name = "ReplayDroppedError";
+	}
+}
+
+/** A replayed mutation of this account that the app did not send. */
+export class ReplayNotSentError extends Error {
+	constructor(reason: string) {
+		super(reason);
+		this.name = "ReplayNotSentError";
 	}
 }
 
@@ -280,12 +298,16 @@ export interface ReplayDeps {
 	send: (req: ApiRequest, idempotencyKey: string) => Promise<unknown>;
 }
 
+/** Why an action that waited for a connection was not sent. */
+const SIGNED_OUT = "You were signed out";
+
 /**
  * Give every `["api-mutation", …]` mutation a `mutationFn` built from its
  * attempt, so mutations restored from AsyncStorage can run (live hook
  * mutations override these defaults with their own callbacks). A restored
- * mutation from another account is refused; whatever happens, every query is
- * refetched afterwards so persisted optimistic edits are corrected.
+ * mutation from another account, or older than a day, is refused;
+ * whatever happens, every query is refetched afterwards so persisted
+ * optimistic edits are corrected.
  */
 export function registerMutationReplay(
 	client: QueryClient,
@@ -295,10 +317,28 @@ export function registerMutationReplay(
 		mutationFn: async (attempt: unknown) => {
 			const a = attempt as ApiAttempt | undefined;
 			const userId = await deps.currentUserId();
-			if (!(a?.req && a.userId !== null && a.userId === userId)) {
+			if (!a?.req || a.userId === null) {
 				throw new ReplayDroppedError();
 			}
-			return deps.send(a.req, a.key);
+			if (userId === null) {
+				throw new ReplayNotSentError(SIGNED_OUT);
+			}
+			if (a.userId !== userId) {
+				throw new ReplayDroppedError();
+			}
+			if (a.late) {
+				throw new ReplayNotSentError(
+					"It waited more than a day for a connection, so it was not sent"
+				);
+			}
+			try {
+				return await deps.send(a.req, a.key);
+			} catch (error) {
+				// The app still held the session, the server had ended it (#6439).
+				throw isUnauthorized(error)
+					? new ReplayNotSentError(SIGNED_OUT)
+					: error;
+			}
 		},
 		onError: async (error: Error, attempt: unknown) => {
 			const made = attempt as ApiAttempt | undefined;
@@ -308,7 +348,10 @@ export function registerMutationReplay(
 				return;
 			}
 			const dropped = error instanceof ReplayDroppedError;
-			const unconfirmed = !dropped && outcomeUncertain(error);
+			const unconfirmed =
+				error instanceof ReplayNotSentError
+					? made?.maybeSent === true
+					: !dropped && outcomeUncertain(error);
 			const kept =
 				!dropped && made?.userId
 					? await deps.keepText?.(made.req, made.userId)

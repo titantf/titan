@@ -8,6 +8,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { load } from "@/components/support/server-api";
 import { TicketReplyBox } from "@/components/support/ticket-reply-box";
+import { TicketSeen } from "@/components/support/ticket-seen";
 import { TicketThreadView } from "@/components/support/ticket-thread";
 import { TopicPanel } from "@/components/support/topic-panel";
 import { parseRouteNumber } from "@/lib/route-params";
@@ -32,6 +33,8 @@ export default async function TicketPage({
 	if (n === null) {
 		notFound();
 	}
+	// Before the read: an answer that comes in during it stays unread.
+	const readAt = new Date().toISOString();
 	const res = await load<TicketThread>(`/api/support/tickets/${n}`);
 	if (!res.ok && res.status === 404) {
 		// Ban appeals were tickets before #1629: an old link opens the appeal.
@@ -50,6 +53,7 @@ export default async function TicketPage({
 			</BackLink>
 			{res.ok ? (
 				<>
+					<TicketSeen at={readAt} number={res.data.ticket.number} />
 					<PageHeader title={res.data.ticket.subject} />
 					<TopicPanel thread={res.data} />
 					<TicketThreadView thread={res.data} />

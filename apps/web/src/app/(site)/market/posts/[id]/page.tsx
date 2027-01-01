@@ -23,7 +23,8 @@ const SIMILAR_POSTS = 4;
 
 /**
  * Request-cached so metadata and page share one fetch. A malformed ref, an
- * unknown post or one staff closed (for anyone but its owner and staff) → 404.
+ * unknown post, one staff closed (for anyone but its owner and staff) or one of
+ * a guild the viewer is not in → 404.
  */
 const load = cache((ref: string) =>
 	apiGetForPage<TradePostDetail>(
@@ -39,8 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		description: describe(tradePostDescription(post)),
 		// The share picture is the segment's opengraph-image.tsx.
 		image: null,
-		// A closed or traded post is no longer on offer.
-		noindex: post.status !== "open",
+		// A closed or traded post is no longer on offer, and one for a guild
+		// alone (#6340) is not for search engines.
+		noindex: post.status !== "open" || post.guildOnly === true,
 		path: `/market/posts/${post.code}`,
 		title: `${tradePostTitle(post)} · Trade posts`,
 	});

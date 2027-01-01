@@ -18,8 +18,9 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { GRID, longDay } from "@/components/admin/overview/format";
 import { Num } from "@/components/core/num";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 
-import { localHours } from "./insight-days";
+import { hoursIn } from "./insight-days";
 import { countryRows, ShareList } from "./share-list";
 
 const SOURCE_LABEL: Record<ProfileViewSource, string> = {
@@ -95,7 +96,8 @@ const HOURS_CONFIG = { n: { color: "var(--chart-1)", label: "Views" } };
 
 function ActiveTimes({ hours }: { hours: number[] }) {
 	// Shown after the numbers arrived, so always on the reader's own clock.
-	const local = localHours(hours, -new Date().getTimezoneOffset());
+	const zone = useViewerZone();
+	const local = hoursIn(zone, hours);
 	const top = Math.max(...local);
 	if (top === 0) {
 		return (

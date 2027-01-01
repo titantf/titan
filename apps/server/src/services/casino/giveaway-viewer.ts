@@ -1,6 +1,6 @@
 // What one player sees on the list of active giveaways: which ones they are
 // in and which are their own, for the Join button on the list (#2030). The
-// list itself is shared by every viewer (./giveaway.ts): never changed here.
+// list itself is shared by every viewer (./giveaway-reads.ts): never changed here.
 import type { GiveawayRow } from "@hype/contracts/casino";
 import { GiveawayEntryModel } from "@hype/db";
 

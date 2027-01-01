@@ -149,7 +149,7 @@ export function visitorWords(
 		return "Sign in to take a chair.";
 	}
 	if (lost) {
-		return `You no longer have a chair at this table. A chair is given away after ${POKER_MISSES} missed hands in a row or 10 minutes out. Your lucky coins went back to your wallet.`;
+		return `You no longer have a chair at this table. You left it on another page, or it was given away after ${POKER_MISSES} missed hands in a row or 10 minutes out. Your lucky coins went back to your wallet.`;
 	}
 	if (round.seats.length >= POKER_SEATS) {
 		return "Every chair is taken. Try another table.";

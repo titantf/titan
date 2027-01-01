@@ -7,7 +7,8 @@ the money and upgrades of Mann vs. Machine, on the `ctf_` maps of the Multi-Mod 
 | File | What it is |
 |---|---|
 | `pin.env` | Upstream's repository, commit and version, and the two includes it needs |
-| `sound.patch` | The only change: its sound hook leaves the sounds of players alone |
+| `sound.patch` | Its sound hook leaves the sounds of players alone |
+| `marker.patch` | A revive marker keeps the model the game gives it |
 
 ## Why
 
@@ -15,10 +16,13 @@ The hook keeps the sounds of revive markers and money packs from the other team,
 its class name. A player who is just leaving, at a map change, has a number but no class name any more, so each such sound was a
 script error (`Entity 7 (7) is invalid`). Players are never a marker or a pack, so their sounds are not looked at.
 
+Upstream gives a revive marker a model of its own in the team's color. No server and no download of titan has that model, so
+players saw no marker (titantf/titan#6686). The game's own model is in every copy of TF2. It has one color for both teams.
+
 ## Change the plugin
 
-- `sound.patch` is a `git diff -U0` against upstream's source with LF line endings. It has no context lines, so make it again for
-  another upstream commit.
+- Both patches are a `git diff -U0` of upstream's source with LF line endings, `marker.patch` on top of `sound.patch`. They have no
+  context lines, so make them again for another upstream commit.
 - A newer upstream version: change `pin.env`, the release in `game/server/setup-addons.sh` (`M_MVM`, the phrases and upgrades) and
   `gamedata/mannvsmann.txt`.
 

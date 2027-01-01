@@ -7,7 +7,13 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { plainContractText } from "../player-contracts/text";
 import { hireError } from "./errors";
 import { assertMayHire } from "./gates";
-import { type HireCtx, type Id, type OfferRow, playerOf } from "./types";
+import {
+	type HireCtx,
+	type Id,
+	type OfferRow,
+	playerOf,
+	type Session,
+} from "./types";
 
 function cleanNote(input: string): string {
 	const note = plainContractText(input);
@@ -21,6 +27,23 @@ function cleanNote(input: string): string {
 		throw hireError("invalid", "The note contains a word that is not allowed.");
 	}
 	return note;
+}
+
+/** The note to save: the one sent, or the one my offer has when none is sent (a change in game, #6427). */
+async function noteOf(
+	userId: Id,
+	sent: string | undefined,
+	session: Session
+): Promise<string> {
+	if (sent !== undefined) {
+		return cleanNote(sent);
+	}
+	const mine = await HireOfferModel.findOne(
+		{ active: true, userId },
+		{ note: 1 },
+		{ session }
+	).lean<Pick<OfferRow, "note">>();
+	return mine?.note ?? "";
 }
 
 /** Put up my offer, or change it. Jobs already asked for keep their terms. */
@@ -39,12 +62,12 @@ export async function saveOffer(
 		kind: input.kind,
 		maxMinutes: input.maxMinutes,
 		minMinutes: input.minMinutes,
-		note: cleanNote(input.note ?? ""),
 		pricePerMinute: input.pricePerMinute,
 		steamId: me.steamId,
 	};
 	return await withTransaction(
 		async (session) => {
+			const note = await noteOf(me.userId, input.note, session);
 			// The kind says who pays, so the other kind is a new offer with its own
 			// id: a player who still sees the old one cannot take this one by it.
 			await HireOfferModel.deleteOne(
@@ -53,7 +76,7 @@ export async function saveOffer(
 			);
 			const offer = await HireOfferModel.findOneAndUpdate(
 				{ userId: me.userId },
-				{ $set: terms },
+				{ $set: { ...terms, note } },
 				{ returnDocument: "after", session, upsert: true }
 			).lean<OfferRow>();
 			return offer as OfferRow;

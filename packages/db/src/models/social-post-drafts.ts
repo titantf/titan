@@ -35,6 +35,8 @@ const postDraftSchema = new Schema(
 	{
 		/** A UUID made by the browser, so a repeated save is the same draft. */
 		_id: { required: true, type: String },
+		/** Others may react to it. Left out: the default of its kind. */
+		allowReactions: { type: Boolean },
 		/** Replies wait for the writer's approval. */
 		approveReplies: { default: false, type: Boolean },
 		/** Everyone, the writer's guild, or both. */

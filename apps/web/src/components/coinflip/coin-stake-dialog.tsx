@@ -14,11 +14,12 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { QuickAmounts } from "@/components/casino/quick-stake-bar";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
 import { wholeAmount } from "@/lib/whole-amount";
+import { useAmountText } from "./use-amount-text";
 
 const CHIPS = [5, 10, 25, 50, 100];
 const DIGITS = String(COIN_STAKE_MAX).length;
@@ -62,22 +63,14 @@ export function CoinStakeDialog({
 }) {
 	const me = useMe();
 	const balance = me.data?.balances.luckycoins ?? 0;
-	const [text, setText] = useState("");
+	const [text, setText] = useAmountText(open);
 	const coins = fixed ?? (Number(text) || 0);
 	const max = Math.min(balance, COIN_STAKE_MAX);
 	const short = coins > balance;
 	const tooMany = coins > COIN_STAKE_MAX;
 	const playable = coins >= 1 && !short && !tooMany;
 	return (
-		<Dialog
-			onOpenChange={(next) => {
-				if (!next) {
-					setText("");
-				}
-				onOpenChange(next);
-			}}
-			open={open}
-		>
+		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>

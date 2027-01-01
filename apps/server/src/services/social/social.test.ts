@@ -227,6 +227,13 @@ describe("temperature of love job", () => {
 			armed.restore();
 		}
 		expect(await gems()).toBe(before + 5);
+		// One like is "1 post like", and the notice opens the gems (#6679).
+		const notice = await NotificationModel.findOne({
+			recipientId: { $in: authors.map(({ id }) => id) },
+			type: "social.temperature_of_love",
+		}).lean();
+		expect(notice?.message).toContain("5 gems for 1 post like. Spread");
+		expect(notice?.payload).toMatchObject({ href: "/bank/history" });
 		expect(await rewardTemperatureOfLove()).toMatchObject({ gems: 5 });
 		expect(await gems()).toBe(before + 10);
 	});

@@ -2,9 +2,10 @@
  * The viewer's reaction on a reply (#1235), drawn on the loaded replies of a
  * thread before the save ends. Plain functions (unit-tested).
  */
+
+import type { OwnReaction } from "@hype/contracts/reaction-state";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { CommentsData } from "./comments-query";
-import type { OwnReaction } from "./own-reaction";
 import type { CommentItem, ReactionGroup } from "./types";
 
 export interface ReplyReaction extends OwnReaction {

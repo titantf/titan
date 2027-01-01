@@ -127,6 +127,12 @@ export async function notifyMentions(
 	return recipients;
 }
 
+const characters = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+/** The start of `text`, at most `max` long and never with half an emoji. */
+const startOf = (text: string, max: number): string =>
+	text.slice(0, characters.segment(text).containing(max)?.index ?? max);
+
 /**
  * First `max` chars of a comment for notification text (plain text; React
  * escapes on render). A picked player reads as `@Name`, and Markdown as its
@@ -134,5 +140,5 @@ export async function notifyMentions(
  */
 export function snippet(text: string, max = 100): string {
 	const plain = markdownText(plainMentions(text));
-	return plain.length > max ? `${plain.slice(0, max)}..` : plain;
+	return plain.length > max ? `${startOf(plain, max)}..` : plain;
 }

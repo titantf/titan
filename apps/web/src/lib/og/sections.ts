@@ -13,6 +13,7 @@
  */
 
 import { PAGE_CARDS, type SectionCard } from "./sections-pages";
+import { SUB_CARDS, type SubCard } from "./sections-sub";
 
 export type { SectionCard } from "./sections-pages";
 
@@ -23,7 +24,7 @@ const STAGES = "/og/sections";
  * Part of a stage card's address. Raise it when the pictures were taken
  * again: Discord, Steam and X keep the picture of an address they know.
  */
-const SHOTS_VERSION = 2;
+const SHOTS_VERSION = 3;
 
 /** Keys are paths without the leading slash. */
 export const SECTION_CARDS = {
@@ -448,27 +449,35 @@ export const SECTION_CARDS = {
 	},
 } as const satisfies Record<string, SectionCard>;
 
-export type SectionKey = keyof typeof SECTION_CARDS;
+export type SectionKey = keyof typeof SECTION_CARDS | keyof typeof SUB_CARDS;
 
 const CARDS: Readonly<Record<string, SectionCard>> = SECTION_CARDS;
+const SUBS: Readonly<Record<string, SubCard>> = SUB_CARDS;
 
 /** The card at `key`, or null for an unknown key. */
 export function sectionCard(key: string): SectionCard | null {
-	return Object.hasOwn(CARDS, key) ? (CARDS[key] ?? null) : null;
+	if (Object.hasOwn(CARDS, key)) {
+		return CARDS[key] ?? null;
+	}
+	const sub = Object.hasOwn(SUBS, key) ? SUBS[key] : undefined;
+	const section = CARDS[key.split("/")[0] ?? ""];
+	return sub && section
+		? { ...section, alt: `${sub.title} on titan.tf`, ...sub }
+		: null;
 }
 
 const QUERY_OR_HASH = /[?#].*$/;
 
 /**
  * The key of the section a page path belongs to: the longest key the path
- * equals or starts with followed by "/" ("/leaderboards/playtime" ->
- * "leaderboards"), or null for the home page and pages under no section.
+ * equals or starts with followed by "/" ("/bank/exchange" -> "bank"), or null
+ * for the home page and pages under no section.
  */
 export function sectionOf(path: string): SectionKey | null {
 	const parts = path.replace(QUERY_OR_HASH, "").split("/").filter(Boolean);
 	for (let n = parts.length; n > 0; n -= 1) {
 		const key = parts.slice(0, n).join("/");
-		if (Object.hasOwn(CARDS, key)) {
+		if (Object.hasOwn(CARDS, key) || Object.hasOwn(SUBS, key)) {
 			return key as SectionKey;
 		}
 	}
@@ -477,11 +486,11 @@ export function sectionOf(path: string): SectionKey | null {
 
 /** The share image of a section for pageMetadata: its card URL, size and alt. */
 export function sectionImage(key: SectionKey) {
-	const card: SectionCard = SECTION_CARDS[key];
+	const card = sectionCard(key);
 	return {
-		alt: card.alt,
+		alt: card?.alt ?? "titan.tf",
 		height: 630,
-		url: `/section-card/${key}${card.stage ? `?v=${SHOTS_VERSION}` : ""}`,
+		url: `/section-card/${key}${card?.stage ? `?v=${SHOTS_VERSION}` : ""}`,
 		width: 1200,
 	};
 }

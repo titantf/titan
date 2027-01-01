@@ -1,12 +1,9 @@
 "use client";
-import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
-import { keepFocusNear } from "@hype/ui/lib/focus-near";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	EyeIcon,
 	MessageSquareIcon,
@@ -15,82 +12,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
-import { Tip } from "@/components/mvm/options/tip";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { TAP_AREA } from "@/lib/tap-area";
 import { AuthorAvatar, profileHref } from "./author-chip";
-import { EmoteImage } from "./emote-image";
-import type { ReactionGroup, ThreadDetail } from "./types";
-
-const NAMES = 15;
-
-function whoReacted({ emote, reactors }: ReactionGroup): string {
-	const names = reactors.slice(0, NAMES).map(plainPlayerName).join(", ");
-	const more = reactors.length - NAMES;
-	return `${names}${more > 0 ? ` and ${more} more` : ""} reacted with :${emote.name}:`;
-}
-
-/**
- * The emotes on a thread or a reply, with their counts. Who reacted shows on
- * hover, and on a phone while a finger holds the emote.
- */
-export function Reactions({
-	canReact,
-	className,
-	id,
-	reactions,
-	onToggle,
-}: {
-	/** False: signed out, or the thread is locked or archived. */
-	canReact: boolean;
-	className?: string;
-	/** The thread or the reply. */
-	id: string;
-	reactions: ReactionGroup[];
-	onToggle: (reaction: ReactionGroup) => void;
-}) {
-	if (reactions.length === 0) {
-		return null;
-	}
-	return (
-		<fieldset
-			className={cn("flex flex-wrap gap-1.5 max-md:gap-y-[16px]", className)}
-			id={`reactions-${id}`}
-		>
-			<legend className="sr-only">Reactions</legend>
-			{reactions.map((r) => (
-				<Tip key={r.emote.id} text={whoReacted(r)}>
-					<button
-						// Not `disabled`: that would hide who reacted in a locked thread.
-						aria-disabled={!canReact}
-						aria-pressed={r.mine}
-						className={cn(
-							"inline-flex h-7 select-none items-center gap-1 rounded-full px-2 text-xs tabular-nums transition-colors [-webkit-touch-callout:none]",
-							TAP_AREA,
-							r.mine ? "bg-foreground text-background" : "bg-tint",
-							canReact && !r.mine && "hover:bg-tint-strong",
-							!canReact && "cursor-default"
-						)}
-						onClick={
-							canReact
-								? (event) => {
-										// The last one to take it back removes the emote.
-										keepFocusNear(event);
-										onToggle(r);
-									}
-								: undefined
-						}
-						type="button"
-					>
-						<EmoteImage name={r.emote.name} src={r.emote.image} />
-						<Num value={r.count} />
-					</button>
-				</Tip>
-			))}
-		</fieldset>
-	);
-}
+import type { ThreadDetail } from "./types";
 
 export function Stats({ detail }: { detail: ThreadDetail }) {
 	const { stats } = detail;

@@ -186,13 +186,14 @@ async function contractItem(id: string): Promise<ReportedItem | null> {
 /** Why a trade post is closed, in words. */
 const CLOSED_WORDS: Record<string, string> = {
 	expired: "Expired",
+	guild: "Closed, its owner is not in the guild it was for",
 	items_gone: "Closed, its items are gone",
 	owner: "Closed by its owner",
 	staff: "Closed by staff",
 };
 
 async function tradePostItem(id: string): Promise<ReportedItem | null> {
-	const doc = await TradePostModel.findById(id).lean<
+	const doc = await TradePostModel.findById(id, null, WITH_GUILD_ONLY).lean<
 		Dated & {
 			closedAt?: Date;
 			closedById?: ObjectIdType;

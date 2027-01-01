@@ -18,6 +18,7 @@ import { EventModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
+import { versionOf } from "../../lib/edit-version";
 
 import {
 	type Actor,
@@ -29,7 +30,7 @@ import {
 	type PublicProfile,
 	profilesFor,
 } from "./access";
-import { DAY_MS, effectiveEnd, isAllDay, isLive } from "./schedule";
+import { effectiveEnd, isAllDay, isLive, notEnded } from "./schedule";
 import { rootsWithDates, waitingFilter } from "./series-review";
 import type { ObjectIdT } from "./types";
 
@@ -37,17 +38,6 @@ import type { ObjectIdT } from "./types";
 export type StaffListStatus = StaffEventStatus | "auto";
 
 type Filter = Record<string, unknown>;
-
-/** Mongo clauses for "has not ended at `now`" (mirrors `effectiveEnd`). */
-const notEnded = (now: Date): Filter[] => [
-	{ endAt: { $gte: now } },
-	{ startAt: { $gte: now } },
-	// All-day events (end == start) cover 24 hours from their start.
-	{
-		$expr: { $eq: ["$endAt", "$startAt"] },
-		startAt: { $gte: new Date(now.getTime() - DAY_MS) },
-	},
-];
 
 /** The roots of each status, by every date of a series that still stands. */
 async function statusFilters(
@@ -330,6 +320,7 @@ function toRow(
 		startAt: e.startAt.toISOString(),
 		state: stateOf(e, review, next, now),
 		title: e.title,
+		version: versionOf(e) ?? undefined,
 	};
 }
 

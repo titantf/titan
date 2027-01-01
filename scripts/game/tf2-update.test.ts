@@ -64,6 +64,7 @@ ${timer}`;
 			"ps",
 			`echo "3900000 other.service srcds_linux"; echo "$MEM titan-tf2.service srcds_linux"`
 		);
+		stub("pgrep", '[ -n "$SETUP" ]');
 		stub("journalctl", 'printf "%s\\n" "$JOURNAL"');
 		// The real plugin_pause.py, with the clock and the urgent file of the test
 		mkdirSync(join(root, "pause"));
@@ -80,6 +81,7 @@ time.time = lambda: float(os.environ["AT"])
 		rmSync(pending(), { force: true });
 		rmSync(restarted(), { force: true });
 		rmSync(join(root, "log"), { force: true });
+		rmSync(join(root, "server.env"), { force: true });
 	});
 
 	interface Round {
@@ -92,6 +94,8 @@ time.time = lambda: float(os.environ["AT"])
 		/** The folder with plugin_pause.py. */
 		pause?: string;
 		players?: string;
+		/** A setup run is going on. */
+		setup?: boolean;
 		up?: string;
 		/** The file that lets an urgent update through a show. */
 		urgent?: string;
@@ -105,6 +109,7 @@ time.time = lambda: float(os.environ["AT"])
 		mem = 900,
 		at = JULY,
 		pause = "pause",
+		setup = false,
 		urgent = "none",
 	}: Round): boolean {
 		writeFileSync(
@@ -119,6 +124,8 @@ time.time = lambda: float(os.environ["AT"])
 				INV: "abc123",
 				JOURNAL: journal,
 				MEM: String(mem * 1024),
+				SETUP: setup ? "1" : "",
+				TITAN_ENV: join(root, "server.env"),
 				TITAN_PAUSE: join(root, pause),
 				UP: up,
 				URGENT: join(root, urgent),
@@ -182,10 +189,41 @@ time.time = lambda: float(os.environ["AT"])
 		expect(log()).toContain("update deadline passed");
 	});
 
+	test("an MvM server waits for the mission on every map (#6457)", () => {
+		// the stand-in for players.py names no mvm_ map, like an Attack on Teufort mission on cp_metalworks
+		writeFileSync(join(root, "server.env"), "TITAN_GAMEMODES=mvm\n");
+		for (const players of ["4", ""]) {
+			writeFileSync(pending(), `${now() - 14_500}\n`);
+			expect(round({ players })).toBe(false);
+			expect(log()).toContain("during an MvM run");
+		}
+		writeFileSync(pending(), `${now() - 14_581}\n`);
+		expect(round({ players: "4" })).toBe(true);
+		rmSync(restarted());
+		writeFileSync(join(root, "server.env"), "TITAN_GAMEMODES=1\n");
+		writeFileSync(pending(), `${now() - 121}\n`);
+		expect(round({ players: "4" })).toBe(true);
+	});
+
+	test("leaves the game alone while setup.sh runs (#6459)", () => {
+		expect(round({ active: false, setup: true })).toBe(false);
+		expect(round({ mem: 2400, setup: true })).toBe(false);
+		expect(round({ active: false })).toBe(true);
+	});
+
+	test("its own update restart starts the 45 min without a new warning (#6464)", () => {
+		writeFileSync(pending(), `${now() - 121}\n`);
+		expect(round({ players: "4" })).toBe(true);
+		expect(round({ players: "4" })).toBe(false);
+		expect(existsSync(pending())).toBe(false);
+		expect(log()).toContain("after an update restart");
+	});
+
 	test("a New Year show (#2770) is not cut: the restart waits until 13 min after midnight somewhere", () => {
 		const show = Date.UTC(2026, 11, 31, 16) / 1000;
 		const late = (settings: Round) => {
 			writeFileSync(pending(), `${now() - 121}\n`);
+			rmSync(restarted(), { force: true });
 			return round({ players: "4", ...settings });
 		};
 		for (const minute of [-10, -1, 0, 9, 12]) {

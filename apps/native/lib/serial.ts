@@ -15,6 +15,21 @@ export function createSerialQueue() {
 }
 
 /**
+ * Tells the second tap of a double tap: true when the last call was for the
+ * same `key`, less than `ms` ago.
+ */
+export function createRepeatCheck(ms: number) {
+	let last = { at: Number.NEGATIVE_INFINITY, key: "" };
+	return (key: string, now = Date.now()): boolean => {
+		if (key === last.key && Math.abs(now - last.at) < ms) {
+			return true;
+		}
+		last = { at: now, key };
+		return false;
+	};
+}
+
+/**
  * Call `fn` once, `ms` after the last of a burst of calls, with the last
  * arguments (e.g. one PATCH after the user stops tapping a stepper).
  */

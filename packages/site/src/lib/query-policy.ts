@@ -60,6 +60,12 @@ const restOfProxyLimit = (error: unknown): number =>
 const retryAfterOf = (error: unknown): number | undefined =>
 	error instanceof ApiError ? error.retryAfterMs : undefined;
 
+/** A definite no of the API (any 4xx but 429): asking again changes nothing. */
+const refused = (error: unknown): boolean =>
+	error instanceof ApiError &&
+	error.status < 500 &&
+	error.status !== TOO_MANY_REQUESTS;
+
 /**
  * Reads retry network errors and 5xx twice, and a proxy's 502/504 five
  * times (a deploy). A 429 is read again after its wait, like the phone app
@@ -74,11 +80,7 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
 	if (failureCount >= (gateway ? MAX_GATEWAY_RETRIES : MAX_QUERY_RETRIES)) {
 		return false;
 	}
-	if (
-		error instanceof ApiError &&
-		error.status < 500 &&
-		error.status !== TOO_MANY_REQUESTS
-	) {
+	if (refused(error)) {
 		return false;
 	}
 	if (
@@ -109,11 +111,11 @@ export const retryLostConnection = (
 
 /** TanStack's back-off (1 s, 2 s, 4 s… ≤ 30 s), never sooner than Retry-After. */
 export function queryRetryDelay(attempt: number, error: unknown): number {
-	const refused =
+	const tooMany =
 		error instanceof ApiError && error.status === TOO_MANY_REQUESTS;
 	return Math.max(
 		Math.min(1000 * 2 ** attempt, 30_000),
-		retryAfterOf(error) ?? (refused ? REFUSED_WAIT_MS : 0)
+		retryAfterOf(error) ?? (tooMany ? REFUSED_WAIT_MS : 0)
 	);
 }
 
@@ -192,6 +194,8 @@ function failuresInARow(query: PolledQuery<unknown>): number {
  * key's topic, only the slow safety poll (`LIVE_SAFETY_POLL_MS`) runs; while
  * it does not (connecting, fallback, a scope this connection lacks) the query
  * polls every `base` and backs off on failures (see {@link pollInterval}).
+ * So does a query whose last read failed while the stream is fine: no second
+ * hint comes for what it missed. A definite no (404) keeps the safety poll.
  * Pair it with `retry: false` where `base` is short: the poll is the retry,
  * so an outage gets no 1 s / 2 s retries stacked on a 3 s interval. `base`
  * may depend on the data (e.g. stop once a round ended, live or not). The
@@ -218,7 +222,9 @@ export function livePoll<TData>(
 		if (pollsRest()) {
 			return pollInterval(unseen, query.state);
 		}
-		if (liveCoversKey(getLiveState(), query.queryKey)) {
+		const missed =
+			query.state.status === "error" && !refused(query.state.error);
+		if (!missed && liveCoversKey(getLiveState(), query.queryKey)) {
 			return (
 				Math.max(
 					calmer(LIVE_SAFETY_POLL_MS),

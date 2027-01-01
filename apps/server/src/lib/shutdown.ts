@@ -20,7 +20,8 @@
  *      change stream, so it does not outlive the Mongo connection);
  *   3. wait for the posts to Discord that are under way (`finishPosts`): the
  *      requests and jobs that made them are done, and a post cut off here
- *      is lost (`./discord-work.ts`);
+ *      is lost (`./discord-work.ts`). The same for emails that are not in
+ *      the outbox yet;
  *   4. after `deadlineMs` (under the usual 30 s grace period) force-close
  *      whatever is left, dispose the Effect application runtime
  *      (`disposeRuntime`: fibers still running are interrupted, a

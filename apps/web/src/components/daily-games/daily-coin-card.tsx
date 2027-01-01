@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { DailyCoin } from "./art/coin";
+import { GAMES } from "./games";
 import type { CoinStatus } from "./status";
 
 /** Where Daily Games lives. */
@@ -14,6 +15,11 @@ function lineOf(status: CoinStatus): { action: string; text: string } {
 	switch (status.kind) {
 		case "claim":
 			return { action: "Claim it", text: "Today's coin is ready." };
+		case "unfinished":
+			return {
+				action: "Continue",
+				text: `${GAMES[status.game].name} is not finished yet.`,
+			};
 		case "pocket-full":
 			return { action: "Play", text: "Your pocket is full. Play a coin." };
 		case "play":
@@ -42,7 +48,9 @@ export function DailyCoinCard({ status }: { status: CoinStatus }) {
 	const line = lineOf(status);
 	const gone = status.kind === "empty";
 	// Something to do now stands out; a look at the page does not.
-	const waits = ["claim", "play", "pocket-full"].includes(status.kind);
+	const waits = ["claim", "play", "pocket-full", "unfinished"].includes(
+		status.kind
+	);
 	return (
 		<section className="flex items-center gap-3 rounded-2xl bg-muted/60 p-4">
 			<span className="block size-12 shrink-0">

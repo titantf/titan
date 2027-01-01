@@ -167,18 +167,24 @@ async function dayTotals(
 
 /**
  * An earlier paid grant on the same target within 24 h before `at` (the
- * window runs from the action that paid, so repeats never extend it).
+ * window runs from the action that paid, so repeats never extend it). One
+ * that was taken back does not stop the same action done again the right way,
+ * only other kinds: an appeal against your own ban pays nothing.
  */
 async function hadSameTarget(
 	userId: mongoose.Types.ObjectId,
-	target: string | null,
-	at: Date,
+	{
+		at,
+		source,
+		target,
+	}: { at: Date; source: AdminXpSource; target: string | null },
 	session?: Session
 ): Promise<boolean> {
 	if (!target) {
 		return false;
 	}
 	const found = await AdminXpEventModel.exists({
+		$or: [{ revokedAt: null }, { source: { $ne: source } }],
 		createdAt: {
 			$gt: new Date(at.getTime() - ADMIN_XP_SAME_TARGET_MS),
 			$lte: at,
@@ -286,7 +292,7 @@ export async function grantAdminXp(
 	}
 	const [days, sameTarget] = await Promise.all([
 		dayTotals(staff._id, at, session),
-		hadSameTarget(staff._id, target.key, at, session),
+		hadSameTarget(staff._id, { at, source, target: target.key }, session),
 	]);
 	const mine = days.find((d) => d._id === source);
 	const pay = adminXpPay(source, {

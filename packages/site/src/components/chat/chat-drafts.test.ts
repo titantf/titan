@@ -5,9 +5,11 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@/lib/api-client";
 
 import {
+	allDrafts,
 	draftKey,
 	EMPTY_DRAFT,
 	forgetLine,
+	putDrafts,
 	readDraft,
 	returnDraft,
 	sendLine,
@@ -47,6 +49,19 @@ describe("chat drafts", () => {
 		writeDraft(key, { players: [ben], text: "hi @Ben" });
 		returnDraft(key, { players: [ana], text: "hi @Ana" });
 		expect(readDraft(key)).toEqual({ players: [ana, ben], text: "hi @Ben" });
+	});
+
+	test("the launcher's next window gets them, not over newer text (#6396)", () => {
+		const one = draftKey("u6", "channel:global");
+		const two = draftKey("u6", "message:1");
+		writeDraft(one, { players: [ana], text: "hi @Ana" });
+		writeDraft(two, { players: [], text: "old" });
+		const saved = JSON.parse(JSON.stringify(allDrafts()));
+		writeDraft(one, EMPTY_DRAFT);
+		writeDraft(two, { players: [], text: "new" });
+		putDrafts(saved);
+		expect(readDraft(one)).toEqual({ players: [ana], text: "hi @Ana" });
+		expect(readDraft(two).text).toBe("new");
 	});
 });
 

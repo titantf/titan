@@ -445,6 +445,8 @@ export type BankItem = InferSchemaType<typeof bankItemSchema>;
 const loadoutSlotSchema = new Schema(
 	{
 		...legacyField, // id
+		/** When the player chose it: an older change that arrives late is ignored. */
+		chosenAt: { type: Date },
 		/** The copy that was picked (#1349, #1621); absent on random and older slots. */
 		inventoryId: { ref: "InventoryItem", type: ObjectId },
 		/** null = "random from favourites" (legacy item_id 0). */

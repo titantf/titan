@@ -38,10 +38,10 @@ bool Store_Open()
 {
 	char error[256];
 	bool inMemory = Store_ReadAhead();
-	g_DB = SQLite_UseDatabase("titan_local", error, sizeof(error));
+	g_DB = Wal_Open("titan_local", error, sizeof(error));
 	if (g_DB == null)
 	{
-		LogError("%s SQLite_UseDatabase failed: %s", PLUGIN_TAG, error);
+		LogError("%s local database failed to open: %s", PLUGIN_TAG, error);
 		return false;
 	}
 	if (inMemory && !Store_QuickCheck())
@@ -50,10 +50,10 @@ bool Store_Open()
 		// start with a fresh one (the server keeps what was already sent).
 		delete g_DB;
 		Store_Quarantine();
-		g_DB = SQLite_UseDatabase("titan_local", error, sizeof(error));
+		g_DB = Wal_Open("titan_local", error, sizeof(error));
 		if (g_DB == null)
 		{
-			LogError("%s SQLite_UseDatabase failed after quarantine: %s", PLUGIN_TAG, error);
+			LogError("%s local database failed to open after quarantine: %s", PLUGIN_TAG, error);
 			return false;
 		}
 	}

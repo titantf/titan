@@ -1,6 +1,7 @@
 // The pets a player has (#1608), for the website and for the !pet menu in
 // game, and one pet for everyone. Wrapped presents and species that are no
 // more are left out everywhere.
+import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { isBabyPet, petAgeText } from "@hype/contracts/pets/age";
 import {
 	type OwnPet,
@@ -18,7 +19,7 @@ import { petGender } from "@hype/contracts/pets/gender";
 import { petRarity } from "@hype/contracts/pets/genes";
 import { petLevel } from "@hype/contracts/pets/perks";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, LoadoutSlotModel, StoreItemModel } from "@hype/db";
 import {
 	PET_TITLES_MAX,
 	PETS_LIST_MAX,
@@ -53,21 +54,45 @@ const itemsOf = async (rows: readonly PetRow[]) =>
 		).map((item) => [String(item._id), item])
 	);
 
+/** The pets among `rows` that any loadout of `userId` wears. */
+async function inLoadouts(
+	userId: Id,
+	rows: readonly PetRow[],
+	session: ClientSession | null = null
+): Promise<Set<string>> {
+	const slots = await LoadoutSlotModel.find(
+		{
+			inventoryId: { $in: rows.map((row) => row._id) },
+			slot: PET_SLOT_ID,
+			userId,
+		},
+		{ inventoryId: 1 },
+		{ session }
+	).lean<{ inventoryId: Id }[]>();
+	return new Set(slots.map((slot) => String(slot.inventoryId)));
+}
+
 /** Rows of `userId` with their catalogue items, as their owner sees them. */
 export async function ownViews(
 	userId: Id,
 	rows: readonly PetRow[],
 	worn: string
 ): Promise<OwnPet[]> {
-	const [items, titles] = await Promise.all([
+	const [items, titles, loadouts] = await Promise.all([
 		itemsOf(rows),
 		wornPetTitles(userId, rows),
+		inLoadouts(userId, rows),
 	]);
 	return rows.flatMap((row) => {
 		const id = String(row._id);
 		const item = items.get(String(row.itemId));
 		return (
-			(item && ownPetView(row, item, titles.get(id) ?? null, id === worn)) || []
+			(item &&
+				ownPetView(row, item, titles.get(id) ?? null, {
+					equipped: id === worn,
+					inLoadout: loadouts.has(id),
+				})) ||
+			[]
 		);
 	});
 }
@@ -218,5 +243,12 @@ export async function ownPet(
 	const worn = await activePet(userId, session);
 	const key = String(row._id);
 	const title = (await wornPetTitles(userId, [row], session)).get(key) ?? null;
-	return item && ownPetView(row, item, title, String(worn) === key);
+	const loadouts = await inLoadouts(userId, [row], session);
+	return (
+		item &&
+		ownPetView(row, item, title, {
+			equipped: String(worn) === key,
+			inLoadout: loadouts.has(key),
+		})
+	);
 }
