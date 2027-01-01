@@ -602,8 +602,8 @@
 	}
 	"214" //Powerjack
 	{
-		"heal on hit for rapidfire" "75" //+75 Health on Hit
-		"heal on kill" "150" //+150 Health on Kill
+		"heal on hit for rapidfire" "50" //+50 Health on Hit
+		"heal on kill" "99" //+99 Health on Kill
 		"move speed bonus" "1.2" //+20% Movement Speed
 		"provide on active" "0" //Remove on Active Only
 		"dmg taken increased" "1" //Remove Damage Taken
