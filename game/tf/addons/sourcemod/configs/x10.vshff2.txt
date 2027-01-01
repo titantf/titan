@@ -318,12 +318,10 @@
 	}
 	"38" //Axtinguisher
 	{
-		"dmg penalty vs nonburning" "0.05" //-95% Damage vs Non-Burning Targets
-		"no crit vs nonburning" "1" //No Crits vs Non-Burning Targets
 		"damage bonus" "5" //+400% Damage Boost on crits.
-		"damage penalty" "1"
 		"fire rate penalty" "3" //-200% Slower Firing Speed
 		"weapon_allow_inspect" "1"
+		"axtinguisher properties" "1"
 	}
 	"457" //Postal Pummeler
 	{
@@ -337,12 +335,10 @@
 	}
 	"1000" //Festive Axtinguisher
 	{
-		"dmg penalty vs nonburning" "0.05" //-95% Damage vs Non-Burning Targets
-		"no crit vs nonburning" "1" //No Crits vs Non-Burning Targets
 		"damage bonus" "5" //+400% Damage Boost on crits.
-		"damage penalty" "1"
 		"fire rate penalty" "3" //-200% Slower Firing Speed
 		"weapon_allow_inspect" "1"
+		"axtinguisher properties" "1"
 	}
 	"40" //Backburner
 	{
@@ -673,7 +669,7 @@
 	"226" //Battalion's Backup
 	{
 		"max health additive bonus" "150.0" //+200 Health
-		"energy buff dmg taken multiplier"    "0.25"
+		"energy buff dmg taken multiplier" "0.55" // -45% Damage vulnerability while active (nerfed from 0.25 to 0.55, -75% damage vulnerability was too strong)
 		"increase buff duration HIDDEN" "1.1" // +10% duration
 		"health from healers reduced" "0.25" //-75% Healing from Healers
 		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
@@ -764,7 +760,7 @@
 	}
 	"265" //Sticky Jumper
 	{
-		"maxammo secondary increased" "10" //10x max primary ammo
+		"maxammo secondary increased" "3" //3x max primary ammo
 		"Blast radius increased" "2"
 		"Reload time decreased" "0.4"
 		"damage penalty" "1"
@@ -1075,9 +1071,9 @@
 	}
 	"416" //Market Gardener
 	{
-		"melee range multiplier" "7" //7x range
+		"melee range multiplier" "6.5" //6.5x range
 		"fire rate penalty" "4"
-		"damage bonus" "2" //+100% Damage
+		"damage bonus" "2.2" //+120% Damage
 		"mod crit while airborne" "1" //Crits while Rocket/Sticky jumping
 	}
 	"424" //Tomislav
@@ -1381,8 +1377,8 @@
 		"rage on kill" "70" //+70 rage on kill
 		"rage on assists" "30" //+30 Rage on assist
 		"increase buff duration HIDDEN" "2.5" //5x Buff duration
-		"maxammo primary increased" "8" //+500% max ammo
-		"headshot damage increase" "2"
+		"maxammo primary increased" "6" //+500% max ammo
+		"headshot damage increase" "1.5" // +50% increased headshot damage
 		"damage penalty on bodyshot" "0.20"
 	}
 	"772" //Baby Face's Blaster
