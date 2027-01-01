@@ -1071,9 +1071,9 @@
 	}
 	"416" //Market Gardener
 	{
-		"melee range multiplier" "6.5" //6.5x range
+		"melee range multiplier" "6" //6x range
 		"fire rate penalty" "4"
-		"damage bonus" "2.2" //+120% Damage
+		"damage bonus" "2.21" //+121% Damage , 430 dmg per MG
 		"mod crit while airborne" "1" //Crits while Rocket/Sticky jumping
 	}
 	"424" //Tomislav
