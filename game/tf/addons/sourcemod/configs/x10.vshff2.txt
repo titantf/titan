@@ -760,7 +760,8 @@
 	}
 	"265" //Sticky Jumper
 	{
-		"maxammo secondary increased" "3" //3x max primary ammo
+		"maxammo secondary increased" "0.05" // -95% max secondary ammo
+		"clip size bonus" "0.15" // -85% Clip Size
 		"Blast radius increased" "2"
 		"Reload time decreased" "0.4"
 		"damage penalty" "1"
