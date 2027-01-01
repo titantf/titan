@@ -959,10 +959,7 @@
 	"356" //Conniver's Kunai
 	{
 		"hidden maxhealth non buffed" "-1799" //Down to 1 HP, whatever else adds health
-		"overheal decay bonus" "0.6" //40% longer overheal
 		"heal on kill" "1900" //+1900 HP on Kill
-		"overheal bonus" "2"
-		"sanguisuge" "1"
 	}
 	"357" //The Half-Zatoichi
 	{	
@@ -1071,7 +1068,7 @@
 	}
 	"416" //Market Gardener
 	{
-		"melee range multiplier" "6" //6x range
+		"melee range multiplier" "6.5" //6.5x range
 		"fire rate penalty" "4"
 		"damage bonus" "2.21" //+121% Damage , 430 dmg per MG
 		"mod crit while airborne" "1" //Crits while Rocket/Sticky jumping
