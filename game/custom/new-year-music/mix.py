@@ -24,7 +24,13 @@ BALANCE = {
     "piano": ("piano solo", -4.0, 50, -17, -13),
 }
 # The quiet opening comes up a little and the finish down, so that the loop is even enough beside other game music.
-RIDE = {"opening": 0.0, "verse": 0.0, "chorus": 0.0, "sax solo": 0.0, "piano solo": 0.0, "finale": 0.0, "last line": 0.0}
+RIDE = {"opening": 1.0, "finale": -1.5, "last line": -3.0}
+# In the finish everybody plays: who has the tune (trumpets, violins) comes forward, who goes with it steps back.
+STEP = {
+    "trumpets": {"finale": 4.0, "last line": 3.0}, "strings": {"opening": 2.0, "finale": 4.0, "last line": 3.5},
+    "piano": {"finale": -8.5, "last line": -8.5}, "horns": {"finale": -6.5, "last line": -6.0}, "bass": {"finale": -2.5},
+    "trombones": {"finale": -3.5, "last line": -4.0},
+}
 
 
 def spectrum_gain(x, gain):
@@ -94,12 +100,12 @@ def section_loudness(x):
     return out
 
 
-def ride():
-    """The section gains as a smooth curve over the loop."""
+def ride(stem):
+    """One stem's gain over the loop, as a smooth curve through the sections."""
     t = np.arange(SIZE) / RATE
     gain = np.zeros(SIZE)
     for name, first, end in SECTIONS:
-        gain[(t >= CLOCK.seconds(first)) & (t < (CLOCK.seconds(end) if end < END else 1e9))] = RIDE[name]
+        gain[(t >= CLOCK.seconds(first)) & (t < (CLOCK.seconds(end) if end < END else 1e9))] = RIDE.get(name, 0) + STEP.get(stem, {}).get(name, 0)
     return 10 ** (smooth(gain, 0.6) / 20)
 
 
@@ -110,7 +116,7 @@ def balance(stems):
     for name, (section, target, corner, to_hall, to_room) in BALANCE.items():
         x = high_pass(fold(stems[name]), corner)
         gain = -16 + target - section_loudness(x)[section]
-        x = x * (10 ** (gain / 20) * ride())[:, None].astype("float32")
+        x = x * (10 ** (gain / 20) * ride(name))[:, None].astype("float32")
         set_to[name], table[name] = x, section_loudness(x)
         dry, far, near = dry + x, far + x * 10 ** (to_hall / 20), near + x * 10 ** (to_room / 20)
     wet = high_pass(convolve(far, hall) + convolve(near, small), 110)

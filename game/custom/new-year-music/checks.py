@@ -59,7 +59,7 @@ def octaves(x):
     """Loudness of each octave band against the whole, in dB, to see mud, holes or glare."""
     power = np.abs(np.fft.rfft(x.reshape(len(x), -1).mean(axis=1))) ** 2
     f = np.fft.rfftfreq(len(x), 1 / RATE)
-    return {c: round(10 * np.log10(power[(f >= c / 2**0.5) & (f < c * 2**0.5)].sum() / power.sum()), 1)
+    return {c: round(float(10 * np.log10(power[(f >= c / 2**0.5) & (f < c * 2**0.5)].sum() / power.sum())), 1)
             for c in (63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)}
 
 

@@ -44,7 +44,7 @@ def parts():
     brass = ((45, 0.42), (64, 0.45), (65, 0.36), (76, 0.36), (77, 0.56), (80, 0.5), (81, 0.36), (92, 0.38), (93, 0.6), (96, 0.6),
              (113, 0.34), (128, 0.38), (141, 0.5), (154, 0.6), (160, 0.78), (161, 0.76), (185, 0.72), (192, 0.8), (205, 0.9))
     strings = ((0, 0.44), (1, 0.46), (15, 0.56), (17, 0.66), (26, 0.78), (32, 0.7), (65, 0.34), (81, 0.42), (96, 0.38), (161, 0.74), (193, 0.84), (205, 0.92))
-    horns = ((0, 0.56), (1, 0.6), (13, 0.68), (17, 0.52), (28, 0.62), (161, 0.6), (174, 0.72), (193, 0.68), (205, 0.8))
+    horns = ((0, 0.56), (1, 0.6), (13, 0.68), (17, 0.44), (28, 0.54), (161, 0.6), (174, 0.72), (193, 0.68), (205, 0.8))
     both_horns = lambda inner: opening.HORN_TUNE + inner
     out = [
         Part("muted trumpet", "muted_trumpet", "harmon", band.MUTED_TRUMPET, ((32, 0.5), (48, 0.58), (64, 0.55), (78, 0.66), (96, 0.55)),
@@ -64,8 +64,9 @@ def parts():
         Part("glockenspiel", "percussion", "glock", finale.GLOCK, ((205, 0.5),), -0.3, 0, 6),
         Part("upright bass", "bass", "pizz", band.WALK + finale.WALK, ((33, 0.5), (65, 0.56), (97, 0.6), (129, 0.56), (161, 0.74), (193, 0.8)), 0.0, -3, 5),
     ]
+    under = tuple((beat, loud - 0.07 * (beat >= 161)) for beat, loud in brass)  # in the finish the first trumpet leads
     for i, pan in enumerate((0.16, 0.3, 0.44)):
-        out.append(Part(f"trumpet {i + 1}", "trumpets", "trumpet", voice(band.TRUMPETS + finale.TRUMPETS, i), brass, pan, 5 + i, 7, True,
+        out.append(Part(f"trumpet {i + 1}", "trumpets", "trumpet", voice(band.TRUMPETS + finale.TRUMPETS, i), under if i else brass, pan, 5 + i, 7, True,
                         ((160, CHORUS, 3), (192, LAST_LINE, 3)) if i == 0 else ()))
         out.append(Part(f"trombone {i + 1}", "trombones", "trombone", voice(band.TROMBONES + finale.TROMBONES, i), brass, pan + 0.16, 7 + i, 7, True))
     left = comp(33, "a b d a  b d e h  a b c e  a d h -") + comp(97, "a d b e  c d a b") + comp(161, "e b e d  e b h h")
