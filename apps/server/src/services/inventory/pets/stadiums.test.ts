@@ -28,14 +28,10 @@ import {
 	setupHistoryDb,
 	whereIs,
 } from "../history-test-helpers";
+import { stadiumForGame } from "./stadium-game";
 import { makeGuild, openServer, playOn } from "./stadium-testing";
 import { payStadiumDays, settleDueStadiums } from "./stadium-upkeep";
-import {
-	listStadiums,
-	stadiumDetail,
-	stadiumFight,
-	stadiumForGame,
-} from "./stadium-views";
+import { listStadiums, stadiumDetail, stadiumFight } from "./stadium-views";
 import {
 	callPetBack,
 	challengeStadium,

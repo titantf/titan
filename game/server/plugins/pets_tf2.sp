@@ -50,6 +50,8 @@
 //     stray-menu.sp). The website rolls. One line per map: "[pets] strays: ready on <map>, ...".
 //   - #3613: the chat says who holds the pet stadium of a map, once per map (pets_tf2/stadium.sp). One line per map:
 //     "[pets] stadium: <map>, held by <holder>".
+//   - #6994: !pets stadium is a menu: put a pet in, challenge the holder, feed a pet there and call it back
+//     (pets_tf2/stadium-menu.sp). One line for each: "[pets] stadium: <player> challenged <map> with 2 pets: won".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -117,56 +119,7 @@ enum { DYE_NONE, DYE_RED, DYE_GREEN, DYE_BLUE, DYE_PINK, DYE_ORANGE, DYE_CYAN, D
 char g_DyeName[DYE_COUNT][] = { "No Dye", "Red", "Green", "Blue", "Pink", "Orange", "Cyan", "Lime",
 	"Black", "Team Based", "L-Team", "D-Team", "Magic" };
 
-enum struct PetInfo
-{
-	char name[NAME_LEN];
-	char model[PLATFORM_MAX_PATH];
-	char soundJump[PLATFORM_MAX_PATH];
-	char animIdle[NAME_LEN];
-	char animWalk[NAME_LEN];
-	char animJump[NAME_LEN];
-	char animKill[NAME_LEN];  // when the owner gets a kill, "" = nothing
-	char animEat[NAME_LEN];   // when it eats, "" = a few little hops
-	char favourite[FOOD_LEN]; // the key of the food its species likes best (#3610)
-	char animAct[NAME_LEN];   // while it does its act (acts.sp), "" = nothing
-	char extra[EXTRA_LEN];    // moments while it rests, with spaces between them
-	int extras;               // how many of them the model has (anim.sp)
-	int motion;               // MOTION_* (motion.sp)
-	float moveRate;           // the speed at which its moving animation plays at its own speed, 0 = always
-	float heightRest;         // a flying pet rests this high above the ground, below 0 = it stays up
-	float turn;               // the direction the model's front points to, degrees from its +x axis
-	float lift;               // units up for a model whose origin is not at its feet
-	float feet[3];            // where the feet are in a model whose origin is far from them
-	float wheels[3];          // a vehicle's own wheels: their radius, its steer pose, the first of its four wheel poses
-	bool hasFeet;             // "feet" is not 0 0 0
-	int acts;                 // ACT_* bits
-	int parts;                // other models on its bones
-	int partShow[ACT_PARTS];  // PART_*
-	float partRate[ACT_PARTS]; // the speed at which a part's animation plays at its own speed, 0 = always
-	int hurts;                // models for a hurt owner
-	int body;                 // m_nBody
-	int sounds;
-	int pitch;
-	int height;
-	int heightCustom;
-	int skin;
-	int skins;
-	int flags;
-	bool staff; // only for staff with its flag (access.sp)
-	bool canBeColored;
-	bool missing; // the server does not have the model: not offered, not spawned (#48)
-	float modelScale; // the size at which players see it, times the one of its model
-	bool oneBone;     // its model is drawn at the square of its scale (Pet_Drawn in item.sp)
-	float hat[4];             // where hats stand (hats.sp): units of the model from its origin, and how wide; 0 = nowhere
-	float hatTurn;            // which way they look there
-	char hatOn[NAME_LEN];     // the attachment of a head that moves, "" = none
-	float hatOnAt[3];         // and where they stand and look, measured from it
-	float hatOnTurn[3];
-	char hatBone[NAME_LEN];   // the bone of a head that moves and has no attachment; then those two are measured from it
-	float hatFlip[7];         // another place and direction while that one is upside down; the last is 1 if there is one
-	int sizeMin; // the smallest and biggest an item of it can be, percent of modelScale (item.sp)
-	int sizeMax;
-}
+#include "pets_tf2/pet-info.sp"
 
 bool g_PetsChecked; // the animation names and sizes of the pets in use are known (Pets_CheckAll)
 
@@ -200,8 +153,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
-	RegConsoleCmd("sm_pet", Command_Menu, "Your pets: pick one, feed it (!pets feed) or give it a title (!pets title)");
-	RegConsoleCmd("sm_pets", Command_Menu, "Your pets: pick one, feed it (!pets feed) or give it a title (!pets title)");
+	RegConsoleCmd("sm_pet", Command_Menu, "Your pets: pick one, feed it (!pets feed), give it a title (!pets title) or send it to the stadium of this map (!pets stadium)");
+	RegConsoleCmd("sm_pets", Command_Menu, "Your pets: pick one, feed it (!pets feed), give it a title (!pets title) or send it to the stadium of this map (!pets stadium)");
 	RegConsoleCmd("sm_petname", Command_Name, "Name your pet: !petname <name>");
 	RegConsoleCmd("sm_petsname", Command_Name, "Name your pet: !petname <name>");
 	RegConsoleCmd("sm_petstatus", Command_Status, "Show how your pet is doing");
@@ -323,6 +276,7 @@ public void OnClientConnected(int client)
 	Look_Reset(client);
 	Loan_Reset(client);
 	Stray_Reset(client);
+	StadiumMenu_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -330,6 +284,7 @@ public void OnClientDisconnect(int client)
 	Titan_DisguiseReset(client);
 	KillPet(client, false);
 	LowPerf_Forget(client);
+	StadiumMenu_Reset(client);
 	delete g_SoundTimer[client];
 }
 
@@ -496,3 +451,5 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/stray-look.sp"
 #include "pets_tf2/stray-menu.sp"
 #include "pets_tf2/stadium.sp"
+#include "pets_tf2/stadium-view.sp"
+#include "pets_tf2/stadium-menu.sp"

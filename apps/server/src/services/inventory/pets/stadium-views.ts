@@ -1,4 +1,5 @@
-// What the site and the game servers show of the pet stadiums (#3613).
+// What the site shows of the pet stadiums (#3613); the game servers:
+// ./stadium-game.ts.
 import { petPower } from "@hype/contracts/pets/battle";
 import { STADIUM_HOUR_MS, stadiumStats } from "@hype/contracts/pets/stadiums";
 import type {
@@ -19,7 +20,6 @@ import {
 	PetStadiumModel,
 	PetStadiumReignModel,
 } from "@hype/db";
-import type { PetStadiumResponse } from "@hype/game-contract";
 
 import { guildOfPlayer } from "../../farm/guild-land-state";
 import { cached } from "../../stats/cache";
@@ -32,7 +32,6 @@ import {
 	playersByMap,
 	playersStadium,
 	rotationMaps,
-	stadiumMap,
 } from "./stadium-maps";
 import { cardsOf, guildsOf } from "./stadium-players";
 import {
@@ -96,7 +95,7 @@ const holderView = (
 });
 
 /** The pets that are still there; one that is due home does not count. */
-const present = ({ pets }: Pick<StadiumDoc, "pets">, now: Date) =>
+export const present = ({ pets }: Pick<StadiumDoc, "pets">, now: Date) =>
 	pets.filter((pet) => pet.homeAt > now);
 
 const petView = (pet: StadiumPetRow) =>
@@ -110,7 +109,7 @@ type RowDoc = Pick<
 >;
 
 /** These maps as rows, with who holds them. */
-async function rowsOf(
+export async function rowsOf(
 	maps: readonly { file: string; map: string; name: string; playing: number }[],
 	docs: ReadonlyMap<string, RowDoc>,
 	now: Date
@@ -185,7 +184,10 @@ const guildRanks = (now: Date): Promise<StadiumGuildRank[]> =>
 		});
 	});
 
-async function todayCents(userId: Owner["userId"], now: Date): Promise<number> {
+export async function todayCents(
+	userId: Owner["userId"],
+	now: Date
+): Promise<number> {
 	const row = await PetStadiumDayModel.findOne(
 		{ day: payDay(now), userId },
 		{ cents: 1 }
@@ -194,7 +196,7 @@ async function todayCents(userId: Owner["userId"], now: Date): Promise<number> {
 }
 
 /** The keys a player holds stadiums under: their own, and their guild's. */
-async function keysOf(userId: Owner["userId"]): Promise<string[]> {
+export async function keysOf(userId: Owner["userId"]): Promise<string[]> {
 	const id = new mongoose.Types.ObjectId(String(userId));
 	const member = await guildOfPlayer(id);
 	return member ? [guildKey(member.guild._id), playerKey(id)] : [playerKey(id)];
@@ -405,33 +407,4 @@ export async function stadiumFight(id: ObjectId): Promise<StadiumFight> {
 		throw new Error("A stadium battle is gone");
 	}
 	return fightView(battle, await cardsOf([String(battle.userId)]));
-}
-
-/** Who holds the stadium of a map, for the chat line of a game server. */
-export async function stadiumForGame(
-	rawMap: string,
-	now = new Date()
-): Promise<PetStadiumResponse> {
-	const map = stadiumMap(rawMap);
-	const [rotation, doc] = await Promise.all([
-		rotationMaps(),
-		PetStadiumModel.findOne({ map }).lean<StadiumDoc>(),
-	]);
-	const place = {
-		file: map,
-		map,
-		name: playedName(rotation, map),
-		playing: 0,
-	};
-	const [row] = await rowsOf([place], new Map(doc ? [[map, doc]] : []), now);
-	const guild = row?.holder?.guild;
-	return {
-		holder: guild
-			? `[${guild.tag}] ${guild.name}`
-			: (row?.holder?.player?.name ?? ""),
-		lead: row?.lead ? row.lead.name || row.lead.speciesName : "",
-		name: place.name,
-		pets: row?.pets ?? 0,
-		stadium: rotation.has(map),
-	};
 }

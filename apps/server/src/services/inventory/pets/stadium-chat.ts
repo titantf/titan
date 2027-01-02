@@ -1,6 +1,7 @@
 // The chat line when a stadium changes hands (#3613), only on the servers that
 // play its map now. It is sent after the change is final, and a line that cannot
-// be sent never undoes it.
+// be sent never undoes it. The server somebody did it on from the menu in the
+// game (#6994) is left out: its plugin says it.
 import { logEvent } from "../../../lib/request-log";
 import { rconSafe } from "../../casino/common";
 import { queueRconCommand } from "../../servers/game";
@@ -12,11 +13,15 @@ import { cardsOf } from "./stadium-players";
 export async function announceStadium(
 	map: string,
 	{ guild, won }: { guild: string | null; won: boolean },
-	owner: Owner
+	owner: Owner,
+	notOn: unknown = null
 ): Promise<void> {
 	try {
 		const rows = (await liveRows()).filter(
-			(row) => row.players > 0 && stadiumMap(row.map) === map
+			(row) =>
+				row.players > 0 &&
+				stadiumMap(row.map) === map &&
+				String(row.serverId) !== String(notOn)
 		);
 		if (rows.length === 0) {
 			return;

@@ -1,6 +1,6 @@
 // pets_tf2: the pet stadium of this map (titantf/titan#3613). A while after the map started everybody reads who holds
 // it and what its lead pet is called, once per map; the website says when it changes hands (sm_ga_chat). Taking one,
-// fighting for it and feeding the pets there happen on the page that `!pets stadium` opens.
+// fighting for it and feeding the pets there happen in the menu of `!pets stadium` (stadium-menu.sp) or on its page.
 // - Not asked on a server without players: the first look with a human on it asks.
 // - None in Slender Fortress, whose survivors need their chat, and none on a map without a stadium.
 // The log line "[pets] stadium: <map>, held by <holder>" says that it works.
@@ -79,7 +79,7 @@ public void Stadium_OnRead(int httpStatus, JSON body, const char[] error, any se
 }
 
 /** The page of this map's stadium, signed in. */
-void ShowStadium(int client)
+void ShowStadiumPage(int client)
 {
 	char map[64], path[96];
 	Stadium_Map(map, sizeof map);

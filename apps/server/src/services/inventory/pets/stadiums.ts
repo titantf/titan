@@ -1,7 +1,10 @@
 // Pet stadiums (#3613): what a player does with one. They take an empty place,
 // add a pet to the place of their guild, fight for the place of others, feed
 // their pet there and call it back. The rules are in @hype/contracts/pets/stadiums,
-// the state in ./stadium-state, and what the site shows in ./stadium-views.
+// the state in ./stadium-state, and what the site shows in ./stadium-views. The
+// menu in the game (#6994) does the same through `game`, the event it came with:
+// then the change is one transaction with that event, and its game server says
+// itself what happened.
 import { petPower } from "@hype/contracts/pets/battle";
 import { petBattleStats } from "@hype/contracts/pets/battle-stats";
 import { type PetFoodKey, petFoodAfterMeal } from "@hype/contracts/pets/care";
@@ -17,11 +20,12 @@ import {
 import { mongoose, PetStadiumBattleModel, PetStadiumModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomFloat } from "@hype/db/lib/fair";
-import { withTransaction } from "@hype/db/lib/tx";
+import { outsideTransaction, withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../../lib/request-log";
-import { countSitePetTask } from "../../challenges/pet-tasks";
+import { countPetTask, countSitePetTask } from "../../challenges/pet-tasks";
 import { guildOfPlayer } from "../../farm/guild-land-state";
+import type { EventCtx } from "../../game/core/registry";
 import { InventoryError, itemNotFound } from "../errors";
 import { changePet } from "../item-gateway-pet";
 import { holdPet } from "../item-gateway-trip";
@@ -61,6 +65,8 @@ const noStadium = () =>
 		"No server plays this map, so it has no stadium."
 	);
 
+const tooSlow = () => refuse("STADIUM_BUSY", "Somebody was faster. Try again.");
+
 const oid = (id: Owner["userId"]): ObjectId =>
 	new mongoose.Types.ObjectId(String(id));
 
@@ -98,32 +104,60 @@ async function changeStadium<T>(
 		});
 	} catch (error) {
 		// Two stadiums taken at the same moment: the index gives the place to one.
-		throw isDuplicateKeyError(error)
-			? refuse("STADIUM_BUSY", "Somebody was faster. Try again.")
-			: error;
+		throw isDuplicateKeyError(error) ? tooSlow() : error;
 	}
 }
 
-/** The stadium of a map in the rotation, made the first time somebody comes. */
-async function openStadium(owner: Owner, map: string, now: Date) {
-	if (!(await rotationMaps()).has(map)) {
+/**
+ * The stadium of a map in the rotation, made the first time somebody comes. A
+ * game server knows who plays on it, so only the site looks where they are.
+ */
+async function openStadium(
+	owner: Owner,
+	map: string,
+	now: Date,
+	game: EventCtx | null
+): Promise<void> {
+	const rotation = await outsideTransaction(async () => await rotationMaps());
+	if (!rotation.has(map)) {
 		throw noStadium();
 	}
-	if ((await playersStadium(owner.steamId, now)) !== map) {
+	if (!game && (await playersStadium(owner.steamId, now)) !== map) {
 		throw refuse(
 			"NOT_ON_MAP",
 			"You have to be on this map on a Titan server to do that."
 		);
 	}
-	await PetStadiumModel.updateOne(
-		{ map },
-		{ $setOnInsert: { map } },
-		{ upsert: true }
-	).catch((error: unknown) => {
+	try {
+		await PetStadiumModel.updateOne(
+			{ map },
+			{ $setOnInsert: { map } },
+			{ upsert: true }
+		);
+	} catch (error) {
 		if (!isDuplicateKeyError(error)) {
 			throw error;
 		}
-	});
+		// Somebody else made it. That ends the transaction of an event.
+		if (game) {
+			throw tooSlow();
+		}
+	}
+}
+
+/** The line in chat, after the change is final and not on the game's own server. */
+async function announce(
+	map: string,
+	what: { guild: string | null; won: boolean },
+	owner: Owner,
+	game: EventCtx | null
+): Promise<void> {
+	if (game) {
+		const { _id } = game.server;
+		game.afterCommit(() => announceStadium(map, what, owner, _id));
+	} else {
+		await announceStadium(map, what, owner);
+	}
 }
 
 /** They lost this stadium just now and have to wait. */
@@ -166,14 +200,15 @@ async function moveIn(
 	await pruneLoadout(userId, { itemIds: [itemId], session });
 }
 
-/** Take an empty stadium, or add a pet to the one of your guild. */
+/** Take an empty stadium (true), or add a pet to the one of your guild. */
 export async function placePet(
 	owner: Owner,
 	map: string,
 	petId: string,
-	now = new Date()
-): Promise<void> {
-	await openStadium(owner, map, now);
+	now = new Date(),
+	game: EventCtx | null = null
+): Promise<boolean> {
+	await openStadium(owner, map, now, game);
 	const userId = oid(owner.userId);
 	const taken = await changeStadium(map, now, async (stadium, session) => {
 		const claimant = await claimantOf(userId, session);
@@ -208,8 +243,9 @@ export async function placePet(
 		return own ? null : { guild: claimant.guild?.name ?? null };
 	});
 	if (taken) {
-		await announceStadium(map, { guild: taken.guild, won: false }, owner);
+		await announce(map, { guild: taken.guild, won: false }, owner, game);
 	}
+	return taken !== null;
 }
 
 /** What each defender that fought has left of its food. */
@@ -303,9 +339,10 @@ export async function challengeStadium(
 	map: string,
 	petIds: readonly string[],
 	by: string,
-	now = new Date()
+	now = new Date(),
+	game: EventCtx | null = null
 ): Promise<ObjectId> {
-	await openStadium(owner, map, now);
+	await openStadium(owner, map, now, game);
 	const userId = oid(owner.userId);
 	const { battleId, guild, rounds, won } = await changeStadium(
 		map,
@@ -367,7 +404,7 @@ export async function challengeStadium(
 	);
 	logEvent("info", { action: "pets.stadium_challenge", map, rounds, won });
 	if (won) {
-		await announceStadium(map, { guild, won: true }, owner);
+		await announce(map, { guild, won: true }, owner, game);
 	}
 	return battleId;
 }
@@ -412,15 +449,19 @@ export async function callPetBack(
 	});
 }
 
-/** Give your pet in a stadium one food, so it can stay longer. */
+/**
+ * Give your pet in a stadium one food, so it can stay longer. Returns how full
+ * it is then, and how many of that food are left.
+ */
 export async function feedStadiumPet(
 	owner: Owner,
 	map: string,
 	food: PetFoodKey,
-	now = new Date()
-): Promise<void> {
+	now = new Date(),
+	game: EventCtx | null = null
+): Promise<{ food: number; left: number }> {
 	const userId = oid(owner.userId);
-	await changeStadium(map, now, async (stadium, session) => {
+	return await changeStadium(map, now, async (stadium, session) => {
 		const pet = ownPetIn(stadium, userId);
 		const liked = petSpecies(pet.species)?.favourite;
 		const after = liked
@@ -430,10 +471,21 @@ export async function feedStadiumPet(
 			throw refuse("PET_FULL", "Your pet is full.");
 		}
 		const ref = { id: String(pet.petId), type: "InventoryItem" };
-		await eatOne(owner, food, { event: "used", ref, via: "applied" }, session);
+		const via = game ? "in-game" : "applied";
+		const left = await eatOne(
+			owner,
+			food,
+			{ event: "used", ref, via },
+			session
+		);
 		pet.food = after;
 		pet.foodAt = now;
 		pet.homeAt = stadiumHomeAt(pet);
-		await countSitePetTask({ now, ref, userId }, "pet_feed", session);
+		if (game) {
+			await countPetTask(game, "pet_feed");
+		} else {
+			await countSitePetTask({ now, ref, userId }, "pet_feed", session);
+		}
+		return { food: after, left };
 	});
 }

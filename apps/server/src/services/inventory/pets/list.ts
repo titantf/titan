@@ -141,7 +141,7 @@ export async function myPets(
 }
 
 /** Unix seconds, never before the moment itself; 0 for none. */
-const unixOf = (at: Date | null | undefined): number =>
+export const unixOf = (at: Date | null | undefined): number =>
 	at ? Math.ceil(new Date(at).getTime() / 1000) : 0;
 
 /**

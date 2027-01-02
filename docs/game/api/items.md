@@ -961,6 +961,232 @@ Result:
 }
 ```
 
+### `items.stadium.callBack`
+
+Take the player's pet out of the stadium of the map. It is in their inventory again, and what it earned stays theirs. Refused: `NO_PET_THERE`.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    }
+  },
+  "required": [
+    "map"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+### `items.stadium.challenge`
+
+Fight for the stadium of the map with up to 3 own pets, in this order. The server rolls the battle once and answers with its rounds; with a win the strongest pet that still stands is in the stadium. Refused as `items.stadium.place`, and with `STADIUM_EMPTY`, `STADIUM_OWN` or `STADIUM_PROTECTED`.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "pets": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{24}$"
+      }
+    }
+  },
+  "required": [
+    "map",
+    "pets"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "challenger": {
+            "type": "string"
+          },
+          "defender": {
+            "type": "string"
+          },
+          "healthLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "won": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "challenger",
+          "defender",
+          "healthLeft",
+          "won"
+        ]
+      }
+    },
+    "won": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "rounds",
+    "won"
+  ]
+}
+```
+
+### `items.stadium.feed`
+
+Give the player's pet in the stadium of the map one owned food, which is used up. Refused without using it up: `NO_PET_THERE`, `PET_FULL`, `NOT_OWNED`.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 30/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "food": {
+      "type": "string",
+      "enum": [
+        "banana",
+        "bread",
+        "dalokohs",
+        "fishcake",
+        "robo_sandvich",
+        "sandvich",
+        "steak"
+      ]
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    }
+  },
+  "required": [
+    "food",
+    "map"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "food": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "food",
+    "left"
+  ]
+}
+```
+
+### `items.stadium.place`
+
+Put an own pet into the stadium of the map: into an empty one, which is then theirs, or next to the pets of their guild. The pet leaves the inventory until it comes home. Refused: `STADIUM_NOT_FOUND`, `STADIUM_HELD`, `STADIUM_FULL`, `STADIUM_LIMIT`, `STADIUM_BARRED`, `PET_THERE`, `BABY`, `TOO_HUNGRY`, `PET_IN_TRADE`, `ITEM_NOT_FOUND`, `STADIUM_BUSY` (somebody was faster).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "pet": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "map",
+    "pet"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "first": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "first"
+  ]
+}
+```
+
 ### `items.stray.feed`
 
 Give the stray pet one owned food, which is used up. It may win the pet over, and then the pet is in the player's inventory; a rare one may run off instead. Refused without using the food up: the pet is gone or somebody else has it (`STRAY_GONE`), no such food (`NOT_OWNED`), or the player won all pets of today (`DAILY_LIMIT`).

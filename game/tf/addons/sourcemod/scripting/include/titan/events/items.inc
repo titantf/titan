@@ -80,6 +80,26 @@
 #define TITAN_EV_ITEMS_SELL_CLASS "value"
 #define TITAN_EV_ITEMS_SELL_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// items.stadium.callBack [value] immediate, v1
+#define TITAN_EV_ITEMS_STADIUM_CALL_BACK "items.stadium.callBack"
+#define TITAN_EV_ITEMS_STADIUM_CALL_BACK_CLASS "value"
+#define TITAN_EV_ITEMS_STADIUM_CALL_BACK_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// items.stadium.challenge [value] immediate, v1
+#define TITAN_EV_ITEMS_STADIUM_CHALLENGE "items.stadium.challenge"
+#define TITAN_EV_ITEMS_STADIUM_CHALLENGE_CLASS "value"
+#define TITAN_EV_ITEMS_STADIUM_CHALLENGE_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// items.stadium.feed [value] immediate, v1
+#define TITAN_EV_ITEMS_STADIUM_FEED "items.stadium.feed"
+#define TITAN_EV_ITEMS_STADIUM_FEED_CLASS "value"
+#define TITAN_EV_ITEMS_STADIUM_FEED_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// items.stadium.place [value] immediate, v1
+#define TITAN_EV_ITEMS_STADIUM_PLACE "items.stadium.place"
+#define TITAN_EV_ITEMS_STADIUM_PLACE_CLASS "value"
+#define TITAN_EV_ITEMS_STADIUM_PLACE_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // items.stray.feed [value] immediate, v1
 #define TITAN_EV_ITEMS_STRAY_FEED "items.stray.feed"
 #define TITAN_EV_ITEMS_STRAY_FEED_CLASS "value"

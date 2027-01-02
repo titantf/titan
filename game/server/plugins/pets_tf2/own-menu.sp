@@ -113,7 +113,7 @@ static void Egg_Line(int readyAt, char[] text, int maxlength)
 }
 
 /** "3 days", "5 h", "12 min"; false when the time is over. */
-static bool Wait_Text(int until, char[] text, int maxlength)
+bool Wait_Text(int until, char[] text, int maxlength)
 {
 	int now = GetTime(), minutes = Wait_Left(until, now, 60), hours = Wait_Left(until, now, 3600);
 	if (hours > 48)

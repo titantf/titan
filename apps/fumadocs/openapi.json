@@ -27953,6 +27953,46 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/stadium": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_stadium",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"barredUntil": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"defenders": {"type":"array","items":{"type":"object","properties":{"food":{"type":"integer","minimum":0,"maximum":100},"name":{"type":"string"},"power":{"type":"integer","minimum":0,"maximum":9007199254740991},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"unusual":{"type":"boolean"},"homeAt":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"player":{"type":"string"}},"required":["food","name","power","rarity","species","unusual","homeAt","mine","player"],"additionalProperties":false}},
+										"foods": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":9007199254740991},"key":{"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},"name":{"type":"string"}},"required":["count","key","name"],"additionalProperties":false}},
+										"heldSince": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"holder": {"type":"string"},
+										"name": {"type":"string"},
+										"own": {"type":"boolean"},
+										"pets": {"maxItems":40,"type":"array","items":{"type":"object","properties":{"food":{"type":"integer","minimum":0,"maximum":100},"name":{"type":"string"},"power":{"type":"integer","minimum":0,"maximum":9007199254740991},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"unusual":{"type":"boolean"},"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"state":{"type":"string","enum":["ready","baby","hungry","trade"]}},"required":["food","name","power","rarity","species","unusual","copy","state"],"additionalProperties":false}},
+										"protectedUntil": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"room": {"type":"boolean"},
+										"stadium": {"type":"boolean"},
+										"todayCents": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["barredUntil","defenders","foods","heldSince","holder","name","own","pets","protectedUntil","room","stadium","todayCents"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The pet stadium of a map for one player",
+				"description": "The pet stadium of a map for the menu of `!pets stadium`: who holds it and since when, the pets in it, what the player can do there, and their own pets and foods. Read it again after an `items.stadium.*` event. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"map","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/tf2-loadouts": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_tf2_loadouts",
