@@ -35,6 +35,9 @@ export interface BackSlot {
 	slot: ShownSlot;
 }
 
+/** The card's heading already says "Backbling", and a phone's card is narrow. */
+const KIND = /^Backbling: /;
+
 /** What a random slot picks from. */
 function poolNote(slot: ShownSlot): string {
 	if (isEmptyRandom(slot)) {
@@ -95,7 +98,7 @@ export function BackblingCard({ layer, locked, onPick, slot }: BackSlot) {
 	return (
 		<SlotCard
 			alsoOn={others}
-			item={item ? plainText(item.name) : none}
+			item={item ? plainText(item.name).replace(KIND, "") : none}
 			label={label.filter(Boolean).join(", ")}
 			name={slot.label}
 			note={<CardNote locked={locked} slot={slot} />}
