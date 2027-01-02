@@ -15,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useState } from "react";
 
+import { useDialogAnswer } from "@/hooks/use-dialog-answer";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
 
@@ -40,7 +41,8 @@ export function reportMax(reason: string): number {
 /**
  * Report a daily contract the player holds. In game this is `!rq <message>`
  * on an active daily contract; the reports feed the "Reported contracts"
- * list that staff work from.
+ * list that staff work from. It closes when the report is in: a refused one
+ * leaves the text for another try.
  */
 export function ReportQuestDialog({
 	contract,
@@ -57,6 +59,13 @@ export function ReportQuestDialog({
 	onReport: HubActions["onReport"];
 }) {
 	const form = useFormErrors();
+	const { busy, forget, wait } = useDialogAnswer();
+	const change = (next: boolean) => {
+		if (!next) {
+			forget();
+		}
+		onOpenChange(next);
+	};
 	const [reason, setReason] = useState("");
 	const [message, setMessage] = useState("");
 	const max = reportMax(reason);
@@ -71,8 +80,11 @@ export function ReportQuestDialog({
 	};
 	const submit = form.onSubmit(
 		() => {
-			onReport(contract.id, { message: message.trim(), reason });
-			onOpenChange(false);
+			if (!busy) {
+				wait(onReport(contract.id, { message: message.trim(), reason }), () =>
+					change(false)
+				);
+			}
 		},
 		() => ({
 			"report-message": wrong(),
@@ -80,7 +92,7 @@ export function ReportQuestDialog({
 		})
 	);
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
+		<Dialog onOpenChange={change} open={open}>
 			<DialogContent className="sm:max-w-md">
 				<form className="grid gap-4" noValidate onSubmit={submit}>
 					<DialogHeader>
@@ -144,13 +156,15 @@ export function ReportQuestDialog({
 					</p>
 					<DialogFooter>
 						<Button
-							onClick={() => onOpenChange(false)}
+							onClick={() => change(false)}
 							type="button"
 							variant="outline"
 						>
 							Cancel
 						</Button>
-						<Button type="submit">Send report</Button>
+						<Button busy={busy} type="submit">
+							Send report
+						</Button>
 					</DialogFooter>
 				</form>
 			</DialogContent>

@@ -37,6 +37,9 @@ function pinPath(hub: ContractsHub, id: string): string {
 		: `${HUB}/contracts/${id}/pin`;
 }
 
+/** For a press with no window to keep open: `act` has said what went wrong. */
+const alreadySaid = () => undefined;
+
 /** A card tracked or not; `path` is where its pin is saved. */
 interface Pin {
 	id: string;
@@ -95,7 +98,10 @@ export function useHubActions(hub: ContractsHub): HubActions {
 		`${HUB}/contracts/claim-jobs`
 	);
 
-	/** Run one contract's request; the answer replaces the hub. */
+	/**
+	 * Run one contract's request; the answer replaces the hub. A refusal is said
+	 * here and passed on, for a window that keeps what was typed.
+	 */
 	async function act<T extends { hub: ContractsHub }>(
 		id: string,
 		request: Promise<T>,
@@ -109,6 +115,7 @@ export function useHubActions(hub: ContractsHub): HubActions {
 		} catch (error) {
 			toast.error(errorMessage(error));
 			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+			throw error;
 		} finally {
 			setPending((list) => list.filter((one) => one !== id));
 		}
@@ -132,7 +139,7 @@ export function useHubActions(hub: ContractsHub): HubActions {
 							: undefined,
 				});
 			}
-		);
+		).catch(alreadySaid);
 
 	/**
 	 * "Claim all" is one bulk job (#1721): the server claims them one after the
@@ -205,7 +212,7 @@ export function useHubActions(hub: ContractsHub): HubActions {
 						icon: chargedCents > 0 ? creditsToastIcon : undefined,
 					});
 				}
-			),
+			).catch(alreadySaid),
 		// Daily contracts pin their own entry; market, side and class contracts
 		// their run (#979). Each lives in its own store.
 		onPin: (id, pinned) => pin.mutate({ id, path: pinPath(hub, id), pinned }),

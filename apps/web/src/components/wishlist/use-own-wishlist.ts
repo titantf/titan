@@ -48,14 +48,18 @@ function useShow() {
 	};
 }
 
-/** Reads the list again, unless a later change is still on its way. */
+/**
+ * Reads the list again, unless a later change is still on its way. Nothing
+ * waits for it: the note's window closes at the answer.
+ */
 function useSettled() {
 	const queryClient = useQueryClient();
 	const refresh = useRefreshWishlist();
-	return () =>
-		queryClient.isMutating({ mutationKey: CHANGE_KEY }) > 1
-			? undefined
-			: refresh();
+	return () => {
+		if (queryClient.isMutating({ mutationKey: CHANGE_KEY }) <= 1) {
+			refresh();
+		}
+	};
 }
 
 const CHANGE = {

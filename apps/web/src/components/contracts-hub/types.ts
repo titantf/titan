@@ -29,7 +29,8 @@ export interface HubActions {
 	onClaim: (ids: string[]) => void;
 	onDrop: (id: string) => void;
 	onPin: (id: string, pinned: boolean) => void;
-	onReport: (id: string, body: { message: string; reason: string }) => void;
+	/** A promise it gives fails when the report was refused, and says why itself. */
+	onReport: (id: string, body: { message: string; reason: string }) => unknown;
 	/**
 	 * Take a job, side or class contract off the board (`id`: the board
 	 * card's, `fee`: the entry fee the player confirmed). Resolves to the refusal in plain words, or null once taken.

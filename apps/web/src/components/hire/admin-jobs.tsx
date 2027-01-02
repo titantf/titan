@@ -34,6 +34,7 @@ import {
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const DEFAULTS = { status: "open" };
@@ -67,9 +68,19 @@ function EndButton({ job }: { job: HireJobView }) {
 			attempt.settle(error);
 			toastError(error);
 		},
-		onSettled: () => queryClient.invalidateQueries({ queryKey: JOBS_KEY }),
+		// Not returned: the question closes at the answer, not after the list.
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: JOBS_KEY });
+		},
 		onSuccess: () => {
 			attempt.reset();
+			// It is over: gone before the list is read, so nobody ends it twice.
+			changeLists<HireJobView>(
+				queryClient,
+				[...JOBS_KEY, "open"],
+				({ id }) => id === job.id,
+				() => null
+			);
 			toast.success("Job ended. The gems are shared.");
 		},
 	});
