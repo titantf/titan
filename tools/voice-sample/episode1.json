@@ -1,0 +1,45 @@
+{
+  "source": {
+    "url": "https://raw.githubusercontent.com/TitanTF/Machine-Attacks-Subtitles/24a209f168a788804e00234f8b30da1df4730d26/Updated/mvm_ma_ep1_3_v4.cfg",
+    "sha256": "f58c6653bc3c6cf47870f2bb2e505addd363ec12f7605108d0730ecce60a3e78",
+    "lines": 28
+  },
+  "timing": "game/custom/mvm/ma-talk/mvm_ma_ep1_3_v4.cfg",
+  "model": {
+    "repo": "hexgrad/Kokoro-82M",
+    "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987"
+  },
+  "voices": {
+    "Scout": "am_puck",
+    "Soldier": "am_fenrir",
+    "Pyro": "am_echo",
+    "Demoman": "bm_lewis",
+    "Heavy": "am_onyx",
+    "Engineer": "am_michael",
+    "Medic": "bm_fable",
+    "Sniper": "bm_daniel",
+    "Spy": "bm_george"
+  },
+  "say": {
+    "BLU's": "blue's",
+    "MOOOVE": "[move](/mˈuːv/)",
+    "Mmmhm": "[Mmmhm](/mmmˈʌm/)",
+    "Mhomhomho": "[Mhomhomho](/mhʌmhˈʌmhʌm/)"
+  },
+  "scenes": [
+    ["t_1", "t_2", "t_3", "t_4", "t_5", "t_6", "t_7"],
+    ["t_m_a"],
+    ["t_m_b"],
+    ["t_m_c"],
+    ["t_m_d"],
+    ["t_m_e"],
+    ["t_m_f"],
+    ["t_m_g"],
+    ["t_m_h"],
+    ["t_m_I"],
+    ["t_sd_a", "t_sd_b", "t_sd_c", "t_sd_d"],
+    ["t_1_1"],
+    ["t_scd_a", "t_scd_b", "t_scd_c", "t_scd_d"],
+    ["t_scd_e", "t_scd_f", "t_scd_g"]
+  ]
+}
