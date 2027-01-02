@@ -93,13 +93,9 @@ describe("the test groups of a trial", () => {
 });
 
 describe("the jobs of a trial", () => {
-	test("type check and lint share one job, each can be asked for alone", () => {
-		expect(trialJobs("types lint", [])).toEqual([
-			["checks", "Type check and lint"],
-		]);
-		expect(trialJobs("types", [])).toEqual([["checks", "Type check"]]);
+	test("lint has no line, it starts at once", () => {
+		expect(trialJobs("types lint", [])).toEqual([["types", "Type check"]]);
 		expect(trialJobs("lint plugins", [])).toEqual([
-			["checks", "Lint"],
 			["plugins", "Game plugins"],
 		]);
 	});
@@ -123,8 +119,8 @@ describe("the line of each job", () => {
 		);
 		for (const turn of [0, 1, 2]) {
 			expect(
-				chooseLines(trialJobs("lint", []), workInLines(busy), turn)
-			).toEqual({ checks: 13 });
+				chooseLines(trialJobs("plugins", []), workInLines(busy), turn)
+			).toEqual({ plugins: 13 });
 		}
 	});
 
@@ -156,14 +152,14 @@ describe("the line of each job", () => {
 
 		test("a job that need not wait stays in the usual lines", () => {
 			expect(
-				extras(chooseLines(trialJobs("lint build", []), EMPTY, 0, 20))
+				extras(chooseLines(trialJobs("types build", []), EMPTY, 0, 20))
 			).toEqual([]);
 		});
 	});
 
 	test("trials sent together start in different lines", () => {
 		const first = [0, 1, 2].map(
-			(turn) => chooseLines(trialJobs("lint", []), EMPTY, turn).checks
+			(turn) => chooseLines(trialJobs("types", []), EMPTY, turn).types
 		);
 		expect(new Set(first).size).toBe(3);
 	});

@@ -26,10 +26,8 @@ const REQUESTS = 300;
 const MINUTES: [string, number][] = [
 	["Tests", 6],
 	["Build", 5],
-	["Type check and lint", 5],
-	["Type check", 4],
+	["Type check", 9],
 	["Game plugins", 4],
-	["Lint", 2],
 ];
 const LINE = /, side-(\d+)$/;
 
@@ -90,9 +88,12 @@ export function workInLines(jobs: TrialJob[]): Map<number, number> {
 	return work;
 }
 
-/** The jobs of a run: the key in try.yml and the start of the job's name. */
+/** The jobs of a run that wait in a line: the key in try.yml and the start of the name. */
 export function trialJobs(parts: string, groups: number[]): [string, string][] {
 	const jobs: [string, string][] = [];
+	if (parts.includes("types")) {
+		jobs.push(["types", "Type check"]);
+	}
 	if (parts.includes("tests")) {
 		jobs.push(
 			...groups.map((group): [string, string] => [`tests-${group}`, "Tests"])
@@ -100,12 +101,6 @@ export function trialJobs(parts: string, groups: number[]): [string, string][] {
 	}
 	if (parts.includes("build")) {
 		jobs.push(["build", "Build"]);
-	}
-	const types = parts.includes("types");
-	if (types || parts.includes("lint")) {
-		const both = types && parts.includes("lint");
-		const alone = types ? "Type check" : "Lint";
-		jobs.push(["checks", both ? "Type check and lint" : alone]);
 	}
 	if (parts.includes("plugins")) {
 		jobs.push(["plugins", "Game plugins"]);
