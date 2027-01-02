@@ -49,7 +49,7 @@ jobs:
   test:
     # At most three machines at a time for this file, main's checks go first (list in
     # ci.yml, #966): one per UI half (10 minutes), the three short jobs in the third line.
-    concurrency: { group: "suites-3-${{ github.workflow }}-${{ github.ref }}", queue: max }
+    concurrency: { group: "suites-1-${{ github.workflow }}-${{ github.ref }}", queue: max }
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +106,7 @@ jobs:
   # Steam really use. Those tests are ignored elsewhere, because they would
   # change the settings of whoever runs them.
   idle-windows:
-    concurrency: { group: "suites-3-${{ github.workflow }}-${{ github.ref }}", queue: max }
+    concurrency: { group: "suites-1-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -167,7 +167,7 @@ jobs:
   # apps/desktop/src-tauri/deny.toml (accepted advisories carry a reason there).
   # The bun tree has its own gate (ci.yml job `audit`).
   cargo-deny:
-    concurrency: { group: "suites-3-${{ github.workflow }}-${{ github.ref }}", queue: max }
+    concurrency: { group: "suites-1-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:

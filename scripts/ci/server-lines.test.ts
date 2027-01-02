@@ -17,10 +17,10 @@ const SHOWS =
 const FIXED = /game-server-tests-[1-4]\b/;
 const CHOOSES = "    uses: ./.github/workflows/server-lines.yml\n";
 const WORKFLOWS = new Map([
-	["ci.yml", "#   game-server-tests-1 to -4   the tests on a server"],
+	["ci.yml", "#   game-server-tests-1 to -3   the tests on a server"],
 	["fixed-1.yml", "concurrency: { group: game-server-tests-1, queue: max }"],
 	["fixed-2.yml", "concurrency: { group: game-server-tests-2, queue: max }"],
-	["long.yml", "concurrency: { group: game-server-tests-long-2, queue: max }"],
+	["long.yml", "concurrency: { group: game-server-tests-long, queue: max }"],
 	["cost.yml", `${CHOOSES}    with: { long: true }\n`],
 	["one.yml", CHOOSES],
 	["five.yml", `${CHOOSES}    with: { jobs: 5 }\n`],
@@ -84,16 +84,14 @@ describe("the line of a game server test", () => {
 			run(102, "one.yml", "Choose: queued"),
 		];
 		expect(choose(together, 100)).toEqual(["1"]);
-		expect(choose(together, 101, 5)).toEqual(["2", "3", "4", "1", "2"]);
-		expect(choose(together, 102)).toEqual(["3"]);
+		expect(choose(together, 101, 5)).toEqual(["2", "3", "1", "2", "3"]);
+		expect(choose(together, 102)).toEqual(["1"]);
 	});
 
-	test("is one of the long lines for a long measurement", () => {
-		const waves = run(1, "long.yml", "waves: in_progress");
-		expect(choose([waves], 100, 1, "long")).toEqual(["long"]);
+	test("is the long line for a long measurement, whatever waits in it", () => {
 		const cost = run(2, "cost.yml", "ma-scenes, line long: in_progress");
-		expect(choose([cost], 100, 1, "long")).toEqual(["long-2"]);
-		// One without a line yet will take the other: both have a job, the first is next.
+		expect(choose([cost], 100, 1, "long")).toEqual(["long"]);
+		// One that has no line yet takes none of the short lines.
 		const next = run(3, "cost.yml", "Choose: in_progress");
 		expect(choose([cost, next], 100, 1, "long")).toEqual(["long"]);
 		expect(choose([cost, next])).toEqual(["1"]);
@@ -102,9 +100,9 @@ describe("the line of a game server test", () => {
 	test("counts a run from before its workflow chose a line in its old line", () => {
 		const old = {
 			...run(1, "cost.yml", "ma-scenes: in_progress"),
-			workflow: "concurrency: { group: game-server-tests-long, queue: max }",
+			workflow: "concurrency: { group: game-server-tests-1, queue: max }",
 		};
-		expect(choose([old], 100, 1, "long")).toEqual(["long-2"]);
+		expect(choose([old])).toEqual(["2"]);
 		const cost = WORKFLOWS.get("cost.yml") ?? "";
 		expect(isOlder(cost, old.jobs)).toBe(true);
 		for (const jobs of [

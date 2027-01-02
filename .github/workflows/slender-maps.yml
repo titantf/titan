@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.only || inputs.maps && '[{"kind":"maps","part":"1/1","slot":"3"}]' || '[{"kind":"maps","part":"1/5","slot":"3"},{"kind":"maps","part":"2/5","slot":"4"},{"kind":"maps","part":"3/5","slot":"long-2"},{"kind":"maps","part":"4/5","slot":"3"},{"kind":"maps","part":"5/5","slot":"4"},{"kind":"special","part":"1-37","slot":"long-2"},{"kind":"rewards","part":"1","slot":"3"},{"kind":"flee","part":"1","slot":"4"}]') }}
+        include: ${{ fromJSON(inputs.only || inputs.maps && '[{"kind":"maps","part":"1/1","slot":"3"}]' || '[{"kind":"maps","part":"1/5","slot":"3"},{"kind":"maps","part":"2/5","slot":"2"},{"kind":"maps","part":"3/5","slot":"long"},{"kind":"maps","part":"4/5","slot":"3"},{"kind":"maps","part":"5/5","slot":"2"},{"kind":"special","part":"1-37","slot":"long"},{"kind":"rewards","part":"1","slot":"3"},{"kind":"flee","part":"1","slot":"2"}]') }}
     name: ${{ matrix.kind }} ${{ matrix.part }}, line ${{ matrix.slot }} # read by scripts/ci/server-lines.ts
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 120

@@ -1,4 +1,4 @@
-# The emptiest of the lines game-server-tests-1 to -4, or of the two long ones, for a workflow that tests on a real game
+# The emptiest of the lines game-server-tests-1 to -3, or the long one, for a workflow that tests on a real game
 # server (scripts/ci/server-lines.ts, #2980). How to use it: slender-items.yml, or upgrade-lists.yml for several jobs.
 # The job's name has to end in its line: that is how the next run sees it.
 name: Line of a game server test
