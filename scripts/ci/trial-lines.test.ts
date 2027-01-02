@@ -2,10 +2,12 @@ import { describe, expect, test } from "bun:test";
 import {
 	chooseLines,
 	EXTRA,
+	freeBeside,
 	KEEP,
 	LINES,
 	noServer,
 	onMachines,
+	PUSH,
 	trialGroups,
 	trialJobs,
 	workInLines,
@@ -34,6 +36,16 @@ describe("the work in each line", () => {
 			(status) => ({ name: "Tests (1), side-4", status })
 		);
 		expect(onMachines(jobs)).toBe(2);
+	});
+
+	test("a push that runs or waits keeps its machines, also those it does not have yet", () => {
+		const jobs = (count: number, status = "in_progress") =>
+			Array.from({ length: count }, () => ({ name: "Build", status }));
+		expect(freeBeside(jobs(6), null)).toBe(14);
+		const waits = freeBeside(jobs(6), []);
+		expect(waits - KEEP).toBe(20 - 6 - PUSH);
+		expect(freeBeside(jobs(6), jobs(3))).toBe(waits);
+		expect(freeBeside(jobs(6), jobs(PUSH + 1, "queued"))).toBe(waits - 1);
 	});
 
 	test("jobs without a line, or with one of other workflows, are left out", () => {

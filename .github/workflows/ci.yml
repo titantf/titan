@@ -22,7 +22,7 @@ name: CI
 #   side-1                         web-shots alone, so a proof picture never waits for art
 #   side-2                         web-speed, native-speed, theme-art, android (the phone app's release)
 #   side-3 to -6, side-12, side-13 trials (try) alone, each job in the emptiest one (scripts/ci/trial-lines.ts)
-#   side-14 to -19                 trials too, only while more than 7 machines are free (#2980)
+#   side-14 to -19                 trials too, only while machines are free beside those a push needs (#2980, #991)
 #   side-8, side-9                 one browser suite (e2e-one), so a slow one never holds up a trial; extension-store in side-8
 #   full-1, full-2                 a hand-started run of this file: 4 hours of work, about 2 hours in all
 #   game-server-tests-1, -2        the tests on a real game server, each in the emptiest line (server-lines.yml, #2980)

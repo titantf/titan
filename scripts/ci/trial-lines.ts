@@ -6,7 +6,7 @@
 // ("Tests (3), side-13"), which is how a later run finds the work in each.
 // Between two pushes most machines stood idle while a hundred trial jobs waited in
 // their six lines (#2980), so a job that would wait takes an extra line while enough
-// machines are free.
+// machines are free beside what a push to main needs.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 /** Lines of trials alone. One more is one machine less for the pushes to main. */
@@ -18,6 +18,9 @@ export const EXTRA = [14, 15, 16, 17, 18, 19];
 /** Jobs GitHub runs at once for us, and how many of them stay free for a push. */
 const MACHINES = 20;
 export const KEEP = 7;
+
+/** Machines a push to main asks for at the same moment: types, tests, build and images. */
+export const PUSH = 11;
 
 /** With fewer requests left this hour, the extra lines stay closed: the next runs need them. */
 const REQUESTS = 300;
@@ -175,6 +178,20 @@ export const onMachines = (jobs: TrialJob[]): number =>
 	jobs.filter(({ status }) => status === "in_progress" || status === "queued")
 		.length;
 
+/**
+ * Free machines for chooseLines(), from the jobs of all runs but main's, and those of
+ * main's run: null when none runs or waits. One that runs or waits keeps PUSH machines,
+ * also those it does not have yet. Between two runs of main all machines looked free:
+ * trials took them, and the next push, seconds later, waited minutes for its jobs (#991).
+ */
+export function freeBeside(
+	others: TrialJob[],
+	main: TrialJob[] | null
+): number {
+	const free = MACHINES - onMachines(others);
+	return main ? free - Math.max(PUSH, onMachines(main)) + KEEP : free;
+}
+
 /** The jobs of the other trials that have not ended. */
 async function openJobs(own: string): Promise<TrialJob[]> {
 	const { workflow_runs } = await api<{
@@ -191,24 +208,44 @@ async function openJobs(own: string): Promise<TrialJob[]> {
 	return lists.flatMap(({ jobs }) => jobs);
 }
 
-/** Machines that no job has: those of the trials are known, the other runs are asked. */
+/** Machines for more trials: the jobs of the trials are known, the other runs are asked. */
 async function freeMachines(trials: TrialJob[]): Promise<number> {
 	if (requestsLeft < REQUESTS) {
 		console.log(`extra lines closed: ${requestsLeft} requests left this hour`);
 		return 0;
 	}
-	const { workflow_runs } = await api<{
-		workflow_runs: { id: number; path: string }[];
-	}>("runs?status=in_progress&per_page=100");
-	const others = workflow_runs.filter(
-		({ path }) => !path.startsWith(".github/workflows/try.yml")
+	const [running, pushes] = await Promise.all([
+		api<{ workflow_runs: { id: number; path: string }[] }>(
+			"runs?status=in_progress&per_page=100"
+		),
+		api<{ workflow_runs: { id: number; status: string }[] }>(
+			"workflows/ci.yml/runs?branch=main&event=push&per_page=5"
+		),
+	]);
+	const main = pushes.workflow_runs.filter(
+		({ status }) => status !== "completed"
 	);
-	const lists = await Promise.all(
-		others.map(({ id }) =>
-			api<{ jobs: TrialJob[] }>(`runs/${id}/jobs?per_page=100`)
-		)
+	const mainIds = new Set(main.map(({ id }) => id));
+	const others = running.workflow_runs.filter(
+		({ id, path }) =>
+			!(mainIds.has(id) || path.startsWith(".github/workflows/try.yml"))
 	);
-	return MACHINES - onMachines([...trials, ...lists.flatMap((l) => l.jobs)]);
+	const jobsOf = async (runs: { id: number }[]) => {
+		const lists = await Promise.all(
+			runs.map(({ id }) =>
+				api<{ jobs: TrialJob[] }>(`runs/${id}/jobs?per_page=100`)
+			)
+		);
+		return lists.flatMap(({ jobs }) => jobs);
+	};
+	const [otherJobs, mainJobs] = await Promise.all([
+		jobsOf(others),
+		jobsOf(main),
+	]);
+	return freeBeside(
+		[...trials, ...otherJobs],
+		main.length > 0 ? mainJobs : null
+	);
 }
 
 if (import.meta.main) {

@@ -14,7 +14,7 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 # the line with the least work (scripts/ci/trial-lines.ts), so a small run does not wait
 # behind a large one while another line is nearly empty. With eight lines the jobs of a
 # push waited 2 minutes for a machine instead of 10 seconds. A job that would still wait
-# takes one of six extra lines, but only while more than 7 machines are free (#2980).
+# takes one of six extra lines, but only while machines are free beside those a push needs (#2980).
 # There is no limit on whole runs: with one, a run that waited for its last job held
 # up every run behind it while lines stood empty. A run that only repeats the failed
 # parts and groups is through sooner. Restores turbo's caches, saves none; bun's
