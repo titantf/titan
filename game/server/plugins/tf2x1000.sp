@@ -19,6 +19,8 @@
 	after that event: one picked up from a robot, a giant or a Legend. Its maths are tf2x1000/boost-pure.sp.
 	Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over all these lists: tf2x1000/balance.sp.
 	Where the numbers pass what TF2 can hold or send: tf2x1000/crits.sp, clips.sp and hurt.sp (#3433, #3434, #3435).
+	Changes that no stat can make, such as stronger bleeding and health per head: tf2x1000/rework.sp
+	(titantf/Weapon-Multipliers#4).
 */
 
 #pragma semicolon 1
@@ -43,6 +45,7 @@
 
 #include "tf2x1000/boost-pure.sp"
 #include "tf2x1000/limits-pure.sp"
+#include "tf2x1000/rework-pure.sp"
 
 #define PLUGIN_NAME			"Multiply a Weapon's Stats by 100"
 #define PLUGIN_AUTHOR		"The TF2 x1000 group"
@@ -133,6 +136,7 @@ ConVar cvarRandomizer; // of the Randomizer plugin; null on a server without it
 #include "tf2x1000/crits.sp"
 #include "tf2x1000/clips.sp"
 #include "tf2x1000/hurt.sp"
+#include "tf2x1000/rework.sp"
 
 bool hasBaseHealth[MAXPLAYERS + 1]; // the player carries the health of tf2x1000_basehealth
 float weaponHealth[MAXPLAYERS + 1]; // extra health of the weapons that the player's health was last filled or cut for
@@ -841,6 +845,7 @@ Player Connect/Disconnect & Round End
 
 public void OnClientPutInServer(int client)
 {
+	Rework_Join(client);
 	hasBaseHealth[client] = false;
 	weaponHealth[client] = 0.0;
 	Crits_Reset(client);
@@ -901,6 +906,11 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	{
 		chargeBegin[client] = GetGameTime();
 		CreateTimer(0.0, Timer_BazaarCharge, GetClientUserId(client), TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+	}
+
+	if(condition == TFCond_Taunting)
+	{
+		Rework_Taunt(client);
 	}
 
 	if(condition == TFCond_Taunting && (index == 159 || index == 433) && !vshRunning && !ff2Running && !hiddenRunning)  //Dalokohs Bar, Fishcake
@@ -1067,7 +1077,12 @@ public void OnGameFrame()
 {
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(!IsValidClient(client) || !IsPlayerAlive(client))
+		if(!IsValidClient(client))
+		{
+			continue;
+		}
+		Rework_Think(client, takesHeads[client]);
+		if(!IsPlayerAlive(client))
 		{
 			continue;
 		}
@@ -1834,18 +1849,20 @@ public Action OnTakeDamage(int client, int &attacker, int &inflictor, float &dam
 		return Plugin_Continue;
 	}
 
+	Rework_BleedStart(client, attacker, weapon, damagecustom);
+	Action rework = Rework_Hit(client, attacker, weapon, damage, damagetype, damagecustom);
+	if(rework != Plugin_Continue)
+	{
+		return rework;
+	}
+
 	char classname[64];
 	if(!IsValidEntity(weapon) || !GetEdictClassname(weapon, classname, sizeof(classname)))
 	{
 		return Plugin_Continue;
 	}
-
-	if(damagecustom == TF_CUSTOM_BOOTS_STOMP)
-	{
-		damage *= 10;
-		return Plugin_Changed;
-	}
-	/*else if(damagecustom == TF_CUSTOM_CHARGE_IMPACT)
+	bool cola = Rework_Cola(client, attacker, damage);
+	/*if(damagecustom == TF_CUSTOM_CHARGE_IMPACT)
 	{
 		int heads = GetEntProp(client, Prop_Send, "m_iDecapitations");
 		if(heads > cvarHeadCap.IntValue)
@@ -2043,7 +2060,7 @@ public Action OnTakeDamage(int client, int &attacker, int &inflictor, float &dam
 			EmitSoundToAll(sound, duck, _, _, _, _, _, _, position, _, true);
 		}
 	}
-	return Plugin_Continue;
+	return cola ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnTakeDamagePost(int client, int attacker, int inflictor, float damage, int damagetype)
@@ -2053,6 +2070,7 @@ public void OnTakeDamagePost(int client, int attacker, int inflictor, float dama
 		return;
 	}
 
+	Rework_AfterHit(client, attacker);
 	if(IsValidClient(client) && IsPlayerAlive(client) && !ShouldDisableWeapons(client))
 	{
 		CheckHealthCaps(client);

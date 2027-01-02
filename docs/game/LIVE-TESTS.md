@@ -160,9 +160,9 @@ gh workflow run workshop-first.yml
 
 Steps: `game/tests/workshop-first.sh`.
 
-## Crits, clips and damage above TF2's own limits (throwaway server)
+## Crits, clips, damage and weapon changes of x1000 (throwaway server)
 
-`.github/workflows/x1000-limits.yml` puts a Spy and a Scout (bots) on a GitHub-hosted runner with the weapon list of the normal x1000 maps. A new Revolver has its 6,000 shots, and a locker does not change that. The Diamondback shoots 49 earned crits, of which TF2 counts 34 at a time. A hit of 100,000 keeps its real number on the server; the players get a copy with 32,767, the most that TF2 can send. No player is on this server, so the number on a player's screen needs a look in the game. It runs when `tf2x1000.sp` or `tf2x1000/` changes. Steps: `game/tests/x1000-limits.sh`.
+`.github/workflows/x1000-limits.yml` puts a Spy and a Scout (bots) on a GitHub-hosted runner with the weapon list of the normal x1000 maps. A new Revolver has its 6,000 shots, and a locker does not change that. The Diamondback shoots 49 earned crits, of which TF2 counts 34 at a time. A hit of 100,000 keeps its real number on the server; the players get a copy with 32,767, the most that TF2 can send. No player is on this server, so the number on a player's screen needs a look in the game. Then three bots try the weapon changes that no stat can make (`tf2x1000/rework.sp`): bleeding, health per head, a stomp without a weapon, fire on Darwin's Danger Shield, a Detonator flare on its own Pyro, Mmmph, Crit-a-Cola and the Amputator taunt. It runs when `tf2x1000.sp` or `tf2x1000/` changes. Steps: `game/tests/x1000-limits.sh`.
 
 ## Snipers climb walls (throwaway server)
 

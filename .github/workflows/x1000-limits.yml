@@ -1,6 +1,7 @@
 # The numbers of x1000 that are bigger than TF2's own, on a real TF2 server with the weapon list of the normal x1000 maps:
-# earned crits, the clip after a locker and the damage in player_hurt (titantf/titan#3433, #3434, #3435). The runner is the
-# server: two bots, no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when
+# earned crits, the clip after a locker and the damage in player_hurt (titantf/titan#3433, #3434, #3435). Then the weapon
+# changes of tf2x1000/rework.sp, such as bleeding and health per head (titantf/Weapon-Multipliers#4). The runner is the
+# server: bots, no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when
 # tf2x1000 changes, or by hand.
 # Steps: game/tests/x1000-limits.sh.
 # `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - game/tests/x1000-limits*
+      - game/tests/x1000-rework-test.sp
       - game/server/plugins/tf2x1000.sp
       - game/server/plugins/tf2x1000/**
       - .github/workflows/x1000-limits.yml
@@ -33,7 +35,7 @@ jobs:
     permissions: { actions: read, contents: read }
   server:
     needs: line
-    name: Crits, clips and damage on a server, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
+    name: Crits, clips, damage and weapon changes on a server, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
     # In turn with the game server tests of all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
     concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
@@ -49,7 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
         run: bash scripts/ci/apply-patch.sh "$PATCH"
-      - name: Crits, clips and damage
+      - name: Crits, clips, damage and weapon changes
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/x1000-limits.sh "$RUNNER_TEMP/x1000-limits"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
