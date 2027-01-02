@@ -24,7 +24,8 @@
 //   The Blitzkrieg: his rockets bounce, turn and split without the Custom Attributes add-on (titantf/titan#4539)
 //
 // And it slays a boss who presses nothing in the first 15 seconds of a round, so that nobody waits for them (titantf/titan#5304),
-// and can make some rounds boss vs boss (titantf/titan#7058, boss_vs_boss.sp).
+// can make some rounds boss vs boss (titantf/titan#7058, boss_vs_boss.sp), and can keep bots behind every person in the
+// queue for the boss (titantf/titan#7080, bots_last.sp).
 //
 // setup-addons.sh builds it into plugins/disabled/freakfortress, map-cfg/freakfortress/vsh_.cfg loads it.
 #pragma semicolon 1
@@ -75,6 +76,7 @@ float g_flDodgeSpeed[MAXPLAYERS + 1];
 #include "titan-ff2-abilities/afk_boss.sp"
 #include "titan-ff2-abilities/blitzkrieg.sp"
 #include "titan-ff2-abilities/boss_vs_boss.sp"
+#include "titan-ff2-abilities/bots_last.sp"
 
 public Plugin myinfo =
 {
@@ -99,6 +101,7 @@ public void OnPluginStart()
 	HookEvent("arena_round_start", AfkBoss_OnRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", Bvb_OnRoundStart, EventHookMode_PostNoCopy);
 	Bvb_Start();
+	BotsLast_Start();
 }
 
 public void OnPluginEnd()

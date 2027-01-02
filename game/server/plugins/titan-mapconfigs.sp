@@ -9,6 +9,9 @@
 // A plugin that adds files to the download list when a map starts must go before that: unload_gamemodes.cfg
 // runs after it, so its files were also sent on the next map. unload_downloads.cfg names those plugins and
 // runs when the level is about to change (titantf/titan#4882).
+// A server of one mode (titantf/titan#7080) has two files of its own in map-cfg/zz-server. mode.txt holds one word, such
+// as vsh_: every map then finds its configs as if its name were that, so no map brings another mode. every_map.cfg runs
+// on every map, last, and again when the plugins have read their own config files, so that its values win over those.
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
@@ -16,6 +19,10 @@
 
 #define CONFIG_DIR "cfg/sourcemod/map-cfg"
 #define EARLY_CONFIG "unload_downloads.cfg"
+#define OWN_DIR "zz-server"
+#define MODE_FILE CONFIG_DIR ... "/" ... OWN_DIR ... "/mode.txt"
+#define EVERY_MAP "every_map"
+#define EVERY_MAP_CONFIG OWN_DIR ... "/" ... EVERY_MAP ... ".cfg"
 
 public Plugin myinfo = {
 	name = "titan-mapconfigs",
@@ -54,6 +61,7 @@ public void OnAutoConfigsBuffered()
 	int sep = FindCharInString(map, '/', true);
 	if (sep != -1)
 		strcopy(map, sizeof(map), map[sep + 1]);
+	OwnMode(map, sizeof(map));
 
 	ArrayList found = new ArrayList(PLATFORM_MAX_PATH);
 	Collect(CONFIG_DIR, map, found);
@@ -64,7 +72,7 @@ public void OnAutoConfigsBuffered()
 	for (int i = 0; i < found.Length; i++) {
 		found.GetString(i, path, sizeof(path));
 		ReplaceStringEx(path, sizeof(path), "cfg/", "");
-		if (Overridden(found, i)) {
+		if (StrContains(path, EVERY_MAP_CONFIG) == -1 && Overridden(found, i)) {
 			LogMessage("[Map Configs] Skipping %s: a longer config resets the modes", path);
 			continue;
 		}
@@ -74,6 +82,31 @@ public void OnAutoConfigsBuffered()
 	if (!found.Length)
 		LogMessage("[Map Configs] No map specific config for %s", map);
 	delete found;
+}
+
+// Plugins that a config loads read their own config file after all map configs, and before this.
+public void OnConfigsExecuted()
+{
+	if (!FileExists(CONFIG_DIR ... "/" ... EVERY_MAP_CONFIG))
+		return;
+	LogMessage("[Map Configs] Executing the server's own settings again: %s", EVERY_MAP_CONFIG);
+	ServerCommand("exec sourcemod/map-cfg/%s", EVERY_MAP_CONFIG);
+}
+
+// On a server of one mode, the word in mode.txt instead of the map's name.
+void OwnMode(char[] map, int maxlen)
+{
+	File file = OpenFile(MODE_FILE, "r");
+	if (file == null)
+		return;
+	char mode[64];
+	if (file.ReadLine(mode, sizeof(mode)))
+		TrimString(mode);
+	delete file;
+	if (!mode[0])
+		return;
+	LogMessage("[Map Configs] %s runs the configs of %s, the mode of this server", map, mode);
+	strcopy(map, maxlen, mode);
 }
 
 void Collect(const char[] dir, const char[] map, ArrayList out)
@@ -98,7 +131,7 @@ void Collect(const char[] dir, const char[] map, ArrayList out)
 		// load_base / unload_* are helpers, never map prefixes
 		if (StrContains(name, "load_") != -1)
 			continue;
-		if (strncmp(map, name, len - 4, false) == 0)
+		if (strncmp(map, name, len - 4, false) == 0 || StrEqual(name, EVERY_MAP))
 			out.PushString(full);
 	}
 	delete list;

@@ -16,6 +16,8 @@ export const MAP_CYCLE = join(
 	"hub",
 	"umc_mapcycle.txt"
 );
+/** What a server of one mode has in map-cfg/zz-server (titantf/titan#7080). */
+const OWN = join(ROOT, "game", "custom", "hub", "own");
 const EXEC_PREFIX = "sourcemod/map-cfg/";
 const TOKEN_RE = /"(?<quoted>[^"]*)"|(?<bare>\S+)/gu;
 export const CYCLE_RE =
@@ -81,7 +83,11 @@ export function exec(server: Server, rel: string, depth = 0): void {
 	if (depth > 8) {
 		throw new Error(`exec loop at ${rel}`);
 	}
-	for (const line of lines(rel)) {
+	run(server, lines(rel), depth);
+}
+
+function run(server: Server, config: string[], depth = 0): void {
+	for (const line of config) {
 		const t = tokens(line.trim());
 		const [cmd, a, b, c] = t;
 		if (!cmd || cmd.startsWith("#")) {
@@ -166,6 +172,21 @@ export function play(...maps: string[]): Server {
 	const server: Server = { cvars: new Map(), plugins: new Set() };
 	for (const map of maps) {
 		changeLevel(server, map);
+	}
+	return server;
+}
+
+/** A file of a server of one mode: its every_map.cfg or mode.txt. */
+export const ownLines = (own: string, file: string): string[] =>
+	readFileSync(join(OWN, own, file), "utf8").split(LINE_RE);
+
+/** The same on a server of one mode: mode.txt stands in for the map's name. */
+export function playOwn(own: string, ...maps: string[]): Server {
+	const server: Server = { cvars: new Map(), plugins: new Set() };
+	const mode = ownLines(own, "mode.txt")[0]?.trim();
+	for (const map of maps) {
+		changeLevel(server, mode || map);
+		run(server, ownLines(own, "every_map.cfg"));
 	}
 	return server;
 }

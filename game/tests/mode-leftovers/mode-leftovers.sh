@@ -12,6 +12,7 @@
 #   another mode    all modes in a row without a normal map between them, as when the vote takes another mode: each is as
 #                   it was after a normal map. gScramble sends mp_autoteambalance 1 when it goes, and that must not win
 #   the rest        one map for each folder of map-cfg in a row, then the normal map
+#   one mode only   a server with game/custom/hub/own/freakfortress-my: the same settings on every map (#7080)
 #   a server start  the server starts on a WarioWare map: the same as coming from another map, and nothing stays after it
 #   the real plugin tfgungame, the one mode plugin that runs without a map of its own
 # Two checks look at the test itself: the modes do change the settings, and without the fix the test sees what stays.
@@ -82,7 +83,7 @@ done
 MODES=$(awk '!seen[$2]++ { print $2 }' /tmp/settings)
 map() { ln -sf koth_viaduct.bsp "$TF/maps/$1.bsp"; [[ ! -f $TF/maps/koth_viaduct.nav ]] || ln -sf koth_viaduct.nav "$TF/maps/$1.nav"; }
 [[ -f $TF/maps/koth_viaduct.bsp ]] || die "TF2 has no koth_viaduct"
-for m in $BASE $MODES; do map "$m"; done
+for m in $BASE $MODES ctf_2fort_leftovers vsh_leftovers; do map "$m"; done
 REST=() # the first config of each folder, whose name is the start of the map's name
 for d in "$CFG"/*/; do
 	c=$(find "$d" -maxdepth 1 -name '*.cfg' ! -name '*load_*' -printf '%f\n' | LC_ALL=C sort | head -n 1)
@@ -218,6 +219,28 @@ if same "$(val after-gscramble mp_autoteambalance)" 0; then ok "gScramble of the
 say "one map for each folder of map-cfg"
 for m in "${REST[@]}"; do go "$m"; done
 go $BASE; snap after-rest; judge normal after-rest "nothing stays after ${#REST[@]} modes in a row"
+
+say "a server of one mode (titantf/titan#7080)"
+cp -r "$ROOT/game/custom/hub/own/freakfortress-my" "$CFG/zz-server"
+# A plugin that a config loads reads its own file late. sm_execcfg comes as late, and 5 must not win over the 12.
+echo 'sm_execcfg late.cfg' >"$CFG/zz-server/vsh_.cfg"
+echo 'tf_bot_quota 5' >$TF/cfg/late.cfg
+chown -R tf2:tf2 "$CFG/zz-server" $TF/cfg/late.cfg
+own=$(($(wc -l <$LOG) + 1))
+for m in vsh_leftovers ctf_2fort_leftovers $BASE; do
+	go "$m"; sleep 2; snap "own-$m"
+	wrong=''
+	while read -r cvar value; do
+		[[ -n $(val "own-$m" "$cvar") ]] || continue # of a plugin that is not here
+		same "$(val "own-$m" "$cvar")" "$value" || wrong+=", $cvar is $(val "own-$m" "$cvar") and not $value"
+	done < <(tr -d '\r' <"$CFG/zz-server/every_map.cfg" | sed -nE 's/^(sm_cvar[[:space:]]+)?(mp_|tf_|sv_)([a-z0-9_]+)[[:space:]]+"([^"]*)".*/\2\3 \4/p')
+	if [[ -z $wrong ]]; then ok "$m has the settings of the server's own file"; else fail "$m: ${wrong:2}"; fi
+done
+[[ $(val own-$BASE tf_bot_quota) == 12 ]] && ok "the last word is the server's own" || fail "tf_bot_quota is $(val own-$BASE tf_bot_quota)"
+for m in ctf_2fort_leftovers $BASE; do judge own-vsh_leftovers "own-$m" "$m is the same as a map of the mode"; done
+others=$(tail -n "+$own" $LOG | tr -d '\r' | grep -F 'Executing map specific config' | grep -vE 'map-cfg/(freakfortress|zz-server)/' || true)
+if [[ -z $others ]]; then ok "no map brings the config of another mode"; else fail "configs of other modes ran"; cut -c1-200 <<<"$others"; fi
+rm -rf "$CFG/zz-server" $TF/cfg/late.cfg
 
 say "the server starts in a mode"
 stop

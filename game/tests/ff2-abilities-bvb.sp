@@ -20,6 +20,7 @@
 
 native int FF2_GetBossIndex(int client);
 native int FF2_GetRoundState();
+native int FF2_GetQueuePoints(int client);
 
 enum struct Step
 {
@@ -36,7 +37,8 @@ enum
 	Phase_Rule = 0, // the rule is set, the round before still runs
 	Phase_End,      // kill, until the round is over
 	Phase_Next,     // until the next one runs
-	Phase_Look
+	Phase_Look,
+	Phase_BotsLast  // after all steps: the bots' queue points (titantf/titan#7080)
 }
 
 Step g_Steps[6];
@@ -154,16 +156,44 @@ Action Timer_Step(Handle timer)
 			if (waited > SETTLE)
 			{
 				Look();
-				if (++g_iStep == sizeof(g_Steps))
+				if (g_iStep == sizeof(g_Steps) - 1)
 				{
-					LogMessage("AB bvb done");
-					return Plugin_Stop;
+					int first = BotsInQueue();
+					Check(first > 0, "without titan_ff2_bots_last %d bots are in the queue as people are", first);
+					ServerCommand("titan_ff2_bots_last 1");
+					Go(Phase_BotsLast);
+					return Plugin_Continue;
 				}
+				g_iStep++;
 				Rule();
+			}
+		}
+		case Phase_BotsLast:
+		{
+			if (waited > KEEPS)
+			{
+				int first = BotsInQueue();
+				Check(first == 0, "with titan_ff2_bots_last %d bots are before a person without points", first);
+				LogMessage("AB bvb done");
+				return Plugin_Stop;
 			}
 		}
 	}
 	return Plugin_Continue;
+}
+
+/** Bots with as many queue points as a person who has just joined, or more. */
+int BotsInQueue()
+{
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && IsFakeClient(client) && FF2_GetQueuePoints(client) >= 0)
+		{
+			count++;
+		}
+	}
+	return count;
 }
 
 void KillTeam(TFTeam team)
