@@ -17,6 +17,15 @@
 # unusuals=true it draws the stills of the Unusual effects for avatars
 # (titan#1897, apps/web/scripts/unusual-art, for public/art/unusual); `items`
 # then takes effect ids and the names of our own, "all" for every one, or "" for the new ones.
+# With spells=true it makes the previews of the Halloween spells in the loadout
+# picker (titan#7074): the footprints (apps/web/scripts/picker-art), from the
+# particles of the free dedicated server, and the voices, for
+# public/art/spells. With styles=true it draws the items with styles, for
+# public/art/styles, and style-pictures.json for src/components/tf2; `items`
+# then takes item numbers, or "" for every one:
+#   gh workflow run item-art.yml -f spells=true
+#   gh workflow run item-art.yml -f styles=true -f items=""
+# Valve's own files stay on the runner: never commit, cache, upload or print them.
 # `patch` draws from a change that is not pushed yet (scripts/ci/apply-patch.sh), so
 # a new item can arrive on main with its picture:
 #   -f patch=<base commit>:<blob>
@@ -51,6 +60,16 @@ on:
         type: boolean
       unusuals:
         description: "Draw the Unusual effects of avatars (public/art/unusual) instead"
+        required: false
+        default: false
+        type: boolean
+      spells:
+        description: "Make the Halloween spell previews (public/art/spells) instead"
+        required: false
+        default: false
+        type: boolean
+      styles:
+        description: "Draw the items with styles (public/art/styles) instead"
         required: false
         default: false
         type: boolean
@@ -90,7 +109,7 @@ jobs:
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
       - name: Render
-        if: ${{ !inputs.medals && !inputs.wardrobe && !inputs.backdrops && !inputs.unusuals }}
+        if: ${{ !inputs.medals && !inputs.wardrobe && !inputs.backdrops && !inputs.unusuals && !inputs.spells && !inputs.styles }}
         env:
           ITEMS: ${{ inputs.items }}
         # ITEMS is split into names on purpose.
@@ -113,6 +132,43 @@ jobs:
           ITEMS: ${{ inputs.items }}
         # ITEMS is split into ids on purpose.
         run: bun apps/web/scripts/unusual-art/render-unusual-art.ts --out "$RUNNER_TEMP/item-art/unusual" $ITEMS
+      - name: Fetch the fire of the Halloween footprints
+        if: ${{ inputs.spells }}
+        run: |
+          set -eu
+          tool="$GITHUB_WORKSPACE/tools/tf-assets/spell_fx.py"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          echo "a999dec66b4850fc961bd50366696d23c2d0fad7b18790e6a5647b2f19097a53  dd.zip" | sha256sum -c --quiet
+          unzip -q dd.zip -d dd && chmod +x dd/DepotDownloader
+          printf '%s\n' tf/tf2_misc_dir.vpk > files.txt
+          for round in 1 2; do
+            dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }
+            archives=$(python3 -I "$tool" archives --game tf2/tf)
+            [ -n "$archives" ] || break
+            echo "round $round, tf2_misc archives to fetch: $archives"
+            for a in $archives; do echo "tf/tf2_misc_$a.vpk" >> files.txt; done
+          done
+          [ -z "$archives" ] || { echo "::error::still without tf2_misc archives $archives"; exit 1; }
+          # Burning Flames has the same fire as the footprints: its sprite is on the site.
+          curl -fsS --retry 3 -o burning-flames.json https://titan.tf/assets/tf2/fx-all/fx/13.json
+          python3 -I "$tool" make --game tf2/tf --like burning-flames.json --out footprints
+      - name: Render Halloween footprints
+        if: ${{ inputs.spells }}
+        run: bun apps/web/scripts/picker-art/render-picker-art.ts spells --fx "$RUNNER_TEMP/footprints" --out "$RUNNER_TEMP/item-art"
+      - name: Make the voices
+        if: ${{ inputs.spells }}
+        run: |
+          set -eu
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends ffmpeg
+          python3 -I tools/tf-assets/spell_voice.py --out "$RUNNER_TEMP/item-art/spells/voice"
+      - name: Render items with styles
+        if: ${{ inputs.styles }}
+        env:
+          ITEMS: ${{ inputs.items }}
+        # ITEMS is split into numbers on purpose.
+        run: bun apps/web/scripts/picker-art/render-picker-art.ts styles --out "$RUNNER_TEMP/item-art" $ITEMS
       # Also after a time-out: the pictures that did come out.
       - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

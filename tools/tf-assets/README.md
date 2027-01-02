@@ -348,6 +348,19 @@ Without the game on the computer, a run on GitHub does it, and pets too
 (`pet_models.py --files`), from a few game files you pack:
 `.github/workflows/game-files.yml` says how.
 
+## Halloween spells
+
+What the spells show in the loadout picker (#7074):
+
+- `spell_colors.py`: the colours of the paint spells, which are in
+  `apps/web/src/components/tf2/spell-colors.json`.
+- `spell_fx.py`: the fire of the footprints, for
+  `apps/web/scripts/picker-art`, which draws them.
+- `spell_voice.py`: each class's line for the voice spell, from the TF2 Wiki.
+
+The Item art workflow runs the last two: `gh workflow run item-art.yml -f
+spells=true`. Put what it makes in `apps/web/public/art/spells`.
+
 ## Mission Maker names
 
 `mvm_names.py` writes the lists behind the Mission Maker's pickers to
