@@ -102,7 +102,7 @@ export const xpOf = async (steamId: string) =>
 /** Ranked clears of other runs: one row each, `seconds` long. */
 export async function clears(
 	seconds: readonly number[],
-	extra: { extendedUpgrades?: boolean } = {}
+	extra: Partial<typeof FIELD> & { extendedUpgrades?: boolean } = {}
 ) {
 	await NovusMissionCompletionModel.insertMany(
 		seconds.map((time, i) => ({

@@ -26,7 +26,7 @@ import { siteCtxIn } from "../core/site-ctx";
 import { dropWithBonus } from "./mvm-drops";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
 import { isTooShort } from "./mvm-short-missions";
-import { starPlanOf } from "./mvm-star-times";
+import { fieldId, starPlanOf } from "./mvm-star-times";
 import { sameGroup, type TimeField } from "./mvm-times";
 
 interface Run extends TimeField {
@@ -222,16 +222,50 @@ async function rateWaves(field: TimeField, plan: MvmStarPlan): Promise<number> {
 	return modifiedCount;
 }
 
+/**
+ * Every mission, team size and difficulty with something to rate: the ones with a
+ * row of star times, and the ones with a run without, which have no row while
+ * their star times are listed (#7008).
+ */
+async function fieldsToRate(): Promise<TimeField[]> {
+	const [stored, unrated] = await Promise.all([
+		NovusStarTimesModel.find(
+			{ teamSize: { $gt: 0 } },
+			{ _id: 0, extendedUpgrades: 1, map: 1, popfile: 1, teamSize: 1, x1000: 1 }
+		).lean<TimeField[]>(),
+		NovusMissionCompletionModel.aggregate<{ _id: TimeField }>([
+			{
+				$match: {
+					map: { $gt: "" },
+					starTimes: { $exists: false },
+					teamSize: { $gt: 0 },
+					unranked: { $type: "string" },
+					x1000: { $type: "bool" },
+				},
+			},
+			{
+				$group: {
+					_id: {
+						extendedUpgrades: { $eq: ["$extendedUpgrades", true] },
+						map: "$map",
+						popfile: { $ifNull: ["$popfile", ""] },
+						teamSize: "$teamSize",
+						x1000: "$x1000",
+					},
+				},
+			},
+		]),
+	]);
+	const fields = [...stored, ...unrated.map(({ _id }) => _id)];
+	return [...new Map(fields.map((one) => [fieldId(one), one])).values()];
+}
+
 /** `drop` gives what comes with a bonus; tests give their own. */
 export async function rateAgain(
 	drop: typeof dropWithBonus = dropWithBonus
 ): Promise<{ runs: number; waves: number }> {
 	const result = { runs: 0, waves: 0 };
-	const fields = await NovusStarTimesModel.find(
-		{},
-		{ _id: 0, extendedUpgrades: 1, map: 1, popfile: 1, teamSize: 1, x1000: 1 }
-	).lean<TimeField[]>();
-	for (const field of fields) {
+	for (const field of await fieldsToRate()) {
 		// biome-ignore lint/performance/noAwaitInLoops: one mission after the other keeps the job light
 		const plan = await starPlanOf(field);
 		if (!plan) {

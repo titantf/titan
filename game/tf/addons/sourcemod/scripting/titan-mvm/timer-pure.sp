@@ -87,10 +87,10 @@ void Timer_CenterText(TimerView view, int clock, char[] out, int maxlen)
  * The lines of the wave or the mission in the right panel: `title` with the stars a time of `ms`
  * still gets, then PR and WR. `best` and `record` are 0 without a time yet, `counting` is true while a
  * wave goes on, `known` is false when the wave or mission has no star times, which the title then says,
- * `state` is TIMES_STATE_*. Empty when the settings leave nothing to show.
+ * `state` is TIMES_STATE_*, `estimated` is true for star times not from recorded clears alone. Empty when the settings leave nothing to show.
  */
 void Timer_PanelText(const char[] title, int show, int best, int record, const char[] holder, int ms, bool counting,
-	bool known, const int limits[RATING_TIMES], int state, char[] out, int maxlen)
+	bool known, const int limits[RATING_TIMES], int state, char[] out, int maxlen, bool estimated = false)
 {
 	char line[64];
 	out[0] = '\0';
@@ -107,7 +107,7 @@ void Timer_PanelText(const char[] title, int show, int best, int record, const c
 		{
 			Rating_NextText(ms, limits, line, sizeof(line));
 		}
-		Format(out, maxlen, "%s  %s", out, line);
+		Format(out, maxlen, "%s  %s%s", out, line, known && estimated ? " estimated" : "");
 	}
 	StrCat(out, maxlen, "\n");
 	Timer_AddRecords(show, best, record, holder, ms, counting, out, maxlen);

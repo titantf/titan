@@ -3,6 +3,7 @@ import type {
 	MissionStars,
 	MissionWaveTimes,
 } from "@hype/contracts/mission-stars";
+import { MVM_RATING } from "@hype/game-contract";
 import {
 	Table,
 	TableBody,
@@ -24,6 +25,7 @@ const COUNTS = [5, 4, 3, 2] as const;
 const CELL = "whitespace-nowrap px-2 py-1.5";
 
 interface Row {
+	estimated?: boolean;
 	href?: Route;
 	label: string;
 	strong?: boolean;
@@ -36,14 +38,17 @@ function rowsOf(
 	{ teams }: MissionStars,
 	size: number | null,
 	teamHref: (size: number) => Route
-): { picked: number | null; rows: Row[] } {
+): { estimated: boolean; picked: number | null; rows: Row[] } {
 	const picked =
 		teams.find((team) => team.teamSize === size) ??
 		(size === null && teams.length === 1 ? teams[0] : undefined);
 	if (!picked) {
+		const all = teams.every((team) => team.estimated);
 		return {
+			estimated: all,
 			picked: null,
-			rows: teams.map(({ teamSize, times }) => ({
+			rows: teams.map(({ estimated, teamSize, times }) => ({
+				estimated: estimated && !all,
 				href: teamHref(teamSize),
 				label: teamLabel(teamSize),
 				times,
@@ -51,6 +56,7 @@ function rowsOf(
 		};
 	}
 	return {
+		estimated: picked.estimated,
 		picked: picked.teamSize,
 		rows: [
 			{ label: "Whole mission", strong: true, times: picked.times },
@@ -75,7 +81,7 @@ export function MissionStarTable({
 	team: number | null;
 	teamHref: (size: number) => Route;
 }) {
-	const { picked, rows } = rowsOf(stars, team, teamHref);
+	const { estimated, picked, rows } = rowsOf(stars, team, teamHref);
 	if (rows.length === 0) {
 		return null;
 	}
@@ -90,6 +96,9 @@ export function MissionStarTable({
 				{picked === null ? hint : `For ${teamLabel(picked).toLowerCase()}.`}{" "}
 				Finish in this time or faster; slower is 1 star. Run modifiers change
 				the times.{" "}
+				{estimated
+					? `These times are estimated until there are ${MVM_RATING.clearsNeeded} ranked runs. `
+					: null}
 				<Link
 					className="underline underline-offset-2"
 					href={docsUrl("getting-started/levels") as Route}
@@ -118,7 +127,7 @@ export function MissionStarTable({
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{rows.map(({ href, label, strong, times }) => (
+						{rows.map(({ estimated: guess, href, label, strong, times }) => (
 							<TableRow key={label}>
 								<TableHead
 									className={`${CELL} h-auto pl-4 text-foreground ${strong ? "font-bold" : "font-normal"}`}
@@ -134,6 +143,9 @@ export function MissionStarTable({
 									) : (
 										label
 									)}
+									{guess ? (
+										<span className="text-muted-foreground"> (estimated)</span>
+									) : null}
 								</TableHead>
 								{COUNTS.map((count, index) => (
 									<TableCell

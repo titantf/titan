@@ -41,6 +41,8 @@ export const MvmStarTimesResponseSchema = z.object({
 	bestMs: BestWavesMs,
 	/** Recorded ranked clears with the same choices. */
 	clears: z.number().int(),
+	/** The star times do not come from real clears alone yet (#7008). */
+	estimated: z.boolean(),
 	/** Who has the best time of each wave, "" without one. */
 	holders: z.array(Holder),
 	/** The best ranked time of the whole mission, 0 without one. */

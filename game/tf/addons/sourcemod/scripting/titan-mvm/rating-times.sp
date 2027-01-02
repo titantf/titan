@@ -1,14 +1,14 @@
 // titan-mvm: the star times and the best times of the loaded mission (#1483, #1443). The website
-// works the star times out from what the mission file holds (rating-load.sp), the team size, x1000
-// and the modifiers, and more and more from recorded clears; its answer has them for the mission
-// and each wave, with the server's best times and those of the defenders. They are asked for when
+// works the star times out from what the mission file holds (rating-load.sp) or its own list (#7008), the
+// team size, x1000 and the modifiers, and more and more from recorded clears; until there are enough of
+// those its answer calls them estimated. It has them for the mission and each wave, with the server's best times and those of the defenders. They are asked for when
 // any of that changes and after each stored wave; until the answer comes the last ones stay.
 //
 // Before each wave every defender reads its 5-star time and the best times in chat, also after a
 // lost try. While nothing says how long the mission takes there are no star times at all.
 //
 // Log line (grep "rating:"):
-//   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears[, too short for rewards]
+//   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears[, estimated][, too short for rewards]
 
 #include "mission-share.sp"
 #include "wave-team.sp"
@@ -19,6 +19,7 @@
 
 static int s_iLimits[RATING_TIMES];
 static bool s_bLimits;                          // s_iLimits is of the loaded mission
+static bool s_bEstimated;                       // they are not from recorded clears alone yet
 static bool s_bAnswered;                        // the website said what it knows of the loaded mission
 static int s_iWaveLimits[TIMES_WAVES + 1][RATING_TIMES];
 static int s_iWaveCount;                        // the last wave with star times; one before it can have none, all 0
@@ -84,6 +85,7 @@ static void RatingTimes_Forget(const char[] mission)
 {
 	strcopy(s_sTimesFor, sizeof(s_sTimesFor), mission);
 	s_bLimits = false;
+	s_bEstimated = false;
 	s_bAnswered = false;
 	s_iXpPercent = 100;
 	s_iWaveCount = 0;
@@ -206,6 +208,8 @@ public void RatingTimes_OnAnswer(int httpStatus, JSON body, const char[] error, 
 	JSONArray list = view_as<JSONArray>(root.Get("times"));
 	s_bLimits = RatingTimes_Limits(list, s_iLimits);
 	delete list;
+	// A website from before #7008 does not say it.
+	s_bEstimated = s_bLimits && root.HasKey("estimated") && root.GetBool("estimated");
 	s_iWaveCount = 0;
 	if (root.HasKey("waves"))
 	{
@@ -229,8 +233,8 @@ public void RatingTimes_OnAnswer(int httpStatus, JSON body, const char[] error, 
 		Rating_TimesText(s_iLimits, text, sizeof(text));
 	}
 	Rating_Mission(mission, sizeof(mission));
-	LogMessage("rating: star times of %s for %d players: %s, from %d clears%s", mission, view_as<int>(data) & 0xFF, text, root.GetInt("clears"),
-		s_iXpPercent < 100 ? ", too short for rewards" : "");
+	LogMessage("rating: star times of %s for %d players: %s, from %d clears%s%s", mission, view_as<int>(data) & 0xFF, text, root.GetInt("clears"),
+		s_bEstimated ? ", estimated" : "", s_iXpPercent < 100 ? ", too short for rewards" : "");
 	RatingTimes_Tell();
 }
 
@@ -338,7 +342,8 @@ static void RatingTimes_Tell()
 	if (wave == 1)
 	{
 		Rating_TimesText(s_iLimits, text, sizeof(text));
-		Titan_PrintToChatAll("Star times with %d player%s: %s%s%s.", team, team == 1 ? "" : "s", TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT);
+		Titan_PrintToChatAll("Star times with %d player%s: %s%s%s%s.", team, team == 1 ? "" : "s", TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT,
+			s_bEstimated ? " (estimated)" : "");
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -370,6 +375,12 @@ bool Rating_MissionLimits(int limits[RATING_TIMES])
 		limits[i] = s_bLimits ? s_iLimits[i] : 0;
 	}
 	return s_bLimits;
+}
+
+/** The star times are not from recorded clears alone yet. */
+bool Rating_Estimated()
+{
+	return s_bEstimated;
 }
 
 /** The website answered for the loaded mission: star times that are not known now are not on their way. */
@@ -416,6 +427,10 @@ bool Rating_Times(char[] out, int maxlen)
 	{
 		Rating_TimesText(s_iLimits, out, maxlen);
 		ReplaceStringEx(out, maxlen, ", ★★★ ", "\n★★★ ");
+		if (s_bEstimated)
+		{
+			StrCat(out, maxlen, " (estimated)");
+		}
 	}
 	return s_bLimits;
 }

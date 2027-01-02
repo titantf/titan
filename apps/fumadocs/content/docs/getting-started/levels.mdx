@@ -199,10 +199,11 @@ A mission whose robots drop no money has no grade.
 - The star times come from finished runs of the same mission with the same number of players.
   Until there are 10 of them, the times also come from the robots of the mission: how much health
   they have and how long they take to come. Each finished run makes that part smaller.
-- When the game can't read at least half of a mission's waves, the mission has no star times before
-  its 10th finished run.
-- A Machine Attacks episode also has no star times before its 10th finished run with the same number of
-  players. Until then only the grade pays.
+- When the game can't read the robots of a mission, or no team has played it yet, its first star
+  times come from its difficulty and its number of waves.
+- A Machine Attacks episode has objectives, so its first star times come from how long each
+  episode takes. Finished runs of every team size count together there.
+- Star times say **estimated** until there are 10 finished ranked runs to take them from.
 - Star times change once a day and only get harder in small steps. Stars you have earned stay.
 - The star times are in chat before the first wave and in `!times`. After each wave, chat shows
   the next star time you can still make.

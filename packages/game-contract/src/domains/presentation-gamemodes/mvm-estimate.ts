@@ -91,11 +91,13 @@ export type MvmLoad = z.infer<typeof MvmLoad>;
 export const MvmMods = z.array(z.string().max(32)).max(16);
 
 export interface MvmStarPlan {
+	/** Real clears alone do not say it yet. */
+	estimated: boolean;
 	/** Star times of the whole mission. */
 	times: MvmStarTimes;
 	/**
 	 * Star times per wave, null for one the mission file says nothing of; empty
-	 * when only the clears are known.
+	 * when nothing is known of the waves.
 	 */
 	waves: (MvmStarTimes | null)[];
 }
@@ -153,44 +155,79 @@ export function expectedWaveTimes(load: MvmLoad, team: TeamSetup): number[] {
 	return known.map((time) => time ?? average);
 }
 
+/** Whether the file says enough: one with too few known waves can't be read. */
+export function isReadableLoad(load: MvmLoad): boolean {
+	const known = load.waves.filter(isKnownWave).length;
+	return known > 0 && known >= load.waves.length * MVM_ESTIMATE.knownWaves;
+}
+
+/** Star times of a mission that do not come from its robots (mvm-objective-times.ts). */
+export interface MvmListedTimes {
+	times: MvmStarTimes;
+	/** How many waves the mission has, null while nobody knows. */
+	waves: number | null;
+}
+
+const roundUp = (seconds: number) =>
+	Math.ceil(seconds / MVM_ESTIMATE.roundSec) * MVM_ESTIMATE.roundSec;
+
+/**
+ * The star times of a mission that can't be read: the listed ones until the
+ * clears took over, and the clears alone for a mission that has none listed.
+ */
+function planWithoutLoad(
+	cleared: MvmStarTimes | null,
+	real: number,
+	listed: MvmListedTimes | null
+): MvmStarPlan | null {
+	const start = real < 1 ? listed?.times : cleared;
+	if (!start) {
+		return null;
+	}
+	const times =
+		real < 1 && cleared
+			? perStar((i) => roundUp(start[i] * (1 - real) + cleared[i] * real))
+			: start;
+	return {
+		estimated: real < 1,
+		times,
+		// A mission of one wave takes as long as its wave.
+		waves: listed?.waves === 1 ? [times] : [],
+	};
+}
+
 /**
  * The star times of a mission and its waves, or null while nothing says how
  * long it takes. `clears` runs gave the times `cleared` (`clearedStarTimes`).
- * No wave time is below the time its robots need to spawn. A mission of which
- * too few waves are known counts as one that can't be read.
+ * No wave time is below the time its robots need to spawn. `listed` counts when
+ * the mission can't be read.
  */
 export function mvmStarPlan(input: {
 	cleared: MvmStarTimes | null;
 	clears: number;
+	listed?: MvmListedTimes | null;
 	load: MvmLoad | null;
 	team: TeamSetup;
 }): MvmStarPlan | null {
-	const { cleared, clears, load, team } = input;
-	const known = load?.waves.filter(isKnownWave).length ?? 0;
-	if (
-		!load ||
-		known === 0 ||
-		known < load.waves.length * MVM_ESTIMATE.knownWaves
-	) {
-		return cleared && clears >= MVM_RATING.clearsNeeded
-			? { times: cleared, waves: [] }
-			: null;
+	const { cleared, clears, listed = null, load, team } = input;
+	const real = cleared ? Math.min(1, clears / MVM_RATING.clearsNeeded) : 0;
+	if (!(load && isReadableLoad(load))) {
+		return planWithoutLoad(cleared, real, listed);
 	}
 	const expected = expectedWaveTimes(load, team);
 	const total = sum(expected);
-	const real = cleared ? Math.min(1, clears / MVM_RATING.clearsNeeded) : 0;
 	const factors = perStar((i) => {
 		const clear = (cleared?.[i] ?? 0) / total;
 		return MVM_ESTIMATE.starFactors[i] * (1 - real) + clear * real;
 	});
-	const { roundSec } = MVM_ESTIMATE;
 	const waves = load.waves.map((wave, n) =>
 		perStar((i) => {
 			const seconds = Math.max(wave.spawnSec, (expected[n] ?? 0) * factors[i]);
-			return Math.ceil(seconds / roundSec) * roundSec;
+			return roundUp(seconds);
 		})
 	);
 	return {
+		estimated: real < 1,
 		times: perStar((i) => sum(waves.map((wave) => wave[i]))),
 		waves: waves.map((times, n) => {
 			const wave = load.waves[n];

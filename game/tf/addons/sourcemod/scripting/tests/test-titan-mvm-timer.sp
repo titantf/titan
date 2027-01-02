@@ -37,6 +37,7 @@ public void OnPluginStart()
 	Tests_Run("Timer_PanelText: nothing known", Test_PanelNew);
 	Tests_Run("Timer_PanelText: settings", Test_PanelSettings);
 	Tests_Run("Timer_PanelText: stars step down", Test_PanelSteps);
+	Tests_Run("Timer_PanelText: estimated", Test_PanelEstimated);
 	Tests_Run("Timer_PanelText: room", Test_PanelRoom);
 	Tests_Run("Timer_JoinPanel", Test_JoinPanel);
 	Tests_Run("Timer_StarLost", Test_StarLost);
@@ -139,6 +140,20 @@ void Test_PanelNew()
 		"Wave 5  no star times\nPR  none yet\nWR  2:05.004 (-0:59.754)  Medic\n");
 }
 
+static void Estimated_Is(const char[] label, int show, bool known, const char[] want)
+{
+	char out[256];
+	Timer_PanelText("Mission", show, 0, 0, "", 65250, true, known, s_iLimits, TIMES_STATE_RANKED, out, sizeof(out), true);
+	AssertStrEq(label, out, want);
+}
+
+void Test_PanelEstimated()
+{
+	Estimated_Is("with star times", SHOW_ALL, true, "Mission  ★★★★★ 1:10 estimated\nPR  none yet\nWR  none yet\n");
+	Estimated_Is("without star times", TIMER_SHOW_STARS, false, "Mission  no star times\n");
+	Estimated_Is("stars off", TIMER_SHOW_PR, true, "Mission\nPR  none yet\n");
+}
+
 void Test_PanelSettings()
 {
 	Panel_Is("PR", TIMER_SHOW_PR, 151500, 125004, 65250, true, true, TIMES_STATE_RANKED, "Wave 5\nPR  2:31.500 (-1:26.250)\n");
@@ -197,12 +212,12 @@ void Test_PanelRoom()
 {
 	int limits[RATING_TIMES] = { 40000, 41000, 42000, 43000 };
 	char wave[256], mission[256], both[256];
-	Timer_PanelText("Wave 181", SHOW_ALL, 43100123, 43100123, "12345678", 36000000, true, true, limits, TIMES_STATE_RANKED, wave, sizeof(wave));
+	Timer_PanelText("Wave 181", SHOW_ALL, 43100123, 43100123, "12345678", 36000000, true, true, limits, TIMES_STATE_RANKED, wave, sizeof(wave), true);
 	AssertStrEq("a holder that fits", wave,
-		"Wave 181  ★★★★★ 11:06:40\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)  12345678\n");
-	Timer_PanelText("Mission", SHOW_ALL, 43100123, 43100123, "12345678901234567890", 36000000, true, true, limits, TIMES_STATE_UNRANKED, mission, sizeof(mission));
+		"Wave 181  ★★★★★ 11:06:40 estimated\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)  12345678\n");
+	Timer_PanelText("Mission", SHOW_ALL, 43100123, 43100123, "12345678901234567890", 36000000, true, true, limits, TIMES_STATE_UNRANKED, mission, sizeof(mission), true);
 	AssertStrEq("a holder that does not fit", mission,
-		"Mission (unranked)  ★★★★★ 11:06:40\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)\n");
+		"Mission (unranked)  ★★★★★ 11:06:40 estimated\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)\n");
 	Timer_JoinPanel(wave, mission, both, sizeof(both));
 	AssertTrue("both fit, with the blank lines", strlen(both) + 2 <= 254);
 }

@@ -16,10 +16,12 @@ export type MissionWaveTimes = MissionStarTimes | [];
 export interface MissionTeamStars {
 	/** Ranked clears the times take into account. */
 	clears: number;
+	/** The times do not come from real clears alone yet. */
+	estimated: boolean;
 	teamSize: number;
 	/** Of the whole mission. */
 	times: MissionStarTimes;
-	/** Of each wave, in order; empty when only the clears are known. */
+	/** Of each wave, in order; empty when nothing is known of the waves. */
 	waves: MissionWaveTimes[];
 }
 

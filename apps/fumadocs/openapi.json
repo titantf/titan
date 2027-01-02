@@ -26935,7 +26935,11 @@
 										"groups": {"type":"array","items":{"type":"object","properties":{"extended":{"type":"boolean"},"x1000":{"type":"boolean"}},"required":["extended","x1000"],"additionalProperties":false},"description":"Every difficulty of the mission with star times"},
 										"map": {"type":"string"},
 										"mission": {"type":"string","description":"The mission's popfile name, lower case"},
-										"teams": {"type":"array","items":{"type":"object","properties":{"clears":{"type":"number","description":"Ranked clears that count for the times"},"teamSize":{"type":"number"},"times":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"waves":{"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"number"}},"description":"Of each wave, in order, an empty list for a wave without star times; empty when only the clears are known"}},"required":["clears","teamSize","times","waves"],"additionalProperties":false},"description":"Smallest team first; empty while there are no star times"},
+										"teams": {
+											"type": "array",
+											"items": {"type":"object","properties":{"clears":{"type":"number","description":"Ranked clears that count for the times"},"estimated":{"type":"boolean","description":"The times do not come from real clears alone yet"},"teamSize":{"type":"number"},"times":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"waves":{"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"number"}},"description":"Of each wave, in order, an empty list for a wave without star times; empty when nothing is known of the waves"}},"required":["clears","estimated","teamSize","times","waves"],"additionalProperties":false},
+											"description": "Smallest team first; empty while there are no star times"
+										},
 										"x1000": {"type":"boolean"}
 									},
 									"required": ["extended","groups","map","mission","teams","x1000"],
@@ -26968,6 +26972,7 @@
 										"best": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"bestMs": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"estimated": {"type":"boolean"},
 										"holders": {"type":"array","items":{"type":"string"}},
 										"mission": {"type":"object","properties":{"best":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"bestMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"holder":{"type":"string"}},"required":["best","bestMs","holder"],"additionalProperties":false},
 										"missionXpPercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -26975,7 +26980,7 @@
 										"times": {"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"waves": {"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}}
 									},
-									"required": ["best","bestMs","clears","holders","mission","missionXpPercent","players","times","waves"],
+									"required": ["best","bestMs","clears","estimated","holders","mission","missionXpPercent","players","times","waves"],
 									"additionalProperties": false
 								}
 							}
@@ -67325,7 +67330,11 @@
 										"groups": {"type":"array","items":{"type":"object","properties":{"extended":{"type":"boolean"},"x1000":{"type":"boolean"}},"required":["extended","x1000"],"additionalProperties":false},"description":"Every difficulty of the mission with star times"},
 										"map": {"type":"string"},
 										"mission": {"type":"string","description":"The mission's popfile name, lower case"},
-										"teams": {"type":"array","items":{"type":"object","properties":{"clears":{"type":"number","description":"Ranked clears that count for the times"},"teamSize":{"type":"number"},"times":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"waves":{"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"number"}},"description":"Of each wave, in order, an empty list for a wave without star times; empty when only the clears are known"}},"required":["clears","teamSize","times","waves"],"additionalProperties":false},"description":"Smallest team first; empty while there are no star times"},
+										"teams": {
+											"type": "array",
+											"items": {"type":"object","properties":{"clears":{"type":"number","description":"Ranked clears that count for the times"},"estimated":{"type":"boolean","description":"The times do not come from real clears alone yet"},"teamSize":{"type":"number"},"times":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"waves":{"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"number"}},"description":"Of each wave, in order, an empty list for a wave without star times; empty when nothing is known of the waves"}},"required":["clears","estimated","teamSize","times","waves"],"additionalProperties":false},
+											"description": "Smallest team first; empty while there are no star times"
+										},
 										"x1000": {"type":"boolean"}
 									},
 									"required": ["extended","groups","map","mission","teams","x1000"],

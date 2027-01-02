@@ -33,6 +33,8 @@ import { payOwedStars } from "./mvm-star-rewards";
 const DAY_MS = 86_400_000;
 const MONGO_ID = 24;
 const MAP = "mvm_alps";
+/** One star: its star times are those of any mission with one wave. */
+const SLOW = 2400;
 const WAS = "mvm_alps_solo_one_mann_army";
 const NOW = "mvm_alps_int_solo_one_mann_army";
 
@@ -59,7 +61,7 @@ beforeEach(async () => {
 
 /**
  * A and B finish the mission under a name; the XP A got. The credits are too
- * few for a bonus, so it is the XP of new best times alone.
+ * few and the run too slow for a bonus, so it is the XP of new best times alone.
  */
 async function finish(sim: SimServer, sessionKey: string, popfile: string) {
 	await GameRateWindowModel.deleteMany({});
@@ -68,7 +70,12 @@ async function finish(sim: SimServer, sessionKey: string, popfile: string) {
 	const result = await run(
 		sim,
 		"mvm.mission.complete",
-		complete(sessionKey, { creditsAcquired: 700, map: MAP, popfile })
+		complete(sessionKey, {
+			creditsAcquired: 700,
+			durationSec: SLOW,
+			map: MAP,
+			popfile,
+		})
 	);
 	const { best } = result as unknown as { best: number | null };
 	return { best, xp: (await xpOf(A)) - before };

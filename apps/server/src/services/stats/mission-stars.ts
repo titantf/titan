@@ -21,10 +21,15 @@ import {
 import { MVM_RATING } from "@hype/game-contract";
 
 import { notFound } from "../../lib/http";
+import {
+	listedTimes,
+	missionFacts,
+} from "../game/presentation-gamemodes/mvm-star-start";
 import { starPlansOf } from "../game/presentation-gamemodes/mvm-star-times";
 import { NOT_AFK } from "../game/presentation-gamemodes/mvm-times";
 import { cached, STALE_MS } from "./cache";
 import {
+	catalogue,
 	mapKey,
 	missionId,
 	missionRecords,
@@ -48,35 +53,48 @@ const PAIR = {
 	x1000: { $eq: ["$x1000", true] },
 } as const;
 
-/** A mission with star times. */
+/** A mission with star times, or with clears on the way to them. */
 export interface Starred {
+	/** The difficulties whose star times come from its robots or its clears. */
 	groups: Set<MissionTimeGroup>;
 	map: string;
 	/** Every way its star times name it. */
 	savedAs: SavedAs[];
 }
 
-/** Every mission with star times, by id. */
+/** Every mission with something saved for its star times, by id. */
 export const starredMissions = (): Promise<Map<string, Starred>> =>
 	cached(
 		"mission-stars:missions",
 		STARRED_CACHE_MS,
 		async () => {
-			const rows = await NovusStarTimesModel.aggregate<Row>([
-				{
-					$match: {
-						$or: [
-							{ load: { $exists: true } },
-							{ clears: { $gte: MVM_RATING.clearsNeeded } },
-						],
+			const rows = await NovusStarTimesModel.aggregate<Row<{ known: boolean }>>(
+				[
+					{
+						$match: {
+							$or: [{ load: { $exists: true } }, { clears: { $gt: 0 } }],
+						},
 					},
-				},
-				{ $group: { _id: PAIR } },
-				{ $limit: MAX_PAIRS },
-			]);
+					{
+						$group: {
+							_id: PAIR,
+							known: {
+								$max: {
+									$or: [
+										{ $gte: ["$clears", MVM_RATING.clearsNeeded] },
+										{ $eq: [{ $type: "$load" }, "object"] },
+									],
+								},
+							},
+						},
+					},
+					{ $limit: MAX_PAIRS },
+				]
+			);
 			const out = new Map<string, Starred>();
 			for (const {
 				_id: { extended, map, popfile, x1000 },
+				known,
 			} of rows) {
 				const id = missionId({ map, popfile });
 				const found: Starred = out.get(id) ?? {
@@ -85,7 +103,9 @@ export const starredMissions = (): Promise<Map<string, Starred>> =>
 					savedAs: [],
 				};
 				out.set(id, found);
-				found.groups.add(missionTimeGroup(x1000, extended));
+				if (known) {
+					found.groups.add(missionTimeGroup(x1000, extended));
+				}
 				if (
 					!found.savedAs.some((s) => s.map === map && s.popfile === popfile)
 				) {
@@ -96,6 +116,21 @@ export const starredMissions = (): Promise<Map<string, Starred>> =>
 		},
 		STALE_MS
 	);
+
+const NORMAL = missionTimeGroup(false, false);
+
+/**
+ * The difficulties to pick from: those with robots or clears, and normal, which
+ * every mission of the servers' lists has star times for (#7008).
+ */
+async function starGroups(id: string, map: string, stars?: Starred) {
+	const facts = await missionFacts({ map, popfile: id });
+	return MISSION_TIME_GROUPS.filter(
+		(group) =>
+			stars?.groups.has(group) ||
+			(group === NORMAL && listedTimes(facts, 1) !== null)
+	);
+}
 
 /**
  * The star times of a mission at one difficulty, per team size. Without a
@@ -108,13 +143,14 @@ export async function missionStars(wanted: {
 	x1000?: boolean;
 }): Promise<MissionStars> {
 	const id = missionId({ map: "", popfile: wanted.mission });
-	const [records, starred] = await Promise.all([
+	const [records, starred, listed] = await Promise.all([
 		missionRecords(),
 		starredMissions(),
+		catalogue(),
 	]);
 	const record = records.get(id);
 	const stars = starred.get(id);
-	const map = record?.map ?? stars?.map;
+	const map = record?.map ?? stars?.map ?? listed.get(id)?.map;
 	if (map === undefined) {
 		throw notFound("No such mission");
 	}
@@ -126,7 +162,7 @@ export async function missionStars(wanted: {
 		`mission-stars:${id}:${best}:${wanted.team ?? "all"}`,
 		CACHE_MS,
 		() =>
-			starPlansOf(stars?.savedAs ?? [], {
+			starPlansOf(stars?.savedAs ?? [{ map, popfile: id }], {
 				extendedUpgrades: extended,
 				teamSize: wanted.team,
 				x1000,
@@ -134,9 +170,10 @@ export async function missionStars(wanted: {
 	);
 	return {
 		extended,
-		groups: MISSION_TIME_GROUPS.filter((group) => stars?.groups.has(group)).map(
-			(group) => ({ extended: group.extended, x1000: group.x1000 })
-		),
+		groups: (await starGroups(id, map, stars)).map((group) => ({
+			extended: group.extended,
+			x1000: group.x1000,
+		})),
 		map,
 		mission: id,
 		teams,

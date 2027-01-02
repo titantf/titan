@@ -81,6 +81,32 @@ describe("a bonus that is paid later", () => {
 		expect(rolls).toHaveLength(1);
 	});
 
+	test("is paid once for an episode nobody has a row of star times for", async () => {
+		await mvmServer(app);
+		await NovusMissionCompletionModel.create({
+			...FIELD,
+			bonusXp: 500,
+			completedAt: new Date("2026-12-01T12:00:00Z"),
+			creditGrade: "A+",
+			map: "mvm_ma_ep3_3_v5_int",
+			popfile: "mvm_ma_ep3_3_v5_int_default",
+			sessionId: "d".repeat(24),
+			steamId: A,
+			time: 70, // under three minutes, and still not too short for rewards
+			unranked: "",
+			waves: WAVES,
+			wavesPlayed: WAVES,
+		});
+		const before = await xpOf(A);
+		expect((await rateAgain()).runs).toBe(1);
+		expect((await xpOf(A)) - before).toBe(1000);
+		expect(
+			await NovusMissionCompletionModel.findOne({ steamId: A }).lean()
+		).toMatchObject({ bonusXp: 1500, stars: 5 });
+		expect((await rateAgain()).runs).toBe(0);
+		expect((await xpOf(A)) - before).toBe(1000);
+	});
+
 	test("pays the red gems with the first bonus, for a run on our own server", async () => {
 		await mvmServer(app);
 		const ours = await GameServerModel.findOne({ trust: "official" }).lean();

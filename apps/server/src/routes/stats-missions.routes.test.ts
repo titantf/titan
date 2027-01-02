@@ -149,18 +149,26 @@ describe("the stars of the missions", () => {
 		x1000: false,
 	};
 
-	test("a mission without star times is a 200 without teams", async () => {
+	const SIZES = Array.from({ length: 10 }, (_, i) => i + 1);
+
+	test("a mission nobody played has estimated star times for every team size", async () => {
 		const res = await app.request(STARS);
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toStartWith("public");
-		expect(await res.json()).toEqual({
+		const { teams, ...rest } = (await res.json()) as MissionStars;
+		expect(rest).toEqual({
 			extended: false,
-			groups: [],
+			groups: [{ extended: false, x1000: false }],
 			map: "mvm_coaltown",
 			mission: "mvm_coaltown",
-			teams: [],
 			x1000: false,
 		});
+		expect(teams.map((team) => team.teamSize)).toEqual(SIZES);
+		for (const { clears, estimated, times } of teams) {
+			expect({ clears, estimated }).toEqual({ clears: 0, estimated: true });
+			expect([...times].sort((a, b) => a - b)).toEqual(times);
+			expect(times[0]).toBeGreaterThan(0);
+		}
 	});
 
 	test("the star times per team size and difficulty, as documented", async () => {
@@ -168,15 +176,17 @@ describe("the stars of the missions", () => {
 			{ ...row, teamSize: 6, times: [100, 200, 300, 400] },
 			{ ...row, teamSize: 1, times: [500, 600, 700, 800] },
 			{ ...row, teamSize: 1, times: [900, 1000, 1100, 1200], x1000: true },
-			// Too few clears and no robots: no star times yet.
+			// Too few clears and no robots: still estimated.
 			{ ...row, clears: 2, teamSize: 3, times: [10, 20, 30, 40] },
 		]);
 		const body = await read<MissionStars>(STARS);
 		expect(() => missionStarsResponse.parse(body)).not.toThrow();
-		expect(body.teams).toEqual([
-			{ clears: 50, teamSize: 1, times: [500, 600, 700, 800], waves: [] },
-			{ clears: 50, teamSize: 6, times: [100, 200, 300, 400], waves: [] },
+		expect(body.teams.map((team) => team.teamSize)).toEqual(SIZES);
+		expect(body.teams.filter((team) => !team.estimated)).toMatchObject([
+			{ clears: 50, teamSize: 1, times: [500, 600, 700, 800] },
+			{ clears: 50, teamSize: 6, times: [100, 200, 300, 400] },
 		]);
+		expect(body.teams[2]).toMatchObject({ clears: 2, estimated: true });
 		expect(body.groups).toEqual([
 			{ extended: false, x1000: false },
 			{ extended: false, x1000: true },
@@ -186,7 +196,9 @@ describe("the stars of the missions", () => {
 		expect(hard.teams.map((team) => team.times)).toEqual([
 			[900, 1000, 1100, 1200],
 		]);
-		expect((await read<MissionStars>(`${STARS}&team=2`)).teams).toEqual([]);
+		expect((await read<MissionStars>(`${STARS}&team=2`)).teams).toMatchObject([
+			{ clears: 0, estimated: true, teamSize: 2 },
+		]);
 	});
 
 	test("the most stars of the ranked runs, everybody's and a player's own", async () => {

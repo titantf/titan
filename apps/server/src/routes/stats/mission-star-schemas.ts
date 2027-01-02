@@ -46,12 +46,15 @@ export const missionStarsResponse = z.object({
 		.array(
 			z.object({
 				clears: z.number().describe("Ranked clears that count for the times"),
+				estimated: z
+					.boolean()
+					.describe("The times do not come from real clears alone yet"),
 				teamSize: z.number(),
 				times: starTimes,
 				waves: z
 					.array(z.array(z.number()).max(4))
 					.describe(
-						"Of each wave, in order, an empty list for a wave without star times; empty when only the clears are known"
+						"Of each wave, in order, an empty list for a wave without star times; empty when nothing is known of the waves"
 					),
 			})
 		)

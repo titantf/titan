@@ -12,6 +12,10 @@ import {
 	type MvmStarTimes,
 	type MvmWaveLoad,
 	mvmStarPlan,
+	normalLoad,
+	objectiveStarTimes,
+	objectiveTeamFactor,
+	typicalStarTimes,
 } from "./index";
 
 const wave = (extra: Partial<MvmWaveLoad> = {}): MvmWaveLoad => ({
@@ -195,9 +199,111 @@ describe("recorded clears", () => {
 	});
 
 	it("without a readable mission only enough of them count", () => {
-		expect(plan(10, null)).toEqual({ times: cleared, waves: [] });
+		expect(plan(10, null)).toEqual({
+			estimated: false,
+			times: cleared,
+			waves: [],
+		});
 		expect(plan(9, null)).toBeNull();
 		expect(mvmStarPlan({ ...NONE, load: null, team: solo })).toBeNull();
+	});
+});
+
+describe("a mission whose file says nothing of its length", () => {
+	const mission = (episode: string) => `mvm_ma_${episode}_3_v4_int_default`;
+	const listed: MvmStarTimes = [645, 735, 945, 1530];
+	const cleared: MvmStarTimes = [700, 800, 1000, 1600];
+	const plan = (clears: number, waves: number | null = 7) =>
+		mvmStarPlan({
+			cleared: clears > 0 ? cleared : null,
+			clears,
+			listed: { times: listed, waves },
+			load: null,
+			team: solo,
+		});
+
+	it("starts from the list, and the clears take over step by step", () => {
+		expect(plan(0)).toEqual({ estimated: true, times: listed, waves: [] });
+		expect(plan(5)?.estimated).toBe(true);
+		expect(plan(5)?.times).toEqual([675, 770, 975, 1565]);
+		expect(plan(10)).toEqual({ estimated: false, times: cleared, waves: [] });
+	});
+
+	it("one wave takes as long as the mission", () => {
+		expect(plan(0, 1)?.waves).toEqual([listed]);
+	});
+
+	it("the robots come before the list", () => {
+		const own = mvmStarPlan({
+			...NONE,
+			listed: { times: listed, waves: 1 },
+			load: oneWave,
+			team: solo,
+		});
+		expect(own?.times).toEqual(estimate(oneWave, solo).times);
+	});
+
+	it("an episode has times for each team size, whatever its version", () => {
+		expect(objectiveStarTimes(mission("ep2"), 4)).toEqual(listed);
+		expect(objectiveStarTimes("mvm_ma_ep2_4_v9_exp_default", 4)).toEqual(
+			listed
+		);
+		const five = (teamSize: number) =>
+			objectiveStarTimes(mission("ep2"), teamSize)?.[0] ?? 0;
+		expect(five(1)).toBeGreaterThan(five(4));
+		expect(five(8)).toBeLessThan(five(4));
+		expect(objectiveStarTimes("mvm_ma_test_expert", 4)).toBeNull();
+		expect(objectiveTeamFactor("mvm_coaltown", 4)).toBeNull();
+	});
+
+	it("an episode takes longer at a harder difficulty", () => {
+		const [normal, hard, nightmare] = (
+			[undefined, "hard", "nightmare"] as const
+		).map(
+			(runMode) => objectiveStarTimes(mission("ep2"), 4, runMode)?.[0] ?? 0
+		);
+		expect(hard).toBeGreaterThan(normal ?? 0);
+		expect(nightmare).toBeGreaterThan(hard ?? 0);
+	});
+
+	it("the episode on a clock is the same for everybody", () => {
+		const times = objectiveStarTimes(mission("ep9"), 4);
+		expect(times).not.toBeNull();
+		expect(objectiveStarTimes(mission("ep9"), 1)).toEqual(times);
+		expect(objectiveStarTimes(mission("ep9"), 10, "nightmare")).toEqual(times);
+		expect(objectiveTeamFactor(mission("ep9"), 1)).toBe(1);
+	});
+
+	it.each(["ep3", "ep12b2", "ep12b3"])(
+		"%s is short, and never too short for rewards",
+		(episode) => {
+			const times = objectiveStarTimes(mission(episode), 4);
+			expect(times?.[0]).toBeLessThan(MVM_SHORT_MISSION.belowSec);
+			// The servers send nothing of it: only robots make a mission short.
+			expect(isShortMission([])).toBe(false);
+		}
+	);
+
+	it("any other mission gets the usual length of its difficulty", () => {
+		const times = (waves: number, tier = "advanced", teamSize = 4) =>
+			typicalStarTimes({ teamSize, tier, waves });
+		expect(times(7)).toEqual([1155, 1470, 1890, 2625]);
+		expect(times(7, "intermediate")[0]).toBeLessThan(times(7)[0]);
+		expect(times(7, "advanced", 8)[0]).toBeLessThan(times(7)[0]);
+		expect(times(1)[0]).toBe(790);
+		expect(times(7, "constructor")[0]).toBe(1040);
+	});
+
+	it("robots read for another team size are scaled as the servers do", () => {
+		expect(normalLoad(oneWave.waves, 6)).toEqual(oneWave);
+		expect(normalLoad(oneWave.waves, 10)).toMatchObject({
+			healthPercent: 140,
+			keepPercent: 100,
+		});
+		expect(normalLoad(oneWave.waves, 1)).toMatchObject({
+			healthPercent: 50,
+			keepPercent: 50,
+		});
 	});
 });
 

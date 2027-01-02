@@ -30,6 +30,10 @@ const novusStarTimesSchema = new Schema(
 		load: { type: loadSchema },
 		map: { required: true, type: String },
 		popfile: { default: "", type: String },
+		/**
+		 * 0: the clears of every team size, as a team of four needs them. Missions
+		 * with objectives have this one row (#7008).
+		 */
 		teamSize: { required: true, type: Number },
 		/** The clears' slowest seconds for 5, 4, 3 and 2 stars, in that order; empty without clears. */
 		times: { default: [], type: [Number] },

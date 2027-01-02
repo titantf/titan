@@ -84,6 +84,7 @@ static void Records_ReadLimits(int client, JSONObject row)
 	int four[RATING_TIMES];
 	JSONArray list = view_as<JSONArray>(row.Get("times"));
 	g_Records[client].hasTimes = Records_ReadFour(list, four);
+	g_Records[client].estimated = row.HasKey("estimated") && row.GetBool("estimated");
 	g_Records[client].limits.PushArray(four);
 	delete list;
 	list = view_as<JSONArray>(row.Get("waves"));

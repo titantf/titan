@@ -69,6 +69,7 @@ export * from "./presentation-gamemodes/mvm";
 export * from "./presentation-gamemodes/mvm-challenges";
 export { WAVE30_ADVENTURES } from "./presentation-gamemodes/mvm-challenges-30wave";
 export * from "./presentation-gamemodes/mvm-estimate";
+export * from "./presentation-gamemodes/mvm-objective-times";
 export * from "./presentation-gamemodes/mvm-rating";
 export * from "./presentation-gamemodes/mvm-record-rewards";
 export * from "./presentation-gamemodes/mvm-records";

@@ -1,7 +1,7 @@
 // titan-mvm: what the loaded mission file holds (#1483). Each wave's robots, giants and tanks with
 // their health, and the seconds they need to spawn, summed up for the website, which works out the
 // star times from them (packages/game-contract, mvm-estimate.ts). Without a file that can be read
-// nothing is sent and only recorded clears make star times.
+// nothing is sent: the website's own list and recorded clears make the star times.
 //
 // The file is read as TF2 reads it: KeyValues with "#base" files, also from inside its packages.
 // Robots and whole groups take what they do not say themselves from their "Template". Support
@@ -15,7 +15,7 @@
 //   rating: read <file>: <n> waves, <r> robots, <g> giants, <t> tanks, <h> health, <s> s to spawn
 //   rating: <file> does not say how long wave <n>[, <n>] takes, no star times for it
 //   rating: <file> does not say how long it takes, no star times from it
-//   rating: <file> is Machine Attacks, its star times come from the first ranked clears
+//   rating: <file> is Machine Attacks, its star times come from the website's list and the ranked clears
 //   rating: <file> has more waves than the website takes (<n>), no star times from it
 
 #define LOAD_DEPTH 8      // templates of templates
@@ -256,7 +256,7 @@ static void Load_Waves(KeyValues kv, const char[] path)
 	}
 	else if (Mvm_MapContains("mvm_ma_"))
 	{
-		LogMessage("rating: %s is Machine Attacks, its star times come from the first ranked clears", path);
+		LogMessage("rating: %s is Machine Attacks, its star times come from the website's list and the ranked clears", path);
 	}
 	else if (unknown == count)
 	{

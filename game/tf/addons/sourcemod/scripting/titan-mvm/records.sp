@@ -88,6 +88,7 @@ enum struct RecordsState
 	ArrayList teams;
 	bool sizes;        // some team size has star times
 	bool hasTimes;     // this one does
+	bool estimated;    // they are not from recorded clears alone yet
 	ArrayList limits;  // the slowest seconds for 5, 4, 3 and 2 stars: row 0 the mission, then each wave
 	bool board;        // the website has the lines below
 	char ownId[RECORDS_RUN_ID]; // the player's best run, empty for none

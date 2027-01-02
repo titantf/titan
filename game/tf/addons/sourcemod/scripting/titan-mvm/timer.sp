@@ -353,14 +353,15 @@ static bool Timer_Side(int client, TimerView view, bool names, char[] out, int m
 		Timer_Record(view.wave, names, holder, sizeof(holder));
 		FormatEx(title, sizeof(title), "Wave %d", view.wave);
 		Timer_PanelText(title, show, Times_WaveBest(client, view.wave), Times_WaveBest(0, view.wave), holder, view.waveMs - lost,
-			counting, known, limits, clock == TIMER_CLOCK_BOTH ? TIMES_STATE_RANKED : state, wave, sizeof(wave));
+			counting, known, limits, clock == TIMER_CLOCK_BOTH ? TIMES_STATE_RANKED : state, wave, sizeof(wave),
+			Rating_Estimated());
 	}
 	if (clock != TIMER_CLOCK_WAVE)
 	{
 		known = Rating_MissionLimits(limits);
 		Timer_Record(0, names, holder, sizeof(holder));
 		Timer_PanelText("Mission", show, Times_MissionBest(client), Times_MissionBest(0), holder, view.runMs - lost,
-			counting, known, limits, state, mission, sizeof(mission));
+			counting, known, limits, state, mission, sizeof(mission), Rating_Estimated());
 	}
 	Timer_JoinPanel(wave, mission, out, maxlen);
 	if (out[0] == '\0')

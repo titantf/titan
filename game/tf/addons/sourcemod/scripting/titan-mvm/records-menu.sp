@@ -273,7 +273,7 @@ void Records_ShowMission(int client)
 		g_Records[client].limits.GetArray(0, times);
 		Records_StarTimes(times, 0, stars, sizeof(stars));
 		Records_StarTimes(times, 2, rest, sizeof(rest));
-		Format(stars, sizeof(stars), "%s\n%s", stars, rest);
+		Format(stars, sizeof(stars), "%s\n%s%s", stars, rest, g_Records[client].estimated ? " (estimated)" : "");
 	}
 	else
 	{

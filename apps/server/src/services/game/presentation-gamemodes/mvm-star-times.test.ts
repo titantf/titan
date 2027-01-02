@@ -78,6 +78,7 @@ describe("mvm star times", () => {
 	const none = {
 		best: [],
 		bestMs: [],
+		estimated: false,
 		holders: [],
 		mission: { best: 100, bestMs: 0, holder: "" },
 		missionXpPercent: 100,
@@ -218,7 +219,11 @@ describe("mvm star times", () => {
 	test("the robots of the mission give star times for it and its waves", async () => {
 		const sim = await server();
 		const answer = await read(sim, { load: LOAD });
-		expect(answer).toMatchObject({ clears: 0, times: LOAD_TIMES });
+		expect(answer).toMatchObject({
+			clears: 0,
+			estimated: true,
+			times: LOAD_TIMES,
+		});
 		expect(answer.waves).toEqual(
 			Array.from({ length: WAVES }, () => [135, 170, 220, 300])
 		);
@@ -323,23 +328,28 @@ describe("the star times of any mission, for the in-game records", () => {
 		clearCache();
 		const res = await sim.request("GET", PATH);
 		expect(res.status).toBe(200);
-		expect((await res.json()) as MissionStars).toEqual({
+		const { teams, ...rest } = (await res.json()) as MissionStars;
+		expect(rest).toEqual({
 			extended: false,
 			groups: [{ extended: false, x1000: false }],
 			map: FIELD.map,
 			mission: FIELD.popfile,
-			teams: [
-				{
-					clears: 0,
-					teamSize: FIELD.teamSize,
-					times: LOAD_TIMES,
-					waves: Array.from({ length: WAVES }, () => wave),
-				},
-			],
 			x1000: false,
 		});
+		expect(teams.find((team) => team.teamSize === FIELD.teamSize)).toEqual({
+			clears: 0,
+			estimated: true,
+			teamSize: FIELD.teamSize,
+			times: LOAD_TIMES,
+			waves: Array.from({ length: WAVES }, () => wave),
+		});
+		// The same robots give every other team size its times.
+		const everySize = Array.from({ length: 10 }, (_, i) => i + 1);
+		expect(teams.map((team) => team.teamSize)).toEqual(everySize);
 		const other = await sim.request("GET", `${PATH}&extended=1`);
-		expect(await other.json()).toMatchObject({ extended: true, teams: [] });
+		const long = (await other.json()) as MissionStars;
+		expect(long.extended).toBe(true);
+		expect(long.teams.map((team) => team.teamSize)).toEqual(everySize);
 	});
 
 	test("a mission nobody knows is a 404", async () => {

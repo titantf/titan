@@ -26,7 +26,6 @@ import {
 	ECONOMY_XP_BASE,
 	MVM_AFK,
 	MVM_CREDIT_GRADES,
-	MVM_ESTIMATE,
 	MVM_RATING,
 	MVM_RECORD_REWARDS,
 	MVM_SHORT_MISSION,
@@ -125,9 +124,8 @@ describe("MvM mission ratings", () => {
 			`adds up to **+${percent(starBonus[5] + creditBonus["A+"])}** of the mission's XP`
 		);
 		expect(levelsText).toContain(`Until there are ${clearsNeeded} of them`);
-		expect(MVM_ESTIMATE.knownWaves).toBe(0.5);
 		expect(levelsText).toContain(
-			`at least half of a mission's waves, the mission has no star times before its ${clearsNeeded}th finished run`
+			`Star times say **estimated** until there are ${clearsNeeded} finished ranked runs`
 		);
 		expect(minWaveShare).toBe(0.5);
 		expect(levelsText).toContain(
