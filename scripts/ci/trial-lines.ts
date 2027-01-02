@@ -12,6 +12,12 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 /** Lines of trials alone. One more is one machine less for the pushes to main. */
 export const LINES = [3, 4, 5, 6, 12];
 
+/** The line of game trials alone: no server test, build or website check stands in it (#7103). */
+export const GAME = 7;
+
+/** All that a game trial may ask for: the plugins, and what a change of plugins needs beside them. */
+const GAME_JOBS = new Set(["plugins", "tests-0", "types"]);
+
 /** Extra lines of trials, one job at a time, only while more than KEEP machines are free. */
 export const EXTRA = [13, 14, 15, 16, 17, 18, 19];
 
@@ -86,7 +92,7 @@ const minutesOf = (name: string): number =>
 
 /** Minutes of work in each line: all of a waiting job, half of a running one. */
 export function workInLines(jobs: TrialJob[]): Map<number, number> {
-	const work = new Map([...LINES, ...EXTRA].map((line) => [line, 0]));
+	const work = new Map([...LINES, GAME, ...EXTRA].map((line) => [line, 0]));
 	for (const { name, status } of jobs) {
 		const line = Number(LINE.exec(name)?.[1]);
 		const before = work.get(line);
@@ -118,8 +124,14 @@ export function trialJobs(parts: string, groups: number[]): [string, string][] {
 	return jobs;
 }
 
+/** True for a trial of the plugins without other test groups and without a build. */
+export const isGameTrial = (jobs: [string, string][]): boolean =>
+	jobs.some(([key]) => key === "plugins") &&
+	jobs.every(([key]) => GAME_JOBS.has(key));
+
 /**
- * Longest jobs first, each into the line with the least work. `turn` (the run
+ * Longest jobs first, each into the line with the least work. A game trial may also
+ * take the line GAME, and does so when no other is shorter. `turn` (the run
  * number) picks the first of equal lines, so that runs sent together, which do
  * not see each other yet, do not all start in the same one. A job that would wait
  * takes an empty extra line while more than KEEP of the `free` machines are left.
@@ -133,7 +145,7 @@ export function chooseLines(
 	const left = new Map(work);
 	const turned = (lines: number[]) =>
 		lines.map((_, i) => lines[(i + turn) % lines.length] as number);
-	const order = turned(LINES);
+	const order = isGameTrial(jobs) ? [GAME, ...turned(LINES)] : turned(LINES);
 	const extra = turned(EXTRA);
 	const chosen: Record<string, number> = {};
 	let spare = free - KEEP;

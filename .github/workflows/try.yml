@@ -17,7 +17,9 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 # Main's checks get the machines first: the jobs of these runs take turns in five lines
 # that only they use, one job per line (list in ci.yml). The job `lines` puts each job in
 # the line with the least work (scripts/ci/trial-lines.ts), so a small run does not wait
-# behind a large one while another line is nearly empty. With eight lines the jobs of a
+# behind a large one while another line is nearly empty. A trial of the plugins, with at
+# most types and test group 0 beside them, has side-7 to itself: no test or build of
+# another change stands before it (#7103). With eight lines the jobs of a
 # push waited 2 minutes for a machine instead of 10 seconds. A job that would still wait
 # takes one of seven extra lines, but only while machines are free beside those a push needs (#2980).
 # There is no limit on whole runs: with one, a run that waited for its last job held

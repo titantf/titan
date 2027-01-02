@@ -3,6 +3,8 @@ import {
 	chooseLines,
 	EXTRA,
 	freeBeside,
+	GAME,
+	isGameTrial,
 	KEEP,
 	LINES,
 	noServer,
@@ -133,9 +135,51 @@ describe("the line of each job", () => {
 		);
 		for (const turn of [0, 1, 2]) {
 			expect(
-				chooseLines(trialJobs("plugins", []), workInLines(busy), turn)
-			).toEqual({ plugins: 12 });
+				chooseLines(trialJobs("types", []), workInLines(busy), turn)
+			).toEqual({ types: 12 });
 		}
+	});
+
+	describe("the line of game trials", () => {
+		const full = LINES.flatMap((line) => [
+			waiting(`Tests (0), side-${line}`),
+			waiting(`Tests (1), side-${line}`),
+			waiting(`Build, side-${line}`),
+		]);
+
+		test("plugins, their test group and types do not wait behind other trials", () => {
+			for (const turn of [0, 1, 2]) {
+				expect(
+					chooseLines(
+						trialJobs("lint types tests plugins", [0]),
+						workInLines(full),
+						turn
+					)
+				).toEqual({ plugins: GAME, "tests-0": GAME, types: GAME });
+			}
+		});
+
+		test("no other trial takes it, also when it is empty and all others are full", () => {
+			for (const jobs of [
+				ALL,
+				trialJobs("tests plugins", [0, 1]),
+				trialJobs("types build plugins", []),
+				trialJobs("types tests", [0]),
+				trialJobs("types", []),
+			]) {
+				expect(isGameTrial(jobs)).toBe(false);
+				const lines = chooseLines(jobs, workInLines(full), 0);
+				expect(Object.values(lines)).not.toContain(GAME);
+			}
+		});
+
+		test("a shorter usual line is better than a long one of its own", () => {
+			const own = [1, 2, 3].map(() => waiting(`Game plugins, side-${GAME}`));
+			const work = workInLines([...own, ...full.slice(3)]);
+			expect(chooseLines(trialJobs("plugins", []), work, 1)).toEqual({
+				plugins: LINES[0] as number,
+			});
+		});
 	});
 
 	describe("the extra lines", () => {
