@@ -11,6 +11,7 @@
 //     {{AOT}}   Attack on Teufort        {{MA}}   Machine Attacks maps (mvm_ma_)
 //     {{BLU}}   Attack on Teufort while the players are on BLU (#3560)
 //     {{SF2}}   Slender Fortress         {{x10}}  server type with x10
+//     {{FF2}}   Freak Fortress, on its own server only (#7065)
 //     {{MINI}}  minigame servers (Minigames, TF2 Ware, Wario Ware, Slide; only goal
 //               contracts there too, see {{DR}})
 //     {{IDLE}}  Idle servers: the tips about that server (#1815)
@@ -166,7 +167,8 @@ char g_sTips[][] =
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{cmd:sm_dailies}}Collect free gems with `/dailies`: 10 gems a day just for visiting the website.",
 	"Type `/hop` to jump to another Titan server, by region or by mode.",
-	"{{REG}}{{cmd:sm_nominate}}{{cmd:sm_rtv}}{{file:addons/sourcemod/extensions/cbasenpc.ext.2.tf2.so}}Slender Fortress is back! Type `/nominate` to pick one of its maps, then `/rtv` to ask for the map vote.",
+	"{{not:FF2}}Looking for Freak Fortress? It has its own server in Malaysia. Type `/hop` and pick By mode to join it.",
+	"{{REG}}{{not:FF2}}{{cmd:sm_nominate}}{{cmd:sm_rtv}}{{file:addons/sourcemod/extensions/cbasenpc.ext.2.tf2.so}}Slender Fortress is back! Type `/nominate` to pick one of its maps, then `/rtv` to ask for the map vote.",
 	"{{cmd:sm_guild}}Looking for people to play with? Type `/guild` to see who of your guild plays now, or to find a guild.",
 	"{{cmd:sm_invites}}Did a guild invite you? Type `/invites` to accept or decline it.",
 	"{{cmd:sm_wants}}See who wants to play what with `/wants`. Join in, and you hear of it once enough players are there.",
