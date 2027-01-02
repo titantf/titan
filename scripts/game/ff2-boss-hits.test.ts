@@ -31,6 +31,10 @@ describe("hits on the boss", () => {
 		);
 		expect(boss.match(/EmitGameSoundToClient\(/g)).toHaveLength(2);
 		expect(boss).not.toContain("ToAll(");
+		// A backstab with any knife, not only the Kunai, tells the two players (#7000).
+		expect(boss).toContain(
+			'if (custom == TF_CUSTOM_BACKSTAB)\n\t{\n\t\tBoss_Tell(attacker, "You BACKSTABBED the Boss!", client, "You have been BACKSTABBED!");'
+		);
 		// ownerid is who was airblasted, the boss, and userid the Pyro (#6409).
 		expect(boss).toContain(
 			'int client = GetClientOfUserId(event.GetInt("ownerid"));\n\tint pyro = GetClientOfUserId(event.GetInt("userid"));'

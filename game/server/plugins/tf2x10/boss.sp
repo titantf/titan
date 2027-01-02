@@ -6,6 +6,7 @@
 // - the Disciplinary Action gives crits while it is in the hand and 0.4 seconds longer.
 // - a backstab with the Conniver's Kunai gives 200 health, up to 500 over the Spy's own, and that goes down 99% slower.
 // - a crit with the Market Gardener in the air shows a short text to the two players, with the sound of a double donk.
+// - a backstab with any knife shows a short text to the two players (titantf/titan#7000).
 // - an airblast gives the boss 12% rage, with every flamethrower.
 //
 // tf2x10.sp includes this file and calls Boss_MapStart, Boss_Reset, Boss_OnHurt (event player_hurt), Boss_OnBlast (event
@@ -21,7 +22,7 @@
 #define WHIP_AGAIN   0.25 // the crits are renewed this often
 #define GARDENER     416 // Market Gardener
 #define GARDEN_SOUND "TFPlayer.DoubleDonk"
-#define GARDEN_Y     0.3 // of the screen, under the boss's health
+#define TEXT_Y       0.3 // of the screen, under the boss's health
 #define KUNAI        356 // Conniver's Kunai
 #define KUNAI_HEAL   200
 #define KUNAI_MOST   500 // over the Spy's own health
@@ -31,15 +32,15 @@
 static float g_fWhip[MAXPLAYERS + 1]; // when the crits are renewed
 static bool g_bWhip[MAXPLAYERS + 1]; // it was in the hand in the last step
 static float g_fKunai[MAXPLAYERS + 1]; // the health a backstab gave, with its fraction; 0: none to keep
-static bool g_bSeen[5]; // the log has its line of this map: outline, crits, health, garden, airblast
-static Handle g_hGarden; // the place of the text
+static bool g_bSeen[6]; // the log has its line of this map: outline, crits, health, garden, airblast, backstab
+static Handle g_hText; // the place of the text
 
 void Boss_MapStart()
 {
-	g_bSeen[0] = g_bSeen[1] = g_bSeen[2] = g_bSeen[3] = g_bSeen[4] = false;
-	if (g_hGarden == null)
+	g_bSeen[0] = g_bSeen[1] = g_bSeen[2] = g_bSeen[3] = g_bSeen[4] = g_bSeen[5] = false;
+	if (g_hText == null)
 	{
-		g_hGarden = CreateHudSynchronizer();
+		g_hText = CreateHudSynchronizer();
 	}
 	PrecacheScriptSound(GARDEN_SOUND);
 }
@@ -81,6 +82,8 @@ public void Boss_OnHurt(Event event, const char[] name, bool dontBroadcast)
 	int custom = event.GetInt("custom");
 	if (custom == TF_CUSTOM_BACKSTAB)
 	{
+		Boss_Tell(attacker, "You BACKSTABBED the Boss!", client, "You have been BACKSTABBED!");
+		Boss_Log(5, "a backstab tells both players");
 		if (index == KUNAI)
 		{
 			Boss_Heal(attacker);
@@ -166,11 +169,17 @@ static bool Boss_Outlines(int weapon, int index)
 		index != 230 && index != 526 && index != 752 && index != 30665;
 }
 
+/** A text of one second for the player who hit the boss, and one for the boss. */
+static void Boss_Tell(int client, const char[] text, int boss, const char[] bossText)
+{
+	SetHudTextParams(-1.0, TEXT_Y, 0.8, 255, 210, 80, 255, 0, 0.0, 0.0, 0.2);
+	ShowSyncHudText(client, g_hText, text);
+	ShowSyncHudText(boss, g_hText, bossText);
+}
+
 static void Boss_Garden(int client, int boss)
 {
-	SetHudTextParams(-1.0, GARDEN_Y, 0.8, 255, 210, 80, 255, 0, 0.0, 0.0, 0.2);
-	ShowSyncHudText(client, g_hGarden, "You MARKET GARDENED the Boss!");
-	ShowSyncHudText(boss, g_hGarden, "You have been MARKET GARDENED!");
+	Boss_Tell(client, "You MARKET GARDENED the Boss!", boss, "You have been MARKET GARDENED!");
 	EmitGameSoundToClient(client, GARDEN_SOUND);
 	EmitGameSoundToClient(boss, GARDEN_SOUND);
 	Boss_Log(3, "a Market Gardener crit in the air tells both players");

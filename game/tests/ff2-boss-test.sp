@@ -57,7 +57,7 @@ float g_flReady;     // how long until it could fire then
 float g_flCrits;     // when he last had crits
 bool g_bAir;         // he is to hit in a rocket jump
 float g_flHang[3];   // where he hangs in it
-int g_iTexts[2];     // Market Gardener texts since the step began: the soldier's and the boss's
+int g_iTexts[2];     // Market Gardener or backstab texts since the step began: the player's and the boss's
 int g_iDonks[2];     // and sounds
 int g_iOthers;       // texts and sounds that came to anybody else
 bool g_bCrit;        // the last hit was a crit
@@ -426,6 +426,7 @@ void Stab(int boss, int client, float waited)
 		{
 			return;
 		}
+		g_iTexts[0] = g_iTexts[1] = g_iOthers = 0;
 		if (!Behind(boss, client))
 		{
 			Check(false, "there is room behind the boss");
@@ -440,6 +441,7 @@ void Stab(int boss, int client, float waited)
 		return;
 	}
 	g_iStab = 0;
+	Check(g_iTexts[0] == 1 && g_iTexts[1] == 1 && g_iOthers == 0, "backstab: %d text for the Spy, %d for the boss, %d for others", g_iTexts[0], g_iTexts[1], g_iOthers);
 	int now = GetClientHealth(client);
 	int most = GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, client) + 500;
 	Check(now >= g_iHealth + 199 && now <= most, "the Kunai gives 200 health, at most %d (%d, then %d)", most, g_iHealth, now);

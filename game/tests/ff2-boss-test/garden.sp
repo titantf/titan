@@ -1,4 +1,4 @@
-// Part of ff2-boss-test.sp: the text and the sound of a Market Gardener crit, and who gets them.
+// Part of ff2-boss-test.sp: the texts of a Market Gardener crit and a backstab, the sound of the first, and who gets them.
 
 /** Whose text or sound this is. */
 void Count(int[] seen, const int[] clients, int count)
@@ -32,9 +32,9 @@ Action OnText(UserMsg id, BfRead msg, const int[] players, int count, bool relia
 	}
 	char text[64];
 	msg.ReadString(text, sizeof(text));
-	if (StrContains(text, "MARKET GARDENED") != -1)
+	if (StrContains(text, g_iStep == Step_Kunai ? "BACKSTABBED" : "MARKET GARDENED") != -1)
 	{
-		bool right = count == 1 && (StrContains(text, "You MARKET") == 0) == (GetClientUserId(players[0]) == g_iWho);
+		bool right = count == 1 && (StrContains(text, "You have been") != 0) == (GetClientUserId(players[0]) == g_iWho);
 		Count(g_iTexts, players, right ? count : 0);
 		g_iOthers += right ? 0 : 1;
 	}
