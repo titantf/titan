@@ -61,6 +61,7 @@ import {
 	applyXpCounters,
 } from "./progress";
 import { loadSeasonSection } from "./season";
+import { countStadiumPlay, stadiumXpBoost } from "./stadium-play";
 
 export {
 	PARTY_PACK_ACTIVE_MESSAGE,
@@ -104,6 +105,8 @@ export function register(): void {
 	onPlaytimeCount((ctx, input) => countEggPlay(ctx, input));
 	// The items they wear gain levels (#300).
 	onPlaytimeCount(countItemPlay);
+	// The pets in the stadium of the map get a little food from its holder (#6994).
+	onPlaytimeCount(countStadiumPlay);
 	// AFK seconds count in full (#799).
 	onPlaytimeCount(applyPlaytimeRewards);
 	// Season time played (#472): red and blu seconds, spectators excluded.
@@ -120,6 +123,8 @@ export function register(): void {
 	// A region owner's bonus, on top of the boosts above (services/titles).
 	registerXpBoostProvider(regionOwnerXpBoost, UNBOOSTED_REASONS);
 	registerXpBoostProvider(petXpBoost, UNBOOSTED_REASONS);
+	// The holder of the pet stadium of the map, and their guild (#6994).
+	registerXpBoostProvider(stadiumXpBoost, UNBOOSTED_REASONS);
 	// The Double XP cheat code, on top of every boost above (#264).
 	registerXpBoostProvider(doubleXpBoost, FIXED_REASONS);
 	registerLevelUpHook(grantLevelUpRewards);

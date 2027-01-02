@@ -1189,6 +1189,21 @@ Payload:
           "minimum": 0,
           "maximum": 12
         },
+        "petMessages": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "petName": {
           "type": "string",
           "maxLength": 32
@@ -2521,6 +2536,9 @@ Hot paths: none
       "minimum": 0,
       "maximum": 12
     },
+    "petMessages": {
+      "type": "boolean"
+    },
     "petName": {
       "type": "string",
       "maxLength": 32
@@ -2737,6 +2755,7 @@ Hot paths: none
     "panelInterval",
     "panelMode",
     "petDye",
+    "petMessages",
     "petName",
     "petSkin",
     "petType",

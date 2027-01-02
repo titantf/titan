@@ -172,6 +172,7 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	itemNotifications: "notice",
 	levelUpNotifications: "levelUp",
 	missions: "notice",
+	petMessages: "notice",
 	roundNotifications: "roundSummary",
 	tankNotifications: "notice",
 	unreadNotifications: "notice",

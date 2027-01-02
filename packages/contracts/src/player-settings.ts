@@ -246,6 +246,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"When other players finish a campaign contract or pack, in chat.",
 		}),
+		flag("petMessages", "Pet Stadium", true, {
+			description:
+				"A battle for the pet stadium of the map you play, round by round on your screen, and a line in chat when a pet of yours could take it, twice a map at most.",
+		}),
 		flag("waveNotifications", "Current Wave", true),
 		pick("levelUpNotifications", "Level Up", 1, [
 			"Off",

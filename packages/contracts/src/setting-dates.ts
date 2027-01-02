@@ -113,6 +113,7 @@ export const SETTING_DATES = {
 	notifications: {
 		"2026-12-24": ["contractSummary"],
 		"2026-12-29": ["campaignNotifications"],
+		"2027-01-02": ["petMessages"],
 	},
 	plus: {
 		"2026-12-23": ["chatPrefixColor"],

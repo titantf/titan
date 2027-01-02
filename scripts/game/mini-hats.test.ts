@@ -178,7 +178,7 @@ describe("hats on a pet", () => {
 		const dir = "game/server/plugins/pets_tf2/";
 		for (const [file, size] of [
 			["pet.sp", "scale"],
-			["stray-look.sp", "Pet_Drawn(type, scale)"],
+			["stand.sp", "Pet_Drawn(type, scale)"],
 		] as const) {
 			const scales = [
 				...read(dir + file).matchAll(/"m_flModelScale", (.+)\);/g),

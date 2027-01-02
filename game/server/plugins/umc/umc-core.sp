@@ -2683,6 +2683,7 @@ public UMC_OnFormatTemplateString(String:template[], maxlen, Handle:kv, const St
 	if (strlen(template) == 0)
 	{
 		strcopy(template, maxlen, map);
+		MarkStadium(template, maxlen, map);
 		return;
 	}
 
@@ -2691,6 +2692,24 @@ public UMC_OnFormatTemplateString(String:template[], maxlen, Handle:kv, const St
 	decl String:nomString[16];
 	GetConVarString(cvar_nommsg_disp, nomString, sizeof(nomString));
 	ReplaceString(template, maxlen, "{NOMINATED}", nomString, false);
+	MarkStadium(template, maxlen, map);
+}
+
+//titan (#6994): marks the map with the pet stadium of the day. pets_tf2 sets the convar; without it none is marked.
+//A Workshop map is in the list by its number, so its name on the row counts too.
+MarkStadium(String:row[], maxlen, const String:map[])
+{
+	new Handle:cvar = FindConVar("titan_stadium_today");
+	if (cvar == INVALID_HANDLE)
+	{
+		return;
+	}
+	decl String:today[MAP_LENGTH];
+	GetConVarString(cvar, today, sizeof(today));
+	if (today[0] != '\0' && (StrEqual(map, today, false) || StrEqual(row, today, false)))
+	{
+		StrCat(row, maxlen, " (pet stadium of the day)");
+	}
 }
 
 //Selects a random map from a category based off of the supplied weights for the maps.

@@ -226,14 +226,14 @@ public void Stray_OnNext(TitanEventStatus status, const char[] eventId, const ch
 	Stray_Plan(0.1);
 }
 
-static void Stray_Text(JSONObject from, const char[] key, char[] text, int maxlength)
+void Stray_Text(JSONObject from, const char[] key, char[] text, int maxlength)
 {
 	text[0] = '\0';
 	if (from.HasKey(key) && !from.IsNull(key) && from.GetString(key, text, maxlength))
 		ItemText(text, maxlength);
 }
 
-static int Stray_Int(JSONObject from, const char[] key, int other)
+int Stray_Int(JSONObject from, const char[] key, int other)
 {
 	return from.HasKey(key) && !from.IsNull(key) ? from.GetInt(key) : other;
 }

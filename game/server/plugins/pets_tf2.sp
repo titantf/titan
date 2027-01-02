@@ -52,6 +52,9 @@
 //     "[pets] stadium: <map>, held by <holder>".
 //   - #6994: !pets stadium is a menu: put a pet in, challenge the holder, feed a pet there and call it back
 //     (pets_tf2/stadium-menu.sp). One line for each: "[pets] stadium: <player> challenged <map> with 2 pets: won".
+//     The first pet in it stands in both spawn rooms with a sign (pets_tf2/stadium-pet.sp): "[pets] stadium pet: ...".
+//     Everybody can follow a battle (stadium-battle.sp), and a player who could take the stadium is told so after the
+//     first round and at the end of the map (stadium-remind.sp): "[pets] stadium: reminded 3 of 12 players".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -201,6 +204,7 @@ public void OnPluginEnd()
 		KillPet(i, false, true);
 	Npc_PluginEnd();
 	StrayLook_Remove(false);
+	StadiumPet_Remove();
 	TitanSpots_Cleanup();
 	Titan_EndEffectsNow();
 }
@@ -374,6 +378,7 @@ public Action Timer_Missing(Handle timer)
 {
 	RemovePetsIfLow();
 	StrayLook_Keep();
+	StadiumPet_Keep();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0 && !Item_Filled(i) && Loan_Type(i) == 0))
@@ -410,6 +415,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include <../titan-hud/unusual-pure.sp>
 #include "pets_tf2/space-pure.sp"
 #include "pets_tf2/item-pure.sp"
+#include "pets_tf2/stand.sp"
 #include "pets_tf2/stray-pure.sp"
 #include "pets_tf2/seals.sp"
 #include "pets_tf2/access.sp"
@@ -453,3 +459,6 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/stadium.sp"
 #include "pets_tf2/stadium-view.sp"
 #include "pets_tf2/stadium-menu.sp"
+#include "pets_tf2/stadium-pet.sp"
+#include "pets_tf2/stadium-battle.sp"
+#include "pets_tf2/stadium-remind.sp"

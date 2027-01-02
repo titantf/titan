@@ -212,6 +212,8 @@ export const gameSettingsSchema = z
 		// Side panel (#1413): seconds per page; 0 rotates, 1 shows all at once
 		panelInterval: z.number().int().min(5).max(30),
 		panelMode: zeroTo(1),
+		// Battles for the pet stadium of the map, and reminders of it (#6994)
+		petMessages: z.boolean(),
 		pyroVision: z.boolean(),
 		questNotifications: z.boolean(),
 		// `!radio` music volume in percent; never 0 (Stop does that)

@@ -45,6 +45,7 @@ setupHistoryDb();
 const MAP = "pl_upward";
 const NOW = new Date("2026-12-28T06:00:00Z");
 const HOUR_MS = 3_600_000;
+const DUSTBOWL = /dustbowl/i;
 const later = (hours: number) => new Date(NOW.getTime() + hours * HOUR_MS);
 const live = new AbortController().signal;
 
@@ -434,17 +435,37 @@ describe("a guild", () => {
 });
 
 test("a game server reads who holds its map, whatever its version", async () => {
-	expect(await stadiumForGame("koth_harvest_final", NOW)).toMatchObject({
+	expect(await stadiumForGame("koth_harvest_final", "SEA", NOW)).toMatchObject({
 		holder: "",
+		leadPet: null,
 		pets: 0,
 		stadium: true,
 	});
 	await enter(holder);
-	expect(await stadiumForGame(MAP, NOW)).toMatchObject({
+	expect(await stadiumForGame(MAP, "SEA", NOW)).toMatchObject({
 		holder: "holder",
 		lead: "Seal",
+		leadPet: { size: expect.any(Number), skin: expect.any(Number) },
 		pets: 1,
 		stadium: true,
 	});
-	expect((await stadiumForGame("pl_nowhere", NOW)).stadium).toBe(false);
+	expect((await stadiumForGame("pl_nowhere", "SEA", NOW)).stadium).toBe(false);
+});
+
+test("a game server reads the stadium of the day of its own region", async () => {
+	await openServer(["cp_dustbowl"], { region: "EU" });
+	expect(await stadiumForGame("cp_dustbowl", "EU", NOW)).toMatchObject({
+		today: true,
+		todayMap: "cp_dustbowl",
+		todayName: expect.stringMatching(DUSTBOWL),
+	});
+	expect(await stadiumForGame(MAP, "EU", NOW)).toMatchObject({
+		today: false,
+		todayMap: "cp_dustbowl",
+	});
+	expect(await stadiumForGame(MAP, "nowhere", NOW)).toMatchObject({
+		today: false,
+		todayMap: "",
+		todayName: "",
+	});
 });

@@ -64,6 +64,12 @@ const petStadiumSchema = new Schema(
 		// The map without its version, as splitMapVersion gives it.
 		map: { required: true, type: String },
 		pets: { default: [], type: [defenderSchema] },
+		// Play of its holder on the map that fed nobody yet: seconds, and up to when
+		// (ms) play is counted.
+		play: {
+			seconds: { default: 0, min: 0, type: Number },
+			until: { default: 0, min: 0, type: Number },
+		},
 		protectedUntil: { default: null, type: Date },
 		rev: { default: 0, required: true, type: Number },
 		// 0 up to the most stadiums of its holder.

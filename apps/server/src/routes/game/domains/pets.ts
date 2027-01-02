@@ -36,7 +36,10 @@ export const petsGameRoutes = new Hono<GameEnv>()
 		}),
 		perServerLimit("game.pets", 60),
 		validate("query", PetStadiumQuery),
-		async (c) => c.json(await stadiumForGame(c.req.valid("query").map))
+		async (c) =>
+			c.json(
+				await stadiumForGame(c.req.valid("query").map, gameServer(c).region)
+			)
 	)
 	.get(
 		"/players/:steamId64/stadium",

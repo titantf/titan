@@ -85,46 +85,10 @@ bool Stray_Put()
 	s_Eats = false;
 	s_SoundAt = GetGameTime() + GetRandomFloat(5.0, 20.0);
 	DispatchKeyValue(pet, "targetname", "tf2_pet_stray");
-	Parts_Skin(pet, type, g_Stray.skin);
-	float scale = g_Stray.size * (g_Pet[type].modelScale > 0.0 ? g_Pet[type].modelScale : 1.0);
-	if (g_Pet[type].lift < 0.0) // its origin is under the floor (LowOrigin in pet.sp, #1865)
-	{
-		char value[16];
-		FormatEx(value, sizeof value, "%.3f 0", Pet_Drawn(type, scale));
-		SetVariantString(value);
-		AcceptEntityInput(pet, "SetModelScale");
-	}
-	SetEntPropFloat(pet, Prop_Send, "m_flModelScale", Pet_Drawn(type, scale));
-	SetEntityRenderMode(pet, RENDER_TRANSADD);
-	if (g_Stray.dyed && g_Pet[type].canBeColored)
-		SetEntityRenderColor(pet, g_Stray.colour[0], g_Stray.colour[1], g_Stray.colour[2], 255);
-	Motion_Poses(pet);
-
-	float ang[3], pos[3], ahead[3], right[3], up[3];
-	ang[1] = g_Stray.yaw - g_Pet[type].turn;
-	s_Feet = g_Stray.at;
-	if (g_Pet[type].height == HEIGHT_CUSTOM) // it flies, or comes down while it rests
-		s_Feet[2] += g_Pet[type].heightRest >= 0.0 ? g_Pet[type].heightRest : float(g_Pet[type].heightCustom);
-	s_Feet[2] += g_Pet[type].lift * g_Stray.size;
-	pos = s_Feet;
-	if (g_Pet[type].hasFeet) // as FeetTo (pet.sp)
-	{
-		GetAngleVectors(ang, ahead, right, up);
-		for (int i = 0; i < 3; i++)
-			pos[i] -= (ahead[i] * g_Pet[type].feet[0] - right[i] * g_Pet[type].feet[1] + up[i] * g_Pet[type].feet[2]) * scale;
-	}
-	TeleportEntity(pet, pos, ang, NULL_VECTOR);
-	StrayLook_Play(pet, g_Pet[type].animIdle);
+	Stand_Look(pet, type, g_Stray.skin, g_Stray.size, g_Stray.dyed, g_Stray.colour);
+	Stand_Place(pet, type, g_Stray.at, g_Stray.yaw, g_Stray.size, s_Feet);
 	StrayLook_Extras(pet);
 	return true;
-}
-
-static void StrayLook_Play(int pet, const char[] anim)
-{
-	if (anim[0] == '\0')
-		return;
-	SetVariantString(anim);
-	AcceptEntityInput(pet, "SetAnimation");
 }
 
 /** The text and the effect, while the server has room for them. */
@@ -269,10 +233,10 @@ static void StrayLook_Animate(int pet)
 {
 	int type = g_Stray.species;
 	float now = GetGameTime();
-	if (s_Eats ? now >= s_EatsUntil : GetEntProp(pet, Prop_Data, "m_bSequenceFinished") && !GetEntProp(pet, Prop_Data, "m_bSequenceLoops"))
+	if (s_Eats ? now >= s_EatsUntil : Stand_IsDone(pet))
 	{
 		s_Eats = false;
-		StrayLook_Play(pet, g_Pet[type].animIdle);
+		Stand_Play(pet, g_Pet[type].animIdle);
 	}
 	if (now < s_SoundAt)
 		return;
@@ -295,7 +259,7 @@ void StrayLook_Eat()
 	int end = SplitString(g_Pet[g_Stray.species].animEat, "@", name, sizeof name); // "eat@0.2-0.8": a part of it
 	if (end == -1)
 		strcopy(name, sizeof name, g_Pet[g_Stray.species].animEat);
-	StrayLook_Play(pet, name);
+	Stand_Play(pet, name);
 	s_Eats = true;
 	s_EatsUntil = GetGameTime() + 2.0;
 }

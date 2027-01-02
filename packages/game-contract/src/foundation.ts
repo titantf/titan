@@ -106,6 +106,7 @@ export const GAME_SETTINGS_SHAPE = {
 	panelInterval: small,
 	panelMode: small,
 	petDye: z.number().int().min(0).max(12),
+	petMessages: flag,
 	petName: z.string().max(32),
 	petSkin: z.number().int().min(0).max(49),
 	petType: z.number().int().min(0).max(256),

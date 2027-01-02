@@ -155,6 +155,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		levelHudY: stored?.levelHudY ?? 3,
 		lowPerformance: stored?.lowPerformance ?? false,
 		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
+		petMessages: stored?.petMessages ?? true,
 		roundEndMusicTold: stored?.roundEndMusicTold ?? false,
 		skinWeapons: stored?.skinWeapons ?? true,
 		sprayRulesSeen: stored?.sprayRulesSeen ?? false,

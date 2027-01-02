@@ -224,7 +224,7 @@ static ArrayList StadiumMenu_Pets(JSONObject root, const char[] key, int &mine =
 }
 
 /** A text of the website as players may see it; "" when there is none. */
-static void StadiumMenu_Text(JSONObject from, const char[] key, char[] text, int maxlength)
+void StadiumMenu_Text(JSONObject from, const char[] key, char[] text, int maxlength)
 {
 	text[0] = '\0';
 	if (!from.HasKey(key) || from.IsNull(key) || !from.GetString(key, text, maxlength))
@@ -273,6 +273,8 @@ public void StadiumMenu_OnDone(TitanEventStatus status, const char[] eventId, co
 		return;
 	}
 	TitanAPI_RefreshPlayer(client, "loadout"); // the pet of the Pet slot may have gone in or come home
+	if (data >> 16 != STADIUM_FEED && data >> 16 != STADIUM_FIGHT) // after a fight, when everybody saw who won
+		Stadium_Again(); // the pet in the spawn rooms (stadium-pet.sp)
 	switch (data >> 16)
 	{
 		case STADIUM_PUT: StadiumMenu_WentIn(client, result);
@@ -305,33 +307,20 @@ static void StadiumMenu_WentIn(int client, JSONObject result)
 	if (first)
 		PrintToChatAll(TITAN_TAG_NAMES ... "%N took the empty pet stadium of %s with %s!", client, g_StadiumView[client].name, g_StadiumView[client].sent);
 	PrintToChat(client, TITAN_TAG ... "%s is in the stadium and earns credits for every full hour. Keep it fed: !pets stadium", g_StadiumView[client].sent);
+	PrintToChat(client, TITAN_TAG ... "You earn 10%% more XP on this map while you or your guild hold it.");
 	LogMessage("[pets] stadium: %L put a pet in, %s%s", client, g_StadiumView[client].map, first ? ", it was empty" : "");
 }
 
-/** Everybody reads who won; the challenger also reads the rounds. */
+/** Everybody can follow the battle (stadium-battle.sp). */
 static void StadiumMenu_Fought(int client, JSONObject result)
 {
 	if (result == null || !result.HasKey("rounds") || !result.HasKey("won"))
 		return;
-	char mine[NAME_LEN], theirs[NAME_LEN];
-	JSONArray rounds = view_as<JSONArray>(result.Get("rounds"));
-	int count = rounds.Length;
-	for (int i = 0; i < count; i++)
-	{
-		JSONObject row = view_as<JSONObject>(rounds.Get(i));
-		StadiumMenu_Text(row, "challenger", mine, sizeof mine);
-		StadiumMenu_Text(row, "defender", theirs, sizeof theirs);
-		bool up = row.GetBool("won");
-		PrintToChat(client, TITAN_TAG ... "Round %d: your %s %s %s (%d health left).", i + 1, mine, up ? "beat" : "lost to", theirs, row.GetInt("healthLeft"));
-		delete row;
-	}
-	delete rounds;
 	bool won = result.GetBool("won");
-	if (won)
-		PrintToChatAll(TITAN_TAG_NAMES ... "%N won the pet stadium of %s!", client, g_StadiumView[client].name);
-	else
-		PrintToChatAll(TITAN_TAG_NAMES ... "%N fought for the pet stadium of %s and lost.", client, g_StadiumView[client].name);
-	LogMessage("[pets] stadium: %L challenged %s with %s pets: %s, %d rounds", client, g_StadiumView[client].map, g_StadiumView[client].sent, won ? "won" : "lost", count);
+	JSONArray rounds = view_as<JSONArray>(result.Get("rounds"));
+	LogMessage("[pets] stadium: %L challenged %s with %s pets: %s, %d rounds", client, g_StadiumView[client].map, g_StadiumView[client].sent, won ? "won" : "lost", rounds.Length);
+	StadiumBattle_Start(client, g_StadiumView[client].name, g_StadiumView[client].holder, rounds, won);
+	delete rounds;
 }
 
 static void StadiumMenu_Ate(int client, JSONObject result)

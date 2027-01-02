@@ -84,6 +84,7 @@ export const gameSettingsSchema = new Schema(
 		panelMode: { type: Number }, // (new) side panel: 0 rotates its pages, 1 shows all at once (#1413), which it does unless the player chose; no default here, so only a choice is stored (#6868)
 		// The pet picked with !pets (#419): no row in the list, no default, so only a choice is stored.
 		petDye: { max: 12, min: 0, type: Number }, // (new) dye, 0 none
+		petMessages: { type: Boolean }, // (new) battles for the pet stadium shown and reminders of it, on unless turned off (#6994)
 		petName: { maxlength: 32, type: String }, // (new) name of the pet
 		petSkin: { max: 49, min: 0, type: Number }, // (new) breed, 0 the pet's own
 		petType: { max: 256, min: 0, type: Number }, // (new) number of the pet in configs/pets.cfg, 0 no pet

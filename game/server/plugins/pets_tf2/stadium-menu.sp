@@ -26,6 +26,8 @@ void StadiumMenu_Main(int client)
 	else
 		strcopy(line, sizeof line, "Nobody holds it. Take it!");
 	Format(title, sizeof title, "%s\n%s", title, line);
+	if (held && g_StadiumView[client].own)
+		Format(title, sizeof title, "%s\nYou earn 10%% more XP on this map", title);
 	if (g_StadiumView[client].todayCents > 0)
 		Format(title, sizeof title, "%s\nYour pets earned $%d.%02d today", title, g_StadiumView[client].todayCents / 100, g_StadiumView[client].todayCents % 100);
 

@@ -5,7 +5,13 @@ import { isBabyPet } from "@hype/contracts/pets/age";
 import { petPower } from "@hype/contracts/pets/battle";
 import { petBattleStats } from "@hype/contracts/pets/battle-stats";
 import { shownPetFood } from "@hype/contracts/pets/care";
-import { petRarity } from "@hype/contracts/pets/genes";
+import {
+	petColour,
+	petRarity,
+	petSize,
+	petSkin,
+} from "@hype/contracts/pets/genes";
+import { petSpecies } from "@hype/contracts/pets/species";
 import {
 	STADIUM,
 	stadiumLimits,
@@ -13,6 +19,7 @@ import {
 } from "@hype/contracts/pets/stadiums";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import {
+	GAME_SERVER_REGIONS,
 	InventoryItemModel,
 	type mongoose,
 	PetStadiumBattleModel,
@@ -28,6 +35,7 @@ import { tradedCopies } from "../auto-slot-rules";
 import type { ClientSession, Id } from "../items";
 import { isNumbered } from "./bred-pets";
 import { unixOf } from "./list";
+import { stadiumOfDay } from "./stadium-day";
 import { playedName, rotationMaps, stadiumMap } from "./stadium-maps";
 import { cardsOf } from "./stadium-players";
 import { barredUntil, foodOf, type StadiumDoc } from "./stadium-state";
@@ -41,12 +49,30 @@ type OwnStadiumPet = PlayerStadiumResponse["pets"][number];
 /** The pets of a player that are looked at, the highest level first. */
 const PETS_READ = 200;
 
+/** How the first pet in a stadium looks; null: none, or a species that is no more. */
+function leadPet(
+	doc: StadiumDoc | null,
+	now: Date
+): PetStadiumResponse["leadPet"] {
+	const pet = doc ? present(doc, now)[0] : undefined;
+	const species = pet && petSpecies(pet.species);
+	if (!species) {
+		return null;
+	}
+	return {
+		colour: petColour(pet.genes, species),
+		size: petSize(pet.genes, species),
+		skin: petSkin(pet.genes, species),
+		species: species.id,
+	};
+}
+
 /** Who holds the stadium of a map that is read already. */
 async function holderFor(
 	map: string,
 	doc: StadiumDoc | null,
 	now: Date
-): Promise<PetStadiumResponse> {
+): Promise<Omit<PetStadiumResponse, "today" | "todayMap" | "todayName">> {
 	const rotation = await rotationMaps();
 	const place = {
 		file: map,
@@ -61,6 +87,7 @@ async function holderFor(
 			? `[${guild.tag}] ${guild.name}`
 			: (row?.holder?.player?.name ?? ""),
 		lead: row?.lead ? row.lead.name || row.lead.speciesName : "",
+		leadPet: leadPet(doc, now),
 		name: place.name,
 		pets: row?.pets ?? 0,
 		stadium: rotation.has(map),
@@ -70,13 +97,25 @@ async function holderFor(
 const readStadium = (map: string) =>
 	PetStadiumModel.findOne({ map }).lean<StadiumDoc>();
 
-/** Who holds the stadium of a map, for the chat line of a game server. */
+/** Who holds the stadium of a map, and where the one of the day is, for a game server. */
 export async function stadiumForGame(
 	rawMap: string,
+	region: string,
 	now = new Date()
 ): Promise<PetStadiumResponse> {
 	const map = stadiumMap(rawMap);
-	return await holderFor(map, await readStadium(map), now);
+	const own = GAME_SERVER_REGIONS.find((key) => key === region);
+	const [shown, rotation, today] = await Promise.all([
+		readStadium(map).then((doc) => holderFor(map, doc, now)),
+		rotationMaps(),
+		own ? stadiumOfDay(own, now) : null,
+	]);
+	return {
+		...shown,
+		today: today === map,
+		todayMap: today ?? "",
+		todayName: today ? playedName(rotation, today) : "",
+	};
 }
 
 /** The same checks as `readyPets`, which has the last word. */

@@ -40,6 +40,10 @@ export interface PlayerAccrual {
 	petSec?: number;
 	/** Play time with a pet is counted up to here (ms). */
 	petUntil?: number;
+	/** Active seconds on the map of a stadium they hold, not handed on yet (#6994). */
+	stadiumSec?: number;
+	/** Play time for that stadium is counted up to here (ms). */
+	stadiumUntil?: number;
 	/** Base "Time Played" XP granted on `econDay` (#199). */
 	timeXpToday?: number;
 	xpSec?: number;

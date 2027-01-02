@@ -37,6 +37,7 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
   (titantf/titan#2661), and the menu says when nothing changed and why (titantf/titan#2662). Upstream only writes its own log.
 - `umc-core.sp` keeps more than one nomination of a player on a server with a high boost level (titantf/titan#6311):
   `titan_extra_nominations`, set by titan-server, says how many more. The oldest one goes when a player has them all. Upstream keeps one.
+- `umc-core.sp` marks the map with the pet stadium of the day (titantf/titan#6994): `titan_stadium_today`, set by pets_tf2.
 - A runoff or tiered vote that is cancelled before its second round stops without an error (titantf/titan#6645). Upstream cleans the
   vote up twice, which is a script error every second until the map ends. The retry of a vote and "Back" in the admin menu
   close what they opened (titantf/titan#6646).

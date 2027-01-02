@@ -18,12 +18,30 @@ export const PetStadiumResponse = z.object({
 	holder: z.string(),
 	/** The first pet in it, by name or species; empty: none. */
 	lead: z.string(),
+	/** How that pet looks, for the one in the spawn rooms; null: none. */
+	leadPet: z
+		.object({
+			/** Its tint, "RRGGBB"; empty: none. */
+			colour: z.string(),
+			/** Percent of the species' `modelscale`. */
+			size: z.number().int().min(1).max(1000),
+			/** Skin number of the model. */
+			skin: z.number().int().min(0),
+			/** Its number in `configs/pets.cfg`. */
+			species: z.number().int().min(1),
+		})
+		.nullable(),
 	/** The map as players read it. */
 	name: z.string(),
 	/** The pets in it. */
 	pets: z.number().int(),
 	/** False: this map has no stadium. */
 	stadium: z.boolean(),
+	/** This map has the stadium of the day in the region of the asking server. */
+	today: z.boolean(),
+	/** The map that has it, as the game calls it, and as players read it; empty: none. */
+	todayMap: z.string(),
+	todayName: z.string(),
 });
 export type PetStadiumResponse = z.infer<typeof PetStadiumResponse>;
 
