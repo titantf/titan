@@ -104,7 +104,7 @@ if [ "$group" = 0 ] && [ "${NO_SERVER:-}" = 1 ]; then
     exit 1
   fi
   start "Server tests that read other folders (${#readers[@]} files)" "$script" "${readers[@]/#/./}"
-  part "Tests (other packages)" bunx turbo run test --filter=!server
+  part "Tests (other packages)" bunx turbo run test --continue --filter=!server
 elif [ "$group" = 0 ]; then
   start "Route access (every route as every kind of user)" test "$ROUTE_ACCESS"
   start "Server tests: shop and trades ($COMMERCE)" "$script" "$COMMERCE"
@@ -112,7 +112,7 @@ elif [ "$group" = 0 ]; then
   part "Security regressions" bun run test:security
   # Before the other packages, not after them: at the end it held this job up on its own (#991).
   start "Server tests: bulk openings ($BULK_JOBS)" "$script" "$BULK_JOBS"
-  part "Tests (other packages)" bunx turbo run test --filter=!server
+  part "Tests (other packages)" bunx turbo run test --continue --filter=!server
 else
   apart=()
   for path in "${APART[@]}"; do

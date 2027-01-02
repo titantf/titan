@@ -76,6 +76,7 @@ export function trialGroups(groups: number[], outside: boolean): number[] {
 }
 
 export interface TrialJob {
+	conclusion?: string | null;
 	name: string;
 	status: string;
 }

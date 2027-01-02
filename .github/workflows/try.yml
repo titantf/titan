@@ -31,7 +31,8 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 # push. Groups that do not exist are left out.
 # Lint needs a minute and waits in no line, so a file that is not formatted is known at
 # once, not after the two hours the other jobs may wait (#991). Waiting trials share their
-# tests, type checks and builds, up to four changes in one job (scripts/ci/trial-mates.ts):
+# tests, type checks and builds, up to four changes in one job (scripts/ci/trial-mates.ts);
+# what fails there runs again for each change alone (scripts/ci/trial-together.sh).
 # "Tested together" in a job's log names the run that did it. TRIAL_DONE: nothing is left
 # for this job, another one checked the change, or this one did so together with others.
 on:
@@ -166,7 +167,7 @@ jobs:
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['types'] }}", queue: max }
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # together, then alone: 4 minutes each
+    timeout-minutes: 30 # together 4 minutes, what failed for each change 1, then alone 4
     permissions:
       contents: read
       actions: read # the trials that wait, and what other runs checked for this one
@@ -219,8 +220,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
-          MATES: ${{ steps.mates.outputs.mate1 }} ${{ steps.mates.outputs.mate2 }} ${{ steps.mates.outputs.mate3 }}
-        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'TURBO_CACHE_DIR=.turbo/types bash scripts/ci/check-types.sh packages; bash scripts/ci/check-types.sh server; bash scripts/ci/check-types.sh web'
+          EACH: commands
+        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'TURBO_CACHE_DIR=.turbo/types bash scripts/ci/check-types.sh packages' 'bash scripts/ci/check-types.sh server' 'bash scripts/ci/check-types.sh web'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass1 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass1 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass2 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass2 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass3 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass3 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
       - run: bun install --frozen-lockfile
         if: ${{ !env.TRIAL_DONE }}
       - name: Type check (packages)
@@ -233,15 +243,6 @@ jobs:
       - name: Type check (web)
         if: ${{ !cancelled() && !env.TRIAL_DONE }}
         run: bash scripts/ci/check-types.sh web
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate1 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate1 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate2 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate2 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate3 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate3 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
 
   tests:
     name: "Tests (${{ matrix.group }}), side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}"
@@ -249,7 +250,7 @@ jobs:
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}", queue: max }
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # together, then alone: 6 minutes each
+    timeout-minutes: 30 # together 6 minutes, what failed for each change 1 or 2, then alone 6
     permissions:
       contents: read
       actions: read # the trials that wait, and what other runs tested for this one
@@ -285,7 +286,7 @@ jobs:
           NO_SERVER: ${{ needs.lines.outputs.no_server }}
         run: |
           cp -r scripts/ci "$RUNNER_TEMP/ci"
-          if [ "$NO_SERVER" != 1 ] && ! bun "$RUNNER_TEMP/ci/trial-mates.ts"; then
+          if ! bun "$RUNNER_TEMP/ci/trial-mates.ts"; then
             echo "::warning::No other trial taken along"
           fi
           if ! grep -q '^mate1=' "$GITHUB_OUTPUT"; then
@@ -302,8 +303,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
           GROUP: ${{ matrix.group }}
-          MATES: ${{ steps.mates.outputs.mate1 }} ${{ steps.mates.outputs.mate2 }} ${{ steps.mates.outputs.mate3 }}
+          EACH: tests
+          NO_SERVER: ${{ needs.lines.outputs.no_server }}
         run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'bash scripts/ci/test-group.sh "$GROUP"'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass1 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass1 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass2 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass2 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass3 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass3 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
       - run: bun install --frozen-lockfile
         if: ${{ !env.TRIAL_DONE }}
       - name: Tests
@@ -312,15 +323,6 @@ jobs:
           GROUP: ${{ matrix.group }}
           NO_SERVER: ${{ needs.lines.outputs.no_server }}
         run: bash scripts/ci/test-group.sh "$GROUP"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate1 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate1 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate2 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate2 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate3 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate3 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
 
   build:
     name: "Build, side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}"
@@ -382,8 +384,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
-          MATES: ${{ steps.mates.outputs.mate1 }} ${{ steps.mates.outputs.mate2 }} ${{ steps.mates.outputs.mate3 }}
-        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'NODE_ENV=production NEXT_SKIP_TYPECHECK=1 bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop; bun run check:bundle'
+        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'NODE_ENV=production NEXT_SKIP_TYPECHECK=1 bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop; bun run check:bundle || echo "::warning title=Web bundle budget::A page loads too much JavaScript. CI OK goes red with these changes, or is red already."'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass1 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass1 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass2 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass2 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.together.outputs.pass3 }}
+        with: { name: "trial-passed-${{ steps.together.outputs.pass3 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
       - run: bun install --frozen-lockfile
         if: ${{ !env.TRIAL_DONE }}
       - name: Build server, web, docs and the desktop UI
@@ -396,15 +406,6 @@ jobs:
       - name: Web bundle budget
         if: ${{ !env.TRIAL_DONE }}
         run: bun run check:bundle || echo "::warning title=Web bundle budget::A page loads too much JavaScript. CI OK goes red with this change."
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate1 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate1 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate2 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate2 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate3 }}
-        with: { name: "trial-passed-${{ steps.mates.outputs.mate3 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
 
   plugins:
     name: "Game plugins and their contract, side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}"

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { candidates, shuffled, waits } from "./trial-mates";
+import { basesFor, candidates, isRed, shuffled, waits } from "./trial-mates";
 
 const A = "a".repeat(40);
 const B = "b".repeat(40);
@@ -73,11 +73,30 @@ describe("the trials that could be tested together", () => {
 		expect(waits(both, "build")).toBe(false);
 	});
 
-	test("group 0 alone is a change without server code: other tests, not taken", () => {
+	test("group 0 alone is a change without server code: only with its own kind", () => {
 		const zero = { name: "Tests (0), side-4", status: "pending" };
 		expect(waits([zero], "tests-0")).toBe(false);
+		expect(waits([zero], "tests-0", true)).toBe(true);
 		const one = { name: "Tests (1), side-5", status: "completed" };
 		expect(waits([zero, one], "tests-0")).toBe(true);
+		expect(waits([zero, one], "tests-0", true)).toBe(false);
+	});
+
+	test("not one that already has a red job", () => {
+		const job = (conclusion: string | null) => ({
+			conclusion,
+			name: "Lint",
+			status: "completed",
+		});
+		expect(isRed([job("success"), job(null)])).toBe(false);
+		expect(isRed([job("success"), job("failure")])).toBe(true);
+	});
+
+	test("on the newest base first, never on one older than its own", () => {
+		const ages: Record<string, number> = { a: 1, b: 2, c: 3, d: 4 };
+		const age = (base: string) => ages[base] ?? 0;
+		expect(basesFor("b", ["b", "a", "d", "c"], age)).toEqual(["d", "c", "b"]);
+		expect(basesFor("d", ["d", "a"], age)).toEqual(["d"]);
 	});
 
 	test("mixing loses none", () => {

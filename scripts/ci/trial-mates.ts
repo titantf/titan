@@ -3,23 +3,31 @@
 // pass. So a job that starts takes up to three trials along whose same job still waits:
 // all changes go on the newest of their base commits and are checked once. Passed: each
 // of them has passed, and its own job, when its turn comes, finds the artifact
-// trial-passed-<run>-<part> and ends. Failed: this job checks its own change alone, as
-// before, and says nothing about the others (trial-together.sh).
+// trial-passed-<run>-<part> and ends. Failed: what failed runs again for each change
+// alone (trial-together.sh).
 //
-// The others are picked at random: a change that fails would otherwise, as the oldest,
-// spoil every group until its turn. One that does not fit with the rest is left out.
+// The others are picked at random, and not from trials with a red job: a change that fails
+// would otherwise, as the oldest, be in every group until its turn. One that does not fit
+// with the rest is left out. When this change itself does not fit on the newest base, the
+// next older one is tried, down to its own: in the first hours that was the most frequent
+// reason to check a change alone.
 // Run in the repository, without changes, by a copy of this folder outside it (the change
 // may start from a commit that has no such file). Exit 1: the folder is in an unknown state.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, writeFileSync } from "node:fs";
+import {
+	appendFileSync,
+	existsSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
-import { api, type TrialJob } from "./trial-lines";
+import { api, noServer, type TrialJob } from "./trial-lines";
 
 /** More at once saves little and fails more often: each extra change fails 1 time in 10. */
 export const MATES = 3;
 
 /** Trials looked at, one request each: the repository has 1,000 an hour for all runs. */
-const LOOKS = 6;
+const LOOKS = 8;
 
 /** Trials from before this do not look for the artifact of a test, or of any part: not taken along. */
 const SINCE_TESTS = "2027-01-02T09:30:00Z";
@@ -72,9 +80,13 @@ export function candidates(runs: Run[], part: string, own: number): Trial[] {
 /**
  * True when this part of the trial still waits for its line. Group 0 of a change
  * without server code runs other tests (NO_SERVER in test-group.sh): such a trial has
- * no other group, so it is not taken along.
+ * no other group, and goes only with others of its kind (`outside`).
  */
-export function waits(jobs: TrialJob[], part: string): boolean {
+export function waits(
+	jobs: TrialJob[],
+	part: string,
+	outside = false
+): boolean {
 	const group = groupOf(part);
 	const has = (start: string, status?: string) =>
 		jobs.some(
@@ -84,8 +96,23 @@ export function waits(jobs: TrialJob[], part: string): boolean {
 		return has(part === "types" ? "Type check," : "Build,", "pending");
 	}
 	return (
-		has(`Tests (${group}),`, "pending") && (group !== 0 || has("Tests (1),"))
+		has(`Tests (${group}),`, "pending") &&
+		(group !== 0 || has("Tests (1),") !== outside)
 	);
+}
+
+/** A red job: the change will most likely come again with a fix. */
+export const isRed = (jobs: TrialJob[]): boolean =>
+	jobs.some((job) => job.conclusion === "failure");
+
+/** The commits to try, newest first: none older than the one this change starts from. */
+export function basesFor(
+	own: string,
+	bases: string[],
+	age: (base: string) => number
+): string[] {
+	const newer = bases.filter((base) => base !== own && age(base) > age(own));
+	return [...new Set(newer)].sort((a, b) => age(b) - age(a)).concat(own);
 }
 
 export function shuffled<T>(list: T[], random = Math.random): T[] {
@@ -110,6 +137,10 @@ function git(...args: string[]): string {
 
 async function patchFile(blob: string): Promise<string> {
 	const { GH_TOKEN, GITHUB_REPOSITORY, RUNNER_TEMP } = process.env;
+	const file = join(RUNNER_TEMP ?? "/tmp", `${blob}.patch`);
+	if (existsSync(file)) {
+		return file;
+	}
 	const answer = await fetch(
 		`https://api.github.com/repos/${GITHUB_REPOSITORY}/git/blobs/${blob}`,
 		{
@@ -130,7 +161,6 @@ async function patchFile(blob: string): Promise<string> {
 	if (status !== 0) {
 		throw new Error("a change cannot be unpacked");
 	}
-	const file = join(RUNNER_TEMP ?? "/tmp", `${blob}.patch`);
 	writeFileSync(file, stdout);
 	return file;
 }
@@ -148,7 +178,14 @@ async function add(trial: Trial): Promise<boolean> {
 	}
 }
 
+/** True when no file of the change is server code: it may have asked for group 0 by hand. */
+async function isOutside(trial: Trial): Promise<boolean> {
+	const patch = readFileSync(await patchFile(trial.blob), "latin1");
+	return noServer(patch.match(/^diff --git .*$/gm) ?? []);
+}
+
 async function waitingTrials(part: string, own: number): Promise<Trial[]> {
+	const outside = process.env.NO_SERVER === "1";
 	const { workflow_runs } = await api<{ workflow_runs: Run[] }>(
 		"workflows/try.yml/runs?per_page=100"
 	);
@@ -158,7 +195,11 @@ async function waitingTrials(part: string, own: number): Promise<Trial[]> {
 		const { jobs } = await api<{ jobs: TrialJob[] }>(
 			`runs/${trial.id}/jobs?per_page=100`
 		);
-		if (waits(jobs, part)) {
+		if (
+			waits(jobs, part, outside) &&
+			!isRed(jobs) &&
+			(!outside || (await isOutside(trial)))
+		) {
 			found.push(trial);
 		}
 		if (found.length === MATES) {
@@ -175,17 +216,23 @@ async function together(own: Trial, part: string): Promise<Trial[]> {
 		return [];
 	}
 	const start = git("rev-parse", "HEAD");
-	const bases = [...new Set([own, ...mates].map(({ base }) => base))];
-	git("fetch", "-q", "--depth=1", "origin", ...bases);
-	const age = (base: string) => Number(git("log", "-1", "--format=%ct", base));
-	const newest = bases.reduce((a, b) => (age(b) > age(a) ? b : a));
-	git("checkout", "-q", "--detach", newest);
+	const all = [...new Set([own, ...mates].map(({ base }) => base))];
+	git("fetch", "-q", "--depth=1", "origin", ...all);
+	const ages = new Map(
+		all.map((base) => [base, Number(git("log", "-1", "--format=%ct", base))])
+	);
+	const age = (base: string) => ages.get(base) ?? 0;
 	const added: Trial[] = [];
-	if (await add({ ...own, id: 0 })) {
-		for (const mate of mates) {
-			if (await add(mate)) {
-				added.push(mate);
+	for (const base of basesFor(own.base, all, age)) {
+		git("checkout", "-q", "--detach", base);
+		if (await add({ ...own, id: 0 })) {
+			// A change that starts from a newer commit may need what came in between.
+			for (const mate of mates.filter((one) => age(one.base) <= age(base))) {
+				if (await add(mate)) {
+					added.push(mate);
+				}
 			}
+			break;
 		}
 	}
 	if (added.length === 0) {
@@ -196,7 +243,8 @@ async function together(own: Trial, part: string): Promise<Trial[]> {
 }
 
 if (import.meta.main) {
-	const { GITHUB_OUTPUT, GITHUB_RUN_ID, PART, PATCH } = process.env;
+	const { GITHUB_OUTPUT, GITHUB_RUN_ID, PART, PATCH, RUNNER_TEMP } =
+		process.env;
 	const [base = "", blob = ""] = (PATCH ?? "").split(":");
 	const added = await together(
 		{ base, blob, id: Number(GITHUB_RUN_ID) },
@@ -209,6 +257,8 @@ if (import.meta.main) {
 	);
 	if (GITHUB_OUTPUT) {
 		const ids = added.map(({ id }, i) => `mate${i + 1}=${id}\n`);
+		const lines = added.map((one) => `${one.id} ${one.base}:${one.blob}\n`);
+		writeFileSync(join(RUNNER_TEMP ?? "/tmp", "mates.txt"), lines.join(""));
 		appendFileSync(GITHUB_OUTPUT, ids.join(""));
 	}
 }
