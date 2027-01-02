@@ -47,7 +47,9 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   have a stand-in made by titan.tf (release `content-20261226-slender-materials`): Slowerno's hammer and a
   small part of Foxy. Nine textures that materials name and nobody ever shipped (release `content-20261227-slender-textures`,
   #2897): five are copies of the same texture of a sister model (Flandre, Sawrunner, Slowerno, Argonite Magician), four are
-  plain ones made by titan.tf (Freddy Krueger's hat, Death Egg Robo, Cartoon Cat). A player without the
+  plain ones made by titan.tf (Freddy Krueger's hat, Death Egg Robo, Cartoon Cat). Two materials that came with no
+  download of their boss, the gun of the MTF team and the torn end of the Zombie Scientist, show a plain metal and raw flesh
+  of the game (release `content-20270102-slender-materials`). A player without the
   launcher gets only what the boss file lists, so list every texture the materials name too, `shared` folders included
   (#3710). Titan Launcher has two packs:
   `mode-sf2` holds every file the plugin and the boss profiles name, `maps-slender` the `slender_` maps.
