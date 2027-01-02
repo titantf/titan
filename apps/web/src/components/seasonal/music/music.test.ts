@@ -4,6 +4,7 @@ import { arrange, chordBeats, readChords, readTune } from "./carol-score";
 import { CAROLS } from "./carols";
 import { songbook } from "./christmas";
 import { musicWanted } from "./music-setting";
+import { SONG_SECONDS, songLoop } from "./new-year-song";
 import { mulberry32 } from "./rand";
 
 describe("the carol songbook", () => {
@@ -72,6 +73,29 @@ describe("the carol songbook", () => {
 		for (let i = 1; i < played.length; i += 1) {
 			expect(played[i]).not.toBe(played[i - 1]);
 		}
+	});
+});
+
+describe("the New Year song's loop", () => {
+	const samples = (n: number) => n / 44_100;
+
+	test("is the whole sound where the browser cut the mp3's silence", () => {
+		const { end, start } = songLoop(SONG_SECONDS);
+		expect(start).toBe(0);
+		expect(end).toBe(SONG_SECONDS);
+	});
+
+	test("skips the silence of a browser that leaves it in", () => {
+		// 1,105 samples before the music and 731 after it
+		const { end, start } = songLoop(SONG_SECONDS + samples(1836));
+		expect(start).toBeCloseTo(samples(1105), 6);
+		expect(end - start).toBeCloseTo(SONG_SECONDS, 6);
+	});
+
+	test("starts at once when only the silence at the end is left", () => {
+		const { end, start } = songLoop(SONG_SECONDS + samples(731));
+		expect(start).toBeCloseTo(0, 6);
+		expect(end).toBeCloseTo(SONG_SECONDS, 6);
 	});
 });
 

@@ -17,6 +17,7 @@ import {
 import { optionalPart } from "@/lib/optional-part";
 import {
 	parseSeasonOverride,
+	readSeasonPreview,
 	resolveSeason,
 	SEASON_AUTO,
 	SEASON_PREVIEW_KEY,
@@ -47,14 +48,6 @@ const NewYear = dynamic(
 
 /** A tab left open looks at the date again this often. */
 const RECHECK_MS = 12 * 3_600_000;
-
-function readPreview(): string | null {
-	try {
-		return sessionStorage.getItem(SEASON_PREVIEW_KEY);
-	} catch {
-		return null;
-	}
-}
 
 function writePreview(value: string | null) {
 	try {
@@ -93,7 +86,8 @@ function useSeasonOnPage() {
 		} else if (query) {
 			writePreview(query);
 		}
-		const preview = query === SEASON_AUTO ? null : (query ?? readPreview());
+		const preview =
+			query === SEASON_AUTO ? null : (query ?? readSeasonPreview());
 		if (preview || query === SEASON_AUTO) {
 			showSeason(resolveSeason(new Date(), preview));
 		}

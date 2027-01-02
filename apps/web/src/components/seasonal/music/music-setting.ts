@@ -16,7 +16,7 @@ export const MUSIC_STORAGE_KEY = "titan-music";
 export const MUSIC_TOGGLE_ATTR = "data-music-toggle";
 
 /**
- * Whether the Christmas music should play. A choice the viewer made wins;
+ * Whether the holiday music should play. A choice the viewer made wins;
  * with none, it is on, except with the quiet look or reduced motion, which
  * ask for a calmer site.
  */

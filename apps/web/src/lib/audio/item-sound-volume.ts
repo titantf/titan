@@ -1,6 +1,6 @@
 // How loud sound item previews play (issue #974): one level and a mute for
 // every preview on the site, the full player and the tile chips alike. Kept
-// on this device (local storage), like the Christmas music switch
+// on this device (local storage), like the holiday music switch
 // (components/seasonal/music/music-setting.ts): the account's settings list
 // (#668) has no website-only sound keys, and the level only matters to the
 // browser that plays it. React-free; item-sound-player.ts applies it.

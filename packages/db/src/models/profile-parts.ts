@@ -160,7 +160,7 @@ export const siteSettingsSchema = new Schema(
 		quietLook: { default: undefined, type: Boolean }, // (new) "Quiet look"; unset is not chosen yet (#668)
 		readTicks: { default: undefined, type: Boolean }, // (new) read ticks in private messages; unset is on (#249)
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
-		siteMusic: { default: undefined, type: Boolean }, // (new) Christmas music on the site; unset is on (#668)
+		siteMusic: { default: undefined, type: Boolean }, // (new) Holiday music on the site; unset is on (#668)
 		siteSnow: { default: undefined, type: Boolean }, // (new) snow over the site; unset is on (#668)
 		siteSounds: { default: undefined, type: Boolean }, // (new) sounds on the site; unset is on (#668)
 		skipChestRoll: { default: undefined, type: Boolean }, // (new) open chests without the reel; unset is off (#668)

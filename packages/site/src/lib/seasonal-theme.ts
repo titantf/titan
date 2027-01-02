@@ -41,6 +41,14 @@ export const SEASONS: Record<Season, SeasonWindow> = {
 export const SEASON_QUERY = "season";
 /** The preview lasts for the tab (sessionStorage), across page changes. */
 export const SEASON_PREVIEW_KEY = "titan-season-preview";
+/** This tab's preview, or null. */
+export function readSeasonPreview(): string | null {
+	try {
+		return sessionStorage.getItem(SEASON_PREVIEW_KEY);
+	} catch {
+		return null;
+	}
+}
 /** `?season=auto` drops the preview and goes back to the date. */
 export const SEASON_AUTO = "auto";
 

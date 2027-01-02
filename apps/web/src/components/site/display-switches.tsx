@@ -16,9 +16,9 @@ import { useSetSiteChoice } from "./site-choice-sync";
 const MUSIC = { [MUSIC_TOGGLE_ATTR]: "" };
 
 /**
- * Desktop account and Explore menus: "Christmas music" (while the season is
- * on), "Keep sidebar open" and, on a window wide enough for it, "Menu beside
- * the page" as switch rows under Theme and Accent colour, label left, switch
+ * Desktop account and Explore menus: "Holiday music" (while the site has
+ * a tune to play), "Keep sidebar open" and, on a window wide enough for it,
+ * "Menu beside the page" as switch rows under Theme and Accent colour, label left, switch
  * right (#1218). The staff console has the same menu, so each is one setting
  * for both (#1665).
  */
@@ -46,7 +46,7 @@ export function DisplaySwitchItems({
 					<span className={tileClassName}>
 						<MusicIcon aria-hidden="true" />
 					</span>
-					{t("Christmas music")}
+					{t("Holiday music")}
 				</DropdownMenuSwitchItem>
 			) : null}
 			<DropdownMenuSwitchItem
@@ -88,10 +88,10 @@ export function DisplaySwitchRows() {
 	}
 	return (
 		<div className="flex items-center justify-between gap-2">
-			<span className="font-medium text-sm">{t("Christmas music")}</span>
+			<span className="font-medium text-sm">{t("Holiday music")}</span>
 			<Switch
 				{...MUSIC}
-				aria-label={t("Christmas music")}
+				aria-label={t("Holiday music")}
 				checked={music.on}
 				onCheckedChange={(checked) => music.set(checked)}
 			/>

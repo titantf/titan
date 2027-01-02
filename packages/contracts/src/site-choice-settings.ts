@@ -45,9 +45,9 @@ export const SITE_CHOICE_SETTINGS = [
 	),
 	choice(
 		"siteMusic",
-		"Christmas Music",
+		"Holiday Music",
 		true,
-		"Carols played softly by the site itself from 1 December to 2 January, starting on your first click or tap. Off by default with the quiet look or reduced motion.",
+		"Played softly by the site itself, starting on your first click or tap: carols from 1 December, then Auld Lang Syne from 31 December until 8 January. Off by default with the quiet look or reduced motion.",
 		true
 	),
 	choice(
