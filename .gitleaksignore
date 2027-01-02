@@ -26,3 +26,5 @@ aa34d3fb2d630f8d4367a41d395f9dc1a1b43936:packages/contracts/src/gallery-picture-
 4abd4d30d25a7ae348b3768edc60fa1030ee4520:apps/server/src/services/rewarded-ads/signature.test.ts:generic-api-key:51
 4abd4d30d25a7ae348b3768edc60fa1030ee4520:apps/server/src/services/rewarded-ads/signature.test.ts:generic-api-key:60
 4abd4d30d25a7ae348b3768edc60fa1030ee4520:apps/server/src/services/rewarded-ads/testing.ts:generic-api-key:19
+# A map name ("vsh_2fortdesk") in the list of expedition maps, not a secret (#6995).
+966a456e3e068915ab76e713e6c7bb7fb196f3e1:packages/contracts/src/pets/expedition-places.ts:generic-api-key:222
