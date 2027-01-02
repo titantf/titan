@@ -126,7 +126,7 @@ public void OnOtherRank(int status, JSON body, const char[] error, any who)
 	Titan_FormatNumber(g_Player[target].score, score, sizeof(score));
 	TitanLevel_Format(g_Player[target].level, level, sizeof(level), _, g_Player[target].season);
 	TitanChat_StyledName(target, name, sizeof(name), C_GREEN);
-	Titan_PrintNamed(client, "%s (Progression) %s %sis ranked %s%s/%s %swith a total of %s%s %sXP (level %s).", CHAT_TAG, name, C_WHITE,
+	Titan_PrintNamed(client, "%s(Progression) %s %sis ranked %s%s/%s %swith a total of %s%s %sXP (level %s).", TITAN_PLAIN, name, C_WHITE,
 		C_BLUE, place, total, C_WHITE, C_BLUE, score, C_WHITE, level);
 }
 
@@ -144,6 +144,6 @@ public void OnOtherNationalRank(int status, JSON body, const char[] error, any w
 	Titan_FormatNumber(rank.GetInt("national"), place, sizeof(place));
 	Titan_FormatNumber(rank.GetInt("nationalTotal"), total, sizeof(total));
 	TitanChat_StyledName(target, name, sizeof(name), C_GREEN);
-	Titan_PrintNamed(client, "%s (Progression) %s %sis ranked %s%s/%s %sin %s.", CHAT_TAG, name, C_WHITE, C_BLUE, place, total,
+	Titan_PrintNamed(client, "%s(Progression) %s %sis ranked %s%s/%s %sin %s.", TITAN_PLAIN, name, C_WHITE, C_BLUE, place, total,
 		C_WHITE, country[0] != '\0' ? country : "Unknown Country");
 }

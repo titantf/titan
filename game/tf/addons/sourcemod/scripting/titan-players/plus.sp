@@ -38,12 +38,12 @@ void Plus_PrintLine(int client)
 {
 	if (Plus_IsActive(client))
 	{
-		PrintToChat(client, "%s Thanks for keeping titan.tf running with Titan+.", CHAT_TAG);
+		PrintToChat(client, "%sThanks for keeping titan.tf running with Titan+.", TITAN_PLAIN);
 	}
 	else
 	{
-		PrintToChat(client, "%s titan.tf runs on Titan+ subscriptions, not donations. Get Titan+ at %stitan.tf/plus%s to keep the servers running.",
-			CHAT_TAG, C_BLUE, C_WHITE);
+		PrintToChat(client, "%stitan.tf runs on Titan+ subscriptions, not donations. Get Titan+ at %stitan.tf/plus%s to keep the servers running.",
+			TITAN_PLAIN, C_BLUE, C_WHITE);
 	}
 }
 

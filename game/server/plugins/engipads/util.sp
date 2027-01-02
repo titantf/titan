@@ -198,7 +198,7 @@ stock void PrintPadTypeNameToClient(int iObjType, int iClient)
 		case PadType_Boost: strcopy(szType, sizeof(szType), "padphrase_boost");
 		case PadType_Jump: Format(szType, sizeof(szType), "padphrase_jump");
 	}
-	Pad_PrintToChat(iClient, "%t", "padphrase_deploy", szType);
+	Pad_PrintEvent(iClient, "%t", "padphrase_deploy", szType);
 }
 
 stock bool GetClientPadsEnabled(int iClient)

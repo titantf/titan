@@ -121,7 +121,7 @@ void AutoRest_Maxed(int client, int class, const char[] kind)
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s %s everything is maxed on this %s list, cash=%d", steamid, g_AutoClassNames[class], UpExt_On() ? "extended" : kind, cash);
 	Titan_FormatNumber(cash, left, sizeof(left));
-	Titan_PrintToChat(client, "Auto-upgrade: everything is maxed. You have $%s left.%s", left, Buffs_On() ? " Spend it with !buffs." : "");
+	Titan_PrintPlain(client, "Auto-upgrade: everything is maxed. You have $%s left.%s", left, Buffs_On() ? " Spend it with !buffs." : "");
 }
 
 /** The item slots a class can upgrade, as in !upgrades (upgrade-menu.sp), without the canteen. */

@@ -261,12 +261,12 @@ void Mods_TickDown()
 			if (g_bModsWaveBack[client])
 			{
 				LogMessage("titan-mvm: %N was down when the wave was won, they stay down", client);
-				Titan_PrintToChat(client, "The wave is won, but you stay down until a revive at your grave.");
+				Titan_PrintPlain(client, "The wave is won, but you stay down until a revive at your grave.");
 			}
 			else
 			{
 				LogMessage("titan-mvm: %N went down before they left, they stay down", client);
-				Titan_PrintToChat(client, "You were down when you left, so you stay down.");
+				Titan_PrintPlain(client, "You were down when you left, so you stay down.");
 			}
 			g_bModsWaveBack[client] = false;
 			ForcePlayerSuicide(client);
@@ -400,7 +400,7 @@ public Action Timer_ModsWipe(Handle timer, any serial)
 	if (Mods_Wiped(defenders, alive))
 	{
 		LogMessage("titan-mvm: every defender is down under No Respawns (%d), the wave is lost", defenders);
-		Titan_PrintToChatAll("%sEvery defender is down%s: the robots take the wave and it starts again.", TITAN_COLOR_BAD, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlainAll("%sEvery defender is down%s: the robots take the wave and it starts again.", TITAN_COLOR_BAD, TITAN_COLOR_DEFAULT);
 		Mods_LoseWave();
 	}
 	return Plugin_Stop;

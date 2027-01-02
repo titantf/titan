@@ -15,7 +15,7 @@ const STRING_RE = /"(?<text>[^"]+)"/gu;
 const COMMAND_RE = /RegConsoleCmd\("sm_(?<name>\w+)", Command_Dm/gu;
 /** Everything that could carry a line to another player, a log, a server or a staff screen. */
 const OUTPUT_RE =
-	/\b(?:PrintToChatAll|Titan_PrintToChatAll|PrintToServer|PrintToConsoleAll|PrintToConsole|ShowActivity\w*|LogMessage|LogAction|LogToFile\w*|LogToGame|LogError|ServerCommand|FakeClientCommand\w*|TitanAPI_Emit\w*|Say_\w+|Global_\w+|Bubbles_\w+)\s*\(/gu;
+	/\b(?:PrintToChatAll|Titan_PrintPlainAll|PrintToServer|PrintToConsoleAll|PrintToConsole|ShowActivity\w*|LogMessage|LogAction|LogToFile\w*|LogToGame|LogError|ServerCommand|FakeClientCommand\w*|TitanAPI_Emit\w*|Say_\w+|Global_\w+|Bubbles_\w+)\s*\(/gu;
 
 /** What the listener does with a private line, and with a line for an open menu. */
 const TAKEN_RE =

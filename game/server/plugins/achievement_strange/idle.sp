@@ -51,7 +51,7 @@ void StartIdle(int client)
 		return;
 	}
 	g_IsIdle[client] = true;
-	PrintToChat(client, PREFIX ... "You are AFK: you stand in the enemy spawn, so players can level strange weapons on you. Press any key to come back.");
+	PrintToChat(client, TITAN_PLAIN ... "You are AFK: you stand in the enemy spawn, so players can level strange weapons on you. Press any key to come back.");
 	if ((g_IdleConfig & IDLE_KillPlayerOnIdle) && IsPlayerAlive(client)) {
 		TF2_RespawnPlayer(client); // to the opposing spawn (Event_Spawn)
 	}

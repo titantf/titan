@@ -208,7 +208,7 @@ void Couples_Propose(int client, int target)
 	StrCat(name, sizeof(name), C_WHITE);
 	if (!g_bApi || !TitanAPI_IsPlayerLoaded(target) || !TitanAPI_GetSteamId64(target, targetId, sizeof(targetId)))
 	{
-		Chat_Reply(client, "%s is still loading. Try again in a moment.", name);
+		Titan_PrintPlain(client, "%s is still loading. Try again in a moment.", name);
 		return;
 	}
 	GetClientName(target, plain, sizeof(plain));

@@ -461,11 +461,11 @@ void Report_Notify(JSONObject data)
 		if (held && !g_bToldHeld[client])
 		{
 			g_bToldHeld[client] = true;
-			PrintToChat(client, TITAN_TAG ... "Sign in once at titan.tf with Steam to earn Titan XP on this server.");
+			PrintToChat(client, TITAN_PLAIN ... "Sign in once at titan.tf with Steam to earn Titan XP on this server.");
 		}
 		else if (!held && xp > 0)
 		{
-			PrintToChat(client, TITAN_TAG ... "+%d Titan XP for playing here", xp);
+			PrintToChat(client, TITAN_PLAIN ... "+%d Titan XP for playing here", xp);
 		}
 	}
 	delete players;

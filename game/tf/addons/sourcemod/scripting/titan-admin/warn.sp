@@ -45,7 +45,7 @@ public Action Admin_Warn(int client, int args)
 	for (int i = 0; i < count; i++)
 	{
 		int target = targets[i];
-		PrintToChat(target, "%sYou have been warned by an admin: %s", TITAN_CHAT_TAG, reason);
+		PrintToChat(target, "%sYou have been warned by an admin: %s", TITAN_PLAIN, reason);
 		PrintCenterText(target, "Warning: %s", reason);
 		LogAction(client, target, "\"%L\" warned \"%L\" (reason \"%s\")", client, target, reason);
 	}

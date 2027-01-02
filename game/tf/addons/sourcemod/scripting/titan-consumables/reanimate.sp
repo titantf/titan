@@ -113,11 +113,11 @@ void Reanimate_OnRoundStart()
 	s_hReanimatorUsed.Clear();
 	if (Gamemode_IsFF2())
 	{
-		PrintToChatAll("\x0799CCFF[FF2] \x07FFFFFFThe reanimator limit is %d.", CONS_REANIMATOR_LIMIT);
+		PrintToChatAll("\x01\x07FFFFFFThe reanimator limit is %d.", CONS_REANIMATOR_LIMIT);
 	}
 	else if (Gamemode_IsVSH())
 	{
-		PrintToChatAll("\x0799CCFF[VSH] \x07FFFFFFThe reanimator limit is %d.", CONS_REANIMATOR_LIMIT);
+		PrintToChatAll("\x01\x07FFFFFFThe reanimator limit is %d.", CONS_REANIMATOR_LIMIT);
 	}
 	else if (Gamemode_IsDodgeball())
 	{

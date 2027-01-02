@@ -45,7 +45,7 @@ describe("titan-mvm reloaded in the middle of a mission", () => {
 			"void Extras_TellReloaded()"
 		);
 		expect(tell).toContain("if (!g_bLate ||");
-		expect(tell).toContain("Titan_PrintToChatAll(");
+		expect(tell).toContain("Titan_PrintPlainAll(");
 	});
 });
 

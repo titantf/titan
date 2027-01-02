@@ -419,7 +419,7 @@ static void PerksEffects_Phoenix(int client)
 	{
 		g_fPerksRiseAt[client] = GetGameTime() + PERKS_PHOENIX_SECONDS;
 		CreateTimer(PERKS_PHOENIX_SECONDS, Timer_PerksRise, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-		Titan_PrintToChat(client, "Phoenix: you are back in %d seconds.", RoundToNearest(PERKS_PHOENIX_SECONDS));
+		Titan_PrintPlain(client, "Phoenix: you are back in %d seconds.", RoundToNearest(PERKS_PHOENIX_SECONDS));
 	}
 }
 

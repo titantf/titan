@@ -80,7 +80,7 @@ void Age_Grow(int client)
 		return;
 	char name[NAME_LEN];
 	Pet_Name(client, name, sizeof name);
-	PrintToChat(client, TITAN_TAG ... "%s is grown up now.", name);
+	PrintToChat(client, TITAN_PLAIN ... "%s is grown up now.", name);
 }
 
 bool Age_Birthday(int client)

@@ -138,11 +138,11 @@ public void Event_MachineAttacksWave(Event event, const char[] name, bool dontBr
 	{
 		if (Seasonal_TellOnce(client, s_iHudTipTold))
 		{
-			PrintToChat(client, "%sInstall the premium upgrades hud to get free access to more upgrades. Type \x074BDEFF/pu\x07FFFFFF into chat to download and install it from our website.", SEASONAL_TAG);
+			PrintToChat(client, "%sInstall the premium upgrades hud to get free access to more upgrades. Type \x074BDEFF/pu\x07FFFFFF into chat to download and install it from our website.", TITAN_PLAIN);
 		}
 		if (crashes && Seasonal_TellOnce(client, s_iCrashTold))
 		{
-			PrintToChat(client, "%sWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players.", SEASONAL_TAG);
+			PrintToChat(client, "%sWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players.", TITAN_PLAIN);
 		}
 	}
 }

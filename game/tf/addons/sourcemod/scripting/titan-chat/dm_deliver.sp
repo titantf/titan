@@ -184,6 +184,6 @@ public void Dm_OnUnread(int status, JSON body, const char[] error, any userid)
 	int unread = answer.GetInt("unread");
 	if (unread > 0 && answer.GetBool("inGame"))
 	{
-		Chat_Reply(client, "You have %d unread private message%s. Type %s!dm%s to read.", unread, unread == 1 ? "" : "s", C_BLUE, C_WHITE);
+		Titan_PrintPlain(client, "You have %d unread private message%s. Type %s!dm%s to read.", unread, unread == 1 ? "" : "s", C_BLUE, C_WHITE);
 	}
 }

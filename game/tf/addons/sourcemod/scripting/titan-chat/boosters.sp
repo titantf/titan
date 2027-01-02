@@ -97,7 +97,7 @@ public Action Timer_BoostersThanks(Handle timer)
 	}
 	if (Boosters_Names(names, all, BOOSTERS_NAMES_MAX, line, sizeof(line)) > 0)
 	{
-		PrintToChatAll("%s Level %d server, thanks to %s. Type %s!boosts%s to see what it gives.", CHAT_TAG, level, line, C_BLUE, C_WHITE);
+		PrintToChatAll("%sLevel %d server, thanks to %s. Type %s!boosts%s to see what it gives.", TITAN_PLAIN, level, line, C_BLUE, C_WHITE);
 		LogMessage("Thanked %d boosters of this server (level %d)", all, level);
 	}
 	delete names;

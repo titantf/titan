@@ -300,7 +300,7 @@ public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, co
 		}
 		return;
 	}
-	PrintToChatAll("%s%s won the vote. It is downloading now; the map change waits for it.", TITAN_TAG, map);
+	PrintToChatAll("%s%s won the vote. It is downloading now; the map change waits for it.", TITAN_PLAIN, map);
 	PrintToServer("[titan-mapfetch] vote winner %s is not on disk: fetching", map);
 	FetchNext(map, Why_Vote, "UMC");
 }

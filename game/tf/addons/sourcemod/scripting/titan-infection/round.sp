@@ -174,11 +174,11 @@ static void Round_Begin()
 	Inf_Sound(g_Kind == InfectionKind_Escape ? SOUND_PICK_ROBOT : SOUND_PICK_ZOMBIE);
 	if (g_Kind == InfectionKind_Escape)
 	{
-		PrintToChatAll("%sThe robots are here! Stay alive until the way out opens.", TITAN_TAG);
+		PrintToChatAll("%sThe robots are here! Stay alive until the way out opens.", TITAN_PLAIN);
 	}
 	else
 	{
-		PrintToChatAll("%sThe infection is here! Guard the scientists while they collect the samples.", TITAN_TAG);
+		PrintToChatAll("%sThe infection is here! Guard the scientists while they collect the samples.", TITAN_PLAIN);
 		Samples_Start(players);
 	}
 }
@@ -262,20 +262,20 @@ static void Round_Judge()
 	{
 		if (escape)
 		{
-			PrintToChatAll("%sThe humans got away!", TITAN_TAG);
+			PrintToChatAll("%sThe humans got away!", TITAN_PLAIN);
 		}
 		else
 		{
-			PrintToChatAll("%sThe vaccine is ready: the humans win!", TITAN_TAG);
+			PrintToChatAll("%sThe vaccine is ready: the humans win!", TITAN_PLAIN);
 		}
 	}
 	else if (escape)
 	{
-		PrintToChatAll("%sNobody got away: the robots win!", TITAN_TAG);
+		PrintToChatAll("%sNobody got away: the robots win!", TITAN_PLAIN);
 	}
 	else
 	{
-		PrintToChatAll("%sNo vaccine in time: the infected win!", TITAN_TAG);
+		PrintToChatAll("%sNo vaccine in time: the infected win!", TITAN_PLAIN);
 	}
 	Round_ClearGoals();
 	Round_Win(side == InfectionSide_Humans ? INF_TEAM_HUMANS : INF_TEAM_INFECTED);

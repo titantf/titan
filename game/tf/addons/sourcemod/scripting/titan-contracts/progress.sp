@@ -143,13 +143,13 @@ static void Progress_CheckGoal(int client, int n)
 	{
 		// A contract made by a player has no notice: its status is the answer.
 		Titan_GoalConfirmed(client, g_Contract[client][n].runId);
-		Titan_PrintToChat(client, "Your contract " ... TITAN_CONTRACT_NAME ... " is ready to turn in.", g_Contract[client][n].name);
+		Titan_PrintPlain(client, "Your contract " ... TITAN_CONTRACT_NAME ... " is ready to turn in.", g_Contract[client][n].name);
 	}
 	else if (g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE && !Progress_Pending(client, n) && !Progress_GoalReached(client, n))
 	{
 		Titan_GoalRefused(client, g_Contract[client][n].runId);
 		g_Contract[client][n].completing = false;
-		Titan_PrintToChat(client, "The server counted fewer points for " ... TITAN_CONTRACT_NAME ... ", so it is not complete yet. Keep going.", g_Contract[client][n].name);
+		Titan_PrintPlain(client, "The server counted fewer points for " ... TITAN_CONTRACT_NAME ... ", so it is not complete yet. Keep going.", g_Contract[client][n].name);
 	}
 }
 
@@ -214,7 +214,7 @@ static bool Progress_TaskHit(int client, int n, int i, bool late, const char[] c
 static void Progress_BonusDone(int client, int n, int task)
 {
 	TitanAPI_FlushCounters(client, true);
-	Titan_PrintToChat(client, "Bonus done for " ... TITAN_CONTRACT_NAME ... ": " ... TITAN_COLOR_GOOD ... "%d more Credits" ... TITAN_COLOR_DEFAULT ... " when you turn it in.", g_Contract[client][n].name, g_Tasks[client][task].bonusCents / 100);
+	Titan_PrintPlain(client, "Bonus done for " ... TITAN_CONTRACT_NAME ... ": " ... TITAN_COLOR_GOOD ... "%d more Credits" ... TITAN_COLOR_DEFAULT ... " when you turn it in.", g_Contract[client][n].name, g_Tasks[client][task].bonusCents / 100);
 }
 
 /** Count one event for contract `n` and add its lines to `hint`. False when none of its tasks moved. */

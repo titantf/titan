@@ -134,7 +134,7 @@ static void Pump()
 			FormatEx(text, sizeof(text), "Downloading map %s, one moment...", maps[g_iPos]);
 			if (job.announceAll)
 			{
-				PrintToChatAll("%s%s", TITAN_TAG, text);
+				PrintToChatAll("%s%s", TITAN_PLAIN, text);
 			}
 			else
 			{
@@ -235,7 +235,7 @@ static void Done(Job job, bool ok, const char[] reason)
 		FormatEx(text, sizeof(text), "Could not fetch %s: %s.", job.maps, reason);
 		if (job.kind == Job_Command && job.announceAll) // all of them read that it downloads
 		{
-			PrintToChatAll("%s%s", TITAN_TAG, text);
+			PrintToChatAll("%s%s", TITAN_PLAIN, text);
 			PrintToServer("[titan-mapfetch] %s", text);
 			return;
 		}
@@ -290,19 +290,19 @@ static void VotedDone(const char[] map, bool ok, const char[] reason)
 	if (ok)
 	{
 		strcopy(next, sizeof(next), map);
-		PrintToChatAll("%s%s is ready.", TITAN_TAG, map);
+		PrintToChatAll("%s%s is ready.", TITAN_PLAIN, map);
 		Claim(next, g_VotedWhy, g_sVotedBy);
 	}
 	else if (g_VotedWhy == Why_Set && g_sNext[0] != '\0')
 	{
 		strcopy(next, sizeof(next), g_sNext);
-		PrintToChatAll("%sCould not download %s: %s. The next map stays %s.", TITAN_TAG, map, reason, g_sNext);
+		PrintToChatAll("%sCould not download %s: %s. The next map stays %s.", TITAN_PLAIN, map, reason, g_sNext);
 	}
 	else
 	{
 		Claim(g_sCurrent, Why_Stay, "");
 		strcopy(next, sizeof(next), g_sCurrent);
-		PrintToChatAll("%sCould not download %s: %s. Staying on %s.", TITAN_TAG, map, reason, g_sCurrent);
+		PrintToChatAll("%sCould not download %s: %s. Staying on %s.", TITAN_PLAIN, map, reason, g_sCurrent);
 	}
 	if (!SetNextMap(next))
 	{

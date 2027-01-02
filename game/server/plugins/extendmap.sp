@@ -146,7 +146,7 @@ void Recount()
 void ExtendCurrentMap()
 {
 	int minutes = g_cvMinutes.IntValue;
-	PrintToChatAll("%s%t", TITAN_TAG, "Current Map Extended", minutes);
+	PrintToChatAll("%s%t", TITAN_PLAIN, "Current Map Extended", minutes);
 	if (FindConVar("mp_timelimit").IntValue > 0)
 	{
 		ExtendMapTimeLimit(minutes * 60);

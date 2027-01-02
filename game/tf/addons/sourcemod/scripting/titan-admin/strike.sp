@@ -273,7 +273,7 @@ static void Strike_Give(int actor, int target, const char[] reason)
 	// The website may be down: without a word the strike is given again, and both count later.
 	char styled[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(target, styled, sizeof(styled));
-	Titan_PrintNamed(actor, "%sStrike for %s sent. You read here when the website has it, so do not give it again.", TITAN_CHAT_TAG, styled);
+	Titan_PrintNamed(actor, "%sStrike for %s sent. You read here when the website has it, so do not give it again.", TITAN_PLAIN, styled);
 	LogMessage("\"%L\" sent a strike for \"%L\" (reason \"%s\")", actor, target, text);
 }
 
@@ -343,7 +343,7 @@ public void Strike_OnResult(TitanEventStatus status, const char[] eventId, const
 	{
 		return;
 	}
-	Titan_PrintToChat(actor, "%s got strike %d of %d: %s", targetName, active, limit, reason);
+	Titan_PrintPlain(actor, "%s got strike %d of %d: %s", targetName, active, limit, reason);
 	if (banned)
 	{
 		PrintToChat(actor, "%s%s is now banned for good, on the website and every server.", TITAN_CHAT_TAG, targetName);
@@ -376,14 +376,14 @@ static int Strike_Count(int active, int limit)
 
 static void Strike_Tell(int client, int active, int limit, bool banned, const char[] reason)
 {
-	Titan_PrintToChat(client, "You got a strike from staff: %s", reason);
+	Titan_PrintPlain(client, "You got a strike from staff: %s", reason);
 	if (banned)
 	{
-		PrintToChat(client, "%sStrike %d of %d: you are banned for good.", TITAN_CHAT_TAG, active, limit);
+		PrintToChat(client, "%sStrike %d of %d: you are banned for good.", TITAN_PLAIN, active, limit);
 	}
 	else
 	{
-		PrintToChat(client, "%sStrike %d of %d. Strikes do not expire. See them on titan.tf/bans", TITAN_CHAT_TAG, active, limit);
+		PrintToChat(client, "%sStrike %d of %d. Strikes do not expire. See them on titan.tf/bans", TITAN_PLAIN, active, limit);
 	}
 	// TF2 drops a longer line in the middle of the screen, as it does in chat.
 	char middle[TITAN_CHAT_PRINT_BYTES];

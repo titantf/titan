@@ -368,7 +368,7 @@ public void Escort_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 	{
 		return;
 	}
-	PrintToChatAll(TITAN_LEGENDS_TAG ... "%s is down!", s_sName[slot]);
+	PrintToChatAll(TITAN_PLAIN ... "%s is down!", s_sName[slot]);
 	Escort_Log(slot, "killed", ": its robot was killed");
 	Escort_Release(slot, client);
 	s_bSpent[slot] = true;
@@ -384,7 +384,7 @@ static void Escort_Despawn(int slot, const char[] why, bool down)
 	bool hadRobot = s_iEscortUserId[slot] != 0;
 	if (down && s_bJoined[slot])
 	{
-		PrintToChatAll(TITAN_LEGENDS_TAG ... "%s is down!", s_sName[slot]);
+		PrintToChatAll(TITAN_PLAIN ... "%s is down!", s_sName[slot]);
 	}
 	if (hadRobot || down)
 	{
@@ -436,12 +436,12 @@ static void Escort_ChatJoined(int slot, int hp, int maxHp, bool robot)
 	Titan_FormatNumber(maxHp, maxText, sizeof(maxText));
 	if (robot)
 	{
-		PrintToChatAll(TITAN_LEGENDS_TAG ... "\x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", the healer escort of \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", has joined the wave! Kill the Medic to stop its heals (%s / %s HP across the servers).",
+		PrintToChatAll(TITAN_PLAIN ... "\x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", the healer escort of \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", has joined the wave! Kill the Medic to stop its heals (%s / %s HP across the servers).",
 			color, s_sName[slot], color, title, health, maxText);
 	}
 	else
 	{
-		PrintToChatAll(TITAN_LEGENDS_TAG ... "\x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", the healer escort of \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", heals it from afar (%s / %s HP across the servers).",
+		PrintToChatAll(TITAN_PLAIN ... "\x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", the healer escort of \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", heals it from afar (%s / %s HP across the servers).",
 			color, s_sName[slot], color, title, health, maxText);
 	}
 }

@@ -261,7 +261,7 @@ static void PackWarn_Act(int client, const char[] map)
 			if (s_bPackWarned[client])
 			{
 				s_bPackWarned[client] = false;
-				Titan_PrintToChat(client, "Titan's custom content is on again for you.");
+				Titan_PrintPlain(client, "Titan's custom content is on again for you.");
 				LogMessage("[Packs] %s, custom content on again map=%s",
 					s_iPackCount[client] == 0 ? "not outdated any more" : "no launcher report any more", map);
 			}
@@ -286,11 +286,11 @@ static void PackWarn_Tell(int client, const char[] map)
 	bool first = s_PacksWarned.SetValue(s_sPackSteam64[client], 1, false);
 	if (first && off)
 	{
-		Titan_PrintToChat(client, "Your Titan content is out of date: %s. Custom content is off for you until you update: close TF2 and let Titan Launcher do it. Type /launcher for its page.", s_sPackNames[client]);
+		Titan_PrintPlain(client, "Your Titan content is out of date: %s. Custom content is off for you until you update: close TF2 and let Titan Launcher do it. Type /launcher for its page.", s_sPackNames[client]);
 	}
 	else if (first)
 	{
-		Titan_PrintToChat(client, "Your Titan content is out of date: %s. Close TF2 and let Titan Launcher update it. Type /launcher to open its page.", s_sPackNames[client]);
+		Titan_PrintPlain(client, "Your Titan content is out of date: %s. Close TF2 and let Titan Launcher update it. Type /launcher to open its page.", s_sPackNames[client]);
 	}
 	LogMessage("[Packs] outdated %s: %s, custom content %s, %s map=%s",
 		s_bPackLogged[client] ? "on a later map" : "join", s_sPackNames[client],

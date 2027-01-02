@@ -439,11 +439,11 @@ void Wait_ShowLate(int client)
 			if (StrContains(text, "Welcome") == 0)
 			{
 				// The welcome boost of this very join (#1716), not news from before it.
-				Titan_PrintToChat(client, "%s", text);
+				Titan_PrintPlain(client, "%s", text);
 			}
 			else
 			{
-				Titan_PrintToChat(client, "While you were away: %s", text);
+				Titan_PrintPlain(client, "While you were away: %s", text);
 			}
 			shown++;
 		}

@@ -103,7 +103,7 @@ void First_OnCompleted(int client, JSONObject data)
 		delete reward;
 		if (StrContains(label, "Trail: ") != -1)
 		{
-			Titan_PrintToChat(client, "Your new trail is in your inventory. Put it on now: type !equip");
+			Titan_PrintPlain(client, "Your new trail is in your inventory. Put it on now: type !equip");
 			break;
 		}
 	}

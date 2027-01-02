@@ -116,7 +116,7 @@ void Times_Flaw(int why)
 		LogMessage("time: the next run is not ranked: %s", text);
 		if (why == TIMES_CASH && !g_bWaveActive) // not said again when the run starts (#3763)
 		{
-			Titan_PrintToChatAll("This run will not be ranked: %s. %s", text, TIMES_UNPAID);
+			Titan_PrintPlainAll("This run will not be ranked: %s. %s", text, TIMES_UNPAID);
 		}
 	}
 	if (!s_bTimesRun || s_iTimesWhy != TIMES_RANKED || (setup && !g_bWaveActive))
@@ -126,7 +126,7 @@ void Times_Flaw(int why)
 	s_iTimesWhy = why;
 	Times_ReasonText(why, text, sizeof(text));
 	LogMessage("time: the run is no longer ranked: %s", text);
-	Titan_PrintToChatAll("This run is no longer ranked: %s. %s", text, TIMES_UNPAID);
+	Titan_PrintPlainAll("This run is no longer ranked: %s. %s", text, TIMES_UNPAID);
 }
 
 /** A cheat did something: the run is invalid to its end. The first reason stays. `what` is for the log. */
@@ -159,7 +159,7 @@ void Times_Cheat(int reason, const char[] what)
 	char label[64];
 	Cheat_Label(reason, label, sizeof(label));
 	LogMessage("time: run invalid, %s (%s), wave %d", id, what, before ? 0 : s_iTimesCheatWave);
-	Titan_PrintToChatAll("This run is invalid: %s. It is saved, but does not count for records, stars or bonus XP.", label);
+	Titan_PrintPlainAll("This run is invalid: %s. It is saved, but does not count for records, stars or bonus XP.", label);
 }
 
 /** A run is played that still counts, so a cheat would end that. Not before wave 1: nothing is lost then. */
@@ -228,7 +228,7 @@ bool Times_OnWaveStart(int wave)
 			LogMessage("time: this run starts not ranked: %s", text);
 			if (s_iTimesWhy == TIMES_SETTINGS) // a Cash Pack said so in the setup
 			{
-				Titan_PrintToChatAll("This run is not ranked: %s. %s", text, TIMES_UNPAID);
+				Titan_PrintPlainAll("This run is not ranked: %s. %s", text, TIMES_UNPAID);
 			}
 		}
 		if (wave <= 1 && s_iTimesCheatCarry != CHEAT_NONE)
@@ -368,12 +368,12 @@ void Times_OnWaveEnd(int wave, bool success, int ms)
 	}
 	if (Rating_WaveStars(wave, ms, stars, sizeof(stars)))
 	{
-		Titan_PrintToChatAll("Wave %d done in %s%s, %s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, stars, TITAN_COLOR_DEFAULT, run, star);
+		Titan_PrintPlainAll("Wave %d done in %s%s, %s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, stars, TITAN_COLOR_DEFAULT, run, star);
 	}
 	else
 	{
 		strcopy(stars, sizeof(stars), "no star times");
-		Titan_PrintToChatAll("Wave %d done in %s%s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run, star);
+		Titan_PrintPlainAll("Wave %d done in %s%s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run, star);
 	}
 	Times_Rank(rank, sizeof(rank));
 	LogMessage("time: wave %d of %s (%s) won in %s, %s, run %s, %s", wave, map, s_sTimesPopfile, clock, stars, run, rank);
@@ -394,18 +394,18 @@ void Times_OnMissionEnd(int waves)
 	{
 		FormatEx(lost, sizeof(lost), ", with %d lost tr%s", s_iTimesLost, s_iTimesLost == 1 ? "y" : "ies");
 	}
-	Titan_PrintToChatAll("Mission done in %s%s%s%s. The time of each wave: %s!times%s.",
+	Titan_PrintPlainAll("Mission done in %s%s%s%s. The time of each wave: %s!times%s.",
 		TITAN_COLOR_GOLD, total, TITAN_COLOR_DEFAULT, lost, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 	char text[80];
 	if (s_iTimesCheat != CHEAT_NONE)
 	{
 		Cheat_Label(s_iTimesCheat, text, sizeof(text));
-		Titan_PrintToChatAll("This run is invalid: %s. It is saved, but does not count.", text);
+		Titan_PrintPlainAll("This run is invalid: %s. It is saved, but does not count.", text);
 	}
 	else if (s_iTimesWhy != TIMES_RANKED)
 	{
 		Times_ReasonText(s_iTimesWhy, text, sizeof(text));
-		Titan_PrintToChatAll("This run is not ranked: %s.", text);
+		Titan_PrintPlainAll("This run is not ranked: %s.", text);
 	}
 	GetCurrentMap(map, sizeof(map));
 	LogMessage("time: mission %s (%s) won in %s, %d waves, %d lost tries, %s", map, s_sTimesPopfile, total, waves, s_iTimesLost, rank);

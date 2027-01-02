@@ -158,5 +158,5 @@ public void Sponsor_OnLoaded(int httpStatus, JSON body, const char[] error, any 
 		return;
 	}
 	s_SponsorNext.SetValue(steamId, GetTime() + g_cvSponsorMinutes.IntValue * 60);
-	Chat_Reply(client, "%sSponsor%s %s: %s %s%s", C_SPONSOR, C_WHITE, sponsor, text, C_BLUE, link);
+	Titan_PrintPlain(client, "%sSponsor%s %s: %s %s%s", C_SPONSOR, C_WHITE, sponsor, text, C_BLUE, link);
 }

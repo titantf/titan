@@ -55,7 +55,7 @@ static bool Timer_ExpireQuests(int client)
 		{
 			continue;
 		}
-		Titan_PrintToChat(client, "Your daily contract '%s' ran out of time.", g_Quest[index].description);
+		Titan_PrintPlain(client, "Your daily contract '%s' ran out of time.", g_Quest[index].description);
 		Cache_ClearSlot(client, slot);
 		g_iQuestCount[client]--;
 		any = true;

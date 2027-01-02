@@ -163,7 +163,7 @@ static void StaffCall_HowTo(int client, int target)
 {
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(target, name, sizeof(name));
-	Titan_PrintNamed(client, "%s%s: type /call #%d and your reason.", TITAN_CHAT_TAG, name, GetClientUserId(target));
+	Titan_PrintNamed(client, "%s%s: type /call #%d and your reason.", TITAN_PLAIN, name, GetClientUserId(target));
 }
 
 /** True when `word` is the player's name, or a long enough start of it. */

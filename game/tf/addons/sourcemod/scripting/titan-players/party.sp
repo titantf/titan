@@ -20,7 +20,7 @@ void Party_OnInvite(int client, JSONObject data)
 	{
 		return;
 	}
-	PrintToChat(client, "%s %s%s%s invited you to their party: %s%s", CHAT_TAG, C_BLUE, from, C_WHITE, C_LIGHTYELLOW, title);
-	PrintToChat(client, "%s Type %s!party%s to join.", CHAT_TAG, C_BLUE, C_WHITE);
+	PrintToChat(client, "%s%s%s%s invited you to their party: %s%s", TITAN_PLAIN, C_BLUE, from, C_WHITE, C_LIGHTYELLOW, title);
+	PrintToChat(client, "%sType %s!party%s to join.", TITAN_PLAIN, C_BLUE, C_WHITE);
 	EmitSoundToClient(client, "ui/quest_alert.wav");
 }

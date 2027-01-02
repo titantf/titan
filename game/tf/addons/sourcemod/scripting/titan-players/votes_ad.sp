@@ -148,7 +148,7 @@ static void VotesAd_Print(const char[] title, bool featured, const char[] word)
 	{
 		if (Players_IsHuman(client) && Setting_Get(client, "tips", 1) != 0)
 		{
-			Titan_PrintToChat(client, "%s vote: %s%s%s (type %s%s%s to vote)", featured ? "Featured" : "Community", C_LIGHTYELLOW, title, C_WHITE, C_BLUE, typed, C_WHITE);
+			Titan_PrintPlain(client, "%s vote: %s%s%s (type %s%s%s to vote)", featured ? "Featured" : "Community", C_LIGHTYELLOW, title, C_WHITE, C_BLUE, typed, C_WHITE);
 			shown++;
 		}
 	}

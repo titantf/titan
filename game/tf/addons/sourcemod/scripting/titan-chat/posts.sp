@@ -108,6 +108,6 @@ public void Posts_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	char name[CHAT_MAX_NAME + 8], line[512];
 	Format_Name(client, name, sizeof(name) - strlen(C_WHITE)); // room for the closing white (#1644)
 	StrCat(name, sizeof(name), C_WHITE);
-	FormatEx(line, sizeof(line), "%s %s is selling: %s. Wants: %s. %s%s", CHAT_TAG, name, selling, wants, C_BLUE, link);
+	FormatEx(line, sizeof(line), "%s%s is selling: %s. Wants: %s. %s%s", TITAN_PLAIN, name, selling, wants, C_BLUE, link);
 	Titan_PrintLine(0, "", line);
 }

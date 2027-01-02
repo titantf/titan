@@ -244,7 +244,7 @@ static void Rating_Settle()
 		char text[64], mission[PLATFORM_MAX_PATH * 2];
 		Rating_CreditText(acquired, dropped, text, sizeof(text));
 		Rating_Mission(mission, sizeof(mission));
-		Titan_PrintToChatAll("Wave %d credits: %s%s%s.", wave, TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlainAll("Wave %d credits: %s%s%s.", wave, TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT);
 		LogMessage("rating: wave %d of %s credits %d of %d, %s", wave, mission, acquired, dropped, text);
 	}
 	if (s_hRatingMission != null)
@@ -319,7 +319,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 		strcopy(starLog, sizeof(starLog), "no star times");
 		if (!late)
 		{
-			Titan_PrintToChatAll("Mission done in %s, credit grade %s%s%s.", clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
+			Titan_PrintPlainAll("Mission done in %s, credit grade %s%s%s.", clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
 		}
 	}
 	else
@@ -328,7 +328,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	}
 	if (!late && stars > 0)
 	{
-		Titan_PrintToChatAll("Mission rating: %s%s%s for %s, credit grade %s%s%s.",
+		Titan_PrintPlainAll("Mission rating: %s%s%s for %s, credit grade %s%s%s.",
 			TITAN_COLOR_GOLD, starText, TITAN_COLOR_DEFAULT, clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
 	}
 	int bonus[MAXPLAYERS + 1];
@@ -394,7 +394,7 @@ static void Rating_Blueprints(JSONObject result, bool late)
 		{
 			TitanItems_RarityColor(quality, color, sizeof(color));
 			TitanChat_StyledName(client, who, sizeof(who));
-			Titan_PrintToChatAll("%s has found: \x07%s%s", who, color, name);
+			Titan_PrintPlainAll("%s has found: \x07%s%s", who, color, name);
 		}
 	}
 	delete rows;
@@ -425,7 +425,7 @@ static void Rating_Show(int client, const char[] clock, int stars, const char[] 
 	{
 		Titan_FormatNumber(xp, number, sizeof(number));
 		FormatEx(bonus, sizeof(bonus), "\n+%s bonus XP", number);
-		Titan_PrintToChat(client, "Your rating bonus: %s+%s XP%s on top of the mission's XP.", TITAN_COLOR_GOOD, number, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlain(client, "Your rating bonus: %s+%s XP%s on top of the mission's XP.", TITAN_COLOR_GOOD, number, TITAN_COLOR_DEFAULT);
 	}
 	SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, RATING_SHOW_SECONDS, 224, 218, 102, 255);
 	ShowSyncHudText(client, s_hRatingHud, "Mission done in %s\n%scredits %s%s", clock, starText, grade, bonus);

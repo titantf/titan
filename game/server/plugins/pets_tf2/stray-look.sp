@@ -225,7 +225,7 @@ static void StrayLook_Tell(int client)
 	char called[STRAY_TITLE], colour[16];
 	Stray_Called(called, sizeof called, true);
 	Stray_Colour(colour, sizeof colour);
-	PrintToChat(client, TITAN_TAG ... "%s (%s%s" ... COLOR_WHITE ... ") is hungry. Go to it and press E (the Medic call) to feed it.",
+	PrintToChat(client, TITAN_PLAIN ... "%s (%s%s" ... COLOR_WHITE ... ") is hungry. Go to it and press E (the Medic call) to feed it.",
 		called, colour, g_Stray.rarity);
 }
 

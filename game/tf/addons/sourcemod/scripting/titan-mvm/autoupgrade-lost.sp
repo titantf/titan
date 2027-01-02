@@ -146,14 +146,14 @@ static void AutoLost_Pay(int client, int class, ArrayList has, bool weapons, Los
 	Titan_FormatNumber(sum.cash, amount, sizeof(amount));
 	if (weapons)
 	{
-		Titan_PrintToChat(client, AUTO_TEXT_BACK_WEAPON, amount);
+		Titan_PrintPlain(client, AUTO_TEXT_BACK_WEAPON, amount);
 		FormatEx(text, sizeof(text), "item %d", sum.item);
 	}
 	else
 	{
 		strcopy(text, sizeof(text), g_AutoClassNames[sum.class]);
 		text[0] = CharToUpper(text[0]);
-		Titan_PrintToChat(client, AUTO_TEXT_BACK_CLASS, amount, text);
+		Titan_PrintPlain(client, AUTO_TEXT_BACK_CLASS, amount, text);
 	}
 	for (int i = 0; i < has.Length; i++)
 	{

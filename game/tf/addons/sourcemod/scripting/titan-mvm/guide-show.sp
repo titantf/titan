@@ -38,13 +38,13 @@ void Guide_Say(int client, GuideStep step, bool more)
 	char text[GUIDE_TEXT];
 	if (step.alive != GUIDE_ALIVE_NONE && Guide_LiveCount() == 0 && GuideFile_Text(client, step.id, "before", text, sizeof(text)))
 	{
-		Titan_PrintToChat(client, "Hint: %s", text);
+		Titan_PrintPlain(client, "Hint: %s", text);
 		return;
 	}
 	if ((more && GuideFile_Text(client, step.id, "more", text, sizeof(text)))
 		|| GuideFile_Text(client, step.id, "say", text, sizeof(text)))
 	{
-		Titan_PrintToChat(client, "Hint: %s", text);
+		Titan_PrintPlain(client, "Hint: %s", text);
 	}
 }
 

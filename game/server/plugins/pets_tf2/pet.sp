@@ -19,7 +19,7 @@ static void Seal_Used(int client, int type)
 	if (!g_SealsOffered)
 	{
 		g_SealsOffered = true;
-		PrintToChat(client, TITAN_TAG ... "If you can't see your Seal, you will from the next map on: your game downloads it then.");
+		PrintToChat(client, TITAN_PLAIN ... "If you can't see your Seal, you will from the next map on: your game downloads it then.");
 	}
 }
 

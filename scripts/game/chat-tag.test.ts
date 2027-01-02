@@ -50,8 +50,35 @@ const PLAIN: [file: string, text: string][] = [
 	["titan-hop/advert.sp", "Type %s!hop%s to join."],
 	["titan-admin/ban_texts.sp", "has been struck by the ban hammer"],
 	["titan-server/version.sp", "A mandatory server patch has been released"],
+	[
+		"include/titan/common/complete.inc",
+		'"%s", text);\n\tLogMessage("Goal reached',
+	],
+	["include/titan/common/complete.inc", "Your points for '%s' are saved."],
+	["include/titan/common/complete.inc", "The server is slow. '%s' is saved"],
+	["titan-challenges/cards.sp", "Challenge card complete: '%s'.\", name"],
+	["titan-challenges/progress.sp", "The server counted fewer points for "],
+	["titan-challenges/reward_limit.sp", "No reward for this contract: "],
+	["titan-contracts/progress.sp", "is ready to turn in."],
+	["titan-contracts/progress.sp", "Bonus done for "],
+	["titan-quests/group.sp", "is full. You earned %s."],
+	["titan-economy/round.sp", "You earned "],
+	["titan-hunt/claim.sp", "You found the %s%s%s!"],
+	["titan-hunt/ground.sp", "picked up the %s%s%s!"],
+	["titan-mvm/rating.sp", "Your rating bonus: "],
+	["titan-mvm/ma-bonus.sp", "took the buff briefcase: "],
+	["titan-mvm/chaos.sp", "Chaos: the robots rolled "],
+	["titan-players/winrun.sp", "C_WHITE, text"],
+	["titan-supply/boostdrop.sp", "This supply drop comes from"],
+	["titan-deathrun/records.sp", "Your time is %s."],
+	["titan-admin/strike.sp", "You got a strike from staff: "],
+	["titan-chat/couples_events.sp", "just got married!"],
+	["titan-chat/discord_advert.sp", "Enjoying Titan?"],
+	["titan-legends/escort.sp", "is down!"],
+	["titan-mvm/times.sp", "This run is not ranked: "],
+	["titan-autoplay.sp", "Welcome back! You have control again."],
 ];
-// Command answers and errors: "[SM]" or "[Titan]" in the old plugins.
+// Answers to a command or a menu, refusals and errors.
 const TAGGED: [file: string, text: string][] = [
 	["titan-economy/wallet.sp", "Wallet Balance: "],
 	["titan-store/menus_search.sp", '"Shop search help"'],
@@ -152,7 +179,8 @@ describe("only lines that had a tag have one", () => {
 	// "Season Lvl 114FFFFFF" (#1127): the game prints a hex colour that ends a line as text.
 	test("titan-chattag drops a hex colour at the end of every chat line", () => {
 		expect(plugin).toContain("\tDropEndColour(result);\n\tCut(result, room);");
-		const drop = plugin.slice(plugin.indexOf("void DropEndColour("));
+		const colours = read("server/plugins/titan-chattag/text.sp");
+		const drop = colours.slice(colours.indexOf("void DropEndColour("));
 		expect(drop).toContain("text[at] == 0x07 || text[at] == 0x08");
 		expect(drop).toContain("if (end > 0)");
 	});
@@ -271,7 +299,7 @@ describe("the Legends tag and credit amounts (#1717)", () => {
 		);
 		expect(found).toEqual([]);
 		const text = files.map(read).join("\n");
-		expect(text.split("TITAN_LEGENDS_TAG ...").length - 1).toBe(9);
+		expect(text.split("TITAN_LEGENDS_TAG ...").length - 1).toBe(0);
 		expect(text.split("TITAN_LEGENDS_TAG_PLAIN ...").length - 1).toBe(17);
 	});
 
@@ -295,8 +323,9 @@ describe("player names in other plugins' lines", () => {
 
 	test("titan-chattag styles them, lines with our own tag keep theirs", () => {
 		expect(plugin).toContain(
-			'#define OWN_TAGS 2\nchar g_sTags[][] = {"[titan.tf]", "titan.tf |", '
+			'char g_sTags[][] = {"[titan.tf]", "titan.tf |", "[titan:names]", '
 		);
+		expect(plugin).toContain("#define OWN_TAGS 2\n");
 		expect(plugin).toContain("tag >= OWN_TAGS");
 		expect(plugin).toContain(
 			"else if (g_bPlainNames)\n\t\t{\n\t\t\tNames_Put(result"
@@ -352,6 +381,26 @@ describe("player names in other plugins' lines", () => {
 		expect(plugin).toContain("SkipTags(text, line.id == g_TextMsg)");
 		expect(plugin).toContain("others && i < sizeof(g_sOtherTags)");
 		expect(plugin).toMatch(OTHER_TAGS_RE);
+	});
+
+	test("another plugin's game event gets no tag, also in a line with names (#7011)", () => {
+		const tag = read(
+			"tf/addons/sourcemod/scripting/include/titan/common/tag.inc"
+		);
+		expect(tag).toContain('#define TITAN_EVENT_MARK "\\x06\\x01"');
+		// The same two colour codes, which nobody sees, in the plugins' own lines.
+		expect(read("server/plugins/rtd/events.patch")).toContain(
+			'+#define EVENT_MARK \t"\\x06\\x01"'
+		);
+		expect(read("server/plugins/aot/mark-events.sh")).toContain(
+			'"&\\006\\001"'
+		);
+		// Only behind a tag: a player's words never count as an event.
+		expect(plugin).toContain(
+			"(end && strncmp(text[at], TITAN_EVENT_MARK, strlen(TITAN_EVENT_MARK)) == 0)"
+		);
+		expect(plugin).toContain("g_bPlainNames && !g_bEvent;");
+		expect(swap).toContain("g_sPlain, g_iNameFrom");
 	});
 
 	test("the updater and a new server take our builds of the old plugins", () => {

@@ -1,0 +1,153 @@
+The lines of a roll get no chat tag (titantf/titan#7011): what somebody rolled, what the perk does, that it ended, that
+the player died or left. EVENT_MARK after "[RTD]" says so to titan-chattag, which then takes the tag off and puts none
+in. It is two colour codes: nobody sees it, also without titan-chattag. The answers to a command and the "type !rtd"
+line at the start of a round have no mark, so titan-chattag makes their "[RTD]" "titan.tf | ".
+2027-01-02, titantf, GPL-3.0.
+
+diff --git a/scripting/rtd/stocks.sp b/scripting/rtd/stocks.sp
+index cb11174..152d704 100644
+--- a/scripting/rtd/stocks.sp
++++ b/scripting/rtd/stocks.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-02 (titantf/titan#7011): the lines of a perk have EVENT_MARK.
+ */
+ 
+ /* TABLE OF CONTENTS
+@@ -149,37 +151,37 @@ methodmap NotifyMessages
+ {
+ 	public void Attack(const int client)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Attack", 0x03, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Attack", 0x03, 0x01);
+ 	}
+ 
+ 	public void PlayerDamage(const int client, const int iDamage)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Timebomb_Damage", 0x03, iDamage, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Timebomb_Damage", 0x03, iDamage, 0x01);
+ 	}
+ 
+ 	public void PlayersIgnited(const int client, const int iAmount)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Timebomb_Ignite", 0x03, iAmount, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Timebomb_Ignite", 0x03, iAmount, 0x01);
+ 	}
+ 
+ 	public void Dispenser(const int client)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Dispenser_Initialization", 0x03, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Dispenser_Initialization", 0x03, 0x01);
+ 	}
+ 
+ 	public void DispenserSpawned(const int client, const int iSpawned, const int iMax)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Dispenser_Spawned", 0x03, iSpawned, iMax, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Dispenser_Spawned", 0x03, iSpawned, iMax, 0x01);
+ 	}
+ 
+ 	public void Sentry(const int client)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Sentry_Initialization", 0x03, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Sentry_Initialization", 0x03, 0x01);
+ 	}
+ 
+ 	public void SentrySpawned(const int client, const int iSpawned, const int iMax)
+ 	{
+-		RTDPrint(client, "%t", "RTD2_Perk_Sentry_Spawned", 0x03, iSpawned, iMax, 0x01);
++		RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Perk_Sentry_Spawned", 0x03, iSpawned, iMax, 0x01);
+ 	}
+ }
+ 
+diff --git a/scripting/rtd.sp b/scripting/rtd.sp
+index 0849ab2..f3f9241 100644
+--- a/scripting/rtd.sp
++++ b/scripting/rtd.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2027-01-02 (titantf/titan#7011): EVENT_MARK, for the lines of what happens in a roll.
+ */
+ #pragma semicolon 1
+ 
+@@ -32,6 +34,8 @@
+ 
+ #define CHAT_PREFIX 	"\x07FFD700[RTD]\x01"
+ #define CONS_PREFIX 	"[RTD]"
++// After CHAT_PREFIX, where nobody sees it: what happens in a roll. titan-chattag shows these lines without a tag.
++#define EVENT_MARK 	"\x06\x01"
+ 
+ #define PERK_COLOR_GOOD	"\x0732CD32"
+ #define PERK_COLOR_BAD	"\x078650AC"
+@@ -1594,7 +1598,7 @@ void PrintToRoller(int client, Perk perk, int iDuration)
+ 
+ 	if (!g_bCvarShowTime || perk.Time == -1)
+ 	{
+-		RTDPrint(client, "%t",
++		RTDPrint(client, EVENT_MARK ... "%t",
+ 			"RTD2_Rolled_Perk_Roller",
+ 			perk.Good ? PERK_COLOR_GOOD : PERK_COLOR_BAD,
+ 			sPerkName,
+@@ -1602,7 +1606,7 @@ void PrintToRoller(int client, Perk perk, int iDuration)
+ 	}
+ 	else
+ 	{
+-		RTDPrint(client, "%t",
++		RTDPrint(client, EVENT_MARK ... "%t",
+ 			"RTD2_Rolled_Perk_Roller_Time",
+ 			perk.Good ? PERK_COLOR_GOOD : PERK_COLOR_BAD,
+ 			sPerkName,
+@@ -1614,7 +1618,7 @@ void PrintToRoller(int client, Perk perk, int iDuration)
+ 		char sPerkToken[32], sPerkDesc[64];
+ 		perk.GetToken(sPerkToken, sizeof(sPerkToken));
+ 		FormatEx(sPerkDesc, sizeof(sPerkDesc), "RTD2_Desc_%s", sPerkToken);
+-		RTDPrint(client, "\x03%t\x01", sPerkDesc);
++		RTDPrint(client, EVENT_MARK ... "\x03%t\x01", sPerkDesc);
+ 	}
+ }
+ 
+@@ -1629,7 +1633,7 @@ void PrintToNonRollers(int client, Perk perk, int iDuration)
+ 
+ 	if (!g_bCvarShowTime || perk.Time == -1)
+ 	{
+-		RTDPrintAllExcept(client, "%t",
++		RTDPrintAllExcept(client, EVENT_MARK ... "%t",
+ 			"RTD2_Rolled_Perk_Others",
+ 			g_sTeamColors[GetClientTeam(client)],
+ 			sRollerName,
+@@ -1639,7 +1643,7 @@ void PrintToNonRollers(int client, Perk perk, int iDuration)
+ 	}
+ 	else
+ 	{
+-		RTDPrintAllExcept(client, "%t",
++		RTDPrintAllExcept(client, EVENT_MARK ... "%t",
+ 			"RTD2_Rolled_Perk_Others_Time",
+ 			g_sTeamColors[GetClientTeam(client)],
+ 			sRollerName,
+@@ -1692,10 +1696,10 @@ void PrintPerkEndReason(int client, RTDRemoveReason reason=RTDRemove_WearOff, co
+ 	}
+ 
+ 	if (sReasonSelf[0] != '0' && (g_iCvarChat & view_as<int>(ChatFlag_RemRoller)))
+-		RTDPrint(client, "%t", sReasonSelf, reason == RTDRemove_Custom ? sCustomReason : "");
++		RTDPrint(client, EVENT_MARK ... "%t", sReasonSelf, reason == RTDRemove_Custom ? sCustomReason : "");
+ 
+ 	if (g_iCvarChat & view_as<int>(ChatFlag_RemOther))
+-		RTDPrintAllExcept(client, "%t", sReasonOthers, g_sTeamColors[GetClientTeam(client)], client, 0x01, reason == RTDRemove_Custom ? sCustomReason : "");
++		RTDPrintAllExcept(client, EVENT_MARK ... "%t", sReasonOthers, g_sTeamColors[GetClientTeam(client)], client, 0x01, reason == RTDRemove_Custom ? sCustomReason : "");
+ }
+ 
+ void Forward_PerkApplied(int client, Perk perk, int iDuration)
+@@ -1924,7 +1928,7 @@ public Action Timer_FixStuck(Handle hTimer, int iUserId)
+ 	if (!IsEntityStuck(client))
+ 		return Plugin_Stop;
+ 
+-	RTDPrint(client, "%t", "RTD2_Stuck_Respawn");
++	RTDPrint(client, EVENT_MARK ... "%t", "RTD2_Stuck_Respawn");
+ 	TF2_RespawnPlayer(client);
+ 
+ 	return Plugin_Stop;

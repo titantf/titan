@@ -31,7 +31,7 @@ void RatingRewards_Tell(JSONObject result, const char[] mission, bool late)
 			LogMessage("rating: mission %s gave %s: %s", mission, steamId, line);
 			if (client > 0)
 			{
-				Titan_PrintToChat(client, "%s%s", TITAN_COLOR_GOLD, line);
+				Titan_PrintPlain(client, "%s%s", TITAN_COLOR_GOLD, line);
 			}
 		}
 		delete lines;

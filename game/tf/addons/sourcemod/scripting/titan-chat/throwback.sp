@@ -91,6 +91,6 @@ public void Throwback_OnLoaded(int httpStatus, JSON body, const char[] error, an
 	}
 	s_iThrowbackLast = GetTime();
 	char line[512];
-	FormatEx(line, sizeof(line), "%s Throwback: \"%s\" %s- %s, %s", CHAT_TAG, text, C_GREY, name, date);
+	FormatEx(line, sizeof(line), "%sThrowback: \"%s\" %s- %s, %s", TITAN_PLAIN, text, C_GREY, name, date);
 	Titan_PrintLine(0, "", line);
 }

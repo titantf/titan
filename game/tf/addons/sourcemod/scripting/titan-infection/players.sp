@@ -168,7 +168,7 @@ public void Players_OnDeath(Event event, const char[] name, bool dontBroadcast)
 	if (scientist)
 	{
 		Samples_Forget(client);
-		PrintToChatAll("%sA scientist is lost.", TITAN_TAG);
+		PrintToChatAll("%sA scientist is lost.", TITAN_PLAIN);
 	}
 	if (g_Kind == InfectionKind_Escape)
 	{

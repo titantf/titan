@@ -26,7 +26,7 @@ void Extras_TellReloaded()
 	{
 		return;
 	}
-	Titan_PrintToChatAll("The MvM extras restarted: modifiers, perks and Chaos are off, and this mission does not count for the records.");
+	Titan_PrintPlainAll("The MvM extras restarted: modifiers, perks and Chaos are off, and this mission does not count for the records.");
 }
 
 /** Max health with upgrades, attributes and perks (the player resource), else the player's own. */

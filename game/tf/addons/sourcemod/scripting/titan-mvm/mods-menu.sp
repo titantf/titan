@@ -295,7 +295,7 @@ static bool Mods_StartVote(int client, int mod, bool on)
 	}
 	char who[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, who, sizeof(who));
-	Titan_PrintToChatAll("%s asks to turn %s%s%s %s: vote now.", who, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, on ? "on" : "off");
+	Titan_PrintPlainAll("%s asks to turn %s%s%s %s: vote now.", who, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, on ? "on" : "off");
 	return true;
 }
 
@@ -424,18 +424,18 @@ static void Mods_VoteResult(bool passed)
 	LogMessage("titan-mvm: the %s %s vote %s", name, g_bModsVoteOn ? "on" : "off", passed ? "passed" : "failed");
 	if (!passed)
 	{
-		Titan_PrintToChatAll("The %s vote failed.", name);
+		Titan_PrintPlainAll("The %s vote failed.", name);
 		return;
 	}
 	if (!Mods_VoteHolds())
 	{
-		Titan_PrintToChatAll("The %s vote does not count: the mission changed. Vote again for this one.", name);
+		Titan_PrintPlainAll("The %s vote does not count: the mission changed. Vote again for this one.", name);
 		return;
 	}
 	// The vote ran 20 seconds: a wave or a run may have started meanwhile.
 	if (!Mods_Allowed() || !Mission_BetweenWaves())
 	{
-		Titan_PrintToChatAll("The %s vote passed, but a wave started: vote again between waves.", name);
+		Titan_PrintPlainAll("The %s vote passed, but a wave started: vote again between waves.", name);
 		return;
 	}
 	Mods_Set(mod, g_bModsVoteOn);

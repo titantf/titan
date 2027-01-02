@@ -176,18 +176,18 @@ static void FarmShop_Greet(int client)
 	s_iGreeted[client] = g_Farm[client].user;
 	if (g_Farm[client].plus)
 	{
-		Titan_PrintToChat(client, "Titan+ includes every farm perk here, with no time limit. Turn them on in !farmshop.");
+		Titan_PrintPlain(client, "Titan+ includes every farm perk here, with no time limit. Turn them on in !farmshop.");
 		return;
 	}
 	for (int pool = 0; pool < FARM_POOLS; pool++)
 	{
 		if (g_iFarmLeft[client][pool] > 0)
 		{
-			Titan_PrintToChat(client, "You have farm time left. See it in !farmshop.");
+			Titan_PrintPlain(client, "You have farm time left. See it in !farmshop.");
 			return;
 		}
 	}
-	Titan_PrintToChat(client, "Farm faster here with !farmshop: rate of fire, infinite ammo, god mode and more.");
+	Titan_PrintPlain(client, "Farm faster here with !farmshop: rate of fire, infinite ammo, god mode and more.");
 }
 
 /** An AFK target earned farm time. The state in the notice is newer than any read on its way. */
@@ -206,7 +206,7 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 		delete state;
 	}
 	LogMessage("Farm perks: a target earned %d minute%s of farm time", minutes, minutes == 1 ? "" : "s");
-	Titan_PrintToChat(client, "You earned %d minute%s of all farm perks for standing as a target (%d of 60 today).",
+	Titan_PrintPlain(client, "You earned %d minute%s of all farm perks for standing as a target (%d of 60 today).",
 		minutes, minutes == 1 ? "" : "s", g_Farm[client].earned / 60);
 }
 

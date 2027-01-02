@@ -57,7 +57,7 @@ public void Event_PerksMenuSpawn(Event event, const char[] name, bool dontBroadc
 	{
 		g_iPerkOffer[client][slot] = left[slot + 1];
 	}
-	Titan_PrintToChat(client, "Your perk is still to pick: type %s!perk%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
+	Titan_PrintPlain(client, "Your perk is still to pick: type %s!perk%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 }
 
 void PerksMenu_Reset()
@@ -142,7 +142,7 @@ void PerksMenu_OfferAll(int wave)
 		{
 			continue;
 		}
-		Titan_PrintToChat(client, "Wave won: pick a perk for the rest of the mission with %s!perk%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlain(client, "Wave won: pick a perk for the rest of the mission with %s!perk%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 		if (GetClientMenu(client) == MenuSource_None)
 		{
 			PerksMenu_Show(client);

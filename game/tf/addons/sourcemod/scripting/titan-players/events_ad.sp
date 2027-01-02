@@ -136,7 +136,7 @@ static void EventsAd_Print(const char[] title, int seconds)
 	{
 		if (Players_IsHuman(client) && Setting_Get(client, "tips", 1) != 0)
 		{
-			PrintToChat(client, "%s Coming up in %s: %s%s%s. Type %s!events", CHAT_TAG, wait, C_LIGHTYELLOW, title, C_WHITE, C_BLUE);
+			PrintToChat(client, "%sComing up in %s: %s%s%s. Type %s!events", TITAN_PLAIN, wait, C_LIGHTYELLOW, title, C_WHITE, C_BLUE);
 			shown++;
 		}
 	}

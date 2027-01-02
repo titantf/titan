@@ -16,6 +16,7 @@ const SM112 = [
 const ADDED = /^\+(?!\+\+)/u;
 const REMOVED = /^-(?!--)/u;
 const CONVAR = /CreateConVar|ConsoleCmd\(/u;
+const MARKED = /^RTDPrint(?:AllExcept)?\(client, EVENT_MARK \.\.\. "/u;
 const RTD_IN_REPOS = /^REPOS = [\s\S]*?"titan": \{[^}]*"rtd"[^}]*\}/mu;
 const read = (rel: string) =>
 	readFileSync(join(ROOT, rel), "utf8").replaceAll("\r\n", "\n");
@@ -53,13 +54,38 @@ describe("Roll the Dice build (#1813)", () => {
 		expect(changed(patch, REMOVED)).toContain("g_eInGodmode.Set(client);");
 	});
 
+	test("the lines of a roll are marked as events, answers are not (#7011)", () => {
+		const patch = read(`${RTD}/events.patch`);
+		const added = changed(patch, ADDED);
+		const marked = added.filter((line) => line.startsWith("RTDPrint"));
+		expect(marked).toHaveLength(15);
+		for (const line of marked) {
+			expect(line).toMatch(MARKED);
+		}
+		// Without the mark every line is what it was.
+		expect(marked.map((line) => line.replace("EVENT_MARK ... ", ""))).toEqual(
+			changed(patch, REMOVED)
+		);
+		const text = added.join("\n");
+		// That the perk ended, and that its player died or left.
+		expect(text).toContain("sReasonSelf");
+		expect(text).toContain("sReasonOthers");
+		expect(text).not.toContain("RTD2_Cant_Roll");
+		expect(text).not.toContain("RTD2_Ad");
+	});
+
 	test("the source is upstream's 2.5.5 commit", () => {
 		const pin = read(`${RTD}/fork.env`);
 		expect(pin).toContain("RTD_REPO=https://github.com/Phil25/RTD.git\n");
 		expect(pin).toContain(
 			"RTD_COMMIT=26aba4fc19b7390fd1e4a8b341bb25abfae4e068\n"
 		);
-		for (const patch of [...SM112, "pumpkintrail.patch", "faults.patch"]) {
+		for (const patch of [
+			...SM112,
+			"pumpkintrail.patch",
+			"faults.patch",
+			"events.patch",
+		]) {
 			expect(fetchScript).toContain(`"$DIR/${patch}"`);
 		}
 		// GPL-3.0: the licence comes with the source.

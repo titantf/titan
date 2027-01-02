@@ -132,7 +132,7 @@ void Boosts_AnnounceRaid()
 		return;
 	}
 	g_bRaidAnnounced = true;
-	Titan_PrintToChatAll("This server is running the daily raid gamemode. 2x XP and 2x gems boosts are active.");
+	Titan_PrintPlainAll("This server is running the daily raid gamemode. 2x XP and 2x gems boosts are active.");
 	PrintCenterTextAll("Daily raid gamemode - 2x XP and 2x gems boosts active.");
 }
 
@@ -281,7 +281,7 @@ void Boosts_OnWelcome(int client, JSONObject data)
 		return;
 	}
 	TitanAPI_SanitizeRemoteText(text, sizeof(text));
-	Titan_PrintToChat(client, "%s", text);
+	Titan_PrintPlain(client, "%s", text);
 }
 
 /** Additive XP bonus ×100 for the client (display). */

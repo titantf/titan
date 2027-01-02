@@ -27,7 +27,7 @@ void AccountLoad_OnLiveLoad(int client)
 		return;
 	}
 	s_bHinted[client] = false;
-	Players_Reply(client, "Your account data loaded: your level, items and progress are back.");
+	Titan_PrintPlain(client, "Your account data loaded: your level, items and progress are back.");
 }
 
 public void TitanAPI_OnPlayerLoadFailed(int client, bool fromCache)
@@ -40,15 +40,15 @@ public void TitanAPI_OnPlayerLoadFailed(int client, bool fromCache)
 	s_bHinted[client] = true;
 	if (again)
 	{
-		Players_Reply(client, "Your account data still didn't load. It keeps retrying by itself; \x07FFD700!account\x07FFFFFF shows the status.");
+		Titan_PrintPlain(client, "Your account data still didn't load. It keeps retrying by itself; \x07FFD700!account\x07FFFFFF shows the status.");
 	}
 	else if (fromCache)
 	{
-		Players_Reply(client, "Your account data didn't load, so you see the copy saved on your last visit. It retries by itself; type \x07FFD700!account\x07FFFFFF to check or retry.");
+		Titan_PrintPlain(client, "Your account data didn't load, so you see the copy saved on your last visit. It retries by itself; type \x07FFD700!account\x07FFFFFF to check or retry.");
 	}
 	else
 	{
-		Players_Reply(client, "Your account data didn't load, so you have level 0 and no cosmetics for now. It retries by itself; type \x07FFD700!account\x07FFFFFF to check or retry.");
+		Titan_PrintPlain(client, "Your account data didn't load, so you have level 0 and no cosmetics for now. It retries by itself; type \x07FFD700!account\x07FFFFFF to check or retry.");
 	}
 }
 

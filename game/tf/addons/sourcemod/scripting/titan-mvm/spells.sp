@@ -218,7 +218,7 @@ static void Spells_Give(int client, int spell)
 	char name[32];
 	Spells_Name(spell, name, sizeof(name));
 	EmitSoundToClient(client, Spells_IsRare(spell) ? SPELLS_SOUND_PICKUP_RARE : SPELLS_SOUND_PICKUP);
-	Titan_PrintToChat(client, "You hold %s%s%s. Cast it with your action key (H) or !spell.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
+	Titan_PrintPlain(client, "You hold %s%s%s. Cast it with your action key (H) or !spell.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
 	Titan_PrintHint(client, "%s: cast it with your action key (H) or !spell", name);
 }
 

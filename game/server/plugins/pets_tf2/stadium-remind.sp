@@ -122,9 +122,9 @@ public void StadiumRemind_OnRead(int httpStatus, JSON body, const char[] error, 
 		return;
 	StadiumMenu_Text(root, "holder", holder, sizeof holder);
 	if (holder[0] == '\0')
-		PrintToChat(client, TITAN_TAG ... "Nobody holds the pet stadium of this map, and %s is ready to go in: !pets stadium", pet);
+		PrintToChat(client, TITAN_PLAIN ... "Nobody holds the pet stadium of this map, and %s is ready to go in: !pets stadium", pet);
 	else
-		PrintToChat(client, TITAN_TAG ... "%s holds the pet stadium of this map. %s is ready to fight for it: !pets stadium", holder, pet);
+		PrintToChat(client, TITAN_PLAIN ... "%s holds the pet stadium of this map. %s is ready to fight for it: !pets stadium", holder, pet);
 	s_RemindTold++;
 }
 

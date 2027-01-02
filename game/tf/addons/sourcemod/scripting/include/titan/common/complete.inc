@@ -64,7 +64,7 @@ stock bool Titan_GoalReached(int client, const char[] key, const char[] name, co
 	}
 	char text[254];
 	VFormat(text, sizeof(text), format, 6);
-	Titan_PrintToChat(client, "%s", text);
+	Titan_PrintPlain(client, "%s", text);
 	LogMessage("Goal reached: %s", key);
 
 	DataPack pack;
@@ -122,7 +122,7 @@ stock bool Titan_GoalHeld(int client, const char[] key, const char[] name)
 	LogMessage("Goal held: %s", key);
 	if (name[0] != '\0')
 	{
-		Titan_PrintToChat(client, "Your points for '%s' are saved. This server has given out all the rewards it can for this hour, so it finishes by itself a bit later. You can keep playing.", name);
+		Titan_PrintPlain(client, "Your points for '%s' are saved. This server has given out all the rewards it can for this hour, so it finishes by itself a bit later. You can keep playing.", name);
 	}
 	return true;
 }
@@ -207,7 +207,7 @@ static stock Action Timer_TitanGoalSlow(Handle timer, DataPack pack)
 	if (client > 0 && IsClientInGame(client) && Titan_GoalWaiting(client, key)
 		&& s_TitanGoals[client].GetValue(key, since) && since != TITAN_GOAL_HELD)
 	{
-		Titan_PrintToChat(client, "The server is slow. '%s' is saved and finishes when it answers. Nothing is lost.", name);
+		Titan_PrintPlain(client, "The server is slow. '%s' is saved and finishes when it answers. Nothing is lost.", name);
 	}
 	return Plugin_Stop;
 }

@@ -256,8 +256,8 @@ static int StaffCall_TellStaff(int caller, int targetId, const char[] name, cons
 			continue;
 		}
 		// Two lines: names and reason together can be longer than one chat line.
-		PrintToChat(client, "%s%s calls staff about %s (#%d)%s", TITAN_CHAT_TAG, name, targetName, targetId, target == 0 ? ", who left" : "");
-		PrintToChat(client, "%sReason: %s", TITAN_CHAT_TAG, reason);
+		PrintToChat(client, "%s%s calls staff about %s (#%d)%s", TITAN_PLAIN, name, targetName, targetId, target == 0 ? ", who left" : "");
+		PrintToChat(client, "%sReason: %s", TITAN_PLAIN, reason);
 		told++;
 	}
 	return told;

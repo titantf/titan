@@ -36,10 +36,10 @@ static void Control_StartBy(int client)
 		Round_Begin();
 	}
 	LogAction(client, -1, "\"%L\" started tank battles", client);
-	PrintToChatAll("%sTank battles! Your attack key fires the cannon, and health packs repair you.", TITAN_TAG);
+	PrintToChatAll("\x01%sTank battles! Your attack key fires the cannon, and health packs repair you.", TITAN_TAG_TEXT_COLOR);
 	if (g_cvWrecks.IntValue > 0)
 	{
-		PrintToChatAll("%sPlay the map's goal, or be the first team with %d wrecks.", TITAN_TAG, g_cvWrecks.IntValue);
+		PrintToChatAll("\x01%sPlay the map's goal, or be the first team with %d wrecks.", TITAN_TAG_TEXT_COLOR, g_cvWrecks.IntValue);
 	}
 	ReplyToCommand(client, "%sStarted. It runs until sm_tanks stop or the end of the map.", TITAN_TAG_PLAIN);
 }
@@ -53,7 +53,7 @@ static void Control_StopBy(int client)
 	}
 	Control_Stop(true);
 	LogAction(client, -1, "\"%L\" stopped tank battles", client);
-	PrintToChatAll("%sTank battles are over. Back to the normal game!", TITAN_TAG);
+	PrintToChatAll("%sTank battles are over. Back to the normal game!", TITAN_PLAIN);
 	ReplyToCommand(client, "%sStopped, everybody is his class again.", TITAN_TAG_PLAIN);
 }
 

@@ -13,7 +13,7 @@ public Action Command_Infection(int client, int args)
 		}
 		Control_Stop(true);
 		LogAction(client, -1, "\"%L\" stopped the zombie mode", client);
-		PrintToChatAll("%sThe zombie mode is over. Back to the normal game!", TITAN_TAG);
+		PrintToChatAll("%sThe zombie mode is over. Back to the normal game!", TITAN_PLAIN);
 		ReplyToCommand(client, "%sStopped, everything is as before.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}

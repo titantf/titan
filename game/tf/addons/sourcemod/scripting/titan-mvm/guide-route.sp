@@ -208,7 +208,7 @@ static void Guide_RouteText(int client, bool walk, bool second, GuideTurn turn)
 {
 	if (!walk)
 	{
-		Titan_PrintToChat(client, "Hint: I don't know the way from here. The arrow points straight at the goal. A door, a lift or a teleporter can come first.");
+		Titan_PrintPlain(client, "Hint: I don't know the way from here. The arrow points straight at the goal. A door, a lift or a teleporter can come first.");
 		return;
 	}
 	static const char first[][] = {
@@ -219,7 +219,7 @@ static void Guide_RouteText(int client, bool walk, bool second, GuideTurn turn)
 		"Use the marked ladder first."
 	};
 	int meters = RoundToCeil(float(s_iWayLength) / 52.5); // 16 units are a foot
-	Titan_PrintToChat(client, "Hint: The way is about %d m. %s%s", meters, second ? first[turn] : "Nothing is in between.",
+	Titan_PrintPlain(client, "Hint: The way is about %d m. %s%s", meters, second ? first[turn] : "Nothing is in between.",
 		s_bWayShut ? " A part of it is still closed." : "");
 }
 

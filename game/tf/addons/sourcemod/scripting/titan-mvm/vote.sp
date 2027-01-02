@@ -112,7 +112,7 @@ public void Vote_OnMissionWon(Event event, const char[] name, bool dontBroadcast
 static void Vote_SayWon()
 {
 	LogMessage("The mission was won before the switch to '%s'.", g_Vote.name);
-	Titan_PrintToChatAll("The mission is won: %s starts only if the server stays on this map.", g_Vote.label);
+	Titan_PrintPlainAll("The mission is won: %s starts only if the server stays on this map.", g_Vote.label);
 }
 
 void Vote_OnMapEnd()
@@ -232,7 +232,7 @@ bool Vote_Start(int client, MissionEntry entry)
 	char name[TITAN_CHAT_NAME_BYTES], title[MISSION_LABEL_LEN];
 	TitanChat_StyledName(client, name, sizeof(name));
 	Catalog_Title(entry, title, sizeof(title));
-	Titan_PrintToChatAll("%s asks to switch the mission to %s: vote now.", name, title);
+	Titan_PrintPlainAll("%s asks to switch the mission to %s: vote now.", name, title);
 	return true;
 }
 
@@ -345,7 +345,7 @@ static void Vote_Cancelled()
 	if (g_Vote.name[0] != '\0')
 	{
 		LogMessage("The vote for mission '%s' ended without a result.", g_Vote.name);
-		Titan_PrintToChatAll("The mission vote ended without a result; the mission stays.");
+		Titan_PrintPlainAll("The mission vote ended without a result; the mission stays.");
 		g_fVoteAllowedAt = GetEngineTime() + g_cvVoteCooldown.FloatValue;
 		Vote_Forget();
 	}
@@ -363,11 +363,11 @@ static void Vote_Result(float yes)
 	if (yes < needed)
 	{
 		g_fVoteAllowedAt = GetEngineTime() + g_cvVoteCooldown.FloatValue;
-		Titan_PrintToChatAll("The mission vote failed: %.0f%% yes, %.0f%% needed.", yes * 100.0, needed * 100.0);
+		Titan_PrintPlainAll("The mission vote failed: %.0f%% yes, %.0f%% needed.", yes * 100.0, needed * 100.0);
 		Vote_Forget();
 		return;
 	}
-	Titan_PrintToChatAll("The mission vote passed: %.0f%% yes.", yes * 100.0);
+	Titan_PrintPlainAll("The mission vote passed: %.0f%% yes.", yes * 100.0);
 	if (Mission_BetweenWaves())
 	{
 		Vote_Apply();
@@ -380,7 +380,7 @@ static void Vote_Result(float yes)
 		Vote_SayWon();
 		return;
 	}
-	Titan_PrintToChatAll("A wave began during the vote: the mission switches when it ends.");
+	Titan_PrintPlainAll("A wave began during the vote: the mission switches when it ends.");
 }
 
 public Action Timer_VotePending(Handle timer)
@@ -444,7 +444,7 @@ public Action Timer_SwitchDone(Handle timer)
 		}
 		g_hSwitch = null;
 		LogError("titan-mvm: mission '%s' did not load, '%s' still runs", g_Switch.name, running);
-		Titan_PrintToChatAll("%s could not be loaded; the mission stays.", g_Switch.label);
+		Titan_PrintPlainAll("%s could not be loaded; the mission stays.", g_Switch.label);
 		Vote_Reopen(g_iSwitchFor);
 		return Plugin_Stop;
 	}
@@ -452,11 +452,11 @@ public Action Timer_SwitchDone(Handle timer)
 	LogMessage("Mission '%s' runs now.", running);
 	if (g_sSwitchBy[0] != '\0')
 	{
-		Titan_PrintToChatAll("%s switched the mission to %s.", g_sSwitchBy, g_Switch.label);
+		Titan_PrintPlainAll("%s switched the mission to %s.", g_sSwitchBy, g_Switch.label);
 	}
 	else
 	{
-		Titan_PrintToChatAll("The mission is now %s.", g_Switch.label);
+		Titan_PrintPlainAll("The mission is now %s.", g_Switch.label);
 	}
 	Vote_Reopen(g_iSwitchFor);
 	return Plugin_Stop;

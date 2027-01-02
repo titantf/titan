@@ -26,7 +26,7 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 	if (StrEqual(kind, "giftCard") || StrEqual(kind, "refund") || StrEqual(kind, "expPack")
 		|| StrEqual(kind, "expander"))
 	{
-		Titan_PrintToChat(client, "%s", message);
+		Titan_PrintPlain(client, "%s", message);
 		if (g_cvReopenInventory.BoolValue && !late && !g_bUseFromShop[client])
 		{
 			FakeClientCommandEx(client, "sm_inventory");
@@ -41,7 +41,7 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 	}
 	else if (StrEqual(kind, "plusGift"))
 	{
-		Titan_PrintToChat(client, "%s", message);
+		Titan_PrintPlain(client, "%s", message);
 		if (StrContains(message, "Welcome") == 0)
 		{
 			char playerName[TITAN_CHAT_NAME_BYTES], plainName[MAX_NAME_LENGTH];
@@ -55,7 +55,7 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 	}
 	else if (StrEqual(kind, "questAlter"))
 	{
-		Titan_PrintToChat(client, "%t", "Reveal contracts");
+		Titan_PrintPlain(client, "%t", "Reveal contracts");
 		if (!late)
 		{
 			FakeClientCommandEx(client, "sm_quests");
@@ -68,18 +68,18 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 	else if (StrEqual(kind, "chest") && StrContains(message, "Golden Key:") == 0)
 	{
 		// a Golden Key made this chest roll twice (#1050): say which item it kept
-		Titan_PrintToChat(client, "%s", message);
+		Titan_PrintPlain(client, "%s", message);
 	}
 	else if (!StrEqual(kind, "chest") && !StrEqual(kind, "fragment"))
 	{
-		Titan_PrintToChat(client, "%s", message);
+		Titan_PrintPlain(client, "%s", message);
 	}
 }
 
 /** Cheat code: "<player> used the cheat code <word>" to all; a shared one also as centre text. */
 static void Use_RevealCheat(int client, JSONObject result, const char[] message)
 {
-	Titan_PrintToChat(client, "%s", message);
+	Titan_PrintPlain(client, "%s", message);
 	JSONObject cheat = result.HasKey("cheat") ? view_as<JSONObject>(result.Get("cheat")) : null;
 	if (cheat == null)
 	{

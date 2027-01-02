@@ -46,7 +46,7 @@ public void Seed_OnResult(TitanEventStatus status, const char[] eventId, const c
 		{
 			char name[MAX_NAME_LENGTH * 4];
 			TitanChat_StyledName(client, name, sizeof(name));
-			Titan_PrintToChatAll("%s requested for more players to join. (!seed)", name);
+			Titan_PrintPlainAll("%s requested for more players to join. (!seed)", name);
 		}
 		return;
 	}

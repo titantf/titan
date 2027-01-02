@@ -350,10 +350,10 @@ static void Stray_Appeared()
 	Stray_Colour(colour, sizeof colour);
 	int minutes = Wait_Left(left, 0, 60);
 	if (Stray_IsGrand())
-		PrintToChatAll(TITAN_TAG ... "%s%s" ... COLOR_WHITE ... "! %s %s is on this map for %d min. Find it and feed it to adopt it.", colour, g_Stray.rarity,
+		PrintToChatAll(TITAN_PLAIN ... "%s%s" ... COLOR_WHITE ... "! %s %s is on this map for %d min. Find it and feed it to adopt it.", colour, g_Stray.rarity,
 			g_Stray.abandoned ? "An abandoned" : "A stray", g_Pet[g_Stray.species].name, minutes);
 	else
-		PrintToChatAll(TITAN_TAG ... "%s pet is on this map for %d min. Find it and feed it: maybe it goes home with you.",
+		PrintToChatAll(TITAN_PLAIN ... "%s pet is on this map for %d min. Find it and feed it: maybe it goes home with you.",
 			g_Stray.abandoned ? "An abandoned" : "A stray", minutes);
 }
 
@@ -410,7 +410,7 @@ void Stray_TimeUp()
 	{
 		char called[STRAY_TITLE];
 		Stray_Called(called, sizeof called, true);
-		PrintToChatAll(TITAN_TAG ... "%s left. Another one comes when you play on.", called);
+		PrintToChatAll(TITAN_PLAIN ... "%s left. Another one comes when you play on.", called);
 		LogMessage("[pets] stray: %s left, nobody adopted it", called);
 	}
 	Stray_End(g_Stray.placed ? "timeout" : "no_place");

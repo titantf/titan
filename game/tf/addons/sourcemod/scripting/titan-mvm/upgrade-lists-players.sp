@@ -100,7 +100,7 @@ static void UpLists_Give(int client, int list, const char[] why)
 	}
 	if (!UpPure_Pick(g_UpPlayer[client], list))
 	{
-		Titan_PrintToChat(client, "You get the %s upgrades when you close the station.", name);
+		Titan_PrintPlain(client, "You get the %s upgrades when you close the station.", name);
 		return;
 	}
 	UpLists_Changed(client, why);

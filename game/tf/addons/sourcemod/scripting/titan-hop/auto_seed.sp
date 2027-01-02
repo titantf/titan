@@ -104,7 +104,7 @@ void AutoSeed_OnAfkChanged(int client, bool afk)
 	if (s_iLeft[client] > 0)
 	{
 		AutoSeed_ClosePanel(client);
-		Titan_PrintToChat(client, "Welcome back! Auto seed leaves you here.");
+		Titan_PrintPlain(client, "Welcome back! Auto seed leaves you here.");
 	}
 	AutoSeed_Stop(client);
 	s_bDeclined[client] = false;
@@ -256,7 +256,7 @@ static void AutoSeed_Plan(int client, JSONObject answer)
 	}
 	AutoSeed_HidePanel(client);
 	s_iLeft[client] = HOP_SEED_SECONDS;
-	Titan_PrintToChat(client, "Auto seed: %s%s%s needs players. You go there in %d seconds. Move or press 0 to stay.",
+	Titan_PrintPlain(client, "Auto seed: %s%s%s needs players. You go there in %d seconds. Move or press 0 to stay.",
 		TITAN_COLOR_GOLD, s_sSeedName[client], TITAN_COLOR_DEFAULT, HOP_SEED_SECONDS);
 	int percent = answer.GetInt("boostPercent");
 	LogMessage("titan-hop: Auto seed: move planned to %s, %d playing there, +%d%% XP (#1691)",
@@ -328,7 +328,7 @@ public int Menu_AutoSeedHandler(Menu menu, MenuAction action, int client, int ke
 	{
 		s_bDeclined[client] = true;
 		AutoSeed_Stop(client);
-		Titan_PrintToChat(client, "You stay here. Auto seed asks again the next time you are AFK.");
+		Titan_PrintPlain(client, "You stay here. Auto seed asks again the next time you are AFK.");
 	}
 	return 0;
 }
@@ -362,7 +362,7 @@ static void AutoSeed_ShowBoost(int client, int percent, int xpLeft, int active, 
 	if (!s_bToldBoost[client])
 	{
 		s_bToldBoost[client] = true;
-		Titan_PrintToChat(client, "Auto seed: %s+%d%%%s XP for your time here until %d people play. Up to %d XP more today.",
+		Titan_PrintPlain(client, "Auto seed: %s+%d%%%s XP for your time here until %d people play. Up to %d XP more today.",
 			TITAN_COLOR_GOLD, percent, TITAN_COLOR_DEFAULT, endsAt, xpLeft);
 		LogMessage("titan-hop: Auto seed: boost of +%d%% XP on, %d playing here (#1691)", percent, active);
 	}

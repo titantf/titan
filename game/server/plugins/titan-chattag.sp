@@ -1,17 +1,23 @@
-// titan-chattag: one chat tag for every plugin (titantf/titan#664).
+// titan-chattag: one chat tag for every plugin (titantf/titan#664), and only on answers (#7027).
 //
 // Stock and third-party plugins write "[SM] " (Ultimate Mapchooser "[UMC] ", the old titan ones "[Titan] " or
-// "Titan.TF | ") in their own code, so the text is changed on its way to the players: a chat line that starts
-// with one of those tags starts with "titan.tf | " instead (TITAN_TAG). It also turns the {titan...} colour
-// names of the phrase files into colours (titantf/titan#682). Centre text gets the tag without colours.
+// "Titan.TF | ") in their own code, so the text is changed on its way to the players: the tag goes from every line.
+// "titan.tf | " (TITAN_TAG) comes in its place only when the line answers the player who reads it: they alone get
+// it, in the same tick as their command, chat line or menu choice (Line_Answers). A line to everybody, a game event
+// and an answer that comes later have no tag. It also turns the {titan...} colour names of the phrase files into
+// colours (titantf/titan#682). Centre text of other plugins has no tag either.
 // Only chat and centre messages change: server log, error log and console keep "[SM]", scripts read it
 // there. Player chat is left alone, and a line without a tag stays without one.
-// The players named in those lines get their name loadout, as in normal chat (#1729): titan-chattag/names.sp.
+// A game event that comes with a command (what somebody rolled) has TITAN_EVENT_MARK after the plugin's tag (#7011):
+// then that tag goes without one in its place, too.
+// The players named in those lines get their name loadout, as in normal chat (#1729): titan-chattag/names.sp. A line
+// with such a name never has the tag, also when it is one of our own.
 // A hex colour at the very end of a chat line is dropped: the game shows it as text (#1127, a level line
 // read "Season Lvl 114FFFFFF"), and with nothing after it the colour does nothing anyway.
 //
 // A message cannot be changed in its hook, nor a new one sent from there. So the line is blocked and
-// sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays.
+// sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays. Whether a
+// line is an answer is decided then, when it is known who else got it and who asked.
 //
 // Centre text stays up (#1099): TF2 drops a centre line after about a second, before players can read an
 // sm_csay, a supply drop or a map vote. Each player's last centre line is sent again every CENTRE_REPEAT
@@ -32,6 +38,7 @@
 #define HUD_PRINTTALK 3
 #define CENTRE_HOLD 6.0     // seconds a centre line stays on screen
 #define CENTRE_REPEAT 0.25  // seconds between the repeats, well inside the game's own fade
+#define VOTE_RESULT 0.5     // seconds after a vote in which a line can be its result
 
 /** The titan.tf chat colours by their old names. */
 char g_sColours[][][] = {
@@ -43,9 +50,11 @@ char g_sColours[][][] = {
 
 /** The tags players must not see, and our own one (a phrase can have it behind a plugin's "[SM] ").
  *  "[UMC]": Ultimate Mapchooser, Multi-Mod's map vote, nominate and rtv (titantf/titan#682). "[SF2]": Slender
- *  Fortress. "[titan:names]": TITAN_TAG_NAMES. Ours are first: OWN_TAGS of them, whose lines style their names. */
+ *  Fortress, "[FF2]": Freak Fortress. "[titan:names]": TITAN_TAG_NAMES. Ours are first: OWN_TAGS of them, whose lines
+ *  style their names. */
 #define OWN_TAGS 2
-char g_sTags[][] = {"[titan.tf]", "titan.tf |", "[titan]", "[titan:names]", "[SM]", "[UMC]", "[SF2]"};
+#define NAMES_TAG 2
+char g_sTags[][] = {"[titan.tf]", "titan.tf |", "[titan:names]", "[titan]", "[SM]", "[UMC]", "[SF2]", "[FF2]"};
 
 /** The tags of other people's plugins. Only in a plugin's own line (TextMsg): in SayText2 it can be a player's name. */
 char g_sOtherTags[][] = {
@@ -55,6 +64,7 @@ char g_sOtherTags[][] = {
 	"[Amplifier]"
 };
 
+#include "titan-chattag/text.sp"
 #include "titan-chattag/names.sp"
 
 enum struct Line
@@ -65,10 +75,16 @@ enum struct Line
 	int users[MAXPLAYERS + 1];
 	int size;
 	char data[MAX_DATA + 1];
+	bool wait; // another plugin's line with a tag: Frame_Send changes it, when it is known whether it is an answer
+	bool vote; // it came during a vote, or right after one
+	int tick;
+	int tag;   // the plugin's tag, as an index of the lists above
 }
 
 UserMsg g_TextMsg;
 UserMsg g_SayText2;
+/** Set by SkipTags: the first tag of the line, as an index of g_sTags and then g_sOtherTags; -1 for none. */
+int g_iTag = -1;
 ArrayList g_hQueue;
 bool g_bSending;
 
@@ -77,11 +93,17 @@ char g_sCentre[MAXPLAYERS + 1][MAX_DATA + 1];
 int g_iCentreSize[MAXPLAYERS + 1];
 float g_fCentreUntil[MAXPLAYERS + 1];
 
+/** The tick of each player's last command, chat line or menu choice, and whether it was a menu choice. */
+int g_iAskedTick[MAXPLAYERS + 1] = {-1, ...};
+bool g_bAskedMenu[MAXPLAYERS + 1];
+/** When a vote was last seen: its result comes after it. */
+float g_fVoteSeen;
+
 public Plugin myinfo =
 {
 	name        = "Titan Chat Tag",
 	author      = "titan.tf",
-	description = "Plugin chat lines with a tag start with titan.tf |",
+	description = "Answers of plugins start with titan.tf |, their other chat lines have no tag",
 	version     = TITAN_VERSION,
 	url         = "https://titan.tf"
 };
@@ -93,6 +115,7 @@ public void OnPluginStart()
 	g_SayText2 = GetUserMessageId("SayText2");
 	HookUserMessage(g_TextMsg, OnChatMessage, true);
 	HookUserMessage(g_SayText2, OnChatMessage, true);
+	AddCommandListener(OnAnyCommand, "");
 	CreateTimer(CENTRE_REPEAT, Timer_Centre, _, TIMER_REPEAT);
 }
 
@@ -102,12 +125,31 @@ public void OnMapEnd()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_fCentreUntil[client] = 0.0;
+		g_iAskedTick[client] = -1;
 	}
+	g_fVoteSeen = 0.0;
 }
 
 public void OnClientDisconnect(int client)
 {
 	g_fCentreUntil[client] = 0.0;
+	g_iAskedTick[client] = -1;
+}
+
+/** Notes who asks for something: a command (also from the console), a chat line ("!hop", "rtv"), a menu choice. */
+public Action OnAnyCommand(int client, const char[] command, int argc)
+{
+	if (client < 1 || client > MaxClients)
+	{
+		return Plugin_Continue;
+	}
+	bool menu = StrEqual(command, "menuselect", false);
+	if (menu || strncmp(command, "sm_", 3, false) == 0 || StrEqual(command, "say", false) || StrEqual(command, "say_team", false))
+	{
+		g_iAskedTick[client] = GetGameTickCount();
+		g_bAskedMenu[client] = menu;
+	}
+	return Plugin_Continue;
 }
 
 /** TextMsg: byte place, string text, 4 strings. SayText2: byte author, byte chat, string text[, 4 strings]. */
@@ -123,12 +165,16 @@ public Action OnChatMessage(UserMsg id, BfRead msg, const int[] players, int pla
 	{
 		line.data[line.size++] = view_as<char>(msg.ReadByte());
 	}
-	int start = id == g_TextMsg ? 1 : 2;
+	int start = Line_Start(line);
 	if (id == g_TextMsg && line.data[0] != HUD_PRINTTALK && line.data[0] != HUD_PRINTCENTER)
 	{
 		return Plugin_Continue;
 	}
-	bool changed = Rewrite(line, start);
+	line.tick = GetGameTickCount();
+	line.wait = Line_Waits(line, start);
+	line.tag = g_iTag;
+	line.vote = line.wait && (IsVoteInProgress() || GetEngineTime() - g_fVoteSeen < VOTE_RESULT);
+	bool changed = line.wait || Rewrite(line, start, false);
 	if (id == g_TextMsg && line.data[0] == HUD_PRINTCENTER)
 	{
 		Centre_Hold(line, players, playersNum);
@@ -158,6 +204,10 @@ void Frame_Send()
 	for (int i = 0; i < g_hQueue.Length; i++)
 	{
 		g_hQueue.GetArray(i, line);
+		if (line.wait)
+		{
+			Rewrite(line, Line_Start(line), Line_Answers(line, i));
+		}
 		int count;
 		for (int p = 0; p < line.count; p++)
 		{
@@ -180,6 +230,57 @@ void Frame_Send()
 	}
 	g_bSending = false;
 	g_hQueue.Clear();
+}
+
+/** Where the text starts in the bytes of the message. */
+int Line_Start(Line line)
+{
+	return line.id == g_TextMsg ? 1 : 2;
+}
+
+/** True for another plugin's chat line with its tag, when the line does not say itself that it has none. */
+bool Line_Waits(Line line, int start)
+{
+	g_iTag = -1;
+	if (line.data[start] == '#' || start + strlen(line.data[start]) >= line.size
+		|| (line.id == g_TextMsg && line.data[0] == HUD_PRINTCENTER))
+	{
+		return false;
+	}
+	char text[TEXT_MAX];
+	AddColours(line.data[start], text, sizeof(text));
+	return SkipTags(text, line.id == g_TextMsg) > 0 && g_bPlainNames && !g_bEvent;
+}
+
+/** True when the line at `index` of the queue answers its player: nobody else gets it, and it came in the tick of
+ *  their command, chat line or menu choice. What a vote says to the last voter is no answer. */
+bool Line_Answers(Line line, int index)
+{
+	int client = line.count == 1 ? GetClientOfUserId(line.users[0]) : 0;
+	if (client == 0 || g_iAskedTick[client] != line.tick || (g_bAskedMenu[client] && line.vote))
+	{
+		return false;
+	}
+	return !Line_IsSame(line, client, index - 1) && !Line_IsSame(line, client, index + 1);
+}
+
+/** PrintToChatAll sends one message to each player, right after each other: true when the line at `index` is the same
+ *  one for somebody else, maybe in another language. */
+bool Line_IsSame(Line line, int client, int index)
+{
+	if (index < 0 || index >= g_hQueue.Length)
+	{
+		return false;
+	}
+	Line other;
+	g_hQueue.GetArray(index, other);
+	int player = other.wait && other.count == 1 ? GetClientOfUserId(other.users[0]) : 0;
+	if (player == 0 || player == client || other.tick != line.tick || other.tag != line.tag)
+	{
+		return false;
+	}
+	return StrEqual(line.data[Line_Start(line)], other.data[Line_Start(other)])
+		|| GetClientLanguage(client) != GetClientLanguage(player);
 }
 
 /** Keeps the centre line (as the players get it) to send again; an empty or blank one ends the last. */
@@ -208,6 +309,10 @@ public Action Timer_Centre(Handle timer)
 {
 	float now = GetEngineTime();
 	int players[1];
+	if (IsVoteInProgress())
+	{
+		g_fVoteSeen = now;
+	}
 	g_bSending = true;
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -231,8 +336,9 @@ public Action Timer_Centre(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Puts the tag and the colours in the text at `start`; false when the line is right as it is. */
-bool Rewrite(Line line, int start)
+/** Takes the tag off, or puts ours in for an `answer`, and the colours in the text at `start`; false when the line is
+ *  right as it is. */
+bool Rewrite(Line line, int start, bool answer)
 {
 	char text[TEXT_MAX];
 	int length = strlen(line.data[start]);
@@ -241,7 +347,7 @@ bool Rewrite(Line line, int start)
 	{
 		return false;
 	}
-	// Centre text ("[UMC] Next Map: ...") has no colours: only its tag changes.
+	// Centre text ("[UMC] Next Map: ...") has no colours: only its tag goes.
 	bool centre = line.id == g_TextMsg && line.data[0] == HUD_PRINTCENTER;
 	bool coloured = AddColours(line.data[start], text, sizeof(text)) && !centre;
 	if (centre)
@@ -280,16 +386,25 @@ bool Rewrite(Line line, int start)
 	{
 		char colour[10];
 		body = LastColour(text, body, colour, sizeof(colour));
-		FormatEx(result, sizeof(result), "%s%s%s", TITAN_TAG, colour, text[body]);
+		bool own = !g_bPlainNames;
+		bool named = own && !centre && Names_In(text, body);
+		bool tagged = own ? !named : answer;
+		// Our own text is titanwhite, another plugin's has the game's chat colour.
+		strcopy(g_sPlain, sizeof(g_sPlain), own || g_iTag == NAMES_TAG ? TITAN_PLAIN : "\x01");
+		FormatEx(result, sizeof(result), "%s%s%s", tagged ? TITAN_TAG : g_sPlain, colour, text[body]);
 		if (centre)
 		{
-			FormatEx(result, sizeof(result), "%s%s", TITAN_TAG_PLAIN, text[body]);
+			FormatEx(result, sizeof(result), "%s%s", tagged ? TITAN_TAG_PLAIN : "", text[body]);
 		}
 		else if (g_bPlainNames)
 		{
 			Names_Put(result, sizeof(result), text, body, colour, room);
 		}
-		if (strlen(result) > room && !centre)
+		else if (named)
+		{
+			Names_Log(result, "our own line, no tag because of a name", room);
+		}
+		if (strlen(result) > room && !centre && StrContains(result, TITAN_TAG) == 0)
 		{
 			FormatEx(result, sizeof(result), "\x01%s%s%s", TITAN_TAG_PLAIN, colour, text[body]);
 		}
@@ -309,55 +424,14 @@ bool Rewrite(Line line, int start)
 	return true;
 }
 
-/** Copies the text with "{titanblue}" and the like as "\x074BDEFF"; true when there was one. */
-bool AddColours(const char[] from, char[] to, int maxlength)
-{
-	strcopy(to, maxlength, from);
-	if (StrContains(from, "{titan", false) == -1)
-	{
-		return false;
-	}
-	char name[24], code[10];
-	int replaced;
-	for (int i = 0; i < sizeof(g_sColours); i++)
-	{
-		FormatEx(name, sizeof(name), "{%s}", g_sColours[i][0]);
-		FormatEx(code, sizeof(code), "\x07%s", g_sColours[i][1]);
-		replaced += ReplaceString(to, maxlength, name, code, false);
-	}
-	return replaced > 0;
-}
-
-/** Bytes of the colour code at the start of the text, 0 when there is none. */
-int ColourSize(const char[] text)
-{
-	switch (text[0])
-	{
-		case 0x01, 0x02, 0x03, 0x04, 0x05, 0x06: return 1;
-		case 0x07: return HexDigits(text[1], 6) ? 7 : 1;
-		case 0x08: return HexDigits(text[1], 8) ? 9 : 1;
-	}
-	return 0;
-}
-
-bool HexDigits(const char[] text, int count)
-{
-	for (int i = 0; i < count; i++)
-	{
-		if (!IsCharNumeric(text[i]) && !(text[i] >= 'a' && text[i] <= 'f') && !(text[i] >= 'A' && text[i] <= 'F'))
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
 /** Where the text goes on after its tag, or after several ("[SM] titan.tf | "); 0 when it has none.
  *  `others`: also after a tag of g_sOtherTags. */
 int SkipTags(const char[] text, bool others)
 {
 	int end, at;
 	g_bPlainNames = false;
+	g_bEvent = false;
+	g_iTag = -1;
 	g_iNamesEnd = TEXT_MAX;
 	for (;;)
 	{
@@ -365,6 +439,8 @@ int SkipTags(const char[] text, bool others)
 		// "\x03" is a player's team colour: what follows is their name, not a tag.
 		while (text[at] != 0x03 && ((size = ColourSize(text[at])) > 0 || (end && text[at] == ' ')))
 		{
+			// Only after a tag: a line without one stays as it is.
+			g_bEvent = g_bEvent || (end && strncmp(text[at], TITAN_EVENT_MARK, strlen(TITAN_EVENT_MARK)) == 0);
 			at += size ? size : 1;
 		}
 		int tag = -1;
@@ -390,70 +466,9 @@ int SkipTags(const char[] text, bool others)
 			return end;
 		}
 		g_bPlainNames = g_bPlainNames || tag >= OWN_TAGS;
+		g_bEvent = g_bEvent || tag == NAMES_TAG;
+		g_iTag = g_iTag == -1 ? tag : g_iTag;
 		at += tagSize;
 		end = at;
-	}
-}
-
-/** Skips the spaces and colours after the tag; keeps the last colour unless it only resets or is white. */
-int LastColour(const char[] text, int at, char[] colour, int maxlength)
-{
-	int size;
-	while ((size = ColourSize(text[at])) > 0 || text[at] == ' ')
-	{
-		if (size)
-		{
-			strcopy(colour, size + 1 < maxlength ? size + 1 : maxlength, text[at]);
-		}
-		at += size ? size : 1;
-	}
-	if (colour[0] == 0x01 || StrEqual(colour, TITAN_TAG_TEXT_COLOR, false))
-	{
-		colour[0] = '\0';
-	}
-	return at;
-}
-
-/** Removes the hex colours ("\x07FFFFFF", "\x08FFFFFFFF") the text ends with, unless it is only colours. */
-void DropEndColour(char[] text)
-{
-	int at, end;
-	while (text[at] != '\0')
-	{
-		int size = text[at] == 0x07 || text[at] == 0x08 ? ColourSize(text[at]) : 0;
-		if (size > 1)
-		{
-			at += size;
-			continue;
-		}
-		end = ++at;
-	}
-	if (end > 0)
-	{
-		text[end] = '\0';
-	}
-}
-
-/** Cuts the text to `room` bytes, not inside a colour code or a UTF-8 character. */
-void Cut(char[] text, int room)
-{
-	int at, size;
-	while (text[at] != '\0')
-	{
-		size = ColourSize(text[at]);
-		if (!size)
-		{
-			size = IsCharMB(text[at]);
-		}
-		if (!size)
-		{
-			size = 1;
-		}
-		if (at + size > room)
-		{
-			text[at] = '\0';
-			return;
-		}
-		at += size;
 	}
 }

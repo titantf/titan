@@ -160,7 +160,7 @@ public Action Admin_Respawn(int client, int args)
 			continue;
 		}
 		respawned++;
-		PrintToChat(targets[i], "%sAn administrator has respawned you.", TITAN_CHAT_TAG);
+		PrintToChat(targets[i], "%sAn administrator has respawned you.", TITAN_PLAIN);
 		LogAction(client, targets[i], "\"%L\" respawned \"%L\"", client, targets[i]);
 	}
 	if (count > 0 && respawned == 0)

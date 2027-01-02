@@ -170,7 +170,7 @@ static void Chaos_StartVote(int client)
 	LogMessage("%N started a vote to turn Chaos mode %s (%d active players, %d AFK do not count).", client, g_bChaosVoteTurnsOn ? "on" : "off", active, afk);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintToChatAll("%s asks to turn Chaos mode %s: vote now. Not voting counts as no, unless you are AFK.", name, g_bChaosVoteTurnsOn ? "on" : "off");
+	Titan_PrintPlainAll("%s asks to turn Chaos mode %s: vote now. Not voting counts as no, unless you are AFK.", name, g_bChaosVoteTurnsOn ? "on" : "off");
 }
 
 static int Chaos_Voters(int[] voters)
@@ -286,7 +286,7 @@ static void Chaos_VoteResult(int yes)
 	if (!Chaos_VotePasses(yes, g_iChaosVoters, needed))
 	{
 		g_fChaosVoteAt = GetEngineTime() + g_cvChaosCooldown.FloatValue;
-		Titan_PrintToChatAll("The Chaos vote failed: %d of %d defenders (%d%%) said yes, more than %.0f%% needed.", yes, g_iChaosVoters, share, needed * 100.0);
+		Titan_PrintPlainAll("The Chaos vote failed: %d of %d defenders (%d%%) said yes, more than %.0f%% needed.", yes, g_iChaosVoters, share, needed * 100.0);
 		return;
 	}
 	if (g_bChaosVoteTurnsOn == g_bChaosOn)
@@ -308,7 +308,7 @@ static void Chaos_TurnOn()
 	Chaos_LogCheck("the vote to turn it on passed");
 	if (!Chaos_Here())
 	{
-		Titan_PrintToChatAll("The Chaos vote passed, but Chaos mode can't run now: it stays off.");
+		Titan_PrintPlainAll("The Chaos vote passed, but Chaos mode can't run now: it stays off.");
 		return;
 	}
 	Chaos_ClearEffects();
@@ -321,7 +321,7 @@ static void Chaos_TurnOn()
 	ChaosFx_HookAll();
 	EmitSoundToAll(CHAOS_SOUND);
 	LogMessage("titan-mvm: Chaos mode on for %s", g_sChaosPopfile);
-	Titan_PrintToChatAll("Chaos mode is on! Every %d s of wave time you vote on 3 effects and the robots roll one of their own. Type !chaos to vote it off.", g_cvChaosCycle.IntValue);
+	Titan_PrintPlainAll("Chaos mode is on! Every %d s of wave time you vote on 3 effects and the robots roll one of their own. Type !chaos to vote it off.", g_cvChaosCycle.IntValue);
 }
 
 static void Chaos_TurnOff(const char[] why)
@@ -332,7 +332,7 @@ static void Chaos_TurnOff(const char[] why)
 	}
 	Chaos_Reset();
 	LogMessage("titan-mvm: Chaos mode off: %s", why);
-	Titan_PrintToChatAll("Chaos mode is off: %s.", why);
+	Titan_PrintPlainAll("Chaos mode is off: %s.", why);
 }
 
 public void Event_ChaosSpawn(Event event, const char[] name, bool dontBroadcast)
@@ -350,11 +350,11 @@ public void Event_ChaosSpawn(Event event, const char[] name, bool dontBroadcast)
 	g_bChaosTold[client] = true;
 	if (g_bChaosOn)
 	{
-		Titan_PrintToChat(client, "Chaos mode is on: effects every %d s of wave time. Type !chaos to vote it off.", g_cvChaosCycle.IntValue);
+		Titan_PrintPlain(client, "Chaos mode is on: effects every %d s of wave time. Type !chaos to vote it off.", g_cvChaosCycle.IntValue);
 	}
 	else
 	{
-		Titan_PrintToChat(client, "This mission can run in Chaos mode: type !chaos to start a vote (more than %.0f%% of the defenders must say yes).", g_cvChaosPercent.FloatValue * 100.0);
+		Titan_PrintPlain(client, "This mission can run in Chaos mode: type !chaos to start a vote (more than %.0f%% of the defenders must say yes).", g_cvChaosPercent.FloatValue * 100.0);
 	}
 }
 
@@ -377,7 +377,7 @@ public Action Timer_Chaos(Handle timer)
 	if (ChaosMission_NewRun(g_sChaosPopfile, sizeof(g_sChaosPopfile)))
 	{
 		Chaos_ClearEffects();
-		Titan_PrintToChatAll("A new run: the Chaos effects start over.");
+		Titan_PrintPlainAll("A new run: the Chaos effects start over.");
 	}
 	if (Mission_BetweenWaves())
 	{
@@ -402,12 +402,12 @@ static void Chaos_Round()
 		int effect = Chaos_PoolNth(g_iChaosBots, CHAOS_BOT_COUNT, GetRandomInt(0, left - 1));
 		g_iChaosBots |= 1 << effect;
 		g_iChaosBotSince[effect] = g_iChaosSeconds;
-		Titan_PrintToChatAll("Chaos: the robots rolled %s: %s.", g_sChaosBotNames[effect], g_sChaosBotInfo[effect]);
+		Titan_PrintPlainAll("Chaos: the robots rolled %s: %s.", g_sChaosBotNames[effect], g_sChaosBotInfo[effect]);
 	}
 	else if (g_iChaosOverclock < CHAOS_BOOST_MAX)
 	{
 		g_iChaosOverclock++;
-		Titan_PrintToChatAll("Chaos: the robots rolled %s: they deal %.0f%% damage.", CHAOS_BOT_BOOST_NAME, Chaos_BoostFactor(g_iChaosOverclock) * 100.0);
+		Titan_PrintPlainAll("Chaos: the robots rolled %s: they deal %.0f%% damage.", CHAOS_BOT_BOOST_NAME, Chaos_BoostFactor(g_iChaosOverclock) * 100.0);
 	}
 	left = Chaos_PoolLeft(g_iChaosRed, CHAOS_RED_COUNT);
 	if (left == 0)
@@ -415,7 +415,7 @@ static void Chaos_Round()
 		if (g_iChaosSurge < CHAOS_BOOST_MAX)
 		{
 			g_iChaosSurge++;
-			Titan_PrintToChatAll("Chaos: the defenders get %s: you deal %.0f%% damage.", CHAOS_RED_BOOST_NAME, Chaos_BoostFactor(g_iChaosSurge) * 100.0);
+			Titan_PrintPlainAll("Chaos: the defenders get %s: you deal %.0f%% damage.", CHAOS_RED_BOOST_NAME, Chaos_BoostFactor(g_iChaosSurge) * 100.0);
 		}
 		return;
 	}
@@ -457,7 +457,7 @@ static bool Chaos_ShowPick()
 		delete vote;
 		return false;
 	}
-	Titan_PrintToChatAll("Chaos: vote on an effect for the defenders (%d s).", g_cvChaosPickTime.IntValue);
+	Titan_PrintPlainAll("Chaos: vote on an effect for the defenders (%d s).", g_cvChaosPickTime.IntValue);
 	return true;
 }
 
@@ -495,5 +495,5 @@ static void Chaos_Take(int index, bool voted)
 	g_iChaosRed |= 1 << effect;
 	g_iChaosRedSince[effect] = g_iChaosSeconds;
 	LogMessage("titan-mvm: Chaos effect %s for the defenders (%s)", g_sChaosRedNames[effect], voted ? "voted" : "random");
-	Titan_PrintToChatAll("Chaos: the defenders %s %s: %s.", voted ? "voted for" : "get", g_sChaosRedNames[effect], g_sChaosRedInfo[effect]);
+	Titan_PrintPlainAll("Chaos: the defenders %s %s: %s.", voted ? "voted for" : "get", g_sChaosRedNames[effect], g_sChaosRedInfo[effect]);
 }

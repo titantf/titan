@@ -101,10 +101,10 @@ public Action Command_ValidRun(int client, int args)
 	LogMessage("time: the run counts again, was %s of wave %d, %s%s", id, wave, flaw == TIMES_RANKED ? "ranked" : "not ranked: ", why);
 	LogAction(client, -1, "\"%L\" made the run of %s valid again in wave %d (was invalid: %s, wave %d; reason \"%s\")",
 		client, popfile, Mvm_CurrentWave(), id, wave, reason);
-	Titan_PrintToChatAll("Staff made this run valid again.");
+	Titan_PrintPlainAll("Staff made this run valid again.");
 	if (flaw != TIMES_RANKED)
 	{
-		Titan_PrintToChatAll("It is still not ranked: %s.", why);
+		Titan_PrintPlainAll("It is still not ranked: %s.", why);
 	}
 	if (client == 0)
 	{

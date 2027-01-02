@@ -247,7 +247,10 @@ addons_install() {
 	# Attack on Teufort (A_AOT): always loaded, it changes a normal map while the map loads and idles on mvm_.
 	# Its settings are custom/mvm/cfg/aot.cfg (setup.sh installs them), without its Updater link.
 	if [[ -n ${A_AOT:-} ]]; then
-		a=$BUILD/aot; rm -rf "$a"; unzip -qo "$A_AOT" -d "$a"; chmod -R a+rX "$a"
+		a=$BUILD/aot; rm -rf "$a"; unzip -qo "$A_AOT" -d "$a"
+		# Its chat lines about a game event have no tag (titantf/titan#7011).
+		bash "$G/server/plugins/aot/mark-events.sh" "$a/addons/sourcemod/translations" || say "aot: its event lines keep the chat tag"
+		chmod -R a+rX "$a"
 		as_tf2 mkdir -p "$SM/configs/aot/maps" "$TF/scripts/population"
 		tf2_install "$a/addons/sourcemod/plugins/aot.smx" "$SM/plugins/"; want+="aot.smx "
 		tf2_install "$a/addons/sourcemod/gamedata/aot.games.txt" "$SM/gamedata/" # new since 1.5.7

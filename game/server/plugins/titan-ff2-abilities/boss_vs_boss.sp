@@ -136,5 +136,5 @@ void Bvb_OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	LogMessage("Boss vs boss with %d people on the teams", Bvb_People());
-	PrintToChatAll("%sBoss vs boss! Each team has its own boss. Beat the other team.", TITAN_TAG);
+	PrintToChatAll("%sBoss vs boss! Each team has its own boss. Beat the other team.", TITAN_PLAIN);
 }

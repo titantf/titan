@@ -214,7 +214,7 @@ static void Perks_CheckMission()
 		if (had)
 		{
 			LogMessage("titan-mvm: gauntlet perks ended (popfile %s, wave %d)", popfile, wave);
-			Titan_PrintToChatAll("A new run: everybody starts without perks.");
+			Titan_PrintPlainAll("A new run: everybody starts without perks.");
 		}
 	}
 	strcopy(g_sPerksPopfile, sizeof(g_sPerksPopfile), popfile);

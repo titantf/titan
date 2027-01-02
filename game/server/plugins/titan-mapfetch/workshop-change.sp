@@ -32,7 +32,7 @@ bool Workshop_HoldChange(const char[] map)
 	s_iChangeWaited = 0;
 	s_hChange = CreateTimer(1.0, Timer_WorkshopChange, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	ServerCommand("tf_workshop_map_sync %s", id);
-	PrintToChatAll("%sDownloading the map from the Steam Workshop. The map changes when it is here.", TITAN_TAG);
+	PrintToChatAll("%sDownloading the map from the Steam Workshop. The map changes when it is here.", TITAN_PLAIN);
 	LogMessage("map change to workshop/%s waits for its download", id);
 	return true;
 }
@@ -100,7 +100,7 @@ public Action Timer_WorkshopChange(Handle timer)
 		if (s_iChangeWaited % WORKSHOP_AGAIN == 0)
 		{
 			ServerCommand("tf_workshop_map_sync %s", s_sChange);
-			PrintToChatAll("%sStill downloading the map (%d s)...", TITAN_TAG, s_iChangeWaited);
+			PrintToChatAll("%sStill downloading the map (%d s)...", TITAN_PLAIN, s_iChangeWaited);
 		}
 		return Plugin_Continue;
 	}
@@ -113,7 +113,7 @@ public Action Timer_WorkshopChange(Handle timer)
 		return Plugin_Stop;
 	}
 	LogMessage("no map change to %s: Steam did not deliver it in %d s", map, WORKSHOP_CHANGE);
-	PrintToChatAll("%sSteam did not deliver the map, so there is no change to it.", TITAN_TAG);
+	PrintToChatAll("%sSteam did not deliver the map, so there is no change to it.", TITAN_PLAIN);
 	if (SameMap(map, g_sNext))
 	{
 		Workshop_SkipNext(map);

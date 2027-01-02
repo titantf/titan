@@ -108,5 +108,5 @@ public void Ads_OnPagesQueried(QueryCookie cookie, int client, ConVarQueryResult
 	s_iAdAt[client] = GetTime();
 	s_bAdOpen[client] = true;
 	Titan_ShowMOTD(client, "Advertisement", url, true);
-	PrintToChat(client, "%s Advertisement. Close it any time. Titan+ members see no ads: %stitan.tf/plus", CHAT_TAG, C_BLUE);
+	PrintToChat(client, "%sAdvertisement. Close it any time. Titan+ members see no ads: %stitan.tf/plus", TITAN_PLAIN, C_BLUE);
 }

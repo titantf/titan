@@ -58,5 +58,5 @@ public void Times_OnAnswer(TitanEventStatus status, const char[] eventId, const 
 		return;
 	}
 	what[0] = CharToUpper(what[0]);
-	Titan_PrintToChatAll("%s: %s%s%s.", what, record ? TITAN_COLOR_GOOD : TITAN_COLOR_DEFAULT, line, TITAN_COLOR_DEFAULT);
+	Titan_PrintPlainAll("%s: %s%s%s.", what, record ? TITAN_COLOR_GOOD : TITAN_COLOR_DEFAULT, line, TITAN_COLOR_DEFAULT);
 }

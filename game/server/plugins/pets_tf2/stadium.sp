@@ -104,11 +104,11 @@ public void Stadium_OnRead(int httpStatus, JSON body, const char[] error, any se
 		return;
 	s_Said = true;
 	if (holder[0] == '\0')
-		PrintToChatAll(TITAN_TAG ... "Nobody holds the pet stadium of %s. Type !pets stadium to put a pet in.", name);
+		PrintToChatAll(TITAN_PLAIN ... "Nobody holds the pet stadium of %s. Type !pets stadium to put a pet in.", name);
 	else
-		PrintToChatAll(TITAN_TAG ... "%s holds the pet stadium of %s with %s. Type !pets stadium to fight for it.", holder, name, lead);
+		PrintToChatAll(TITAN_PLAIN ... "%s holds the pet stadium of %s with %s. Type !pets stadium to fight for it.", holder, name, lead);
 	if (today)
-		PrintToChatAll(TITAN_TAG ... "It is the pet stadium of the day: pets in it earn double credits.");
+		PrintToChatAll(TITAN_PLAIN ... "It is the pet stadium of the day: pets in it earn double credits.");
 	LogMessage("[pets] stadium: %s, held by %s%s", name, holder[0] == '\0' ? "nobody" : holder, today ? ", the stadium of the day" : "");
 }
 
@@ -128,7 +128,7 @@ static bool Stadium_ReadToday(JSONObject stadium)
 public void OnMapVoteStarted()
 {
 	if (s_TodayName[0] != '\0')
-		PrintToChatAll(TITAN_TAG ... "Pet stadium of the day: %s. Pets in it earn double credits.", s_TodayName);
+		PrintToChatAll(TITAN_PLAIN ... "Pet stadium of the day: %s. Pets in it earn double credits.", s_TodayName);
 }
 
 /** The page of this map's stadium, signed in. */

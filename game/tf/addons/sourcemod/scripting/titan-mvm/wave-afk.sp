@@ -257,7 +257,7 @@ void WaveAfk_Tell(JSONObject result, int wave, bool late)
 			LogMessage("afk: %s does not count for %s, no class", what, steamId);
 			if (client > 0)
 			{
-				Titan_PrintToChat(client, "You had no class in %s, so it gives you no XP, stars, records or rewards. Pick a class to play.", what);
+				Titan_PrintPlain(client, "You had no class in %s, so it gives you no XP, stars, records or rewards. Pick a class to play.", what);
 			}
 			continue;
 		}
@@ -266,7 +266,7 @@ void WaveAfk_Tell(JSONObject result, int wave, bool late)
 		{
 			Times_Clock(afk, away, sizeof(away));
 			Times_Clock(alive, total, sizeof(total));
-			Titan_PrintToChat(client, "You were AFK or watching for %s of %s, so %s gives you no XP, stars, records or rewards.", away, total, what);
+			Titan_PrintPlain(client, "You were AFK or watching for %s of %s, so %s gives you no XP, stars, records or rewards.", away, total, what);
 		}
 	}
 	delete rows;

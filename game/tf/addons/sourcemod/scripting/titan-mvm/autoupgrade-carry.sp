@@ -322,16 +322,16 @@ static void AutoCarry_Say(int client, CarrySum sum)
 	{
 		if (sum.cash > 0)
 		{
-			Titan_PrintToChat(client, AUTO_TEXT_CARRIED_SOME, sum.kept, amount);
+			Titan_PrintPlain(client, AUTO_TEXT_CARRIED_SOME, sum.kept, amount);
 		}
 		else
 		{
-			Titan_PrintToChat(client, AUTO_TEXT_CARRIED, sum.kept);
+			Titan_PrintPlain(client, AUTO_TEXT_CARRIED, sum.kept);
 		}
 	}
 	else if (sum.cash > 0)
 	{
-		Titan_PrintToChat(client, AUTO_TEXT_CARRIED_NONE, amount);
+		Titan_PrintPlain(client, AUTO_TEXT_CARRIED_NONE, amount);
 	}
 }
 

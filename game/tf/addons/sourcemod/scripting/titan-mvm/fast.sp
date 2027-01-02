@@ -154,12 +154,12 @@ public void Fast_OnChanged(ConVar cv, const char[] oldValue, const char[] newVal
 	}
 	if (!cv.BoolValue)
 	{
-		Titan_PrintToChatAll(g_bFastGiven
+		Titan_PrintPlainAll(g_bFastGiven
 			? "Fast mode is off from the next mission on. In this one you keep the extra cash, and wave and mission XP stays halved."
 			: "Fast mode is off: the next mission starts with its own cash.");
 		return;
 	}
-	Titan_PrintToChatAll("Fast mode is on: 30,000 cash for every defender, waves ready up on their own, half wave and mission XP.");
+	Titan_PrintPlainAll("Fast mode is on: 30,000 cash for every defender, waves ready up on their own, half wave and mission XP.");
 	Fast_PayAll();
 }
 
@@ -386,7 +386,7 @@ public Action Command_FastMode(int client, int args)
 	int afk;
 	int active = Vote_Active(afk, true);
 	LogMessage("%N started a vote to turn Fast mode %s (%d active players, %d AFK do not count).", client, g_bFastVoteOn ? "on" : "off", active, afk);
-	Titan_PrintToChatAll("%s asks to turn Fast mode %s: vote now.", name, g_bFastVoteOn ? "on" : "off");
+	Titan_PrintPlainAll("%s asks to turn Fast mode %s: vote now.", name, g_bFastVoteOn ? "on" : "off");
 	return Plugin_Handled;
 }
 
@@ -485,13 +485,13 @@ static void Fast_Result(bool passed)
 	LogMessage("The Fast mode %s vote %s.", g_bFastVoteOn ? "on" : "off", passed ? "passed" : "failed");
 	if (!passed)
 	{
-		Titan_PrintToChatAll("The Fast mode vote failed: more than half of the defenders must say yes.");
+		Titan_PrintPlainAll("The Fast mode vote failed: more than half of the defenders must say yes.");
 		return;
 	}
 	// The vote ran 20 seconds: a wave may have started meanwhile (#3257).
 	if (!Mission_BetweenWaves())
 	{
-		Titan_PrintToChatAll("The Fast mode vote passed, but a wave started: vote again between waves.");
+		Titan_PrintPlainAll("The Fast mode vote passed, but a wave started: vote again between waves.");
 		return;
 	}
 	g_bFastVoted = true;

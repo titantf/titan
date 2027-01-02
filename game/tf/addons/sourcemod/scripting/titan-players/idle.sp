@@ -166,7 +166,7 @@ void Idle_Return(int client)
 	{
 		Idle_SetBack(client);
 		Idle_Hold(client); // the pick itself is no key: else the next round start takes them for AFK again
-		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
+		Titan_PrintPlain(client, "Welcome back! You are no longer AFK.");
 	}
 }
 
@@ -263,7 +263,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 		&& !TitanAutoplay_Is(client))
 	{
 		Idle_SetBack(client);
-		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
+		Titan_PrintPlain(client, "Welcome back! You are no longer AFK.");
 	}
 }
 

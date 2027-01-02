@@ -342,14 +342,14 @@ static void RatingTimes_Tell()
 	if (wave == 1)
 	{
 		Rating_TimesText(s_iLimits, text, sizeof(text));
-		Titan_PrintToChatAll("Star times with %d player%s: %s%s%s%s.", team, team == 1 ? "" : "s", TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT,
+		Titan_PrintPlainAll("Star times with %d player%s: %s%s%s%s.", team, team == 1 ? "" : "s", TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT,
 			s_bEstimated ? " (estimated)" : "");
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Mvm_IsHuman(client) && Rating_WaveText(known ? limits[0] : 0, s_iBest[client][wave], s_iBest[0][wave], s_sHolder[wave], line, sizeof(line)))
 		{
-			Titan_PrintToChat(client, "Wave %d: %s.", wave, line);
+			Titan_PrintPlain(client, "Wave %d: %s.", wave, line);
 		}
 	}
 }

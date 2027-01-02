@@ -56,10 +56,10 @@ void Boosts_ShowOnJoin(int client)
 	}
 	if (Boosts_Applies(client, BOOST_MVM))
 	{
-		Titan_PrintToChat(client, "MvM XP boost: +100％ XP, rising to +300％ when all %d defender slots are taken by players. Invite your friends!", Boosts_MvMFillSlots());
+		Titan_PrintPlain(client, "MvM XP boost: +100％ XP, rising to +300％ when all %d defender slots are taken by players. Invite your friends!", Boosts_MvMFillSlots());
 	}
 	if (g_bRaidActive)
 	{
-		Titan_PrintToChat(client, "This server is running the daily raid gamemode (%s). 2x XP and 2x gems boosts are active.", g_sRaidGamemode);
+		Titan_PrintPlain(client, "This server is running the daily raid gamemode (%s). 2x XP and 2x gems boosts are active.", g_sRaidGamemode);
 	}
 }

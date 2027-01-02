@@ -225,7 +225,7 @@ public void Event_WaveWon(Event event, const char[] name, bool dontBroadcast)
 	{
 		g_Mode = mode;
 		LogMessage("Wave %d was won: auto ready for it is off.", won);
-		PrintToChatAll(TITAN_TAG ... "Wave %d is won, so auto ready is off again. Type /ready for the next one.", won);
+		PrintToChatAll(TITAN_PLAIN ... "Wave %d is won, so auto ready is off again. Type /ready for the next one.", won);
 	}
 }
 
@@ -282,7 +282,7 @@ static void Setup_Ready(float now)
 	{
 		g_Mode = ReadyMode_Off;
 		LogMessage("Auto ready for wave %d is off: the mission or the wave changed.", g_iTarget);
-		PrintToChatAll(TITAN_TAG ... "Auto ready is off again: the mission or the wave changed.");
+		PrintToChatAll(TITAN_PLAIN ... "Auto ready is off again: the mission or the wave changed.");
 		return;
 	}
 	if (ReadyVote_CountingDown(GameRules_GetPropFloat("m_flRestartRoundTime") - now))
@@ -308,11 +308,11 @@ static void Setup_Ready(float now)
 	if (g_iLost > 0)
 	{
 		LogMessage("Wave %d was lost: auto ready readied %d %s for the retry.", g_iLost, count, count == 1 ? "defender" : "defenders");
-		PrintToChatAll(TITAN_TAG ... "Wave %d was lost. Everyone is ready again, the retry is starting.", g_iLost);
+		PrintToChatAll(TITAN_PLAIN ... "Wave %d was lost. Everyone is ready again, the retry is starting.", g_iLost);
 		return;
 	}
 	LogMessage("Auto ready readied %d %s for wave %d.", count, count == 1 ? "defender" : "defenders", wave);
-	PrintToChatAll(TITAN_TAG ... "Auto ready: everyone is ready, wave %d is starting.", wave);
+	PrintToChatAll(TITAN_PLAIN ... "Auto ready: everyone is ready, wave %d is starting.", wave);
 }
 
 /** Nobody can unready while auto ready is on. */

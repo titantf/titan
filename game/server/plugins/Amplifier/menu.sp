@@ -82,7 +82,7 @@ public Action Timer_Announce(Handle timer)
 	{
 		if (IsClientInGame(c) && !IsFakeClient(c) && !g_bWants[c] && TF2_GetPlayerClass(c) == TFClass_Engineer && MayBuild(c))
 		{
-			PrintToChat(c, "%sEngineers: type !amp to build an Amplifier in place of your Dispenser.", TITAN_TAG);
+			PrintToChat(c, "%sEngineers: type !amp to build an Amplifier in place of your Dispenser.", TITAN_PLAIN);
 		}
 	}
 	return Plugin_Continue;

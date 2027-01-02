@@ -84,8 +84,8 @@ stock int Titan_TidyChatLine(char[] text, int maxBytes = TITAN_CHAT_LINE_BYTES)
 }
 
 /**
- * Chat message with the tag: the answer to a command, or an error. The format is plugin text only.
- * Rewards, unlocks, drops and game events had no tag in the old plugins: Titan_PrintPlain*.
+ * Chat message with the tag: the answer to this player's command or menu, a refusal or an error. The format is
+ * plugin text only. Everything else has no tag (#7027): Titan_PrintPlain, and Titan_PrintPlainAll for everybody.
  */
 stock void Titan_PrintToChat(int client, const char[] format, any ...)
 {
@@ -95,27 +95,13 @@ stock void Titan_PrintToChat(int client, const char[] format, any ...)
 	Titan_PrintLine(client, TITAN_CHAT_TAG, buffer);
 }
 
-stock void Titan_PrintToChatAll(const char[] format, any ...)
-{
-	char buffer[TITAN_CHAT_FULL_BYTES];
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (IsClientInGame(client) && !IsFakeClient(client))
-		{
-			SetGlobalTransTarget(client);
-			VFormat(buffer, sizeof(buffer), format, 2);
-			Titan_PrintLine(client, TITAN_CHAT_TAG, buffer);
-		}
-	}
-}
-
-/** Chat message without the tag (rewards, unlocks, drops, game events), in titanwhite. */
+/** Chat message without the tag (game events, rewards, hints, lines with a player's styled name), in titanwhite. */
 stock void Titan_PrintPlain(int client, const char[] format, any ...)
 {
 	char buffer[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
-	Titan_PrintLine(client, "\x01" ... TITAN_TAG_TEXT_COLOR, buffer);
+	Titan_PrintLine(client, TITAN_PLAIN, buffer);
 }
 
 stock void Titan_PrintPlainAll(const char[] format, any ...)
@@ -127,7 +113,7 @@ stock void Titan_PrintPlainAll(const char[] format, any ...)
 		{
 			SetGlobalTransTarget(client);
 			VFormat(buffer, sizeof(buffer), format, 2);
-			Titan_PrintLine(client, "\x01" ... TITAN_TAG_TEXT_COLOR, buffer);
+			Titan_PrintLine(client, TITAN_PLAIN, buffer);
 		}
 	}
 }

@@ -167,11 +167,11 @@ public void Event_JumpSpawn(Event event, const char[] name, bool dontBroadcast)
 	s_JumpSpots.Rewind();
 	if (here)
 	{
-		Players_Reply(client, "You have a saved position here. Type !tele to go to it.");
+		Titan_PrintPlain(client, "You have a saved position here. Type !tele to go to it.");
 	}
 	else
 	{
-		Players_Reply(client, "Type !save to keep your position on this map and !tele to go back to it, also after you leave.");
+		Titan_PrintPlain(client, "Type !save to keep your position on this map and !tele to go back to it, also after you leave.");
 	}
 }
 

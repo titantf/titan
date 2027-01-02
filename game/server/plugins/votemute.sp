@@ -247,7 +247,7 @@ public int Menu_Vote(Menu menu, MenuAction action, int param1, int param2)
 	{
 		if (param1 == VoteCancel_NoVotes)
 		{
-			PrintToChatAll("%sNobody voted.", TITAN_TAG);
+			PrintToChatAll("%sNobody voted.", TITAN_PLAIN);
 		}
 	}
 	else if (action == MenuAction_VoteEnd)
@@ -283,7 +283,7 @@ void EndVote(bool passed, int percent, int total)
 		g_hOwed.SetArray(key, owed, sizeof(owed));
 		HoldFile_Save(g_hOwed, "votemute", 2, 1);
 		LogAction(-1, -1, "Vote to %s %s passed, but the player left.", VERBS[g_iKind], g_sTarget);
-		PrintToChatAll("%sThe vote passed, but %s left the server. Back within an hour, they are %s.", TITAN_TAG, g_sTarget, DONE[g_iKind]);
+		PrintToChatAll("%sThe vote passed, but %s left the server. Back within an hour, they are %s.", TITAN_PLAIN, g_sTarget, DONE[g_iKind]);
 		return;
 	}
 	Punish(target, g_iKind);

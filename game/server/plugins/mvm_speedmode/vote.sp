@@ -234,7 +234,7 @@ static void Vote_Apply()
 	{
 		g_Mode = ReadyMode_Off;
 		LogMessage("Ready vote passed: auto ready is off.");
-		PrintToChatAll(TITAN_TAG ... "The vote passed: auto ready is off.");
+		PrintToChatAll(TITAN_PLAIN ... "The vote passed: auto ready is off.");
 		return;
 	}
 	g_Mode = g_Want;
@@ -245,13 +245,13 @@ static void Vote_Apply()
 	if (!Game_InSetup())
 	{
 		LogMessage("Ready vote passed (%s) after the wave began.", state);
-		PrintToChatAll(TITAN_TAG ... "The vote passed. Auto ready is on: %s.", state);
+		PrintToChatAll(TITAN_PLAIN ... "The vote passed. Auto ready is on: %s.", state);
 		return;
 	}
 	int refused;
 	int count = Defenders_Active() > 0 ? Defenders_Ready(refused) : 0;
 	g_bAnnounced = true;
 	LogMessage("Ready vote passed (%s): readied %d %s, %d not taken by TF2.", state, count, count == 1 ? "defender" : "defenders", refused);
-	PrintToChatAll(TITAN_TAG ... "The vote passed: %s", Defenders_AllReady() ? "everyone is ready, the wave is starting." : "everyone is being readied up.");
-	PrintToChatAll(TITAN_TAG ... "Auto ready is on for %s, also after a lost wave.", state);
+	PrintToChatAll(TITAN_PLAIN ... "The vote passed: %s", Defenders_AllReady() ? "everyone is ready, the wave is starting." : "everyone is being readied up.");
+	PrintToChatAll(TITAN_PLAIN ... "Auto ready is on for %s, also after a lost wave.", state);
 }

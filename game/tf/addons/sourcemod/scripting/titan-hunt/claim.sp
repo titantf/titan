@@ -180,11 +180,11 @@ public void Claim_OnAnswer(TitanEventStatus status, const char[] eventId, const 
 			Holders_Add(client);
 			if (s_ClaimDropped)
 			{
-				Titan_PrintToChat(client, "The %s%s%s is in your backpack now.", TITAN_COLOR_GOLD, s_ClaimName, TITAN_COLOR_DEFAULT);
+				Titan_PrintPlain(client, "The %s%s%s is in your backpack now.", TITAN_COLOR_GOLD, s_ClaimName, TITAN_COLOR_DEFAULT);
 			}
 			else
 			{
-				Titan_PrintToChat(client, "You found the %s%s%s! It is in your backpack. Cards found so far: %d of %d.", TITAN_COLOR_GOLD, s_ClaimName, TITAN_COLOR_DEFAULT, result.GetInt("found"), HUNT_CARDS);
+				Titan_PrintPlain(client, "You found the %s%s%s! It is in your backpack. Cards found so far: %d of %d.", TITAN_COLOR_GOLD, s_ClaimName, TITAN_COLOR_DEFAULT, result.GetInt("found"), HUNT_CARDS);
 			}
 			PrecacheSound(HUNT_SOUND_FOUND, true);
 			EmitSoundToClient(client, HUNT_SOUND_FOUND);

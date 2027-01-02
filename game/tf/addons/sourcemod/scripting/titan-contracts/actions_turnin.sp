@@ -267,7 +267,7 @@ void Actions_OnEggReady(int client, JSONObject data)
 	{
 		Contracts_PlayComplete(client, 0); // not heard at the goal (#1516)
 	}
-	Titan_PrintToChat(client, "Your " ... TITAN_CONTRACT_NAME ... " is ready to hatch. Open it on titan.tf/pets/incubator.", egg[0] != '\0' ? egg : "pet egg");
+	Titan_PrintPlain(client, "Your " ... TITAN_CONTRACT_NAME ... " is ready to hatch. Open it on titan.tf/pets/incubator.", egg[0] != '\0' ? egg : "pet egg");
 	Places_Close(client, runId);
 	Panel_Refresh(client);
 	Actions_Refresh(client);

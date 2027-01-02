@@ -96,10 +96,10 @@ void RewardLimit_Tell(int client, JSONObject data)
 	if (wait <= 0)
 	{
 		// It was finished before the reset and arrived after it.
-		Titan_PrintToChat(client, "No reward for this contract: the %s limit was reached.", week ? "weekly" : "daily");
+		Titan_PrintPlain(client, "No reward for this contract: the %s limit was reached.", week ? "weekly" : "daily");
 		return;
 	}
 	Objective_TimeToString(wait, left, sizeof(left));
-	Titan_PrintToChat(client, "No reward for this contract: %d of %d rewards %s, more in %s.",
+	Titan_PrintPlain(client, "No reward for this contract: %d of %d rewards %s, more in %s.",
 		limit, limit, week ? "this week" : "today", left);
 }

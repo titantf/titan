@@ -143,11 +143,11 @@ static void Ground_Read(JSONArray cards, bool known[HUNT_CARDS])
 	Drop_Words(left, time, sizeof(time));
 	if (fell == 1)
 	{
-		Titan_PrintToChatAll("%s dropped the %s%s%s! Anyone can pick it up for %s.", s_Deaths[death].player, TITAN_COLOR_GOLD, first, TITAN_COLOR_DEFAULT, time);
+		Titan_PrintPlainAll("%s dropped the %s%s%s! Anyone can pick it up for %s.", s_Deaths[death].player, TITAN_COLOR_GOLD, first, TITAN_COLOR_DEFAULT, time);
 	}
 	else
 	{
-		Titan_PrintToChatAll("%s dropped %s%d Hunt Cards%s! Anyone can pick them up for %s.", s_Deaths[death].player, TITAN_COLOR_GOLD, fell, TITAN_COLOR_DEFAULT, time);
+		Titan_PrintPlainAll("%s dropped %s%d Hunt Cards%s! Anyone can pick them up for %s.", s_Deaths[death].player, TITAN_COLOR_GOLD, fell, TITAN_COLOR_DEFAULT, time);
 	}
 	PrecacheSound(GROUND_SOUND_DROP, true);
 	EmitSoundToAll(GROUND_SOUND_DROP);
@@ -280,11 +280,11 @@ public Action Ground_Tick(Handle timer)
 	}
 	if (late == 1)
 	{
-		Titan_PrintToChatAll("Nobody took the %s%s%s. It goes back into play.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlainAll("Nobody took the %s%s%s. It goes back into play.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
 	}
 	else if (late > 1)
 	{
-		Titan_PrintToChatAll("Nobody took %s%d Hunt Cards%s. They go back into play.", TITAN_COLOR_GOLD, late, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlainAll("Nobody took %s%d Hunt Cards%s. They go back into play.", TITAN_COLOR_GOLD, late, TITAN_COLOR_DEFAULT);
 	}
 	if (!Ground_Any())
 	{
@@ -370,7 +370,7 @@ void Ground_Taken(const char[] drop, const char[] name, int client)
 	LogMessage("[hunt] %L picked up %s", client, name);
 	char player[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, player, sizeof(player));
-	Titan_PrintToChatAll("%s picked up the %s%s%s!", player, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
+	Titan_PrintPlainAll("%s picked up the %s%s%s!", player, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
 	PrecacheSound(GROUND_SOUND_TAKE, true);
 	EmitSoundToAll(GROUND_SOUND_TAKE);
 }

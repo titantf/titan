@@ -45,5 +45,5 @@ void BoostDrop_Tick()
 	}
 	s_iTries = 0;
 	s_cvNext.SetInt(Rate_BoostNext(0, now, perHour));
-	Titan_PrintToChatAll("This supply drop comes from the server's boost level. Type !boosts to see it.");
+	Titan_PrintPlainAll("This supply drop comes from the server's boost level. Type !boosts to see it.");
 }

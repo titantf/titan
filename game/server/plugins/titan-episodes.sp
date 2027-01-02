@@ -206,7 +206,7 @@ void TellStaff(const char[] map, const char[] reason)
 	{
 		if (IsClientInGame(client) && !IsFakeClient(client) && CheckCommandAccess(client, "sm_fetchmap", ADMFLAG_CHANGEMAP))
 		{
-			PrintToChat(client, "%s(staff) Machine Attacks episode %s was skipped: %s. Free disk space, then sm_fetchmap %s.", TITAN_TAG, map, reason, map);
+			PrintToChat(client, "%s(staff) Machine Attacks episode %s was skipped: %s. Free disk space, then sm_fetchmap %s.", TITAN_PLAIN, map, reason, map);
 		}
 	}
 }
@@ -396,7 +396,7 @@ public Action Timer_Change(Handle timer)
 	}
 	if (++g_iSeconds == 1)
 	{
-		PrintToChatAll("%sEpisode finished. Next map: %s", TITAN_TAG, map);
+		PrintToChatAll("%sEpisode finished. Next map: %s", TITAN_PLAIN, map);
 	}
 	if (!picked && !IsMapValid(map) && g_iSeconds >= FETCH_SECONDS)
 	{

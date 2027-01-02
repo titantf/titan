@@ -116,10 +116,10 @@ describe("titan-admin strikes", () => {
 	test("a long reason is not lost: the chat line can go on in a second one", () => {
 		// PrintToChat drops a line over 250 bytes; a reason has up to 300 characters.
 		expect(fn(strike, "static void Strike_Tell(")).toContain(
-			'Titan_PrintToChat(client, "You got a strike from staff: %s", reason);'
+			'Titan_PrintPlain(client, "You got a strike from staff: %s", reason);'
 		);
 		expect(result).toContain(
-			'Titan_PrintToChat(actor, "%s got strike %d of %d: %s"'
+			'Titan_PrintPlain(actor, "%s got strike %d of %d: %s"'
 		);
 	});
 });

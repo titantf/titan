@@ -404,7 +404,7 @@ void Lost_TellShare(int client, int share)
 	if (!g_bLostTold[client])
 	{
 		g_bLostTold[client] = true;
-		Plus_Reply(client, "Many players wear lost trails right now, so %d of yours can show.", share);
+		Titan_PrintPlain(client, "Many players wear lost trails right now, so %d of yours can show.", share);
 	}
 }
 

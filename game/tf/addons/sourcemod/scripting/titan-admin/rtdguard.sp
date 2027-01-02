@@ -128,7 +128,7 @@ public Action RTD2_CanForcePerk(int client, int target, int perk)
 		{
 			char styled[TITAN_CHAT_NAME_BYTES];
 			TitanChat_StyledName(target, styled, sizeof(styled));
-			Titan_PrintNamed(client, "%s%s is on the target spot: no perk for them.", TITAN_CHAT_TAG, styled);
+			Titan_PrintNamed(client, "%s%s is on the target spot: no perk for them.", TITAN_PLAIN, styled);
 		}
 		return Plugin_Handled;
 	}

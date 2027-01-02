@@ -68,7 +68,7 @@ public Action Timer_HelpAd(Handle timer)
 	{
 		if (Players_IsHuman(client) && !TitanNoPay_Is() && Setting_Get(client, "tips", 1) != 0)
 		{
-			PrintToChat(client, "%s Question or problem? Type %s!help", CHAT_TAG, C_BLUE);
+			PrintToChat(client, "%sQuestion or problem? Type %s!help", TITAN_PLAIN, C_BLUE);
 		}
 	}
 	return Plugin_Continue;
@@ -489,7 +489,7 @@ public int Panel_HelpGuide(Menu menu, MenuAction action, int client, int key)
 void HelpGuide_FirstJoin(int client)
 {
 	HelpGuide_Page(client, HelpPage_Start, HELP_AUTO_SECONDS);
-	PrintToChat(client, "%s Need this again? Press Y, type %s!help%s, Enter.", CHAT_TAG, C_BLUE, C_WHITE);
+	PrintToChat(client, "%sNeed this again? Press Y, type %s!help%s, Enter.", TITAN_PLAIN, C_BLUE, C_WHITE);
 	char id[32], mod[HELP_MOD_LEN];
 	Help_ModeId(HelpGuide_Mode(mod, sizeof(mod)), id, sizeof(id));
 	LogMessage("help: Start here opened for %L on a first join, mode \"%s\"", client, id);

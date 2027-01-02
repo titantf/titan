@@ -1,11 +1,11 @@
 // Player names in the lines of stock and third-party plugins (titantf/titan#1729): "[SM] Bob wants to rock the
 // vote" shows Bob's name loadout (title, tags, name colours), as in normal chat. One place for every plugin:
 // titan-chattag sees each line on its way to the players and puts the styled name (TitanChat_StyledName) where
-// the plain one is. Our own plugins style their names themselves, so a line with our tag is left alone; one
-// with plain names starts with TITAN_TAG_NAMES.
+// the plain one is. Our own plugins style their names themselves, so a line with our tag keeps its text; one
+// with plain names starts with TITAN_TAG_NAMES. A line that shows a name in its chat style never has the tag (#7027).
 // Only the names of people in the game count, whole and in the same case. When a line has no room, the names lose
 // colours first, then they are plain in the team colour: a line is never cut for a name.
-// The server log gets each retagged line once, with the plain names.
+// The server log gets each changed line once, with the plain names: an answer with "titan.tf | ", any other without.
 
 #define NAMES_MAX 4         // names changed in one line
 #define NAMES_SHORT 3       // a shorter name needs a colour in front of it: "a" is also a word
@@ -14,11 +14,16 @@
 
 /** Set by SkipTags: the line has another plugin's tag, so its names are plain. */
 bool g_bPlainNames;
+/** Set by SkipTags: the line says itself that it has no tag (TITAN_EVENT_MARK, TITAN_TAG_NAMES). */
+bool g_bEvent;
+/** Set by Rewrite: what a line without the tag starts with, and the colour after a name in it. */
+char g_sPlain[16];
 /** Set by SkipTags and SayBody: from here on the text is a player's own words, without names to change. */
 int g_iNamesEnd;
 
 char g_sPlayers[MAXPLAYERS + 1][MAX_NAME_LENGTH];
 int g_iNamesTick = -1;
+int g_iNamesReadTick = -1;
 int g_iNamesLogTick = -1;
 
 /** The names found in a line: whose, where (with the colours in front of it), and what comes in their place. */
@@ -60,15 +65,13 @@ int SayBody(const char[] text)
 	return body;
 }
 
-/** Writes the tagged line with styled names to `result`; leaves it as it is when there is no name, or no room. */
+/** Writes the line with styled names and without a tag to `result`; leaves it as it is when there is no name in it.
+ *  Without room the names stay plain. */
 void Names_Put(char[] result, int maxlength, const char[] text, int body, const char[] colour, int room)
 {
 	int tick = GetGameTickCount();
-	if (tick != g_iNamesTick)
-	{
-		Names_Read();
-	}
-	else if (room == g_iNamesRoom && StrEqual(text, g_sNamesText))
+	Names_Read();
+	if (tick == g_iNamesTick && room == g_iNamesRoom && StrEqual(text, g_sNamesText))
 	{
 		if (g_sNamesResult[0] != '\0')
 		{
@@ -85,15 +88,11 @@ void Names_Put(char[] result, int maxlength, const char[] text, int body, const 
 	char line[TEXT_MAX];
 	if (count == 0)
 	{
-		if (tick != g_iNamesLogTick)
-		{
-			g_iNamesLogTick = tick;
-			strcopy(line, sizeof(line), result);
-			Names_Strip(line);
-			LogMessage("Chat line: \"%s\" (no names, %d of %d bytes)", line, strlen(result), room);
-		}
+		Names_Log(result, "no names", room);
 		return;
 	}
+	FormatEx(g_sNamesResult, sizeof(g_sNamesResult), "%s%s%s", g_sPlain, colour, text[body]);
+	strcopy(result, maxlength, g_sNamesResult);
 	int styled;
 	for (int limit = TITAN_CHAT_NAME_BYTES; ; limit -= NAMES_STEP)
 	{
@@ -108,6 +107,7 @@ void Names_Put(char[] result, int maxlength, const char[] text, int body, const 
 		}
 		if (limit == 0)
 		{
+			Names_Log(result, "no room for the chat style of the names", room);
 			return;
 		}
 	}
@@ -123,9 +123,69 @@ void Names_Put(char[] result, int maxlength, const char[] text, int body, const 
 	}
 }
 
-/** The names of the people in the game, empty for bots and free slots. */
+/** One changed line a tick in the server log, without its colours. */
+void Names_Log(const char[] result, const char[] what, int room)
+{
+	int tick = GetGameTickCount();
+	if (tick == g_iNamesLogTick)
+	{
+		return;
+	}
+	g_iNamesLogTick = tick;
+	char line[TEXT_MAX];
+	strcopy(line, sizeof(line), result);
+	Names_Strip(line);
+	LogMessage("Chat line: \"%s\" (%s, %d of %d bytes)", line, what, strlen(result), room);
+}
+
+/** True when one of our own lines shows a name in its chat style: a colour stands in front of the name or in it.
+ *  A plain name, as in "Usage: !tp <name>", does not count. */
+bool Names_In(const char[] text, int body)
+{
+	char plain[TEXT_MAX];
+	bool coloured[TEXT_MAX];
+	int letters;
+	for (int at = body; text[at] != '\0'; )
+	{
+		int size = ColourSize(text[at]);
+		if (size > 0)
+		{
+			coloured[letters] = true;
+			at += size;
+			continue;
+		}
+		plain[letters++] = text[at++];
+	}
+	Names_Read();
+	bool edge = true;
+	for (int at = 0; at < letters; at++)
+	{
+		int client = edge || coloured[at] ? Names_At(plain[at], coloured[at]) : 0;
+		if (client > 0)
+		{
+			int end = at + strlen(g_sPlayers[client]);
+			for (int i = at; i < end; i++)
+			{
+				if (coloured[i])
+				{
+					return true;
+				}
+			}
+		}
+		edge = !Names_IsWord(plain[at]);
+	}
+	return false;
+}
+
+/** The names of the people in the game, empty for bots and free slots; read once a tick. */
 void Names_Read()
 {
+	int tick = GetGameTickCount();
+	if (tick == g_iNamesReadTick)
+	{
+		return;
+	}
+	g_iNamesReadTick = tick;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_sPlayers[client][0] = '\0';
@@ -218,13 +278,13 @@ void Names_Style(int index, int client)
 	TitanChat_StyledName(client, g_sNameStyled[index], sizeof(g_sNameStyled[]), team);
 }
 
-/** The tagged line with every name in at most `limit` bytes; how many names kept their style. */
+/** The line, without a tag, with every name in at most `limit` bytes; how many names kept their style. */
 int Names_Build(char[] line, int maxlength, const char[] text, int body, const char[] colour, int count, int limit)
 {
 	int styled;
 	int at = body;
 	// The colour in front of the first name goes with it.
-	FormatEx(line, maxlength, "%s%s", TITAN_TAG, g_iNameFrom[0] == body ? "" : colour);
+	FormatEx(line, maxlength, "%s%s", g_sPlain, g_iNameFrom[0] == body ? "" : colour);
 	char name[TITAN_CHAT_NAME_BYTES];
 	char part[TEXT_MAX];
 	for (int i = 0; i < count; i++)
@@ -249,7 +309,7 @@ int Names_Build(char[] line, int maxlength, const char[] text, int body, const c
 		at = g_iNameTo[i];
 		if (ColourSize(text[at]) == 0)
 		{
-			StrCat(line, maxlength, TITAN_TAG_TEXT_COLOR);
+			StrCat(line, maxlength, g_sPlain);
 		}
 	}
 	StrCat(line, maxlength, text[at]);

@@ -164,7 +164,7 @@ public void Actions_OnAsk(TitanEventStatus status, const char[] eventId, const c
 	}
 	if (client != 0 && ok)
 	{
-		Titan_PrintToChat(client, "%s%s%s has 2 minutes to answer. No gems are taken before the yes.",
+		Titan_PrintPlain(client, "%s%s%s has 2 minutes to answer. No gems are taken before the yes.",
 			TITAN_COLOR_GOLD, s_Sent[client].name, TITAN_COLOR_DEFAULT);
 		Actions_Reopen(client);
 	}

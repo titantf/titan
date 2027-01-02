@@ -296,7 +296,7 @@ static void StrayMenu_RanOff(int client, bool here)
 	if (client > 0)
 		PrintToChatAll(TITAN_TAG_NAMES ... "%s ate the food of %N and ran off.", called, client);
 	else
-		PrintToChatAll(TITAN_TAG ... "%s ran off.", called);
+		PrintToChatAll(TITAN_PLAIN ... "%s ran off.", called);
 	Stray_Clear(true);
 }
 

@@ -85,7 +85,7 @@ void Visible_Tell(int client, const char[] material)
 	if (s_iVisibleTold[client] != userid && Visible_NotOffered(material))
 	{
 		s_iVisibleTold[client] = userid;
-		PrintToChat(client, CHAT_TAG ... " This item is new on this map. Players without Titan Launcher can see it from the next map.");
+		PrintToChat(client, TITAN_PLAIN ... "This item is new on this map. Players without Titan Launcher can see it from the next map.");
 	}
 }
 

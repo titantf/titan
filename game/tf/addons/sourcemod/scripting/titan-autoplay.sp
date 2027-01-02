@@ -292,7 +292,7 @@ static void Autoplay_Start(int client)
 	s_iMouse[client] = 0;
 	LogMessage("autoplay takeover %L class=%d mode=%s afk=%.0fs mouse=%.0fs ago idle=%.0fs", client, view_as<int>(TF2_GetPlayerClass(client)), g_sMode,
 		Autoplay_Since(s_flAfkAt[client]), Autoplay_Since(s_flStirAt[client]), GetEngineTime() - s_flTouchAt[client]);
-	Titan_PrintToChat(client, "You are AFK, so a bot plays for you. Move, shoot or switch weapon to take over. Turn this off in !settings, General.");
+	Titan_PrintPlain(client, "You are AFK, so a bot plays for you. Move, shoot or switch weapon to take over. Turn this off in !settings, General.");
 	Call_StartForward(s_hFwdStart);
 	Call_PushCell(client);
 	Call_Finish();
@@ -317,7 +317,7 @@ static void Autoplay_Back(int client, const char[] why)
 {
 	s_flAwayAt[client] = 0.0;
 	Autoplay_Stop(client, why);
-	Titan_PrintToChat(client, "Welcome back! You have control again.");
+	Titan_PrintPlain(client, "Welcome back! You have control again.");
 	TitanAfk_Touch(client);
 }
 

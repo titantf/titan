@@ -207,11 +207,11 @@ public void Say_OnUnlimitedChanged(ConVar convar, const char[] oldValue, const c
 	}
 	if (convar.BoolValue)
 	{
-		Titan_PrintToChatAll("Say sounds are unlimited for everyone for now.");
+		Titan_PrintPlainAll("Say sounds are unlimited for everyone for now.");
 	}
 	else
 	{
-		Titan_PrintToChatAll("Say sounds have their normal limit again.");
+		Titan_PrintPlainAll("Say sounds have their normal limit again.");
 	}
 }
 

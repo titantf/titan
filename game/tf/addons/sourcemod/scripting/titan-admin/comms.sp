@@ -236,7 +236,7 @@ void Comms_Sync(int client)
 		else if (s_bHeld[client][kind])
 		{
 			Comms_Apply(client, kind, false);
-			PrintToChat(client, "%sYou can use %s again.", TITAN_CHAT_TAG, kind == COMMS_GAG ? "the chat" : "voice chat");
+			PrintToChat(client, "%sYou can use %s again.", TITAN_PLAIN, kind == COMMS_GAG ? "the chat" : "voice chat");
 		}
 		else
 		{
@@ -286,7 +286,7 @@ public Action Timer_CommsTell(Handle timer, any userId)
 		if (s_bHeld[client][kind] && Comms_Key(client, kind, key, sizeof(key)) && Comms_Wanted(client, kind, key, end))
 		{
 			int minutes = (end - Comms_Now() + 59) / 60;
-			PrintToChat(client, "%sYou can't use %s for %d more min.", TITAN_CHAT_TAG, kind == COMMS_GAG ? "the chat" : "voice chat", minutes);
+			PrintToChat(client, "%sYou can't use %s for %d more min.", TITAN_PLAIN, kind == COMMS_GAG ? "the chat" : "voice chat", minutes);
 		}
 	}
 	return Plugin_Stop;

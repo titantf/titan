@@ -13,7 +13,7 @@ const SCRIPTING = join(ROOT, "game/tf/addons/sourcemod/scripting");
 const GLOBAL_NAME = /^[gs]_/;
 // Chat print calls whose format still prints a plain %N name.
 const CHAT_CALL =
-	/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintToChatAll|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
+	/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
 // Calls that fill a buffer with a styled name. The helpers themselves pass
 // their caller's `maxlen` on and are left out.
 const STYLED_NAME =
@@ -93,7 +93,6 @@ describe("chat lines end in text, not a colour code", () => {
 	test("the shared print helpers go through Titan_PrintLine", () => {
 		for (const helper of [
 			"stock void Titan_PrintToChat(",
-			"stock void Titan_PrintToChatAll(",
 			"stock void Titan_PrintPlain(",
 			"stock void Titan_PrintPlainAll(",
 			"stock void Titan_PrintRemote(",
@@ -305,7 +304,6 @@ describe("every chat line that names a player uses the styled name (#747)", () =
 		const common = read(join(SCRIPTING, "include/titan/common/chat.inc"));
 		for (const helper of [
 			"stock void Titan_PrintToChat(",
-			"stock void Titan_PrintToChatAll(",
 			"stock void Titan_PrintPlain(",
 			"stock void Titan_PrintPlainAll(",
 		]) {

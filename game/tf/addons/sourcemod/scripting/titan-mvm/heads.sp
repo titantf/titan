@@ -377,7 +377,7 @@ static int Heads_Taker(int slot, int head, float now)
 		if (!g_bHeadsFullTold[client])
 		{
 			g_bHeadsFullTold[client] = true;
-			Titan_PrintToChat(client, "You kept %d robot heads already. That is all you can carry, the rest is for the others.", g_cvHeadsPlayer.IntValue);
+			Titan_PrintPlain(client, "You kept %d robot heads already. That is all you can carry, the rest is for the others.", g_cvHeadsPlayer.IntValue);
 		}
 	}
 	return 0;

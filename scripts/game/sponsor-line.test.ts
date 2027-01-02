@@ -28,10 +28,10 @@ function body(name: string): string {
 
 describe("the sponsor line in game", () => {
 	test("is printed in one place, labelled, and only out of a fight", () => {
-		expect(SPONSOR.split("Chat_Reply(")).toHaveLength(2);
+		expect(SPONSOR.split("Titan_PrintPlain(")).toHaveLength(2);
 		const loaded = body("Sponsor_OnLoaded");
 		const quiet = loaded.indexOf("!Sponsor_IsQuiet(client)");
-		const print = loaded.indexOf('Chat_Reply(client, "%sSponsor%s ');
+		const print = loaded.indexOf('Titan_PrintPlain(client, "%sSponsor%s ');
 		expect(quiet).toBeGreaterThan(0);
 		expect(print).toBeGreaterThan(quiet);
 		expect(body("Sponsor_IsQuiet")).toContain(

@@ -330,6 +330,6 @@ public Action Timer_Chat(Handle timer, DataPack pack)
 	char names[160];
 	pack.Reset();
 	pack.ReadString(names, sizeof(names));
-	PrintToChatAll(TITAN_TAG ... "Weapon bans changed: %s. Type !weaponbans for the list.", names);
+	PrintToChatAll(TITAN_PLAIN ... "Weapon bans changed: %s. Type !weaponbans for the list.", names);
 	return Plugin_Stop;
 }

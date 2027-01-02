@@ -195,7 +195,7 @@ public Action Command_RemoveLight(int client, int args)
 	if (g_bGlowingDust[client])
 	{
 		Player_RemoveLight(client);
-		Titan_PrintToChat(client, "Your glowing dust wore off.");
+		Titan_PrintPlain(client, "Your glowing dust wore off.");
 	}
 	else
 	{

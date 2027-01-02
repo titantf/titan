@@ -43,7 +43,7 @@ Action Timer_AfkBoss(Handle timer, int round)
 		if (IsClientInGame(client) && IsPlayerAlive(client) && FF2R_GetBossData(client) != null)
 		{
 			LogMessage("AFK boss: %L pressed nothing for %d seconds and is slain", client, AFK_BOSS_SECONDS);
-			PrintToChatAll("%sThe boss was AFK for %d seconds and is out.", TITAN_TAG, AFK_BOSS_SECONDS);
+			PrintToChatAll("\x01%sThe boss was AFK for %d seconds and is out.", TITAN_TAG_TEXT_COLOR, AFK_BOSS_SECONDS);
 			ForcePlayerSuicide(client);
 		}
 	}

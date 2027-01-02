@@ -90,7 +90,7 @@ void Samples_Touch()
 				Samples_Remove(i);
 				g_iSamples++;
 				Inf_Sound(SOUND_SAMPLE);
-				PrintToChatAll("%sA scientist found a sample: %d of %d for the vaccine.", TITAN_TAG, g_iSamples, g_iSamplesNeeded);
+				PrintToChatAll("\x01%sA scientist found a sample: %d of %d for the vaccine.", TITAN_TAG_TEXT_COLOR, g_iSamples, g_iSamplesNeeded);
 			}
 		}
 	}
@@ -172,7 +172,7 @@ static bool Samples_Promote()
 		return false;
 	}
 	g_Role[chosen] = InfectionRole_Scientist;
-	PrintToChat(chosen, "%sYou are a scientist: collect the marked samples for the vaccine.", TITAN_TAG);
+	PrintToChat(chosen, "%sYou are a scientist: collect the marked samples for the vaccine.", TITAN_PLAIN);
 	PrintCenterText(chosen, "You are a scientist!");
 	for (int i = 0; i < SAMPLES_OUT; i++)
 	{

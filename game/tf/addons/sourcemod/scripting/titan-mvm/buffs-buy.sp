@@ -173,7 +173,7 @@ bool Buffs_Buy(int client, int item)
 		BuffsMenu_EndPot("Somebody bought a team buff alone. What you put in was not taken.");
 		char buyer[MAX_NAME_LENGTH];
 		Titan_CleanClientName(client, buyer, sizeof(buyer));
-		Titan_PrintToChatAll("%s bought %s%s%s for the team ($%s, !buffs).", buyer, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, price);
+		Titan_PrintPlainAll("%s bought %s%s%s for the team ($%s, !buffs).", buyer, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, price);
 	}
 	else if (item == BUFFS_REPAIR)
 	{

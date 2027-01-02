@@ -98,7 +98,7 @@ static void Round_TellXp(const char[] what)
 		{
 			char xp[24];
 			Display_Xp(g_iRoundXpMilli[client], xp, sizeof(xp));
-			Titan_PrintToChat(client, "You earned \x074BDEFF%s XP\x07FFFFFF this %s after %s.", xp, what, g_sRoundTook);
+			Titan_PrintPlain(client, "You earned \x074BDEFF%s XP\x07FFFFFF this %s after %s.", xp, what, g_sRoundTook);
 		}
 		g_iRoundXpMilli[client] = 0;
 	}

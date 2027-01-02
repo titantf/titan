@@ -73,7 +73,7 @@ public void PartyCheck_OnAnswer(int status, JSON body, const char[] error, any d
 		int client = TitanAPI_FindClientBySteamId64(steamId);
 		if (Players_IsHuman(client) && text[0] != '\0')
 		{
-			Players_Reply(client, "%s", text);
+			Titan_PrintPlain(client, "%s", text);
 		}
 	}
 	delete lines;
@@ -96,7 +96,7 @@ void PartyReady_OnNotice(int client, JSONObject data)
 	{
 		return;
 	}
-	Players_Reply(client, "Your server is ready: %s%s%s. Type %s!party%s to go there.", C_LIGHTYELLOW, name, C_WHITE, C_BLUE, C_WHITE);
+	Titan_PrintPlain(client, "Your server is ready: %s%s%s. Type %s!party%s to go there.", C_LIGHTYELLOW, name, C_WHITE, C_BLUE, C_WHITE);
 	EmitSoundToClient(client, PARTY_READY_SOUND);
 
 	Titan_WrapText(title, wait, sizeof(wait), TITAN_MENU_WIDTH);

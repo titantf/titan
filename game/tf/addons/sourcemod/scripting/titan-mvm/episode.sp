@@ -128,7 +128,7 @@ public void TitanEpisodes_OnEnded()
 			LogMessage("episode: %s ended, not a finished mission: %s", map, why);
 			if (verdict != EPISODE_NO_RUN)
 			{
-				Titan_PrintToChatAll("This episode does not count as a finished mission: %s.", why);
+				Titan_PrintPlainAll("This episode does not count as a finished mission: %s.", why);
 			}
 		}
 		return;

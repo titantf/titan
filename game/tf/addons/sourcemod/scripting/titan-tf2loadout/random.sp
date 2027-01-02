@@ -168,7 +168,7 @@ static void Random_Begin()
 	}
 	Random_Clock();
 	LogMessage("Random loadout event started");
-	Titan_PrintToChatAll("Random loadout event! Everyone of a class gets the same random weapons, and new ones every minute.");
+	Titan_PrintPlainAll("Random loadout event! Everyone of a class gets the same random weapons, and new ones every minute.");
 	Random_Draw();
 }
 
@@ -181,7 +181,7 @@ static void Random_End(const char[] why)
 	g_cvRandom.BoolValue = false;
 	Random_Clock();
 	LogMessage("Random loadout event ended: %s", why);
-	Titan_PrintToChatAll(drawn ? "The random loadout event is over. You get your own weapons back." : "The random loadout event is over.");
+	Titan_PrintPlainAll(drawn ? "The random loadout event is over. You get your own weapons back." : "The random loadout event is over.");
 	Random_PutBack();
 }
 

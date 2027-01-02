@@ -96,7 +96,7 @@ public Action Admin_ExtendVote(int client, int args)
 		return Plugin_Handled;
 	}
 	LogAction(client, -1, "\"%L\" started a vote to extend the map by %d minutes", client, minutes);
-	Titan_PrintToChatAll("Staff started a vote to extend this map by %d %s: vote now.", minutes, minutes == 1 ? "minute" : "minutes");
+	Titan_PrintPlainAll("Staff started a vote to extend this map by %d %s: vote now.", minutes, minutes == 1 ? "minute" : "minutes");
 	return Plugin_Handled;
 }
 
@@ -191,7 +191,7 @@ static float Extend_YesShare(int winner, int packed)
 static void Extend_Cancelled()
 {
 	LogMessage("The vote to extend the map ended without a result.");
-	Titan_PrintToChatAll("The vote to extend the map ended without a result.");
+	Titan_PrintPlainAll("The vote to extend the map ended without a result.");
 }
 
 static void Extend_Result(float yes)
@@ -202,9 +202,9 @@ static void Extend_Result(float yes)
 		g_iExtendMinutes, passed ? "passed" : "failed", yes * 100.0, needed * 100.0);
 	if (!passed)
 	{
-		Titan_PrintToChatAll("The vote to extend the map failed: %.0f%% yes, %.0f%% needed.", yes * 100.0, needed * 100.0);
+		Titan_PrintPlainAll("The vote to extend the map failed: %.0f%% yes, %.0f%% needed.", yes * 100.0, needed * 100.0);
 		return;
 	}
 	ExtendMapTimeLimit(g_iExtendMinutes * 60);
-	Titan_PrintToChatAll("The vote passed: this map is extended by %d %s.", g_iExtendMinutes, g_iExtendMinutes == 1 ? "minute" : "minutes");
+	Titan_PrintPlainAll("The vote passed: this map is extended by %d %s.", g_iExtendMinutes, g_iExtendMinutes == 1 ? "minute" : "minutes");
 }

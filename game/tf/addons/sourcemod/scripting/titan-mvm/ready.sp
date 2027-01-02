@@ -225,7 +225,7 @@ static void Ready_FastClock(int active, float now)
 		{
 			return; // everyone readied up before it
 		}
-		Titan_PrintToChatAll("Fast mode: the wave readies up in %.0f seconds.", due - now);
+		Titan_PrintPlainAll("Fast mode: the wave readies up in %.0f seconds.", due - now);
 	}
 	g_fReadyFastAt = due;
 }
@@ -298,7 +298,7 @@ static void Ready_All()
 	if (count > 0)
 	{
 		LogMessage("Fast mode readied up %d defender(s).", count);
-		Titan_PrintToChatAll("Fast mode: everyone is ready, the wave starts.");
+		Titan_PrintPlainAll("Fast mode: everyone is ready, the wave starts.");
 	}
 }
 
@@ -332,7 +332,7 @@ static void Ready_Afk()
 			GetClientTeam(client), Mvm_CurrentWave(), GameRules_GetProp("m_bInWaitingForPlayers"));
 		char name[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(client, name, sizeof(name));
-		Titan_PrintToChatAll("%s is AFK and was readied up.", name);
+		Titan_PrintPlainAll("%s is AFK and was readied up.", name);
 	}
 }
 
@@ -386,7 +386,7 @@ static void Ready_SayAllAfk(int defenders)
 	}
 	g_bReadyAllAfkSaid = true;
 	LogMessage("Every defender is AFK (%d): wave %d waits.", defenders, Mvm_CurrentWave());
-	Titan_PrintToChatAll("Everyone is AFK, so the wave waits. It goes on once someone moves or readies up.");
+	Titan_PrintPlainAll("Everyone is AFK, so the wave waits. It goes on once someone moves or readies up.");
 }
 
 /** Back from AFK: the ready state readied up here is undone while the wave still waits. */
@@ -402,7 +402,7 @@ void TitanAfk_OnChanged(int client, bool afk)
 		Ready_Set(client, false);
 		if (!Ready_IsReady(client)) // the /ready vote keeps everyone ready
 		{
-			Titan_PrintToChat(client, "Welcome back: you were readied up while AFK, ready up again when you are set.");
+			Titan_PrintPlain(client, "Welcome back: you were readied up while AFK, ready up again when you are set.");
 		}
 	}
 	g_bReadyAuto[client] = Ready_IsReady(client); // still not their own ready, should they go AFK again

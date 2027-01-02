@@ -229,7 +229,7 @@ static void Board_TellStatus(int job, const char[] before)
 		if (answerer != 0)
 		{
 			Hire_NameOf(job, askerHires, name, sizeof(name));
-			Titan_PrintToChat(answerer, "%s%s%s %s for %d minutes, %s%d gems%s in total. Type %s!farmmarket%s to answer.",
+			Titan_PrintPlain(answerer, "%s%s%s %s for %d minutes, %s%d gems%s in total. Type %s!farmmarket%s to answer.",
 				TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT,
 				askerHires ? "wants to hire you as a target" : "wants to stand as your target",
 				g_Jobs[job].minutes, TITAN_COLOR_GOLD, g_Jobs[job].total, TITAN_COLOR_DEFAULT,
@@ -260,7 +260,7 @@ static void Board_TellStatus(int job, const char[] before)
 	else if (StrEqual(g_Jobs[job].status, "declined") && asker != 0)
 	{
 		Hire_NameOf(job, !askerHires, name, sizeof(name));
-		Titan_PrintToChat(asker, "%s%s%s said no. No gems were taken.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlain(asker, "%s%s%s said no. No gems were taken.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
 	}
 }
 
@@ -268,12 +268,12 @@ static void Board_TellStart(int hirer, int target, int job)
 {
 	if (hirer != 0)
 	{
-		Titan_PrintToChat(hirer, "The job is on. Titan holds your %s%d gems%s. You pay only for full minutes worked.",
+		Titan_PrintPlain(hirer, "The job is on. Titan holds your %s%d gems%s. You pay only for full minutes worked.",
 			TITAN_COLOR_GOLD, g_Jobs[job].total, TITAN_COLOR_DEFAULT);
 	}
 	if (target != 0)
 	{
-		Titan_PrintToChat(target, "The job is on. You get %s%d gems%s for the full %d minutes. Stay in place, on the other team.",
+		Titan_PrintPlain(target, "The job is on. You get %s%d gems%s for the full %d minutes. Stay in place, on the other team.",
 			TITAN_COLOR_GOLD, Hire_Payout(g_Jobs[job].minutes, g_Jobs[job].price, g_Jobs[job].feePercent),
 			TITAN_COLOR_DEFAULT, g_Jobs[job].minutes);
 		Clock_Place(job, hirer, target);
@@ -288,12 +288,12 @@ static void Board_TellDone(int job, int hirer, int target)
 		g_Jobs[job].refunded);
 	if (target != 0)
 	{
-		Titan_PrintToChat(target, "The job is over after %d %s. You were paid %s%d %s%s.", minutes, minutes == 1 ? "minute" : "minutes",
+		Titan_PrintPlain(target, "The job is over after %d %s. You were paid %s%d %s%s.", minutes, minutes == 1 ? "minute" : "minutes",
 			TITAN_COLOR_GOOD, g_Jobs[job].paid, g_Jobs[job].paid == 1 ? "gem" : "gems", TITAN_COLOR_DEFAULT);
 	}
 	if (hirer != 0)
 	{
-		Titan_PrintToChat(hirer, "The job is over after %d %s. %s%d %s%s came back to you.", minutes, minutes == 1 ? "minute" : "minutes",
+		Titan_PrintPlain(hirer, "The job is over after %d %s. %s%d %s%s came back to you.", minutes, minutes == 1 ? "minute" : "minutes",
 			TITAN_COLOR_GOOD, g_Jobs[job].refunded, g_Jobs[job].refunded == 1 ? "gem" : "gems", TITAN_COLOR_DEFAULT);
 	}
 	Panel_Clear(hirer);
@@ -309,7 +309,7 @@ static void Board_TellGone(int job)
 		int asker = StrEqual(g_Jobs[job].asker, g_Jobs[job].hirer) ? hirer : target;
 		if (asker != 0)
 		{
-			Titan_PrintToChat(asker, "Your question was not answered with a yes. No gems were taken.");
+			Titan_PrintPlain(asker, "Your question was not answered with a yes. No gems were taken.");
 		}
 		return;
 	}
@@ -319,7 +319,7 @@ static void Board_TellGone(int job)
 		int client = i == 0 ? hirer : target;
 		if (client != 0)
 		{
-			Titan_PrintToChat(client, "Your job has ended. Every full minute worked was paid, the rest went back. See %stitan.tf/hire%s.",
+			Titan_PrintPlain(client, "Your job has ended. Every full minute worked was paid, the rest went back. See %stitan.tf/hire%s.",
 				TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 			Panel_Clear(client);
 		}

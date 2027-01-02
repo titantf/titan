@@ -110,7 +110,7 @@ static bool HoldChange()
 		g_iNextAsks = 0;
 		if (g_sVoted[0] != '\0')
 		{
-			PrintToChatAll("%sThe map changes to %s as soon as its download is done.", TITAN_TAG, g_sVoted);
+			PrintToChatAll("%sThe map changes to %s as soon as its download is done.", TITAN_PLAIN, g_sVoted);
 		}
 		LogMessage("map change held: %s", g_sVoted[0] != '\0' ? g_sVoted : DirectComing() ? g_sDirect : ChangeWaits() ? "an asked change downloads" : "a map vote is running");
 		CreateTimer(1.0, Timer_Waiting, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -134,7 +134,7 @@ public Action Timer_Waiting(Handle timer)
 	}
 	if (++seconds % 10 == 0 && g_sVoted[0] != '\0')
 	{
-		PrintToChatAll("%sStill downloading %s (%d s)...", TITAN_TAG, g_sVoted, RoundToFloor(GetEngineTime() - g_fVotedSince));
+		PrintToChatAll("%sStill downloading %s (%d s)...", TITAN_PLAIN, g_sVoted, RoundToFloor(GetEngineTime() - g_fVotedSince));
 	}
 	return Plugin_Continue;
 }

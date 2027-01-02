@@ -56,9 +56,9 @@ public void Event_ReportAnnounce(Event event, const char[] name, bool dontBroadc
 		return;
 	}
 	last = now;
-	PrintToChatAll("%s If the map or wave is bugged, report it to us by typing %s/report%s into chat.", CHAT_TAG, C_BLUE, C_WHITE);
-	PrintToChatAll("%s %s/wave (number)%s votes to go to another wave: that ends a ranked run. %s/voterestart%s starts this wave over and only costs a lost try.",
-		CHAT_TAG, C_BLUE, C_WHITE, C_BLUE, C_WHITE);
+	PrintToChatAll("%sIf the map or wave is bugged, report it to us by typing %s/report%s into chat.", TITAN_PLAIN, C_BLUE, C_WHITE);
+	PrintToChatAll("%s%s/wave (number)%s votes to go to another wave: that ends a ranked run. %s/voterestart%s starts this wave over and only costs a lost try.",
+		TITAN_PLAIN, C_BLUE, C_WHITE, C_BLUE, C_WHITE);
 }
 
 public Action Command_Report(int client, int args)

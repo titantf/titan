@@ -121,7 +121,7 @@ static void Rem_Tell(int client)
 	if (Rem_IsServed(client, "roundEndMusicTold", told) && told == 0)
 	{
 		TitanAPI_SetSetting(client, "roundEndMusicTold", 1);
-		PrintToChat(client, "%s A player's music plays when a round ends. To turn it off: !settings round end music", CHAT_TAG);
+		PrintToChat(client, "%sA player's music plays when a round ends. To turn it off: !settings round end music", TITAN_PLAIN);
 	}
 }
 

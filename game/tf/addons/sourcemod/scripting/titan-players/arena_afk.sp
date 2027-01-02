@@ -156,7 +156,7 @@ static void ArenaAfk_Bench(int client, const char[] why)
 	ArenaAfk_Mode(mode, sizeof(mode));
 	LogMessage("titan-players: arena AFK skip %L %s: team %d -> spectator, alive=%d, boss=%d; no spawn, boss or activator pick, round count (mode=%s, #1210)",
 		client, why, team, alive, boss, mode);
-	Titan_PrintToChat(client, "You are AFK, so you sit out the rounds in spectator. Move or type !afk to play again.");
+	Titan_PrintPlain(client, "You are AFK, so you sit out the rounds in spectator. Move or type !afk to play again.");
 }
 
 /** A player who picks a team by hand is back (the mode's team rules still apply). */

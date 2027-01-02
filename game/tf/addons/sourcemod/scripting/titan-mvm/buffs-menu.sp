@@ -49,7 +49,7 @@ void BuffsMenu_EndPot(const char[] why)
 	}
 	if (open && why[0] != '\0')
 	{
-		Titan_PrintToChatAll("%s", why);
+		Titan_PrintPlainAll("%s", why);
 	}
 }
 
@@ -176,7 +176,7 @@ static void BuffsMenu_Put(int client, int item, int amount)
 	Titan_FormatNumber(pledge, put, sizeof(put));
 	Titan_FormatNumber(BuffsMenu_PotTotal(), total, sizeof(total));
 	Titan_FormatNumber(cost, price, sizeof(price));
-	Titan_PrintToChatAll("%s puts $%s towards %s%s%s ($%s of $%s). Chip in with !buffs.", who, put, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, total, price);
+	Titan_PrintPlainAll("%s puts $%s towards %s%s%s ($%s of $%s). Chip in with !buffs.", who, put, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, total, price);
 	if (BuffsMenu_PotTotal() >= cost)
 	{
 		BuffsMenu_Settle(item, cost);
@@ -193,13 +193,13 @@ static void BuffsMenu_Settle(int item, int cost)
 			s_iPotPut[client] = 0;
 			if (IsClientInGame(client))
 			{
-				Titan_PrintToChat(client, "You no longer have the cash you put in, so it does not count.");
+				Titan_PrintPlain(client, "You no longer have the cash you put in, so it does not count.");
 			}
 		}
 	}
 	if (BuffsMenu_PotTotal() < cost)
 	{
-		Titan_PrintToChatAll("Somebody spent what they put in. The team buff still needs cash: !buffs.");
+		Titan_PrintPlainAll("Somebody spent what they put in. The team buff still needs cash: !buffs.");
 		return;
 	}
 	int buyer = 0;
@@ -223,7 +223,7 @@ static void BuffsMenu_Settle(int item, int cost)
 	if (buyer != 0)
 	{
 		Buffs_Name(item, name, sizeof(name));
-		Titan_PrintToChatAll("The team has %s%s%s, paid by %s.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, names);
+		Titan_PrintPlainAll("The team has %s%s%s, paid by %s.", TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, names);
 		Buffs_Give(buyer, item);
 	}
 }

@@ -141,7 +141,7 @@ void Runs_End(int client, int reason)
 	}
 	char why[48];
 	Dr_EndText(reason, why, sizeof(why));
-	Titan_PrintToChat(client, "Your run has no time: %s.", why);
+	Titan_PrintPlain(client, "Your run has no time: %s.", why);
 }
 
 void Runs_EndAll(int reason)
@@ -295,7 +295,7 @@ static void Runs_ReadDeath()
 	LogMessage("round: a free run after %d s (%s)", ms / 1000, s_bRunsFreerun ? "!freerun" : away > 0 ? "Death is AFK" : "no player is Death");
 	if (ms >= DR_MIN_MS && Runs_Any())
 	{
-		Titan_PrintToChatAll("This is a free run now: its times have a list of their own.");
+		Titan_PrintPlainAll("This is a free run now: its times have a list of their own.");
 	}
 }
 

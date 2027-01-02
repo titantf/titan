@@ -425,7 +425,7 @@ static bool TrailGun_Launch(int client)
 	if (s_Choice[client] == TrailGun_New)
 	{
 		TrailGun_SetChoice(client, TrailGun_On);
-		Plus_Reply(client, "That was your Titan+ trail gun: right click with a melee weapon. Type !propgun to turn it off.");
+		Titan_PrintPlain(client, "That was your Titan+ trail gun: right click with a melee weapon. Type !propgun to turn it off.");
 	}
 	return true;
 }

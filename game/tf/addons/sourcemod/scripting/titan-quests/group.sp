@@ -413,7 +413,7 @@ static void Group_Add(int client, int slot, int team, int points)
 	// Told once, not on every point: a group contract moves all the time.
 	if (g_bNotify[client] && !g_GroupPart[part].paid && before < g_Group[slot].minPart && before + points >= g_Group[slot].minPart)
 	{
-		Titan_PrintToChat(client, "Group contract '%s': you added enough. You are paid when it is full.", g_Group[slot].description);
+		Titan_PrintPlain(client, "Group contract '%s': you added enough. You are paid when it is full.", g_Group[slot].description);
 	}
 }
 
@@ -443,6 +443,6 @@ void Group_OnCompleted(int client, JSONObject data)
 	{
 		Format(reward, sizeof(reward), "%s and %d Gems", reward, gems);
 	}
-	Titan_PrintToChat(client, "Group contract '%s' is full. You earned %s.", description, reward);
+	Titan_PrintPlain(client, "Group contract '%s' is full. You earned %s.", description, reward);
 	EmitSoundToClient(client, QUEST_SOUND_COMPLETE);
 }

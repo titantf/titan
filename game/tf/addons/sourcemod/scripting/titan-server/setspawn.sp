@@ -177,7 +177,7 @@ public Action Timer_SetspawnCheck(Handle timer, int userid)
 	ServerCommand("sm_clearplayerspawn #%d", userid);
 	ServerExecute();
 	LogMessage("Cleared the saved spawn of %L: it put them in the enemy spawn at %.0f %.0f %.0f", client, pos[0], pos[1], pos[2]);
-	PrintToChat(client, "%sYour saved spawn was in the enemy spawn, so it was cleared. You spawn normally again.", TITAN_CHAT_TAG);
+	PrintToChat(client, "%sYour saved spawn was in the enemy spawn, so it was cleared. You spawn normally again.", TITAN_PLAIN);
 	TF2_RespawnPlayer(client);
 	return Plugin_Stop;
 }

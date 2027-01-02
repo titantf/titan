@@ -168,7 +168,7 @@ void MissionOffer_Added(const char[] popfile, int added, int frames, float longe
 	{
 		if (Mvm_IsHuman(i) && !Titan_HasLauncherFiles(i))
 		{
-			Titan_PrintToChat(i, "This mission has its own robot pictures or sounds. If you miss some, reconnect to download most of them. Titan Launcher has them all.");
+			Titan_PrintPlain(i, "This mission has its own robot pictures or sounds. If you miss some, reconnect to download most of them. Titan Launcher has them all.");
 		}
 	}
 }

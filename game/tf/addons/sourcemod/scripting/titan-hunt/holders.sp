@@ -110,7 +110,7 @@ static void Holders_Tell()
 		s_Told[client] = true;
 		char time[24];
 		Drop_Words(s_Seconds, time, sizeof(time));
-		Titan_PrintToChat(client, "You hold %s%d Hunt Card%s%s. When you die, %s and any player can take %s for %s.", TITAN_COLOR_GOLD, s_Cards[at],
+		Titan_PrintPlain(client, "You hold %s%d Hunt Card%s%s. When you die, %s and any player can take %s for %s.", TITAN_COLOR_GOLD, s_Cards[at],
 			s_Cards[at] == 1 ? "" : "s", TITAN_COLOR_DEFAULT, s_Cards[at] == 1 ? "it drops" : "they drop", s_Cards[at] == 1 ? "it" : "them", time);
 	}
 }

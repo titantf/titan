@@ -123,7 +123,7 @@ static void Evac_Open()
 	}
 	s_bOpen = true;
 	Inf_Sound(SOUND_EVAC);
-	PrintToChatAll("%sThe way out is open! Humans at the marker when the clock ends get away.", TITAN_TAG);
+	PrintToChatAll("%sThe way out is open! Humans at the marker when the clock ends get away.", TITAN_PLAIN);
 }
 
 /** A random remembered place far from the middle of the humans, else the farthest one. */

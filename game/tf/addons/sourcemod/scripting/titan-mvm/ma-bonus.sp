@@ -144,7 +144,7 @@ public Action MaBonus_Tick(Handle timer)
 		case MaBonusStep_Expire:
 		{
 			MaBonus_Remove();
-			Titan_PrintToChatAll("Nobody took the buff briefcase: it is gone.");
+			Titan_PrintPlainAll("Nobody took the buff briefcase: it is gone.");
 		}
 		case MaBonusStep_Yield:
 		{
@@ -218,7 +218,7 @@ static void MaBonus_Give(int taker)
 	EmitSoundToAll(MA_BONUS_SOUND, taker);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(taker, name, sizeof(name));
-	Titan_PrintToChatAll("%s took the buff briefcase: %s for %.0f s.", name, g_sMaBonusNames[g_iMaBonusType], seconds);
+	Titan_PrintPlainAll("%s took the buff briefcase: %s for %.0f s.", name, g_sMaBonusNames[g_iMaBonusType], seconds);
 	LogMessage("Buff briefcase (#1792): taken, buff %d for %.0f s, %d defenders", g_iMaBonusType, seconds, given);
 }
 
@@ -325,7 +325,7 @@ static bool MaBonus_Spawn(const float spot[3])
 	g_iMaBonusType = GetRandomInt(0, MaBonus_Count - 1);
 	float stay = g_cvMaBonusStay.FloatValue;
 	g_fMaBonusGone = GetGameTime() + stay;
-	Titan_PrintToChatAll("A buff briefcase is out: %s. Walk over it within %.0f s.", g_sMaBonusNames[g_iMaBonusType], stay);
+	Titan_PrintPlainAll("A buff briefcase is out: %s. Walk over it within %.0f s.", g_sMaBonusNames[g_iMaBonusType], stay);
 	LogMessage("Buff briefcase (#1792): out at %.0f %.0f %.0f, buff %d", spot[0], spot[1], spot[2], g_iMaBonusType);
 	return true;
 }

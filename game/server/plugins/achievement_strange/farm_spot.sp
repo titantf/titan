@@ -105,7 +105,7 @@ void FarmSpot_Go(int client)
 		Titan_PrintToChat(client, "%d target%s here.", targets, targets == 1 ? " is" : "s are");
 		return;
 	}
-	Titan_PrintToChat(client, "%N is here. Strange weapons count it, because it is a real player.", own);
+	Titan_PrintPlain(client, "%N is here. Strange weapons count it, because it is a real player.", own);
 	if (!s_bVisited)
 	{
 		s_bVisited = true;

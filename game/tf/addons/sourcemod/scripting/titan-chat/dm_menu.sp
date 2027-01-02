@@ -148,7 +148,7 @@ public void DmMenu_OnLine(int client, const char[] text, any data)
 		if (mode == DmMode_Write)
 		{
 			g_Dm[client].stopped = GetEngineTime();
-			Chat_Reply(client, "You wrote nothing to %s for a while. Your lines go to the chat again.", g_Dm[client].partnerName);
+			Titan_PrintPlain(client, "You wrote nothing to %s for a while. Your lines go to the chat again.", g_Dm[client].partnerName);
 			if (g_Dm[client].open && !g_DmScreen[client].loading && !g_DmScreen[client].reading)
 			{
 				DmMenu_Panel(client);

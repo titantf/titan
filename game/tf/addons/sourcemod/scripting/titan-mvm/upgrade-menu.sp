@@ -71,7 +71,7 @@ void UpgradeMenu_OnStationTouch(const char[] output, int caller, int activator, 
 		return;
 	}
 	s_bHinted[activator] = true;
-	Titan_PrintToChat(activator, "Upgrades missing from the station panel? Close it and type !upgrades for the full list.");
+	Titan_PrintPlain(activator, "Upgrades missing from the station panel? Close it and type !upgrades for the full list.");
 }
 
 public Action Command_Upgrades(int client, int args)

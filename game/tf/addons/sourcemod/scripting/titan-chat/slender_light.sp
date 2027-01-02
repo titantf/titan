@@ -39,5 +39,5 @@ public void OnQuery_SlenderLight(QueryCookie cookie, int client, ConVarQueryResu
 		return;
 	}
 	s_bLightTold[client] = true;
-	Chat_Reply(client, "Your flashlight gives no light because your game has dynamic lights turned off. Type `%s` in the console. More: `/slhelp`, Controls.", LIGHT_FIX);
+	Titan_PrintPlain(client, "Your flashlight gives no light because your game has dynamic lights turned off. Type `%s` in the console. More: `/slhelp`, Controls.", LIGHT_FIX);
 }

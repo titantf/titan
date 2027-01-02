@@ -171,7 +171,7 @@ bool CashCarry_Tick(int client)
 		{
 			s_iCarryRanked[client] = GetClientUserId(client);
 			LogMessage("cash: carry waits for %L: %d, a ranked run is on", client, waiting);
-			Titan_PrintToChat(client, "Your unused MvM Cash Pack ($%d) waits for the next mission: it would make this run unranked for your team.", waiting);
+			Titan_PrintPlain(client, "Your unused MvM Cash Pack ($%d) waits for the next mission: it would make this run unranked for your team.", waiting);
 		}
 		return false;
 	}
@@ -182,7 +182,7 @@ bool CashCarry_Tick(int client)
 		{
 			s_iCarryTold[client] = GetClientUserId(client);
 			LogMessage("cash: carry waits for %L: %d does not fit on %d", client, waiting, before);
-			Titan_PrintToChat(client, "Your unused MvM Cash Pack ($%d) waits: spend some credits first.", waiting);
+			Titan_PrintPlain(client, "Your unused MvM Cash Pack ($%d) waits: spend some credits first.", waiting);
 		}
 		return false;
 	}
@@ -196,6 +196,6 @@ bool CashCarry_Tick(int client)
 	Mvm_Popfile(mission, sizeof(mission));
 	LogMessage("cash: carry gave %d to %L, mission %s -> %s, cash %d -> %d", waiting, client, old, mission,
 		before, GetEntProp(client, Prop_Send, "m_nCurrency"));
-	Titan_PrintToChat(client, "Your unused MvM Cash Pack carried over: +$%d.", waiting);
+	Titan_PrintPlain(client, "Your unused MvM Cash Pack carried over: +$%d.", waiting);
 	return false;
 }

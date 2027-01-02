@@ -144,7 +144,7 @@ void Records_Send(int client, int ms, bool free)
 		return;
 	}
 	Records_Take(sent.number, sent);
-	Titan_PrintToChat(client, "Your time is %s. It cannot be saved: this server has no connection to the website.", clock);
+	Titan_PrintPlain(client, "Your time is %s. It cannot be saved: this server has no connection to the website.", clock);
 }
 
 /** Takes a run out of the list. False when it is not there. */
@@ -176,7 +176,7 @@ public Action Records_OnSlow(Handle timer, any number)
 	{
 		char clock[TIMES_LEN];
 		Times_Text(sent.ms, clock, sizeof(clock));
-		Titan_PrintToChat(client, "Your time is %s. The website does not answer now: it is saved as soon as it does.", clock);
+		Titan_PrintPlain(client, "Your time is %s. The website does not answer now: it is saved as soon as it does.", clock);
 	}
 	return Plugin_Stop;
 }
@@ -198,7 +198,7 @@ public void Records_OnAnswer(TitanEventStatus status, const char[] eventId, cons
 		LogMessage("run: %s on %s (%s) not saved: %s", clock, sent.map, kind[0] == '\0' ? "normal weapons" : kind, code);
 		if (client > 0)
 		{
-			Titan_PrintToChat(client, "Your time of %s was not saved.", clock);
+			Titan_PrintPlain(client, "Your time of %s was not saved.", clock);
 			if (here)
 			{
 				Records_Load(client);
@@ -240,7 +240,7 @@ public void Records_OnAnswer(TitanEventStatus status, const char[] eventId, cons
 	{
 		if (client > 0 && sent.told)
 		{
-			Titan_PrintToChat(client, "Your time of %s is saved now.", clock);
+			Titan_PrintPlain(client, "Your time of %s is saved now.", clock);
 		}
 		return;
 	}
@@ -248,7 +248,7 @@ public void Records_OnAnswer(TitanEventStatus status, const char[] eventId, cons
 	if (client > 0)
 	{
 		Dr_ResultText(sent.ms, before, personal, rank, players, text, sizeof(text));
-		Titan_PrintToChat(client, "%s%s%s", personal ? TITAN_COLOR_GOOD : TITAN_COLOR_DEFAULT, text, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlain(client, "%s%s%s", personal ? TITAN_COLOR_GOOD : TITAN_COLOR_DEFAULT, text, TITAN_COLOR_DEFAULT);
 	}
 	if (record)
 	{

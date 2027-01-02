@@ -148,7 +148,7 @@ The same goes for `preventnsfwsprays.smx`: `game/server/plugins/preventnsfwspray
 on every server for owners only (titantf/titan#1765). The top of the file lists what is changed.
 Roll the Dice is Phil25's RTD 2.5.5 (GPL-3.0), built from upstream's commit with the patches in
 `game/server/plugins/rtd` (titantf/titan#1813): its README says how to change them.
-Attack on Teufort is its own release, unchanged; `game/server/plugins/aot/pin.env` names it (titantf/titan#2938).
+Attack on Teufort is its own release; `game/server/plugins/aot/pin.env` names it (titantf/titan#2938). Only its texts change: `mark-events.sh` there marks the game events (titantf/titan#7011).
 Randomizer is FortyTwoFortyTwo's 1.11.3.282 (GPL-3.0), built from upstream's commit with the patch in
 `game/server/plugins/randomizer` (titantf/titan#2904).
 MannVsMann is Mikusch's 1.22.6 (GPL-3.0), built the same way from `game/server/plugins/mannvsmann` (titantf/titan#6331).

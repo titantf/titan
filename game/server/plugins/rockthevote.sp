@@ -256,7 +256,7 @@ void StartRTV()
 		{
 			GetMapDisplayName(map, map, sizeof(map));
 			
-			PrintToChatAll("%s%t", TITAN_TAG, "Changing Maps", map);
+			PrintToChatAll("%s%t", TITAN_PLAIN, "Changing Maps", map);
 			CreateTimer(5.0, Timer_ChangeMap, _, TIMER_FLAG_NO_MAPCHANGE);
 			g_InChange = true;
 			

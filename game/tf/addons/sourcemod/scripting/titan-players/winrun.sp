@@ -19,7 +19,7 @@ void WinRun_OnResult(int client, JSONObject data)
 	{
 		return;
 	}
-	PrintToChat(client, "%s %s", CHAT_TAG, text);
+	PrintToChat(client, "\x01%s%s", C_WHITE, text);
 	if (data.GetBool("ended"))
 	{
 		EmitSoundToClient(client, "ui/quest_alert.wav");

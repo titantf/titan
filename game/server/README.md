@@ -79,12 +79,11 @@ to `0`, `0`, `disallow` and `0`, logging once per map when something changed the
 
 ### Chat tag and wording
 
-Chat lines that had a tag in the old plugins start with `titan.tf | `: command answers and errors.
-Rewards, level-ups, drops, unboxes and game events had none, so they have none (`Titan_PrintPlain` in
-`include/titan/common/chat.inc`). Our own plugins write the tag (`TITAN_TAG` in
-`include/titan/common/tag.inc`); stock and third-party plugins have `[SM]` in their code, so
-`titan-chattag` (`plugins/titan-chattag.sp`) changes the tag on the way to the players and puts the name
-loadouts in (#1729; our lines with plain names: `TITAN_TAG_NAMES`). Logs and console keep `[SM]` for scripts.
+A chat line starts with `titan.tf | ` only when it answers the player who reads it: the answer to their command or
+menu, a refusal or an error (#7027). A line to everybody, a game event, a reward, a hint and every line that shows a
+player's name loadout have no tag. [CHAT-TAG.md](CHAT-TAG.md) has the rules for our own plugins (`Titan_PrintToChat`,
+`Titan_PrintPlain`) and how `titan-chattag` changes the lines of stock and third-party plugins. Logs and console keep
+`[SM]` for scripts.
 
 Titan's own words for votes, nominate, rtv and menus are in `tf/addons/sourcemod/translations/`:
 setup.sh installs them over the stock files on every run, so edit them here, not on the server. The

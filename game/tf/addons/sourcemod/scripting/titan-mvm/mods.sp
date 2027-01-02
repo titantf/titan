@@ -199,15 +199,15 @@ void Mods_Announce(int mod, bool on, const char[] by)
 	Mods_Describe(mod, line, sizeof(line));
 	if (on)
 	{
-		Titan_PrintToChatAll("%s turned %s%s%s on for the rest of the mission: %s.", by, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, line);
+		Titan_PrintPlainAll("%s turned %s%s%s on for the rest of the mission: %s.", by, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, line);
 		if (mod == MODS_GRAVITY && g_bChaosOn) // Mods_SyncGravity waits (#3774)
 		{
-			Titan_PrintToChatAll("%s starts when Chaos mode ends: Chaos has a Low Gravity of its own.", name);
+			Titan_PrintPlainAll("%s starts when Chaos mode ends: Chaos has a Low Gravity of its own.", name);
 		}
 	}
 	else
 	{
-		Titan_PrintToChatAll("%s turned %s%s%s off.", by, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlainAll("%s turned %s%s%s off.", by, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
 	}
 }
 
@@ -220,7 +220,7 @@ void Mods_EndAll(const char[] why)
 	}
 	Mods_Clear(true);
 	LogMessage("titan-mvm: run modifiers ended: %s", why);
-	Titan_PrintToChatAll("The run modifiers ended: %s.", why);
+	Titan_PrintPlainAll("The run modifiers ended: %s.", why);
 }
 
 /** Every modifier off: gravity and RED's respawn time go back. */

@@ -37,7 +37,7 @@ void AutoSay_MissionStart(int client, bool on)
 	}
 	else
 	{
-		Titan_PrintToChat(client, AUTO_TEXT_START_OFF);
+		Titan_PrintPlain(client, AUTO_TEXT_START_OFF);
 	}
 	char steamid[32];
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
@@ -61,7 +61,7 @@ void AutoSay_Held(int client, int list, const char[] name)
 	char steamid[32], shown[12];
 	strcopy(shown, sizeof(shown), name);
 	shown[0] = CharToUpper(shown[0]);
-	Titan_PrintToChat(client, AUTO_TEXT_HELD, shown);
+	Titan_PrintPlain(client, AUTO_TEXT_HELD, shown);
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s was told that the cash waits: the station has the %s list", steamid, name);
 }

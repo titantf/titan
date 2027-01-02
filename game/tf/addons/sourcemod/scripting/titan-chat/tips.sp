@@ -379,7 +379,7 @@ public void OnTipsOnline(int status, JSON body, const char[] error, any data)
 	{
 		if (Chat_IsHuman(client) && g_Cache[client].tips)
 		{
-			Chat_Reply(client, "Online: %s%s", C_BLUE, count);
+			Titan_PrintPlain(client, "Online: %s%s", C_BLUE, count);
 		}
 	}
 }
@@ -417,7 +417,7 @@ public void OnTipsDiscord(HTTPResponse response, any value, const char[] error)
 	{
 		if (Chat_IsHuman(client) && g_Cache[client].tips)
 		{
-			Chat_Reply(client, "Discord Server: %s%s%s/%s online\n%stitan.tf/discord", C_GREEN2, online, C_WHITE, members, C_BLUE);
+			Titan_PrintPlain(client, "Discord Server: %s%s%s/%s online\n%stitan.tf/discord", C_GREEN2, online, C_WHITE, members, C_BLUE);
 		}
 	}
 }

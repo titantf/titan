@@ -10,6 +10,16 @@ void Pad_PrintToChat(int iClient, const char[] szFormat, any ...)
 	PrintToChat(iClient, "%s%s", TITAN_TAG, szLine);
 }
 
+//What happened, not the answer to a command: no chat tag (#7027).
+void Pad_PrintEvent(int iClient, const char[] szFormat, any ...)
+{
+	char szLine[254];
+	SetGlobalTransTarget(iClient);
+	VFormat(szLine, sizeof(szLine), szFormat, 3);
+	Pad_ColourLine(szLine, sizeof(szLine), iClient);
+	PrintToChat(iClient, "%s%s", TITAN_PLAIN, szLine);
+}
+
 void Pad_PrintTipToAll(const char[] szFormat, any ...)
 {
 	char szLine[254];

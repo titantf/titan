@@ -101,11 +101,11 @@ void Guide_Give(int client, GuideStep step, int stage, bool asked, bool log)
 	}
 	else if (stage == GUIDE_TRAIL)
 	{
-		Titan_PrintToChat(client, "Hint: Follow the arrows on the ground.");
+		Titan_PrintPlain(client, "Hint: Follow the arrows on the ground.");
 	}
 	if (stage == GUIDE_CHAT)
 	{
-		Titan_PrintToChat(client, "!hint shows you where. !hint off stops these hints.");
+		Titan_PrintPlain(client, "!hint shows you where. !hint off stops these hints.");
 	}
 	if (stage >= GUIDE_MARK)
 	{

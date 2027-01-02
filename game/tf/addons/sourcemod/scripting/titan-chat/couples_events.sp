@@ -129,7 +129,7 @@ static void Couples_AnnounceWedding(const char[] name, const char[] other)
 	{
 		if (Chat_IsHuman(i))
 		{
-			Chat_Reply(i, "%s %s and %s just got married! %s", COUPLE_HEART, name, other, COUPLE_HEART);
+			Titan_PrintPlain(i, "%s %s and %s just got married! %s", COUPLE_HEART, name, other, COUPLE_HEART);
 		}
 	}
 }
@@ -152,7 +152,7 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 	}
 	if (StrEqual(outcome, "partnerMarried"))
 	{
-		Chat_Reply(client, "%s is already married.", other);
+		Titan_PrintPlain(client, "%s is already married.", other);
 		return;
 	}
 	if (StrEqual(outcome, "accepted"))
@@ -166,14 +166,14 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 		{
 			if (StrEqual(outcome, "duplicate"))
 			{
-				Chat_Reply(client, "You already proposed to %s. Waiting for an answer.", other);
+				Titan_PrintPlain(client, "You already proposed to %s. Waiting for an answer.", other);
 			}
 			else if (StrEqual(outcome, "ok"))
 			{
-				Chat_Reply(client, "You proposed to %s! Take it back with %s!revoke%s.", other, C_BLUE, C_WHITE);
+				Titan_PrintPlain(client, "You proposed to %s! Take it back with %s!revoke%s.", other, C_BLUE, C_WHITE);
 				if (partner > 0)
 				{
-					Chat_Reply(partner, "%s proposed to you! Type %s!proposals%s to accept or decline.", name, C_BLUE, C_WHITE);
+					Titan_PrintPlain(partner, "%s proposed to you! Type %s!proposals%s to accept or decline.", name, C_BLUE, C_WHITE);
 				}
 			}
 			else
@@ -185,7 +185,7 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 		{
 			if (StrEqual(outcome, "noProposal"))
 			{
-				Chat_Reply(client, "%s has no open proposal to you anymore.", other);
+				Titan_PrintPlain(client, "%s has no open proposal to you anymore.", other);
 			}
 			else if (StrEqual(outcome, "ok"))
 			{
@@ -200,14 +200,14 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 		{
 			if (StrEqual(outcome, "noProposal"))
 			{
-				Chat_Reply(client, "%s has no open proposal to you anymore.", other);
+				Titan_PrintPlain(client, "%s has no open proposal to you anymore.", other);
 			}
 			else if (StrEqual(outcome, "ok"))
 			{
-				Chat_Reply(client, "You declined the proposal of %s.", other);
+				Titan_PrintPlain(client, "You declined the proposal of %s.", other);
 				if (partner > 0)
 				{
-					Chat_Reply(partner, "%s declined your proposal.", name);
+					Titan_PrintPlain(partner, "%s declined your proposal.", name);
 				}
 			}
 			else
@@ -225,7 +225,7 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 			{
 				if (known)
 				{
-					Chat_Reply(client, "You took back your proposal to %s.", other);
+					Titan_PrintPlain(client, "You took back your proposal to %s.", other);
 				}
 				else
 				{
@@ -233,7 +233,7 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 				}
 				if (partner > 0)
 				{
-					Chat_Reply(partner, "%s took back their proposal to you.", name);
+					Titan_PrintPlain(partner, "%s took back their proposal to you.", name);
 				}
 			}
 			else
@@ -245,10 +245,10 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 		{
 			if (StrEqual(outcome, "ok"))
 			{
-				Chat_Reply(client, "You divorced %s.", other);
+				Titan_PrintPlain(client, "You divorced %s.", other);
 				if (partner > 0)
 				{
-					Chat_Reply(partner, "%s divorced you.", name);
+					Titan_PrintPlain(partner, "%s divorced you.", name);
 				}
 			}
 			else

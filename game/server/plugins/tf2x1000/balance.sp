@@ -392,6 +392,6 @@ public Action Balance_Chat(Handle timer, DataPack pack)
 	char names[160];
 	pack.Reset();
 	pack.ReadString(names, sizeof(names));
-	PrintToChatAll(TITAN_TAG ... "New weapon stats: %s. Type !news to see them.", names);
+	PrintToChatAll(TITAN_PLAIN ... "New weapon stats: %s. Type !news to see them.", names);
 	return Plugin_Stop;
 }

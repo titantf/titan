@@ -32,7 +32,7 @@ void Boosts_ServerOnBootstrap()
 	LogMessage("Server boost level: %d -> %d (%d boosts)", before, level, Boosts_ServerInt("boosts"));
 	if (Boosts_RiseShown(before, level, firstLoad, GetEngineTime() - s_fMapStart))
 	{
-		Titan_PrintToChatAll("This server is now Level %d. Type !boosts to see what it gives.", level);
+		Titan_PrintPlainAll("This server is now Level %d. Type !boosts to see what it gives.", level);
 	}
 }
 

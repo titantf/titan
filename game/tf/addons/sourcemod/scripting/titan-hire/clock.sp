@@ -223,7 +223,7 @@ static void Clock_Tell(int job, int hirer, int target)
 		Clock_Say(hirer, 0, text, left);
 		if (target != 0)
 		{
-			Titan_PrintToChat(target, "You are not in place, so the clock stands still. The job ends in %s. %s", wait,
+			Titan_PrintPlain(target, "You are not in place, so the clock stands still. The job ends in %s. %s", wait,
 				Clock_HasSpot() ? "Type !farmmarket to go to your spot." : "Type !afk to stand in place.");
 		}
 	}
@@ -233,11 +233,11 @@ static void Clock_Say(int hirer, int target, const char[] text, const char[] lef
 {
 	if (hirer != 0)
 	{
-		Titan_PrintToChat(hirer, "%s, %s%s%s left.", text, TITAN_COLOR_GOLD, left, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlain(hirer, "%s, %s%s%s left.", text, TITAN_COLOR_GOLD, left, TITAN_COLOR_DEFAULT);
 	}
 	if (target != 0)
 	{
-		Titan_PrintToChat(target, "%s, %s%s%s left.", text, TITAN_COLOR_GOLD, left, TITAN_COLOR_DEFAULT);
+		Titan_PrintPlain(target, "%s, %s%s%s left.", text, TITAN_COLOR_GOLD, left, TITAN_COLOR_DEFAULT);
 	}
 }
 

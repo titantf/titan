@@ -217,7 +217,7 @@ void Cards_OnCompleted(int client, JSONObject data)
 	if (!Titan_GoalConfirmed(client, id))
 	{
 		EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
-		Titan_PrintToChat(client, "Challenge card complete: '%s'.", name);
+		Titan_PrintPlain(client, "Challenge card complete: '%s'.", name);
 	}
 	// It leaves the list; the section with the others comes right after.
 	for (int i = 0; i < Cards_Count(client); i++)
@@ -281,6 +281,6 @@ public void Cards_CheckGoals(any userid)
 		Titan_GoalRefused(client, slot.id);
 		slot.completing = false;
 		g_hCards[client].SetArray(i, slot, sizeof(slot));
-		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", slot.name);
+		Titan_PrintPlain(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", slot.name);
 	}
 }

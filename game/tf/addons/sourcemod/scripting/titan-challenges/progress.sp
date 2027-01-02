@@ -256,7 +256,7 @@ public void Progress_CheckGoals(any userid)
 		Titan_GoalRefused(client, slot.id);
 		slot.completing = false;
 		g_hSlots[client].SetArray(i, slot, sizeof(slot));
-		Titan_PrintToChat(client, "The server counted fewer points for " ... TITAN_CONTRACT_NAME ... ", so it is not complete yet. Keep going.", slot.name);
+		Titan_PrintPlain(client, "The server counted fewer points for " ... TITAN_CONTRACT_NAME ... ", so it is not complete yet. Keep going.", slot.name);
 	}
 }
 

@@ -33,7 +33,7 @@ public Action Command_Cheats(int client, int args)
 		Cheats_FormatLeft(g_iSharedUntil, left, sizeof(left));
 		if (g_sSharedBy[0] != '\0')
 		{
-			Titan_PrintToChat(client, "Shared on this server: %s (used by %s), %s left.", g_sCheatNames[g_iShared], g_sSharedBy, left);
+			Titan_PrintPlain(client, "Shared on this server: %s (used by %s), %s left.", g_sCheatNames[g_iShared], g_sSharedBy, left);
 		}
 		else
 		{

@@ -164,7 +164,7 @@ public void RobotLoot_OnResult(TitanEventStatus status, const char[] eventId, co
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
 			strcopy(plain, sizeof(plain), text);
 			RobotLoot_Paint(drops, text, sizeof(text) - ROBOTLOOT_TAG_BYTES);
-			PrintToChat(client, TITAN_LEGENDS_TAG ... "%s", text);
+			PrintToChat(client, TITAN_PLAIN ... "%s", text);
 			LogMessage("legend loot told \"%L\": " ... TITAN_LEGENDS_TAG_PLAIN ... "%s", client, plain);
 		}
 		delete drops;

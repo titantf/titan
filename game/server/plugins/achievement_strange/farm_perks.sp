@@ -219,11 +219,11 @@ static void FarmPerks_Use(int client, int pool)
 	int left = --g_iFarmLeft[client][pool];
 	if (left == FARM_WARN)
 	{
-		Titan_PrintToChat(client, "%s: 5 minutes left. Get more in !farmshop.", g_sFarmPoolNames[pool]);
+		Titan_PrintPlain(client, "%s: 5 minutes left. Get more in !farmshop.", g_sFarmPoolNames[pool]);
 	}
 	else if (left == 0)
 	{
-		Titan_PrintToChat(client, "%s: your time is over. Get more in !farmshop.", g_sFarmPoolNames[pool]);
+		Titan_PrintPlain(client, "%s: your time is over. Get more in !farmshop.", g_sFarmPoolNames[pool]);
 	}
 }
 

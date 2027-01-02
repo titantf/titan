@@ -61,7 +61,7 @@ public Action Timer_DiscordAdvert(Handle timer)
 	{
 		if (Chat_IsHuman(client) && g_Cache[client].tips)
 		{
-			Chat_Reply(client, "Enjoying Titan? Join our Discord server! Link: %shttps://discord.gg/%s", C_BLUE, code);
+			Titan_PrintPlain(client, "Enjoying Titan? Join our Discord server! Link: %shttps://discord.gg/%s", C_BLUE, code);
 		}
 	}
 	return Plugin_Continue;

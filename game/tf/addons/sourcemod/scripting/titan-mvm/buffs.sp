@@ -272,7 +272,7 @@ void Buffs_Refresh(int client)
 			g_iBuffLevel[client][item] = 0;
 		}
 		Buffs_Save(client);
-		Titan_PrintToChat(client, "You changed class, so your buffs from !buffs are over.");
+		Titan_PrintPlain(client, "You changed class, so your buffs from !buffs are over.");
 	}
 	BuffsEffects_Apply(client);
 }

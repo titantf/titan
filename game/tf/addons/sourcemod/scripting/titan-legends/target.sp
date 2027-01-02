@@ -157,12 +157,12 @@ static void Target_Tell(int client)
 	LegendTarget_FormatLeft(left, leftText, sizeof(leftText));
 	if (s_sTargetNext[0] != '\0')
 	{
-		PrintToChat(client, TITAN_LEGENDS_TAG ... "Community target: \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... "%s, next in %s: %s.",
+		PrintToChat(client, TITAN_PLAIN ... "Community target: \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... "%s, next in %s: %s.",
 			color, s_sTargetTitle, s_bTargetDefeated ? " (defeated)" : "", leftText, s_sTargetNext);
 	}
 	else
 	{
-		PrintToChat(client, TITAN_LEGENDS_TAG ... "Community target: \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... "%s, next in %s.",
+		PrintToChat(client, TITAN_PLAIN ... "Community target: \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... "%s, next in %s.",
 			color, s_sTargetTitle, s_bTargetDefeated ? " (defeated)" : "", leftText);
 	}
 }

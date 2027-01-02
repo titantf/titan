@@ -1,0 +1,30 @@
+# What happens in a wave, by the name of the phrase in AOT's translations: these chat lines have no "titan.tf | " tag
+# (titantf/titan#7011). Not here: answers to a command, votes and what they decide, and the choice of a team or side; and
+# "The robots' Hale boss is here!", which AOT also puts in the middle of the screen, where the mark could be seen.
+Wave %d is played on stage %d of %d.
+Wave %d: hold the hill until BLU's clock runs out, or destroy every robot.
+Wave %d: destroy every robot.
+Wave %d: complete BLU's objective, or destroy every robot.
+Wave %d: BLU has %s to complete the objective, or destroy every robot.
+Time is up! BLU did not complete the objective, so the wave starts again.
+Objective complete! %s wins wave %d. Get ready for wave %d.
+Objective complete! %s wins the last wave and the mission.
+The next control point is unlocked. Capture it!
+The next control point is locked. Robots to destroy before it opens: %d
+It wins the wave if it reaches your last area or kills all of you.
+%s killed the robots' Hale boss! Its minions fall with it.
+The robots' Hale boss is dead! Its minions fall with it.
+You are infected! Fight with the robots, melee only, until the wave ends.
+%s is infected! Humans left: %d
+Every human is infected. The wave is lost!
+Zombie Infection: destroy every robot.
+Zombie Infection: survive for %s, or destroy every robot.
+Whoever dies joins the robots, melee only.
+Time is up: RED survived the infection!
+The wave is over: you are cured and back on RED.
+Wave won! The map goes back to its start for the next wave.
+Your team gets the $%d left on the ground.
+A Tank is coming! Health: %d of %d. Players: %d
+The Tank's health changes: %d of %d. Players: %d
+A Tank is coming! Health: %d of %d. Players: %d. Server: %s
+The Tank's health changes: %d of %d. Players: %d. Server: %s

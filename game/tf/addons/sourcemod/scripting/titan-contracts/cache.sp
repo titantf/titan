@@ -403,7 +403,7 @@ void Cache_TellStuck(int client)
 	{
 		if (Cache_StuckHere(client, n) && s_hTold.SetValue(g_Contract[client][n].runId, true, false))
 		{
-			Titan_PrintToChat(client, "Your contract \"%s\" can't progress on this map. It stays open for a map where it can.", g_Contract[client][n].name);
+			Titan_PrintPlain(client, "Your contract \"%s\" can't progress on this map. It stays open for a map where it can.", g_Contract[client][n].name);
 		}
 	}
 }

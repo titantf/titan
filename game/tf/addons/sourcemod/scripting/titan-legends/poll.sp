@@ -125,7 +125,7 @@ static void Poll_ReadNews(JSONObject root)
 		if (g_bNewsPrimed)
 		{
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
-			PrintToChatAll(TITAN_LEGENDS_TAG ... "%s", text);
+			PrintToChatAll(TITAN_PLAIN ... "%s", text);
 		}
 	}
 	delete list;

@@ -235,11 +235,11 @@ static void Invites_SayNew(int client, ArrayList now)
 		Invites_Label(label, sizeof(label), invite.tag, invite.name);
 		if (invite.by[0] != '\0')
 		{
-			PrintToChat(client, "%s %s%s%s invited you to join %s%s", CHAT_TAG, C_BLUE, invite.by, C_WHITE, C_LIGHTYELLOW, label);
+			PrintToChat(client, "%s%s%s%s invited you to join %s%s", TITAN_PLAIN, C_BLUE, invite.by, C_WHITE, C_LIGHTYELLOW, label);
 		}
 		else
 		{
-			PrintToChat(client, "%s You are invited to join %s%s", CHAT_TAG, C_LIGHTYELLOW, label);
+			PrintToChat(client, "%sYou are invited to join %s%s", TITAN_PLAIN, C_LIGHTYELLOW, label);
 		}
 	}
 	if (count == 0)
@@ -248,10 +248,10 @@ static void Invites_SayNew(int client, ArrayList now)
 	}
 	if (count > INVITES_LINES)
 	{
-		PrintToChat(client, "%s And %d more guild %s.", CHAT_TAG, count - INVITES_LINES,
+		PrintToChat(client, "%sAnd %d more guild %s.", TITAN_PLAIN, count - INVITES_LINES,
 			count - INVITES_LINES == 1 ? "invite" : "invites");
 	}
-	PrintToChat(client, "%s Type %s!invites%s to accept or decline.", CHAT_TAG, C_BLUE, C_WHITE);
+	PrintToChat(client, "%sType %s!invites%s to accept or decline.", TITAN_PLAIN, C_BLUE, C_WHITE);
 	EmitSoundToClient(client, "ui/quest_alert.wav");
 }
 
