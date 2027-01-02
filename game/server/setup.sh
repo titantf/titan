@@ -444,7 +444,7 @@ sv_rcon_banpenalty 60
 sv_cheats 0
 sv_pausable 0
 tv_enable 0
-mp_timelimit 30; mp_autoteambalance 1
+mp_timelimit 30; mp_autoteambalance 1; mp_bonusroundtime 5   // the wait after a round, the lowest TF2 takes (#7064); MvM has its own
 titan_idle ${TITAN_IDLE:-0}; titan_idle_target "${TITAN_IDLE_TARGET:-}" // TITAN_IDLE=1: idle server, TITAN_IDLE_TARGET: SteamID64 of its farm target (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT$([[ ${TITAN_IDLE:-0} != 1 ]] || echo '; bowling_shared 1   // the pins join only for a match (IDLE-SERVER.md)')
 exec titan-mvm.cfg               // MvM defenders and upgrades (TITAN_MVM_*)
