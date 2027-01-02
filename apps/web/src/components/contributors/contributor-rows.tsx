@@ -87,7 +87,7 @@ export function ContributorRow({
 	return (
 		<section
 			aria-labelledby={person.github}
-			className="grid gap-x-8 gap-y-3 py-6 md:grid-cols-[13rem_minmax(0,1fr)]"
+			className="grid gap-x-8 gap-y-3 py-6 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)]"
 		>
 			<div className="min-w-0 space-y-2">
 				<h2
@@ -96,7 +96,9 @@ export function ContributorRow({
 				>
 					{person.name}
 				</h2>
-				{player ? <UserChip user={player} /> : null}
+				{player ? (
+					<UserChip className="max-w-full flex-wrap" user={player} />
+				) : null}
 				<p className="text-muted-foreground text-sm">
 					<OutLink href={githubProfile(person)}>{person.github}</OutLink> on
 					GitHub
