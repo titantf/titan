@@ -12,6 +12,10 @@
 //                                              (#1349), each with its wear (private)
 //   GET /players/:id/pets                      the pets and pet foods of the player, the
 //                                              worn pet first (#1608, private)
+//   GET /players/:id/pets/trips                the pet expeditions of the player and the
+//                                              maps that are open (#6995, private)
+//   GET /players/:id/pets/trips/team           ?place&hours: their pets for one of them,
+//                                              with what each adds to the chance (private)
 //   GET /players/:id/loadout/presets           the loadout presets of the player in their
 //                                              order, with their names (#2024, private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
@@ -25,6 +29,10 @@
 // style, which does not (it is free and can be undone).
 import { paintLine } from "@hype/contracts/item-paint";
 import { presetNameOf } from "@hype/contracts/loadout-presets";
+import {
+	EXPEDITION_HOURS,
+	EXPEDITION_PLACE_KEYS,
+} from "@hype/contracts/pets/expeditions";
 import {
 	type GameWeapons,
 	gameWeaponsSchema,
@@ -40,7 +48,10 @@ import {
 	LoadoutPresetListSchema,
 	ObjectIdString,
 	PlayerPetsResponse,
+	PlayerTripsResponse,
 	SteamId64,
+	TripTeamQuery,
+	TripTeamResponse,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -53,6 +64,10 @@ import {
 	inventoryPage,
 	itemDefinition,
 } from "../../../services/game/items/reads";
+import {
+	gameTrips,
+	gameTripTeam,
+} from "../../../services/game/items/trip-views";
 import { setItemStyle } from "../../../services/inventory/item-styles";
 import {
 	gameWeapons,
@@ -137,6 +152,45 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 		async (c) => {
 			const player = await privatePlayer(c, c.req.valid("param").steamId64);
 			return c.json(await gamePets(player.userId, player.preset));
+		}
+	)
+	.get(
+		"/players/:steamId64/pets/trips",
+		describe({
+			description:
+				'The pet expeditions of the player for the !pets trip menu: the trips that are out or can be collected, the last collected one for "the same team again", how many more they can send, and the maps that are open now. What a trip found is not here before it is collected. The player must be on the calling server.',
+			response: PlayerTripsResponse,
+			summary: "Pet expeditions of a player",
+			tags: ["game"],
+		}),
+		perServerLimit("game.pets.trips", 600),
+		validate("param", z.object({ steamId64: SteamId64 })),
+		async (c) => {
+			const player = await privatePlayer(c, c.req.valid("param").steamId64);
+			return c.json(await gameTrips(player.userId));
+		}
+	)
+	.get(
+		"/players/:steamId64/pets/trips/team",
+		describe({
+			description:
+				"The pets of the player for an expedition of `hours` to the map `place`, at most 100: what each adds to the chance, and why one can't go. The chance of a team is the sum, kept between `minChance` and `maxChance`. 404 for a map or a length that does not exist. The player must be on the calling server.",
+			response: TripTeamResponse,
+			summary: "Pets of a player for one expedition",
+			tags: ["game"],
+		}),
+		perServerLimit("game.pets.trips", 600),
+		validate("param", z.object({ steamId64: SteamId64 })),
+		validate("query", TripTeamQuery),
+		async (c) => {
+			const asked = c.req.valid("query");
+			const hours = EXPEDITION_HOURS.find((one) => one === asked.hours);
+			const place = EXPEDITION_PLACE_KEYS.find((key) => key === asked.place);
+			if (!(hours && place)) {
+				throw notFound();
+			}
+			const player = await privatePlayer(c, c.req.valid("param").steamId64);
+			return c.json(await gameTripTeam(player.userId, { hours, place }));
 		}
 	)
 	.get(

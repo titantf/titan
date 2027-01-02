@@ -6,7 +6,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { PetCopy } from "@hype/contracts/pets";
 import { PET_EGG_KEYS } from "@hype/contracts/pets/eggs";
-import type { ExpeditionHours } from "@hype/contracts/pets/expeditions";
+import {
+	EXPEDITION_BACK_NOTICE,
+	type ExpeditionHours,
+	expeditionBackTrip,
+} from "@hype/contracts/pets/expeditions";
 import {
 	InventoryItemModel,
 	NotificationModel,
@@ -290,15 +294,20 @@ test("called back early, the pets come home with nothing", async () => {
 });
 
 test("its owner hears once that the pets are back", async () => {
-	await send(await pets(1));
+	const { trip } = await send(await pets(1));
 	const { signal } = new AbortController();
 	expect(await tellReturnedPets(signal, after(0.5))).toBe(0);
 	expect(await tellReturnedPets(signal, after(1))).toBe(1);
 	expect(await tellReturnedPets(signal, after(2))).toBe(0);
+	const told = await NotificationModel.find({
+		recipientId: player.userId,
+		type: EXPEDITION_BACK_NOTICE,
+	}).lean();
+	expect(told).toHaveLength(1);
+	// Its Collect button knows the trip.
 	expect(
-		await NotificationModel.countDocuments({
-			recipientId: player.userId,
-			type: "pets.expeditionBack",
-		})
-	).toBe(1);
+		told.map(({ payload, type }) =>
+			expeditionBackTrip({ href: payload?.href ?? null, type })
+		)
+	).toEqual([trip.id]);
 });

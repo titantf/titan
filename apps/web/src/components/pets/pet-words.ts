@@ -26,12 +26,16 @@ const REFUSALS = {
 		EXPEDITION_BACK: "Your pets are back already. Collect what they found.",
 		EXPEDITION_BUSY:
 			"You have two expeditions already. Collect one of them first.",
+		EXPEDITION_CLOSED: "This map is not open today. Pick another one.",
 		EXPEDITION_COLLECTED: "This expedition is over already.",
 		EXPEDITION_NOT_BACK: "Your pets are not back yet.",
+		EXPEDITION_NOT_COLLECTED: "Collect this expedition first.",
 		ITEM_NOT_FOUND:
 			"One of these pets is no longer in your inventory, or it is wrapped.",
 		PET_IN_TRADE:
 			"One of these pets is in an open trade offer or trade post. Close it first.",
+		TEAM_CHANGED:
+			"Not all of these pets are in your inventory now. Pick a team.",
 		TOO_HUNGRY: "One of these pets is too hungry for this trip. Feed it first.",
 	},
 	favourite: {

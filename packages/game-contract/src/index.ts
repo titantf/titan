@@ -39,6 +39,7 @@ export * from "./domains/items-stadiums";
 export * from "./domains/items-strays";
 export * from "./domains/items-style";
 export * from "./domains/items-tf2-loadouts";
+export * from "./domains/items-trips";
 export * from "./domains/items-weapons";
 
 // Domain contracts (each domain edits only its own file).

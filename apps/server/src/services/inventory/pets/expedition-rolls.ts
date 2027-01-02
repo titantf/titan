@@ -9,6 +9,7 @@ import {
 	type ExpeditionPlace,
 	expeditionEggWeights,
 	expeditionPay,
+	findOneIn,
 } from "@hype/contracts/pets/expeditions";
 import { type RandomSource, rollPetGenes } from "@hype/contracts/pets/genes";
 import { COMMON_SPECIES, petSpecies } from "@hype/contracts/pets/species";
@@ -62,16 +63,17 @@ export function rollTrip(
 	const success = random() * 100 < chancePct;
 	const rule = success ? EXPEDITION_SUCCESS : EXPEDITION_FAILED;
 	const petHours = hours * pets.length;
-	const foods = hits(random, petHours, rule.foodOneIn);
+	const foods = hits(random, petHours, findOneIn(rule.foodOneIn, place));
 	const foundEgg =
 		canFindEgg &&
 		rule.eggOneIn !== null &&
-		hits(random, petHours, rule.eggOneIn) > 0;
+		hits(random, petHours, findOneIn(rule.eggOneIn, place)) > 0;
 	const weights = expeditionEggWeights(place.level);
 	const wild = pick(COMMON_SPECIES);
 	return {
 		log: expeditionLog(
 			{
+				hours,
 				pets: pets.map(({ pet }) => ({
 					...petBattleStats(pet),
 					name: pet.name || (petSpecies(pet.species)?.name ?? "Your pet"),

@@ -81,8 +81,12 @@ export function TripOutlook({
 				</tbody>
 			</table>
 			<p className="text-muted-foreground text-xs">
-				{EXPEDITION_LEVEL_RULES[place.level].name} map. You can find one egg a
-				day this way{egg > 0 ? "" : ", and you have the one of that day"}.
+				{EXPEDITION_LEVEL_RULES[place.level].name} map
+				{place.daily
+					? ", open only today: food and eggs are found here twice as often"
+					: ""}
+				. You can find one egg a day this way
+				{egg > 0 ? "" : ", and you have the one of that day"}.
 			</p>
 		</div>
 	);

@@ -105,6 +105,13 @@ describe("expeditions", () => {
 		const mine = await get<ExpeditionsResponse>(TRIPS, user);
 		expect(mine.body.trips).toEqual([]);
 		expect(mine.body.recent.map((trip) => trip.id)).toEqual([id]);
+
+		const same = await post<SendPetsResponse>(
+			`${TRIPS}/${id}/again`,
+			{},
+			{ user }
+		);
+		expect(same.body.trip).toMatchObject({ hours: 1, place: "ctf_2fort" });
 	});
 
 	test("refuse a wrong map, length or team", async () => {

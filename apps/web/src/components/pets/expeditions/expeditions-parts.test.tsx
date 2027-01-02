@@ -3,8 +3,9 @@
 // home, and what the page shows of a trip that is out or back.
 import { describe, expect, test } from "bun:test";
 import {
-	EXPEDITION_PLACES,
+	dailyPlaces,
 	expeditionPlace,
+	openPlaces,
 } from "@hype/contracts/pets/expeditions";
 import type { Expedition } from "@hype/contracts/pets/expeditions-api";
 
@@ -21,6 +22,7 @@ import {
 	tripPlan,
 } from "./expedition-words";
 import { MapPicker } from "./map-picker";
+import { serverOn } from "./place-join";
 import { PastTrip, TripCard, TripResult } from "./trip-card";
 import { TripOutlook } from "./trip-outlook";
 
@@ -34,6 +36,10 @@ const TEAM = [
 
 const TRIP: Expedition = {
 	chancePct: 65,
+	events: [
+		{ at: "2026-12-28T12:00:00.000Z", text: "Rex left for 2Fort." },
+		{ at: "2026-12-28T12:50:00.000Z", text: "Rex met a lost robot." },
+	],
 	hours: 4,
 	id: "6b17c15cc0fdef37b62c0001",
 	leftAt: "2026-12-28T12:00:00.000Z",
@@ -54,6 +60,7 @@ const TRIP: Expedition = {
 		},
 	],
 	place: "ctf_2fort",
+	playedMinutes: 12,
 	result: null,
 	returnsAt: "2026-12-28T16:00:00.000Z",
 };
@@ -118,14 +125,57 @@ describe("before a trip", () => {
 		expect(chanceText(26.2)).toBe("26%");
 	});
 
-	test("every map says how hard it is and whom it suits", () => {
-		const page = html(
-			<MapPicker onPick={() => undefined} picked="ctf_2fort" />
+	test("a map of the day has twice the finds, and says so", () => {
+		const now = new Date("2027-01-02T12:00:00.000Z");
+		const [daily] = dailyPlaces(now);
+		if (!daily) {
+			throw new Error("No map of the day");
+		}
+		const plan = tripPlan(daily, 4, TEAM);
+		const usual = tripPlan({ ...daily, daily: undefined }, 4, TEAM);
+		expect(plan.good.food).toBeGreaterThan(1.8 * usual.good.food);
+		expect(plan.egg).toBeGreaterThan(1.8 * usual.egg);
+		expect(plan.good.credits).toBe(usual.good.credits);
+		expect(html(<TripOutlook place={daily} plan={plan} />)).toContain(
+			"twice as often"
 		);
-		expect(page).toContain("2Fort");
-		expect(page).toContain("Mannhattan");
+	});
+
+	test("Join goes to a live server with the map, whatever its version", () => {
+		const server = (map: string, more: object = {}) =>
+			({
+				alias: map,
+				connectUrl: "steam://connect/192.0.2.1:27015",
+				live: true,
+				state: { bots: 0, connecting: 0, map, players: 3, slots: 32 },
+				tags: [],
+				...more,
+			}) as unknown as Parameters<typeof serverOn>[1][number];
+		const upward = expeditionPlace("pl_upward");
+		const plaza = expeditionPlace("cp_orange_plaza_titan");
+		expect(serverOn(upward, [server("pl_upward")])?.alias).toBe("pl_upward");
+		expect(
+			serverOn(plaza, [server("cp_orange_plaza_titan_v3")])
+		).not.toBeNull();
+		expect(serverOn(upward, [server("pl_badwater")])).toBeNull();
+		expect(serverOn(upward, [server("pl_upward", { live: false })])).toBeNull();
+		expect(
+			serverOn(upward, [server("pl_upward", { tags: ["idle"] })])
+		).toBeNull();
+	});
+
+	test("every open map says how hard it is and whom it suits", () => {
+		const now = new Date("2027-01-02T12:00:00.000Z");
+		const page = html(
+			<MapPicker now={now} onPick={() => undefined} picked="ctf_2fort" />
+		);
+		for (const { name } of openPlaces(now)) {
+			expect(page).toContain(name);
+		}
+		expect(page).toContain("Only today");
 		expect(page).toContain("Suits");
-		expect(page.match(MAP_PICTURES)).toHaveLength(EXPEDITION_PLACES.length);
+		// One more: the picked map, which a phone shows alone.
+		expect(page.match(MAP_PICTURES)).toHaveLength(openPlaces(now).length + 1);
 	});
 });
 
@@ -141,8 +191,31 @@ describe("a trip", () => {
 		expect(page).toContain("On the way: 2Fort");
 		expect(page).toContain("Rex");
 		expect(page).toContain("Call them back");
+		expect(page).toContain("Rex met a lost robot.");
+		expect(page).toContain("12 of 120 minutes");
 		expect(page).not.toContain("Collect");
 		expect(page.match(MAP_PICTURES)).toHaveLength(1);
+	});
+
+	test("that is back keeps what they found for the press on Collect", () => {
+		const result = {
+			credits: 60,
+			items: [],
+			log: ["They won a battle."],
+			success: true,
+			xp: 40,
+		};
+		const page = html(
+			<TripCard
+				now="2026-12-28T17:00:00.000Z"
+				onBack={() => undefined}
+				trip={{ ...TRIP, result }}
+			/>
+		);
+		expect(page).toContain("Back from 2Fort");
+		expect(page).toContain("Collect");
+		expect(page).not.toContain("They won a battle.");
+		expect(page).not.toContain("Call them back");
 	});
 
 	test("one of the last trips keeps the picture of its map", () => {

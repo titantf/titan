@@ -27960,6 +27960,54 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/pets/trips": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_pets_trips",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"again": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":24},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"place":{"type":"string"}},"required":["hours","id","place"],"additionalProperties":false},{"type":"null"}]},
+										"free": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"hours": {"type":"array","items":{"type":"integer","minimum":1,"maximum":24}},
+										"places": {"type":"array","items":{"type":"object","properties":{"daily":{"type":"boolean"},"key":{"type":"string","pattern":"^[a-z0-9_]{1,64}$"},"level":{"type":"string"},"name":{"type":"string"}},"required":["daily","key","level","name"],"additionalProperties":false}},
+										"trips": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"pets":{"type":"string"},"place":{"type":"string"},"secondsLeft":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["id","pets","place","secondsLeft"],"additionalProperties":false}}
+									},
+									"required": ["again","free","hours","places","trips"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Pet expeditions of a player",
+				"description": "The pet expeditions of the player for the !pets trip menu: the trips that are out or can be collected, the last collected one for \"the same team again\", how many more they can send, and the maps that are open now. What a trip found is not here before it is collected. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/pets/trips/team": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_pets_trips_team",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"food":{"type":"integer","minimum":0,"maximum":9007199254740991},"maxChance":{"type":"integer","minimum":0,"maximum":100},"minChance":{"type":"integer","minimum":0,"maximum":100},"pets":{"maxItems":100,"type":"array","items":{"type":"object","properties":{"adds":{"type":"integer","minimum":0,"maximum":9007199254740991},"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"name":{"type":"string"},"stays":{"type":"string","enum":["","baby","hungry","trade"]}},"required":["adds","copy","name","stays"],"additionalProperties":false}}},"required":["food","maxChance","minChance","pets"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Pets of a player for one expedition",
+				"description": "The pets of the player for an expedition of `hours` to the map `place`, at most 100: what each adds to the chance, and why one can't go. The chance of a team is the sum, kept between `minChance` and `maxChance`. 404 for a map or a length that does not exist. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"hours","required":true,"schema":{"type":"integer","minimum":1,"maximum":24}},{"in":"query","name":"place","required":true,"schema":{"type":"string","pattern":"^[a-z0-9_]{1,64}$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/rank": {"get":{"operationId":"get_api_game_v1_players_steamId64_rank","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"parameters":[{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/players/{steamId64}/snapshot": {"get":{"operationId":"get_api_game_v1_players_steamId64_snapshot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"summary":"Player sections (private ones only for players present on this server; ETag/304)","parameters":[{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"sections","required":false,"schema":{"type":"string","maxLength":512}}],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/players/{steamId64}/sponsor-line": {
@@ -46892,11 +46940,13 @@
 												"type": "object",
 												"properties": {
 													"chancePct": {"type":"number"},
+													"events": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"text":{"type":"string"}},"required":["at","text"],"additionalProperties":false}},
 													"hours": {"type":"number"},
 													"id": {"type":"string"},
 													"leftAt": {"type":"string"},
 													"pets": {"type":"array","items":{"type":"object","properties":{"colour":{"type":"string"},"effect":{"type":"string"},"gender":{"type":"string","enum":["female","male"]},"generation":{"type":"number"},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"serial":{"type":"number"},"size":{"type":"number"},"skin":{"type":"number"},"species":{"type":"number"},"speciesName":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","effect","gender","generation","name","rarity","serial","size","skin","species","speciesName","unusual"],"additionalProperties":false}},
-													"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan"]},
+													"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan","cp_orange_plaza_titan","vsh_hakurei_shrine","mvm_skullcove","bowl_alley","vsh_manncohq","mvm_ghost_town","cp_degrootkeep","mvm_coaltown","mvm_hellburg","cp_orange_transport","vsh_2fortdesk","mvm_on_titan","vsh_skyhigh_resort","mvm_decoy","mvm_bigrock"]},
+													"playedMinutes": {"type":"number"},
 													"result": {
 														"anyOf": [
 															{
@@ -46916,7 +46966,7 @@
 													},
 													"returnsAt": {"type":"string"}
 												},
-												"required": ["chancePct","hours","id","leftAt","pets","place","result","returnsAt"],
+												"required": ["chancePct","events","hours","id","leftAt","pets","place","playedMinutes","result","returnsAt"],
 												"additionalProperties": false
 											}
 										},
@@ -46926,11 +46976,13 @@
 												"type": "object",
 												"properties": {
 													"chancePct": {"type":"number"},
+													"events": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"text":{"type":"string"}},"required":["at","text"],"additionalProperties":false}},
 													"hours": {"type":"number"},
 													"id": {"type":"string"},
 													"leftAt": {"type":"string"},
 													"pets": {"type":"array","items":{"type":"object","properties":{"colour":{"type":"string"},"effect":{"type":"string"},"gender":{"type":"string","enum":["female","male"]},"generation":{"type":"number"},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"serial":{"type":"number"},"size":{"type":"number"},"skin":{"type":"number"},"species":{"type":"number"},"speciesName":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","effect","gender","generation","name","rarity","serial","size","skin","species","speciesName","unusual"],"additionalProperties":false}},
-													"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan"]},
+													"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan","cp_orange_plaza_titan","vsh_hakurei_shrine","mvm_skullcove","bowl_alley","vsh_manncohq","mvm_ghost_town","cp_degrootkeep","mvm_coaltown","mvm_hellburg","cp_orange_transport","vsh_2fortdesk","mvm_on_titan","vsh_skyhigh_resort","mvm_decoy","mvm_bigrock"]},
+													"playedMinutes": {"type":"number"},
 													"result": {
 														"anyOf": [
 															{
@@ -46950,7 +47002,7 @@
 													},
 													"returnsAt": {"type":"string"}
 												},
-												"required": ["chancePct","hours","id","leftAt","pets","place","result","returnsAt"],
+												"required": ["chancePct","events","hours","id","leftAt","pets","place","playedMinutes","result","returnsAt"],
 												"additionalProperties": false
 											}
 										}
@@ -46966,7 +47018,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Your pet expeditions",
-				"description": "Your pets that are out on a map, and the last trips you collected. `result` is null until the pets are back.",
+				"description": "Your pets that are out on a map, and the last trips you collected. `result` is null until the pets are back; `events` is what happened so far.",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -46984,11 +47036,13 @@
 											"type": "object",
 											"properties": {
 												"chancePct": {"type":"number"},
+												"events": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"text":{"type":"string"}},"required":["at","text"],"additionalProperties":false}},
 												"hours": {"type":"number"},
 												"id": {"type":"string"},
 												"leftAt": {"type":"string"},
 												"pets": {"type":"array","items":{"type":"object","properties":{"colour":{"type":"string"},"effect":{"type":"string"},"gender":{"type":"string","enum":["female","male"]},"generation":{"type":"number"},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"serial":{"type":"number"},"size":{"type":"number"},"skin":{"type":"number"},"species":{"type":"number"},"speciesName":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","effect","gender","generation","name","rarity","serial","size","skin","species","speciesName","unusual"],"additionalProperties":false}},
-												"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan"]},
+												"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan","cp_orange_plaza_titan","vsh_hakurei_shrine","mvm_skullcove","bowl_alley","vsh_manncohq","mvm_ghost_town","cp_degrootkeep","mvm_coaltown","mvm_hellburg","cp_orange_transport","vsh_2fortdesk","mvm_on_titan","vsh_skyhigh_resort","mvm_decoy","mvm_bigrock"]},
+												"playedMinutes": {"type":"number"},
 												"result": {
 													"anyOf": [
 														{
@@ -47008,7 +47062,7 @@
 												},
 												"returnsAt": {"type":"string"}
 											},
-											"required": ["chancePct","hours","id","leftAt","pets","place","result","returnsAt"],
+											"required": ["chancePct","events","hours","id","leftAt","pets","place","playedMinutes","result","returnsAt"],
 											"additionalProperties": false
 										}
 									},
@@ -47020,14 +47074,78 @@
 						"description": "Success"
 					},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BABY`; `EXPEDITION_BUSY`; `PET_IN_TRADE`; `TOO_HUNGRY`: A pet does not have the food for the whole trip","x-error-codes":["BABY","EXPEDITION_BUSY","PET_IN_TRADE","TOO_HUNGRY"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BABY`; `EXPEDITION_BUSY`; `EXPEDITION_CLOSED`: A map of another day; `PET_IN_TRADE`; `TOO_HUNGRY`: A pet does not have the food for the whole trip","x-error-codes":["BABY","EXPEDITION_BUSY","EXPEDITION_CLOSED","PET_IN_TRADE","TOO_HUNGRY"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
 				"summary": "Send pets on an expedition",
-				"description": "Send up to three of your pets to a map. They are away until you collect the trip: they can't be worn, traded, sold, bred or released. Two trips at a time.",
+				"description": "Send up to three of your pets to a map. They are away until you collect the trip: they can't be worn, traded, sold, bred or released. Two trips at a time. Three maps are open for one UTC day. Each minute you play on the map takes a minute off the trip, up to half of it.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"hours":{"type":"number","enum":[1,4,8,12]},"petIds":{"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"place":{"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan"]}},"required":["hours","petIds","place"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"hours":{"type":"number","enum":[1,4,8,12]},"petIds":{"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"place":{"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan","cp_orange_plaza_titan","vsh_hakurei_shrine","mvm_skullcove","bowl_alley","vsh_manncohq","mvm_ghost_town","cp_degrootkeep","mvm_coaltown","mvm_hellburg","cp_orange_transport","vsh_2fortdesk","mvm_on_titan","vsh_skyhigh_resort","mvm_decoy","mvm_bigrock"]}},"required":["hours","petIds","place"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/expeditions/{id}/again": {
+			"post": {
+				"operationId": "post_api_pets_expeditions_id_again",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"now": {"type":"string"},
+										"trip": {
+											"type": "object",
+											"properties": {
+												"chancePct": {"type":"number"},
+												"events": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"text":{"type":"string"}},"required":["at","text"],"additionalProperties":false}},
+												"hours": {"type":"number"},
+												"id": {"type":"string"},
+												"leftAt": {"type":"string"},
+												"pets": {"type":"array","items":{"type":"object","properties":{"colour":{"type":"string"},"gender":{"type":"string","enum":["female","male"]},"generation":{"type":"number"},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"serial":{"type":"number"},"size":{"type":"number"},"species":{"type":"number"},"speciesName":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","gender","generation","name","rarity","serial","size","species","speciesName","unusual"],"additionalProperties":false}},
+												"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan","cp_orange_plaza_titan","vsh_hakurei_shrine","mvm_skullcove","bowl_alley","vsh_manncohq","mvm_ghost_town","cp_degrootkeep","mvm_coaltown","mvm_hellburg","cp_orange_transport","vsh_2fortdesk","mvm_on_titan","vsh_skyhigh_resort","mvm_decoy","mvm_bigrock"]},
+												"playedMinutes": {"type":"number"},
+												"result": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"credits": {"type":"number"},
+																"items": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"item":{"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false}},"required":["count","item"],"additionalProperties":false}},
+																"log": {"type":"array","items":{"type":"string"}},
+																"success": {"type":"boolean"},
+																"xp": {"type":"number"}
+															},
+															"required": ["credits","items","log","success","xp"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"returnsAt": {"type":"string"}
+											},
+											"required": ["chancePct","events","hours","id","leftAt","pets","place","playedMinutes","result","returnsAt"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["now","trip"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BABY`; `EXPEDITION_BUSY`; `EXPEDITION_CLOSED`: A map of another day; `PET_IN_TRADE`; `TOO_HUNGRY`: A pet does not have the food for the whole trip; `EXPEDITION_NOT_COLLECTED`: Collect this trip first; `TEAM_CHANGED`: Not all of its pets are in your inventory","x-error-codes":["BABY","EXPEDITION_BUSY","EXPEDITION_CLOSED","PET_IN_TRADE","TOO_HUNGRY","EXPEDITION_NOT_COLLECTED","TEAM_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Send the same pets again",
+				"description": "Send the pets of a trip you collected to the same map for as long as before.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -47059,11 +47177,13 @@
 											"type": "object",
 											"properties": {
 												"chancePct": {"type":"number"},
+												"events": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"text":{"type":"string"}},"required":["at","text"],"additionalProperties":false}},
 												"hours": {"type":"number"},
 												"id": {"type":"string"},
 												"leftAt": {"type":"string"},
 												"pets": {"type":"array","items":{"type":"object","properties":{"colour":{"type":"string"},"effect":{"type":"string"},"gender":{"type":"string","enum":["female","male"]},"generation":{"type":"number"},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"serial":{"type":"number"},"size":{"type":"number"},"skin":{"type":"number"},"species":{"type":"number"},"speciesName":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","effect","gender","generation","name","rarity","serial","size","skin","species","speciesName","unusual"],"additionalProperties":false}},
-												"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan"]},
+												"place": {"type":"string","enum":["ctf_2fort","koth_harvest_final","koth_sawmill","pl_badwater","cp_dustbowl","koth_viaduct","pl_upward","mvm_rottenburg","mvm_mannhattan","cp_orange_plaza_titan","vsh_hakurei_shrine","mvm_skullcove","bowl_alley","vsh_manncohq","mvm_ghost_town","cp_degrootkeep","mvm_coaltown","mvm_hellburg","cp_orange_transport","vsh_2fortdesk","mvm_on_titan","vsh_skyhigh_resort","mvm_decoy","mvm_bigrock"]},
+												"playedMinutes": {"type":"number"},
 												"result": {
 													"anyOf": [
 														{
@@ -47083,7 +47203,7 @@
 												},
 												"returnsAt": {"type":"string"}
 											},
-											"required": ["chancePct","hours","id","leftAt","pets","place","result","returnsAt"],
+											"required": ["chancePct","events","hours","id","leftAt","pets","place","playedMinutes","result","returnsAt"],
 											"additionalProperties": false
 										}
 									},

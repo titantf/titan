@@ -15,6 +15,8 @@
 //   `items.pet.feed`, `items.pet.rename` (./pets, #1608),
 //   `items.pet.title` (./pets, #1949),
 //   `items.stray.next`, `items.stray.feed`, `items.stray.gone` (./strays, #3610),
+//   `items.pet.trip.send`, `items.pet.trip.again`, `items.pet.trip.collect`
+//   (./trips, #6995),
 //   `items.stadium.place`, `items.stadium.challenge`, `items.stadium.feed`,
 //   `items.stadium.callBack` (./stadiums, #6994);
 // - snapshot sections `inventory` (private) (./sections) and `loadout`
@@ -49,6 +51,7 @@ import { loadInventorySection } from "./sections";
 import { registerStadiumEvents } from "./stadiums";
 import { registerStrayEvents } from "./strays";
 import { registerTradeEvents } from "./trade";
+import { registerTripEvents } from "./trips";
 import { registerWeaponFindEvent } from "./weapon-finds";
 import { registerWeaponLendEvent } from "./weapon-lend";
 import { registerWeaponWearEvent } from "./weapon-wear";
@@ -84,6 +87,7 @@ export function register(): void {
 	registerWeaponLendEvent();
 	registerPetEvents();
 	registerStrayEvents();
+	registerTripEvents();
 	registerStadiumEvents();
 
 	// A sale can never pay more than the shop's buy-back ceiling; the zod schema

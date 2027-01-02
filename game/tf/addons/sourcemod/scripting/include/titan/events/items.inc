@@ -70,6 +70,21 @@
 #define TITAN_EV_ITEMS_PET_TITLE_CLASS "settings"
 #define TITAN_EV_ITEMS_PET_TITLE_FLAGS TitanEmit_Default
 
+// items.pet.trip.again [value] immediate, v1
+#define TITAN_EV_ITEMS_PET_TRIP_AGAIN "items.pet.trip.again"
+#define TITAN_EV_ITEMS_PET_TRIP_AGAIN_CLASS "value"
+#define TITAN_EV_ITEMS_PET_TRIP_AGAIN_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// items.pet.trip.collect [value] immediate, v1
+#define TITAN_EV_ITEMS_PET_TRIP_COLLECT "items.pet.trip.collect"
+#define TITAN_EV_ITEMS_PET_TRIP_COLLECT_CLASS "value"
+#define TITAN_EV_ITEMS_PET_TRIP_COLLECT_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// items.pet.trip.send [value] immediate, v1
+#define TITAN_EV_ITEMS_PET_TRIP_SEND "items.pet.trip.send"
+#define TITAN_EV_ITEMS_PET_TRIP_SEND_CLASS "value"
+#define TITAN_EV_ITEMS_PET_TRIP_SEND_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // items.preset.set [settings], v1
 #define TITAN_EV_ITEMS_PRESET_SET "items.preset.set"
 #define TITAN_EV_ITEMS_PRESET_SET_CLASS "settings"

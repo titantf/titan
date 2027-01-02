@@ -14,6 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
+import { PetTrips } from "../expeditions/pet-trips";
 import { PETS_KEY, useAwayPets } from "../pet-api";
 import { choiceOf, nameOf } from "../pet-choice";
 import { PetStatBars } from "../pet-stat-bars";
@@ -143,11 +144,16 @@ function OwnPets({ name }: { name: string }) {
 }
 
 /**
- * The viewer's own pets of one species (#3608), each a link to it in their
+ * The viewer's own pets of one species (#3608), on a trip or at home, each a link to it in their
  * inventory. Nothing for visitors, and nothing while they are being read; a
  * read that failed says so.
  */
 export function OwnCopies({ name }: { name: string }) {
 	const { data: me } = useMe();
-	return me ? <OwnPets name={name} /> : null;
+	return me ? (
+		<>
+			<PetTrips species={name} />
+			<OwnPets name={name} />
+		</>
+	) : null;
 }

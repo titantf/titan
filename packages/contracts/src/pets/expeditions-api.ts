@@ -14,20 +14,34 @@ export interface ExpeditionResult {
 	xp: number;
 }
 
+/** One line of the travel log, with when it happened. */
+export interface ExpeditionEvent {
+	at: string;
+	text: string;
+}
+
 export interface Expedition {
 	chancePct: number;
+	/** What happened so far, while they are out; `result` has the whole log. */
+	events: ExpeditionEvent[];
 	hours: number;
 	id: string;
 	leftAt: string;
 	pets: FamilyPet[];
 	place: ExpeditionPlaceKey;
+	/** Minutes its owner played on the map, each one off the trip. */
+	playedMinutes: number;
 	/** Null until the pets are back. */
 	result: ExpeditionResult | null;
+	/** Moves closer while its owner plays on the map. */
 	returnsAt: string;
 }
 
 export interface ExpeditionsResponse {
-	/** When the last trip that found an egg was back; one still out is not told. */
+	/**
+	 * The time the last trip that found an egg was planned to end: its day has
+	 * no second one. A trip that is still out is not told.
+	 */
 	eggFoundAt: string | null;
 	now: string;
 	/** The last trips that were collected. */

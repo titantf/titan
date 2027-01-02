@@ -38,11 +38,13 @@ const familyPetSchema = z.object({
 
 const expeditionSchema = z.object({
 	chancePct: z.number(),
+	events: z.array(z.object({ at: z.string(), text: z.string() })),
 	hours: z.number(),
 	id: z.string(),
 	leftAt: z.string(),
 	pets: z.array(familyPetSchema),
 	place: z.enum(EXPEDITION_PLACE_KEYS),
+	playedMinutes: z.number(),
 	result: z
 		.object({
 			credits: z.number(),

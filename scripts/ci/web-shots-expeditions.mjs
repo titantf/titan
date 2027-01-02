@@ -3,6 +3,9 @@
 // - "expeditions": /pets/expeditions with nobody out, "Send" starts a trip,
 // - "expeditions-away": one trip is out, and one place is free,
 // - "expeditions-back": two trips, one of them back; "Collect" pays it.
+// "Send the same team again" in the window after "Collect" works too.
+// - "pets-out": My pets with those two trips, and the notice that one is back;
+//   for the trips on My pets, the server list and the notifications.
 // Writes are answered here and never reach titan.tf.
 
 import { breedingSets, petAt } from "./web-shots-breeding.mjs";
@@ -16,6 +19,7 @@ const API = "/api/pets/expeditions";
 const HOUR_MS = 3_600_000;
 const SEND = /^\/api\/pets\/expeditions$/;
 const END = /^\/api\/pets\/expeditions\/([\w-]+)\/(collect|call-back)$/;
+const AGAIN = /^\/api\/pets\/expeditions\/([\w-]+)\/again$/;
 const FEED = /^\/api\/pets\/([\w-]+)\/feed$/;
 /** The words after the page's own address in the card's props. */
 const CALLBACK =
@@ -33,8 +37,22 @@ const RESULT = {
 	xp: 80,
 };
 
+/** What happened on the way; only what is over shows. */
+const EVENTS = [
+	"Sir Sparkles, Waddles and Seal left for the map.",
+	"They found a lunch box behind a crate and shared it.",
+	"They met a lost robot. It followed them for a while.",
+	"Seal slept in an empty sentry nest.",
+];
+
 const tripOf = (id, pets, { hours, left, place }) => ({
 	chancePct: 72,
+	events: EVENTS.map((text, at) => ({
+		at: new Date(
+			Date.now() - (hours - left) * HOUR_MS + at * 0.25 * hours * HOUR_MS
+		).toISOString(),
+		text,
+	})).filter((event) => Date.parse(event.at) <= Date.now()),
 	hours,
 	id,
 	leftAt: new Date(Date.now() - (hours - left) * HOUR_MS).toISOString(),
@@ -53,6 +71,7 @@ const tripOf = (id, pets, { hours, left, place }) => ({
 		unusual: own.unusual,
 	})),
 	place,
+	playedMinutes: left > 0 ? 12 : 0,
 	result: left > 0 ? null : RESULT,
 	returnsAt: new Date(Date.now() + left * HOUR_MS).toISOString(),
 });
@@ -135,6 +154,23 @@ const expeditions =
 				},
 				{
 					answer: ([, id]) => {
+						const last = recent.find((one) => one.id === id);
+						const serials = last.pets.map(({ serial }) => serial);
+						const team = all.filter(({ own }) => serials.includes(own.serial));
+						home = home.filter((pet) => !team.includes(pet));
+						const trip = tripOf(`test-trip-${Date.now()}`, team, {
+							hours: last.hours,
+							left: last.hours,
+							place: last.place,
+						});
+						trips = [...trips, trip];
+						return { now: new Date().toISOString(), trip };
+					},
+					method: "POST",
+					path: AGAIN,
+				},
+				{
+					answer: ([, id]) => {
 						const pet = all.find(({ own }) => own.id === id).own;
 						pet.food = 100;
 						pet.hunger = "fed";
@@ -150,6 +186,38 @@ const expeditions =
 const BACK = { hours: 8, left: 0, place: "pl_badwater" };
 const AWAY = { hours: 4, left: 1.6, place: "ctf_2fort" };
 
+/** The notice of the trip that is back. */
+const backNote = () => ({
+	actor: null,
+	category: "items",
+	createdAt: new Date(Date.now() - 60_000).toISOString(),
+	href: `${PAGE}?trip=test-trip-0`,
+	id: "test-note-trip",
+	message: "Your pets are back from Badwater Basin. Collect what they found.",
+	read: false,
+	title: "Your pets are back",
+	type: "pets.expeditionBack",
+	viewed: true,
+});
+
+const petsOut = (viewer, inventory) => () => {
+	const mine = myPetsSets(viewer, inventory)["my-pets"]();
+	const trips = expeditions(viewer, inventory, [BACK, AWAY])();
+	return {
+		...mine,
+		reads: {
+			...mine.reads,
+			"/api/core/notifications": () => ({
+				items: [backNote()],
+				nextCursor: null,
+			}),
+			"/api/core/viewer": () => ({ ...viewer, unreadNotifications: 1 }),
+			[API]: trips.reads[API],
+		},
+		writes: [...trips.writes, ...mine.writes],
+	};
+};
+
 /** The sets of breeding, the incubator, expeditions and My pets: one player's. */
 export const petTripSets = (viewer, inventory) => ({
 	...breedingSets(viewer, inventory),
@@ -158,4 +226,5 @@ export const petTripSets = (viewer, inventory) => ({
 	expeditions: expeditions(viewer, inventory),
 	"expeditions-away": expeditions(viewer, inventory, [AWAY]),
 	"expeditions-back": expeditions(viewer, inventory, [BACK, AWAY]),
+	"pets-out": petsOut(viewer, inventory),
 });

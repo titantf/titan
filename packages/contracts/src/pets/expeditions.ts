@@ -3,9 +3,28 @@
 // works the trip out once, when they leave, and pays it once, when their owner
 // collects it.
 
-import type { PetFoodKey } from "./care";
 import { CHEST_EGG_WEIGHTS } from "./chest-eggs";
+import {
+	EXPEDITION_DAILY_FIND,
+	type ExpeditionLevel,
+	type ExpeditionPlace,
+} from "./expedition-places";
 import type { PetMood } from "./genes";
+
+export {
+	dailyPlaces,
+	EXPEDITION_DAILY_FIND,
+	EXPEDITION_DAILY_PLACES,
+	EXPEDITION_LEVELS,
+	EXPEDITION_PLACE_KEYS,
+	EXPEDITION_PLACES,
+	type ExpeditionLevel,
+	type ExpeditionPlace,
+	type ExpeditionPlaceKey,
+	expeditionPlace,
+	openPlaces,
+	placeMap,
+} from "./expedition-places";
 
 /** The hours a trip can last. */
 export const EXPEDITION_HOURS = [1, 4, 8, 12] as const;
@@ -19,15 +38,18 @@ export const EXPEDITION_FOOD_PER_HOUR = 5;
 /** Eggs a player can bring back in one UTC day. */
 export const EXPEDITION_EGGS_PER_DAY = 1;
 
+/**
+ * Playing on the map the pets visit brings them home sooner (#6995): a minute
+ * for each minute of play, up to this part of the trip, in percent.
+ */
+export const EXPEDITION_PLAY_MAX_PCT = 50;
+
 export const EXPEDITION_MIN_CHANCE = 20;
 export const EXPEDITION_MAX_CHANCE = 95;
 /** The chance of a team that is just as strong as the map asks for. */
 const EVEN_CHANCE = 60;
 /** What each pet that suits the map adds to the chance. */
 export const EXPEDITION_MOOD_BONUS = 5;
-
-export const EXPEDITION_LEVELS = ["easy", "medium", "hard"] as const;
-export type ExpeditionLevel = (typeof EXPEDITION_LEVELS)[number];
 
 interface LevelRule {
 	/** Credits (in cents) each pet brings back for an hour. */
@@ -58,109 +80,6 @@ export const EXPEDITION_FAILED = {
 	foodOneIn: 100,
 	xp: 5,
 } as const;
-
-export interface ExpeditionPlace {
-	/** The food pets can find here. */
-	food: PetFoodKey;
-	key: string;
-	level: ExpeditionLevel;
-	/** The personalities that do well here. */
-	moods: readonly PetMood[];
-	name: string;
-}
-
-export const EXPEDITION_PLACE_KEYS = [
-	"ctf_2fort",
-	"koth_harvest_final",
-	"koth_sawmill",
-	"pl_badwater",
-	"cp_dustbowl",
-	"koth_viaduct",
-	"pl_upward",
-	"mvm_rottenburg",
-	"mvm_mannhattan",
-] as const;
-export type ExpeditionPlaceKey = (typeof EXPEDITION_PLACE_KEYS)[number];
-
-export const EXPEDITION_PLACES: readonly (ExpeditionPlace & {
-	key: ExpeditionPlaceKey;
-})[] = [
-	{
-		food: "sandvich",
-		key: "ctf_2fort",
-		level: "easy",
-		moods: ["calm", "lazy"],
-		name: "2Fort",
-	},
-	{
-		food: "banana",
-		key: "koth_harvest_final",
-		level: "easy",
-		moods: ["playful", "shy"],
-		name: "Harvest",
-	},
-	{
-		food: "bread",
-		key: "koth_sawmill",
-		level: "easy",
-		moods: ["curious", "calm"],
-		name: "Sawmill",
-	},
-	{
-		food: "steak",
-		key: "pl_badwater",
-		level: "medium",
-		moods: ["brave", "playful"],
-		name: "Badwater Basin",
-	},
-	{
-		food: "dalokohs",
-		key: "cp_dustbowl",
-		level: "medium",
-		moods: ["brave", "curious"],
-		name: "Dustbowl",
-	},
-	{
-		food: "fishcake",
-		key: "koth_viaduct",
-		level: "medium",
-		moods: ["lazy", "shy"],
-		name: "Viaduct",
-	},
-	{
-		food: "steak",
-		key: "pl_upward",
-		level: "hard",
-		moods: ["curious", "lazy"],
-		name: "Upward",
-	},
-	{
-		food: "robo_sandvich",
-		key: "mvm_rottenburg",
-		level: "hard",
-		moods: ["calm", "brave"],
-		name: "Rottenburg",
-	},
-	{
-		food: "robo_sandvich",
-		key: "mvm_mannhattan",
-		level: "hard",
-		moods: ["playful", "shy"],
-		name: "Mannhattan",
-	},
-];
-
-const PLACE_BY_KEY = new Map<string, (typeof EXPEDITION_PLACES)[number]>(
-	EXPEDITION_PLACES.map((place) => [place.key, place])
-);
-
-export function expeditionPlace(key: string) {
-	const place = PLACE_BY_KEY.get(key);
-	if (!place) {
-		throw new Error(`No expedition map "${key}"`);
-	}
-	return place;
-}
 
 /** The food a pet needs before a trip of `hours`; the trip uses it up. */
 export const expeditionFood = (hours: number): number =>
@@ -194,6 +113,16 @@ export function expeditionChance(
 	);
 }
 
+/** What one pet adds to that chance, in tenths of a percent, for a list of pets. */
+export const expeditionPetAdds = (
+	place: Pick<ExpeditionPlace, "level" | "moods">,
+	{ mood, power }: { mood: PetMood; power: number }
+): number =>
+	Math.round(
+		(EVEN_CHANCE * 10 * power) / EXPEDITION_LEVEL_RULES[place.level].need
+	) +
+	EXPEDITION_MOOD_BONUS * 10 * suitedPets(place, [mood]);
+
 /** The credits (in cents) and pet XP of a trip; they need no luck. */
 export function expeditionPay(
 	level: ExpeditionLevel,
@@ -209,6 +138,16 @@ export function expeditionPay(
 	};
 }
 
+/** The minutes that play can take off a trip of `hours`. */
+export const expeditionPlayMax = (hours: number): number =>
+	(hours * 60 * EXPEDITION_PLAY_MAX_PCT) / 100;
+
+/** "One in" for a find at this place: a map of the day has more of them. */
+export const findOneIn = (
+	oneIn: number,
+	{ daily }: Pick<ExpeditionPlace, "daily">
+): number => (daily ? oneIn / EXPEDITION_DAILY_FIND : oneIn);
+
 /** The chance in percent of at least one find in `tries`, each "one in". */
 export const findChancePct = (oneIn: number, tries: number): number =>
 	(1 - (1 - 1 / oneIn) ** tries) * 100;
@@ -216,3 +155,25 @@ export const findChancePct = (oneIn: number, tries: number): number =>
 /** How likely each kind of Pet Egg is at a level, in parts of 1000. */
 export const expeditionEggWeights = (level: ExpeditionLevel) =>
 	CHEST_EGG_WEIGHTS[EXPEDITION_LEVEL_RULES[level].eggs];
+
+/** The type of the notification that the pets are back. */
+export const EXPEDITION_BACK_NOTICE = "pets.expeditionBack";
+
+const TRIPS_PATH = "/pets/expeditions";
+
+/** Where that notification leads; it names the trip, for its Collect button. */
+export const expeditionBackHref = (tripId: string): string =>
+	`${TRIPS_PATH}?trip=${tripId}`;
+
+/** The trip such a notification is about; null for any other one. */
+export function expeditionBackTrip({
+	href,
+	type,
+}: {
+	href: string | null;
+	type: string;
+}): string | null {
+	return type === EXPEDITION_BACK_NOTICE
+		? new URLSearchParams(href?.split("?")[1]).get("trip")
+		: null;
+}

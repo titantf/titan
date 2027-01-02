@@ -41,6 +41,10 @@ const petExpeditionSchema = new Schema(
 	{
 		chancePct: { required: true, type: Number },
 		collectedAt: { type: Date },
+		// When they would be back if nobody played (#6995). A day's one egg goes by
+		// this, so playing never moves a trip to another day's egg. Trips from
+		// before it have only `returnsAt`.
+		dueAt: { type: Date },
 		hours: { required: true, type: Number },
 		leftAt: { required: true, type: Date },
 		log: { default: [], type: [String] },
@@ -48,6 +52,10 @@ const petExpeditionSchema = new Schema(
 		noticeAt: { default: null, type: Date },
 		pets: { required: true, type: [travellerSchema] },
 		place: { required: true, type: String },
+		// The minute of play that was counted last: each one counts once.
+		playedAt: { default: null, type: Date },
+		// Minutes its owner played on the map, each one off the trip.
+		playedMinutes: { default: 0, min: 0, type: Number },
 		returnsAt: { required: true, type: Date },
 		rewards: { required: true, type: rewardSchema },
 		// 0 or 1: a player has two trips at most.

@@ -826,6 +826,192 @@ Result:
 }
 ```
 
+### `items.pet.trip.again`
+
+Send the pets of a collected expedition to the same map for the same hours. Refused as `items.pet.trip.send` is, and when the trip is not collected (`EXPEDITION_NOT_COLLECTED`) or a pet of it is no longer theirs (`TEAM_CHANGED`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "trip": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "trip"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "chance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "place": {
+      "type": "string"
+    },
+    "secondsLeft": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "chance",
+    "place",
+    "secondsLeft"
+  ]
+}
+```
+
+### `items.pet.trip.collect`
+
+Take the pets of an expedition that is over home, with what they found. A trip pays once: one that is collected already is refused (`EXPEDITION_COLLECTED`), and so is one whose pets are still out (`EXPEDITION_NOT_BACK`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "trip": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "trip"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "credits": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    "found": {
+      "type": "string"
+    },
+    "place": {
+      "type": "string"
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "credits",
+    "found",
+    "place",
+    "success",
+    "xp"
+  ]
+}
+```
+
+### `items.pet.trip.send`
+
+Send pets out on an expedition. The website works the trip out now and pays it once, when it is collected. Refused: no trip is free (`EXPEDITION_BUSY`), the map is not open today (`EXPEDITION_CLOSED`), or a pet can't go (`ITEM_NOT_FOUND`, `BABY`, `TOO_HUNGRY`, `PET_IN_TRADE`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+    },
+    "pets": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{24}$"
+      }
+    },
+    "place": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,64}$"
+    }
+  },
+  "required": [
+    "hours",
+    "pets",
+    "place"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "chance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "place": {
+      "type": "string"
+    },
+    "secondsLeft": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "chance",
+    "place",
+    "secondsLeft"
+  ]
+}
+```
+
 ### `items.preset.set`
 
 Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. `name` is what the player typed: a name, a letter or a place in their list; `PRESET_NOT_FOUND` when none fits. Random slots of the new preset without a valid roll are rolled.

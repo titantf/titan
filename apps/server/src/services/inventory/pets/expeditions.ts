@@ -2,14 +2,18 @@
 // The trip is worked out when they leave and kept in the database, so a restart
 // changes nothing, and the change of its state pays it once. The rules are in
 // @hype/contracts/pets/expeditions; what the site shows is in ./expedition-views.
+import type { FoundSurface } from "@hype/contracts/found";
 import { petPower } from "@hype/contracts/pets/battle";
 import { petBattleStats } from "@hype/contracts/pets/battle-stats";
 import {
+	EXPEDITION_BACK_NOTICE,
 	EXPEDITION_EGGS_PER_DAY,
 	EXPEDITION_MAX_TRIPS,
+	expeditionBackHref,
 	expeditionChance,
 	expeditionFood,
 	expeditionPlace,
+	openPlaces,
 } from "@hype/contracts/pets/expeditions";
 import type {
 	CallBackExpeditionResponse,
@@ -23,8 +27,10 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
+import { ITEMS_TRIP_BACK_NOTICE } from "@hype/game-contract";
 
 import { notify } from "../../core/notifications";
+import { queuePlayerPush } from "../../game/core/player-push";
 import { InventoryError, itemNotFound } from "../errors";
 import { itemRefs, recordUnboxed } from "../found";
 import { changePet } from "../item-gateway-pet";
@@ -62,16 +68,20 @@ async function freeSlot(userId: Id, session: ClientSession): Promise<number> {
 	throw busy();
 }
 
-/** Whether the UTC day the trip ends on still has room for an egg. */
+/**
+ * Whether the UTC day the trip is planned to end on still has room for an egg.
+ * Play brings pets home sooner (#6995), and that changes nothing here.
+ */
 async function dayHasRoom(
 	userId: Id,
-	returnsAt: Date,
+	dueAt: Date,
 	session: ClientSession
 ): Promise<boolean> {
-	const day = Math.floor(returnsAt.getTime() / DAY_MS) * DAY_MS;
+	const day = Math.floor(dueAt.getTime() / DAY_MS) * DAY_MS;
+	const thatDay = { $gte: new Date(day), $lt: new Date(day + DAY_MS) };
 	const eggs = await PetExpeditionModel.countDocuments(
 		{
-			returnsAt: { $gte: new Date(day), $lt: new Date(day + DAY_MS) },
+			$or: [{ dueAt: thatDay }, { dueAt: null, returnsAt: thatDay }],
 			"rewards.egg": { $ne: null },
 			state: { $ne: "called" },
 			userId,
@@ -91,6 +101,13 @@ export async function sendPets(
 		const { steamId } = owner;
 		const userId = new mongoose.Types.ObjectId(String(owner.userId));
 		const place = expeditionPlace(key);
+		if (!openPlaces(now).includes(place)) {
+			throw new InventoryError(
+				409,
+				"EXPEDITION_CLOSED",
+				`${place.name} is not open today. Pick another map.`
+			);
+		}
 		const slot = await freeSlot(userId, session);
 		const pets = await readyPets(
 			userId,
@@ -99,7 +116,7 @@ export async function sendPets(
 			now,
 			session
 		);
-		const returnsAt = new Date(now.getTime() + hours * HOUR_MS);
+		const dueAt = new Date(now.getTime() + hours * HOUR_MS);
 		const chancePct = expeditionChance(
 			place,
 			pets.map(({ pet }) => ({
@@ -110,6 +127,7 @@ export async function sendPets(
 		const trip: TripRow = {
 			_id: new mongoose.Types.ObjectId(),
 			chancePct,
+			dueAt,
 			hours,
 			leftAt: now,
 			pets: pets.map((row) => ({
@@ -117,9 +135,9 @@ export async function sendPets(
 				name: row.pet.name ?? "",
 			})),
 			place: place.key,
-			returnsAt,
+			returnsAt: dueAt,
 			...rollTrip(randomFloat, {
-				canFindEgg: await dayHasRoom(userId, returnsAt, session),
+				canFindEgg: await dayHasRoom(userId, dueAt, session),
 				chancePct,
 				hours,
 				now,
@@ -182,11 +200,12 @@ async function refusal(
 			);
 }
 
-/** Take the rewards and the pets of a trip that is back, once. */
+/** Take the rewards and the pets of a trip that is back, once; `surface` shows what was found. */
 export async function collectTrip(
 	owner: Owner,
 	tripId: Id,
-	now = new Date()
+	now = new Date(),
+	surface: FoundSurface = "web"
 ): Promise<CollectExpeditionResponse> {
 	return await withTransaction(async (session) => {
 		const { userId } = owner;
@@ -216,7 +235,7 @@ export async function collectTrip(
 					ref: { id: String(trip._id), type: TRIP_REF },
 				},
 			});
-			await recordUnboxed(owner, itemRefs(ids, item._id), "web", session);
+			await recordUnboxed(owner, itemRefs(ids, item._id), surface, session);
 		}
 		const balance = await credit(userId, "credits", credits, {
 			meta: { hours: trip.hours, place: trip.place, success: trip.success },
@@ -267,20 +286,31 @@ export async function tellReturnedPets(
 				{ noticeAt: null, returnsAt: { $lte: now }, state: "away" },
 				{ $set: { noticeAt: now } },
 				{ session }
-			).lean<TripRow & { userId: mongoose.Types.ObjectId }>();
+			).lean<TripRow & { steamId: string; userId: mongoose.Types.ObjectId }>();
 			if (!trip) {
 				return false;
 			}
+			const { name: place } = expeditionPlace(trip.place);
 			await notify(
 				{
 					category: "items",
-					href: "/pets/expeditions",
-					message: `Your pets are back from ${expeditionPlace(trip.place).name}. Collect what they found.`,
+					href: expeditionBackHref(String(trip._id)),
+					message: `Your pets are back from ${place}. Collect what they found.`,
 					recipientId: trip.userId,
 					title: "Your pets are back",
-					type: "pets.expeditionBack",
+					type: EXPEDITION_BACK_NOTICE,
 				},
 				session
+			);
+			// A chat line too, while they play on one of our servers (#6995).
+			await queuePlayerPush(
+				{
+					hot: [],
+					notice: { data: { place }, kind: ITEMS_TRIP_BACK_NOTICE },
+					steamId: trip.steamId,
+				},
+				session,
+				now
 			);
 			return true;
 		});

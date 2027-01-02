@@ -16,6 +16,7 @@
 #if !defined TITAN_EV_ITEMS_EQUIP
  #define TITAN_EV_ITEMS_EQUIP "items.equip" // own-menu.sp
 #endif
+#define TRIP_EVENTS "items.pet.trip." // trips.sp
 
 /** titan-api answers for pets. False switches it off here: nothing is asked or sent, and "Feed Pet" is not in the menu. */
 bool g_FoodLive = true;
@@ -29,6 +30,7 @@ static float s_AskedAt[MAXPLAYERS + 1]; // when the open request was sent, 0 = n
 void Food_Reset(int client)
 {
 	s_AskedAt[client] = 0.0;
+	Trips_Reset(client);
 }
 
 /** Asks for the food the player has; the menu comes with the answer. */
@@ -182,12 +184,17 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	TitanEventStatus status, const char[] code, JSONObject result)
 {
 	bool fed = StrEqual(type, TITAN_EV_ITEMS_PET_FEED), titled = StrEqual(type, TITAN_EV_ITEMS_PET_TITLE);
-	bool worn = StrEqual(type, TITAN_EV_ITEMS_EQUIP);
-	if (status == TitanEvent_Retry || (!fed && !titled && !worn && !StrEqual(type, TITAN_EV_ITEMS_PET_RENAME)))
+	bool worn = StrEqual(type, TITAN_EV_ITEMS_EQUIP), trip = StrContains(type, TRIP_EVENTS) == 0;
+	if (status == TitanEvent_Retry || (!fed && !titled && !worn && !trip && !StrEqual(type, TITAN_EV_ITEMS_PET_RENAME)))
 		return;
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
 	if (client == 0 || !IsClientInGame(client))
 		return;
+	if (trip)
+	{
+		Trips_OnResult(client, type, status == TitanEvent_Applied || status == TitanEvent_Duplicate, code, result);
+		return;
+	}
 	if (worn)
 	{
 		Own_OnWorn(client, eventId, status == TitanEvent_Applied || status == TitanEvent_Duplicate, code);
@@ -246,3 +253,5 @@ static void Food_OnNamed(int client, JSONObject result)
 	strcopy(g_Item[client].name, NAME_LEN, name);
 	PrintToChat(client, TITAN_TAG ... "Your pet is now called %s.", name);
 }
+
+#include "trips.sp"

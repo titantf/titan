@@ -9,6 +9,7 @@ import {
 	expeditionFood,
 	expeditionPay,
 	findChancePct,
+	findOneIn,
 } from "@hype/contracts/pets/expeditions";
 import { petDay } from "@hype/contracts/pets/rest";
 import { PET_MOOD_NAMES } from "@hype/contracts/pets/words";
@@ -69,6 +70,7 @@ export function tripPlan(
 ): TripPlan {
 	const count = Math.max(1, pets.length);
 	const tries = hours * count;
+	const find = (oneIn: number) => findChancePct(findOneIn(oneIn, place), tries);
 	const pay = (success: boolean) =>
 		expeditionPay(place.level, { hours, pets: count, success });
 	return {
@@ -79,14 +81,14 @@ export function tripPlan(
 						pets.map(({ mood, stats }) => ({ mood, power: petPower(stats) }))
 					)
 				: null,
-		egg: noEgg ? 0 : findChancePct(EXPEDITION_SUCCESS.eggOneIn, tries),
+		egg: noEgg ? 0 : find(EXPEDITION_SUCCESS.eggOneIn),
 		failed: {
 			...pay(false),
-			food: findChancePct(EXPEDITION_FAILED.foodOneIn, tries),
+			food: find(EXPEDITION_FAILED.foodOneIn),
 		},
 		good: {
 			...pay(true),
-			food: findChancePct(EXPEDITION_SUCCESS.foodOneIn, tries),
+			food: find(EXPEDITION_SUCCESS.foodOneIn),
 		},
 		need: expeditionFood(hours),
 	};

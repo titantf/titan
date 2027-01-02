@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PET_FOODS } from "@hype/contracts/pets/care";
 import {
+	EXPEDITION_DAILY_FIND,
+	EXPEDITION_DAILY_PLACES,
 	EXPEDITION_FAILED,
 	EXPEDITION_FOOD_PER_HOUR,
 	EXPEDITION_HOURS,
@@ -17,6 +19,7 @@ import {
 	EXPEDITION_MIN_CHANCE,
 	EXPEDITION_MOOD_BONUS,
 	EXPEDITION_PLACES,
+	EXPEDITION_PLAY_MAX_PCT,
 	EXPEDITION_SUCCESS,
 	expeditionFood,
 	expeditionPay,
@@ -46,7 +49,13 @@ test("the page says what the server does", () => {
 		`between **${EXPEDITION_MIN_CHANCE}%** and **${EXPEDITION_MAX_CHANCE}%**`
 	);
 	expect(page).toContain(`adds **${EXPEDITION_MOOD_BONUS}%**`);
-	for (const { food, level, moods, name } of EXPEDITION_PLACES) {
+	expect(page).toContain(`up to **${EXPEDITION_PLAY_MAX_PCT}%** of the trip`);
+	expect(EXPEDITION_DAILY_FIND).toBe(2);
+	expect(page).toContain("**twice** the chance");
+	for (const { food, level, moods, name } of [
+		...EXPEDITION_PLACES,
+		...EXPEDITION_DAILY_PLACES.flat(),
+	]) {
 		const suits = moods.map((mood) => PET_MOOD_NAMES[mood]).join(" and ");
 		const { name: levelName } = EXPEDITION_LEVEL_RULES[level];
 		expect(page).toContain(row(name, levelName, suits, PET_FOODS[food].name));

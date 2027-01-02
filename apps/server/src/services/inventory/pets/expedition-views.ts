@@ -3,6 +3,7 @@
 // are back.
 import { PET_FOOD_KEYS } from "@hype/contracts/pets/care";
 import { PET_EGG_KEYS, petEggFunction } from "@hype/contracts/pets/eggs";
+import { eventsSoFar } from "@hype/contracts/pets/expedition-log";
 import { expeditionPlace } from "@hype/contracts/pets/expeditions";
 import type {
 	Expedition,
@@ -23,11 +24,14 @@ const RECENT_TRIPS = 5;
 export interface TripRow {
 	_id: mongoose.Types.ObjectId;
 	chancePct: number;
+	/** When they would be back without play; older trips have none. */
+	dueAt?: Date;
 	hours: number;
 	leftAt: Date;
 	log: string[];
 	pets: (BredPetRow & { name: string })[];
 	place: string;
+	playedMinutes?: number;
 	returnsAt: Date;
 	rewards: TripRewards;
 	success: boolean;
@@ -80,8 +84,10 @@ export async function tripView(
 	now: Date,
 	session?: ClientSession
 ): Promise<Expedition> {
+	const isBack = trip.returnsAt <= now;
 	return {
 		chancePct: trip.chancePct,
+		events: isBack ? [] : eventsSoFar(trip.log, trip, now),
 		hours: trip.hours,
 		id: String(trip._id),
 		leftAt: trip.leftAt.toISOString(),
@@ -89,7 +95,8 @@ export async function tripView(
 			familyPet(pet, new Map([[pet.serial, pet.name]]))
 		),
 		place: expeditionPlace(trip.place).key,
-		result: trip.returnsAt > now ? null : await resultOf(trip, session),
+		playedMinutes: trip.playedMinutes ?? 0,
+		result: isBack ? await resultOf(trip, session) : null,
 		returnsAt: trip.returnsAt.toISOString(),
 	};
 }
@@ -114,10 +121,10 @@ export async function myExpeditions(
 				state: { $ne: "called" },
 				userId,
 			},
-			{ returnsAt: 1 }
+			{ dueAt: 1, returnsAt: 1 }
 		)
-			.sort({ returnsAt: -1 })
-			.lean<Pick<TripRow, "returnsAt">>(),
+			.sort({ dueAt: -1, returnsAt: -1 })
+			.lean<Pick<TripRow, "dueAt" | "returnsAt">>(),
 	]);
 	const [trips, recent] = await Promise.all(
 		[away, back].map((rows) =>
@@ -125,7 +132,7 @@ export async function myExpeditions(
 		)
 	);
 	return {
-		eggFoundAt: withEgg?.returnsAt.toISOString() ?? null,
+		eggFoundAt: (withEgg?.dueAt ?? withEgg?.returnsAt)?.toISOString() ?? null,
 		now: now.toISOString(),
 		recent: recent ?? [],
 		trips: trips ?? [],

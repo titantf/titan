@@ -2,6 +2,7 @@ import { PLAY_LIVE_PATH, type PlayLive } from "@hype/contracts/play-live";
 import { cookies } from "next/headers";
 import type { ComponentProps, ComponentType } from "react";
 
+import { PetTripsNow } from "@/components/pets/expeditions/pet-trips-now";
 import {
 	backdropsFor,
 	MENU_COOKIE,
@@ -60,6 +61,7 @@ export async function ServersPage({
 	);
 	return (
 		<PageContainer className="max-w-7xl">
+			<PetTripsNow className="mb-6" />
 			<Lobby
 				connect={connect}
 				initial={initial}

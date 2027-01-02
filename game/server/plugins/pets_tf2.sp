@@ -50,6 +50,7 @@
 //     stray-menu.sp). The website rolls. One line per map: "[pets] strays: ready on <map>, ...".
 //   - #3613: the chat says who holds the pet stadium of a map, once per map (pets_tf2/stadium.sp). One line per map:
 //     "[pets] stadium: <map>, held by <holder>".
+//   - #6995: !pets trip sends pets out on an expedition and collects, and the chat says when they are back (trips.sp).
 //   - #6994: !pets stadium is a menu: put a pet in, challenge the holder, feed a pet there and call it back
 //     (pets_tf2/stadium-menu.sp). One line for each: "[pets] stadium: <player> challenged <map> with 2 pets: won".
 //     The first pet in it stands in both spawn rooms with a sign (pets_tf2/stadium-pet.sp): "[pets] stadium pet: ...".

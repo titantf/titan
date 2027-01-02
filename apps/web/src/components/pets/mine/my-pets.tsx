@@ -36,6 +36,7 @@ import { countLabel, formatNumberFull } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
 import { EggKinds } from "../egg-kinds";
+import { PetTrips } from "../expeditions/pet-trips";
 import { useAwayPets, useEveryOwnPet } from "../pet-api";
 import { petChoices } from "../pet-choice";
 import { DEX_RARITIES } from "../petdex/dex-list";
@@ -428,7 +429,7 @@ function Loaded({
 }
 
 /**
- * My pets (#4585): the eggs to hatch, then every pet the player owns, at home
+ * My pets (#4585): the trips that are out, the eggs to hatch, then every pet the player owns, at home
  * or away, with all that can be done with one or with several.
  */
 export function MyPets() {
@@ -436,6 +437,7 @@ export function MyPets() {
 	const away = useAwayPets();
 	return (
 		<div className="space-y-6">
+			<PetTrips />
 			<EggKinds />
 			{away.error && !away.data ? (
 				<QueryError

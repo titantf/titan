@@ -29,6 +29,7 @@ import { PartyInviteAnswer } from "@/components/chat/party-invite-answer";
 import { CurrencyText } from "@/components/core/currency-amount";
 import type { CoreNotification } from "@/components/core/types";
 import { GuildNoticeAnswer } from "@/components/guilds/guild-notice-answer";
+import { TripBackAnswer } from "@/components/pets/expeditions/trip-back-answer";
 import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
@@ -293,6 +294,7 @@ function NotificationRow({
 						<GuildNoticeAnswer notice={n} onAnswered={openRow} />
 						<PartyInviteAnswer notice={n} onAnswered={openRow} />
 						<InterestedAnswer notice={n} onAnswered={openRow} />
+						<TripBackAnswer notice={n} onAnswered={openRow} />
 					</div>
 				</div>
 			</div>

@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	dailyPlaces,
+	EXPEDITION_DAILY_PLACES,
 	EXPEDITION_HOURS,
 	EXPEDITION_LEVELS,
 	EXPEDITION_MAX_CHANCE,
@@ -14,8 +16,13 @@ import {
 	expeditionChance,
 	expeditionFood,
 	expeditionPay,
+	expeditionPetAdds,
 	expeditionPlace,
+	expeditionPlayMax,
 	findChancePct,
+	findOneIn,
+	openPlaces,
+	placeMap,
 	suitedPets,
 } from "./expeditions";
 
@@ -35,6 +42,17 @@ describe("the chance of a trip", () => {
 			60 + 2 * EXPEDITION_MOOD_BONUS
 		);
 		expect(suitedPets(HARVEST, ["playful", "brave"])).toBe(1);
+	});
+
+	test("is the sum of what each pet adds", () => {
+		const team = [
+			{ mood: "playful", power: 100 },
+			{ mood: "brave", power: 54 },
+		] as const;
+		const tenths = team.map((pet) => expeditionPetAdds(HARVEST, pet));
+		expect(tenths).toEqual([350, 162]);
+		// 51.2%
+		expect(expeditionChance(HARVEST, team)).toBe(51);
 	});
 
 	test("stays between 20% and 95%", () => {
@@ -80,12 +98,43 @@ describe("what a trip gives", () => {
 });
 
 test("three maps for each level, each listed once", () => {
-	expect(EXPEDITION_PLACES.map(({ key }) => key)).toEqual([
-		...EXPEDITION_PLACE_KEYS,
-	]);
+	expect(
+		[...EXPEDITION_PLACES, ...EXPEDITION_DAILY_PLACES.flat()].map(
+			({ key }) => key
+		)
+	).toEqual([...EXPEDITION_PLACE_KEYS]);
 	for (const level of EXPEDITION_LEVELS) {
 		expect(
 			EXPEDITION_PLACES.filter((place) => place.level === level)
 		).toHaveLength(3);
 	}
+});
+
+describe("the maps of the day (#6995)", () => {
+	const MONDAY = new Date("2026-12-28T00:00:00Z");
+
+	test("are one of each level, and change at 00:00 UTC", () => {
+		for (const places of EXPEDITION_DAILY_PLACES) {
+			expect(places.map(({ level }) => level)).toEqual([...EXPEDITION_LEVELS]);
+		}
+		const today = dailyPlaces(MONDAY);
+		expect(dailyPlaces(new Date("2026-12-28T23:59:59Z"))).toBe(today);
+		expect(dailyPlaces(new Date("2026-12-29T00:00:00Z"))).not.toBe(today);
+		expect(openPlaces(MONDAY)).toHaveLength(3 + EXPEDITION_PLACES.length);
+	});
+
+	test("have twice the chance of a find", () => {
+		const [place] = dailyPlaces(MONDAY);
+		expect(place && findOneIn(40, place)).toBe(20);
+		expect(findOneIn(40, HARVEST)).toBe(40);
+	});
+
+	test("go by the file of the map for their picture", () => {
+		expect(placeMap(expeditionPlace("bowl_alley"))).toBe("bowl_alley_rc1");
+		expect(placeMap(HARVEST)).toBe("koth_harvest_final");
+	});
+});
+
+test("play takes off half of a trip at most (#6995)", () => {
+	expect(EXPEDITION_HOURS.map(expeditionPlayMax)).toEqual([30, 120, 240, 360]);
 });

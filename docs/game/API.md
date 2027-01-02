@@ -78,6 +78,9 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.pet.feed` | [items](./api/items.md) | `value` | no |
 | `items.pet.rename` | [items](./api/items.md) | `settings` | no |
 | `items.pet.title` | [items](./api/items.md) | `settings` | no |
+| `items.pet.trip.again` | [items](./api/items.md) | `value` | yes |
+| `items.pet.trip.collect` | [items](./api/items.md) | `value` | yes |
+| `items.pet.trip.send` | [items](./api/items.md) | `value` | yes |
 | `items.preset.set` | [items](./api/items.md) | `settings` | no |
 | `items.sell` | [items](./api/items.md) | `value` | yes |
 | `items.stadium.callBack` | [items](./api/items.md) | `value` | yes |

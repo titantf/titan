@@ -8,6 +8,10 @@
  * somewhere. The bell keeps the full list. Showing one does not mark it read.
  */
 import { INTERESTED_NOTICE } from "@hype/contracts/interested-limits";
+import {
+	EXPEDITION_BACK_NOTICE,
+	expeditionBackTrip,
+} from "@hype/contracts/pets/expeditions";
 import { ToastCard, toastActionClass } from "@hype/ui/components/toast-card";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -29,6 +33,10 @@ import { useEffect, useRef } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
 import { withCurrency } from "@/components/core/currency-amount";
 import { categoryOf } from "@/components/core/notification-categories";
+import {
+	EXPEDITIONS_KEY,
+	useCollectTrip,
+} from "@/components/pets/expeditions/expeditions-api";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
 import { followOnPage } from "@/lib/follow-on-page";
@@ -63,6 +71,27 @@ export type NoticeContent = Pick<
 	"category" | "href" | "message" | "title" | "type"
 >;
 
+/** The pets are back (#6995): one press collects what they found. */
+function CollectAction({
+	onClose,
+	tripId,
+}: {
+	onClose: () => void;
+	tripId: string;
+}) {
+	const collect = useCollectTrip(onClose);
+	return (
+		<button
+			className={toastActionClass}
+			disabled={collect.isPending}
+			onClick={() => collect.mutate({ tripId })}
+			type="button"
+		>
+			Collect
+		</button>
+	);
+}
+
 export function SystemNotice({
 	notice,
 	onClose,
@@ -72,22 +101,24 @@ export function SystemNotice({
 }) {
 	const meta = categoryOf(notice.category);
 	const href = useOpenHref(notice.href);
+	const tripId = expeditionBackTrip(notice);
+	const link = href ? (
+		<Link
+			className={toastActionClass}
+			href={href as Route}
+			onClick={(event) => {
+				followOnPage(event, href);
+				onClose();
+			}}
+			prefetch={false}
+		>
+			{notice.type === INTERESTED_NOTICE ? "Join" : "View"}
+		</Link>
+	) : undefined;
 	return (
 		<ToastCard
 			action={
-				href ? (
-					<Link
-						className={toastActionClass}
-						href={href as Route}
-						onClick={(event) => {
-							followOnPage(event, href);
-							onClose();
-						}}
-						prefetch={false}
-					>
-						{notice.type === INTERESTED_NOTICE ? "Join" : "View"}
-					</Link>
-				) : undefined
+				tripId ? <CollectAction onClose={onClose} tripId={tripId} /> : link
 			}
 			badge={
 				<NotificationTypeIcon
@@ -153,7 +184,9 @@ export function useNoticeToasts(unread: number) {
 					if (isToldHere(n)) {
 						continue;
 					}
-					if (n.category === "items") {
+					if (n.type === EXPEDITION_BACK_NOTICE) {
+						queryClient.invalidateQueries({ queryKey: EXPEDITIONS_KEY });
+					} else if (n.category === "items") {
 						// A new item opens the found-item window (found-items.tsx).
 						queryClient.invalidateQueries({ queryKey: ["inventory", "found"] });
 						continue;

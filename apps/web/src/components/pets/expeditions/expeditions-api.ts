@@ -13,20 +13,28 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
-import { formatCreditsFull } from "@/lib/format";
 import { seenAt } from "@/lib/page-answer";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { PETS_KEY, usePetWrite } from "../pet-api";
+import { showTripResult } from "./trip-results";
+
+export const EXPEDITIONS_KEY = [...PETS_KEY, "expeditions"] as const;
 
 const PATH = "/api/pets/expeditions";
+/** How often a trip that is out is read again: play on its map shortens it. */
+const FOLLOW_MS = 60_000;
 
 export const useExpeditions = (initial: ExpeditionsResponse | undefined) =>
 	useQuery({
 		initialData: initial,
 		initialDataUpdatedAt: initial && seenAt(initial),
 		queryFn: () => api.get<ExpeditionsResponse>(PATH),
-		queryKey: [...PETS_KEY, "expeditions"],
+		queryKey: EXPEDITIONS_KEY,
+		refetchInterval: livePoll<ExpeditionsResponse>((data) =>
+			data?.trips?.some(({ result }) => !result) ? FOLLOW_MS : false
+		),
 	});
 
 export function useSendPets(onSent: () => void) {
@@ -42,7 +50,8 @@ export function useSendPets(onSent: () => void) {
 	);
 }
 
-export function useCollectTrip() {
+/** The window with what they found opens by itself. */
+export function useCollectTrip(onCollected?: () => void) {
 	const refresh = useInvalidateInventory();
 	return usePetWrite<{ tripId: string }, CollectExpeditionResponse>(
 		"expedition",
@@ -53,9 +62,23 @@ export function useCollectTrip() {
 				options
 			),
 		({ trip }) => {
-			toast.success(
-				`You got ${formatCreditsFull(trip.result?.credits ?? 0)}. Your pets are home`
-			);
+			showTripResult(trip);
+			onCollected?.();
+			refresh();
+		}
+	);
+}
+
+/** The pets of a collected trip leave again: same map, same hours. */
+export function useSendAgain(onSent: () => void) {
+	const refresh = useInvalidateInventory();
+	return usePetWrite<{ tripId: string }, SendPetsResponse>(
+		"expedition",
+		({ tripId }, options) =>
+			api.post<SendPetsResponse>(`${PATH}/${tripId}/again`, {}, options),
+		() => {
+			toast.success("Your pets are on their way");
+			onSent();
 			refresh();
 		}
 	);

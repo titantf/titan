@@ -24,12 +24,6 @@ public Action Command_Menu(int client, int args)
 	return Plugin_Handled;
 }
 
-/** The page of the pet expeditions (titantf/titan#3612), signed in: send pets out, see who is away, collect. */
-void ShowTrips(int client)
-{
-	ShowPetPage(client, "Pet expeditions", "/pets/expeditions");
-}
-
 /** A page of titan.tf about pets, signed in. */
 void ShowPetPage(int client, const char[] title, const char[] path)
 {

@@ -9,6 +9,7 @@ import {
 	type ExpeditionHours,
 	type ExpeditionPlaceKey,
 	expeditionPlace,
+	openPlaces,
 } from "@hype/contracts/pets/expeditions";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -98,7 +99,7 @@ function Form({
 	petIds: readonly string[];
 	pets: PetsResponse;
 }) {
-	const [placeKey, setPlaceKey] = useState<ExpeditionPlaceKey>("ctf_2fort");
+	const [wanted, setWanted] = useState<ExpeditionPlaceKey | null>(null);
 	const [hours, setHours] = useState<ExpeditionHours>(1);
 	const now = serverDate();
 	const choices = petChoices(pets).map((choice) => ({
@@ -112,7 +113,12 @@ function Form({
 	);
 	const [picking, setPicking] = useState(false);
 	const send = useSendPets(() => setIds([]));
-	const place = expeditionPlace(placeKey);
+	// The day can change while the page is open, and its maps with it.
+	const open = openPlaces(now);
+	const place =
+		open.find(({ key }) => key === wanted) ??
+		open[0] ??
+		expeditionPlace("ctf_2fort");
 	const team = teamOf(choices, ids);
 	const noEgg = dayGaveEgg(eggFoundAt, now, hours);
 	const plan = tripPlan(place, hours, team, noEgg);
@@ -120,7 +126,7 @@ function Form({
 	return (
 		<section className="space-y-5 rounded-3xl bg-card p-3 sm:p-6">
 			<h2 className="font-semibold text-xl">Send your pets out</h2>
-			<MapPicker onPick={setPlaceKey} picked={placeKey} />
+			<MapPicker now={now} onPick={setWanted} picked={place.key} />
 			<HoursPicker hours={hours} onPick={setHours} />
 			<TeamSlots
 				foods={pets.foods}
@@ -139,7 +145,7 @@ function Form({
 						send.mutate({
 							hours,
 							petIds: team.map(({ id }) => id),
-							place: placeKey,
+							place: place.key,
 						})
 					}
 				>

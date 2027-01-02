@@ -16,6 +16,8 @@ const DESCRIPTION =
 export const metadata: Metadata = {
 	...pageMetadata({
 		description: DESCRIPTION,
+		// opengraph-image.tsx next to this page draws the maps of the day.
+		image: null,
 		path: "/pets/expeditions",
 		title: "Pet expeditions",
 	}),
