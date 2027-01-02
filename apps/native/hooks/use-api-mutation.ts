@@ -60,7 +60,11 @@ export interface ApiMutationOptions<V, D, C> {
 }
 
 export interface MutateCallbacks<D> {
-	/** Only called while the calling screen is still mounted (navigation). */
+	/**
+	 * For navigation: called at the answer, before the refetch of `invalidate`,
+	 * and only while the calling screen is still mounted. A "Try again" that
+	 * succeeds calls it too.
+	 */
 	onSuccess?: (data: D) => void;
 }
 
@@ -77,6 +81,16 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 	const queryClient = useQueryClient();
 	const { toast } = useToast();
 	const last = useRef<ApiAttempt<V> | null>(null);
+	// TanStack calls its own per-call callbacks only after `onSettled`, so a
+	// screen would stay open for as long as the lists take to load again.
+	const atAnswer = useRef<{ key: string; run: (data: D) => void } | null>(null);
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const { scope } = options;
 
 	const mutation = useMutation<D, Error, ApiAttempt<V>, C | undefined>({
@@ -118,7 +132,7 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 				keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
 			);
 		},
-		onSuccess: (data, { vars }) => {
+		onSuccess: (data, { key, vars }) => {
 			options.onSuccess?.(data, vars, {
 				latest: isLastInScope(queryClient, scope),
 			});
@@ -126,6 +140,13 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 			if (message) {
 				announceOnIos(message);
 				toast.show({ label: message, variant: "success" });
+			}
+			const answered = atAnswer.current;
+			if (answered?.key === key) {
+				atAnswer.current = null;
+				if (mounted.current) {
+					answered.run(data);
+				}
 			}
 		},
 		...(scope ? { scope: { id: scope } } : {}),
@@ -177,12 +198,10 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 		isPending: mutation.isPending,
 		/** New action: fresh Idempotency-Key (see `once` for the exception). */
 		mutate: (vars: V, callbacks?: MutateCallbacks<D>) => {
-			mutation.mutate(
-				attemptFor(vars),
-				callbacks?.onSuccess
-					? { onSuccess: (data) => callbacks.onSuccess?.(data) }
-					: undefined
-			);
+			const attempt = attemptFor(vars);
+			const run = callbacks?.onSuccess;
+			atAnswer.current = run ? { key: attempt.key, run } : null;
+			mutation.mutate(attempt);
 		},
 		mutateAsync: (vars: V) => mutation.mutateAsync(attemptFor(vars)),
 		/** The last attempt again (same key) — for a screen-level "Try again". */

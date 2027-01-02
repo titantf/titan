@@ -110,9 +110,11 @@ export function useEquipItem() {
 
 /**
  * Use a consumable. Leave its page with `mutate(id, { onSuccess })`: a used up
- * copy is not read again, so the page does not turn into "No longer here" first.
+ * copy is not read again, so the page does not turn into "No longer here" first,
+ * and it is gone from the grid the player comes back to.
  */
 export function useUseItem() {
+	const queryClient = useQueryClient();
 	return useApiMutation<string, UseResult>({
 		invalidate: (id, result) => [
 			keys.inventory(),
@@ -121,6 +123,15 @@ export function useUseItem() {
 			...(result?.consumed ? [] : [keys.inventoryItem(id)]),
 		],
 		once: true,
+		onSuccess: ({ consumed }, id) => {
+			if (consumed) {
+				queryClient.setQueriesData({ queryKey: keys.inventory() }, (data) =>
+					mapListItems<InventoryRow>(data, (row) =>
+						row.id === id ? null : row
+					)
+				);
+			}
+		},
 		request: (id) => ({
 			method: "POST",
 			path: `${paths.inventoryItem(id)}/use`,

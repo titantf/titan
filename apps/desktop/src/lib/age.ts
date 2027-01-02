@@ -8,6 +8,13 @@ import type { Account } from "./types";
 export const needsAge = (me: Account | null | undefined): boolean =>
 	me?.age?.bracket === null;
 
+/** The account right after the answer, until it is read again. */
+export const answeredAge = (
+	me: Account | null | undefined,
+	signedOut: boolean
+): Account | null | undefined =>
+	signedOut ? null : me && { ...me, age: { bracket: "16plus" } };
+
 let putOff = false;
 const listeners = new Set<() => void>();
 

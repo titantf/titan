@@ -12,11 +12,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { needsAge, putOffAge, useAgePutOff } from "../lib/age";
+import { answeredAge, needsAge, putOffAge, useAgePutOff } from "../lib/age";
 import { keys, useAccount, useCommand } from "../lib/queries";
 import { errorMessage } from "../lib/tauri";
+import type { Account } from "../lib/types";
 import type { PageId } from "./sidebar";
 
 /** Empty or refused for an account without an answer. */
@@ -27,6 +29,7 @@ const NEEDS_ANSWER: ReadonlySet<PageId> = new Set<PageId>([
 ]);
 
 export function AgeQuestion({ page }: { page: PageId }) {
+	const client = useQueryClient();
 	const me = useAccount().data;
 	const asks = needsAge(me);
 	const putOff = useAgePutOff();
@@ -37,6 +40,10 @@ export function AgeQuestion({ page }: { page: PageId }) {
 		quiet: () => true,
 		success: ({ signedOut }) => {
 			setJustRefused(signedOut);
+			// The question leaves at the answer, not once the account is read again.
+			client.setQueryData<Account | null>(keys.account, (now) =>
+				answeredAge(now, signedOut)
+			);
 			return null;
 		},
 	});
