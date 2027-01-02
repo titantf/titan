@@ -1,5 +1,5 @@
 // Which files of a run in one process run again on their own (test-shared.ts, #966).
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { liveEnv } from "../testing/live-env";
 import { restoreEnv } from "../testing/shared-process";
@@ -105,19 +105,38 @@ test("without a report the output says which files run again", () => {
 	]);
 });
 
-test("every file is in exactly one shard, and the slow files are apart", () => {
-	const files = Array.from({ length: 50 }, (_, i) => `src/${i}.test.ts`);
+describe("the shards", () => {
+	const files = Array.from({ length: 600 }, (_, i) => `src/${i}.test.ts`);
 	const slow = {
 		"src/3.test.ts": 20,
 		"src/4.test.ts": 20,
 		"src/gone.test.ts": 9,
 	};
-	const shards = [1, 2, 3].map((i) => shardFiles(files, i, 3, slow));
-	expect(shards.flat().sort()).toEqual([...files].sort());
-	// 88 seconds in all, so 29 or 30 in each shard.
-	expect(shards.map((s) => s.length).sort()).toEqual([10, 11, 29]);
-	expect(shardFiles([...files].reverse(), 1, 3, slow)).toEqual(shards[0] ?? []);
-	expect(() => shardFiles(files, 4, 3)).toThrow("no shard 4 of 3");
+	const split = (list: string[]) =>
+		[1, 2, 3].map((i) => shardFiles(list, i, 3, slow));
+	const shards = split(files);
+
+	test("every file is in exactly one, and the slow files are apart", () => {
+		expect(shards.flat().sort()).toEqual([...files].sort());
+		const home = (path: string) => shards.findIndex((s) => s.includes(path));
+		expect(home("src/3.test.ts")).not.toBe(home("src/4.test.ts"));
+		for (const shard of shards) {
+			expect(shard.length).toBeGreaterThan(150);
+		}
+		expect(() => shardFiles(files, 4, 3)).toThrow("no shard 4 of 3");
+		expect(() => shardFiles(files, 0, 3)).toThrow("no shard 0 of 3");
+	});
+
+	test("files that come or go never move another file", () => {
+		const more = ["src/a.test.ts", "src/gone.test.ts", "src/zz/new.test.ts"];
+		const grown = split([...more, ...files].reverse());
+		const before = grown.map((s) => s.filter((path) => !more.includes(path)));
+		expect(before).toEqual(shards);
+		const gone = new Set(files.slice(0, 200));
+		expect(split(files.slice(200))).toEqual(
+			shards.map((s) => s.filter((path) => !gone.has(path)))
+		);
+	});
 });
 
 test("the environment is put back between files", () => {

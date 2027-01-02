@@ -475,7 +475,7 @@ package tasks never drop each other's data.
 - **CI loads the app once per shard** (`bun run --cwd apps/server test:shared`): database, environment, request limits, spies
   and clock are put back between files (`src/testing/shared-process.ts`), state inside a module is not, nor are the settings in
   `src/testing/shared-settings.ts`. A file that fails runs again with `--isolate`, and only that run counts. The slow files are
-  spread over the shards by their seconds (`SLOW` in `src/scripts/test-shared.ts`). A full CI run keeps every file on its own.
+  spread over the shards by their seconds (`SLOW` in `src/scripts/test-shared.ts`), any other file by its path alone. A full CI run keeps every file on its own.
 - **No background index builds in tests.** `createDb` under
   `NODE_ENV=test` and the server preload turn mongoose's autoIndex and
   autoCreate off; a build still running after `afterAll` used to recreate

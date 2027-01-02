@@ -6,7 +6,9 @@
 // When the first run ends without naming its failed files (a crash, or a hang of
 // 8 minutes), all of them run again.
 //   `--shard=2/12` is this script's own: the slow files are spread over the shards
-// first, so that they end at about the same time (#991).
+// by their seconds, so that they end at about the same time (#991), and every file
+// keeps its shard when others come or go (#7103).
+import { createHash } from "node:crypto";
 import { readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -122,11 +124,12 @@ export function secondRun(
 
 const SHARD = /^--shard=(\d+)\/(\d+)$/;
 const IGNORE = "--path-ignore-patterns=";
-/** Seconds of a file that is not in SLOW: a clean database and a few short tests. */
-const USUAL = 1;
+/** Any text: this one makes the 12 shards of a trial and the 15 of ci.yml about equally long. */
+const SALT = "11109";
 /**
- * Seconds of the slow files on CI (green runs of 27 December 2026). Only the balance depends on
- * it: an old number or a missing file makes one shard longer, no test is left out.
+ * Seconds of the slow files on CI (green runs of 27 December 2026); any other file takes about
+ * one. Only the balance depends on it: an old number or a missing file makes one shard longer,
+ * no test is left out.
  */
 const SLOW: Readonly<Record<string, number>> = {
 	"src/jobs/jobs-smoke.test.ts": 23,
@@ -169,29 +172,37 @@ const SLOW: Readonly<Record<string, number>> = {
 	"src/services/secret-santa/secret-santa-gifts.test.ts": 6,
 };
 
-/** The files of shard `index` (from 1) of `count`; each file is in exactly one shard. */
+/**
+ * The files of shard `index` (from 1) of `count`; each file is in exactly one shard.
+ * Which one follows from its path and `seconds` alone, never from the other files: the
+ * groups of a trial are tested with different other trials (scripts/ci/trial-mates.ts),
+ * so each sees another list, and a file that moved could run in none of them (#7103).
+ */
 export function shardFiles(
 	files: readonly string[],
 	index: number,
 	count: number,
 	seconds: Readonly<Record<string, number>> = SLOW
 ): string[] {
-	const weight = (path: string) => seconds[path] ?? USUAL;
-	const shards = Array.from({ length: count }, () => ({
-		files: [] as string[],
-		total: 0,
-	}));
-	const slowestFirst = [...files].sort().sort((a, b) => weight(b) - weight(a));
-	for (const path of slowestFirst) {
-		const least = shards.reduce((a, b) => (b.total < a.total ? b : a));
-		least.files.push(path);
-		least.total += weight(path);
-	}
-	const shard = shards[index - 1];
-	if (!shard) {
+	if (!(index >= 1 && index <= count)) {
 		throw new Error(`There is no shard ${index} of ${count}`);
 	}
-	return shard.files.sort();
+	// Every file of `seconds`, also one that is not in `files`: the others stay where they are.
+	const slow = new Map<string, number>();
+	const totals = Array.from({ length: count }, () => 0);
+	const slowestFirst = Object.keys(seconds)
+		.sort()
+		.sort((a, b) => (seconds[b] ?? 0) - (seconds[a] ?? 0));
+	for (const path of slowestFirst) {
+		const least = totals.indexOf(Math.min(...totals));
+		slow.set(path, least);
+		totals[least] = (totals[least] ?? 0) + (seconds[path] ?? 0);
+	}
+	const shardOf = (path: string) =>
+		slow.get(path) ??
+		createHash("sha256").update(`${SALT}:${path}`).digest().readUInt32BE(0) %
+			count;
+	return files.filter((path) => shardOf(path) === index - 1).sort();
 }
 
 /** `args` with `--shard` replaced by the paths of its files. */
