@@ -39,10 +39,12 @@ function stateLine(email: StaffEmail, who: string | null): string {
  */
 export function AddressStatus({
 	email,
+	onRemoved,
 	userId,
 	who,
 }: {
 	email: StaffEmail;
+	onRemoved?: () => void;
 	/** Null: the viewer's own address (the /me routes). */
 	userId: string | null;
 	who: string | null;
@@ -136,7 +138,9 @@ export function AddressStatus({
 									: `Cloudflare stops forwarding ${email.address}. ${email.destination} stays verified on the Cloudflare account.`
 							}
 							destructive
-							onConfirm={() => remove.mutate()}
+							onConfirm={() =>
+								remove.mutate(undefined, { onSuccess: () => onRemoved?.() })
+							}
 							title={`Remove ${email.address}?`}
 						>
 							Remove

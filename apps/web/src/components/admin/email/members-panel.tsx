@@ -35,7 +35,13 @@ import { AddressStatus } from "./address-status";
 import { EmailStatePill, useEmailChange } from "./email-state";
 
 /** Link the rule hype matched to this member (an owner confirms the guess). */
-function LinkMatched({ member }: { member: StaffEmailMember }) {
+function LinkMatched({
+	member,
+	onLinked,
+}: {
+	member: StaffEmailMember;
+	onLinked: () => void;
+}) {
 	const { email } = member;
 	const link = useEmailChange(
 		() =>
@@ -49,7 +55,11 @@ function LinkMatched({ member }: { member: StaffEmailMember }) {
 		return null;
 	}
 	return (
-		<Button busy={link.isPending} onClick={() => link.mutate()} size="sm">
+		<Button
+			busy={link.isPending}
+			onClick={() => link.mutate(undefined, { onSuccess: onLinked })}
+			size="sm"
+		>
 			<Link2Icon aria-hidden />
 			Link to {member.name}
 		</Button>
@@ -72,6 +82,7 @@ function ManageDialog({
 }) {
 	const { email } = member;
 	const self = member.id === viewerId;
+	const close = () => onOpenChange(false);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-xl">
@@ -86,12 +97,13 @@ function ManageDialog({
 				{email ? (
 					<AddressStatus
 						email={email}
+						onRemoved={close}
 						userId={member.id}
 						who={self ? null : member.name}
 					/>
 				) : null}
 				{email && !email.claimed ? (
-					<LinkMatched member={member} />
+					<LinkMatched member={member} onLinked={close} />
 				) : (
 					<AddressForm
 						domain={domain}
@@ -100,7 +112,7 @@ function ManageDialog({
 								? { destination: email.destination, handle: email.handle }
 								: null
 						}
-						onSaved={() => onOpenChange(false)}
+						onSaved={close}
 						owner={self ? null : member.name}
 						userId={member.id}
 					/>
