@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { YAML } from "bun";
 import {
+	changeLines,
+	failedAgain,
 	failedFiles,
 	failure,
 	type Issue,
@@ -8,8 +12,11 @@ import {
 	nextStep,
 	type Run,
 	results,
+	runsPath,
 	workflowOf,
 } from "./failed-workflows";
+import { inLines } from "./server-lines";
+import { matches, pushPaths } from "./server-tests";
 
 const NOW = Date.parse("2026-12-29T18:00:00Z");
 
@@ -18,6 +25,7 @@ const run = (over: Partial<Run> = {}): Run => ({
 	created_at: "2026-12-29T13:55:00Z",
 	event: "schedule",
 	head_branch: "main",
+	head_sha: "0123456789abcdef0123456789abcdef01234567",
 	html_url: "https://github.com/titantf/titan/actions/runs/7",
 	id: 7,
 	name: "Launcher packs",
@@ -175,10 +183,92 @@ describe("its issues", () => {
 		expect(workflowOf(issue({ body: made.body }))).toBe("launcher-packs.yml");
 	});
 
+	test("that of a game server test names the changes and no hours", () => {
+		const changes = ["- abc1234 `fix(hud): x` by Someone, for #12"];
+		const made = newIssue("law.yml", run(), [], { atOnce: true, changes });
+		expect(made.body).toContain("on main is a failure.");
+		expect(made.body).toContain("for #12\n\n**Done when.**");
+		expect(newIssue("law.yml", run(), []).body).not.toContain("Changes since");
+	});
+
 	test("a long list of jobs is cut", () => {
 		const jobs = Array.from({ length: 12 }, (_, i) => `job ${i}`);
 		const text = failure(run(), jobs);
 		expect(text).toContain("`job 9` and 2 more.");
 		expect(text).not.toContain("`job 10`");
+	});
+});
+
+describe("the changes since the last run that passed", () => {
+	const commit = (title: string, body: string) =>
+		`abc1234\x1fSome@one\x1f${title}\x1f${body}\x1e\n`;
+
+	test("one line each, with the issues of the change", () => {
+		const log = [
+			commit("fix(hud): `a` (#5)", "See #6.\n\nRefs #7, #8\n"),
+			commit("docs: b", ""),
+		].join("");
+		expect(changeLines(log)).toEqual([
+			"- abc1234 `fix(hud): 'a' (#5)` by Someone, for #7, #8",
+			"- abc1234 `docs: b` by Someone",
+		]);
+		expect(changeLines("")).toEqual([]);
+	});
+
+	test("a long list is cut", () => {
+		const lines = changeLines(commit("x", "").repeat(13));
+		expect(lines).toHaveLength(11);
+		expect(lines.at(-1)).toBe("- and 3 older ones");
+	});
+});
+
+describe("a test on a game server", () => {
+	const folder = ".github/workflows";
+	const textOf = (file: string) => readFileSync(`${folder}/${file}`, "utf8");
+
+	test("is told at once", () => {
+		const fresh = run({ updated_at: "2026-12-29T17:59:00Z" });
+		expect(nextStep([fresh], undefined, NOW, 0)).toBe("open");
+		expect(nextStep([fresh], undefined, NOW)).toBe("none");
+	});
+
+	test("is told again when it fails while its issue is open", () => {
+		const row = [
+			run({ event: "push", id: 9 }),
+			run({ event: "push", id: 8 }),
+			run({ conclusion: "success", event: "push", id: 6 }),
+		];
+		expect(failedAgain(row, issue(), 9)?.before?.id).toBe(8);
+		expect(failedAgain(row, issue(), 8)?.before?.id).toBe(6);
+		expect(failedAgain(row, issue(), 6)).toBeUndefined();
+		// A timed run, and an issue that names this run itself.
+		expect(failedAgain(row, issue(), 0)).toBeUndefined();
+		const { body } = newIssue("law.yml", run(), []);
+		expect(failedAgain([run()], issue({ body }), 7)).toBeUndefined();
+		expect(failedAgain(row, issue({ state: "closed" }), 9)).toBeUndefined();
+	});
+
+	test("a run by hand does not count where it can test a change that is not on main", () => {
+		const path = runsPath("plugin-tests.yml", textOf("plugin-tests.yml"));
+		expect(path).toContain("&event=push&");
+		expect(runsPath("law.yml", textOf("law.yml"))).not.toContain("event=");
+		expect(runsPath("gone.yml", "")).not.toContain("event=");
+	});
+
+	test("starts failed-workflows.yml when it ends after a push", () => {
+		const { on } = YAML.parse(textOf("failed-workflows.yml")) as {
+			on: { workflow_run: { workflows: string[] } };
+		};
+		const names = readdirSync(folder)
+			.filter((file) => file.endsWith(".yml"))
+			.map(textOf)
+			.filter((text) => inLines(text) && pushPaths(text).length > 0)
+			.map((text) => (YAML.parse(text) as { name: string }).name);
+		expect(names.length).toBeGreaterThan(30);
+		const missed = names.filter(
+			(name) =>
+				!on.workflow_run.workflows.some((pattern) => matches(pattern, name))
+		);
+		expect(missed).toEqual([]);
 	});
 });

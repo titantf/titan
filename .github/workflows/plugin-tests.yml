@@ -1,11 +1,10 @@
 # The plugins' own SourceMod tests (game/tf/addons/sourcemod/scripting/tests) inside a real TF2 server. The runner is the
-# server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs by hand, for the
-# plugins you name, and on a push only for the robot weapons (titantf/titan#1830),
-# the code that runs on every player command (#1580), the end of effects (#4448), a setting changed in game (#4499) and the way search
-# of the Machine Attacks guide (#5448).
+# server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so a push starts only the tests
+# whose sources changed since the last push that passed, and no server when there are none (scripts/ci/server-tests.ts,
+# titantf/titan#7103). Pushes that wait are tested once, at the newest commit. By hand: the tests you name.
 # Steps: game/tests/plugin-tests.sh.
 name: Plugin tests on a server
-run-name: "Plugin tests: ${{ inputs.plugins || 'titan-robotweapons titan-server-net titan-effect-end titan-api-settings titan-mvm-guide-way' }}"
+run-name: "Plugin tests: ${{ inputs.plugins || 'those of the changes on main' }}"
 
 on:
   workflow_dispatch:
@@ -21,34 +20,62 @@ on:
     branches: [main]
     paths:
       - game/tests/plugin-tests.sh
-      - game/tf/addons/sourcemod/scripting/titan-robotweapons/**
-      - game/tf/addons/sourcemod/scripting/tests/*robotweapons*
-      - game/tf/addons/sourcemod/scripting/titan-server/netlimits.sp
-      - game/tf/addons/sourcemod/scripting/tests/test-titan-server-net.sp
-      - game/tf/addons/sourcemod/scripting/include/titan/effect-end.inc
-      - game/tf/addons/sourcemod/scripting/tests/test-titan-effect-end.sp
-      - game/tf/addons/sourcemod/scripting/titan-api/settings.sp
-      - game/tf/addons/sourcemod/scripting/tests/test-titan-api-settings.sp
-      - game/tf/addons/sourcemod/scripting/titan-mvm/guide-way.sp
-      - game/tf/addons/sourcemod/scripting/tests/test-titan-mvm-guide-way.sp
+      - game/tf/addons/sourcemod/scripting/**
+      - game/tf/addons/sourcemod/gamedata/tf2.titan.txt
+      - game/tf/addons/sourcemod/gamedata/titan.*.txt
+      # Plugins of others that a test reads too; server-tests.test.ts says when one is missing.
+      - game/server/plugins/achievement_strange/*.sp
+      - game/server/plugins/randomizer/*_pure.sp
+      - game/server/plugins/tf2x1000/*-pure.sp
+      - game/server/plugins/titan-mapfetch/held.sp
+      - game/server/plugins/umc/include/*.inc
       - .github/workflows/plugin-tests.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: plugin-tests-${{ inputs.plugins || 'push' }}
+  group: plugin-tests-${{ inputs.plugins && github.run_id || 'push' }}
 
 jobs:
+  which:
+    name: Which tests
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the last run that passed
+    outputs:
+      plugins: ${{ steps.which.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            game/server/plugins
+            game/tf/addons/sourcemod
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - id: which
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: bun scripts/ci/server-tests.ts choose
   line:
+    needs: which
+    # By hand `which` is skipped. When it fails the run is red, when it finds no test nothing starts.
+    if: ${{ !cancelled() && (inputs.plugins || needs.which.outputs.plugins) }}
     uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
     permissions: { actions: read, contents: read }
   tests:
-    needs: line
-    name: tests, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
+    needs: [which, line]
+    if: ${{ !cancelled() && needs.line.result == 'success' }}
+    name: tests, line ${{ fromJSON(needs.line.outputs.lines || '[0]')[0] }} # [0]: nothing to test
     # In turn with the game server tests of all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
-    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines || '[0]')[0] }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 45
     steps:
@@ -63,7 +90,7 @@ jobs:
         run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Run the tests on a server
         env:
-          PLUGINS: ${{ inputs.plugins || 'titan-robotweapons titan-server-net titan-effect-end titan-api-settings titan-mvm-guide-way' }}
+          PLUGINS: ${{ inputs.plugins || needs.which.outputs.plugins }}
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/plugin-tests.sh "$PLUGINS" "$RUNNER_TEMP/plugin-tests"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

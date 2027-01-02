@@ -11,10 +11,12 @@ import {
 	type OpenRun,
 } from "./server-lines";
 
-const WAITS = /^ {4}needs: line$/m;
+const WAITS = /^ {4}needs: (?:line|\[which, line\])$/m;
 // The end of the name is how the next run finds the line.
 const SHOWS =
-	/^ {4}name: .+, line \$\{\{ fromJSON\(needs\.line\.outputs\.lines\)\[/m;
+	/^ {4}name: .+, line \$\{\{ fromJSON\(needs\.line\.outputs\.lines(?: \|\| '\[0\]')?\)\[/m;
+const IN_ITS_LINE =
+	/group: "game-server-tests-\$\{\{ fromJSON\(needs\.line\.outputs\.lines(?: \|\| '\[0\]')?\)\[/;
 const FIXED = /game-server-tests-[1-4]\b/;
 const CHOOSES = "    uses: ./.github/workflows/server-lines.yml\n";
 const WORKFLOWS = new Map([
@@ -156,9 +158,7 @@ describe("the workflows that choose", () => {
 			expect(inLines(text)).toBe(true);
 			expect(text).toMatch(WAITS);
 			expect(text).toMatch(SHOWS);
-			expect(text).toContain(
-				'group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)['
-			);
+			expect(text).toMatch(IN_ITS_LINE);
 			expect(text).not.toMatch(FIXED);
 		}
 	);

@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: x1000-limits
+  group: x1000-limits${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   line:

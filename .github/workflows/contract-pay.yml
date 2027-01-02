@@ -10,6 +10,10 @@ on:
         description: The parts to run
         default: "normal x1000 mvm"
         type: string
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
   push:
     branches: [main]
     paths:
@@ -22,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: contract-pay
+  group: contract-pay${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   line:
@@ -40,6 +44,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Contracts on three servers
         env:
           PLAYS: ${{ inputs.plays || 'normal x1000 mvm' }}

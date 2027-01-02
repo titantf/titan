@@ -192,12 +192,47 @@ CI:
 | [`desktop-mac-later.yml`](../.github/workflows/desktop-mac-later.yml) | Every push to main, and a timer: when GitHub had no Mac machine for the Mac build of the newest launcher, starts that build in the release's run again; the run adds it to the release (`scripts/release/mac-later.ts`) |
 | [`android.yml`](../.github/workflows/android.yml) | On `android-v*` tags: builds the phone app, signs it with its own key, installs it on an emulator, opens the main pages and signs a demo player in, then drafts the release ("Android app" below). By hand: the same without the key, or a check of a release that is out |
 | [`site-watch.yml`](../.github/workflows/site-watch.yml) | Every 5 minutes from outside: opens an issue when the API does not answer three times in a row, or when no game server got a heartbeat through in 5 minutes, and one when the home page, Play, Market or Docs does not load; comments when it works again. Try it on another address with its `url` input (writes no issue) |
-| [`failed-workflows.yml`](../.github/workflows/failed-workflows.yml) | About every hour: opens one issue for each workflow that has been red on main for 3 hours, and closes it with the run that passes. Leaves out `ci.yml`, runs by hand and cancelled runs (`scripts/ci/failed-workflows.ts`) |
+| [`failed-workflows.yml`](../.github/workflows/failed-workflows.yml) | About every hour: opens one issue for each workflow that has been red on main for 3 hours, and closes it with the run that passes. Leaves out `ci.yml`, runs by hand and cancelled runs (`scripts/ci/failed-workflows.ts`). A failed test on a game server is told at once, see below |
 | [`tsc-nightly.yml`](../.github/workflows/tsc-nightly.yml) | Every night: `tsc` next to `tsrs`, the quicker port that checks every push. Fails when `tsc` finds a type error that `tsrs` did not (`scripts/ci/tsc-nightly.sh`) |
 | [`launcher-packs.yml`](../.github/workflows/launcher-packs.yml) | Every day and when a list changes: fails when a file of the servers' lists (`game/server/*files*.txt`, `*.sha256`) is not in the live launcher packs, so publish the pack before you push a list (`scripts/game/launcher-pack-files.ts`) |
 | [`extension-store.yml`](../.github/workflows/extension-store.yml) | By hand: the browser extension's zips for the Chrome Web Store and Firefox Add-ons, the source package Mozilla asks for (built again and compared), and the store pictures of the real popup, as artifacts. It publishes nothing ([`apps/extension/store/LISTING.md`](../apps/extension/store/LISTING.md)) |
 | [`mvm-presets.yml`](../.github/workflows/mvm-presets.yml) | When the mission code changes: opens and exports every one of Valve's MvM missions, read from titan.tf, and adds each of their waves, squads and robots to another mission. The files are the game's, so they are never kept |
 | [`slender-upstream.yml`](../.github/workflows/slender-upstream.yml) | Every day: reports new commits and releases of the upstream Slender Fortress in an issue, one report per new state. It merges nothing (`game/server/plugins/slender/README.md`) |
+
+### Tests on a game server
+
+These tests start a real TF2 server on a GitHub machine, which takes half an
+hour and more with the wait in line. Push first: the tests that cover your change
+start by themselves after the push. Pushes that wait are tested together, at the
+newest commit. A failed test does not stop a release.
+
+- [`plugin-tests.yml`](../.github/workflows/plugin-tests.yml) runs the plugins'
+  own tests (`scripting/tests/test-*.sp`) that include a file you changed. When
+  no test does, no server starts.
+- The other ones, such as [`law.yml`](../.github/workflows/law.yml), start when
+  a path in their file changes.
+
+Only these wait for their test **before** the push:
+
+- money, trades, items and saved player data: `titan-api`, `titan-economy`,
+  `titan-store`, `titan-items` and the other plugins that pay or save (`SAVED`
+  in `scripts/ci/server-tests.ts`);
+- code that can crash a server: hooks, calls into the game and its memory, and
+  every file in `gamedata/`.
+
+Ask which tests your change needs, and when:
+
+```bash
+bun scripts/ci/server-tests.ts                # what differs here from main
+bun scripts/ci/server-tests.ts <file> <file>  # these files
+```
+
+When a test fails after a push, `failed-workflows.yml` opens an issue within
+minutes. It lists the changes since the last run that passed, with their issues,
+so it also shows in the issue you worked on. A run that fails while that issue is
+still open adds a comment with the changes since the run before. If the change is
+yours, mend it with a new push: the test starts again and the issue closes after
+it passes.
 
 ## Scripts
 

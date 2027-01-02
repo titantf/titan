@@ -3,6 +3,13 @@
 // and nobody heard of it: the launcher packs were red for a day and a half. One issue
 // for each workflow: opened when it has been red for WAIT_HOURS, closed with the run
 // that passes. The same issue opens again when it fails within DAYS after that.
+// A test on a game server runs after the push and its author does not wait for it (#7103):
+// its issue comes at once and names the changes since the last run that passed.
+import { readFileSync } from "node:fs";
+import { spawnSync } from "bun";
+
+import { inLines } from "./server-lines";
+import { pushPaths, takesPatch } from "./server-tests";
 
 /** A push that breaks something is mostly put right within this time. */
 export const WAIT_HOURS = 3;
@@ -25,6 +32,11 @@ const RED = ["failure", "timed_out", "startup_failure"];
 
 const HOUR = 3_600_000;
 const JOBS_NAMED = 10;
+const CHANGES_NAMED = 10;
+/** One commit for changeLines(): hash, author, title and text. */
+const LOG = "%h%x1f%an%x1f%s%x1f%b%x1e";
+const ISSUES = /\b(?:refs|closes|fixes)\b[^\n]*/gi;
+const ISSUE = /#\d+/g;
 const MARK = /<!-- failed-workflow:([\w.-]+) -->/;
 const RUN_PART = /\/actions\/runs\/.*$/;
 const FILE = /^\.github\/workflows\/([\w.-]+)/;
@@ -35,6 +47,7 @@ export interface Run {
 	created_at: string;
 	event: string;
 	head_branch: string | null;
+	head_sha: string;
 	html_url: string;
 	id: number;
 	name: string;
@@ -121,11 +134,33 @@ function redSince(newestFirst: Run[]): number {
 	return Date.parse(row.at(-1)?.updated_at ?? "");
 }
 
+/**
+ * The run that failed just now while the issue was open already, and the result before it:
+ * what came between them can be of somebody who was not told yet.
+ */
+export function failedAgain(
+	newestFirst: Run[],
+	issue: Issue | undefined,
+	ended: number
+): { before: Run | undefined; run: Run } | undefined {
+	const place = newestFirst.findIndex(({ id }) => id === ended);
+	const run = newestFirst[place];
+	if (
+		run &&
+		run.conclusion !== "success" &&
+		issue?.state === "open" &&
+		!issue.body?.includes(`/actions/runs/${ended})`)
+	) {
+		return { before: newestFirst[place + 1], run };
+	}
+}
+
 /** What to do for one workflow. A failure from before its issue was closed is known. */
 export function nextStep(
 	newestFirst: Run[],
 	issue: Issue | undefined,
-	now: number
+	now: number,
+	waitHours = WAIT_HOURS
 ): Step {
 	const [run] = newestFirst;
 	if (!run) {
@@ -135,7 +170,7 @@ export function nextStep(
 	if (run.conclusion === "success") {
 		return open ? "close" : "none";
 	}
-	if (open || now - redSince(newestFirst) < WAIT_HOURS * HOUR) {
+	if (open || now - redSince(newestFirst) < waitHours * HOUR) {
 		return "none";
 	}
 	if (!issue) {
@@ -162,14 +197,60 @@ export function failure(run: Run, jobs: string[]): string {
 	return `[Run ${run.id}](${run.html_url}) of ${at(run.created_at)} (${run.event}).${failed}`;
 }
 
-/** Title and text of a new issue. */
-export function newIssue(file: string, run: Run, jobs: string[]) {
+/**
+ * The changes in `git log --format=LOG`, one line each. Their issues stand outside the
+ * code marks: GitHub then shows this issue there too, where the author sees it.
+ */
+export function changeLines(log: string): string[] {
+	const all = log
+		.split("\x1e")
+		.map((text) => text.trim())
+		.filter(Boolean)
+		.map((text) => {
+			const [sha, author = "", title = "", body = ""] = text.split("\x1f");
+			const issues = new Set(
+				(body.match(ISSUES) ?? []).flatMap((line) => line.match(ISSUE) ?? [])
+			);
+			const named = issues.size > 0 ? `, for ${[...issues].join(", ")}` : "";
+			return `- ${sha} \`${title.replaceAll("`", "'")}\` by ${author.replaceAll("@", "")}${named}`;
+		});
+	const more = all.length - CHANGES_NAMED;
+	return more > 0
+		? [...all.slice(0, CHANGES_NAMED), `- and ${more} older ones`]
+		: all;
+}
+
+/** Nothing when the changes are not known. */
+const suspects = (
+	changes: string[],
+	since = "the last run that passed"
+): string[] =>
+	changes.length > 0
+		? [
+				"",
+				`**Changes since ${since}.** Is one of them yours? Look at the run. A push that mends it starts the test again; when only the machine was at fault, run its failed jobs again.`,
+				"",
+				...changes,
+			]
+		: [];
+
+/** Title and text of a new issue. `atOnce`: a test on a game server. */
+export function newIssue(
+	file: string,
+	run: Run,
+	jobs: string[],
+	{ atOnce = false, changes = [] as string[] } = {}
+) {
+	const late = atOnce
+		? ""
+		: `, and it was not put right within ${WAIT_HOURS} hours`;
 	return {
 		body: [
 			`<!-- failed-workflow:${file} -->`,
-			`**Problem.** The newest result of [${file}](${run.html_url.replace(RUN_PART, "/actions/workflows/")}${file}) on main is a failure, and it was not put right within ${WAIT_HOURS} hours.`,
+			`**Problem.** The newest result of [${file}](${run.html_url.replace(RUN_PART, "/actions/workflows/")}${file}) on main is a failure${late}.`,
 			"",
 			failure(run, jobs),
+			...suspects(changes),
 			"",
 			"**Done when.** The workflow passes on main. This issue then closes by itself, with the run.",
 		].join("\n"),
@@ -210,19 +291,103 @@ async function failedJobs(run: Run): Promise<string[]> {
 		.map(({ name }) => name);
 }
 
+/** What came to main between two runs of a workflow, in the files that start it. */
+function changesBetween(older: Run, newer: Run, paths: string[]): string[] {
+	const git = (...args: string[]) => {
+		const { exitCode, stderr, stdout } = spawnSync(["git", ...args]);
+		if (exitCode !== 0) {
+			throw new Error(`git ${args[0]}: ${stderr.toString()}`);
+		}
+		return stdout.toString();
+	};
+	// The checkout holds one commit. A day more than needed: a commit is older than its push.
+	const since = new Date(Date.parse(older.created_at) - 24 * HOUR);
+	try {
+		git(
+			"fetch",
+			"-q",
+			"--filter=blob:none",
+			`--shallow-since=${since.toISOString()}`,
+			"origin",
+			"main"
+		);
+		return changeLines(
+			git(
+				"log",
+				"--no-merges",
+				`--format=${LOG}`,
+				`${older.head_sha}..${newer.head_sha}`,
+				"--",
+				...paths.map((path) => `:(glob)${path}`)
+			)
+		);
+	} catch (error) {
+		console.error(`::warning::the issue names no changes: ${error}`);
+		return [];
+	}
+}
+
+const textOf = (file: string): string => {
+	try {
+		return readFileSync(`.github/workflows/${file}`, "utf8");
+	} catch {
+		return ""; // no longer on main
+	}
+};
+
+/**
+ * The runs of a workflow to look at. One by hand can have tested a change that is not on
+ * main, when the workflow takes one: its pass says nothing about main.
+ */
+export const runsPath = (file: string, workflow: string): string =>
+	`actions/workflows/${file}/runs?status=completed${
+		inLines(workflow) && takesPatch(workflow) ? "&event=push" : ""
+	}&per_page=50`;
+
+async function tellAgain(
+	file: string,
+	run: Run,
+	before: Run | undefined,
+	issue: Issue | undefined
+): Promise<void> {
+	const changes = before
+		? changesBetween(before, run, pushPaths(textOf(file)))
+		: [];
+	const body = [
+		`Still fails. ${failure(run, await failedJobs(run))}`,
+		...suspects(changes, "the run before"),
+	].join("\n");
+	await api(`issues/${issue?.number}/comments`, "POST", { body });
+}
+
 async function act(
 	step: Step,
 	file: string,
-	run: Run,
+	newestFirst: Run[],
 	issue: Issue | undefined
 ): Promise<void> {
+	const [run] = newestFirst;
+	if (!run) {
+		return;
+	}
+	const workflow = textOf(file);
+	const atOnce = inLines(workflow);
+	const passed = newestFirst.find(({ conclusion }) => conclusion === "success");
+	const changes =
+		atOnce && passed && step !== "close"
+			? changesBetween(passed, run, pushPaths(workflow))
+			: [];
 	if (step === "open") {
-		await api("issues", "POST", newIssue(file, run, await failedJobs(run)));
+		const jobs = await failedJobs(run);
+		await api("issues", "POST", newIssue(file, run, jobs, { atOnce, changes }));
 		return;
 	}
 	const reopen = step === "reopen";
 	const body = reopen
-		? `Fails again. ${failure(run, await failedJobs(run))}`
+		? [
+				`Fails again. ${failure(run, await failedJobs(run))}`,
+				...suspects(changes),
+			].join("\n")
 		: `Passes again: [run ${run.id}](${run.html_url}) of ${at(run.created_at)}.`;
 	const path = `issues/${issue?.number}`;
 	await api(`${path}/comments`, "POST", { body });
@@ -253,25 +418,28 @@ if (import.meta.main) {
 	const files = [...new Set([...failedFiles(failed.flat()), ...watched])];
 	const looks = await Promise.all(
 		files.map(async (file) => {
-			const newestFirst = results(
-				await runsOf(
-					`actions/workflows/${file}/runs?status=completed&per_page=50`
-				)
-			);
+			const workflow = textOf(file);
+			const newestFirst = results(await runsOf(runsPath(file, workflow)));
 			const issue = issues.get(file);
-			const step = nextStep(newestFirst, issue, now);
-			return { file, issue, run: newestFirst[0], step };
+			const wait = inLines(workflow) ? 0 : WAIT_HOURS;
+			const step = nextStep(newestFirst, issue, now, wait);
+			return { file, issue, newestFirst, step };
 		})
 	);
 	let opened = 0;
-	for (const { file, issue, run, step } of looks) {
+	for (const { file, issue, newestFirst, step } of looks) {
+		const [run] = newestFirst;
+		const again = failedAgain(newestFirst, issue, Number(process.env.ENDED));
+		if (again && step === "none" && !dry) {
+			await tellAgain(file, again.run, again.before, issue);
+		}
 		const result = `${file}: ${run?.conclusion ?? "no result"} ${run?.created_at ?? ""}`;
 		opened += step === "open" ? 1 : 0;
 		const late = step === "open" && opened > MOST_NEW;
 		console.log(`${result}, ${late ? "open next time" : step}`);
-		if (run && step !== "none" && !(dry || late)) {
+		if (step !== "none" && !(dry || late)) {
 			// One at a time: GitHub asks for that when something is written.
-			await act(step, file, run, issue);
+			await act(step, file, newestFirst, issue);
 		}
 	}
 	console.log(`${files.length} workflows looked at${dry ? ", dry run" : ""}`);

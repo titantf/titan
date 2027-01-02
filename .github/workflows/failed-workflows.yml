@@ -1,5 +1,6 @@
 # Opens one issue for each workflow that stays red on main for more than 3 hours, and closes it with the run that
 # passes (titantf/titan#5280). Before this, a check on a timer or a path-filtered one could be red for days unseen.
+# A test on a game server that fails after a push is told at once: its author did not wait for it (#7103).
 # Left out: ci.yml, runs by hand and cancelled runs (scripts/ci/failed-workflows.ts). GitHub starts timed runs of this
 # repository hours late, so an issue can come later than that.
 name: Failed workflows
@@ -12,6 +13,21 @@ on:
     paths:
       - scripts/ci/failed-workflows.ts
       - .github/workflows/failed-workflows.yml
+  # The tests on a game server, by name; failed-workflows.test.ts says when one is missing. Like a timed run
+  # this starts main's own file and reads nothing of the run that failed but its result.
+  workflow_run:
+    types: [completed]
+    branches: [main]
+    workflows:
+      - "* server"
+      - Consumables in Slender Fortress
+      - Death Ragdolls on robots
+      - First Workshop map after a start
+      - Mute with voice chat on
+      - MvM players in the middle of a wave
+      - Neutral robots on the scoreboard
+      - Supply props against their models
+      - Weapon hooks and a plugin update
   workflow_dispatch:
     inputs:
       dry:
@@ -24,13 +40,15 @@ permissions:
   contents: read
   issues: write
 
-concurrency:
-  group: failed-workflows
-  cancel-in-progress: false
-
 jobs:
   look:
-    if: github.repository == 'titantf/titan'
+    if: >-
+      github.repository == 'titantf/titan' && (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+      contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)))
+    # Of the job, not of the workflow: a run for a test that passed is skipped and waits for nobody. None that
+    # waits is replaced: each tells of another failure.
+    concurrency: { group: failed-workflows, queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -43,4 +61,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DRY: ${{ inputs.dry || false }}
+          ENDED: ${{ github.event.workflow_run.id }}
         run: bun scripts/ci/failed-workflows.ts
