@@ -12,6 +12,19 @@ def hertz_of(note):
     return 440 * 2 ** ((note - 69) / 12)
 
 
+def drum_tone(x, around, rate=RATE):
+    """The main tone of a kettledrum near the note `around`: its overtones are no multiples of it, which misleads YIN."""
+    found = []
+    for start in (0.15, 1.0, 2.0):
+        piece = x[int(start * rate) : int((start + 1.2) * rate)]
+        if len(piece) < 0.6 * rate:
+            continue
+        power = np.abs(np.fft.rfft((piece - piece.mean()) * np.hanning(len(piece)), 1 << 19))
+        note = note_of(np.maximum(np.arange(len(power)) * rate / (1 << 19), 1.0))
+        found.append(float(note[np.argmax(np.where(np.abs(note - around) < 2.5, power, 0))]))
+    return (float(np.median(found)), 0.0) if found else (None, 1.0)
+
+
 def frame_pitch(x, low, high, rate=RATE):
     """(note, doubt 0 to 1) of one piece of sound, looked for between the frequencies low and high."""
     longest = int(rate / low) + 2

@@ -61,12 +61,14 @@ def perform(part, instrument, stem):
         joins = bool(part.slur and after and abs(after.beat - n.beat - n.beats) < 0.02)
         joins = joins and not set(".\\") & set(n.marks) and not set(".'>*") & set(after.marks)
         length = end - start
+        # How far a section may ring into the next note: not through the whole of a quick one.
+        room = float(np.clip((CLOCK.seconds(after.beat + after.beats) - CLOCK.seconds(after.beat) - 0.15) / 0.25, 0, 1)) if joins else 1.0
         if "." in n.marks:
             length = min(max(length * 0.5, 0.09), 0.2)
         elif name in RINGS:
             length = max(length, RINGS[name])
         elif joins:
-            length += 0.05 if name in SECTION | {"basses"} else 0.02
+            length += 0.05 * room if name in SECTION | {"basses"} else 0.02
         elif name == "pizz":
             length *= 0.96
         else:
@@ -98,7 +100,7 @@ def perform(part, instrument, stem):
             loud = -30 + LOUD_RANGE * force + rng.normal(0, 0.6)
             if name == "piano" and len(n.pitches) > 1:
                 loud += 1.5 if k == len(n.pitches) - 1 else -0.8
-            fall = {"piano": 0.14, "harp": 0.7, "glock": 0.8, "pizz": 0.07}.get(name, 0.11 if name in SECTION | {"basses"} else 0.07)
+            fall = {"piano": 0.14, "harp": 0.7, "glock": 0.8, "pizz": 0.07}.get(name, 0.045 + 0.065 * room if name in SECTION | {"basses"} else 0.07)
             if "." in n.marks or (joins and name not in SECTION | {"basses"}):
                 fall = 0.05
             out = play(sound, p, length + lead, loud, rng, skip=skip, rise=rise, fall=fall, marks=n.marks, swell=swell,
@@ -170,12 +172,12 @@ def main(group, recordings, target):
         tuning = instrument.tuning()
         report.lines[f"tuning: {name}"] = tuning
         for style, t in tuning.items():
-            if t["heard"] >= 5 and abs(t["middle"]) > 0.5:
+            # The set's notes for the timpani are rough; the sampler tunes each of those recordings by its own tone.
+            if t["heard"] >= 5 and abs(t["middle"]) > (1 if style.startswith("timpani") else 0.5):
                 report.wrong.append(f"{name}, {style}: sounds {t['middle']} semitones from the notes in its file names")
         if name == "kit":
             hits = {"drums": [h + (None,) for h in drums.kit()]}
         elif name == "orchestra":
-            report.lines["timpani"] = instrument.drums
             every = drums.orchestra()
             hits = {who: [h for h in every if h[1].startswith("timpani") == (who == "timpani")] for who in ("timpani", "cymbals")}
         else:

@@ -6,7 +6,7 @@ import soundfile
 from scipy.signal import butter, lfilter
 
 from loudness import RATE, weigh
-from pitch import pitch
+from pitch import drum_tone, pitch
 from samples import INSTRUMENTS, read_name
 
 SECTION = {"violins", "violas", "cellos"}
@@ -41,11 +41,16 @@ class Sound:
         power = np.mean(part[: max(len(part) // size, 1) * size].reshape(-1, min(size, len(part)) * 2) ** 2, axis=1) + 1e-12
         self.level = 10 * np.log10(np.mean(power if folder.struck else power[power > power.max() / 10]))
         self.heard, self.doubt = None, 1.0
-        if named is not None or self.file.startswith("Timpani"):
+        if self.file.startswith("Timpani"):
+            self.heard, self.doubt = drum_tone(self.data.mean(axis=1), named, self.rate)
+        elif named is not None:
             a = 0.12 if folder.struck else self.attack + 0.1
             tone = self.data[int(a * self.rate) : int((a + 1.0) * self.rate)].mean(axis=1)
-            self.heard, self.doubt = pitch(tone, named if named is not None else 46, self.rate)
+            self.heard, self.doubt = pitch(tone, named, self.rate)
+        self.off = self.heard - named if self.heard is not None else None
         self.note = named
+        if self.file.startswith("Timpani") and self.heard is not None:  # hits and rolls were tuned apart: go by the ear
+            self.note = self.named = self.heard
 
     def longer(self, seconds):
         """The data, made longer by going round its steady middle when a note is held past the recording's end."""
@@ -77,25 +82,13 @@ class Instrument:
             for s in sounds:
                 if s.silent:
                     raise SystemExit(f"::error::{name}: {s.file} is silent")
-            if name == "orchestra" and style.startswith("timpani"):
-                self._name_timpani(sounds)
             self.styles[style] = sounds
-
-    def _name_timpani(self, sounds):
-        """The drums' files carry no note: each drum gets the pitch most of its hits are heard at."""
-        for drum in {s.file[:8] for s in sounds}:
-            mine = [s for s in sounds if s.file[:8] == drum]
-            known = getattr(self, "drums", {}).get(drum)
-            note = known or round(float(np.median([s.heard for s in mine if s.heard is not None])))
-            for s in mine:
-                s.note = s.named = note
-            self.drums = {**getattr(self, "drums", {}), drum: note}
 
     def tuning(self):
         """Per style: how far the pitches heard are from the names of the files, in semitones."""
         report = {}
         for style, sounds in self.styles.items():
-            off = [s.heard - s.named for s in sounds if s.named is not None and s.heard is not None and s.doubt < 0.35]
+            off = [s.off for s in sounds if s.off is not None and s.doubt < 0.35]
             if off:
                 report[style] = {"recordings": len(sounds), "heard": len(off), "middle": round(float(np.median(off)), 2),
                                  "worst": round(float(max(off, key=abs)), 2)}

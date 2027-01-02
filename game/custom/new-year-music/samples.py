@@ -63,13 +63,16 @@ INSTRUMENTS = {
     },
     "orchestra": {
         "timpani": ONE("Percussion/Timpani", r"^Timpani(?P<drum>\d)_Hit_v(?P<layer>\d)_rr(?P<take>\d)_Sum", struck=True),
-        "timpani_roll": ONE("Percussion/Timpani/Rolls", r"^Timpani(?P<drum>\d)_Roll_v(?P<layer>\d)_rr(?P<take>\d)_Sum"),
+        # Without the fifth drum's rolls: they have no clear pitch.
+        "timpani_roll": ONE("Percussion/Timpani/Rolls", r"^Timpani(?P<drum>[1-4])_Roll_v(?P<layer>\d)_rr(?P<take>\d)_Sum"),
         "swell_long": Folder("vcsl", "Idiophones/Struck Idiophones/Suspended Cymbal 1", r"^(?P<drum>susCymb1_cresc_4s)\.wav$", seconds=12),
         "swell": Folder("vcsl", "Idiophones/Struck Idiophones/Suspended Cymbal 1", r"^(?P<drum>susCymb1_cresc_2s)\.wav$", seconds=10),
         "clash": Folder("vcsl", "Idiophones/Struck Idiophones/Clash Cymbals 2", r"^(?P<drum>cymbal_crash2)_(?P<layer>mp|f|fff)(?P<take>\d)\.wav$",
                         struck=True),
     },
 }
+# The drums' files carry no note. These are the ones in the set's own Timpani.sfz.
+TIMPANI = {"1": 42, "2": 46, "3": 49, "4": 52, "5": 54}
 STEPS = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
 LOUDER = {"pp": 0, "p": 1, "mp": 2, "m": 3, "mf": 4, "f": 5, "ff": 6, "fff": 7}
 
@@ -86,5 +89,7 @@ def read_name(folder, filename):
         pitch = STEPS[name] + 12 * (int(has["oct"]) - 3) + folder.low
         if not folder.keep[0] <= pitch <= folder.keep[1]:
             return None
+    elif filename.startswith("Timpani"):
+        pitch = TIMPANI[has["drum"]]
     layer = has["layer"] or "0"
     return pitch, int(layer) if layer.isdigit() else LOUDER[layer], has["take"] or "1", has["drum"] or "", has["mic"] or ""
