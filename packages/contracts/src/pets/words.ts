@@ -12,6 +12,7 @@ import type { PetCopyView, PetPerkAmount } from "./copy-view";
 import { petGenderText } from "./gender";
 import { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
 import type { PetMood, PetPerk } from "./genes";
+import { PET_NORMAL_SKINS } from "./picture";
 import { petLittersText } from "./rest";
 
 /** A name for each of PET_COLOURS, in the same order. */
@@ -99,19 +100,6 @@ export const petColourName = (colour: string): string =>
 /** "Calm Snowfall"; "" for a pet without an effect. */
 export const petEffectName = (effect: string): string =>
 	nameIn(PET_EFFECTS, PET_EFFECT_NAMES, effect);
-
-/**
- * The skin a species normally has where that is not 0, by its number: a copy of
- * those in ./species-rows (the test compares them).
- */
-export const PET_NORMAL_SKINS: Readonly<Record<number, number>> = {
-	9: 7,
-	10: 6,
-	11: 11,
-	12: 15,
-	13: 3,
-	72: 2,
-};
 
 /** "Number 2"; "" for the skin its species normally has. */
 const otherSkin = ({ skin, species }: PetCopyView): string =>

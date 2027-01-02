@@ -6,6 +6,7 @@
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
+import { petCopyPicture } from "@hype/contracts/pets/picture";
 
 import { asPresent, insideOf } from "../present";
 import type { ShownItem, Tf2PreviewItem } from "./preview-data";
@@ -71,7 +72,8 @@ export function shownItem(site: SiteItem): ShownItem {
 		count: item.count ?? null,
 		description: item.description ?? undefined,
 		function: item.function ?? item.effect ?? undefined,
-		image: item.image ?? null,
+		// A pet is drawn in the skin this copy has (#6996).
+		image: item.pet ? petCopyPicture(item.pet) : (item.image ?? null),
 		inside: inside ? shownItem(inside) : undefined,
 		// With an `itemId` field, `id` is the copy or the row, not the item.
 		itemId: item.itemId === undefined ? (item.id ?? null) : item.itemId,

@@ -10,6 +10,8 @@ import { parseTitleGradient } from "@hype/contracts/title-gradient-spec";
 export interface ColouredCopy {
 	function?: string | null;
 	paint?: ItemPaint | null;
+	/** A pet has a tint of its own; "" for none. */
+	pet?: { colour: string } | null;
 	quality?: string | null;
 	styles?: ItemStylesView | null;
 }
@@ -36,10 +38,14 @@ export const isStill = (item: ColouredCopy): boolean =>
 	Boolean(item.styles?.picked.includes("still"));
 
 /**
- * The colour or gradient a copy is drawn in: its paint, else its own function.
+ * The colour or gradient a copy is drawn in: a pet's tint, else its paint, else
+ * its own function.
  * One plain colour where its owner picked still colours.
  */
 export function drawnSpec(item: ColouredCopy): string | null | undefined {
+	if (item.pet) {
+		return item.pet.colour;
+	}
 	const spec = item.paint?.spec ?? item.function;
 	return isStill(item) && parseTitleGradient(spec) ? plainColour(item) : spec;
 }

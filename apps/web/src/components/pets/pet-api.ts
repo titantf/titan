@@ -200,7 +200,7 @@ export function useFeedPet(petId: string) {
 	);
 }
 
-/** The answer goes straight into the open window. */
+/** The answer goes straight into the open window; the worn pet is read again. */
 export function useSetPetLook() {
 	const client = useQueryClient();
 	return usePetWrite<SetPetLookRequest, SetPetLookResponse>(
@@ -215,6 +215,7 @@ export function useSetPetLook() {
 				LOOKS_KEY,
 				(before) => before && { ...before, look }
 			);
+			client.invalidateQueries({ exact: true, queryKey: PETS_KEY });
 		}
 	);
 }

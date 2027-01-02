@@ -40,12 +40,14 @@ const TRIP: Expedition = {
 	pets: [
 		{
 			colour: "",
+			effect: "",
 			gender: "female",
 			generation: 1,
 			name: "Rex",
 			rarity: "Rare",
 			serial: 7,
 			size: 100,
+			skin: 0,
 			species: 1,
 			speciesName: "Seal",
 			unusual: null,

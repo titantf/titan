@@ -16,6 +16,8 @@ export const PET_PARTNERS_LISTED = 100;
 export interface FamilyPet {
 	/** Tint "RRGGBB"; "" for none. */
 	colour: string;
+	/** Particle system on it; "" for none, and for an Unusual pet. */
+	effect: string;
 	gender: PetGender;
 	/** 1 for a pet nobody bred. */
 	generation: number;
@@ -25,6 +27,8 @@ export interface FamilyPet {
 	serial: number;
 	/** Percent of the species' normal size. */
 	size: number;
+	/** Skin number of the model. */
+	skin: number;
 	/** Its number in pets.cfg. */
 	species: number;
 	speciesName: string;

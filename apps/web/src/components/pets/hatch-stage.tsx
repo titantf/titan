@@ -67,7 +67,7 @@ export function HatchStage({
 			<span className="hatch-glow" />
 			{rays ? <span className="hatch-rays" /> : null}
 			<div className="hatch-pet">
-				<PetPortrait item={item} pet={pet} />
+				<PetPortrait item={item} pet={{ ...pet, unusual }} />
 			</div>
 			<div className="hatch-egg">
 				<EggHalf half="bottom" src={egg} />

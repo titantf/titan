@@ -21,12 +21,14 @@ const inventoryId = z.string().regex(/^[0-9a-f]{24}$/i);
 
 const familyPetSchema = z.object({
 	colour: z.string(),
+	effect: z.string(),
 	gender: z.enum(PET_GENDERS),
 	generation: z.number(),
 	name: z.string(),
 	rarity: z.enum(PET_RARITIES),
 	serial: z.number(),
 	size: z.number(),
+	skin: z.number(),
 	species: z.number(),
 	speciesName: z.string(),
 	unusual: z.object({ id: z.number(), name: z.string() }).nullable(),

@@ -66,12 +66,14 @@ const waitingEgg = (kind) => ({
 
 const familyOf = ({ own }) => ({
 	colour: own.colour,
+	effect: own.effect,
 	gender: own.gender,
 	generation: own.generation,
 	name: own.name,
 	rarity: own.rarity,
 	serial: own.serial,
 	size: own.size,
+	skin: own.skin,
 	species: own.species,
 	speciesName: own.speciesName,
 	unusual: own.unusual,

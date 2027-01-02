@@ -7,7 +7,12 @@ import { PET_SPECIES } from "@hype/contracts/pets/species";
 import { UNUSUAL_HAT_ROWS } from "@hype/contracts/unusual-hat-rows";
 
 import { petKindLook } from "./pet-kind-look";
-import { PET_EFFECT_IDS, PETS_WITH_A_MODEL, petModelOf } from "./pet-model";
+import {
+	PET_EFFECT_IDS,
+	PETS_WITH_A_MODEL,
+	petEffectView,
+	petModelOf,
+} from "./pet-model";
 
 describe("the models of the pets", () => {
 	test("every number up to the last file is a species of the game", () => {
@@ -49,4 +54,14 @@ test("every small effect of a pet has TF2's number", () => {
 	for (const system of PET_EFFECTS.filter(Boolean)) {
 		expect(PET_EFFECT_IDS[system]).toBe(ids.get(system) ?? 0);
 	}
+});
+
+test("an Unusual effect goes before the small one, as in the game", () => {
+	const snow = { effect: "unusual_calmsnowfall_parent" };
+	const flames = { id: 13, name: "Burning Flames" };
+	expect(petEffectView(snow, null)).toEqual({ id: 396, name: "Calm Snowfall" });
+	expect(petEffectView(snow, flames)).toBe(flames);
+	expect(petEffectView({ effect: "" }, null)).toBeNull();
+	expect(petEffectView(null, flames)).toBe(flames);
+	expect(petEffectView(null, null)).toBeNull();
 });

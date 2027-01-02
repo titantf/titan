@@ -107,6 +107,14 @@ export const petsResponseSchema = z.object({
 			name: z.string(),
 		})
 	),
+	look: z
+		.object({
+			colour: z.string(),
+			skin: z.number(),
+			species: z.number(),
+			speciesName: z.string(),
+		})
+		.nullable(),
 	page: z.number(),
 	pages: z.number(),
 	pets: z.array(ownPetSchema),

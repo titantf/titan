@@ -16,6 +16,7 @@ import {
 } from "@/lib/testing/render-with-switches";
 
 import { FamilyTreeView } from "../family-tree";
+import { PetPortrait } from "../pet-portrait";
 import { BredEggCard } from "./bred-egg-card";
 import { BreedingOdds, BreedingTerms } from "./breeding-odds";
 import { blockedBy, ownReason, whyNot } from "./breeding-words";
@@ -79,12 +80,14 @@ const pet = (over: Partial<OwnPet> = {}): OwnPet => ({
 
 const relative = (over: Partial<FamilyPet> = {}): FamilyPet => ({
 	colour: "",
+	effect: "",
 	gender: "female",
 	generation: 1,
 	name: "",
 	rarity: "Rare",
 	serial: 7,
 	size: 100,
+	skin: 0,
 	species: 1,
 	speciesName: "Seal",
 	unusual: null,
@@ -116,6 +119,13 @@ const ODDS: PetBreedingOddsResponse = {
 };
 
 const html = (node: ReactNode) => renderWithSwitches(node, allSwitches(true));
+
+test("a pet is drawn in its own skin (#6996)", () => {
+	const portrait = (skin: number) =>
+		html(<PetPortrait item={pet().item} pet={relative({ skin })} />);
+	expect(portrait(0)).toContain("seal.webp");
+	expect(portrait(2)).toContain("seal-2.webp");
+});
 
 /** A shared `Button` that is off keeps focus, so it is never natively disabled. */
 const OFF = 'aria-disabled="true"';

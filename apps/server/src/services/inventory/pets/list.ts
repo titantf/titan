@@ -28,6 +28,7 @@ import {
 
 import type { ClientSession, Id, StoreItemDoc } from "../items";
 import { growingEgg } from "./bred-pets";
+import { type PlusUntil, wornPetLook } from "./look";
 import { petStock } from "./stock";
 import { petTitleStock, wornPetTitles } from "./title-views";
 import { ownPetView, PET_ROW_FIELDS, type PetRow, petView } from "./views";
@@ -98,7 +99,11 @@ export async function ownViews(
 }
 
 /** One page of a player's own pets, the worn one, and what they can feed, hatch and put on. */
-export async function myPets(userId: Id, page: number): Promise<PetsResponse> {
+export async function myPets(
+	userId: Id,
+	page: number,
+	plusUntil?: PlusUntil
+): Promise<PetsResponse> {
 	const filter = livePets({ userId });
 	const [rows, wornId, total, stock, titles] = await Promise.all([
 		InventoryItemModel.find(filter, PET_ROW_FIELDS)
@@ -121,15 +126,17 @@ export async function myPets(userId: Id, page: number): Promise<PetsResponse> {
 		wornOne ? [...rows, wornOne] : rows,
 		worn
 	);
+	const wornPet = views.find((pet) => pet.id === worn);
 	const pets = wornOne ? views.filter((pet) => pet.id !== worn) : views;
 	return {
 		...stock,
+		look: await wornPetLook(userId, plusUntil, wornPet),
 		page,
 		pages: Math.max(1, Math.ceil(total / PETS_PER_PAGE)),
 		pets,
 		titles,
 		total,
-		worn: views.find((pet) => pet.id === worn) ?? null,
+		worn: wornPet ?? null,
 	};
 }
 

@@ -21,6 +21,21 @@ const VISITOR = '\\"initial\\":null,\\"signedIn\\":false';
 const playersPanel = (html) =>
 	html.replace(VISITOR, VISITOR.replace("false", "true"));
 
+/** The worn pet has another skin than its species (#6996), a colour and an effect. */
+const WORN = {
+	colour: "F783AC",
+	effect: "unusual_calmsnowfall_parent",
+	size: 109,
+	skin: 1,
+	species: 7,
+	speciesName: "Baby Seal (Turtle)",
+	unusual: null,
+};
+const WORN_ITEM = {
+	image: "art/pets/items/baby-seal-turtle.webp",
+	name: WORN.speciesName,
+};
+
 const food = (key, name, fill, count) => ({
 	count,
 	fill,
@@ -140,7 +155,12 @@ export const quick =
 					: [];
 			}),
 		});
-		const withFood = (pet) => ({ ...pet, food: fed });
+		const withFood = (pet) => ({
+			...pet,
+			...WORN,
+			food: fed,
+			item: { ...pet.item, ...WORN_ITEM },
+		});
 		const myPets = () => {
 			const list = set.reads["/api/pets"]();
 			return {

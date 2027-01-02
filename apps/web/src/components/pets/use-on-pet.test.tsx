@@ -98,6 +98,7 @@ const PUT_ON: PetUse = { titleId: TITLE.id };
 const answer = (over: Partial<PetsResponse> = {}): PetsResponse => ({
 	eggs: [],
 	foods: [FISHCAKE],
+	look: null,
 	page: 1,
 	pages: 1,
 	pets: [BOB, REX],

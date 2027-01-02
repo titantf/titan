@@ -16,6 +16,7 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
+import { petEffectView } from "@/components/pets/pet-model";
 import { LazyPetStatBars } from "@/components/pets/pet-stat-bars-lazy";
 import { WishButton } from "@/components/wishlist/wish-button";
 import { GiftGlyph } from "../gift-badge";
@@ -110,7 +111,7 @@ function CardPicture({
 		// A broken Exotic weapon keeps its cracked picture: no robot over it.
 		<CardStage item={item} weapon={broken ? null : details?.weapon}>
 			<div aria-hidden className="item-tip-art relative" data-unusual={unusual}>
-				<UnusualBehind unusual={item.unusual} />
+				<UnusualBehind unusual={petEffectView(item.pet, item.unusual)} />
 				<PreviewPicture className={brokenArt(wear)} item={item} />
 				{broken ? <BrokenMark className="dark rounded-lg" /> : null}
 				<ShinyMark shiny={item.shiny} />

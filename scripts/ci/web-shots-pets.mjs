@@ -253,6 +253,7 @@ export const pets = (viewer, inventory) => () => {
 	const list = () => ({
 		eggs: state.hatched ? [] : [{ count: 1, id: EGG.id, item: itemOf(EGG) }],
 		foods: [SANDVICH],
+		look: null,
 		page: 1,
 		pages: 1,
 		pets: mine().map((id) => ownPet(state, id)),

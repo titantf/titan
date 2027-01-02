@@ -38,6 +38,7 @@ import {
 	unequipSlot,
 } from "../loadout";
 import { getLoadout, getLoadoutSlot } from "../loadout-read";
+import { myPets } from "./list";
 import { setPetLook } from "./look";
 import { givePet, testPet } from "./testing";
 
@@ -176,6 +177,24 @@ describe("the look", () => {
 		expect((await gameSlot(0, ended))?.pet?.look).toBeUndefined();
 		expect((await gameSlot())?.pet?.look).toBeUndefined();
 		expect((await gameSlot(0, later()))?.pet?.look).toBe(YETI);
+	});
+
+	test("is told with the pets, in the colour of the worn one (#6996)", async () => {
+		const shown = async (plusUntil?: Date) =>
+			(await myPets(player.userId, 1, plusUntil)).look;
+		await setPetLook(player, undefined, SCOUT);
+		expect(await shown()).toBeNull();
+		const { id } = await givePet(player);
+		await wear(id);
+		expect(await shown()).toEqual({
+			colour: "74C0FC",
+			skin: 0,
+			species: SCOUT,
+			speciesName: "Scout",
+		});
+		await setPetLook(player, later(), YETI);
+		expect(await shown()).toBeNull();
+		expect((await shown(later()))?.species).toBe(YETI);
 	});
 
 	test("is never a skin that a pet cannot have", async () => {

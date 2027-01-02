@@ -8,9 +8,10 @@ import type {
 	PetLookOption,
 	PetLooksResponse,
 	SetPetLookResponse,
+	WornPetLook,
 } from "@hype/contracts/pets/api";
 import { petPicture } from "@hype/contracts/pets/picture";
-import { petSpecies } from "@hype/contracts/pets/species";
+import { petSkins, petSpecies } from "@hype/contracts/pets/species";
 import { GameCosmeticsModel } from "@hype/db";
 import { PET_LOOKS, petLook } from "@hype/game-contract";
 
@@ -18,7 +19,7 @@ import { isPlusActive } from "../../core/badges";
 import { InventoryError } from "../errors";
 import type { Id, Owner } from "../items";
 
-type PlusUntil = Date | null | undefined;
+export type PlusUntil = Date | null | undefined;
 
 const optionsFor = (plusUntil: PlusUntil): PetLookOption[] => {
 	const member = isPlusActive(plusUntil);
@@ -37,6 +38,46 @@ const optionsFor = (plusUntil: PlusUntil): PetLookOption[] => {
 			: [];
 	});
 };
+
+/**
+ * Number of the look a player picked for their pet; undefined for its own look
+ * and for a Titan+ skin while they have no Titan+. The pick stays stored, so it
+ * is back with the next Titan+.
+ */
+export async function pickedLook(
+	userId: Id,
+	plusUntil: PlusUntil
+): Promise<number | undefined> {
+	const doc = await GameCosmeticsModel.findOne(
+		{ userId },
+		{ petLook: 1 }
+	).lean<{ petLook?: string }>();
+	const look = petLook(doc?.petLook);
+	return look && (!look.plus || isPlusActive(plusUntil))
+		? look.species
+		: undefined;
+}
+
+/**
+ * The look of the worn pet in game, null for its own: the player skin in its
+ * normal skin, in the pet's colour when both can be tinted (pet.sp, ApplyDye).
+ */
+export async function wornPetLook(
+	userId: Id,
+	plusUntil: PlusUntil,
+	pet: { colour: string } | undefined
+): Promise<WornPetLook | null> {
+	const look = pet ? await pickedLook(userId, plusUntil) : undefined;
+	const species = look ? petSpecies(look) : null;
+	return pet && species
+		? {
+				colour: species.colourable ? pet.colour : "",
+				skin: petSkins(species)[0] ?? species.skin,
+				species: species.id,
+				speciesName: species.name,
+			}
+		: null;
+}
 
 /** What a player picked, and every look with whether it is theirs to pick. */
 export async function petLooks(

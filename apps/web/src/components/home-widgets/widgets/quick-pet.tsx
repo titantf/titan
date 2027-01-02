@@ -1,7 +1,11 @@
 "use client";
 
 import { PET_ITEM_TYPE } from "@hype/contracts/pets";
-import type { OwnPet, PetFoodStock } from "@hype/contracts/pets/api";
+import type {
+	OwnPet,
+	PetFoodStock,
+	WornPetLook,
+} from "@hype/contracts/pets/api";
 import {
 	isPetFull,
 	PET_FOOD_MAX,
@@ -135,9 +139,12 @@ function FeedButtons({
 /** The worn pet: who it is, how full it is, and its food. */
 function WornPet({
 	foods,
+	look,
 	pet,
 }: {
 	foods: readonly PetFoodStock[];
+	/** The player skin it is shown as in game (#366). */
+	look: WornPetLook | null;
 	pet: OwnPet;
 }) {
 	const t = useT();
@@ -153,7 +160,16 @@ function WornPet({
 					className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-foreground/[0.06] outline-none hover:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring"
 					href={`/inventory/me?inspect=${pet.id}` as Route}
 				>
-					<PetPortrait className="size-12" item={pet.item} pet={pet} />
+					<PetPortrait
+						className="size-12"
+						item={pet.item}
+						pet={{
+							...pet,
+							...look,
+							// In game the effect of its title goes before its small one.
+							unusual: pet.unusual ?? pet.title?.unusual,
+						}}
+					/>
 				</Link>
 				<div className="min-w-0 flex-1 space-y-1.5">
 					<p className="flex items-baseline justify-between gap-2 text-sm">
@@ -215,7 +231,7 @@ export function QuickPet() {
 	const state = quickPetState(data, !minor);
 	const height = roomy ? "h-11" : "h-8";
 	if (state.kind === "worn") {
-		return <WornPet foods={data.foods} pet={state.pet} />;
+		return <WornPet foods={data.foods} look={data.look} pet={state.pet} />;
 	}
 	if (state.kind === "choose") {
 		return (

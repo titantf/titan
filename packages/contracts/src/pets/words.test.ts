@@ -7,11 +7,11 @@ import { petCopySchema } from "./copy-schema";
 import { type PetCopyView, petCopyView } from "./copy-view";
 import { isPublicDoc, PETS_DOC } from "./docs";
 import { PET_COLOURS, PET_EFFECTS, type PetGenes } from "./genes";
+import { PET_NORMAL_SKINS } from "./picture";
 import { PET_SPECIES } from "./species";
 import {
 	PET_COLOUR_NAMES,
 	PET_EFFECT_NAMES,
-	PET_NORMAL_SKINS,
 	petBrief,
 	petFacts,
 	petLines,

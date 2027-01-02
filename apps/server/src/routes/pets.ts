@@ -89,7 +89,7 @@ export const petsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Your pets, the highest level first, 100 a page, with the one you wear and the foods, eggs and pet titles you have. Wrapped presents are left out.",
+				"Your pets, the highest level first, 100 a page, with the one you wear, the player skin it is shown as, and the foods, eggs and pet titles you have. Wrapped presents are left out.",
 			response: petsResponseSchema,
 			summary: "Your pets",
 			tags: ["inventory"],
@@ -97,7 +97,14 @@ export const petsRoutes = new Hono<AppEnv>()
 		requireUser,
 		readLimit,
 		validate("query", pageQuery),
-		async (c) => c.json(await myPets(me(c).userId, c.req.valid("query").page))
+		async (c) =>
+			c.json(
+				await myPets(
+					me(c).userId,
+					c.req.valid("query").page,
+					currentProfile(c).plusUntil
+				)
+			)
 	)
 	.post(
 		"/hatch",

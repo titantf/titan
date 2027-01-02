@@ -7,8 +7,10 @@ import { type PetGender, petGender } from "@hype/contracts/pets/gender";
 import {
 	type PetGenes,
 	petColour,
+	petEffect,
 	petRarity,
 	petSize,
+	petSkin,
 } from "@hype/contracts/pets/genes";
 import { petSpecies } from "@hype/contracts/pets/species";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
@@ -129,19 +131,22 @@ export function familyPet(
 	names: ReadonlyMap<number, string>
 ): FamilyPet[] {
 	const species = petSpecies(id);
+	const effect = unusualView(unusual);
 	return species
 		? [
 				{
 					colour: petColour(genes, species),
+					effect: effect ? "" : petEffect(genes),
 					gender,
 					generation,
 					name: names.get(serial) ?? "",
 					rarity: petRarity(genes),
 					serial,
 					size: petSize(genes, species),
+					skin: petSkin(genes, species),
 					species: species.id,
 					speciesName: species.name,
-					unusual: unusualView(unusual),
+					unusual: effect,
 				},
 			]
 		: [];

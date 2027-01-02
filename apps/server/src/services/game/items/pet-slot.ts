@@ -21,14 +21,10 @@ import {
 	unusualGameSpec,
 	unusualView,
 } from "@hype/contracts/unusual-effect-list";
-import { GameCosmeticsModel, InventoryItemModel } from "@hype/db";
-import {
-	type LoadoutSlotView,
-	type PetSlot,
-	petLook,
-} from "@hype/game-contract";
+import { InventoryItemModel } from "@hype/db";
+import type { LoadoutSlotView, PetSlot } from "@hype/game-contract";
 
-import { isPlusActive } from "../../core/badges";
+import { pickedLook } from "../../inventory/pets/look";
 import { wornPetTitles } from "../../inventory/pets/title-views";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
 import type { ObjectId } from "../core/types";
@@ -92,25 +88,6 @@ function unusualFields({
 	const spec = unusualGameSpec(unusual);
 	const name = unusualView(unusual)?.name;
 	return spec && name ? { unusual: spec, unusualName: name } : {};
-}
-
-/**
- * Number of the look a player picked for their pet; undefined for its own look
- * and for a Titan+ skin while they have no Titan+. The pick stays stored, so it
- * is back with the next Titan+.
- */
-async function pickedLook(
-	userId: ObjectId,
-	plusUntil: Date | null | undefined
-): Promise<number | undefined> {
-	const doc = await GameCosmeticsModel.findOne(
-		{ userId },
-		{ petLook: 1 }
-	).lean<{ petLook?: string }>();
-	const look = petLook(doc?.petLook);
-	return look && (!look.plus || isPlusActive(plusUntil))
-		? look.species
-		: undefined;
 }
 
 /**

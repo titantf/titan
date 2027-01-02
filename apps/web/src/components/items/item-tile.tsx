@@ -15,6 +15,7 @@ import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { UnusualBehind } from "@/components/items/unusual-look";
 import { WearMark, wearText } from "@/components/items/weapon-wear";
+import { petEffectView } from "@/components/pets/pet-model";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { formatNumber } from "@/lib/format";
 
@@ -320,7 +321,9 @@ export function ItemTile({
 			.join(", ");
 	const picture: ReactNode = (
 		<>
-			{effect ? <UnusualBehind unusual={item.unusual} /> : null}
+			{effect ? (
+				<UnusualBehind unusual={petEffectView(item.pet, item.unusual)} />
+			) : null}
 			<ItemPicture
 				className={brokenArt(item.wear)}
 				copyId={copy.wrap ? undefined : copyId}

@@ -141,10 +141,21 @@ export interface PetTitleStock {
 	unusual: UnusualEffectView | null;
 }
 
+/**
+ * What the game shows of the worn pet in place of its own look (#366). Its size
+ * and its effect stay.
+ */
+export type WornPetLook = Pick<
+	PetView,
+	"colour" | "skin" | "species" | "speciesName"
+>;
+
 /** `GET /api/pets?page=1`. Wrapped presents are left out everywhere. */
 export interface PetsResponse {
 	eggs: PetEggStock[];
 	foods: PetFoodStock[];
+	/** The player skin the worn pet is shown as in game; null for its own look. */
+	look: WornPetLook | null;
 	page: number;
 	pages: number;
 	/** The highest level first; the worn pet is among them. */

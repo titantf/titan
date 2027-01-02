@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/item-art";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTintedItemType, parsePaintSpec } from "@hype/contracts/item-paint";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { tf2WardrobeOfImage } from "@hype/contracts/wardrobe-tf2";
@@ -332,17 +333,17 @@ function useItemArt({
 }
 
 /**
- * The picture `draw` makes, in the paint of a trail or backbling (#309). The
- * outer span takes the hover card's handlers then.
+ * The picture `draw` makes, in the paint of a trail or backbling (#309) or in
+ * the tint of a pet (#6996), which drawnSpec hands over. The outer span takes the hover card's handlers then.
  */
 function inPaint(
 	effect: EffectItem | undefined,
 	className: string | undefined,
 	draw: (className?: string) => ReactElement
 ): ReactElement {
-	const tint = isTintedItemType(effect?.type)
-		? parsePaintSpec(effect?.fn)
-		: null;
+	const tinted =
+		effect?.type === PET_ITEM_TYPE || isTintedItemType(effect?.type);
+	const tint = tinted ? parsePaintSpec(effect?.fn) : null;
 	if (!tint) {
 		return draw(className);
 	}

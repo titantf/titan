@@ -17,6 +17,8 @@ test("a black or white picture says its tone, from any address", () => {
 	expect(artTone("/assets/images/items/trails/water.png")).toBeUndefined();
 	expect(artTone("/art/pets/items/crow.webp")).toBe("dark");
 	expect(artTone("/art/pets/items/seal.webp")).toBeUndefined();
+	expect(artTone("/art/pets/skins/casual-badge-16.webp")).toBe("dark");
+	expect(artTone("/art/pets/skins/monoculus-2.webp")).toBe("light");
 });
 
 test("the item picture carries the tone for the glow", () => {
