@@ -25,9 +25,10 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 # The other server tests cannot see such a change, and main runs all of them after the
 # push. Groups that do not exist are left out.
 # Lint needs a minute and waits in no line, so a file that is not formatted is known at
-# once, not after the two hours the other jobs may wait (#991). Waiting trials share test
-# jobs, up to four changes in one (scripts/ci/trial-mates.ts): "Tested together" in a
-# job's log names the run that tested it.
+# once, not after the two hours the other jobs may wait (#991). Waiting trials share their
+# tests, type checks and builds, up to four changes in one job (scripts/ci/trial-mates.ts):
+# "Tested together" in a job's log names the run that did it. TRIAL_DONE: nothing is left
+# for this job, another one checked the change, or this one did so together with others.
 on:
   workflow_dispatch:
     inputs:
@@ -138,35 +139,82 @@ jobs:
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['types'] }}", queue: max }
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30 # together, then alone: 4 minutes each
+    permissions:
+      contents: read
+      actions: read # the trials that wait, and what other runs checked for this one
     steps:
+      - name: Checked together with another trial?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: trial-passed-${{ github.run_id }}-types
+        run: |
+          by=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=1&name=$NAME" --jq '.artifacts[0].workflow_run.id // empty') || by=
+          [ -n "$by" ] || exit 0
+          echo "::notice title=Tested together::This change passed this check in https://github.com/$GITHUB_REPOSITORY/actions/runs/$by"
+          echo "TRIAL_DONE=1" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Apply the change
+        if: ${{ !env.TRIAL_DONE }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: ${{ !env.TRIAL_DONE }}
+        with: { bun-version-file: package.json }
+      - name: Apply the change, and those of trials that wait
+        id: mates
+        if: ${{ !env.TRIAL_DONE }}
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
-        run: bash scripts/ci/apply-patch.sh "$PATCH"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version-file: package.json }
+          PART: types
+        run: |
+          cp -r scripts/ci "$RUNNER_TEMP/ci"
+          if ! bun "$RUNNER_TEMP/ci/trial-mates.ts"; then
+            echo "::warning::No other trial taken along"
+          fi
+          if ! grep -q '^mate1=' "$GITHUB_OUTPUT"; then
+            git reset -q --hard
+            bash "$RUNNER_TEMP/ci/apply-patch.sh" "$PATCH"
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !env.TRIAL_DONE }}
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - run: bun install --frozen-lockfile
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !env.TRIAL_DONE }}
         continue-on-error: true
         # The path must be that of ci.yml, or its caches are never found.
         with: { path: .turbo/types, key: "turbo-types-${{ runner.os }}-packages-try", restore-keys: "turbo-types-${{ runner.os }}-packages-" }
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !env.TRIAL_DONE }}
         continue-on-error: true
         with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-web-try", restore-keys: "turbo-types-${{ runner.os }}-web-" }
+      - name: Together with the trials that wait
+        id: together
+        if: ${{ !env.TRIAL_DONE && steps.mates.outputs.mate1 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+          MATES: ${{ steps.mates.outputs.mate1 }} ${{ steps.mates.outputs.mate2 }} ${{ steps.mates.outputs.mate3 }}
+        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'TURBO_CACHE_DIR=.turbo/types bash scripts/ci/check-types.sh packages; bash scripts/ci/check-types.sh server; bash scripts/ci/check-types.sh web'
+      - run: bun install --frozen-lockfile
+        if: ${{ !env.TRIAL_DONE }}
       - name: Type check (packages)
+        if: ${{ !env.TRIAL_DONE }}
         env: { TURBO_CACHE_DIR: .turbo/types } # as in ci.yml
         run: bash scripts/ci/check-types.sh packages
       - name: Type check (server)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !env.TRIAL_DONE }}
         run: bash scripts/ci/check-types.sh server
       - name: Type check (web)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !env.TRIAL_DONE }}
         run: bash scripts/ci/check-types.sh web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate1 }}
+        with: { name: "trial-passed-${{ steps.mates.outputs.mate1 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate2 }}
+        with: { name: "trial-passed-${{ steps.mates.outputs.mate2 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate3 }}
+        with: { name: "trial-passed-${{ steps.mates.outputs.mate3 }}-types", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
 
   tests:
     name: "Tests (${{ matrix.group }}), side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}"
@@ -183,30 +231,30 @@ jobs:
       matrix:
         group: ${{ fromJSON(needs.lines.outputs.groups) }}
     steps:
-      - name: Tested together with another trial?
-        id: known
+      - name: Checked together with another trial?
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: trial-passed-${{ github.run_id }}-tests-${{ matrix.group }}
         run: |
           by=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=1&name=$NAME" --jq '.artifacts[0].workflow_run.id // empty') || by=
-          [ -z "$by" ] || echo "::notice title=Tested together::This change passed this group in https://github.com/$GITHUB_REPOSITORY/actions/runs/$by"
-          echo "by=$by" >> "$GITHUB_OUTPUT"
+          [ -n "$by" ] || exit 0
+          echo "::notice title=Tested together::This change passed this check in https://github.com/$GITHUB_REPOSITORY/actions/runs/$by"
+          echo "TRIAL_DONE=1" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ !steps.known.outputs.by }}
+        if: ${{ !env.TRIAL_DONE }}
       - name: Start MongoDB replica set (in the background; test-group.sh waits)
-        if: ${{ !steps.known.outputs.by }}
+        if: ${{ !env.TRIAL_DONE }}
         run: (rc=0; scripts/ci/mongo-replset.sh > "$RUNNER_TEMP/mongo.log" 2>&1 || rc=$?; echo "$rc" > "$RUNNER_TEMP/mongo.rc") &
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: ${{ !steps.known.outputs.by }}
+        if: ${{ !env.TRIAL_DONE }}
         with: { bun-version-file: package.json }
       - name: Apply the change, and those of trials that wait
         id: mates
-        if: ${{ !steps.known.outputs.by }}
+        if: ${{ !env.TRIAL_DONE }}
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
-          GROUP: ${{ matrix.group }}
+          PART: tests-${{ matrix.group }}
           NO_SERVER: ${{ needs.lines.outputs.no_server }}
         run: |
           cp -r scripts/ci "$RUNNER_TEMP/ci"
@@ -218,41 +266,33 @@ jobs:
             bash "$RUNNER_TEMP/ci/apply-patch.sh" "$PATCH"
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ !steps.known.outputs.by }}
+        if: ${{ !env.TRIAL_DONE }}
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - name: Tests
-        id: tests
-        if: ${{ !steps.known.outputs.by }}
+      - name: Together with the trials that wait
+        id: together
+        if: ${{ !env.TRIAL_DONE && steps.mates.outputs.mate1 }}
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
           GROUP: ${{ matrix.group }}
-          NO_SERVER: ${{ needs.lines.outputs.no_server }}
           MATES: ${{ steps.mates.outputs.mate1 }} ${{ steps.mates.outputs.mate2 }} ${{ steps.mates.outputs.mate3 }}
-        run: |
-          log="$RUNNER_TEMP/together.txt"
-          if [ "$MATES" != "  " ]; then
-            if { bun install --frozen-lockfile && bash scripts/ci/test-group.sh "$GROUP"; } > "$log" 2>&1; then
-              cat "$log"
-              echo "Tested together: this change and those of the trials $MATES" | tee "$log"
-              echo "together=1" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            echo "Tested together with the trials $MATES, something failed. It can be their change: now this one alone."
-            grep -E '^\(fail\)|^::error::' "$log" | sort -u | head -30 | sed 's/^/  together: /' || true
-            git reset -q --hard && git clean -fdq
-            bash "$RUNNER_TEMP/ci/apply-patch.sh" "$PATCH"
-          fi
-          bun install --frozen-lockfile
-          bash scripts/ci/test-group.sh "$GROUP"
+        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'bash scripts/ci/test-group.sh "$GROUP"'
+      - run: bun install --frozen-lockfile
+        if: ${{ !env.TRIAL_DONE }}
+      - name: Tests
+        if: ${{ !env.TRIAL_DONE }}
+        env:
+          GROUP: ${{ matrix.group }}
+          NO_SERVER: ${{ needs.lines.outputs.no_server }}
+        run: bash scripts/ci/test-group.sh "$GROUP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.tests.outputs.together && steps.mates.outputs.mate1 }}
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate1 }}
         with: { name: "trial-passed-${{ steps.mates.outputs.mate1 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.tests.outputs.together && steps.mates.outputs.mate2 }}
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate2 }}
         with: { name: "trial-passed-${{ steps.mates.outputs.mate2 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ steps.tests.outputs.together && steps.mates.outputs.mate3 }}
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate3 }}
         with: { name: "trial-passed-${{ steps.mates.outputs.mate3 }}-tests-${{ matrix.group }}", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
 
   build:
@@ -261,20 +301,46 @@ jobs:
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}", queue: max }
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 30 # together, then alone: 5 minutes each
+    permissions:
+      contents: read
+      actions: read # the trials that wait, and what other runs checked for this one
     steps:
+      - name: Checked together with another trial?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: trial-passed-${{ github.run_id }}-build
+        run: |
+          by=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=1&name=$NAME" --jq '.artifacts[0].workflow_run.id // empty') || by=
+          [ -n "$by" ] || exit 0
+          echo "::notice title=Tested together::This change passed this check in https://github.com/$GITHUB_REPOSITORY/actions/runs/$by"
+          echo "TRIAL_DONE=1" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Apply the change
+        if: ${{ !env.TRIAL_DONE }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: ${{ !env.TRIAL_DONE }}
+        with: { bun-version-file: package.json }
+      - name: Apply the change, and those of trials that wait
+        id: mates
+        if: ${{ !env.TRIAL_DONE }}
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
-        run: bash scripts/ci/apply-patch.sh "$PATCH"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version-file: package.json }
+          PART: build
+        run: |
+          cp -r scripts/ci "$RUNNER_TEMP/ci"
+          if ! bun "$RUNNER_TEMP/ci/trial-mates.ts"; then
+            echo "::warning::No other trial taken along"
+          fi
+          if ! grep -q '^mate1=' "$GITHUB_OUTPUT"; then
+            git reset -q --hard
+            bash "$RUNNER_TEMP/ci/apply-patch.sh" "$PATCH"
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !env.TRIAL_DONE }}
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - run: bun install --frozen-lockfile
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !env.TRIAL_DONE }}
         continue-on-error: true
         with:
           path: |
@@ -283,14 +349,35 @@ jobs:
             apps/fumadocs/.next/cache
           key: turbo-build-${{ runner.os }}-try
           restore-keys: turbo-build-${{ runner.os }}-
+      - name: Together with the trials that wait
+        id: together
+        if: ${{ !env.TRIAL_DONE && steps.mates.outputs.mate1 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+          MATES: ${{ steps.mates.outputs.mate1 }} ${{ steps.mates.outputs.mate2 }} ${{ steps.mates.outputs.mate3 }}
+        run: bash "$RUNNER_TEMP/ci/trial-together.sh" 'NODE_ENV=production NEXT_SKIP_TYPECHECK=1 bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop; bun run check:bundle'
+      - run: bun install --frozen-lockfile
+        if: ${{ !env.TRIAL_DONE }}
       - name: Build server, web, docs and the desktop UI
+        if: ${{ !env.TRIAL_DONE }}
         env:
           NODE_ENV: production
           NEXT_SKIP_TYPECHECK: "1"
         run: bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop
       # As in ci.yml it does not hold a release, but it turns CI OK red: seen here, before the push.
       - name: Web bundle budget
+        if: ${{ !env.TRIAL_DONE }}
         run: bun run check:bundle || echo "::warning title=Web bundle budget::A page loads too much JavaScript. CI OK goes red with this change."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate1 }}
+        with: { name: "trial-passed-${{ steps.mates.outputs.mate1 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate2 }}
+        with: { name: "trial-passed-${{ steps.mates.outputs.mate2 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.together.outputs.together && steps.mates.outputs.mate3 }}
+        with: { name: "trial-passed-${{ steps.mates.outputs.mate3 }}-build", path: "${{ runner.temp }}/together.txt", retention-days: 2 }
 
   plugins:
     name: "Game plugins and their contract, side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}"

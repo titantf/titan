@@ -24,25 +24,46 @@ describe("the trials that could be tested together", () => {
 			{ ...run(8, ""), display_title: `Try ${A}:x | tests | [1]` },
 			{ ...run(9, "tests | [1]"), created_at: "2027-01-02T08:00:00Z" },
 		];
-		expect(candidates(runs, 1, 6)).toEqual([
+		expect(candidates(runs, "tests-1", 6)).toEqual([
 			{ base: A, blob: B, id: 1 },
 			{ base: A, blob: B, id: 5 },
 		]);
 	});
 
+	test("the type check and the build too, whatever groups the trial asks for", () => {
+		const runs = [
+			run(1, "types tests lint | [0]"),
+			run(2, "types build | []"),
+			run(3, "tests | [0]"),
+			{ ...run(4, "types build | []"), created_at: "2027-01-02T10:00:00Z" },
+		];
+		const ids = (part: string) =>
+			candidates(runs, part, 9).map((trial) => trial.id);
+		expect(ids("types")).toEqual([1, 2]);
+		expect(ids("build")).toEqual([2]);
+	});
+
 	test("only while their job waits for its line", () => {
 		const job = (name: string, status: string) => ({ name, status });
-		expect(waits([job("Tests (1), side-4", "pending")], 1)).toBe(true);
-		expect(waits([job("Tests (1), side-4", "queued")], 1)).toBe(false);
-		expect(waits([job("Tests (1), side-4", "completed")], 1)).toBe(false);
-		expect(waits([job("Tests (2), side-4", "pending")], 1)).toBe(false);
+		const tests = (name: string, status: string) =>
+			waits([job(name, status)], "tests-1");
+		expect(tests("Tests (1), side-4", "pending")).toBe(true);
+		expect(tests("Tests (1), side-4", "queued")).toBe(false);
+		expect(tests("Tests (1), side-4", "completed")).toBe(false);
+		expect(tests("Tests (2), side-4", "pending")).toBe(false);
+		const both = [
+			job("Type check, side-4", "pending"),
+			job("Build, side-3", "in_progress"),
+		];
+		expect(waits(both, "types")).toBe(true);
+		expect(waits(both, "build")).toBe(false);
 	});
 
 	test("group 0 alone is a change without server code: other tests, not taken", () => {
 		const zero = { name: "Tests (0), side-4", status: "pending" };
-		expect(waits([zero], 0)).toBe(false);
+		expect(waits([zero], "tests-0")).toBe(false);
 		const one = { name: "Tests (1), side-5", status: "completed" };
-		expect(waits([zero, one], 0)).toBe(true);
+		expect(waits([zero, one], "tests-0")).toBe(true);
 	});
 
 	test("mixing loses none", () => {

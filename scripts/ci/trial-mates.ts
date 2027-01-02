@@ -1,10 +1,10 @@
-// The tests of up to four trials in one job (try.yml, #991). On 2 January 166 trial jobs
-// waited two hours for their lines, and more than half were test groups, of which 9 in 10
-// pass. So a test job that starts takes up to three waiting trials of the same group
-// along: all changes go on the newest of their base commits and are tested once. Passed:
-// each of them has passed, and its own job, when its turn comes, finds the artifact
-// trial-passed-<run>-tests-<group> and ends. Failed: this job tests its own change
-// alone, as before, and says nothing about the others.
+// One check of up to four trials in one job (try.yml, #991): a test group, the type check
+// or the build. On 2 January 166 trial jobs waited two hours for their lines, and 9 in 10
+// pass. So a job that starts takes up to three trials along whose same job still waits:
+// all changes go on the newest of their base commits and are checked once. Passed: each
+// of them has passed, and its own job, when its turn comes, finds the artifact
+// trial-passed-<run>-<part> and ends. Failed: this job checks its own change alone, as
+// before, and says nothing about the others (trial-together.sh).
 //
 // The others are picked at random: a change that fails would otherwise, as the oldest,
 // spoil every group until its turn. One that does not fit with the rest is left out.
@@ -21,8 +21,13 @@ export const MATES = 3;
 /** Trials looked at, one request each: the repository has 1,000 an hour for all runs. */
 const LOOKS = 6;
 
-/** Trials from before this file existed do not look for the artifact: not taken along. */
-const SINCE = "2027-01-02T09:30:00Z";
+/** Trials from before this do not look for the artifact of a test, or of any part: not taken along. */
+const SINCE_TESTS = "2027-01-02T09:30:00Z";
+const SINCE_ALL = "2027-01-02T11:48:00Z";
+
+/** What a job checks: `tests-<group>`, `types` or `build`, as in trialJobs(). */
+const groupOf = (part: string): number | null =>
+	part.startsWith("tests-") ? Number(part.slice("tests-".length)) : null;
 
 const TITLE =
 	/^Try ([0-9a-f]{40}):([0-9a-f]{40}) \| ([a-z ]*) \| (\[[\d, ]*\])$/;
@@ -40,31 +45,37 @@ interface Run {
 	status: string;
 }
 
-/** The open trials that ask for this test group; `own` is the run that asks. */
-export function candidates(runs: Run[], group: number, own: number): Trial[] {
+/** The open trials that ask for this part; `own` is the run that asks. */
+export function candidates(runs: Run[], part: string, own: number): Trial[] {
+	const group = groupOf(part);
+	const since = group === null ? SINCE_ALL : SINCE_TESTS;
 	return runs.flatMap(({ created_at, display_title, id, status }) => {
 		const [, base, blob, parts, groups] = TITLE.exec(display_title) ?? [];
-		const open = status !== "completed" && created_at > SINCE;
+		const open = status !== "completed" && created_at > since;
 		if (!(base && blob && groups && open) || id === own) {
 			return [];
 		}
 		const asked =
-			parts?.split(" ").includes("tests") &&
-			(JSON.parse(groups) as number[]).includes(group);
+			parts?.split(" ").includes(group === null ? part : "tests") &&
+			(group === null || (JSON.parse(groups) as number[]).includes(group));
 		return asked ? [{ base, blob, id }] : [];
 	});
 }
 
 /**
- * True when the group of this trial still waits for its line. Group 0 of a change
+ * True when this part of the trial still waits for its line. Group 0 of a change
  * without server code runs other tests (NO_SERVER in test-group.sh): such a trial has
  * no other group, so it is not taken along.
  */
-export function waits(jobs: TrialJob[], group: number): boolean {
+export function waits(jobs: TrialJob[], part: string): boolean {
+	const group = groupOf(part);
 	const has = (start: string, status?: string) =>
 		jobs.some(
 			(job) => job.name.startsWith(start) && (!status || job.status === status)
 		);
+	if (group === null) {
+		return has(part === "types" ? "Type check," : "Build,", "pending");
+	}
 	return (
 		has(`Tests (${group}),`, "pending") && (group !== 0 || has("Tests (1),"))
 	);
@@ -130,17 +141,17 @@ async function add(trial: Trial): Promise<boolean> {
 	}
 }
 
-async function waitingTrials(group: number, own: number): Promise<Trial[]> {
+async function waitingTrials(part: string, own: number): Promise<Trial[]> {
 	const { workflow_runs } = await api<{ workflow_runs: Run[] }>(
 		"workflows/try.yml/runs?per_page=100"
 	);
 	const found: Trial[] = [];
-	const list = shuffled(candidates(workflow_runs, group, own));
+	const list = shuffled(candidates(workflow_runs, part, own));
 	for (const trial of list.slice(0, LOOKS)) {
 		const { jobs } = await api<{ jobs: TrialJob[] }>(
 			`runs/${trial.id}/jobs?per_page=100`
 		);
-		if (waits(jobs, group)) {
+		if (waits(jobs, part)) {
 			found.push(trial);
 		}
 		if (found.length === MATES) {
@@ -151,8 +162,8 @@ async function waitingTrials(group: number, own: number): Promise<Trial[]> {
 }
 
 /** The trials that are in the folder now, next to this one; none: the folder is as it was. */
-async function together(own: Trial, group: number): Promise<Trial[]> {
-	const mates = await waitingTrials(group, own.id);
+async function together(own: Trial, part: string): Promise<Trial[]> {
+	const mates = await waitingTrials(part, own.id);
 	if (mates.length === 0) {
 		return [];
 	}
@@ -178,16 +189,16 @@ async function together(own: Trial, group: number): Promise<Trial[]> {
 }
 
 if (import.meta.main) {
-	const { GITHUB_OUTPUT, GITHUB_RUN_ID, GROUP, PATCH } = process.env;
+	const { GITHUB_OUTPUT, GITHUB_RUN_ID, PART, PATCH } = process.env;
 	const [base = "", blob = ""] = (PATCH ?? "").split(":");
 	const added = await together(
 		{ base, blob, id: Number(GITHUB_RUN_ID) },
-		Number(GROUP)
+		PART ?? ""
 	);
 	console.log(
 		added.length > 0
 			? `On ${git("log", "-1", "--format=%h %s")}, with the changes of the trials ${added.map(({ id }) => id).join(", ")}`
-			: "No other trial to test together with"
+			: "No other trial to check together with"
 	);
 	if (GITHUB_OUTPUT) {
 		const ids = added.map(({ id }, i) => `mate${i + 1}=${id}\n`);

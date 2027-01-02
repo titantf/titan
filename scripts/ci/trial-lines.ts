@@ -15,12 +15,15 @@ export const LINES = [3, 4, 5, 6, 12];
 /** Extra lines of trials, one job at a time, only while more than KEEP machines are free. */
 export const EXTRA = [13, 14, 15, 16, 17, 18, 19];
 
-/** Jobs GitHub runs at once for us, and how many of them stay free for a push. */
+/**
+ * Jobs GitHub runs at once for us, and how many of them stay free for a push. It asks for
+ * 10 at the same moment: types, tests, build and images. Two more, because trials that
+ * choose in the same seconds do not see each other and other workflows start in between:
+ * with exactly 10 a push waited five minutes for its last two test groups (#991).
+ */
 const MACHINES = 20;
-export const KEEP = 9;
-
-/** Machines a push to main asks for at the same moment: types, tests, build and images. */
-export const PUSH = 10;
+export const PUSH = 12;
+export const KEEP = PUSH;
 
 /** With fewer requests left this hour, the extra lines stay closed: the next runs need them. */
 const REQUESTS = 300;
