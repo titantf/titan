@@ -1881,7 +1881,7 @@
 		"alias": "",
 		"category": "Defeat the 7 Legends",
 		"command": "!dropweapon",
-		"description": "Drop the robot or Legend weapon in your hands and get your own weapon back"
+		"description": "Drop the robot, Legend or loadout weapon in your hands and get your own weapon back; once more to take a loadout weapon back"
 	},
 	{
 		"alias": "",

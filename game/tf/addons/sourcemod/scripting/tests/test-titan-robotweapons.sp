@@ -3,7 +3,7 @@
 // titan-legends (titan/found-weapon-rules): reach, one weapon per slot (#1682),
 // slots, stats, tiers and names. What charged robots drop (kind-rules.sp, #1830) is in
 // robotweapons-kinds.sp, the wear of weapons in the inventory (copy-rules.sp, #1599)
-// in robotweapons-copies.sp.
+// in robotweapons-copies.sp, and of lending one out (#7016) in robotweapons-lend.sp.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -20,6 +20,7 @@
 #include "robotweapons-finds.sp"
 #include "robotweapons-found.sp"
 #include "robotweapons-kinds.sp"
+#include "robotweapons-lend.sp"
 #include "robotweapons-place.sp"
 #include "robotweapons-pvp.sp"
 #include "robotweapons-own.sp"
@@ -54,7 +55,12 @@ public void OnPluginStart()
 	Tests_Run("RobotWeapon_SourceOfName", Test_SourceOfName);
 	Tests_Run("RobotWeapon_IsX1000", Test_IsX1000);
 	Tests_Run("RobotCopy_Wear", Test_CopyWear);
-	Tests_Run("a borrowed copy", Test_CopyLent);
+	Tests_Run("RobotCopy_IsBorrowed", Test_LendWhose);
+	Tests_Run("a lent weapon: only ever one", Test_LendOne);
+	Tests_Run("a lent Legend's weapon", Test_LendLegend);
+	Tests_Run("a lent weapon wears once", Test_LendWear);
+	Tests_Run("lent out after a trade", Test_LendAfterTrade);
+	Tests_Run("RobotCopy_IsLeaseDue", Test_LendLease);
 	Tests_Run("RobotCopy_Merge", Test_CopyMerge);
 	Tests_Run("a copy repaired on titan.tf", Test_CopyRepair);
 	Tests_Run("a copy reinforced on titan.tf", Test_CopyReinforced);
@@ -190,7 +196,7 @@ void Test_WhoSees()
 
 static int Test_Copies(const RobotWeaponItem a, const RobotWeaponItem b, const RobotWeaponItem c)
 {
-	return (a.maxDurability > 0 ? 1 : 0) + (b.maxDurability > 0 ? 1 : 0) + (c.maxDurability > 0 ? 1 : 0);
+	return (a.here ? 1 : 0) + (b.here ? 1 : 0) + (c.here ? 1 : 0);
 }
 
 /** Drop and pickup (#1468): the same weapon, as worn as it was, and only ever one of it. */
@@ -204,6 +210,7 @@ void Test_Move()
 	hands.attrs[1] = 2;
 	hands.values[1] = 1.3;
 	hands.durability = 123;
+	hands.here = true;
 	hands.maxDurability = 900;
 	hands.keptBy = 4242;
 	hands.copy = 7;
@@ -231,6 +238,7 @@ void Test_Move()
 	AssertEq("rounds in the clip", other.clip, 3);
 	AssertStrEq("title", other.title, "Giant Heavy's Minigun");
 
+	ground.here = true;
 	ground.maxDurability = 400;
 	ground.durability = 400;
 	AssertFalse("never onto one that is there", RobotWeapon_Move(other, ground));
@@ -402,6 +410,7 @@ void Test_LimitRobot()
 void Test_MoveRobot()
 {
 	RobotWeaponItem ground, hands;
+	ground.here = true;
 	ground.maxDurability = 900;
 	ground.tier = TitanWeaponTier_Exotic;
 	ground.robot.health = 5000;

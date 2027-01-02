@@ -3,6 +3,8 @@
 // weapon in TF2's own loadout while one of ours holds that slot, chat says once
 // per map why it comes back and where to switch it off.
 
+/** The row that brings a weapon back that they let go of (lend-out.sp). */
+#define OWN_TAKE_BACK "back"
 #define OWN_WHERE "\x05!loadout\x01, then Weapons"
 
 /* TF2's own weapon in each slot, and the class that was for (TitanFound_At). */
@@ -113,6 +115,12 @@ void Own_Menu(int client)
 		Format(row, sizeof(row), "%s: %s", slotName, back ? "allow Titan weapons" : "use my own TF2 weapon");
 		menu.AddItem(info, row);
 	}
+	if (Lend_FirstOut(client, name, sizeof(name)) != 0)
+	{
+		Format(line, sizeof(line), "Take back %s", name);
+		TitanMenu_Fit(row, sizeof(row), line);
+		menu.AddItem(OWN_TAKE_BACK, row);
+	}
 	Titan_MenuTitle(menu, "Loadout -> Weapons\n%s\n \n%s", className, state);
 	menu.ExitBackButton = CommandExists("sm_loadout");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -132,6 +140,11 @@ public int Own_OnMenu(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[16], parts[3][8];
 		menu.GetItem(item, info, sizeof(info));
+		if (StrEqual(info, OWN_TAKE_BACK))
+		{
+			RequestFrame(Own_TakeBackFrame, GetClientUserId(client));
+			return 0;
+		}
 		ExplodeString(info, " ", parts, sizeof(parts), sizeof(parts[]));
 		DataPack pack = new DataPack();
 		pack.WriteCell(GetClientUserId(client));
@@ -160,6 +173,22 @@ public void Own_ChooseFrame(any data)
 	if (Own_Class(client) == classType) // else they changed class with the menu open
 	{
 		Own_Choose(client, classType, slot, own);
+	}
+	Own_Menu(client);
+}
+
+public void Own_TakeBackFrame(any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (!RobotWeapons_IsHuman(client))
+	{
+		return;
+	}
+	char title[96];
+	int serial = Lend_FirstOut(client, title, sizeof(title));
+	if (serial == 0 || !Lend_Recall(client, serial))
+	{
+		Titan_PrintPlain(client, "It is back with you already.");
 	}
 	Own_Menu(client);
 }
@@ -284,21 +313,25 @@ void Own_OnInventory(int client)
 	}
 }
 
-/** The player dropped a robot weapon that is also picked on the site: that one comes back from there. */
+/** The player dropped a weapon of their own: it stays theirs, and how they have it again. */
 void Own_TellDropped(int client)
 {
+	char title[96];
+	if (Lend_FirstOut(client, title, sizeof(title)) == 0)
+	{
+		return;
+	}
 	RobotWeaponItem item;
+	bool picked = false;
 	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		if (!Own_Has(client, slot) && Loadout_Active() && Loadout_Find(client, slot, item) && Drop_HasCopy(item.copy))
-		{
-			Titan_PrintPlain(client, "It is in your Game loadout too, so a later resupply brings it back. To use your own TF2 weapon: " ... OWN_WHERE ... ".");
-			return;
-		}
+		picked = picked || (!Own_Has(client, slot) && Loadout_Active() && Loadout_Find(client, slot, item) && Drop_HasCopy(item.copy));
 	}
+	Titan_PrintPlain(client, "It stays yours; a teammate can only borrow it. Want it back? Type \x05!dropweapon\x01%s.",
+		picked ? ", or wait for your next spawn or resupply" : "");
 }
 
-/** !dropweapon with a weapon of the player's loadout out, which can not be dropped. True when that was it. */
+/** !dropweapon with a weapon of the player's TF2 loadout on titan.tf out, which can not be dropped. True when that was it. */
 bool Own_TellNotDropped(int client)
 {
 	int active = IsPlayerAlive(client) ? GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") : -1;
@@ -306,7 +339,7 @@ bool Own_TellNotDropped(int client)
 	{
 		if (GetPlayerWeaponSlot(client, slot) == active && Own_Standing(client, slot) == active)
 		{
-			Titan_PrintPlain(client, "That weapon is from your loadout on titan.tf. To use your own TF2 weapon: " ... OWN_WHERE ... ".");
+			Titan_PrintPlain(client, "That weapon is from your TF2 loadout on titan.tf and can't be dropped. To use your own TF2 weapon: " ... OWN_WHERE ... ".");
 			return true;
 		}
 	}

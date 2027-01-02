@@ -51,9 +51,11 @@ describe("custom weapons (#886)", () => {
 
 	test("they are off by default, and go in before the TF2 loadout", () => {
 		expect(read(`${LOADOUT}/custom.sp`)).toMatch(OFF);
-		const give = read(`${LOADOUT}/give.sp`);
-		const custom = give.indexOf("Custom_Give(client, off)");
+		const plan = read(`${LOADOUT}/plan.sp`);
+		const custom = plan.indexOf("int slots = Custom_Plan(");
 		expect(custom).toBeGreaterThan(-1);
-		expect(custom).toBeLessThan(give.indexOf("Give_Loadout(client, loadout,"));
+		expect(custom).toBeLessThan(plan.indexOf("Worn_Count(client)"));
+		// The TF2 loadout leaves a slot alone that has one.
+		expect(plan).toContain("(open & ~slots & (1 << slot)) != 0");
 	});
 });

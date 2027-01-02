@@ -273,6 +273,32 @@
 					}
 				}
 			}
+			"CTFPlayer::ItemsMatch" // titan/keep-weapon (titantf/titan#7007)
+			{
+				"signature"	"CTFPlayer::ItemsMatch"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pData"
+					{
+						"type"	"int"
+					}
+					"pCurWeaponItem"
+					{
+						"type"	"int"
+					}
+					"pNewWeaponItem"
+					{
+						"type"	"int"
+					}
+					"pWpnEntity"
+					{
+						"type"	"int"
+					}
+				}
+			}
 			"CTFPlayer::Regenerate"
 			{
 				"signature"	"CTFPlayer::Regenerate"
@@ -624,6 +650,11 @@
 				"linux"		"@_ZN9CUpgrades13ReportUpgradeEP9CTFPlayeriiiibbb"
 			}
 
+			"CTFPlayer::ItemsMatch"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer10ItemsMatchEP19TFPlayerClassData_tP13CEconItemViewS3_P13CTFWeaponBase"
+			}
 			"CTFPlayer::Regenerate"
 			{
 				"library"	"server"

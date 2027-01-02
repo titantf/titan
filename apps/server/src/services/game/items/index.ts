@@ -8,6 +8,7 @@
 //   `items.found.claim` (./found), `items.weapon.keep` (./weapons, #1348),
 //   `items.head.keep` (./heads, #883);
 //   `items.weapon.wear` (./weapon-wear, #1599),
+//   `items.weapon.lend` (./weapon-lend, #7016),
 //   `items.weapon.find` (./weapon-finds, #1838),
 //   `items.loadout.count` (./loadout-counts, #1911),
 //   `items.loadout.worn` (./random-worn, #2285),
@@ -49,6 +50,7 @@ import { registerStadiumEvents } from "./stadiums";
 import { registerStrayEvents } from "./strays";
 import { registerTradeEvents } from "./trade";
 import { registerWeaponFindEvent } from "./weapon-finds";
+import { registerWeaponLendEvent } from "./weapon-lend";
 import { registerWeaponWearEvent } from "./weapon-wear";
 import { registerWeaponEvents } from "./weapons";
 
@@ -79,6 +81,7 @@ export function register(): void {
 	registerHeadEvents();
 	registerWeaponFindEvent();
 	registerWeaponWearEvent();
+	registerWeaponLendEvent();
 	registerPetEvents();
 	registerStrayEvents();
 	registerStadiumEvents();
@@ -113,6 +116,7 @@ export function register(): void {
 		// Nor for a worn pet that gets older and hungrier every minute (#1608):
 		// who changes its level or hunger state says so. Nor for the levels of
 		// equipped items (#300): the game reads them when one is looked at.
+		// Nor for a weapon that is out on a server (#7016): that server says so.
 		ignoreFields: [
 			"level",
 			"levelXp",
@@ -121,6 +125,7 @@ export function register(): void {
 			"strange.kills",
 			"updatedAt",
 			"weapon.durability",
+			"weapon.lentUntil",
 		],
 		keyOf: steamIdKey,
 		sections: ["inventory", "loadout"],

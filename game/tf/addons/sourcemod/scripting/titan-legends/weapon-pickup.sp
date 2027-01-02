@@ -5,19 +5,25 @@
 // per slot; the weapons of the other slots stay as they are (#1682).
 // The weapon is saved in the player's titan inventory once: it carries whose it
 // is (`keptBy`), so dropping it, taking it again or another player taking it
-// makes no second one. A test drop (sm_legendweapon) and the weapon of a legend
+// makes no second one. On the ground again it is a weapon of their inventory that
+// is out, and titan-robotweapons lends it like any other (#7016). A test drop (sm_legendweapon) and the weapon of a legend
 // without loot are never saved. The parts titan-robotweapons shares are in
 // titan/found-weapon.
+
+/* Number of the last weapon the site was asked to keep. */
+static int s_iAsked;
 
 void WeaponPickup_RegisterNatives()
 {
 	CreateNative("TitanLegends_PutDown", WeaponPickup_NativePutDown);
 	CreateNative("TitanLegends_HeldSlots", WeaponPickup_NativeHeldSlots);
-	CreateNative("TitanLegends_KeepAmmo", WeaponPickup_NativeKeepAmmo);
+	CreateNative("TitanLegends_KitSlots", WeaponPickup_NativeKitSlots);
 	MarkNativeAsOptional("TitanRobotWeapons_PutDown");
 	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
-	MarkNativeAsOptional("TitanRobotWeapons_KeepAmmo");
+	MarkNativeAsOptional("TitanRobotWeapons_KitSlots");
+	MarkNativeAsOptional("TitanRobotWeapons_LayDown");
 	TitanFound_MarkOptional();
+	TitanKeep_MarkOptional();
 }
 
 /** The pickup key: ours when a legend weapon is in reach, else TF2's (its own dropped weapons, the canteen). */
@@ -89,11 +95,10 @@ public any WeaponPickup_NativeHeldSlots(Handle plugin, int params)
 	return WeaponHold_Slots(GetNativeCell(1));
 }
 
-/** TitanLegends_KeepAmmo(client): they let go of a robot's weapon; ours come back with the rounds they have now. */
-public any WeaponPickup_NativeKeepAmmo(Handle plugin, int params)
+/** TitanLegends_KitSlots(client): a legend weapon comes before all others in its slot. */
+public any WeaponPickup_NativeKitSlots(Handle plugin, int params)
 {
-	TitanAmmo_Keep(GetNativeCell(1));
-	return 0;
+	return WeaponHold_KitSlots(GetNativeCell(1));
 }
 
 /**
@@ -114,12 +119,27 @@ void WeaponPickup_Keep(int client, LegendWeaponItem item, bool tell)
 		}
 		return;
 	}
-	LegendWeaponSpec spec;
-	if (!g_bApi || account == 0 || !WeaponHold_Spec(item, spec))
+	TitanKeptWeapon kept;
+	if (!g_bApi || account == 0 || !WeaponPickup_Describe(item, kept))
 	{
 		return;
 	}
-	TitanKeptWeapon kept;
+	item.asked = ++s_iAsked;
+	item.id[0] = '\0';
+	if (TitanFound_Keep(client, kept, WeaponHold_OnKept, item.asked))
+	{
+		item.keptBy = account;
+	}
+}
+
+/** What the inventory keeps of the weapon. False when no player can hold it. */
+static bool WeaponPickup_Describe(const LegendWeaponItem item, TitanKeptWeapon kept)
+{
+	LegendWeaponSpec spec;
+	if (!WeaponHold_Spec(item, spec))
+	{
+		return false;
+	}
 	kept.defindex = item.defindex;
 	kept.classType = item.classType;
 	kept.slot = spec.slot;
@@ -136,8 +156,26 @@ void WeaponPickup_Keep(int client, LegendWeaponItem item, bool tell)
 	kept.tier = item.tier;
 	kept.rarity = item.rarity;
 	kept.robot = item.robot;
-	if (TitanFound_Keep(client, kept))
+	return true;
+}
+
+/**
+ * The player lets go of a legend weapon that is in their inventory: it lies at
+ * `origin` as a weapon of theirs that others borrow (titan-robotweapons, #7016).
+ * 1 = it does, 0 = not now: no entity room, or the site has not answered yet. -1 = it is not
+ * in their inventory or robot weapons are off here: it lies there as a Legend's (weapon-drop.sp).
+ */
+int WeaponPickup_LayDown(int client, const float origin[3], const LegendWeaponItem item)
+{
+	TitanKeptWeapon kept;
+	if (LegendWeapon_IsPending(item))
 	{
-		item.keptBy = account;
+		return 0;
 	}
+	if (item.keptBy != GetSteamAccountID(client) || item.id[0] == '\0' || !TitanFound_HasNative("TitanRobotWeapons_LayDown")
+		|| !WeaponPickup_Describe(item, kept))
+	{
+		return -1;
+	}
+	return TitanRobotWeapons_LayDown(client, kept, sizeof(kept), item.id, item.model, origin, item.clip);
 }

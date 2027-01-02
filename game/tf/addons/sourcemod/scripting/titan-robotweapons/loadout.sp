@@ -3,13 +3,13 @@
 // weapon they kept from MvM (#1348), with the exact stats it dropped with. The
 // picks of their active preset come from GET /players/:steamId64/weapons when
 // their account loads, and again when the loadout or the inventory changes on
-// the site. A spawn and a resupply give them (regive.sp) in place of the
-// player's own weapon of that slot. They wear like any robot weapon and stay
+// the site. TF2's kit (a spawn, a resupply) brings them (regive.sp) in place of the
+// player's own weapon of that slot, and they stay through the next ones. They wear like any robot weapon and stay
 // Broken in the inventory when they break (copies.sp, #1599, #1658); a Legend's never wears.
 // There is only ever one of a copy: while it lies on the ground or somebody
 // holds it as a robot weapon (hold.sp), the loadout does not give it. The drop
-// key does nothing with them; "use my own TF2 weapon" keeps them off a slot (own.sp, #1851). One with the stats of an x1000 server is given on
-// those only. TF2's own dropped copy of one is removed (hold.sp).
+// key puts one on the ground for a teammate to borrow (letgo.sp, lend.sp, #7016); "use my own TF2 weapon" keeps them off a slot (own.sp, #1851). One with the stats of an x1000 server is given on
+// those only. TF2's own dropped copy of one is removed (tf2-copies.sp).
 // Where they are off, and their limits against players: pvp.sp (#1648).
 
 // Without an answer the site is asked again until it does (titan/ask-again, #2652). No
@@ -19,10 +19,6 @@
 RobotWeaponItem g_Given[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
 static bool s_bGiven[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
 static int s_iGivenRef[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
-/* The one from before the resupply: TF2 keeps it when it looks like the player's own. */
-static int s_iOldRef[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
-/* What stood in the slot when the player's loadout came: anything else there since (a Legend's weapon) stays. */
-static int s_iOwnRef[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
 /* The copy the log said was given in the slot last, so a resupply does not say it again. */
 static int s_iLogged[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
 
@@ -64,8 +60,6 @@ void Loadout_Forget(int client)
 		int i = client * ROBOTLOADOUT_SLOTS + slot;
 		s_bGiven[i] = false;
 		s_iGivenRef[i] = INVALID_ENT_REFERENCE;
-		s_iOldRef[i] = INVALID_ENT_REFERENCE;
-		s_iOwnRef[i] = INVALID_ENT_REFERENCE;
 		s_iLogged[i] = 0;
 	}
 }
@@ -298,61 +292,39 @@ bool Loadout_Find(int client, int slot, RobotWeaponItem item)
 /**
  * The weapon to give the player in `slot` for the class they play now. False
  * for their own: nothing picked, they want their own there (own.sp), it broke,
- * that copy is somewhere on this map already, the robot weapon they hold takes
- * the slot, it has x1000 stats and this is a normal server, or loadout weapons
+ * that copy is somewhere on this map already, the robot weapon or the Legend's
+ * weapon they hold takes the slot, it has x1000 stats and this is a normal server, or loadout weapons
  * are off here (Pvp_Off).
  */
 bool Loadout_Pick(int client, int slot, RobotWeaponItem item)
 {
-	return Loadout_Active() && Pvp_Off() == PvpOff_None && !Hold_Fits(client, slot) && !Own_Has(client, slot)
+	return Loadout_Active() && Pvp_Off() == PvpOff_None && !TitanTf2Loadout_RandomRuns() && !Hold_Fits(client, slot) && !Own_Has(client, slot)
 		&& Loadout_Find(client, slot, item) && !Loadout_IsTooStrong(item) && !Copies_IsBroken(item.copy)
-		&& !Hold_AnyHas(item.copy) && !Drop_HasCopy(item.copy);
+		&& !Hold_AnyHas(item.copy) && !Drop_HasCopy(item.copy) && !Pickup_LegendHasSlot(client, slot);
 }
 
-/**
- * TF2 gave the player their own loadout (`own`), or their custom weapons are to
- * be made again. True when one of ours may still be among what they have.
- */
-bool Loadout_OnInventory(int client, bool own)
+/** The loadout weapons the player does not have any more (TF2's kit took them) are not theirs now. True when there was one. */
+bool Loadout_ForgetGone(int client)
 {
-	bool old = false;
+	bool gone = false;
 	for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
 	{
-		int i = client * ROBOTLOADOUT_SLOTS + slot;
-		int stands = own ? GetPlayerWeaponSlot(client, slot) : Loadout_Weapon(client, slot);
-		s_iOwnRef[i] = stands == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(stands);
-		if (Loadout_Weapon(client, slot) != -1)
+		if (s_bGiven[client * ROBOTLOADOUT_SLOTS + slot] && Loadout_Weapon(client, slot) == -1)
 		{
-			s_iOldRef[i] = s_iGivenRef[i];
+			Loadout_OnSlotTaken(client, slot);
+			gone = true;
 		}
-		s_bGiven[i] = false;
-		s_iGivenRef[i] = INVALID_ENT_REFERENCE;
-		old = old || EntRefToEntIndex(s_iOldRef[i]) != INVALID_ENT_REFERENCE;
 	}
-	return old;
+	return gone;
 }
 
-/**
- * A weapon of ours that TF2 kept, but that the player does not have picked any
- * more, goes. True when it did: they got their own loadout again, so the
- * inventory event came again.
- */
-bool Loadout_DropOld(int client, bool refill)
+/** The loadout weapons the player has are to be made again (Loadout_Give). */
+void Loadout_ForgetEntities(int client)
 {
-	RobotWeaponItem item;
 	for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
 	{
-		int i = client * ROBOTLOADOUT_SLOTS + slot;
-		int weapon = EntRefToEntIndex(s_iOldRef[i]);
-		s_iOldRef[i] = INVALID_ENT_REFERENCE;
-		if (weapon != INVALID_ENT_REFERENCE && GetPlayerWeaponSlot(client, slot) == weapon && !Loadout_Pick(client, slot, item)
-			&& !Hold_Fits(client, slot))
-		{
-			Hold_Restore(client, weapon, refill);
-			return true;
-		}
+		Loadout_OnSlotTaken(client, slot);
 	}
-	return false;
 }
 
 /** Give the player the picks of their class they do not have yet. True when there was one. */
@@ -363,8 +335,7 @@ bool Loadout_Give(int client)
 	for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
 	{
 		int i = client * ROBOTLOADOUT_SLOTS + slot;
-		if (Loadout_Weapon(client, slot) != -1 || GetPlayerWeaponSlot(client, slot) != EntRefToEntIndex(s_iOwnRef[i])
-			|| !Loadout_Pick(client, slot, item))
+		if (!Loadout_Pick(client, slot, item) || (Loadout_Weapon(client, slot) != -1 && g_Given[i].copy == item.copy))
 		{
 			continue;
 		}
@@ -386,6 +357,10 @@ bool Loadout_Give(int client)
 				item.title, item.defindex, item.attrCount, item.durability, item.maxDurability, slot);
 		}
 	}
+	if (given)
+	{
+		Lend_Hint(client);
+	}
 	return given;
 }
 
@@ -393,8 +368,7 @@ bool Loadout_Give(int client)
 int Loadout_Weapon(int client, int slot)
 {
 	int i = client * ROBOTLOADOUT_SLOTS + slot;
-	int weapon = s_bGiven[i] ? EntRefToEntIndex(s_iGivenRef[i]) : INVALID_ENT_REFERENCE;
-	return weapon == INVALID_ENT_REFERENCE ? -1 : weapon;
+	return s_bGiven[i] ? TitanKeep_Standing(client, s_iGivenRef[i]) : -1;
 }
 
 /** The slot of the player's loadout weapon that is this entity, -1 for none. */
@@ -443,7 +417,13 @@ void Loadout_OnSlotTaken(int client, int slot)
 	int i = client * ROBOTLOADOUT_SLOTS + slot;
 	s_bGiven[i] = false;
 	s_iGivenRef[i] = INVALID_ENT_REFERENCE;
-	s_iOldRef[i] = INVALID_ENT_REFERENCE;
+}
+
+/** The player let go of it (letgo.sp). The log says it when they get it again. */
+void Loadout_OnLetGo(int client, int slot)
+{
+	Loadout_OnSlotTaken(client, slot);
+	s_iLogged[client * ROBOTLOADOUT_SLOTS + slot] = 0;
 }
 
 /* ------------------------------- it wore out ------------------------------- */

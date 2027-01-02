@@ -52,7 +52,7 @@ enum struct TitanGroundMark
 	/** Seconds the label stays on a player's screen, and when the weapon vanishes. */
 	float label;
 	float expires;
-	char text[64];
+	char text[96];
 	bool sees[MAXPLAYERS + 1];
 	/** In reach: the player's pickup key takes this one. */
 	bool near[MAXPLAYERS + 1];
@@ -300,7 +300,7 @@ static void TitanGround_Label(int i, int client)
 	event.SetFloat("lifetime", near || left < s_Ground[i].label ? left : s_Ground[i].label);
 	event.SetInt("visibilityBitfield", 1 << (client & 31));
 	event.SetBool("show_distance", true);
-	char text[128];
+	char text[160];
 	strcopy(text, sizeof(text), s_Ground[i].text);
 	if (near)
 	{

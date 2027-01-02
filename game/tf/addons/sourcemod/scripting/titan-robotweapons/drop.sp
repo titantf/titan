@@ -50,7 +50,7 @@ void Drop_Reset()
 	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)
 	{
 		s_Drops[i].active = false;
-		s_Drops[i].item.maxDurability = 0;
+		s_Drops[i].item.here = false;
 	}
 	s_hTick = null;
 }
@@ -162,15 +162,17 @@ public Action Drop_Command(int client, int args)
  */
 bool Drop_LetGo(int client, const float origin[3], RobotWeaponItem item)
 {
+	item.team = GetClientTeam(client);
 	int i = Drop_Spawn(origin, item);
 	if (i == -1)
 	{
 		return false;
 	}
+	Lend_OnDropped(client, s_Drops[i].item);
 	char label[ROBOTWEAPON_LABEL_BYTES];
 	Drop_Label(i, label, sizeof(label));
-	LogMessage("robot weapon dropped by \"%L\": %s, durability %d/%d, name over it %s", client, label,
-		s_Drops[i].item.durability, s_Drops[i].item.maxDurability, TitanGround_HasName(i) ? "yes" : "NO (no entity room)");
+	LogMessage("robot weapon dropped by \"%L\": %s, durability %d/%d, owner [U:1:%d], name over it %s", client, label,
+		s_Drops[i].item.durability, s_Drops[i].item.maxDurability, Lend_OwnerOf(s_Drops[i].item), TitanGround_HasName(i) ? "yes" : "NO (no entity room)");
 	Drop_Announce(i, client, TITAN_KIND_NONE);
 	return true;
 }
@@ -211,6 +213,7 @@ static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 	TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
 
 	RobotWeapon_Move(item, s_Drops[i].item);
+	Lend_Changed();
 	s_Drops[i].active = true;
 	s_Drops[i].prop = EntIndexToEntRef(prop);
 	s_Drops[i].expires = GetGameTime() + g_cvLifetime.FloatValue;
@@ -221,11 +224,14 @@ static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 		s_hTick = CreateTimer(ROBOTWEAPON_TICK, Timer_RobotWeaponTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	char className[16], rarity[16], text[64], label[ROBOTWEAPON_LABEL_BYTES];
+	char className[16], rarity[16], text[96], label[ROBOTWEAPON_LABEL_BYTES];
 	TitanRarity_Name(s_Drops[i].item.rarity, rarity, sizeof(rarity));
 	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
-	Format(text, sizeof(text), "%s %s weapon (%s)", rarity,
-		s_Drops[i].item.source == RobotWeaponSource_Giant ? "giant" : "robot", className);
+	if (!Lend_GroundText(s_Drops[i].item, rarity, className, text, sizeof(text)))
+	{
+		Format(text, sizeof(text), "%s %s weapon (%s)", rarity,
+			s_Drops[i].item.source == RobotWeaponSource_Giant ? "giant" : "robot", className);
+	}
 	Drop_Label(i, label, sizeof(label));
 	TitanGround_Open(i, prop, target, ROBOTWEAPON_ANNOTATION_ID + i, text, ROBOTWEAPON_LABEL_SECONDS, g_cvLifetime.FloatValue,
 		label, s_Drops[i].item.rarity, s_Drops[i].item.scale);
@@ -238,11 +244,17 @@ static void Drop_Label(int i, char[] label, int maxlen)
 	RobotWeapon_Label(s_Drops[i].item.title, s_Drops[i].item.durability, s_Drops[i].item.maxDurability, label, maxlen);
 }
 
-/** The player can take drop `i` when it is in reach. */
+/** The player can take drop `i` when it is in reach: the side of who dropped it can (a robot's: the players'), and its owner. */
 static bool Drop_CanTake(int i, int client)
 {
-	return RobotWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_Drops[i].item.classType, GetClientTeam(client),
-		Titan_HumanTeam(), IsPlayerAlive(client), IsFakeClient(client));
+	int team = GetClientTeam(client);
+	int humans = s_Drops[i].item.team == 0 ? Titan_HumanTeam() : s_Drops[i].item.team;
+	if (team >= 2 && team != humans && Lend_OwnerOf(s_Drops[i].item) == GetSteamAccountID(client))
+	{
+		humans = team; // they changed sides meanwhile
+	}
+	return RobotWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_Drops[i].item.classType, team,
+		humans, IsPlayerAlive(client), IsFakeClient(client)) && Hold_IsOn();
 }
 
 /** The drop the player's pickup key takes now, -1 for none in reach. */
@@ -270,14 +282,31 @@ int Drop_Best(int client)
 /** The weapon with this record (copies.sp) lies on the ground. */
 bool Drop_HasCopy(int serial)
 {
+	return Drop_OfCopy(serial) != -1;
+}
+
+/** The drop with this record, -1 for none. */
+int Drop_OfCopy(int serial)
+{
 	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)
 	{
 		if (serial != 0 && s_Drops[i].active && s_Drops[i].item.copy == serial)
 		{
-			return true;
+			return i;
 		}
 	}
-	return false;
+	return -1;
+}
+
+/** What lies on the ground as drop `i`. False for nothing. */
+bool Drop_Get(int i, RobotWeaponItem item)
+{
+	if (!s_Drops[i].active)
+	{
+		return false;
+	}
+	item = s_Drops[i].item;
+	return true;
 }
 
 /** Drop `i` leaves the ground: the weapon moves into `item`, `origin` is where it lay (Drop_PutBack). */
@@ -322,6 +351,10 @@ static void Drop_Announce(int i, int dropper, int kind)
 			Titan_PrintPlain(client, "%s dropped! The first \x05%s\x01 to pick it up (H key) keeps it.", painted, className);
 			continue;
 		}
+		if (Lend_Announce(client, s_Drops[i].item, name, painted, className))
+		{
+			continue;
+		}
 		Titan_PrintNamed(client, "\x01%s\x01 dropped %s (%d%% durability). The first \x05%s\x01 to pick it up (H key) has it.",
 			name, painted, RobotWeapon_Percent(s_Drops[i].item.durability, s_Drops[i].item.maxDurability), className);
 	}
@@ -353,15 +386,16 @@ static int Drop_Place(const RobotWeaponItem item, bool always)
 	return always || RobotDrop_MayReplace(item.rarity, s_Drops[weakest].item.rarity) ? weakest : -1;
 }
 
-/** Drop `i` goes (taken, vanished, replaced). */
-static void Drop_Clear(int i)
+/** Drop `i` goes (taken, vanished, replaced). One of a player's inventory is home then (lend.sp). */
+void Drop_Clear(int i)
 {
 	if (!s_Drops[i].active)
 	{
 		return;
 	}
 	s_Drops[i].active = false;
-	s_Drops[i].item.maxDurability = 0;
+	s_Drops[i].item.here = false;
+	Lend_Changed();
 	TitanGround_Close(i);
 	int prop = EntRefToEntIndex(s_Drops[i].prop);
 	if (prop != INVALID_ENT_REFERENCE)

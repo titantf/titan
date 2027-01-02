@@ -248,6 +248,27 @@ export const itemsWeaponFind = defineEvent({
 	type: "items.weapon.find",
 });
 
+export const itemsWeaponLend = defineEvent({
+	class: "value",
+	description:
+		"A kept weapon its owner dropped is out on this server (#7016): on the ground, or in the hands of a teammate who borrows it. `lent` true starts or renews a lease of 10 minutes; while it runs the copy stays the owner's and cannot be sold, traded, gifted, used up or deleted (`409 ITEM_LENT`). `lent` false ends it: the weapon is back with its owner. A server that stops tells nothing more, and the lease runs out. A copy the player no longer has is answered with `lent` false, nothing changed.",
+	domain: "items",
+	emitters: ["titan-robotweapons"],
+	limits: { perPlayerPerMinute: 60 },
+	payload: z
+		.object({
+			inventoryId: ObjectIdString,
+			/** True while the weapon is out of its owner's hands, false once it is back. */
+			lent: z.boolean(),
+		})
+		.strict(),
+	result: z.object({
+		/** True when the copy is held for its owner until the lease ends. */
+		lent: z.boolean(),
+	}),
+	type: "items.weapon.lend",
+});
+
 export const itemsWeaponWear = defineEvent({
 	class: "value",
 	description:

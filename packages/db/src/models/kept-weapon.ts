@@ -113,6 +113,13 @@ export const keptWeaponSchema = new Schema(
 		entityClass: { required: true, type: String },
 		/** Where it dropped; absent on weapons kept before #1652. */
 		from: { default: undefined, type: keptWeaponFromSchema },
+		/**
+		 * Until when a game server says this weapon is out of its owner's hands
+		 * (#7016): dropped, or borrowed by a teammate (`items.weapon.lend`). Until
+		 * then it cannot leave its owner (services/inventory/lent.ts). Absent or
+		 * past = it is not.
+		 */
+		lentUntil: { type: Date },
 		/** Durability when fresh; absent = its source's (@hype/contracts/weapon-wear). */
 		maxDurability: { min: 1, type: Number },
 		/** Rarity decided when it dropped (#1656); absent = kept before that and not worked out yet. */

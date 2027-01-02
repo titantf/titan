@@ -317,7 +317,7 @@ int g_iKeptSlot[MAXPLAYERS + 1];
 float g_flKept[MAXPLAYERS + 1];
 
 /** One upgrade for the primary weapon, to look for later. */
-void BuyOne(int bot, const char[] part, int from = 0)
+void BuyOne(int bot, const char[] part, int from = 0, bool clear = true)
 {
 	g_sKept[bot][0] = '\0';
 	ArrayList list = ReadList(part);
@@ -326,7 +326,10 @@ void BuyOne(int bot, const char[] part, int from = 0)
 		delete list;
 		return;
 	}
-	Clear(bot);
+	if (clear)
+	{
+		Clear(bot);
+	}
 	Entry entry;
 	Station(bot, true);
 	for (int place = from; place < list.Length && g_sKept[bot][0] == '\0'; place++)

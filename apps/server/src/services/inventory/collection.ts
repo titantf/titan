@@ -22,6 +22,7 @@ import { COLLECTION_SECTIONS, sectionMembers } from "./collection-sections";
 import { InventoryError, itemNotFound } from "./errors";
 import { holdForBook, returnFromBook } from "./item-gateway-book";
 import { type Id, loadOwned, type Owner, type StoreItemDoc } from "./items";
+import { refuseIfLent } from "./lent";
 import { pruneLoadout } from "./loadout";
 import { oid } from "./owned-counts";
 import { isManagedTitle } from "./staff-items/title-guard";
@@ -130,6 +131,7 @@ export function slotIntoCollection(
 			}
 			assertNotWrapped(row, "put in the collection book");
 			assertNotBroken(row, "put in the collection book");
+			await refuseIfLent(row._id, session);
 			// Read before the move writes its own entry.
 			const paid = await slottingPaid(owner.userId, [row], session);
 			const slotId = new mongoose.Types.ObjectId();

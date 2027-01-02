@@ -11,6 +11,8 @@
 // This is the only place that decides it. The item gateway asks
 // `assertCopiesMayLeave` in the transaction that moves the copies, so every
 // path is covered: trades, listings, buy orders, mystery boxes, games, gifts.
+// It asks one more thing there: a weapon its owner dropped in game, that a
+// teammate may be using, stays until it is back (#7016, ../inventory/lent.ts).
 // Receiving is never asked, nor is a copy that comes back or was already
 // sent: unwrapping a birthday gift always works.
 import {
@@ -20,6 +22,12 @@ import {
 } from "@hype/contracts/item-hold";
 import { AccountModel, LedgerEntryModel, UserModel } from "@hype/db";
 
+import {
+	anyLent,
+	ITEM_LENT,
+	LENT_BY_OWNER,
+	LENT_MESSAGE,
+} from "../inventory/lent";
 import { type Id, MarketError, type Session, toObjectId } from "./common";
 import { assertMayLeave, type LeaveMove } from "./tradable";
 
@@ -173,11 +181,12 @@ export interface LeaveHow {
 
 /**
  * Refuse copies that may not leave their owner: medals and the staff switches
- * (./tradable.ts), then the hold (`409 ITEM_ON_HOLD`). Call it in the
- * transaction that moves the copies.
+ * (./tradable.ts), then the hold (`409 ITEM_ON_HOLD`), then weapons that are
+ * out on a server (`409 ITEM_LENT`, #7016). Call it in the transaction that
+ * moves the copies.
  */
 export async function assertCopiesMayLeave(
-	rows: readonly (HoldCopy & { itemId: Id })[],
+	rows: readonly (HoldCopy & { _id: Id; itemId: Id })[],
 	how: LeaveHow,
 	session?: Session,
 	now = new Date()
@@ -194,9 +203,14 @@ export async function assertCopiesMayLeave(
 	for (const row of rows) {
 		hold = copyHold(hold, row, now);
 	}
+	const toOwner = String(how.actorId) === String(how.ownerId);
 	if (hold) {
-		const toOwner = String(how.actorId) === String(how.ownerId);
 		throw new MarketError(409, "ITEM_ON_HOLD", holdTextFor(hold, toOwner));
+	}
+	const ids = rows.map((row) => row._id);
+	if (await anyLent(ids, session, now)) {
+		const text = toOwner ? LENT_MESSAGE : LENT_BY_OWNER;
+		throw new MarketError(409, ITEM_LENT, text);
 	}
 }
 

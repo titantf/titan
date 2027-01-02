@@ -27,6 +27,9 @@ enum struct LegendWeaponItem
 	float values[TITAN_FOUND_ATTRS_MAX];
 	/** Steam account whose titan inventory has it (0 = nobody's yet, TITAN_FOUND_NEVER_KEPT = never saved, #1348). */
 	int keptBy;
+	/** Number of the question whether the site keeps it (weapon-pickup.sp), and its id there, "" until the site answered. */
+	int asked;
+	char id[32];
 	/** Rolled when it dropped (#1656), and the legend robot that had it. */
 	TitanWeaponTier tier;
 	TitanWeaponRarity rarity;
@@ -57,6 +60,22 @@ bool LegendWeapon_Move(LegendWeaponItem from, LegendWeaponItem to)
 	to = from;
 	from.defindex = 0;
 	return true;
+}
+
+/** It is on its way into an inventory: the site has not answered yet, so nobody can let go of it (#7016). */
+bool LegendWeapon_IsPending(const LegendWeaponItem item)
+{
+	return item.keptBy != 0 && item.keptBy != TITAN_FOUND_NEVER_KEPT && item.id[0] == '\0';
+}
+
+/** The site's answer: its id in the inventory, or "" when it was not saved. Then it is nobody's: who has it fights with it. */
+void LegendWeapon_Answered(LegendWeaponItem item, const char[] id)
+{
+	strcopy(item.id, sizeof(LegendWeaponItem::id), id);
+	if (id[0] == '\0')
+	{
+		item.keptBy = TITAN_FOUND_NEVER_KEPT;
+	}
 }
 
 /**

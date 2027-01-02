@@ -2,6 +2,7 @@
 // the row in place (same `_id`, same owner, same serial): wear goes down, only a
 // kit puts it up again (#1658), and a weapon that breaks stays in the inventory
 // as Broken for good, with its one item history entry in the same transaction.
+// A weapon that is out on a game server gets its lease here too (#7016).
 // Which reports count is decided by the caller
 // (services/game/items/weapon-wear.ts), and what a kit does by
 // ./weapon-kit-use.ts, whose spent kit has the history entry of its use.
@@ -59,6 +60,26 @@ export async function wearDownCopy(
 		{ session }
 	);
 	return res.modifiedCount > 0;
+}
+
+/**
+ * The kept weapon `rowId` of `userId` is out on a game server until `until`
+ * (#7016, ./lent.ts), or back (null). False when it is not theirs, or gone.
+ */
+export async function lendCopy(
+	rowId: Id,
+	userId: Id,
+	until: Date | null,
+	session: ClientSession
+): Promise<boolean> {
+	const res = await InventoryItemModel.updateOne(
+		{ _id: rowId, userId, weapon: { $ne: null } } as Record<string, unknown>,
+		until
+			? { $set: { "weapon.lentUntil": until } }
+			: { $unset: { "weapon.lentUntil": 1 } },
+		{ session }
+	);
+	return res.matchedCount > 0;
 }
 
 /** Where the copy of an old inventory row id went (#3130). */

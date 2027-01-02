@@ -1,14 +1,7 @@
 // titan-legends: a legend's signature weapon is made for the player who holds it
 // (weapon-hold.sp), with its stats, x1000 (#1601) and MvM upgrades (#1647), and
-// made again after TF2 gave them their own loadout. Also what a drop of it is
+// made again in the same frame when TF2 took it away (titan/keep-weapon, #7007). Also what a drop of it is
 // (weapon-drop.sp): its stats and its name.
-
-/** After TF2 gave the player their own loadout; titan-robotweapons is earlier (0.15 s). */
-#define WEAPONHOLD_REGIVE_DELAY 0.2
-
-static Handle s_hRegive[MAXPLAYERS + 1];
-/* The timer that waits must not fill the player's ammo. */
-static bool s_bLimit[MAXPLAYERS + 1];
 
 /* ------------------------------ giving them ------------------------------- */
 
@@ -109,87 +102,56 @@ void WeaponHold_FillStats(int robot, LegendWeaponItem item)
 	item.attrCount = TitanFound_AddLook(item.attrs, item.values, count < 0 ? 0 : count, TITAN_FOUND_ATTRS_MAX, 1); // team shine
 }
 
-/* ----------------------------- after a resupply ---------------------------- */
+/* ----------------------------- with every kit ----------------------------- */
 
-/** A spawn or resupply gives the player their own loadout: the legend weapons come back (same class only). */
+/** TF2 hands the player a kit: which of the legend weapons they have stay (titan/keep-weapon). */
+public void WeaponHold_OnKeep(int client)
+{
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		int weapon = WeaponHold_Weapon(client, slot);
+		if (weapon != -1)
+		{
+			TitanKeep_Say(client, weapon, WeaponHold_Fits(client, slot));
+		}
+	}
+}
+
+/** TF2 gave the player their kit (spawn, resupply, upgrade): the legend weapons that went with it are back at once (same class only). */
 public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (WeaponHold_IsHolder(client))
+	if (WeaponHold_IsHolder(client) && IsPlayerAlive(client))
 	{
-		WeaponHold_Schedule(client, TitanAmmo_IsKept(client));
-	}
-	else
-	{
-		TitanAmmo_ForgetKept(client); // nothing of ours comes back with those rounds
+		WeaponHold_Return(client, TitanKeep_Begin(client));
 	}
 }
 
-/** titan-mvm refunded the player's upgrades: the weapons again, new ones without them, with no free ammo. */
-public void TitanMvm_OnUpgradesRefunded(int client)
+/** The legend weapons the player does not have any more are made again; slot `out` is in their hands. */
+static void WeaponHold_Return(int client, int out)
 {
-	if (WeaponHold_IsHolder(client))
+	WeaponHold_UncarryGone(client);
+	if (WeaponHold_GiveBack(client))
 	{
-		WeaponHold_Schedule(client, true);
-	}
-}
-
-/** `limit`: no free ammo. */
-static void WeaponHold_Schedule(int client, bool limit)
-{
-	WeaponHold_ForgetEntities(client);
-	delete s_hRegive[client];
-	s_bLimit[client] = limit;
-	s_hRegive[client] = CreateTimer(WEAPONHOLD_REGIVE_DELAY, Timer_WeaponHoldRegive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-public Action Timer_WeaponHoldRegive(Handle timer, any userId)
-{
-	int client = GetClientOfUserId(userId);
-	if (client == 0)
-	{
-		return Plugin_Stop; // WeaponGive_Stop ended this one
-	}
-	s_hRegive[client] = null;
-	if (!WeaponHold_IsHolder(client) || !IsPlayerAlive(client))
-	{
-		TitanAmmo_ForgetKept(client);
-		return Plugin_Stop;
-	}
-	TitanAmmo ammo;
-	TitanAmmo_Save(client, ammo);
-	int out = -1;
-	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
-	{
-		if (active != -1 && GetPlayerWeaponSlot(client, slot) == active)
-		{
-			out = slot;
-		}
-	}
-	WeaponHold_GiveBack(client);
-	if (s_bLimit[client])
-	{
-		TitanAmmo_Given(client, ammo);
-	}
-	if (out != -1 && GetPlayerWeaponSlot(client, out) != active)
-	{
-		Titan_SwitchToSlot(client, out);
+		TitanKeep_BackInHands(client, out);
 	}
 	WeaponHold_Carry(client, false);
 	WeaponHold_CarryPowers(client, false);
-	return Plugin_Stop;
 }
 
-/** Nothing comes back to the player any more. */
-void WeaponGive_Stop(int client)
+/**
+ * titan-mvm refunded the player's upgrades, and their weapons' own stats went
+ * with them: new ones at once, with no free ammo.
+ */
+public void TitanMvm_OnUpgradesRefunded(int client)
 {
-	delete s_hRegive[client];
-	TitanAmmo_ForgetKept(client);
-}
-
-/** Map end: SourceMod ends the timers itself. */
-void WeaponGive_MapEnd(int client)
-{
-	s_hRegive[client] = null;
+	if (WeaponHold_IsHolder(client) && IsPlayerAlive(client))
+	{
+		TitanAmmo ammo;
+		TitanAmmo_Save(client, ammo);
+		int out = TitanKeep_SlotOut(client);
+		WeaponHold_ForgetEntities(client);
+		WeaponHold_Return(client, out);
+		TitanAmmo_Return(client, ammo);
+	}
 }

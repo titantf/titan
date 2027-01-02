@@ -2,7 +2,8 @@
 // weapon in their hands a player presses TF2's own drop key (`dropitem`, L by
 // default) or types !dropweapon: it lies at their feet as it is (weapon-drop.sp)
 // and they have their own weapon again. While they carry the intelligence the
-// key drops that first. titan-robotweapons answers the same key and command for
+// key drops that first. It stays theirs, also in another player's hands: one that is in
+// their inventory goes to titan-robotweapons on the ground (weapon-pickup.sp, #7016). titan-robotweapons answers the same key and command for
 // robot weapons (letgo.sp), and says so when there was nothing to drop.
 
 static int s_iLetGoTick[MAXPLAYERS + 1];
@@ -16,7 +17,7 @@ void WeaponLetGo_Start()
 {
 	TitanLetGo_Start();
 	AddCommandListener(WeaponLetGo_OnDropItem, "dropitem");
-	RegConsoleCmd("sm_dropweapon", WeaponLetGo_Command, "Drop the robot or Legend weapon in your hands and get your own weapon back");
+	RegConsoleCmd("sm_dropweapon", WeaponLetGo_Command, "Drop the robot, Legend or loadout weapon in your hands and get your own weapon back; once more to take a loadout weapon back");
 }
 
 public Action WeaponLetGo_OnDropItem(int client, const char[] command, int argc)
@@ -55,6 +56,11 @@ public void WeaponLetGo_DropFrame(any userId)
 	LegendWeaponItem item;
 	if (!WeaponHold_Out(client, item))
 	{
+		return;
+	}
+	if (LegendWeapon_IsPending(item))
+	{
+		Titan_PrintPlain(client, "It is just going into your Titan inventory. Try again in a moment.");
 		return;
 	}
 	if (!WeaponHold_LetGo(client))

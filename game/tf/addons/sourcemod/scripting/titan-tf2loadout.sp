@@ -16,8 +16,9 @@
 // the body with one of them, up to three hats in all.
 //
 // The items are plain TF2 items with TF2's own stats, made by the server. They
-// never leave the server: TF2 takes them away at the next resupply, on a class
-// change and on death like any other item, and a dropped one is removed. They
+// never leave the server: they stay through a resupply and an upgrade of MvM
+// (titan/keep-weapon, #7007), TF2 takes them away on a class change and on death
+// like any other item, and a dropped one is removed. They
 // are no Titan items either. x1000 stats (tf2x1000) and MvM upgrades
 // (titan-mvm) go on them as on the player's own. Needs tf2attributes and
 // tf_econ_data.
@@ -36,7 +37,7 @@
 //
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
 // each player, from the site; fetch_random their random slots), items (making
-// one item), weapons (wrench: the swap keeps the sentry), hats, worn (what a player gets: chosen and random items;
+// one item), plan (what belongs in each slot), weapons (wrench: the swap keeps the sentry), hats, worn (what a player gets: chosen and random items;
 // slots_pure its rules, worn_tell who hears of it), give (after a spawn or
 // resupply; late: the loadout came after it; refused: why its weapons are off),
 // counts (what Strange weapons count; kills and parts: when a Strange Part counts;
@@ -63,6 +64,7 @@
 #include <titan/common/tf2>
 #include <titan/found-weapon-rules>
 #include <titan/giant>
+#include <titan/keep-weapon>
 #include <titan/letgo>
 #include <titan/menu>
 #include <titan/nopay>
@@ -89,7 +91,6 @@
 native bool TF2Econ_GetItemName(int defindex, char[] buffer, int maxlen);
 native bool TF2Econ_GetLocalizedItemName(int defindex, char[] buffer, int maxlen);
 native bool TF2Econ_GetItemClassName(int defindex, char[] buffer, int maxlen);
-native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
 native int TF2Econ_GetItemEquipRegionMask(int defindex);
 native int TF2Econ_GetItemEquipRegionGroupBits(int defindex);
@@ -116,7 +117,9 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/fetch.sp"
 #include "titan-tf2loadout/fetch_random.sp"
 #include "titan-tf2loadout/items.sp"
+#include "titan-tf2loadout/plan.sp"
 #include "titan-tf2loadout/weapons.sp"
+#include "titan-tf2loadout/drops.sp"
 #include "titan-tf2loadout/wrench.sp"
 #include "titan-tf2loadout/counts.sp"
 #include "titan-tf2loadout/kills.sp"
@@ -150,7 +153,6 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TF2Econ_GetItemName");
 	MarkNativeAsOptional("TF2Econ_GetLocalizedItemName");
 	MarkNativeAsOptional("TF2Econ_GetItemClassName");
-	MarkNativeAsOptional("TF2Econ_GetItemLoadoutSlot");
 	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionMask");
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionGroupBits");
@@ -163,7 +165,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanTf2Loadout_IsRandom", Native_IsRandom);
 	CreateNative("TitanTf2Loadout_StrangeKill", Native_StrangeKill);
 	CreateNative("TitanTf2Loadout_GiveCustom", Native_GiveCustom);
-	Random_MarkOptional();
+	Plan_MarkOptional();
 	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary("titan-tf2loadout");
 	return APLRes_Success;

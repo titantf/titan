@@ -55,6 +55,7 @@ ArrayList g_hCarryUsed;         // CarryUsed
 static int s_iCarryBefore = -1;    // entries, or cash, before the command that runs now
 static int s_iCarryCash;               // cash before the purchase or sale that runs now
 static int s_iCarryHad;            // entries before the station's refund that runs now
+bool g_bCarryStripped;             // TF2 took its upgrades off the player in the command that runs now (upgrade-refund.sp)
 
 #include "autoupgrade-carry-hands.sp"
 
@@ -169,6 +170,7 @@ void AutoCarry_BeforeCommand(int client, const char[] command)
 	AutoKnown_BeforeCommand(client);
 	s_iCarryBefore = -1;
 	s_iCarryCash = -1;
+	g_bCarryStripped = false;
 	if (StrEqual(command, "MVM_Upgrade", false) && AutoCarry_CanPlay(client))
 	{
 		s_iCarryBefore = AutoCarry_Count(client);
@@ -181,7 +183,7 @@ void AutoCarry_BeforeCommand(int client, const char[] command)
 	}
 }
 
-/** After it: marks what was bought. After the station's refund: Fast mode's cash is back, and tells about it when it gave money back. */
+/** After it: marks what was bought. After the station's refund: Fast mode's cash is back, and tells about it when the upgrades are gone. */
 void AutoCarry_AfterCommand(int client, const char[] command)
 {
 	AutoKnown_AfterCommand(client);
@@ -198,15 +200,17 @@ void AutoCarry_AfterCommand(int client, const char[] command)
 	if (StrEqual(command, "MVM_Respec", false))
 	{
 		int given = AutoUpgrade_Cash(client);
-		int after = AutoCarry_RespecCash(before, given, Cash_Sum(given, Fast_BonusIn(client)),
-			s_iCarryHad > 0 && AutoCarry_Count(client) == 0);
+		bool sold = s_iCarryHad > 0 && AutoCarry_Count(client) == 0;
+		int after = AutoCarry_RespecCash(before, given, Cash_Sum(given, Fast_BonusIn(client)), sold);
 		if (after != given)
 		{
 			SetEntProp(client, Prop_Send, "m_nCurrency", after);
 			LogMessage("autoupgrade: station refund of %L, Fast mode's cash is back: cash=%d given=%d after=%d (#2602)",
 				client, before, given, after);
 		}
-		if (after > before)
+		// Also with nothing bought, and with no more cash than before: TF2 takes every upgrade of the station's list
+		// off, and a custom weapon's own stats are among them.
+		if (g_bCarryStripped || sold || after > before)
 		{
 			AutoUpgrade_ForgetAll(client); // every level is open again: the plan saves for them (#3605)
 			ScaleSpend_OnRefund(client, before, after, true);

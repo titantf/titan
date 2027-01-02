@@ -223,3 +223,38 @@ int Slots_Sign(const Tf2Random slot)
 	sum = sum * 31 + (slot.everything ? 1 : 0);
 	return sum * 31 + slot.items + 7;
 }
+
+/** The same item with the same look (#7007). What it counted since is no difference. */
+bool Slots_IsSame(const Tf2Item a, const Tf2Item b)
+{
+	if (a.classType != b.classType || a.slot != b.slot || a.defindex != b.defindex || a.custom != b.custom || a.skin != b.skin
+		|| a.wear != b.wear || a.unusual != b.unusual || a.australium != b.australium || a.festive != b.festive
+		|| a.killstreak != b.killstreak || a.sheen != b.sheen || a.killstreaker != b.killstreaker || a.paint != b.paint
+		|| a.paint2 != b.paint2 || a.style != b.style || a.quality != b.quality || a.counterCount != b.counterCount
+		|| a.partCount != b.partCount || a.spellCount != b.spellCount)
+	{
+		return false;
+	}
+	for (int i = 0; i < a.counterCount; i++)
+	{
+		if (a.counterTypes[i] != b.counterTypes[i])
+		{
+			return false;
+		}
+	}
+	for (int i = 0; i < a.partCount; i++)
+	{
+		if (a.partTypes[i] != b.partTypes[i])
+		{
+			return false;
+		}
+	}
+	for (int i = 0; i < a.spellCount; i++)
+	{
+		if (a.spellAttrs[i] != b.spellAttrs[i] || a.spellValues[i] != b.spellValues[i])
+		{
+			return false;
+		}
+	}
+	return true;
+}

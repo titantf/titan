@@ -1,6 +1,6 @@
 // Tests of the wear of weapons in a player's Titan inventory
-// (titan-robotweapons/copy-rules.sp, #1599): saving, lending, repairs (#1658),
-// reinforcing (#1844) and trades. Part of test-titan-robotweapons.sp.
+// (titan-robotweapons/copy-rules.sp, #1599): saving, repairs (#1658),
+// reinforcing (#1844) and trades; lending is in robotweapons-lend.sp. Part of test-titan-robotweapons.sp.
 
 /** The wear of a kept weapon (#1599): saved when it changed, broken once at zero. */
 void Test_CopyWear()
@@ -23,21 +23,6 @@ void Test_CopyWear()
 
 	RobotCopy_Open(copy, 2, 42, "id", 0, 400, 0);
 	AssertFalse("a copy that loads is never broken", RobotCopy_IsBroken(copy));
-}
-
-/** Another player fights with it: the owner's copy stays as it is. */
-void Test_CopyLent()
-{
-	RobotWeaponCopy copy;
-	RobotCopy_Open(copy, 1, 42, "id", 300, 900, 0);
-	AssertEq("the borrower wears it", RobotCopy_Wear(copy, 7, 100), 200);
-	AssertEq("not the owner's", RobotCopy_Left(copy, 42), 300);
-	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
-	AssertEq("it breaks for the borrower", RobotCopy_Wear(copy, 7, 900), 0);
-	AssertFalse("the owner keeps it", RobotCopy_IsBroken(copy));
-	RobotCopy_Open(copy, 2, 42, "id", 300, 900, 0);
-	RobotCopy_Wear(copy, 42, 250);
-	AssertEq("lent out after the owner wore it", RobotCopy_Left(copy, 7), 50);
 }
 
 void Test_CopyMerge()

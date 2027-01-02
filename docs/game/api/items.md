@@ -1985,6 +1985,52 @@ Result:
 }
 ```
 
+### `items.weapon.lend`
+
+A kept weapon its owner dropped is out on this server (#7016): on the ground, or in the hands of a teammate who borrows it. `lent` true starts or renews a lease of 10 minutes; while it runs the copy stays the owner's and cannot be sold, traded, gifted, used up or deleted (`409 ITEM_LENT`). `lent` false ends it: the weapon is back with its owner. A server that stops tells nothing more, and the lease runs out. A copy the player no longer has is answered with `lent` false, nothing changed.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 60/min per player | 400 d | titan-robotweapons |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "inventoryId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "lent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "inventoryId",
+    "lent"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "lent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "lent"
+  ]
+}
+```
+
 ### `items.weapon.wear`
 
 The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. A report never raises the copy's durability: a repeated, late or higher one changes nothing and answers with the current number. Neither does one whose `repairs` is not the copy's (#1658): it is from before a kit was used on it, also when it says `broken`. `broken` is valid only with durability 0 and marks the copy as Broken, once: it stays in the inventory for good, out of the loadout, and nothing can be done with it; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.

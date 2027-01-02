@@ -111,11 +111,15 @@ public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
 	{
 		return;
 	}
+	if (!Hold_IsOn())
+	{
+		Lend_AllHome();
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (RobotWeapons_IsHuman(client) && IsPlayerAlive(client) && Loadout_HasGiven(client))
 		{
-			Regive_Schedule(client, false, true);
+			Hold_OwnBack(client, -1, false); // nothing keeps them now (Loadout_Pick)
 		}
 	}
 }

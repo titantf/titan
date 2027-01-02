@@ -15,7 +15,6 @@
 // tf_econ_data (vendored, enabled; no include in the repo): declared here,
 // optional (AskPluginLoad2). Without it the legend keeps the bot's weapons.
 native bool TF2Econ_GetItemClassName(int defindex, char[] buffer, int maxlen);
-native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
 
 /** Where each legend stood and for how many power ticks (Spawn_SizeTick, #862). */

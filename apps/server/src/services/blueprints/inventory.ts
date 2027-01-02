@@ -17,6 +17,7 @@ import { storeCatalog } from "../inventory/catalog-cache";
 import { type MarkRead, rolledName, tagText } from "../inventory/copy-marks";
 import { weaponStats } from "../inventory/item-stats";
 import type { Id } from "../inventory/items";
+import { notLent } from "../inventory/lent";
 import { weaponRarity } from "../inventory/weapon-rarity";
 import { wornCopyIds } from "../inventory/worn-now";
 import { NOT_WRAPPED } from "../inventory/wrapped";
@@ -90,6 +91,7 @@ export async function craftCopies(
 			userId,
 			...NOT_BROKEN,
 			...NOT_WRAPPED,
+			...notLent(),
 		},
 		{
 			customName: 1,

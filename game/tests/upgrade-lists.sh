@@ -18,6 +18,7 @@ smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
 keep() { smlog >"$OUT/sourcemod.log"; cp $LOG "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
 die() { echo "FAILED: $*"; smlog | tail -n 40; tail -n 40 "$LOG" 2>/dev/null || true; keep; exit 1; }
 . "$ROOT/game/tests/tf2-server.sh"
+. "$ROOT/game/tests/upgrade-lists-weapons.sh"
 SM=$TF/addons/sourcemod
 mkdir -p "$OUT"
 ROTATION=$(grep -oE '^mvm_ma_[A-Za-z0-9_]+' "$ROOT/game/server/rotations/mvm.txt")
@@ -36,17 +37,15 @@ SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64 SM_INCLUDE=/tmp/sm/addons/sou
 	bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins --define TITAN_BOTS_BUY titan-api.sp titan-mvm.sp >/tmp/compile.log 2>&1 \
 	|| { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
 (cd "$ROOT/game/tests" && /tmp/sm/addons/sourcemod/scripting/spcomp64 upgrade-lists-test.sp -i/tmp/sm/addons/sourcemod/scripting/include -o/tmp/plugins/upgrade-lists-test.smx) || die "the test plugin does not compile"
-SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting # the servers have it, and titan-mvm logs an error without it
-(cd /tmp && /tmp/sm/addons/sourcemod/scripting/spcomp64 "$ROOT/game/server/plugins/tf2attributes.sp" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o/tmp/plugins/tf2attributes.smx) || die "tf2attributes does not compile"
+SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting
+upgrade_weapons_fetch # also tf2attributes and tf_econ_data, which titan-mvm needs
 
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-cp /tmp/plugins/{titan-api,titan-mvm,upgrade-lists-test,tf2attributes}.smx $SM/plugins/
+cp /tmp/plugins/{titan-api,titan-mvm,upgrade-lists-test}.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
-# tf_econ_data, the release the servers have (game/server/setup-addons.sh); its gamedata is the repo's
-curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
-sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67  $SM/plugins/tf_econ_data.smx" || die "another tf_econ_data"
+upgrade_weapons_install
 mkdir -p $SM/logs $SM/data $TF/scripts/{population,ma_pu,titan_upgrades}
 cp "$ROOT"/game/custom/mvm/population/mvm_ma_*.pop $TF/scripts/population/
 cp "$ROOT"/game/custom/mvm/scripts/ma_pu/*.txt $TF/scripts/ma_pu/
@@ -66,7 +65,11 @@ fi
 say "the server"
 printf 'hostname "upgrade lists"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\ntf_bot_quota 0\nsv_cheats 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
 printf 'titan_mvm_own_lists 1\ntitan_mvm_extended_upgrades 1\n' >>$TF/cfg/server.cfg
-chown tf2:tf2 $TF/cfg/server.cfg
+# The plugins write their own settings files at the first start; without the right to, each one logs an error.
+mkdir -p $TF/cfg/sourcemod
+# titan-tf2loadout's own file runs after server.cfg and has the default 0 when it writes it.
+echo 'titan_custom_weapons 1' >$TF/cfg/sourcemod/titan-tf2loadout.cfg
+chown -R tf2:tf2 $TF/cfg/server.cfg $TF/cfg/sourcemod
 : >$LOG; mkfifo $FIFO; exec 9<>$FIFO
 send() { echo "$1" >&9; }
 wait_for() { # seconds, regex in the plugin log, how many
@@ -123,7 +126,7 @@ elif [[ $WHAT == extended ]]; then
 	check "TF2's own upgrades and more on this map" "$ON"
 	check "the nine files are in the download list" "upgrade lists: 9 files of scripts/titan_upgrades in the download list"
 	send "uptest extended"
-	wait_for 300 "UPTEST DONE extended" 1 || die "the test did not end"
+	wait_for 440 "UPTEST DONE extended" 1 || die "the test did not end"
 	OWN='upgrade lists: \S+'
 	check "the Scout has the Scout's station" "$OWN scout has the Scout list now .*: join"
 	check "the Soldier has the Soldier's station" "$OWN soldier has the Soldier list now .*: join"
@@ -163,7 +166,7 @@ else
 	sleep 5; send "tf_mvm_popfile ${POP%.pop}"; sleep 15
 	profile_start
 	send "uptest own"
-	wait_for 300 "UPTEST DONE own" 1 || die "the test did not end"
+	wait_for 440 "UPTEST DONE own" 1 || die "the test did not end"
 	profile_stop || echo "no profile of the refunds"
 	OWN='upgrade lists: \S+'
 	never "the episode keeps its own lists" "extended upgrades on"
@@ -197,7 +200,7 @@ else
 	wait_for 240 "upgrade lists: off on $WHICH, one list for everybody: titan_mvm_own_lists is 0" 1 || die "the switch does not turn it off"
 	sleep 5; send "tf_mvm_popfile ${POP%.pop}"; sleep 15
 	send "uptest off"
-	wait_for 240 "UPTEST DONE off" 1 || die "the second test did not end"
+	wait_for 380 "UPTEST DONE off" 1 || die "the second test did not end"
 	check "off: the Scout's sign holds the Soldier's cash, as today" "autoupgrade: \S+ soldier .*list-of-scout"
 	check "off: the Scout buys" "autoupgrade: \S+ scout buy .* MA-list"
 	check "a full refund gives the kit once" "titan-mvm: full refund account=[0-9]+ looked at [0-9]+ of 2[0-9]+ upgrades, kits held back [1-9]"
@@ -205,18 +208,22 @@ else
 	check "a refund was measured with it off" "UPTEST refund off Scout"
 fi
 [[ $WHAT == maps ]] || check "auto-upgrade holds the kit back in a batch" "autoupgrade: \S+ gets the kit once, not [0-9]+ times"
-if [[ $WHAT != maps ]]; then # two custom weapons for one slot after every kit (#6866)
+if [[ $WHAT != maps ]]; then # custom weapons through every kit (#6866, #7007): the rest is in upgrade-lists-two.sp
 	smlog | sed -n '/UPTEST two weapons start/,/UPTEST two weapons stop/p' >"$OUT/two.txt"
+	check "custom weapons are on" 'titan-tf2loadout: [1-9][0-9]* custom weapons'
 	BUYS=$(grep -cE 'autoupgrade: \S+ soldier buy ' "$OUT/two.txt" || true)
 	MOVES=$(grep -cE 'soldier has item .*, [1-9][0-9]* moved from item' "$OUT/two.txt" || true)
-	KEEPS=$(grep -cE 'soldier has item 730 in slot 0 with [1-9]' "$OUT/two.txt" || true)
-	if ((BUYS >= 1 && MOVES <= 3 && KEEPS >= 3)); then R=ok; else R=FAIL BAD=$((BAD + 1)); fi
-	echo "$R: two custom weapons in one slot: $BUYS purchases, $MOVES moves of upgrades, the second weapon had them $KEEPS times" | tee -a "$OUT/checks.txt"
+	if ((BUYS >= 3 && MOVES <= 3)); then R=ok; else R=FAIL BAD=$((BAD + 1)); fi
+	echo "$R: three custom weapons in one slot, one after the other: $BUYS purchases, $MOVES moves of upgrades" | tee -a "$OUT/checks.txt"
+fi
+if [[ $WHAT != maps ]]; then # a loadout weapon that another player borrows (#7016): upgrade-lists-lend.sp
+	smlog | grep -E 'robot weapon (dropped by|borrowed by|given back)' | tee "$OUT/lend.txt" || true
+	check "a borrowed loadout weapon goes back to its owner" "robot weapon given back: Test Launcher, owner .*, on them"
 fi
 smlog | grep -E "UPTEST (ok|FAIL|refund|wrong)" | sed 's/^.*UPTEST //' | tee "$OUT/uptest.txt" || true
 BAD=$((BAD + $(grep -c '^FAIL' "$OUT/uptest.txt" || true)))
 cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-220 | sort | uniq -c | head -n 30 || true
-if cat $SM/logs/errors_*.log 2>/dev/null | grep -qE 'titan-mvm|upgrade lists'; then echo "FAIL: titan-mvm had errors" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); fi
+if cat $SM/logs/errors_*.log 2>/dev/null | grep -qE 'titan-mvm|titan-robotweapons|titan-tf2loadout|upgrade lists'; then echo "FAIL: a plugin had errors" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); fi
 keep
 {
 	echo "**Own upgrade lists, $WHAT $WHICH** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r')): $( ((BAD)) && echo "$BAD wrong" || echo passed)"

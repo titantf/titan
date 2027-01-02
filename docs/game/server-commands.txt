@@ -245,9 +245,9 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !rate||Rate the current map (1 to 5 stars)|Maps
 !rating||Show the current map's rating|Maps
 !feedback <text>||Tell staff what you think of the current map: !feedback <text>|Maps
-!dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|Defeat the 7 Legends
+!dropweapon||Drop the robot, Legend or loadout weapon in your hands and get your own weapon back; once more to take a loadout weapon back|Defeat the 7 Legends
 !raids||List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect|Defeat the 7 Legends
 !sounds [name]|!sound_menu, !sound_list|Open the list of say sounds: sm_sounds [name]|Say sounds
-!dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|titan-robotweapons
+!dropweapon||Drop the robot, Legend or loadout weapon in your hands and get your own weapon back; once more to take a loadout weapon back|titan-robotweapons
 !tf2loadout|!tf2loadouts|Pick your TF2 loadout from titan.tf for the class you play|TF2 loadouts
 !farmmarket||Hire a player as a target, or stand as one, for gems by the minute (Idle server)|Farm market

@@ -63,6 +63,7 @@ public void OnPluginStart()
 	Tests_Run("random slots: names", Test_RandomNames);
 	Tests_Run("random slots: plain items", Test_RandomPlain);
 	Tests_Run("random slots: signature", Test_RandomSign);
+	Tests_Run("the weapon that the player has is the one of the loadout", Test_IsSame);
 	Tests_End();
 }
 

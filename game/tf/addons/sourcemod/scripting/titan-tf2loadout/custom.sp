@@ -270,49 +270,42 @@ void Custom_Choose(int client, int cls, int slot, const char[] id)
 
 /* ------------------------------------- giving it ------------------------------------- */
 
-/** The custom weapons the player chose for their class, where TF2's own still stand. True when they got one. */
-bool Custom_Give(int client, PvpOff off)
+/** The custom weapons the player chose for their class, in the `open` slots (bits) of `plan`. Returns those slots. */
+int Custom_Plan(int client, TFClassType cls, PvpOff off, int open, Tf2Item plan[TF2L_SLOTS])
 {
-	TFClassType cls = TF2_GetPlayerClass(client);
 	if (s_sChoice[client][view_as<int>(cls)][0] == '\0' || Custom_Count() == 0)
 	{
-		return false;
+		return 0;
 	}
-	int active;
-	int out = Weapons_SlotInHands(client, active);
-	int ownSlots = TitanOwnWeapon_Slots(client);
-	bool given = false;
+	int slots = 0;
 	for (int slot = 0; slot < CUSTOM_SLOTS; slot++)
 	{
-		int number = Custom_Chosen(client, view_as<int>(cls), slot);
-		if (number != 0 && Tf2L_GivesIn(Rand_SlotKind(slot), off) && Weapons_IsOpen(client, slot, ownSlots)
-			&& Custom_Put(client, cls, number))
+		if ((open & (1 << slot)) != 0 && Tf2L_GivesIn(Rand_SlotKind(slot), off)
+			&& Custom_Item(Custom_Chosen(client, view_as<int>(cls), slot), plan[slot]))
 		{
-			given = true;
+			slots |= 1 << slot;
 		}
 	}
-	if (given)
-	{
-		Weapons_BackInHands(client, active, out);
-	}
-	return given;
+	return slots;
 }
 
-static bool Custom_Put(int client, TFClassType cls, int number)
+/** The weapon with this number as an item; false for none. */
+static bool Custom_Item(int number, Tf2Item item)
 {
 	CustomWeapon weapon;
 	if (!Custom_Get(number, weapon))
 	{
 		return false;
 	}
-	Tf2Item item;
-	item.classType = weapon.classType;
-	item.slot = Rand_SlotKind(weapon.slot);
-	item.defindex = weapon.defindex;
-	item.quality = -1;
-	item.style = -1;
-	item.custom = number;
-	return Weapons_Put(client, weapon.slot, cls, item);
+	Tf2Item made;
+	made.classType = weapon.classType;
+	made.slot = Rand_SlotKind(weapon.slot);
+	made.defindex = weapon.defindex;
+	made.quality = -1;
+	made.style = -1;
+	made.custom = number;
+	item = made;
+	return true;
 }
 
 /** TitanTf2Loadout_GiveCustom: this one now, whatever they chose. The weapon, or -1. */
@@ -325,13 +318,14 @@ int Custom_GiveNow(int client, const char[] id)
 	CustomWeapon weapon;
 	TFClassType cls = TF2_GetPlayerClass(client);
 	int number = Custom_Find(view_as<int>(cls), id);
-	if (!Custom_Get(number, weapon))
+	Tf2Item item;
+	if (!Custom_Get(number, weapon) || !Custom_Item(number, item))
 	{
 		return -1;
 	}
 	int active;
 	int out = Weapons_SlotInHands(client, active);
-	if (!Custom_Put(client, cls, number))
+	if (!Weapons_Put(client, weapon.slot, cls, item))
 	{
 		return -1;
 	}

@@ -296,7 +296,7 @@ export async function handOver(
 		{ _id: rowId, userId: from },
 		{ heldUntil: 1, itemId: 1 },
 		{ session }
-	).lean<Pick<InventoryRowLean, "heldUntil" | "itemId">>();
+	).lean<Pick<InventoryRowLean, "_id" | "heldUntil" | "itemId">>();
 	if (row) {
 		await assertCopiesMayLeave(
 			[row],
@@ -372,7 +372,7 @@ export async function moveToMarket(
 		filter,
 		{ heldUntil: 1, itemId: 1, userId: 1 },
 		{ session }
-	).lean<Pick<InventoryRowLean, "heldUntil" | "itemId" | "userId">>();
+	).lean<Pick<InventoryRowLean, "_id" | "heldUntil" | "itemId" | "userId">>();
 	if (first) {
 		const { userId: ownerId } = first;
 		await assertCopiesMayLeave(

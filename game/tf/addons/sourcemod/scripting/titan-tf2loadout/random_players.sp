@@ -2,12 +2,7 @@
 // can get a change, the weapons, and what stays of their health, ammo, metal,
 // cloak and UberCharge. The switch and the clock are in random.sp.
 
-native int TitanRobotWeapons_HeldSlots(int client);
-native int TitanLegends_HeldSlots(int client);
-native void TitanRobotWeapons_KeepAmmo(int client);
-native void TitanLegends_KeepAmmo(int client);
-
-/** Health and ammo are put right after every plugin gave its weapons (titan-legends: 0.2 s). */
+/** Health and ammo are put right after every plugin gave its weapons. */
 #define RAND_SETTLE 0.5
 
 /* TF2 gives them their items because of a change. */
@@ -21,14 +16,6 @@ static bool s_bCapped[MAXPLAYERS + 1];
 static bool s_bAmmo[MAXPLAYERS + 1];
 static int s_iAmmo[MAXPLAYERS + 1][3];
 static int s_iAmmoMost[MAXPLAYERS + 1][3];
-
-void Random_MarkOptional()
-{
-	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
-	MarkNativeAsOptional("TitanLegends_HeldSlots");
-	MarkNativeAsOptional("TitanRobotWeapons_KeepAmmo");
-	MarkNativeAsOptional("TitanLegends_KeepAmmo");
-}
 
 /** Forget what they had before a change. `mapEnd`: SourceMod ends the timer itself. */
 void Random_DropNote(int client, bool mapEnd = false)
@@ -73,16 +60,7 @@ bool Random_IsBusy(int client)
 /** The event fills this slot: not one with a found or Legend's weapon, nor an Engineer's Gunslinger. */
 bool Random_IsOpen(int client, int slot)
 {
-	int held = 0;
-	if (GetFeatureStatus(FeatureType_Native, "TitanRobotWeapons_HeldSlots") == FeatureStatus_Available)
-	{
-		held |= TitanRobotWeapons_HeldSlots(client);
-	}
-	if (GetFeatureStatus(FeatureType_Native, "TitanLegends_HeldSlots") == FeatureStatus_Available)
-	{
-		held |= TitanLegends_HeldSlots(client);
-	}
-	if ((held & Tf2L_SlotBit(slot)) != 0 || !Tf2L_GivesIn(Rand_SlotKind(slot), Tf2L_OffNow()))
+	if ((Plan_Taken(client) & Tf2L_SlotBit(slot)) != 0 || !Tf2L_GivesIn(Rand_SlotKind(slot), Tf2L_OffNow()))
 	{
 		return false;
 	}
@@ -113,14 +91,14 @@ void Random_Serve(int client)
 	if (!g_bRandHas[client])
 	{
 		// The weapons they kept from MvM or of their TF2 loadout go first, each by its own
-		// plugin; Timer_Give puts the event's on.
+		// plugin; Give_Random puts the event's on.
 		Random_GiveOwn(client);
 		g_bRandWait[client] = false;
 		return;
 	}
 	char list[512];
 	Random_Note(client, false);
-	Random_Give(client, TF2_GetPlayerClass(client), Tf2L_OffNow(), list, sizeof(list));
+	Random_Give(client, list, sizeof(list));
 	if (list[0] != '\0')
 	{
 		Give_Tell(client);
@@ -165,19 +143,10 @@ void Random_Regenerate(int client)
 {
 	int medigun = GetPlayerWeaponSlot(client, 1);
 	float charge = TitanAmmo_HasCharge(medigun) ? GetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel") : 0.0;
-	if (GetFeatureStatus(FeatureType_Native, "TitanRobotWeapons_KeepAmmo") == FeatureStatus_Available)
-	{
-		TitanRobotWeapons_KeepAmmo(client);
-	}
-	if (GetFeatureStatus(FeatureType_Native, "TitanLegends_KeepAmmo") == FeatureStatus_Available)
-	{
-		TitanLegends_KeepAmmo(client);
-	}
 	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 	s_bGiving[client] = true;
 	TitanLetGo_Restore(client, active == -1 ? 0 : active, false);
 	s_bGiving[client] = false;
-	TitanAmmo_ForgetKept(client);
 	medigun = GetPlayerWeaponSlot(client, 1);
 	if (charge > 0.0 && TitanAmmo_HasCharge(medigun))
 	{
@@ -185,7 +154,7 @@ void Random_Regenerate(int client)
 	}
 }
 
-/** TF2 gave them their items (post_inventory_application): Timer_Give comes next, and a resupply refills. */
+/** TF2 gave them their items (post_inventory_application): what is missing comes next, and a resupply refills. */
 void Random_OnInventory(int client)
 {
 	g_bRandHas[client] = false;
@@ -196,23 +165,19 @@ void Random_OnInventory(int client)
 	}
 }
 
-/** The event's weapons for this class, in place of what stands there; what was given goes on `list`. */
-void Random_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxlen)
+/** The event's weapons for the class they play, in the slots (bits) of `plan` it fills. */
+int Random_Plan(int client, Tf2Item plan[TF2L_SLOTS])
 {
-	g_bRandHas[client] = true;
-	g_bRandWait[client] = Random_IsBusy(client);
-	if (g_bRandWait[client])
+	if (!g_bAttrib || !g_bEcon || !Give_Fits(client, Tf2L_OffNow()))
 	{
-		return;
+		return 0;
 	}
-	int active;
-	int out = Weapons_SlotInHands(client, active);
-	int metal = GetEntProp(client, Prop_Send, "m_iAmmo", _, TITAN_LETGO_METAL);
-	char names[160];
+	int slots = 0;
+	TFClassType cls = TF2_GetPlayerClass(client);
 	for (int slot = 0; slot < TF2L_SLOTS; slot++)
 	{
 		int defindex = g_iRandSet[view_as<int>(cls) * TF2L_SLOTS + slot];
-		if (defindex == 0 || !Tf2L_GivesIn(Rand_SlotKind(slot), off) || !Random_IsOpen(client, slot)
+		if (defindex == 0 || !Random_IsOpen(client, slot)
 			|| Tf2L_WeaponSlot(view_as<int>(cls), TF2Econ_GetItemLoadoutSlot(defindex, cls)) != slot)
 		{
 			continue;
@@ -223,10 +188,35 @@ void Random_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxle
 		item.defindex = defindex;
 		item.style = -1;
 		item.quality = -1;
-		if (Weapons_Put(client, slot, cls, item))
+		plan[slot] = item;
+		slots |= 1 << slot;
+	}
+	return slots;
+}
+
+/** The event's weapons the player does not have yet, in place of what stands there; what was given goes on `list`. `out`: the slot for their hands, -1 the one they have out. */
+void Random_Give(int client, char[] list, int maxlen, int out = -1)
+{
+	g_bRandHas[client] = true;
+	g_bRandWait[client] = Random_IsBusy(client);
+	if (g_bRandWait[client])
+	{
+		return;
+	}
+	TFClassType cls = TF2_GetPlayerClass(client);
+	int active;
+	int hands = Weapons_SlotInHands(client, active);
+	int metal = GetEntProp(client, Prop_Send, "m_iAmmo", _, TITAN_LETGO_METAL);
+	char names[160];
+	int slots = Plan_Make(client);
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		Tf2Item item;
+		Plan_Get(slot, item);
+		if ((slots & (1 << slot)) != 0 && !Weapons_Has(client, slot, item) && Weapons_Put(client, slot, cls, item))
 		{
-			Give_AddName(list, maxlen, defindex);
-			Random_AddName(names, sizeof(names), defindex);
+			Give_AddName(list, maxlen, item.defindex);
+			Random_AddName(names, sizeof(names), item.defindex);
 			Random_FillThrown(client, GetPlayerWeaponSlot(client, slot));
 			if (slot == 4 && HasEntProp(client, Prop_Send, "m_bFeignDeathReady"))
 			{
@@ -236,7 +226,7 @@ void Random_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxle
 	}
 	SetEntProp(client, Prop_Send, "m_iAmmo", metal, _, TITAN_LETGO_METAL);
 	Random_SettleAmmo(client);
-	Weapons_BackInHands(client, active, out);
+	Weapons_BackInHands(client, active, out == -1 ? hands : out);
 	int told = g_iRandRound * RAND_CLASSES + view_as<int>(cls);
 	if (names[0] != '\0' && g_iRandTold[client] != told)
 	{

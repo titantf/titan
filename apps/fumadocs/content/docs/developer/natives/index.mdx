@@ -19,15 +19,16 @@ Natives and forwards that the Titan plugins share with other SourceMod plugins, 
 | [`titan/economy`](/docs/developer/natives/economy) | `titan-economy` | 5 | 2 | 0 | titan-economy interface (docs/game/ARCHITECTURE.md §10.3). |
 | [`titan/effects`](/docs/developer/natives/effects) | `titan-effects` | 9 | 1 | 0 | Natives of titan-effects (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2). |
 | [`titan/farmtarget`](/docs/developer/natives/farmtarget) | `titan-farmtarget` | 1 | 0 | 2 | A Steam account of ours when it plays on the Idle server as a target to farm strange weapons on (titantf/titan#1950). |
-| [`titan/found-weapon`](/docs/developer/natives/found-weapon) |  | 7 | 0 | 11 | Taking a weapon found in the fight (titantf/titan#1348): the parts titan-robotweapons (pickup.sp) and titan-legends (weapon-pickup.sp) share. |
+| [`titan/found-weapon`](/docs/developer/natives/found-weapon) |  | 8 | 0 | 11 | Taking a weapon found in the fight (titantf/titan#1348): the parts titan-robotweapons (pickup.sp) and titan-legends (weapon-pickup.sp) share. |
 | [`titan/gold-weapon`](/docs/developer/natives/gold-weapon) | `titan-cosmetics` | 3 | 0 | 3 | The gold weapon of an Australium robot (titantf/titan#1763). |
 | [`titan/hire`](/docs/developer/natives/hire) | `titan-hire` | 1 | 0 | 1 | Players hire each other as targets on the Idle server (titantf/titan#1758): titan-hire runs the clock, the website holds the gems. |
 | [`titan/hud`](/docs/developer/natives/hud) | `titan-hud` | 6 | 1 | 0 | titan-hud interface (docs/game/ARCHITECTURE.md §10.3). |
 | [`titan/idle_farm`](/docs/developer/natives/idle_farm) | `titan-idle-farm` | 2 | 0 | 0 | The target spot of the Idle server (titantf/titan#1754): where AFK players stand so others can level strange weapons on them. |
 | [`titan/items`](/docs/developer/natives/items) | `titan-items` | 5 | 1 | 2 | Natives, forward and stocks of titan-items (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2). |
+| [`titan/keep-weapon`](/docs/developer/natives/keep-weapon) |  | 1 | 0 | 9 | A weapon of ours stays in the player's hands when TF2 hands out their kit again (titantf/titan#7007). |
 | [`titan/law`](/docs/developer/natives/law) | `titan-law` | 5 | 1 | 0 | titan-law interface (docs/game/ARCHITECTURE.md §10.3). |
 | [`titan/legends`](/docs/developer/natives/legends) | `titan-legends` | 13 | 2 | 0 | Natives of titan-legends (Defeat the 7 Legends, docs/game/LEGENDS.md). |
-| [`titan/letgo`](/docs/developer/natives/letgo) |  | 1 | 0 | 16 | Letting go of a weapon found in the fight (titantf/titan#1468): the parts titan-robotweapons (letgo.sp) and titan-legends (weapon-letgo.sp) share. |
+| [`titan/letgo`](/docs/developer/natives/letgo) |  | 1 | 0 | 14 | Letting go of a weapon found in the fight (titantf/titan#1468): the parts titan-robotweapons (letgo.sp) and titan-legends (weapon-letgo.sp) share. |
 | [`titan/mission-left`](/docs/developer/natives/mission-left) |  | 1 | 0 | 2 | What the MvM mission still sends (titantf/titan#4444): titan-mvm reads it from the mission file (titan-mvm/rating-load.sp), titan-missions asks before it draws a goal contract. |
 | [`titan/modes`](/docs/developer/natives/modes) | `titan-modes` | 5 | 1 | 1 | titan-modes interface (titantf/titan#669): which game mode runs on this map, and a way for a mode's plugin to report a contract objective itself. |
 | [`titan/mvm-upgrades`](/docs/developer/natives/mvm-upgrades) | `titan-mvm` | 1 | 1 | 1 | MvM upgrades on a weapon that takes the place of a player's own (titantf/titan#1647): a robot's, a giant's, a Legend's or one from their Titan loadout. |

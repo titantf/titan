@@ -26,6 +26,7 @@ public void OnPluginStart()
 	Tests_Run("LegendWeapon_CanPick", Test_CanPick);
 	Tests_Run("LegendWeapon_Move", Test_Move);
 	Tests_Run("one legend weapon per slot", Test_OnePerSlot);
+	Tests_Run("the site answers", Test_Answered);
 	Tests_Run("LegendWeapon_ClassName", Test_ClassName);
 	Tests_End();
 }
@@ -121,6 +122,24 @@ void Test_Move()
 	ground.defindex = 18;
 	AssertFalse("never onto one that is there", LegendWeapon_Move(other, ground));
 	AssertEq("the one there is untouched", ground.defindex, 18);
+}
+
+/** Nobody lets go of it while the site is still asked: on the ground it has to be known whose it is (#7016). */
+void Test_Answered()
+{
+	LegendWeaponItem item;
+	item.defindex = 205;
+	AssertFalse("nobody's yet", LegendWeapon_IsPending(item));
+	item.keptBy = 42;
+	AssertTrue("asked", LegendWeapon_IsPending(item));
+	LegendWeapon_Answered(item, "copy");
+	AssertFalse("answered", LegendWeapon_IsPending(item));
+	AssertEq("theirs", item.keptBy, 42);
+	AssertStrEq("as this copy", item.id, "copy");
+	item.id[0] = '\0';
+	LegendWeapon_Answered(item, "");
+	AssertFalse("not saved: no more waiting", LegendWeapon_IsPending(item));
+	AssertEq("and nobody's", item.keptBy, TITAN_FOUND_NEVER_KEPT);
 }
 
 /** Another weapon for a slot replaces only the one of that slot (#1682). */

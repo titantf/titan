@@ -24,6 +24,8 @@
 #define TITAN_FOUND_STATS_MAX  (TITAN_FOUND_ATTRS_MAX - 3)
 /** The event takes values up to this, up and down. */
 #define TITAN_FOUND_VALUE_MAX  1000000.0
+/** `keptBy` of a weapon that is never saved: an admin's test copy, a Legend without loot. */
+#define TITAN_FOUND_NEVER_KEPT -1
 /**
  * What a weapon brings along besides its own stats, rolled once when it drops
  * (#1656, #1657): base nothing, mythic the robot's attributes, exotic also the

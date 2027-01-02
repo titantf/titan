@@ -32,6 +32,7 @@ void Test_Lasts()
 {
 	RobotWeaponItem hands, ground;
 	hands.durability = 400;
+	hands.here = true;
 	hands.maxDurability = 400;
 	int uses, held;
 	for (int i = 0; i < 100; i++)

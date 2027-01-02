@@ -1,25 +1,19 @@
-// titan-tf2loadout: after each spawn and resupply TF2 has given the player
-// their own items; a moment later the loadout of their class goes over them
-// (weapons.sp, hats.sp). The delay is between titan-robotweapons (0.15 s) and
-// titan-legends (0.2 s), which is the order of the weapons in a slot. The
-// player's loadout is looked up here each time, so a change on titan.tf counts
-// from the next resupply. What a random slot (#2285) has is in worn.sp.
+// titan-tf2loadout: at each spawn, resupply and upgrade TF2 hands the player a
+// kit. What of their loadout is right stays (plan.sp), the rest goes over TF2's
+// own items in the same frame (weapons.sp, hats.sp), so nobody ever sees those.
+// The player's loadout is looked up here each time, so a change on titan.tf counts
+// from the next kit. What a random slot (#2285) has is in worn.sp.
 
-#define TF2L_GIVE_DELAY 0.17
 /** Longest list of given items in the log. */
 #define GIVE_LOG 960
 
-static Handle s_hTimer[MAXPLAYERS + 1];
-/* TF2 gave the player their own items (else: upgrades refunded, weapons only). */
-static bool s_bOwn[MAXPLAYERS + 1];
 /* What the log said this life, so a resupply says it again only after kills with a Strange weapon. */
 static char s_sLogged[MAXPLAYERS + 1][GIVE_LOG];
 /* The log said on this map that tf_econ_data is missing. */
 static bool s_bToldEcon;
-/* The charge of our Medi Gun that a resupply took just now, its item number, and until when that counts. */
+/* The charge of our Medi Gun that TF2 took with this kit, and its item number (-1 none). */
 static float s_fCharge[MAXPLAYERS + 1];
-static int s_iChargeItem[MAXPLAYERS + 1];
-static float s_fChargeUntil[MAXPLAYERS + 1];
+static int s_iChargeItem[MAXPLAYERS + 1] = { -1, ... };
 
 void Give_Start()
 {
@@ -29,15 +23,14 @@ void Give_Start()
 		Hats_Forget(client);
 	}
 	HookEvent("post_inventory_application", Give_OnInventory);
-	HookEvent("player_spawn", Give_OnSpawn);
+	Plan_Start();
 }
 
-/** Map end: SourceMod ends the timers itself. */
+/** Map end: SourceMod ends the timer itself. */
 void Give_Reset()
 {
 	for (int client = 0; client <= MaxClients; client++)
 	{
-		s_hTimer[client] = null;
 		Worn_ForgetTell(client, true);
 		Give_Forget(client);
 	}
@@ -47,50 +40,55 @@ void Give_Reset()
 
 void Give_Forget(int client)
 {
-	delete s_hTimer[client];
 	s_sLogged[client][0] = '\0';
 	Worn_ForgetTell(client);
 	Worn_Forget(client);
+	Plan_Forget(client);
 	Weapons_Forget(client);
-	s_fChargeUntil[client] = 0.0;
 	Wrench_Forget(client);
 	Hats_Forget(client);
 	Late_Set(client, false);
 	Refused_Forget(client);
 }
 
-public void Give_OnSpawn(Event event, const char[] name, bool dontBroadcast)
+/** A new life began (Plan_SeeLife): its kit has other random items, and the log says what is in it. */
+void Give_OnLife(int client)
 {
-	int client = GetClientOfUserId(event.GetInt("userid"));
 	s_sLogged[client][0] = '\0';
-	s_fChargeUntil[client] = 0.0; // comes after the items of this spawn: a new life starts without charge
 	Worn_OnSpawn(client);
 }
 
-/** TF2 took this weapon of ours at a resupply, as it is none of the player's own; it is there until the end of the frame. */
+/** TF2 took this weapon of ours with a kit, as the player gets another one; it is there until the end of the frame. */
 void Charge_Keep(int client, int weapon)
 {
 	if (weapon > MaxClients && HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
 	{
 		s_fCharge[client] = GetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel");
 		s_iChargeItem[client] = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
-		s_fChargeUntil[client] = GetGameTime() + 1.0;
 	}
 }
 
 /** The charge for our new Medi Gun: the kept one when it is the same item (another one starts empty, as in TF2), else `charge`. */
 float Charge_Take(int client, int defindex, float charge)
 {
-	bool kept = GetGameTime() < s_fChargeUntil[client] && s_iChargeItem[client] == defindex && s_fCharge[client] > charge;
-	s_fChargeUntil[client] = 0.0;
-	return kept ? s_fCharge[client] : charge;
+	return s_iChargeItem[client] == defindex && s_fCharge[client] > charge ? s_fCharge[client] : charge;
 }
 
 public void Give_OnInventory(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (!Tf2L_IsHuman(client))
+	{
+		return;
+	}
+	bool life = Plan_SeeLife(client);
+	int out = TitanKeep_Begin(client);
 	Random_OnInventory(client);
-	Give_Schedule(client, true);
+	s_iChargeItem[client] = -1;
+	Weapons_SeeKit(client, life);
+	Give_Now(client, out);
+	s_iChargeItem[client] = -1;
+	Wrench_Later(client); // when every plugin has given its weapons
 }
 
 /** titan-mvm refunded the player's upgrades: our weapons again, new ones without them. */
@@ -101,9 +99,14 @@ public void TitanMvm_OnUpgradesRefunded(int client)
 		return;
 	}
 	Worn_OnRefunded(client);
-	if (Weapons_HasAny(client))
+	if (!IsPlayerAlive(client) || !Weapons_HasAny(client))
 	{
-		Give_Schedule(client, false);
+		return;
+	}
+	char list[GIVE_LOG];
+	if (Weapons_Give(client, list, sizeof(list), true))
+	{
+		Give_Tell(client);
 	}
 }
 
@@ -125,87 +128,45 @@ public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
 	}
 }
 
-static void Give_Schedule(int client, bool own)
-{
-	if (!Tf2L_IsHuman(client))
-	{
-		return;
-	}
-	// A refund right after a resupply: the hats of that resupply still have to come.
-	s_bOwn[client] = own || (s_hTimer[client] != null && s_bOwn[client]);
-	Late_Set(client, false);
-	Weapons_Remember(client, s_bOwn[client]);
-	delete s_hTimer[client];
-	s_hTimer[client] = CreateTimer(TF2L_GIVE_DELAY, Timer_Give, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-/** The loadout comes in a moment. */
-bool Give_IsDue(int client)
-{
-	return s_hTimer[client] != null;
-}
-
-public Action Timer_Give(Handle timer, any userId)
-{
-	// By handle: TF2 can give a leaving player their items after OnClientDisconnect,
-	// and the slot must not keep that timer for the next player.
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (s_hTimer[i] == timer)
-		{
-			s_hTimer[i] = null;
-		}
-	}
-	int client = GetClientOfUserId(userId);
-	if (client != 0)
-	{
-		Give_Now(client);
-		Wrench_After(client, WRENCH_SLOT);
-	}
-	return Plugin_Stop;
-}
-
-static void Give_Now(int client)
+/** `out`: the slot that belongs in their hands. */
+static void Give_Now(int client, int out)
 {
 	Late_Set(client, !Fetch_HasAnswer(client));
 	Random_CheckClock();
 	if (Random_Runs())
 	{
-		Give_Random(client);
+		Give_Random(client, out);
 		return;
 	}
-	Tf2Loadout loadout;
+	Give_Loadout(client, out);
+}
+
+/** The weapons and hats that belong on the class they play and are not there yet. Also from late.sp. */
+void Give_Loadout(int client, int out = -1)
+{
 	PvpOff off = Tf2L_Off();
 	if (!Give_Fits(client, off))
 	{
 		return;
 	}
-	if (Custom_Give(client, off)) // #886, first: the TF2 loadout leaves a slot alone that has one
-	{
-		Give_Tell(client);
-	}
-	if (!Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
-	{
-		return;
-	}
-	if (!Tf2L_Ready())
-	{
-		Give_TellMissing();
-		return;
-	}
-	Give_Loadout(client, loadout, off);
-}
-
-/** The loadout of the class they play, over what TF2 gave them (Weapons_Remember). Also from late.sp. */
-void Give_Loadout(int client, const Tf2Loadout loadout, PvpOff off)
-{
 	char list[GIVE_LOG];
+	Tf2Loadout loadout;
 	TFClassType cls = TF2_GetPlayerClass(client);
-	Weapons_Give(client, cls, off, list, sizeof(list));
-	if (s_bOwn[client])
+	bool given = Weapons_Give(client, list, sizeof(list), false, out);
+	if (!Tf2L_Ready() || !Fetch_Loadout(client, view_as<int>(cls), loadout))
 	{
-		Hats_Give(client, cls, list, sizeof(list));
+		if (given) // a custom weapon (#886)
+		{
+			Give_Tell(client);
+		}
+		if (!Tf2L_Ready() && Fetch_Loadout(client, view_as<int>(cls), loadout))
+		{
+			Give_TellMissing();
+		}
+		return;
 	}
+	given = Hats_Give(client, cls, list, sizeof(list)) || given;
+	Weapons_GiveDress(client, cls, off, list, sizeof(list));
 	Worn_Tell(client, loadout);
 	Refused_Tell(client, view_as<int>(cls), off);
 	if (list[0] == '\0')
@@ -213,7 +174,7 @@ void Give_Loadout(int client, const Tf2Loadout loadout, PvpOff off)
 		return;
 	}
 	Give_Tell(client);
-	if (s_bOwn[client] && !StrEqual(list, s_sLogged[client]))
+	if ((given || s_sLogged[client][0] == '\0') && !StrEqual(list, s_sLogged[client]))
 	{
 		strcopy(s_sLogged[client], sizeof(s_sLogged[]), list);
 		char className[16];
@@ -223,7 +184,7 @@ void Give_Loadout(int client, const Tf2Loadout loadout, PvpOff off)
 }
 
 /** The random loadout event (#212): its weapons, with the hats of the player's own TF2 loadout. */
-static void Give_Random(int client)
+static void Give_Random(int client, int out)
 {
 	PvpOff off = Tf2L_OffNow();
 	if (!g_bAttrib || !g_bEcon || !Give_Fits(client, off))
@@ -233,8 +194,8 @@ static void Give_Random(int client)
 	char list[GIVE_LOG];
 	Tf2Loadout loadout;
 	TFClassType cls = TF2_GetPlayerClass(client);
-	Random_Give(client, cls, off, list, sizeof(list));
-	if (s_bOwn[client] && Tf2L_Ready() && Fetch_Loadout(client, view_as<int>(cls), loadout))
+	Random_Give(client, list, sizeof(list), out);
+	if (Tf2L_Ready() && Fetch_Loadout(client, view_as<int>(cls), loadout))
 	{
 		Hats_Give(client, cls, list, sizeof(list));
 		Worn_Tell(client, loadout);

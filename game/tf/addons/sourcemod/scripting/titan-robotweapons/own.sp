@@ -266,6 +266,11 @@ bool Own_PutAway(int client, int slots)
 			continue;
 		}
 		int at = TitanFound_At(client, slot);
+		if (Lend_IsBorrowed(client, g_Held[at]))
+		{
+			Lend_GiveBack(client, slot, "you gave it back");
+			continue;
+		}
 		int weapon = Hold_Weapon(client, slot);
 		bool saved = Copies_IsSaved(client, g_Held[at].copy);
 		char title[96], painted[TITAN_PAINTED_BYTES];

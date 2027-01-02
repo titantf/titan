@@ -1,7 +1,7 @@
 // titan-tf2loadout: an Engineer's sentry outlives the swap of the wrench. TF2 blows it up when a Gunslinger comes or goes
-// (CTFWrench::Equip and Detach). With a loadout that happened at every resupply: TF2 takes our wrench back, gives the
-// player's own one, and a moment later ours comes again (give.sp). So while ours is or was in the slot, both functions do
-// not see the sentry, and it goes only when the player really ends up with the other kind (Wrench_After).
+// (CTFWrench::Equip and Detach). With a loadout that happens whenever TF2 gives the player's own one and ours goes over
+// it in the same frame (give.sp). So while ours is or was in the slot, both functions do not see the sentry, and it goes
+// only when the player really ends up with the other kind (Wrench_After).
 //
 // Both look for the sentry with CTFPlayer::GetObjectOfType, which leaves disposable ones out: for the length of the
 // call the player's sentry says that it is one.
@@ -149,9 +149,9 @@ static void Wrench_Hide(int client)
 		s_iHidden[s_iHiddenCount++] = EntIndexToEntRef(sentry);
 		any = true;
 	}
-	if (any && !Give_IsDue(client))
+	if (any)
 	{
-		RequestFrame(Wrench_OnFrame, GetClientUserId(client));
+		Wrench_Later(client);
 	}
 }
 
@@ -167,11 +167,19 @@ static void Wrench_Show()
 	}
 }
 
-/** Another plugin changed the wrench, or a resupply did: then the loadout is due and looks itself. */
+/** Every plugin has given its weapons by then. */
+void Wrench_Later(int client)
+{
+	if (TF2_GetPlayerClass(client) == TFClass_Engineer || s_iHad[client] != -1)
+	{
+		RequestFrame(Wrench_OnFrame, GetClientUserId(client));
+	}
+}
+
 public void Wrench_OnFrame(any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client != 0 && IsClientInGame(client) && !Give_IsDue(client))
+	if (client != 0 && IsClientInGame(client))
 	{
 		Wrench_After(client, WRENCH_SLOT);
 	}

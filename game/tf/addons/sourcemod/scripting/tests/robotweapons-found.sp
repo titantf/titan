@@ -29,11 +29,14 @@ void Test_FoundPlaces()
 
 	// A primary in the hands, then a melee, then another melee: only the melee moves.
 	RobotWeaponItem held[2 * TITAN_FOUND_SLOTS], melee, other, ground;
+	held[TitanFound_At(1, 0)].here = true;
 	held[TitanFound_At(1, 0)].maxDurability = 400;
 	held[TitanFound_At(1, 0)].defindex = 205;
+	melee.here = true;
 	melee.maxDurability = 400;
 	melee.defindex = 264;
 	melee.slot = 2;
+	other.here = true;
 	other.maxDurability = 900;
 	other.defindex = 1071;
 	other.slot = 2;

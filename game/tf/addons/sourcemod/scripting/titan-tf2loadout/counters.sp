@@ -45,9 +45,9 @@ static void Counters_Clear(int client, int from, int to)
 	}
 }
 
-void Counters_ForgetWeapons(int client)
+void Counters_ForgetWeapon(int client, int slot)
 {
-	Counters_Clear(client, 0, TF2L_SLOTS);
+	Counters_Clear(client, slot, slot + 1);
 }
 
 void Counters_ForgetHats(int client)

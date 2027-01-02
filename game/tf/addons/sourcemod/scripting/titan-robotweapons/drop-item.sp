@@ -43,6 +43,7 @@ static bool Drop_Fill(int weapon, int slot, int owner, RobotWeaponSource source,
 	item.slot = slot;
 	item.classType = view_as<int>(TF2_GetPlayerClass(owner));
 	item.source = source;
+	item.here = true;
 	item.maxDurability = RobotWeapon_MaxDurability(source);
 	item.durability = item.maxDurability;
 	char kind[32];
@@ -64,7 +65,7 @@ static bool Drop_Fill(int weapon, int slot, int owner, RobotWeaponSource source,
 }
 
 /** The weapon's model on the ground: its world model, else its own model. */
-static bool Drop_WorldModel(int weapon, char[] model, int maxlen)
+bool Drop_WorldModel(int weapon, char[] model, int maxlen)
 {
 	model[0] = '\0';
 	if (HasEntProp(weapon, Prop_Send, "m_iWorldModelIndex"))

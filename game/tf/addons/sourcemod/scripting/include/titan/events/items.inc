@@ -140,6 +140,11 @@
 #define TITAN_EV_ITEMS_WEAPON_KEEP_CLASS "value"
 #define TITAN_EV_ITEMS_WEAPON_KEEP_FLAGS TitanEmit_Default
 
+// items.weapon.lend [value], v1
+#define TITAN_EV_ITEMS_WEAPON_LEND "items.weapon.lend"
+#define TITAN_EV_ITEMS_WEAPON_LEND_CLASS "value"
+#define TITAN_EV_ITEMS_WEAPON_LEND_FLAGS TitanEmit_Default
+
 // items.weapon.wear [value], v1
 #define TITAN_EV_ITEMS_WEAPON_WEAR "items.weapon.wear"
 #define TITAN_EV_ITEMS_WEAPON_WEAR_CLASS "value"

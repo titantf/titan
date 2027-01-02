@@ -5,8 +5,8 @@
 // to answer with the inventory id. The wear is saved at the end of a wave, on a
 // death, a drop and when the player leaves, and at once when it breaks. Only a
 // break says `broken`: the weapon then stays in the inventory as Broken, is
-// unequipped and can't be used any more. A copy another player fights with never
-// changes its owner's. A repair on titan.tf (#1658) comes with the player's
+// unequipped and can't be used any more. A borrower wears the owner's copy and never
+// breaks it (#7016, lend.sp). A repair on titan.tf (#1658) comes with the player's
 // weapons (loadout.sp) and counts at once, also for a copy in somebody's hands.
 //
 // Log lines (grep "robot weapon wear"):
@@ -128,6 +128,38 @@ bool Copies_IsSaved(int client, int serial)
 	return Copies_Get(serial, copy) && copy.id[0] != '\0' && copy.account == GetSteamAccountID(client);
 }
 
+/** The Steam account whose inventory has the copy, 0 = nobody's. */
+int Copies_Account(int serial)
+{
+	RobotWeaponCopy copy;
+	return Copies_Get(serial, copy) ? copy.account : 0;
+}
+
+/** The copy's id in the inventory. False while the site has not given it one. */
+bool Copies_Id(int serial, char[] id, int maxlen)
+{
+	RobotWeaponCopy copy;
+	if (!Copies_Get(serial, copy) || copy.id[0] == '\0')
+	{
+		return false;
+	}
+	strcopy(id, maxlen, copy.id);
+	return true;
+}
+
+/** Its owner lets go of it: who borrows it wears that one copy. */
+void Copies_Lend(int serial)
+{
+	int index = serial == 0 ? -1 : s_hCopies.FindValue(serial, RobotWeaponCopy::serial);
+	if (index != -1)
+	{
+		RobotWeaponCopy copy;
+		s_hCopies.GetArray(index, copy, sizeof(copy));
+		RobotCopy_Lend(copy);
+		s_hCopies.SetArray(index, copy, sizeof(copy));
+	}
+}
+
 /** What the player has left of `item`: its record's number, else the item's own. */
 int Copies_Left(int client, const RobotWeaponItem item)
 {
@@ -228,13 +260,15 @@ public void Copies_OnWaveEnd(Event event, const char[] name, bool dontBroadcast)
 	Copies_ReportAll();
 }
 
-/** The player leaves, or the map does: the last chance to save. */
+/** The player leaves, or the map does: what others have of theirs is home, and the last chance to save. */
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 {
+	Lend_OnOwnerGone(client);
 	Copies_Report(client);
 }
 
-static int Copies_ClientOf(int account)
+/** The player with this Steam account, 0 = not on the server. */
+int Copies_ClientOf(int account)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{

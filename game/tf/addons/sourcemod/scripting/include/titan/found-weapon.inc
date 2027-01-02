@@ -43,18 +43,27 @@ native int TitanRobotWeapons_HeldSlots(int client);
 native int TitanLegends_HeldSlots(int client);
 
 /**
- * The player gets their own loadout with no new ammo in a moment (they let go of
- * a found weapon): that plugin's weapons in the other slots come back with the
- * rounds they have now (TitanAmmo_Keep).
+ * The slots (TitanFound_SlotBit) that plugin fills when TF2 hands the player a kit
+ * (titan/keep-weapon, #7007), with a weapon that stands there or one it gives then.
+ * So who gets a slot does not depend on which plugin is asked first: a weapon of
+ * a Legend, then a robot weapon they took, then their Titan loadout, then their
+ * TF2 loadout on titan.tf.
  */
-native void TitanRobotWeapons_KeepAmmo(int client);
-native void TitanLegends_KeepAmmo(int client);
+native int TitanRobotWeapons_KitSlots(int client);
+native int TitanLegends_KitSlots(int client);
+
+/**
+ * The player lets go of a Legend's weapon that is in their Titan inventory as
+ * `inventoryId`: titan-robotweapons lays it down at `origin`, with the model it has
+ * on the ground and the rounds left in its clip (-1 = no clip). From then on it is a
+ * loadout weapon that is out: who takes it only borrows it (#7016). `weapon` is a
+ * TitanKeptWeapon. 1 = it lies there, 0 = no entity room, -1 = robot weapons are off here.
+ */
+native int TitanRobotWeapons_LayDown(int client, const any[] weapon, int size, const char[] inventoryId, const char[] model,
+	const float origin[3], int clip);
 
 // tf_econ_data (vendored; no include in the repo): declared here, optional (TitanFound_MarkOptional).
 native bool TF2Econ_GetAttributeDefinitionString(int attrdef, const char[] key, char[] buffer, int maxlen, const char[] defaultValue = "");
-
-/** `keptBy` of a weapon that is never saved: an admin's test copy, a Legend without loot. */
-#define TITAN_FOUND_NEVER_KEPT -1
 
 /** What the inventory keeps of a weapon: what it is and its stats, as it dropped. */
 enum struct TitanKeptWeapon

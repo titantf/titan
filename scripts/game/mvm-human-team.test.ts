@@ -155,7 +155,8 @@ describe("the players' side on Attack on Teufort", () => {
 			"!RobotWeapon_IsRobotSide(GetClientTeam(victim), Titan_HumanTeam())"
 		);
 		const take = body(drop, "static bool Drop_CanTake(int i, int client)");
-		expect(take).toContain("Titan_HumanTeam(), IsPlayerAlive(client)");
+		expect(take).toContain("? Titan_HumanTeam() : s_Drops[i].item.team");
+		expect(take).toContain("humans, IsPlayerAlive(client)");
 	});
 
 	test("buys the buffs and gets them", () => {

@@ -29,6 +29,7 @@ import { createCopies } from "./item-gateway";
 import { endUnit } from "./item-gateway-unit";
 import type { ItemCause, ItemEnd } from "./item-history";
 import { notDeletableMessage } from "./keepsakes";
+import { notLent, refuseIfLent } from "./lent";
 import { pruneLoadout } from "./loadout";
 import { poolIds } from "./pool-ids";
 import { sameStack } from "./unusual-stacks";
@@ -74,7 +75,8 @@ export async function loadOwned(
  * old stack loses one unit and keeps the rest (#5051).
  * `end` says how it ended; the item gateway writes it to the item history.
  * A wrapped present (#1351) is never consumed: ITEM_WRAPPED. Nor is a broken
- * weapon (#1599): ITEM_BROKEN.
+ * weapon (#1599): ITEM_BROKEN. Nor one that is out on a server (#7016):
+ * ITEM_LENT.
  */
 export async function consume(
 	owner: Owner,
@@ -84,7 +86,13 @@ export async function consume(
 	extra: Record<string, unknown> = {}
 ) {
 	const removed = await endUnit(
-		{ _id: inventoryId, userId: owner.userId, ...NOT_WRAPPED, ...extra },
+		{
+			_id: inventoryId,
+			userId: owner.userId,
+			...NOT_WRAPPED,
+			...notLent(),
+			...extra,
+		},
 		end,
 		session
 	);
@@ -92,6 +100,7 @@ export async function consume(
 		const copy = { _id: inventoryId, userId: owner.userId };
 		await refuseIfWrapped(copy, "used up", session);
 		await refuseIfBroken(copy, "used up", session);
+		await refuseIfLent(inventoryId, session);
 		throw new InventoryError(
 			409,
 			"ITEM_GONE",

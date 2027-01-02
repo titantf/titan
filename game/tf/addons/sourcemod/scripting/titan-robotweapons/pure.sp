@@ -37,6 +37,8 @@ enum RobotWeaponSource
 /** One robot weapon: what it is, its stats and the durability left. */
 enum struct RobotWeaponItem
 {
+	/** There is a weapon here (RobotWeapon_Move); a Legend's from the loadout has no durability. */
+	bool here;
 	int defindex;
 	/** Weapon slot (GetPlayerWeaponSlot) it takes, the same for the robot and the player. */
 	int slot;
@@ -48,7 +50,7 @@ enum struct RobotWeaponItem
 	int attrs[TITAN_FOUND_ATTRS_MAX];
 	float values[TITAN_FOUND_ATTRS_MAX];
 	int durability;
-	/** 0 = no weapon here. */
+	/** 0 = it never wears (a Legend's). */
 	int maxDurability;
 	/** Counted shots and hits, and seconds in the hands, since each last cost it 1 durability (#1843). */
 	int uses;
@@ -64,6 +66,8 @@ enum struct RobotWeaponItem
 	/** A player had it: it comes with the rounds left in its clip (-1 = no clip), not with new ammo. */
 	bool used;
 	int clip;
+	/** On the ground: the team of the player who let go of it, 0 = a robot's (#7016). */
+	int team;
 	char classname[64];
 	char title[96];
 	/** Its model on the ground. */
@@ -77,12 +81,12 @@ enum struct RobotWeaponItem
  */
 bool RobotWeapon_Move(RobotWeaponItem from, RobotWeaponItem to)
 {
-	if (from.maxDurability <= 0 || to.maxDurability > 0)
+	if (!from.here || to.here)
 	{
 		return false;
 	}
 	to = from;
-	from.maxDurability = 0;
+	from.here = false;
 	return true;
 }
 

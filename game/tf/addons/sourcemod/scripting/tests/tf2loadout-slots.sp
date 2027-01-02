@@ -214,3 +214,28 @@ public void Test_RandomSign()
 	slot.place = 2;
 	AssertTrue("another slot", Slots_Sign(slot) != before);
 }
+
+/** Whether the weapon that the player has is the one of the loadout (#7007). */
+public void Test_IsSame()
+{
+	Tf2Item a;
+	Tf2Item b;
+	Slots_Plain(a, 3, Tf2Slot_Primary, 0, 205);
+	Slots_Plain(b, 3, Tf2Slot_Primary, 0, 205);
+	a.counterCount = 1;
+	b.counterCount = 1;
+	AssertTrue("the same", Slots_IsSame(a, b));
+	a.counterCounts[0] = 12;
+	AssertTrue("it counted a kill since", Slots_IsSame(a, b));
+	a.counterTypes[0] = 1;
+	AssertTrue("it counts something else", !Slots_IsSame(a, b));
+	a.counterTypes[0] = 0;
+	a.skin = 200;
+	AssertTrue("another skin", !Slots_IsSame(a, b));
+	a.skin = b.skin;
+	a.killstreak = b.killstreak + 1;
+	AssertTrue("another killstreak kit", !Slots_IsSame(a, b));
+	a.killstreak = b.killstreak;
+	a.defindex = 18;
+	AssertTrue("another weapon", !Slots_IsSame(a, b));
+}

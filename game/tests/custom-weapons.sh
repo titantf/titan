@@ -104,7 +104,7 @@ EOF
 
 custom_weapons_install() { # after SourceMod
 	cp $CW/{tf_econ_data,tf2attributes,titan-tf2loadout}.smx $SM/plugins/
-	cp "$ROOT"/game/tf/addons/sourcemod/gamedata/tf2.{attributes,econ_data}.txt $SM/gamedata/
+	cp "$ROOT"/game/tf/addons/sourcemod/gamedata/tf2.{attributes,econ_data,titan}.txt $SM/gamedata/
 	mkdir -p $SM/configs/titan
 	cp -r "$ROOT/build/game/custom-weapons/weapons" $SM/configs/titan/custom-weapons
 	# A file that was cut off: refused, and the others still work.

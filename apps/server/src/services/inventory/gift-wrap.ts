@@ -32,6 +32,7 @@ import { GIFT_WRAP_ID } from "./gift-wrap-item";
 import type { HistoryViewer } from "./history-players";
 import { type StoredItemWrap, unwrapCopy, wrapCopy } from "./item-gateway-wrap";
 import { consume, type Id, loadOwned, type Owner } from "./items";
+import { refuseIfLent } from "./lent";
 import { pruneLoadout } from "./loadout";
 import { isWorn } from "./worn-now";
 import { NOT_WRAPPED } from "./wrapped";
@@ -141,6 +142,7 @@ export async function wrapItem(
 		if (blocked) {
 			throw new InventoryError(409, "NOT_WRAPPABLE", blocked);
 		}
+		await refuseIfLent(row._id, session);
 		const userId = oid(owner.userId);
 		const paper = await wrapToSpend(userId, giftWrapId, row._id, session);
 		if (!paper) {

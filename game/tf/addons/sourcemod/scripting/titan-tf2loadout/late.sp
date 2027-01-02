@@ -17,13 +17,12 @@ void Late_Give(int client)
 {
 	if (!s_bLate[client])
 	{
-		return; // Timer_Give still comes, or they are not in the game yet
+		return; // they had it with their last kit, or they are not in the game yet
 	}
 	s_bLate[client] = false;
 	Tf2Loadout loadout;
-	PvpOff off = Tf2L_Off();
 	TFClassType cls = TF2_GetPlayerClass(client);
-	if (!Tf2L_Ready() || !Give_Fits(client, off) || !Fetch_Loadout(client, view_as<int>(cls), loadout))
+	if (!Tf2L_Ready() || !Give_Fits(client, Tf2L_Off()) || !Fetch_Loadout(client, view_as<int>(cls), loadout))
 	{
 		return;
 	}
@@ -32,5 +31,5 @@ void Late_Give(int client)
 		Titan_PrintPlain(client, "\x05Your TF2 loadout is here:\x01 you get it at your next spawn or resupply.");
 		return;
 	}
-	Give_Loadout(client, loadout, off);
+	Give_Loadout(client);
 }

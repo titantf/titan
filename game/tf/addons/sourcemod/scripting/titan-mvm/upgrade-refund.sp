@@ -166,6 +166,7 @@ public MRESReturn UpRefund_OnDone(int station, DHookParam params)
 		return MRES_Ignored;
 	}
 	s_iUpRefund = 0;
+	g_bCarryStripped = true;
 	UpRefund_Unmark();
 	s_hUpRefundClock.Stop();
 	if (s_iUpRefundKits > 0)

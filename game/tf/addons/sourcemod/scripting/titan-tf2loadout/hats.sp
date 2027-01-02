@@ -1,13 +1,14 @@
 // titan-tf2loadout: the hats of a loadout (#1726). They go on first; the
 // player's own stay when they share no place on the body with one of them (TF2's
-// equip regions), up to three hats in all. TF2 gives the player's own hats back
-// at the next resupply and takes ours off.
+// equip regions), up to three hats in all. They stay through every kit TF2 hands
+// out while the loadout has the same ones (#7007).
 
 /** Own hats looked at: a player wears three, a plugin may add some. */
 #define HATS_OWN_MAX 16
 
 /* The hats this plugin put on (client * TF2L_HATS + n). */
 static int s_iHatRef[(MAXPLAYERS + 1) * TF2L_HATS];
+static Tf2Item s_Hats[(MAXPLAYERS + 1) * TF2L_HATS];
 
 void Hats_Forget(int client)
 {
@@ -23,8 +24,8 @@ static void Hats_RemoveOurs(int client)
 {
 	for (int i = 0; i < TF2L_HATS; i++)
 	{
-		int hat = EntRefToEntIndex(s_iHatRef[client * TF2L_HATS + i]);
-		if (hat > MaxClients && GetEntPropEnt(hat, Prop_Send, "m_hOwnerEntity") == client)
+		int hat = TitanKeep_Standing(client, s_iHatRef[client * TF2L_HATS + i]);
+		if (hat != -1)
 		{
 			TF2_RemoveWearable(client, hat);
 		}
@@ -32,19 +33,57 @@ static void Hats_RemoveOurs(int client)
 	Hats_Forget(client);
 }
 
-/** The loadout's hats for this class; what was given goes on `list`. */
-void Hats_Give(int client, TFClassType cls, char[] list, int maxlen)
+/** TF2 hands the player a kit: our hats stay when their loadout still has all of them. */
+void Hats_OnKeep(int client)
 {
-	Hats_RemoveOurs(client);
+	Tf2Item hats[TF2L_HATS];
+	int mask[TF2L_HATS], group[TF2L_HATS];
+	TFClassType cls = TF2_GetPlayerClass(client);
+	Tf2Loadout loadout;
+	bool fits = Tf2L_Ready() && Give_Fits(client, Random_Runs() ? Tf2L_OffNow() : Tf2L_Off())
+		&& Fetch_Loadout(client, view_as<int>(cls), loadout);
+	bool keep = fits && Hats_Has(client, hats, Hats_Pick(client, cls, hats, mask, group));
+	for (int i = 0; i < TF2L_HATS; i++)
+	{
+		int hat = TitanKeep_Standing(client, s_iHatRef[client * TF2L_HATS + i]);
+		if (hat != -1)
+		{
+			TitanKeep_Say(client, hat, keep);
+		}
+	}
+}
+
+/** The player has on exactly these. */
+static bool Hats_Has(int client, const Tf2Item[] hats, int count)
+{
+	for (int i = 0; i < TF2L_HATS; i++)
+	{
+		int n = client * TF2L_HATS + i;
+		bool on = TitanKeep_Standing(client, s_iHatRef[n]) != -1;
+		if (on != (i < count) || (on && !Slots_IsSame(s_Hats[n], hats[i])))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** The loadout's hats for this class; what was given goes on `list`. False when they have them on already. */
+bool Hats_Give(int client, TFClassType cls, char[] list, int maxlen)
+{
 	Tf2Item hats[TF2L_HATS];
 	int mask[TF2L_HATS], group[TF2L_HATS];
 	int count = g_hSDKEquipWearable == null ? 0 : Hats_Pick(client, cls, hats, mask, group);
-	if (count == 0)
+	bool has = Hats_Has(client, hats, count);
+	if (!has)
 	{
-		return;
+		Hats_RemoveOurs(client);
 	}
-	Hats_ClearOwn(client, cls, mask, group, count);
-	for (int i = 0; i < count; i++)
+	if (count > 0)
+	{
+		Hats_ClearOwn(client, cls, mask, group, count); // also one that TF2 just gave next to ours
+	}
+	for (int i = 0; i < count && !has; i++)
 	{
 		int hat = Items_Create(client, "tf_wearable", hats[i]);
 		if (hat == -1)
@@ -54,9 +93,11 @@ void Hats_Give(int client, TFClassType cls, char[] list, int maxlen)
 		Items_SetLook(hat, hats[i]);
 		SDKCall(g_hSDKEquipWearable, client, hat);
 		s_iHatRef[client * TF2L_HATS + i] = EntIndexToEntRef(hat);
+		s_Hats[client * TF2L_HATS + i] = hats[i];
 		Counters_Put(client, TF2L_SLOTS + i, hat, hats[i]);
 		Give_AddName(list, maxlen, hats[i].defindex, hat);
 	}
+	return !has && count > 0;
 }
 
 /** The hats of the loadout that this class can wear together, with their equip regions. */

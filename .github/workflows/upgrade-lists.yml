@@ -6,6 +6,10 @@ name: Upgrade lists on a server
 
 on:
   workflow_dispatch:
+    inputs:
+      patch:
+        description: Optional, a change to test before it is pushed, as <base commit>:<blob> (scripts/ci/apply-patch.sh)
+        default: ""
   push:
     branches: [main]
     paths:
@@ -47,6 +51,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Buy on a server
         env:
           PART: ${{ matrix.part }}

@@ -20,8 +20,9 @@
 // it back (same class), a class change keeps it for when they return. Map
 // change, leaving the server or taking it off (#1851) ends it, but the copy in their titan inventory
 // stays, as worn as it is (#1599), until it breaks. TF2's drop key or
-// !dropweapon puts it back on the ground as it is, for anyone, and the player has
-// their own weapon again (#1468).
+// !dropweapon puts it, or one of their Titan loadout, on the ground as it is, and the
+// player has their own weapon again (#1468). One in a player's inventory stays theirs: a
+// teammate who takes it borrows it, and it comes back (#7016).
 //
 // A kept weapon can be picked for its class and slot in the titan.tf loadout
 // (#1349): then the player has it from the spawn on, on every map but the ones
@@ -47,7 +48,8 @@
 //
 // Modules (titan-robotweapons/*.sp): pure, copy-rules and kind-rules (rules, tested),
 // kinds (the odds of charged robots), drop (the weapon on the ground), drop-item
-// (which one, with its stats), hold (the robot weapon a player took), copies (the
+// (which one, with its stats), hold (the robot weapon a player took), tf2-copies (TF2's own
+// dropped copies go), lend and lend-out (a player's weapon in another player's hands, #7016), copies (the
 // wear of kept weapons, saved in the inventory), loadout and loadout-parse (the
 // weapons picked on titan.tf), equip (a custom weapon into the hands), pvp and
 // pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability,
@@ -70,6 +72,7 @@
 #include <titan/common/fit>
 #include <titan/common/tf2>
 #include <titan/giant>
+#include <titan/keep-weapon>
 #include <titan/letgo>
 #include <titan/menu>
 #include <titan/nopay>
@@ -112,10 +115,13 @@ bool g_bAttrib;
 #include "titan-robotweapons/drop-item.sp"
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
+#include "titan-robotweapons/tf2-copies.sp"
 #include "titan-robotweapons/copies.sp"
 #include "titan-robotweapons/loadout-parse.sp"
 #include "titan-robotweapons/pvp.sp"
 #include "titan-robotweapons/loadout.sp"
+#include "titan-robotweapons/lend.sp"
+#include "titan-robotweapons/lend-out.sp"
 #include "titan-robotweapons/equip.sp"
 #include "titan-robotweapons/regive.sp"
 #include "titan-robotweapons/wear.sp"
@@ -169,6 +175,7 @@ public void OnPluginStart()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bAttrib = LibraryExists("tf2attributes");
 	Copies_Start();
+	Lend_Start();
 	Loadout_Start();
 	Pvp_Start();
 	Regive_Start();
@@ -221,7 +228,6 @@ public void OnMapEnd()
 	Drop_Reset();
 	Hold_Reset();
 	Loadout_Reset();
-	Regive_Reset();
 }
 
 public void OnPluginEnd()
@@ -229,6 +235,7 @@ public void OnPluginEnd()
 	Copies_ReportAll();
 	Drop_ClearAll();
 	RobotWeapons_LoseAll();
+	Lend_Sync();
 }
 
 public void OnClientPutInServer(int client)
@@ -238,9 +245,10 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	Lend_OnOwnerGone(client);
+	Lend_Forget(client);
 	Hold_Forget(client);
 	Loadout_Forget(client);
-	Regive_Forget(client);
 	Own_Forget(client);
 }
 

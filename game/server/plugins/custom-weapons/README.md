@@ -10,7 +10,7 @@ and slot in `!tf2loadout`, "Custom weapons". The pick counts from the next spawn
 
 - Change a file in titantf/Custom-Weapons; its own check runs there.
 - Put the full commit id in `CUSTOM_WEAPONS_COMMIT` of `fork.env`. `game/tests/custom-weapons.sh` tests that commit; the table in
-  `tests/test-titan-custom-weapons.sp` has the numbers of each weapon.
+  `tests/custom-weapons-list.sp` has the numbers of each weapon.
 - A push of it makes a new plugin release. Going back is the same step with the older commit.
 
 A file that is not right is refused, with one line in SourceMod's log that says why. The other weapons still work.

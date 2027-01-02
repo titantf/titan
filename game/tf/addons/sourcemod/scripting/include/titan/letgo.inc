@@ -41,15 +41,7 @@ enum struct TitanAmmo
 	float cloak;
 	/** ÜberCharge of the medigun they carry (0.0 to 1.0). */
 	float charge;
-	/** The weapon entity of each slot, -1 = none (TitanAmmo_Given). */
-	int weapon[3];
 }
-
-/* What a player had left before they let go of a weapon: those of the other slots come back with it (#1682). */
-static TitanAmmo s_KeptAmmo[MAXPLAYERS + 1];
-static bool s_bKeptAmmo[MAXPLAYERS + 1];
-/* The tick TF2 gives them their own loadout in with no new ammo. */
-static int s_iKeptTick[MAXPLAYERS + 1] = { -1, ... };
 
 /* The tick a player's intelligence fell in: that key press was for it. */
 static int s_iLetGoFlagTick[MAXPLAYERS + 1] = { -1, ... };
@@ -120,6 +112,19 @@ public bool TitanLetGo_OnFloorTrace(int entity, int mask)
 stock void TitanLetGo_Hint(int client)
 {
 	Titan_PrintPlain(client, "Want your own weapon back? Press your \x05drop item\x01 key or type \x05!dropweapon\x01 to drop this one.");
+	TitanLetGo_ShowKey(client, "Press %dropitem% to drop it again");
+}
+
+/** The same for a weapon of their Titan loadout: it stays theirs. */
+stock void TitanLetGo_HintLoadout(int client)
+{
+	Titan_PrintPlain(client, "You can lend your loadout weapons: press your \x05drop item\x01 key or type \x05!dropweapon\x01 with one in your hands. It stays yours and comes back to you.");
+	TitanLetGo_ShowKey(client, "Press %dropitem% to drop your weapon. It stays yours.");
+}
+
+/** `text` in front of the player for some seconds; the client puts their own key in place of %dropitem%. */
+static stock void TitanLetGo_ShowKey(int client, const char[] text)
+{
 	Event event = CreateEvent("show_annotation", true);
 	if (event == null)
 	{
@@ -139,8 +144,7 @@ stock void TitanLetGo_Hint(int client)
 	event.SetInt("visibilityBitfield", 1 << (client & 31));
 	event.SetBool("show_distance", false);
 	event.SetBool("show_effect", false);
-	// The client puts the player's own key in place of %dropitem%.
-	event.SetString("text", "Press %dropitem% to drop it again");
+	event.SetString("text", text);
 	event.SetString("play_sound", "misc/null.wav");
 	event.FireToClient(client);
 	event.Cancel();
@@ -171,15 +175,15 @@ stock void TitanAmmo_Save(int client, TitanAmmo ammo)
 {
 	for (int slot = 0; slot < sizeof(TitanAmmo::clip); slot++)
 	{
-		ammo.weapon[slot] = GetPlayerWeaponSlot(client, slot);
-		ammo.clip[slot] = TitanAmmo_Clip(ammo.weapon[slot]);
+		ammo.clip[slot] = TitanAmmo_Clip(GetPlayerWeaponSlot(client, slot));
 	}
 	for (int type = 1; type <= TITAN_LETGO_AMMO; type++)
 	{
 		ammo.reserve[type] = GetEntProp(client, Prop_Send, "m_iAmmo", _, type);
 	}
 	ammo.cloak = GetEntPropFloat(client, Prop_Send, "m_flCloakMeter");
-	ammo.charge = TitanAmmo_HasCharge(ammo.weapon[1]) ? GetEntPropFloat(ammo.weapon[1], Prop_Send, "m_flChargeLevel") : 0.0;
+	int medigun = GetPlayerWeaponSlot(client, 1);
+	ammo.charge = TitanAmmo_HasCharge(medigun) ? GetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel") : 0.0;
 }
 
 /** The weapon is a medigun. */
@@ -238,71 +242,19 @@ stock void TitanAmmo_Limit(int client, const TitanAmmo before)
 	}
 }
 
-/* ------------------ the weapons of the other slots (#1682) ------------------ */
-
 /**
- * TF2 gives the player their own loadout with no new ammo now. The found weapons
- * of the other slots come back a moment later and must have the rounds they have
- * now, not those of TF2's weapon that stands there meanwhile.
+ * The player's weapons were made anew or filled up in this very frame; `before`
+ * is what they had left (TitanAmmo_Save). Nothing holds more than it did, and the
+ * medigun has the charge it had (not in slot `gone`: that weapon is another now).
  */
-stock void TitanAmmo_Keep(int client)
+stock void TitanAmmo_Return(int client, const TitanAmmo before, int gone = -1)
 {
-	s_iKeptTick[client] = GetGameTickCount();
-	if (!s_bKeptAmmo[client]) // else they wait to come back already: what stands there now is not theirs
+	int medigun = GetPlayerWeaponSlot(client, 1);
+	if (gone != 1 && TitanAmmo_HasCharge(medigun) && GetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel") < before.charge)
 	{
-		TitanAmmo_Save(client, s_KeptAmmo[client]);
-		s_bKeptAmmo[client] = true;
-	}
-}
-
-stock void TitanAmmo_ForgetKept(int client)
-{
-	s_bKeptAmmo[client] = false;
-	s_iKeptTick[client] = -1;
-}
-
-/** In post_inventory_application: this loadout brings no new ammo (TitanAmmo_Keep). A real resupply fills everything. */
-stock bool TitanAmmo_IsKept(int client)
-{
-	if (s_iKeptTick[client] == GetGameTickCount())
-	{
-		return true;
-	}
-	TitanAmmo_ForgetKept(client);
-	return false;
-}
-
-/**
- * The player's found weapons are back; `before` is what they had left just before
- * that (TitanAmmo_Save). Each weapon that came back has the rounds and charge it
- * had when the player let go of another one, and nothing else got more.
- */
-stock void TitanAmmo_Given(int client, TitanAmmo before)
-{
-	if (!s_bKeptAmmo[client])
-	{
-		s_KeptAmmo[client] = before;
-	}
-	for (int slot = 0; slot < sizeof(TitanAmmo::clip); slot++)
-	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
-		if (weapon == before.weapon[slot])
-		{
-			continue;
-		}
-		before.clip[slot] = s_KeptAmmo[client].clip[slot];
-		int type = TitanAmmo_Type(weapon);
-		if (type != 0)
-		{
-			before.reserve[type] = s_KeptAmmo[client].reserve[type];
-		}
-		if (slot == 1 && TitanAmmo_HasCharge(weapon))
-		{
-			SetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel", s_KeptAmmo[client].charge);
-		}
+		SetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel", before.charge);
 	}
 	TitanAmmo_Limit(client, before);
-	TitanAmmo_ForgetKept(client);
 }
 
 /* ------------------------------ own weapon back ----------------------------- */
@@ -311,8 +263,8 @@ stock void TitanAmmo_Given(int client, TitanAmmo before)
  * The player's `weapon` goes and they get their own loadout back, the weapon of
  * that slot in their hands. It is removed first: the game keeps a weapon that
  * looks like the player's own, bonuses included. Health stays what it was;
- * without `refill` so does the ammo. TF2 replaces the weapons of the other slots
- * too: both plugins give theirs back after post_inventory_application.
+ * without `refill` so does the ammo. Our weapons of the other slots stay
+ * (titan/keep-weapon), or are back before this returns.
  */
 stock void TitanLetGo_Restore(int client, int weapon, bool refill)
 {
@@ -328,14 +280,6 @@ stock void TitanLetGo_Restore(int client, int weapon, bool refill)
 	int health = GetClientHealth(client);
 	TitanAmmo ammo;
 	TitanAmmo_Save(client, ammo);
-	if (refill)
-	{
-		TitanAmmo_ForgetKept(client);
-	}
-	else
-	{
-		TitanAmmo_Keep(client);
-	}
 	if (inHands)
 	{
 		// A spinning minigun and a sniper's zoom slow the player down.
@@ -352,7 +296,7 @@ stock void TitanLetGo_Restore(int client, int weapon, bool refill)
 	SetEntityHealth(client, health > full * 2 ? full : health);
 	if (!refill)
 	{
-		TitanAmmo_Limit(client, ammo);
+		TitanAmmo_Return(client, ammo, slot);
 	}
 	if (inHands && slot != -1)
 	{

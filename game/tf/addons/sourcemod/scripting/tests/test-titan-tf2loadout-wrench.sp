@@ -39,11 +39,6 @@ bool Weapons_IsOurs(int client, int slot)
 	return client == s_iBot && slot == WRENCH_SLOT && s_bOurs;
 }
 
-bool Give_IsDue(int client)
-{
-	return client == s_iBot;
-}
-
 public void OnPluginStart()
 {
 	Tests_Begin("titan-tf2loadout-wrench");

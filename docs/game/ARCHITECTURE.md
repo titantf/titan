@@ -1738,7 +1738,7 @@ is in brackets where it is not obvious.
     `GET /supply/oddities?map=`
 - **items**
   - events: `items.delete` [value], `items.favourite`, `items.sell` (imm) [value],
-    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set` (by number or name), `items.loadout.moment` (a new class, life, round or map: the server may change the preset or shuffle it, #2024), `items.weapon.keep` [value], `items.weapon.wear` [value], `items.loadout.count` [progress] (totals of what Strange loadout items counted, per item and kind, #1911), `items.loadout.worn` (what the random slots of a TF2 loadout gave at the last spawn, kept per class in `tf2_random_worn` for the loadout page only, #2285),
+    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set` (by number or name), `items.loadout.moment` (a new class, life, round or map: the server may change the preset or shuffle it, #2024), `items.weapon.keep` [value], `items.weapon.lend` (a copy its owner dropped is on the ground or with another player: it can't be sold, traded or used up for 10 minutes, said again meanwhile, #7016), `items.weapon.wear` [value], `items.loadout.count` [progress] (totals of what Strange loadout items counted, per item and kind, #1911), `items.loadout.worn` (what the random slots of a TF2 loadout gave at the last spawn, kept per class in `tf2_random_worn` for the loadout page only, #2285),
     `items.loadout.reroll` (re-rolls and persists `GameLoadoutRoll`; titan-items emits it
     once per session on the first load, cached or live, retrying until the session id
     exists), `items.tradeLink` (imm) [sso]. The website rolls a slot it sets to random at

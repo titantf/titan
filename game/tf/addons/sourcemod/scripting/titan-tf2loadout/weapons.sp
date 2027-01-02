@@ -1,18 +1,17 @@
 // titan-tf2loadout: the weapons of a loadout (#1726), each in place of the
-// player's own weapon of that slot. A weapon of titan-robotweapons (0.15 s
-// after the resupply) stands in its slot already and stays; a Legend's comes
-// after ours (0.2 s) and takes the slot. A Spy keeps their Sapper and Disguise
-// Kit, an Engineer their PDAs and toolbox. No free ammo: a slot that was not
-// full stays as it was (a weapon let go of in the field, #1468). A slot in which the
-// player wants their own weapon (titan/own-weapon, #1851) is left alone. A
-// Strange Sapper or Construction PDA lends its look and counts to the player's
-// own (#1911).
+// player's own weapon of that slot; which ones is decided in plan.sp. One that
+// is right stays through every kit TF2 hands out (#7007). A Spy keeps their
+// Sapper and Disguise Kit, an Engineer their PDAs and toolbox. No free ammo: a
+// slot that was not full stays as it was (a weapon let go of in the field,
+// #1468). A Strange Sapper or Construction PDA lends its look and counts to the
+// player's own (#1911).
 
-/* What stood in the slot when TF2 gave the player their items (client * TF2L_SLOTS + slot): 0 for
-   no weapon, INVALID_ENT_REFERENCE when the slot is not ours to fill. */
-static int s_iOwnRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
-/* What this plugin put there (a weapon, or boots, a shield or a backpack). */
+/* What stood in the slot at the end of TF2's kit (client * TF2L_SLOTS + slot), ours or TF2's: 0 for
+   no weapon. Another weapon there since (picked up in the field) is not ours to replace. */
+static int s_iKitRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
+/* What this plugin put there (a weapon, or boots, a shield or a backpack), and which item it is. */
 static int s_iGivenRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
+static Tf2Item s_Given[(MAXPLAYERS + 1) * TF2L_SLOTS];
 /* It has a killstreak of its own. */
 static bool s_bStreak[(MAXPLAYERS + 1) * TF2L_SLOTS];
 /* Its item number when it is Strange and counts kills (#1886), else -1. */
@@ -23,16 +22,21 @@ static int s_iPartTypes[(MAXPLAYERS + 1) * TF2L_SLOTS][TF2L_PARTS];
 
 void Weapons_Forget(int client)
 {
-	Counters_ForgetWeapons(client);
 	for (int slot = 0; slot < TF2L_SLOTS; slot++)
 	{
-		int i = client * TF2L_SLOTS + slot;
-		s_iOwnRef[i] = INVALID_ENT_REFERENCE;
-		s_iGivenRef[i] = INVALID_ENT_REFERENCE;
-		s_bStreak[i] = false;
-		s_iStrange[i] = -1;
-		s_iPartCount[i] = 0;
+		s_iKitRef[client * TF2L_SLOTS + slot] = INVALID_ENT_REFERENCE;
+		Weapons_ForgetSlot(client, slot);
 	}
+}
+
+static void Weapons_ForgetSlot(int client, int slot)
+{
+	int i = client * TF2L_SLOTS + slot;
+	Counters_ForgetWeapon(client, slot);
+	s_iGivenRef[i] = INVALID_ENT_REFERENCE;
+	s_bStreak[i] = false;
+	s_iStrange[i] = -1;
+	s_iPartCount[i] = 0;
 }
 
 /** The weapon in the slot as a reference, 0 for none. */
@@ -42,33 +46,40 @@ static int Weapons_InSlot(int client, int slot)
 	return weapon == -1 ? 0 : EntIndexToEntRef(weapon);
 }
 
-/** `own`: TF2 gave the player their items just now. Else (upgrades refunded) only our weapons are made again. */
-void Weapons_Remember(int client, bool own)
+/** TF2 handed out a kit: what of ours went with it is forgotten. `life`: a new one, in which a Medi Gun starts empty. */
+void Weapons_SeeKit(int client, bool life)
 {
-	if (own)
-	{
-		Counters_ForgetWeapons(client);
-	}
 	for (int slot = 0; slot < TF2L_SLOTS; slot++)
 	{
 		int i = client * TF2L_SLOTS + slot;
-		int now = Weapons_InSlot(client, slot);
-		s_iOwnRef[i] = own || (now != 0 && now == s_iGivenRef[i]) ? now : INVALID_ENT_REFERENCE;
-		if (own)
+		s_iKitRef[i] = Weapons_InSlot(client, slot);
+		if (Weapons_Standing(client, slot) == -1)
 		{
-			Charge_Keep(client, EntRefToEntIndex(s_iGivenRef[i]));
-			s_iGivenRef[i] = INVALID_ENT_REFERENCE;
-			s_bStreak[i] = false;
-			s_iStrange[i] = -1;
-			s_iPartCount[i] = 0;
+			if (!life)
+			{
+				Charge_Keep(client, EntRefToEntIndex(s_iGivenRef[i]));
+			}
+			Weapons_ForgetSlot(client, slot);
 		}
 	}
 }
 
-/** TF2's weapon still stands in the slot, and the player does not want their own there. */
-bool Weapons_IsOpen(int client, int slot, int ownSlots)
+/** What we put in this slot and the player still has, -1 for nothing. */
+int Weapons_Standing(int client, int slot)
 {
-	return Tf2L_FillsSlot(slot, ownSlots) && s_iOwnRef[client * TF2L_SLOTS + slot] == Weapons_InSlot(client, slot);
+	return TitanKeep_Standing(client, s_iGivenRef[client * TF2L_SLOTS + slot]);
+}
+
+/** That is this item, whatever it counted since. */
+bool Weapons_Has(int client, int slot, const Tf2Item item)
+{
+	return Weapons_Standing(client, slot) != -1 && Slots_IsSame(s_Given[client * TF2L_SLOTS + slot], item);
+}
+
+/** Nobody put another weapon in the slot since TF2's last kit. */
+static bool Weapons_IsUntouched(int client, int slot)
+{
+	return s_iKitRef[client * TF2L_SLOTS + slot] == Weapons_InSlot(client, slot);
 }
 
 /** The weapon in the slot is one of the loadout. */
@@ -215,11 +226,43 @@ void Weapons_ShowParts(int client)
 	}
 }
 
-/** The loadout's weapons for this class; what was given goes on `list`. */
-void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxlen)
+/**
+ * What belongs in the player's slots (Plan_Make) and is not there yet; what was given goes on `list`. `again`: our weapons
+ * that stand there are made anew, and nothing else. `out`: the slot for their hands, -1 the one they have out. False
+ * when they have everything.
+ */
+bool Weapons_Give(int client, char[] list, int maxlen, bool again = false, int out = -1)
 {
 	int active;
-	int out = Weapons_SlotInHands(client, active);
+	int hands = Weapons_SlotInHands(client, active);
+	TFClassType cls = TF2_GetPlayerClass(client);
+	int slots = Plan_Make(client);
+	bool given = false;
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		Tf2Item item;
+		Plan_Get(slot, item);
+		if ((slots & (1 << slot)) == 0 || (slot == 4 && TF2_IsPlayerInCondition(client, TFCond_Cloaked))
+			|| (again ? Weapons_Standing(client, slot) == -1 : !Weapons_IsUntouched(client, slot) || Weapons_Has(client, slot, item)))
+		{
+			continue;
+		}
+		if (Weapons_Put(client, slot, cls, item))
+		{
+			given = true;
+			Give_AddName(list, maxlen, item.defindex, Weapons_Standing(client, slot));
+		}
+	}
+	if (given)
+	{
+		Weapons_BackInHands(client, active, out == -1 ? hands : out);
+	}
+	return given;
+}
+
+/** The loadout's Strange Sapper or Construction PDA, on the player's own one. */
+void Weapons_GiveDress(int client, TFClassType cls, PvpOff off, char[] list, int maxlen)
+{
 	int ownSlots = TitanOwnWeapon_Slots(client);
 	int count = Worn_Count(client);
 	for (int i = 0; i < count; i++)
@@ -231,28 +274,12 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 			continue;
 		}
 		int place = TF2Econ_GetItemLoadoutSlot(item.defindex, cls);
-		int slot = Tf2L_WeaponSlot(item.classType, place);
-		if (slot == -1)
+		int slot = Tf2L_WeaponSlot(item.classType, place) == -1 ? Tf2L_DressSlot(item.classType, place) : -1;
+		if (Tf2L_FillsSlot(slot, ownSlots) && Weapons_IsUntouched(client, slot) && Weapons_Dress(client, slot, item))
 		{
-			slot = Tf2L_DressSlot(item.classType, place);
-			if (Tf2L_FillsSlot(slot, ownSlots) && s_iOwnRef[client * TF2L_SLOTS + slot] == Weapons_InSlot(client, slot)
-				&& Weapons_Dress(client, slot, item))
-			{
-				Give_AddName(list, maxlen, item.defindex, GetPlayerWeaponSlot(client, slot));
-			}
-			continue;
-		}
-		if (!Tf2L_FillsSlot(slot, ownSlots) || s_iOwnRef[client * TF2L_SLOTS + slot] != Weapons_InSlot(client, slot)
-			|| (slot == 4 && TF2_IsPlayerInCondition(client, TFCond_Cloaked)))
-		{
-			continue;
-		}
-		if (Weapons_Put(client, slot, cls, item))
-		{
-			Give_AddName(list, maxlen, item.defindex, EntRefToEntIndex(s_iGivenRef[client * TF2L_SLOTS + slot]));
+			Give_AddName(list, maxlen, item.defindex, GetPlayerWeaponSlot(client, slot));
 		}
 	}
-	Weapons_BackInHands(client, active, out);
 }
 
 /** The slot of the weapon in the player's hands, -1 for none of ours to fill. `active`: that weapon. */
@@ -364,6 +391,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	Weapons_ClearSlot(client, slot);
 	int i = client * TF2L_SLOTS + slot;
 	s_iGivenRef[i] = EntIndexToEntRef(weapon);
+	s_Given[i] = item;
 	s_bStreak[i] = item.killstreak > 0;
 	Counters_Put(client, slot, weapon, item);
 	s_iStrange[i] = Tf2L_CountsKills(item.quality, item.slot) ? item.defindex : -1;
@@ -375,10 +403,12 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	if (worn)
 	{
 		SDKCall(g_hSDKEquipWearable, client, weapon);
+		s_iKitRef[i] = Weapons_InSlot(client, slot);
 		Items_SetParts(weapon, item);
 		return true;
 	}
 	EquipPlayerWeapon(client, weapon);
+	s_iKitRef[i] = Weapons_InSlot(client, slot);
 	Wrench_After(client, slot);
 	// TF2 may have put upgrades bought for this item number on it already (#1647): back to its own look, so
 	// TitanMvm_Carry puts each on once.
@@ -464,32 +494,5 @@ static void Weapons_ClearSlot(int client, int slot)
 	{
 		TF2_RemoveCondition(client, TFCond_Charging);
 		TF2_RemoveWearable(client, worn[i]);
-	}
-}
-
-/* --------------------------------- drops ---------------------------------- */
-
-/** A weapon of ours on the ground (a death) goes away: nobody picks up what no backpack has. */
-void Weapons_OnEntityCreated(int entity, const char[] classname)
-{
-	if (StrEqual(classname, "tf_dropped_weapon"))
-	{
-		SDKHook(entity, SDKHook_SpawnPost, Weapons_OnDropSpawned);
-	}
-}
-
-public void Weapons_OnDropSpawned(int entity)
-{
-	RequestFrame(Weapons_CheckDrop, EntIndexToEntRef(entity));
-}
-
-public void Weapons_CheckDrop(any ref)
-{
-	int entity = EntRefToEntIndex(ref);
-	if (entity > MaxClients && Tf2L_IsOurDrop(GetEntProp(entity, Prop_Send, "m_iEntityQuality"),
-		GetEntProp(entity, Prop_Send, "m_iEntityLevel"), GetEntProp(entity, Prop_Send, "m_iAccountID"),
-		GetEntProp(entity, Prop_Send, "m_iItemIDLow"), GetEntProp(entity, Prop_Send, "m_iItemIDHigh")))
-	{
-		RemoveEntity(entity);
 	}
 }
