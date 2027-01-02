@@ -33,6 +33,16 @@ describe("serverModes", () => {
 		expect(serverModes(["Jailbreak"], "mvm_decoy")).toHaveLength(1);
 	});
 
+	test("the Freak Fortress server also plays VS Saxton Hale (#7065)", () => {
+		const both = ["Freak Fortress x10", "Official VS Saxton Hale"];
+		const on = (map: string) =>
+			serverModes(["freakfortress"], map).map((m) => m.name);
+		expect(names(["freakfortress"])).toEqual(both);
+		expect(on("vsh_2fortdesk_v8")).toEqual(both);
+		expect(on("ff2_military")).toEqual(["Freak Fortress x10"]);
+		expect(on("vsh_dr_test")).toEqual(["Freak Fortress x10"]);
+	});
+
 	test("a tag naming a mode is that mode; other tags name none", () => {
 		expect(names(["Jailbreak", "new"])).toEqual(["Jailbreak"]);
 		expect(names(["x1000"])).toEqual(["x1000"]);
@@ -75,6 +85,19 @@ describe("gameFit", () => {
 		expect(gameFit(plain, "bowl_pin", MVM)).toBe("elsewhere");
 		const onJailbreak = serverModes(["Jailbreak"]);
 		expect(gameFit(aot, "win_wave", onJailbreak)).toBe("elsewhere");
+	});
+
+	test("boss tasks count on the Freak Fortress server (#7065)", () => {
+		const fit = (wanted: string, map: string) =>
+			gameFit(
+				{ gamemodes: { any: [wanted] }, v: 1 },
+				"kill",
+				serverModes(["freakfortress"], map)
+			);
+		expect(fit("*freak fortress", "vsh_2fortdesk_v8")).toBe("here");
+		expect(fit("*freak fortress", "ff2_military")).toBe("here");
+		expect(fit("*vs saxton hale", "vsh_2fortdesk_v8")).toBe("here");
+		expect(fit("*vs saxton hale", "ff2_military")).toBe("elsewhere");
 	});
 
 	test("no mode rule fits anywhere; an unknown server can't tell", () => {

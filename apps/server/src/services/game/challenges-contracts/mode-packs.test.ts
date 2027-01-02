@@ -8,8 +8,11 @@ import {
 	ChallengeModel,
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
+	GameServerModel,
 	InventoryItemModel,
 	LawModuleModel,
+	MapPoolModel,
+	MapPoolServerModel,
 	StoreItemModel,
 	TitleGrantModel,
 	UserChallengeModel,
@@ -20,6 +23,8 @@ import { ensureModeModules } from "../../challenges/mode-modules";
 import { MODE_STEP_PREFIX } from "../../challenges/mode-pack-steps";
 import { ensureModePacks, type PackInPlay } from "../../challenges/mode-packs";
 import { MODE_PACKS } from "../../challenges/mode-packs-data";
+import { ROTATIONS_CACHE } from "../../servers/rotations";
+import { clearCache } from "../../stats/cache";
 import {
 	A,
 	counters,
@@ -148,6 +153,40 @@ describe("the job", () => {
 		);
 		expect((await open()).unparked).toEqual([]);
 		expect((await setOf("mode-bowling")).enabled).toBe(false);
+	});
+
+	test("a server's tag keeps its mode open without a map pool (#7065)", async () => {
+		const pool = await MapPoolModel.create({
+			maps: [{ group: "Bowling", map: "bowl_alley" }],
+			name: "Bowling only",
+		});
+		const multi = await GameServerModel.create({
+			address: "10.70.65.1:27015",
+			tags: ["x1000"],
+		});
+		const boss = await GameServerModel.create({
+			address: "10.70.65.2:27015",
+			tags: ["freakfortress"],
+		});
+		await MapPoolServerModel.create({
+			poolId: pool._id,
+			readPoolId: pool._id,
+			serverId: multi._id,
+		});
+		clearCache(ROTATIONS_CACHE);
+		try {
+			await ensureModePacks();
+			expect((await setOf("mode-bowling")).enabled).toBe(true);
+			expect((await setOf("mode-freakfortress")).enabled).toBe(true);
+			expect((await setOf("mode-dodgeball")).enabled).toBe(false);
+			await GameServerModel.deleteOne({ _id: boss._id });
+			expect((await ensureModePacks()).parked).toEqual(["mode-freakfortress"]);
+		} finally {
+			await GameServerModel.deleteMany({ _id: { $in: [multi._id, boss._id] } });
+			await MapPoolServerModel.deleteOne({ serverId: multi._id });
+			await MapPoolModel.deleteOne({ _id: pool._id });
+			clearCache(ROTATIONS_CACHE);
+		}
 	});
 
 	test("makes nothing while no server's maps are known", async () => {

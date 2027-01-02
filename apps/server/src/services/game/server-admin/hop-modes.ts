@@ -16,6 +16,7 @@ const TAG_TITLES: Readonly<Record<string, string>> = {
 	afk: "Chill Zone",
 	dodgeball: "Dodgeball",
 	ff2: "Freak Fortress",
+	freakfortress: "Freak Fortress",
 	machineattacks: "Machine Attacks",
 	mvm: "Mann vs. Machine",
 	novus: "Novus MvM",

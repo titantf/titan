@@ -131,6 +131,7 @@ describe("hop rows", () => {
 		expect(serverModes([], "cp_dustbowl")).toEqual(["Control Points"]);
 		expect(serverModes([], "itemtest")).toEqual([OTHER_MODE]);
 		expect(tagTitle("zombie")).toBe("Zombie");
+		expect(tagTitle("freakfortress")).toBe("Freak Fortress");
 		expect(tagTitle("TrainSurf")).toBe("TrainSurf");
 		expect(mapMode("_x")).toBeNull();
 	});

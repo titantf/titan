@@ -78,7 +78,8 @@ const LINES: Record<ModeKey, string> = {
 
 /** The one-line description of a playlist. */
 export function playlistLine(mode: Mode, name: string): string {
-	const times = MULTIPLIER.exec(name)?.[1];
+	// "Freak Fortress x10" is about the boss, not about the weapons (#7065).
+	const times = mode.key === "freak" ? null : MULTIPLIER.exec(name)?.[1];
 	if (times && (mode.key === "mvm" || mode.key === "machineattacks")) {
 		return `Mann vs. Machine with every weapon stat times ${times}. Up to 10 mercs against the robots.`;
 	}

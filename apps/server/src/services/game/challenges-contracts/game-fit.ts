@@ -16,16 +16,23 @@ import { type GameSlot, gamePriority } from "../../challenges/rules";
 import { objectivesOf, type WithObjectives } from "./challenge-objectives";
 import { filterOnce, type LawSource } from "./law";
 
+const FREAK = "Freak Fortress x10";
+const SAXTON = "Official VS Saxton Hale";
+
 /**
  * Server tags whose boxes run more modes than the tag names. The MvM servers
  * play MvM maps, Attack on Teufort on cp_/pl_/koth_/ctf_ maps and Machine
- * Attacks (each map's config sets `sm_servertype`).
+ * Attacks (each map's config sets `sm_servertype`). The Freak Fortress server
+ * says "VS Saxton Hale" too on a vsh_ map (titan-modes/names.sp, #5180).
  */
 const TAG_MODES = new Map<string, readonly string[]>([
+	["freakfortress", [FREAK, SAXTON]],
 	["mvm", ["MvM", "Attack on Teufort", "Machine Attacks"]],
 ]);
 
 const MVM_MAP = /^mvm_/i;
+/** Maps of VS Saxton Hale; `vsh_dr_` is Deathrun. */
+const SAXTON_MAP = /^vsh_(?!dr_)/i;
 
 const NOT_ALNUM = /[^a-z0-9]/g;
 const squash = (text: string) => text.toLowerCase().replace(NOT_ALNUM, "");
@@ -46,10 +53,18 @@ const AOT = "Attack on Teufort";
 /**
  * An MvM server on a known map runs one side only (#1626): MvM or Machine
  * Attacks on an mvm_ map, Attack on Teufort on any other
- * (map-cfg/unload_gamemodes.cfg).
+ * (map-cfg/unload_gamemodes.cfg). Freak Fortress runs on every map of its
+ * server, VS Saxton Hale on its own maps only (#7065).
  */
-const runsOnMap = (mode: GameMode, map: string): boolean =>
-	map === "" || (mode.name === AOT) !== MVM_MAP.test(map);
+function runsOnMap(mode: GameMode, map: string): boolean {
+	if (map === "" || mode.name === FREAK) {
+		return true;
+	}
+	if (mode.name === SAXTON) {
+		return SAXTON_MAP.test(map);
+	}
+	return (mode.name === AOT) !== MVM_MAP.test(map);
+}
 
 /**
  * The modes a server of these tags can run, on `map` when it is known; empty

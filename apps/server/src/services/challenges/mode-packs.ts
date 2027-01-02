@@ -12,15 +12,18 @@ import {
 	ChallengeModel,
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
+	GameServerModel,
 	LawModuleModel,
 	type mongoose,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { serverModes } from "../game/challenges-contracts/game-fit";
 import { coverFor, mapCovers } from "../maps/covers";
 import { modeOfGroup } from "../servers/rotation-modes";
 import { loadRotations } from "../servers/rotations";
+import { LISTED_SERVERS } from "../servers/servers-live";
 import { ensureTitleDefinition } from "../titles/grants";
 import { ensureModeModules } from "./mode-modules";
 import {
@@ -51,14 +54,29 @@ const CATEGORY = {
 
 export type PackInPlay = (pack: ModePack) => boolean;
 
-/** Which campaigns can be played now; null while no server's maps are known. */
+/**
+ * Which campaigns can be played now; null while no server's maps are known. A
+ * server of one mode names it with its tag: the Freak Fortress one has no map
+ * pool to read (#7065).
+ */
 async function packsInPlay(): Promise<PackInPlay | null> {
-	const rotations = [...(await loadRotations()).values()];
+	const [byServer, servers] = await Promise.all([
+		loadRotations(),
+		GameServerModel.find(LISTED_SERVERS)
+			.select("tags")
+			.lean<{ tags?: string[] | null }[]>(),
+	]);
+	const rotations = [...byServer.values()];
 	if (rotations.length === 0) {
 		return null;
 	}
 	const groups = rotations.flatMap((rotation) => rotation.groups);
-	const modes = new Set(groups.map((group) => modeOfGroup(group.name)?.id));
+	const modes = new Set([
+		...groups.map((group) => modeOfGroup(group.name)?.id),
+		...servers.flatMap(({ tags }) =>
+			serverModes(tags ?? []).map((mode) => mode.id)
+		),
+	]);
 	const maps = groups.flatMap((group) => group.maps);
 	return ({ id, mapPrefix }) =>
 		campaignModes(id).some((mode) => modes.has(gameModeByName(mode)?.id)) ||

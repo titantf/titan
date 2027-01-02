@@ -180,6 +180,9 @@ describe("pickPlaylist", () => {
 test("lines and labels", () => {
 	expect(playlistLine(modeByKey("mvm"), "MvM x1000")).toContain("times 1000");
 	expect(playlistLine(modeByKey("koth"), "Chill")).toContain("control point");
+	expect(playlistLine(modeByKey("freak"), "Freak Fortress x10")).toContain(
+		"one boss"
+	);
 	expect(playingLabel(0)).toBe("Nobody yet");
 	expect(playingLabel(5)).toBe("5 playing");
 });
