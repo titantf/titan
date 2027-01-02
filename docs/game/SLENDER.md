@@ -21,6 +21,9 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   (`titan_slender_bots_flee`, on by default, #6319). A bot that
   gets no route, or hangs on the way, runs to the open spot nearby that is furthest from the boss. Test:
   `game/tests/slender-maps.sh flee`.
+- Pages for the players (#7068): while a player is in the round, all bots together take at most a quarter of the pages
+  (rounded down, `sf2_bot_page_share`) and never the last one. With only bots left there is no limit. `logs/sf2` says when a
+  bot took a page and when they stop. Test: `game/tests/slender-pages.sh`.
 - Bosses: `game/tf/addons/sourcemod/configs/sf2` (237 boss profiles, 163 different bosses, in 43 packs: Titan's old Slender
   Fortress server, and the Easter Bunny ("Bunny Man" in game) of the older wiki, `bunny` in `pack4`). A boss pack vote runs once on each `slender_` map: when a player types `rtv`, else 6 minutes before the map ends.
   Without a voted pack a map plays the `core` pack only (`sf2_boss_profile_pack_default ""`): a new player waits for each boss file (#3447). `titan-server` runs after the map's config, so it must not set this one.
