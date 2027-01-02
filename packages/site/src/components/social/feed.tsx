@@ -5,6 +5,7 @@ import {
 	feedChoiceLines,
 	feedChoiceOfKey,
 } from "@hype/contracts/feed-kinds";
+import { MAX_LIMIT } from "@hype/contracts/pagination";
 import {
 	type InfiniteData,
 	useInfiniteQuery,
@@ -12,7 +13,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { isLite } from "@/lib/a11y";
@@ -24,6 +25,7 @@ import { livePoll } from "@/lib/query-policy";
 import { HomeFeedBar, RefreshButton } from "./feed-bar";
 import { narrowedChoice } from "./feed-choice";
 import { FeedEnd } from "./feed-end";
+import { mergeEntries, threadsOf } from "./feed-entries";
 import { useHideInFeed } from "./feed-hide";
 import {
 	dropPost,
@@ -34,26 +36,25 @@ import {
 	newsTo,
 	PROFILE_READ,
 	postsOf,
-	shownAt,
 	withNews,
 	withPosted,
 } from "./feed-posts";
+import { FeedRows } from "./feed-rows";
 import { FeedSkeleton } from "./feed-skeleton";
 import { feedKey, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
 import { HideKindProvider } from "./hide-kind";
 import { FIRST_SCREEN, feedPlace, LeadPost } from "./lead-post";
 import { useOwnLikes } from "./like-cache";
-import { NewsGroup } from "./news/news-group";
-import { groupNewsRuns } from "./news/news-logic";
-import type { FeedScope, NewsPost } from "./news/types";
+import type { FeedScope } from "./news/types";
 import { PendingPosts } from "./pending-posts";
 import { PostCard } from "./post-card";
 import { PullToRefresh } from "./pull-to-refresh";
-import { ThreadCard } from "./thread-card";
-import type { FeedPage, FeedPost, ThreadCard as ThreadCardT } from "./types";
+import type { FeedPage, FeedPost } from "./types";
 import { useFeedFilter } from "./use-feed-filter";
+import { isJumped } from "./use-feed-jump";
 import { useFeedTab } from "./use-feed-tab";
+import { usePlacedFeed } from "./use-placed-feed";
 
 /*
  * Only /activity and the home timeline post from the feed (`showComposer`);
@@ -85,10 +86,20 @@ const NEXT_PAGE = 30;
 /** The next page in low performance mode (#1646). */
 const LITE_NEXT_PAGE = 12;
 const nextPage = () => (isLite() ? LITE_NEXT_PAGE : NEXT_PAGE);
-/** How many posts to ask for; after a short read, the rest of a first page. */
-const pageSize = (cursor: string | undefined, short: boolean) => {
+/**
+ * How many posts to ask for; after a short read, the rest of a first page, and
+ * on the way to a place further down, as many as there can be.
+ */
+const pageSize = (
+	cursor: string | undefined,
+	short: boolean,
+	jumped: boolean
+) => {
 	if (!cursor) {
 		return FIRST_PAGE;
+	}
+	if (jumped) {
+		return MAX_LIMIT;
 	}
 	return short ? Math.min(nextPage(), FIRST_PAGE - PROFILE_READ) : nextPage();
 };
@@ -106,81 +117,6 @@ const RANKED = { refetchOnWindowFocus: false, staleTime: 5 * 60_000 };
  * (like-cache.ts).
  */
 const KEEP_MS = 30 * 60_000;
-
-const isNewsEntry = (entry: Entry): boolean =>
-	entry.kind === "post" && Boolean(entry.post.news);
-
-type Entry =
-	| { kind: "post"; at: string; post: FeedPost }
-	| { kind: "thread"; at: string; thread: ThreadCardT };
-
-/**
- * Posts + interleaved forum threads, newest first (legacy load_posts.php).
- * A ranked feed has no threads and keeps the server's order.
- */
-function mergeEntries(
-	posts: FeedPost[],
-	threads: ThreadCardT[],
-	ranked: boolean
-): Entry[] {
-	const seen = new Set<string>();
-	const list: Entry[] = posts.map((post) => ({
-		at: shownAt(post),
-		kind: "post",
-		post,
-	}));
-	if (ranked) {
-		return list;
-	}
-	for (const thread of threads) {
-		if (!seen.has(thread.id)) {
-			seen.add(thread.id);
-			list.push({ at: thread.createdAt, kind: "thread", thread });
-		}
-	}
-	return list.sort((a, b) => b.at.localeCompare(a.at));
-}
-
-/**
- * The feed's rows. Three or more news posts in a row fold into one group;
- * who asks for News (`unfolded`) gets every post in full.
- */
-function FeedRows({
-	entries,
-	renderPost,
-	unfolded,
-}: {
-	entries: Entry[];
-	renderPost: (post: FeedPost) => ReactNode;
-	unfolded: boolean;
-}) {
-	const rows = groupNewsRuns(
-		entries,
-		isNewsEntry,
-		unfolded ? Number.POSITIVE_INFINITY : undefined
-	);
-	return rows.map((row) => {
-		if (row.kind === "group") {
-			// Only news posts get here (see isNewsEntry).
-			const posts = row.entries.flatMap((e) =>
-				e.kind === "post" ? [e.post as NewsPost] : []
-			);
-			return (
-				<NewsGroup
-					key={`n${posts[0]?.id}`}
-					posts={posts}
-					renderPost={renderPost}
-				/>
-			);
-		}
-		const { entry } = row;
-		return entry.kind === "thread" ? (
-			<ThreadCard key={`t${entry.thread.id}`} thread={entry.thread} />
-		) : (
-			renderPost(entry.post)
-		);
-	});
-}
 
 /** Staff pins of the first page (#811); a profile never shows any. */
 const pinsOf = (page: FeedPage | undefined, author?: string): FeedPost[] =>
@@ -232,6 +168,7 @@ export function ActivityFeed({
 	const filter = useFeedFilter(home, { initial: savedFilter, on: showScope });
 	const hideKind = useHideInFeed(scope, filter);
 	const key = feedKey(author ?? "all", scope, filter.queryKey);
+	const viewerId = useMe().data?.user.id;
 
 	const feed = useInfiniteQuery({
 		...(ranked ? RANKED : {}),
@@ -251,7 +188,8 @@ export function ActivityFeed({
 				limit: pageSize(
 					pageParam,
 					Boolean(author) &&
-						isShortRead(queryClient.getQueryData<InfiniteData<FeedPage>>(key))
+						isShortRead(queryClient.getQueryData<InfiniteData<FeedPage>>(key)),
+					isJumped(key)
 				),
 				scope,
 			}),
@@ -281,7 +219,6 @@ export function ActivityFeed({
 		refetchInterval: livePoll(POLL_MS),
 		refetchIntervalInBackground: false,
 	});
-	const viewerId = useMe().data?.user.id;
 	const pending = newsTo(viewerId, fresh.data?.items, firstPage?.posted);
 
 	const updateFirst = (fn: (page: ListPage) => ListPage) =>
@@ -318,24 +255,40 @@ export function ActivityFeed({
 		</LeadPost>
 	);
 
-	const entries = mergeEntries(
-		items,
-		data?.pages.flatMap((p) => p.threads ?? []) ?? [],
-		ranked
-	);
+	// Where the reader left off (#6991).
+	const placed = usePlacedFeed({
+		feed,
+		keepMs: KEEP_MS,
+		known: home.ready,
+		listKey: key,
+		loaded: mergeEntries(items, threadsOf(data), ranked),
+		on: showScope,
+		pending,
+		posts: { items, pinned },
+		read: (page) =>
+			api.get<FeedPage>("/api/social/feed", {
+				...filter.query,
+				...page,
+				limit: nextPage(),
+				scope,
+			}),
+		scope,
+		viewerId,
+	});
+	const { entries, last: end } = placed;
 
 	// Players and News are one kind each: nothing would be left.
 	const hideable = showScope && narrowedChoice(home.tab) === null;
 
 	return (
-		<section aria-label="Posts" className="relative">
+		<section aria-label="Posts" className="relative" ref={placed.section}>
 			{showScope ? (
 				<>
-					<PullToRefresh onRefresh={() => feed.refetch()} />
+					<PullToRefresh onRefresh={placed.refresh} />
 					<HomeFeedBar filter={filter} home={home}>
 						<RefreshButton
 							fetching={feed.isFetching}
-							onRefresh={() => feed.refetch()}
+							onRefresh={placed.refresh}
 						/>
 					</HomeFeedBar>
 				</>
@@ -345,8 +298,10 @@ export function ActivityFeed({
 					onPosted={(post) => updateFirst((page) => withPosted(page, post))}
 				/>
 			) : null}
+			{placed.button}
 			<PendingPosts
-				count={pending.length}
+				// One way at a time: first back to where the reader left off.
+				count={placed.leads ? 0 : pending.length}
 				onShow={showPending}
 				sticky={showScope}
 			/>
@@ -371,18 +326,21 @@ export function ActivityFeed({
 					{pinned.map(renderPost)}
 					<FeedRows
 						entries={entries}
+						marks={placed.marks}
 						renderPost={renderPost}
 						unfolded={scope === "news"}
+						viewerId={viewerId}
+						watch={placed.watch}
 					/>
 				</HideKindProvider>
 			</QueryState>
 			<FeedEnd
-				failed={feed.isFetchNextPageError}
-				hasMore={feed.hasNextPage && settled}
+				failed={end.isFetchNextPageError}
+				hasMore={end.hasNextPage && settled}
 				hasPosts={entries.length > 0}
-				loading={feed.isFetchingNextPage}
+				loading={end.isFetchingNextPage}
 				// A page already on its way is not asked for twice.
-				onMore={() => feed.fetchNextPage({ cancelRefetch: false })}
+				onMore={() => end.fetchNextPage({ cancelRefetch: false })}
 				onRecent={ranked ? openRecent : undefined}
 			/>
 		</section>

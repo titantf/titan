@@ -9,11 +9,10 @@ import type { ProfileViewSource } from "@hype/contracts/profile-insights";
 import { POST_VIEWS_MAX } from "@hype/contracts/social-insights";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { DWELL_MS, DWELL_THRESHOLDS, inSight } from "./dwell";
 import { noteAuthorLink } from "./post-view-via";
 import { notePath, postSource, sendCount, sendView } from "./view-source";
 
-/** How long a card must stay on screen to count. */
-const DWELL_MS = 1000;
 /** Views are sent in batches, at most this often. */
 const FLUSH_MS = 4000;
 
@@ -99,11 +98,7 @@ function watchCards() {
 		(entries) => {
 			for (const entry of entries) {
 				const id = postIdOf(entry.target);
-				const viewport = entry.rootBounds?.height ?? window.innerHeight;
-				// Half the card, or half the screen for a tall one.
-				const seen =
-					entry.intersectionRatio >= 0.5 ||
-					entry.intersectionRect.height >= viewport / 2;
+				const seen = inSight(entry);
 				const timer = timers.get(entry.target);
 				if (seen && id && timer === undefined) {
 					const dwell = window.setTimeout(() => {
@@ -119,7 +114,7 @@ function watchCards() {
 				}
 			}
 		},
-		{ threshold: [0, 0.25, 0.5, 0.75, 1] }
+		{ threshold: DWELL_THRESHOLDS }
 	);
 	const observed = new WeakSet<Element>();
 	const scan = () => {

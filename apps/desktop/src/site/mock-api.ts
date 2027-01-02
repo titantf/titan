@@ -14,6 +14,7 @@ import {
 	feedChoiceOfKey,
 	NO_FILTER,
 } from "@hype/contracts/feed-kinds";
+import { FEED_PLACES_PATH, type FeedPlaces } from "@hype/contracts/feed-places";
 import type { MediaUpload } from "@hype/contracts/media-uploads";
 import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
 import {
@@ -158,6 +159,8 @@ let nextId = 10;
 /** The account's feed filter (#1707). */
 const FILTER_PATH = "/api/social/feed/filter";
 let savedFilter: FeedChoice = NO_FILTER;
+/** How far the account read the feed (#6991). */
+let places: FeedPlaces = {};
 const choiceOf = (query: URLSearchParams) => feedChoiceOfKey(query.toString());
 
 const STORMS_PATH = "/api/events/storms";
@@ -260,6 +263,10 @@ function write(request: SiteCall, route: string): SiteAnswer | null {
 	if (request.method === "PUT" && route === FILTER_PATH) {
 		savedFilter = cleanFeedChoice(JSON.parse(request.body ?? "{}"));
 		return json(200, savedFilter);
+	}
+	if (request.method === "PUT" && route === FEED_PLACES_PATH) {
+		places = { ...places, ...JSON.parse(request.body ?? "{}") };
+		return json(200, places);
 	}
 	if (request.method === "PATCH" && route === PREFS_PATH) {
 		prefs = { ...prefs, ...JSON.parse(request.body ?? "{}") };
@@ -429,6 +436,9 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	}
 	if (route === FILTER_PATH) {
 		return json(200, savedFilter);
+	}
+	if (route === FEED_PLACES_PATH) {
+		return json(200, places);
 	}
 	if (route === "/api/social/feed") {
 		const after = query.get("after");

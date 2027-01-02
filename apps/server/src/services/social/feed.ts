@@ -40,6 +40,8 @@ const EMPTY_PAGES_MAX = 5;
 const AFTER_MAX = 50;
 /** No id is higher: a cursor with it starts with every row of its moment. */
 const LAST_ID = "f".repeat(24);
+/** Reads on with the rows of this moment, then the older ones. */
+export const cursorAt = (time: Date): string => encodeCursor(time, LAST_ID);
 const NO_THREADS: WindowThreads = { cut: null, threads: [] };
 
 export interface FeedQuery {
@@ -194,7 +196,7 @@ async function listFeedPage(
 	}
 	return {
 		items: items.filter((_, i) => isNewer(read.rows[i], cut)),
-		nextCursor: encodeCursor(cut, LAST_ID),
+		nextCursor: cursorAt(cut),
 		threads,
 	};
 }
