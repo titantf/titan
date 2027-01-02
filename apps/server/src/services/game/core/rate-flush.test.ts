@@ -62,7 +62,9 @@ describe("rate windows and a queued flush", () => {
 		);
 		const { results } = await sim.flush();
 		expect(
-			rows.map((r) => results.get(sim.eventId(r.seq))?.status ?? "missing")
+			rows.map(
+				(r): string => results.get(sim.eventId(r.seq))?.status ?? "missing"
+			)
 		).toEqual(rows.map(() => "applied"));
 	});
 

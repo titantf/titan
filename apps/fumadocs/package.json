@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "check-types": "next typegen && tsc --noEmit",
+    "check-types": "next typegen && tsrs --noEmit",
     "dev": "next dev --port=4000",
     "format": "biome format --write",
     "lint": "biome check",

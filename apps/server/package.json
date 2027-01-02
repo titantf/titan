@@ -12,7 +12,7 @@
     "challenges:credit-play-time": "bun src/scripts/credit-season-play-time.ts",
     "challenges:giant-filters": "bun src/scripts/giant-filters.ts",
     "challenges:held-steps": "bun src/scripts/held-steps.ts",
-    "check-types": "GOMEMLIMIT=9GiB tsc --noEmit --checkers 2",
+    "check-types": "tsrs --noEmit --checkers 2",
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "contracts:pay-refused": "bun src/scripts/pay-refused-contracts.ts",
     "contracts:seed-ranks": "bun src/scripts/seed-rank-contracts.ts",

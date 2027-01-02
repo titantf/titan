@@ -27,6 +27,7 @@ name: CI
 #   full-1, full-2                 a hand-started run of this file: 4 hours of work, about 2 hours in all
 #   game-server-tests-1            the tests on a real game server (server-lines.yml, #2980)
 #   game-server-tests-long         its long measurements (10 to 90 minutes each)
+#   map-pools                      every map of the vote on a server (jobs of up to 2 hours)
 #   suites-1                       the game and desktop suites (suites.yml), a line of its own per caller
 #   regen                          the generated files (regen.yml)
 #   pulls-1, pulls-2               the jobs of this file for a pull request: eleven at once held up a push (#991)
@@ -73,14 +74,12 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # Two jobs side by side: together they run out of memory (#991). The other packages
-  # are checked in the job Build.
+  # The website's types. The server and the other packages are checked in the job Build (#991).
   types:
-    name: Type check (${{ matrix.part }})
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || github.event_name == 'pull_request' && 'pulls-1' || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
+    name: Type check (web)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || github.event_name == 'pull_request' && 'pulls-1' || format('ci-{0}-types', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 19 # normally 5, two cut-off tries 17; a hung runner blocks every later push
-    strategy: { fail-fast: false, matrix: { part: [server, web] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -92,18 +91,16 @@ jobs:
         with: { node-version-file: .node-version, package-manager-cache: false }
       - run: bun install --frozen-lockfile
       # turbo's cache, saved right after the check: actions/cache alone saves only on a green job. Never what tsc
-      # knows of the run before (tsconfig.tsbuildinfo): with it the check left files out (#6989). The server's
-      # check does not go through turbo.
+      # knows of the run before (tsconfig.tsbuildinfo): with it the check left files out (#6989).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ matrix.part != 'server' }}
         continue-on-error: true
-        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-web-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-web-" }
       - name: Type check
-        run: bash scripts/ci/check-types.sh ${{ matrix.part }}
+        run: bash scripts/ci/check-types.sh web
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && matrix.part != 'server' }}
+        if: ${{ !cancelled() }}
         continue-on-error: true
-        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}" }
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-web-${{ github.sha }}" }
 
   # No release waits for this job. On a push it starts when the build is done, so that the
   # last test groups do not wait for its machine (#991).
@@ -228,6 +225,10 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         with: { path: .turbo/types, key: "turbo-types-${{ runner.os }}-packages-${{ github.sha }}" }
+      # 15 seconds with tsrs (#2054); with tsc it took 3 to 4 minutes on a machine of its own.
+      - name: Type check (server)
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/check-types.sh server
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (turbo + Next caches, scripts/ci/turbo-cache-prune.sh)
         with:
           path: |

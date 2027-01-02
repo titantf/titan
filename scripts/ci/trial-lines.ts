@@ -20,7 +20,7 @@ const MACHINES = 20;
 export const KEEP = 9;
 
 /** Machines a push to main asks for at the same moment: types, tests, build and images. */
-export const PUSH = 11;
+export const PUSH = 10;
 
 /** With fewer requests left this hour, the extra lines stay closed: the next runs need them. */
 const REQUESTS = 300;
@@ -29,7 +29,7 @@ const REQUESTS = 300;
 const MINUTES: [string, number][] = [
 	["Tests", 6],
 	["Build", 5],
-	["Type check", 9],
+	["Type check", 4],
 	["Game plugins", 4],
 ];
 const LINE = /, side-(\d+)$/;

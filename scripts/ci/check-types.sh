@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # One part of the type check, for ci.yml's "Type check" jobs and its job Build:
 #   packages  every package and app except web and server (in Build)
-#   server    apps/server alone, 3 to 4 minutes: after the packages it uses (45 seconds)
-#             it was often the last job a release waited for (#991). Not through turbo:
+#   server    apps/server alone. With tsc it took 3 to 4 minutes and was often the last job
+#             a release waited for (#991); tsrs takes seconds (#2054). Not through turbo:
 #             without the packages before it, turbo's cache would not see a change in them.
 #   web       apps/web and the packages it uses
+# tsrs checks the TypeScript 7 packages, and tsc looks at them once a night (tsc-nightly.sh).
 # Web and server are checked from nothing each time. With what tsc had saved of the run
 # before (tsconfig.tsbuildinfo) it was faster, but it left out files that use a changed
 # one, so main was green with type errors in it (#6989).
@@ -25,8 +26,8 @@ esac
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 # The memory of the biggest check, in the log: may it run before a push (#966)?
-# The server's check took 15 GB of the runner's 16 and killed it, so its script
-# in apps/server/package.json has 2 checkers and a memory limit.
+# With tsc the server's check took 15 GB of the runner's 16 and killed it; with tsrs
+# it takes 3 GB (#2054).
 measure=()
 [ -x /usr/bin/time ] && measure=(/usr/bin/time -f 'Biggest type check: %M KB of memory, %e s in all')
 

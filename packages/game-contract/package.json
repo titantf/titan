@@ -9,7 +9,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
     "docs:check": "bun scripts/gen-docs.ts --check",
     "docs:gen": "bun scripts/gen-docs.ts",
     "gen:sp": "bun scripts/gen-sp.ts",

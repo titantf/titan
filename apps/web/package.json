@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "bun scripts/climb/check-clearance.ts && next build",
-    "check-types": "next typegen && tsc --noEmit --incremental false",
+    "check-types": "next typegen && tsrs --noEmit --incremental false",
     "dev": "next dev --port 3001",
     "e2e": "playwright test",
     "env:generate": "varlock codegen",

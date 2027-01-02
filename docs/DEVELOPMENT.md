@@ -148,7 +148,7 @@ Demo data for local browsing: `bun run db:seed:demo` ([docs/TESTING.md](TESTING.
 
 ```bash
 bun run check         # Ultracite (Biome) lint + format check; `bun run fix` applies fixes
-bun run check-types   # tsc in every package (web runs `next typegen` first)
+bun run check-types   # tsrs (TypeScript 7 packages) or tsc in every package (web runs `next typegen` first)
 bun run test          # turbo: every package with a `test` script
 ```
 
@@ -193,6 +193,7 @@ CI:
 | [`android.yml`](../.github/workflows/android.yml) | On `android-v*` tags: builds the phone app, signs it with its own key, installs it on an emulator, opens the main pages and signs a demo player in, then drafts the release ("Android app" below). By hand: the same without the key, or a check of a release that is out |
 | [`site-watch.yml`](../.github/workflows/site-watch.yml) | Every 5 minutes from outside: opens an issue when the API does not answer three times in a row, or when no game server got a heartbeat through in 5 minutes, and one when the home page, Play, Market or Docs does not load; comments when it works again. Try it on another address with its `url` input (writes no issue) |
 | [`failed-workflows.yml`](../.github/workflows/failed-workflows.yml) | About every hour: opens one issue for each workflow that has been red on main for 3 hours, and closes it with the run that passes. Leaves out `ci.yml`, runs by hand and cancelled runs (`scripts/ci/failed-workflows.ts`) |
+| [`tsc-nightly.yml`](../.github/workflows/tsc-nightly.yml) | Every night: `tsc` next to `tsrs`, the quicker port that checks every push. Fails when `tsc` finds a type error that `tsrs` did not (`scripts/ci/tsc-nightly.sh`) |
 | [`launcher-packs.yml`](../.github/workflows/launcher-packs.yml) | Every day and when a list changes: fails when a file of the servers' lists (`game/server/*files*.txt`, `*.sha256`) is not in the live launcher packs, so publish the pack before you push a list (`scripts/game/launcher-pack-files.ts`) |
 | [`extension-store.yml`](../.github/workflows/extension-store.yml) | By hand: the browser extension's zips for the Chrome Web Store and Firefox Add-ons, the source package Mozilla asks for (built again and compared), and the store pictures of the real popup, as artifacts. It publishes nothing ([`apps/extension/store/LISTING.md`](../apps/extension/store/LISTING.md)) |
 | [`mvm-presets.yml`](../.github/workflows/mvm-presets.yml) | When the mission code changes: opens and exports every one of Valve's MvM missions, read from titan.tf, and adds each of their waves, squads and robots to another mission. The files are the game's, so they are never kept |

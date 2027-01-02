@@ -31,10 +31,11 @@ jobs:
   map-pools:
     strategy:
       fail-fast: false
-      max-parallel: 4 # leaves the runners to the tests of a push
       matrix:
         part: ${{ fromJSON(inputs.parts || inputs.only && '["1/1"]' || '["1/8","2/8","3/8","4/8","5/8","6/8","7/8","8/8"]') }}
     name: Part ${{ matrix.part }}
+    # one machine at a time, also for runs side by side: three of them held up a push (list in ci.yml, #991)
+    concurrency: { group: map-pools, queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 150
     steps:

@@ -7,7 +7,7 @@
   "scripts": {
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
     "compile": "tsc --noEmit",
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",

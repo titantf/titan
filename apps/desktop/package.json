@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
     "dev": "vite",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "preview": "vite preview",

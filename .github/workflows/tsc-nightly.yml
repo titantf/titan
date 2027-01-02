@@ -1,0 +1,46 @@
+name: tsc every night
+
+# Every push is type checked with tsrs, a quicker port of the TypeScript checker (#2054).
+# Each night tsc itself checks the same code: this turns red when tsc finds an error that
+# tsrs did not, and failed-workflows.yml then opens an issue. An error that both report is
+# ci.yml's to show, not this one's. What it compares: scripts/ci/tsc-nightly.sh.
+#   gh workflow run tsc-nightly.yml --ref main
+on:
+  schedule:
+    - cron: "37 19 * * *" # 03:37 in Singapore
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsc-nightly
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  tsc:
+    name: tsc next to tsrs (${{ matrix.part }})
+    if: github.repository == 'titantf/titan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { part: [packages, server, web] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - run: bun install --frozen-lockfile
+      - name: Check with both
+        run: bash scripts/ci/tsc-nightly.sh ${{ matrix.part }} "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: tsc-nightly-${{ matrix.part }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
