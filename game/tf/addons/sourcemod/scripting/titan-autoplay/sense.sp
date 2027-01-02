@@ -5,6 +5,7 @@
 #define SENSE_TRACES 3
 #define SENSE_RANGE 2600.0
 #define SENSE_NEAR 450.0      // closer than this it notices people behind it too
+#define SENSE_LEFT 4          // supplies out of its reach that it remembers
 #define SENSE_NODRAW 0x20     // EF_NODRAW: a pickup that was taken
 
 enum struct Sight
@@ -20,8 +21,8 @@ enum struct Sight
 }
 
 Sight g_Sight[MAXPLAYERS + 1];
-static float s_vLeft[MAXPLAYERS + 1][3];      // the supply that it leaves alone
-static float s_flLeftUntil[MAXPLAYERS + 1];
+static float s_vLeft[MAXPLAYERS + 1][SENSE_LEFT][3]; // the supplies that it leaves alone
+static float s_flLeftUntil[MAXPLAYERS + 1][SENSE_LEFT];
 int g_iSenseOver; // looks that passed such a supply over, for the trial
 
 void Sense_Reset(int client)
@@ -31,7 +32,10 @@ void Sense_Reset(int client)
 	g_Sight[client].seenAt = -10.0;
 	g_Sight[client].noticeAt = -10.0;
 	g_Sight[client].hurtMate = 0;
-	s_flLeftUntil[client] = 0.0;
+	for (int i = 0; i < SENSE_LEFT; i++)
+	{
+		s_flLeftUntil[client][i] = 0.0;
+	}
 	g_Sight[client].next = GetGameTime() + 0.01 * float(client % 20);
 }
 
@@ -248,8 +252,38 @@ int Sense_Patient(int client, const float eye[3])
 /** This player looks for other supplies than the one at `at` for so many seconds. */
 void Sense_Leave(int client, const float at[3], float seconds)
 {
-	s_vLeft[client] = at;
-	s_flLeftUntil[client] = GetGameTime() + seconds;
+	int slot = 0;
+	for (int i = 0; i < SENSE_LEFT; i++)
+	{
+		if (GetVectorDistance(at, s_vLeft[client][i]) < 30.0)
+		{
+			slot = i;
+			break;
+		}
+		if (s_flLeftUntil[client][i] < s_flLeftUntil[client][slot])
+		{
+			slot = i;
+		}
+	}
+	s_vLeft[client][slot] = at;
+	s_flLeftUntil[client][slot] = GetGameTime() + seconds;
+}
+
+/**
+ * Does it leave the supply at `at` alone now? With room for only one, the second supply out of reach made it go back to
+ * the first: a Medic stood above the shaft of Orange Transport for 15 seconds (#1417).
+ */
+static bool Sense_IsLeft(int client, const float at[3])
+{
+	float now = GetGameTime();
+	for (int i = 0; i < SENSE_LEFT; i++)
+	{
+		if (now < s_flLeftUntil[client][i] && GetVectorDistance(at, s_vLeft[client][i]) < 30.0)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** The nearest pickup of a kind ("item_healthkit", "item_ammopack", "item_currencypack") that is there now. */
@@ -269,7 +303,7 @@ int Sense_Pickup(const float from[3], const char[] kind, float range, int client
 		float dist = GetVectorDistance(from, at);
 		if (dist < bestDist)
 		{
-			if (GetGameTime() < s_flLeftUntil[client] && GetVectorDistance(at, s_vLeft[client]) < 30.0)
+			if (Sense_IsLeft(client, at))
 			{
 				g_iSenseOver++;
 				continue;
