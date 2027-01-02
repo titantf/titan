@@ -367,8 +367,21 @@ describe("an item of one class", () => {
 		expect(isForOneClass(list, { defindex: 999 })).toBe(false);
 	});
 
-	test("a Shotgun is not, each class has its own", () => {
-		const list = only({ "12": { c: 1, n: "Shotgun", s: "secondary" } });
+	test("a stock weapon is, with both its numbers", () => {
+		const list = only({
+			"21": { c: 1, n: "Flame Thrower", s: "primary" },
+			"208": { c: 1, n: "Flame Thrower", s: "primary" },
+		});
+		expect(isForOneClass(list, { defindex: 21 })).toBe(true);
+		expect(isForOneClass(list, { defindex: 208 })).toBe(true);
+	});
+
+	test("a Shotgun is not, other classes have their own", () => {
+		const list = only({
+			"12": { c: 1, n: "Shotgun", s: "secondary" },
+			"199": { c: 4, n: "Shotgun", s: "secondary" },
+		});
 		expect(isForOneClass(list, { defindex: 12 })).toBe(false);
+		expect(isForOneClass(list, { defindex: 199 })).toBe(false);
 	});
 });

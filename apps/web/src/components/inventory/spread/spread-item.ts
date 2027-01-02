@@ -152,13 +152,18 @@ export function fitsOf(catalogs: Catalogs, item: KitItem, from: SlotId): Fits {
 	return fits;
 }
 
-/** No other class can have the item, as the list of its own class says. A
- * Shotgun is not one of these: other classes have it under another number. */
-export const isForOneClass = (
+/** No other class can have the item, as the list of its own class says. Every
+ * number of a stock weapon counts: the Shotgun of a class is only for that
+ * class, but the one that can be renamed is for four. */
+export function isForOneClass(
 	catalog: ClassCatalog,
 	{ defindex }: Pick<KitItem, "defindex">
-): boolean =>
-	catalogItem(catalog, defindex)?.c === 1 && sameWeapon(defindex).length === 1;
+): boolean {
+	const listed = sameWeapon(defindex).flatMap(
+		(number) => catalogItem(catalog, number) ?? []
+	);
+	return listed.length > 0 && listed.every(({ c }) => c === 1);
+}
 
 /** The slot of a kit that holds this item, with whatever look. */
 const slotWith = (kit: Kit, item: KitItem): SlotId | undefined =>
