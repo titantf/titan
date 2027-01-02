@@ -266,6 +266,7 @@ Action Tick(Handle timer)
 			LogMessage("UPTEST auto-upgrade stops");
 			Check(g_iKitsMost == 1, "auto-upgrade gives the kit once per batch, not after each level (most in one tick: %d)", g_iKitsMost);
 			FakeClientCommand(g_iScout, "sm_autoupgrade off");
+			FakeClientCommand(g_iSoldier, "sm_autoupgrade off"); // or it buys more of what step 46 looks at
 			g_iStep = 63;
 		}
 		// Between two waves: TF2 refunds nothing while one runs.
@@ -295,7 +296,7 @@ Action Tick(Handle timer)
 			Gone(g_iSoldier);
 			g_iStep = 40;
 		}
-		// 40 to 47 and 60 to 64 come before this one.
+		// 40 to 47 and 60 to 65 come before this one.
 		case 31:
 		{
 			if (!g_bOwn)
@@ -392,6 +393,15 @@ Action Tick(Handle timer)
 			Check(!Fighting(), "the wave was lost");
 			StillHas(g_iScout, "a lost wave");
 			StillHas(g_iSoldier, "a lost wave");
+			if (!g_bOwn)
+			{
+				Shoot(g_iScout, "sc"); // some maps are back on TF2's own list after a lost wave
+			}
+			g_iStep = 65;
+			g_iWait = 2;
+		}
+		case 65:
+		{
 			Two_Start();
 			g_iStep = 60;
 		}
