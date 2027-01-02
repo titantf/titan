@@ -7,7 +7,6 @@
 // and stays, with a line, when it cannot be drawn. Opened by ItemInspectButton
 // through ItemInspectHost.
 import { isPetType } from "@hype/contracts/pets";
-import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -16,20 +15,8 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	ArrowLeftIcon,
-	ArrowRightIcon,
-	RotateCcwIcon,
-	ZoomInIcon,
-	ZoomOutIcon,
-} from "lucide-react";
-import {
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { RotateCcwIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { HeadStage } from "@/components/bounty-heads/head-art";
 import { headLabel } from "@/components/bounty-heads/head-text";
@@ -60,12 +47,11 @@ import {
 	StageControlContext,
 } from "./stage-control";
 import { Tf2Stage } from "./tf2-stage";
+import { TurnButtons, ViewButton } from "./view-buttons";
 import { wireZoom } from "./zoom-gestures";
 
 /** One press of a zoom button. */
 const STEP = 1.4;
-/** One press of a turn button, in radians: 16 go all the way round. */
-const TURN = Math.PI / 8;
 
 /** All of a phone's screen; a large window anywhere else. */
 const WINDOW =
@@ -118,32 +104,6 @@ function Picture({ item }: { item: PreviewItem }) {
 	);
 }
 
-function ViewButton({
-	children,
-	disabled,
-	label,
-	onClick,
-}: {
-	children: ReactNode;
-	disabled: boolean;
-	label: string;
-	onClick: () => void;
-}) {
-	return (
-		<Button
-			aria-label={label}
-			className="max-md:size-11"
-			disabled={disabled}
-			onClick={onClick}
-			size="icon"
-			title={label}
-			variant="secondary"
-		>
-			{children}
-		</Button>
-	);
-}
-
 /** Turn, zoom, reset: what a drag, the wheel and two fingers do, by keyboard. */
 function ViewButtons({
 	control,
@@ -159,20 +119,7 @@ function ViewButtons({
 	);
 	return (
 		<div className="flex shrink-0 gap-1.5">
-			<ViewButton
-				disabled={!ready}
-				label="Turn left"
-				onClick={() => control.turnBy(-TURN)}
-			>
-				<ArrowLeftIcon />
-			</ViewButton>
-			<ViewButton
-				disabled={!ready}
-				label="Turn right"
-				onClick={() => control.turnBy(TURN)}
-			>
-				<ArrowRightIcon />
-			</ViewButton>
+			<TurnButtons control={control} ready={ready} />
 			<ViewButton
 				disabled={!ready || zoom <= MIN_ZOOM}
 				label="Zoom out"

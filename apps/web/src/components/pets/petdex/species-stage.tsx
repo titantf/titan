@@ -24,6 +24,7 @@ import {
 	createStageControl,
 	StageControlContext,
 } from "@/components/items/inspect/stage-control";
+import { TurnButtons } from "@/components/items/inspect/view-buttons";
 import { ItemPicture } from "@/components/items/item-picture";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
@@ -140,6 +141,11 @@ export function SpeciesStage({
 						/>
 					</StageControlContext.Provider>
 				</div>
+				{drawn ? (
+					<div className="absolute right-3 bottom-3 flex gap-1.5">
+						<TurnButtons control={control} ready />
+					</div>
+				) : null}
 			</div>
 			{state === "failed" ? (
 				<p className="text-muted-foreground text-sm">
