@@ -15,6 +15,7 @@ import {
 	follow,
 	leave,
 	running,
+	type Slide,
 	setSide,
 } from "./tab-slide";
 import { stepsOf } from "./touch-gestures";
@@ -31,10 +32,43 @@ const isStill = () =>
 	window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
 	"lite" in document.documentElement.dataset;
 
+/** The tab was left, and its new page is not here yet. */
+const waits = (slide: Slide | null): slide is Slide =>
+	Boolean(slide?.left && !slide.arrived);
+
+/** A finger that let go turns the page, by its speed or how far it went. */
+const turnsPage = (speed: number, moved: number, width: number) =>
+	Math.abs(speed) > FLICK
+		? Math.sign(speed) === Math.sign(moved)
+		: Math.abs(moved) > width / 2;
+
+/** A finger on the shape of a page that still loads: it can only go back. */
+function dragBack(slide: Slide): Drag {
+	let moved = 0;
+	return {
+		end: (speed, letGo) => {
+			const goesBack = Math.sign(moved) === slide.dir;
+			if (
+				letGo &&
+				goesBack &&
+				slide === running() &&
+				waits(slide) &&
+				turnsPage(speed, moved, slide.width)
+			) {
+				litOf(slide.bar)?.click();
+			}
+		},
+		move: (way) => {
+			moved = way;
+		},
+	};
+}
+
 /** A finger on the content of a tab bar. */
 function dragOf(target: Element): Drag | null {
-	if (running()?.left && !running()?.arrived) {
-		return null;
+	const held = running();
+	if (waits(held)) {
+		return held.stage.contains(target) ? dragBack(held) : null;
 	}
 	const bar = stepsOf(target) ? null : barUnder(target);
 	if (!bar) {
@@ -52,11 +86,8 @@ function dragOf(target: Element): Drag | null {
 				return;
 			}
 			const goal = tabBeside(bar, -Math.sign(moved));
-			const turns =
-				Math.abs(speed) > FLICK
-					? Math.sign(speed) === Math.sign(moved)
-					: Math.abs(moved) > (slide?.width ?? window.innerWidth) / 2;
-			if (letGo && moved && goal && turns) {
+			const width = slide?.width ?? window.innerWidth;
+			if (letGo && moved && goal && turnsPage(speed, moved, width)) {
 				goal.click();
 			}
 			// Also when something stopped the press, such as unsaved changes.
@@ -83,10 +114,15 @@ function onClick(e: MouseEvent) {
 	const tabs = tabsOf(bar);
 	const goal = tabs.find((tab) => tab.contains(e.target as Element));
 	const lit = litOf(bar);
+	const held = running();
+	if (goal && goal === lit && held?.bar === bar && waits(held)) {
+		// Its link goes on to the page that is open, which stops the new one.
+		back(held);
+		return;
+	}
 	if (!(goal && lit) || goal === lit || !isShown(lit)) {
 		return;
 	}
-	const held = running();
 	const dragged = held && !held.left && held.bar === bar && held.goal === goal;
 	const slide = dragged ? held : begin(bar);
 	if (!slide) {

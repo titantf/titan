@@ -243,6 +243,36 @@ test("a tap across two tabs slides, also from a scrolled page", async ({
 	await context.close();
 });
 
+test("a page that stays away can be left again", async ({ browser }) => {
+	const { context, finger, page } = await openPhone(browser);
+	// The page of the second tab never comes.
+	await page.route(
+		(url) => url.pathname.endsWith(`${PAGES}/history`),
+		() => undefined
+	);
+	await open(page, PAGES);
+	const tabs = page.locator(BAR).last().locator("a[href]");
+	const shape = page.locator(".tab-shape");
+	const ways = [
+		() => tabs.nth(0).tap(),
+		async () => {
+			const { y } = await contentOf(page);
+			await finger.flick({ x: 120, y }, 110);
+		},
+	];
+	for (const goBack of ways) {
+		await tabs.nth(1).tap();
+		await expect(shape).toBeVisible();
+		await page.waitForTimeout(600);
+		await goBack();
+		// Well before the slide gives up by itself.
+		await expect(shape).toHaveCount(0, { timeout: 4000 });
+		await atRest(page, 0);
+		expect(new URL(page.url()).pathname).toBe(PAGES);
+	}
+	await context.close();
+});
+
 test("a finger that scrolls, less motion and a desktop slide nothing", async ({
 	browser,
 }) => {

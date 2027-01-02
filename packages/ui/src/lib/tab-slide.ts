@@ -67,6 +67,8 @@ export interface Slide extends Content {
 	left: boolean;
 	moves: Animation[];
 	observer?: MutationObserver;
+	/** The picture of the old content, on its way out. */
+	old: HTMLElement | null;
 	rest: number;
 	side: Side | null;
 	timer?: ReturnType<typeof setTimeout>;
@@ -139,6 +141,7 @@ export function begin(bar: HTMLElement): Slide | null {
 		layer: null,
 		left: false,
 		moves: [],
+		old: null,
 		rest: height,
 		side: null,
 		view: null,
@@ -286,18 +289,51 @@ export function follow(slide: Slide, way: number) {
 	}
 }
 
-/** The finger let go too early: everything goes back to where it was. */
+/** The names take the colours of `lit` being the open tab. */
+function light({ bar, dress, goal }: Slide, lit: HTMLElement | null) {
+	if (!bar.matches("[data-tab-bar]")) {
+		return;
+	}
+	for (const tab of [goal, litOf(bar)]) {
+		if (tab) {
+			const color = `var(--${tab === lit ? "" : "muted-"}foreground)`;
+			dress.wear(tab, { color });
+		}
+	}
+}
+
+/** Where the content is now; its moves end there. */
+function halt(slide: Slide, old: HTMLElement) {
+	const at = new DOMMatrix(getComputedStyle(old).transform).m41;
+	clearTimeout(slide.timer);
+	slide.observer?.disconnect();
+	for (const move of slide.moves) {
+		move.onfinish = null;
+		move.cancel();
+	}
+	slide.moves = [];
+	return at;
+}
+
+/**
+ * Everything goes back to where it was: the finger let go too early, or the
+ * new page is not here yet and no longer wanted.
+ */
 export function back(slide: Slide) {
-	const { bar, dir, goal, parts, side, view, width, x } = slide;
+	const { bar, dir, goal, old, parts, side, view, width } = slide;
+	const x = old ? halt(slide, old) : slide.x;
 	if (!x) {
 		finish();
 		return;
 	}
 	slide.left = true;
 	slide.arrived = true;
+	if (old) {
+		light(slide, litOf(bar));
+	}
 	const share = Math.abs(x) / width;
 	const from = lookAt(bar, goal, share, dir);
-	const moves = parts.map((part) => shift(slide, part, x, 0));
+	const moves = (old ? [old] : parts).map((el) => shift(slide, el, x, 0));
 	if (side) {
 		shift(slide, side.el, x + dir * width, dir * width);
 	}
@@ -404,6 +440,7 @@ export function leave(slide: Slide) {
 	slide.layer ??= createLayer(slide.stage);
 	const from = lookAt(bar, goal, Math.abs(x) / width, dir);
 	const old = drawCopy(slide.layer, parts, x);
+	slide.old = old;
 	for (const part of parts) {
 		dress.wear(part, { transform: "none", visibility: "hidden" });
 	}
@@ -412,8 +449,12 @@ export function leave(slide: Slide) {
 		shift(slide, side.el, x + dir * width, 0);
 	}
 	playMark(slide, from, lookAt(bar, goal, 1, dir));
+	light(slide, goal);
 	const view = goal && viewOf(bar, goal);
-	view?.box.scrollTo({ behavior: "smooth", left: view.left });
+	if (view) {
+		slide.view ??= view.box.scrollLeft;
+		view.box.scrollTo({ behavior: "smooth", left: view.left });
+	}
 	main.onfinish = () => {
 		if (slide.arrived) {
 			finish();
