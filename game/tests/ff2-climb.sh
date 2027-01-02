@@ -9,6 +9,8 @@
 # ff2-climb-test.sp puts bots at a wall and lets them swing. The boss is the Christian Brutal Sniper: a Sniper with a
 # Sniper's melee weapon, who may not climb.
 # Between the two, ff2-boss-test.sp hits that boss with the weapons of game/server/plugins/tf2x10/boss.sp (titantf/titan#6298).
+# After each of the two modes ff2-loadout-test.sp gives players the weapons of a TF2 loadout from titan.tf with the real
+# titan-tf2loadout (titantf/titan#7056): they have the stats of the mode, as the players' own.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -46,12 +48,31 @@ mkdir -p "$OUT"
 : >"$OUT/checks.txt"
 : >$LOG
 
-ff2_plugins game/tests/ff2-climb-test game/tests/ff2-boss-test game/server/plugins/tf2attributes game/server/plugins/tf2x10
+ff2_plugins game/tests/ff2-climb-test game/tests/ff2-boss-test game/tests/ff2-loadout-test game/server/plugins/tf2attributes game/server/plugins/tf2x10
+# titan-tf2loadout, a copy in which a bot is a player and the site's answer comes from the test. It does not load without titan-api.
+SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting
+cp "$ROOT/game/tests/spy-disguise/bots.inc" "$SCRIPTING/include/test-bots.inc"
+sed -i '0,/^#include <sourcemod>/s//#include <sourcemod>\n#include <test-bots>/' "$SCRIPTING/titan-tf2loadout.sp"
+grep -q '^#include <test-bots>' "$SCRIPTING/titan-tf2loadout.sp" || die "no bots in titan-tf2loadout"
+cat "$ROOT/game/tests/ff2-loadout/tf2loadout.inc" >>"$SCRIPTING/titan-tf2loadout/fetch.sp"
+SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64 SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include \
+	bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins titan-api.sp titan-tf2loadout.sp || die "titan-tf2loadout does not compile"
+
 tf2_server
 for m in $MAP vsh_maul; do [[ -f $TF/maps/$m.bsp ]] || die "TF2 has no $m any more"; done
 ff2_install brutal_sniper_hale
 mkdir -p $SM/plugins/disabled
-mv $SM/plugins/ff2-boss-test.smx $SM/plugins/disabled/
+bash "$ROOT/game/scripts/vendor.sh" fetch ripext $TF
+mv $SM/plugins/{ff2-boss-test,ff2-loadout-test,titan-api,titan-tf2loadout}.smx $SM/plugins/disabled/
+cp -rn "$SCRIPTING"/../translations/. $SM/translations/
+cp "$SCRIPTING"/../gamedata/titan.*.txt $SM/gamedata/
+loadout() { # what: the players' loadouts on $MAP, in the place of the climb test
+	mv $SM/plugins/ff2-climb-test.smx $SM/plugins/disabled/
+	mv $SM/plugins/disabled/{ff2-loadout-test,titan-api,titan-tf2loadout}.smx $SM/plugins/
+	play "$1"
+	mv $SM/plugins/{ff2-loadout-test,titan-api,titan-tf2loadout}.smx $SM/plugins/disabled/
+	mv $SM/plugins/disabled/ff2-climb-test.smx $SM/plugins/
+}
 cp "$ROOT"/game/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt $SM/configs/
 cp "$ROOT"/game/tf/addons/sourcemod/gamedata/tf2.titan.txt $SM/gamedata/
 cat >$TF/cfg/server.cfg <<'CFG'
@@ -83,6 +104,9 @@ play "Freak Fortress 2"
 smlog | grep -oE 'Wall climb: .*' | sort | uniq -c | sed 's/^ */look: the log says /' | tee -a "$OUT/checks.txt" || true
 smlog | grep -q 'Wall climb: Snipers climb' || echo "FAILED: tf2x10 says that the climb is on" | tee -a "$OUT/checks.txt"
 
+loadout "Freak Fortress 2: weapons of a loadout"
+smlog | grep -q 'x10 stats: tf_weapon_shovel item 416, map' || echo "FAILED: the log says which stats a loadout weapon got" | tee -a "$OUT/checks.txt"
+
 mv $SM/plugins/ff2-climb-test.smx $SM/plugins/disabled/
 mv $SM/plugins/disabled/ff2-boss-test.smx $SM/plugins/
 play "Freak Fortress 2: hits on the boss"
@@ -95,11 +119,15 @@ for p in $SM/plugins/*.smx; do
 done
 MAP=vsh_maul
 play "official VS Saxton Hale"
+loadout "official VS Saxton Hale: weapons of a loadout"
+smlog | grep -q 'Saxton Hale stats: melee item 416, map' || echo "FAILED: the log says that a loadout weapon got the map's rules" | tee -a "$OUT/checks.txt"
+smlog | grep -oE '(x10 stats|Saxton Hale stats|TF2 loadout test given).*' | sort | uniq -c | sed 's/^ */look: the log says /' | tee -a "$OUT/checks.txt" || true
+tr -d '\r' <$LOG | grep -E -A6 'AN ERROR HAS OCCUR' | head -n 30 | sed 's/^/look: a script error: /' | tee -a "$OUT/checks.txt" || true
 
 smlog | sed -nE 's/^.*CL (ok|FAILED|look): /\1: /p' | tee -a "$OUT/checks.txt"
 keep
 [[ ! -s $OUT/errors.log ]] || { echo "look: $(wc -l <"$OUT/errors.log") error lines in all, see errors.log" | tee -a "$OUT/checks.txt"; sort "$OUT/errors.log" | cut -c1-200 | head -n 20; }
-if grep -qE 'ff2-(climb|boss)-test|tf2x10' "$OUT/errors.log"; then echo "FAILED: our plugins had errors" | tee -a "$OUT/checks.txt"; else echo "ok: no error of our code" | tee -a "$OUT/checks.txt"; fi
+if grep -qE 'ff2-(climb|boss|loadout)-test|tf2x10|titan-tf2loadout' "$OUT/errors.log"; then echo "FAILED: our plugins had errors" | tee -a "$OUT/checks.txt"; else echo "ok: no error of our code" | tee -a "$OUT/checks.txt"; fi
 [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || sed -E 's/^FAILED/**FAILED**/; s/^/- /' "$OUT/checks.txt" >>"$GITHUB_STEP_SUMMARY"
 ! grep -q '^FAILED' "$OUT/checks.txt" || { echo; echo "some checks failed"; exit 1; }
 say "PASSED"

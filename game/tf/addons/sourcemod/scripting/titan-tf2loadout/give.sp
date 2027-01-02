@@ -153,6 +153,10 @@ void Give_Loadout(int client, int out = -1)
 	Tf2Loadout loadout;
 	TFClassType cls = TF2_GetPlayerClass(client);
 	bool given = Weapons_Give(client, list, sizeof(list), false, out);
+	if (given)
+	{
+		Saxton_Apply(client); // #7056
+	}
 	if (!Tf2L_Ready() || !Fetch_Loadout(client, view_as<int>(cls), loadout))
 	{
 		if (given) // a custom weapon (#886)
@@ -238,7 +242,7 @@ bool Give_Fits(int client, PvpOff off)
 	char custom[PLATFORM_MAX_PATH], body[PLATFORM_MAX_PATH];
 	GetEntPropString(client, Prop_Send, "m_iszCustomModel", custom, sizeof(custom));
 	GetClientModel(client, body, sizeof(body));
-	return Tf2L_FitsBody(custom, body, Titan_IsSkinModel(client), off == PvpOff_Mode);
+	return Tf2L_FitsBody(custom, body, Titan_IsSkinModel(client), off == PvpOff_Mode || Tf2L_OffNow() == PvpOff_Mode);
 }
 
 /** "Rocket Launcher (205, Strange, Australium, style 1, 12 counted), Team Captain (378, Unique, paint 8289918)" for the log. `entity`: the item itself, to say how it looks. */

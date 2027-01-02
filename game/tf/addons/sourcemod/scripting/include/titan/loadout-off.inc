@@ -31,6 +31,24 @@ static const char s_sPvpOffModes[][] =
 	"super-zombie-fortress", "tf2ware", "tfgo", "the-hidden", "the-hunted", "warioware", "zombie-mod"
 };
 
+/**
+ * Those of them where players fight with their own TF2 weapons, which the mode gives its stats (#7056): the weapons of a
+ * TF2 loadout come there too, with the same stats. Weapons kept from MvM, custom weapons and the random event do not.
+ */
+static const char s_sPvpOwnModes[][] = { "freakfortress", "official-vsh" };
+
+stock bool Pvp_IsOwnMode(const char[] mode)
+{
+	for (int i = 0; i < sizeof(s_sPvpOwnModes); i++)
+	{
+		if (StrEqual(mode, s_sPvpOwnModes[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 stock bool Pvp_IsOffMode(const char[] mode)
 {
 	for (int i = 0; i < sizeof(s_sPvpOffModes); i++)
@@ -59,6 +77,12 @@ stock PvpOff Pvp_OffFor(bool mvm, const char[] mode, bool tournament, bool medie
 		return PvpOff_Match;
 	}
 	return medieval ? PvpOff_Medieval : (meleeOnly ? PvpOff_Melee : PvpOff_None);
+}
+
+/** The same for the plain TF2 items of a TF2 loadout: on where the players' own weapons are (#7056). */
+stock PvpOff Pvp_Tf2OffFor(bool mvm, const char[] mode, bool tournament, bool medieval, bool meleeOnly)
+{
+	return Pvp_OffFor(mvm, Pvp_IsOwnMode(mode) ? "" : mode, tournament, medieval, meleeOnly);
 }
 
 /** The reason in chat. */

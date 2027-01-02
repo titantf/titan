@@ -383,6 +383,15 @@ public void Test_Off()
 	AssertTrue("match: no weapons", !Tf2L_GivesIn(Tf2Slot_Melee, Pvp_OffFor(false, "", true, false, false)));
 	AssertTrue("mode with its own weapons: none of ours", !Tf2L_GivesIn(Tf2Slot_Melee, PvpOff_Mode));
 	AssertTrue("mode with its own weapons: hats", Tf2L_GivesIn(Tf2Slot_Cosmetic, PvpOff_Mode));
+	// #7056: modes where players use their own weapons, and modes that hand them out
+	AssertEq("Freak Fortress", Pvp_Tf2OffFor(false, "freakfortress", false, false, false), PvpOff_None);
+	AssertEq("Saxton Hale", Pvp_Tf2OffFor(false, "official-vsh", false, false, false), PvpOff_None);
+	AssertEq("a match there", Pvp_Tf2OffFor(false, "freakfortress", true, false, false), PvpOff_Match);
+	AssertEq("Medieval there", Pvp_Tf2OffFor(false, "freakfortress", false, true, false), PvpOff_Medieval);
+	AssertEq("GunGame", Pvp_Tf2OffFor(false, "gungame", false, false, false), PvpOff_Mode);
+	AssertEq("Randomizer", Pvp_Tf2OffFor(false, "randomizer", false, false, false), PvpOff_Mode);
+	AssertEq("weapons from MvM: not in Freak Fortress", Pvp_OffFor(false, "freakfortress", false, false, false), PvpOff_Mode);
+	AssertEq("weapons from MvM: not in Saxton Hale", Pvp_OffFor(false, "official-vsh", false, false, false), PvpOff_Mode);
 	AssertTrue("match: taunt", Tf2L_GivesIn(Tf2Slot_Taunt, PvpOff_Match));
 	AssertTrue("Medieval: no guns", !Tf2L_GivesIn(Tf2Slot_Secondary, PvpOff_Medieval));
 	AssertTrue("Medieval: melee", Tf2L_GivesIn(Tf2Slot_Melee, PvpOff_Medieval));

@@ -424,19 +424,17 @@ bool Tf2L_IsRefused(Tf2Slot slot, PvpOff off)
 /** What the chat says about it, "" when nothing is off. */
 void Tf2L_RefusedText(PvpOff off, char[] text, int maxlen)
 {
-	text[0] = '\0';
-	if (off == PvpOff_None)
-	{
-		return;
-	}
 	char reason[64];
 	Pvp_Reason(off, reason, sizeof(reason));
-	if (Tf2L_GivesIn(Tf2Slot_Melee, off))
+	if (off == PvpOff_None || off == PvpOff_Mode)
 	{
-		FormatEx(text, maxlen, "A TF2 loadout gives no primary or secondary weapon here: %s.", reason);
-		return;
+		strcopy(text, maxlen, off == PvpOff_None ? "" : "This mode gives everyone its own weapons. Your loadout's hats and taunts still work.");
 	}
-	FormatEx(text, maxlen, "You get the hats and taunts of a TF2 loadout here, not its weapons: %s.", reason);
+	else
+	{
+		FormatEx(text, maxlen, Tf2L_GivesIn(Tf2Slot_Melee, off) ? "A TF2 loadout gives no primary or secondary weapon here: %s."
+			: "You get the hats and taunts of a TF2 loadout here, not its weapons: %s.", reason);
+	}
 }
 
 /** The particle system of the unusual taunt effect `id`. False: not a taunt effect we know. */

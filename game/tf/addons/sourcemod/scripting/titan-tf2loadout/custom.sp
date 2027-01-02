@@ -273,6 +273,10 @@ void Custom_Choose(int client, int cls, int slot, const char[] id)
 /** The custom weapons the player chose for their class, in the `open` slots (bits) of `plan`. Returns those slots. */
 int Custom_Plan(int client, TFClassType cls, PvpOff off, int open, Tf2Item plan[TF2L_SLOTS])
 {
+	if (off == PvpOff_None && g_cvEnabled.IntValue != 2)
+	{
+		off = Tf2L_OffNow(); // a mode with the players' own weapons: none that the mode has no stats for (#7056)
+	}
 	if (s_sChoice[client][view_as<int>(cls)][0] == '\0' || Custom_Count() == 0)
 	{
 		return 0;

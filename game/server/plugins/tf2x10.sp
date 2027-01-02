@@ -14,6 +14,8 @@ gamedata it used had offset 431, today's TF2 has 440. Built by game/server/setup
 Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over both lists: tf2x1000/balance.sp.
 In Freak Fortress Snipers climb walls with their melee weapon (titantf/titan#3475): tf2x10/climb.sp.
 A list can slow the charge of a Soldier's banner (titantf/titan#4710): tf2x10/banner.sp.
+A weapon that a plugin makes, one of a loadout from titan.tf, gets the same stats (titantf/titan#7056): TitanX10_StatsWeapon
+in titan/x10.inc, tf2x10/given.sp.
 */
 
 #pragma semicolon 1
@@ -120,6 +122,7 @@ ConVar cvarRandomizer; // null while no Randomizer is loaded: Randomizer_Runs()
 #include "tf2x10/climb.sp"
 #include "tf2x10/banner.sp"
 #include "tf2x10/boss.sp"
+#include "tf2x10/given.sp"
 
 /** The default list is under every other one; the Freak Fortress list plays on its maps. */
 bool Balance_Plays(int slot)
@@ -176,6 +179,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	MarkNativeAsOptional("FF2_SetClientGlow");
 	MarkNativeAsOptional("FF2R_GetClientMinion");
 	Balance_MarkOptional();
+	CreateNative("TitanX10_StatsWeapon", Native_StatsWeapon);
 
 	return APLRes_Success;
 }
@@ -2072,7 +2076,12 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemD
 	{
 		return;
 	}
+	PutStats(client, classname, itemDefinitionIndex, entityIndex);
+}
 
+/** The stats of the list on an item that has only its own. False: the list has none for it. */
+bool PutStats(int client, const char[] classname, int itemDefinitionIndex, int entityIndex)
+{
 	int size = 0;
 
 	char attribName[64], listedName[64];
@@ -2092,7 +2101,7 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemD
 				Format(tmpID, sizeof(tmpID), "default__%s_size", classname);
 				if (!itemInfoTrie.GetValue(tmpID, size))
 				{
-					return;
+					return false;
 				}
 				else
 				{
@@ -2164,6 +2173,7 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemD
 	{
 		Clips_Fit(entityIndex, clipFactor);
 	}
+	return true;
 }
 
 bool isCompatibleItem(char[] classname, int iItemDefinitionIndex)
@@ -2222,6 +2232,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 		}
 	}
 	hasDied[client] = false;
+	Given_OnItems(client);
 
 	UpdateVariables(GetClientOfUserId(userid));
 	CreateTimer(delay, Timer_FixClips, userid, TIMER_FLAG_NO_MAPCHANGE);

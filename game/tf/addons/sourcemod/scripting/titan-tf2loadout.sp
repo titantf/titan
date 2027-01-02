@@ -26,7 +26,10 @@
 // Bots, bosses, giants and players with a robot's model keep what they have.
 // A skin from !skins that is such a model (Horsemann, Skeleton) is no reason.
 // Modes with their own weapons and matches give the hats and the taunt, but no
-// weapons: the same list as for weapons kept from MvM (titan/loadout-off).
+// weapons: the same list as for weapons kept from MvM (titan/loadout-off). In
+// modes where players use their own weapons, such as Freak Fortress, the weapons
+// come too, with the stats the mode gives the player's own (#7056): tf2x10 puts
+// its list on them (titan/x10), saxton.sp the rules of Valve's Saxton Hale maps.
 //
 // A slot can be random (#2285): the player gets another item there at every
 // spawn, from everything the class can wear or from their own selection. In MvM
@@ -81,6 +84,7 @@
 #include <titan/stafftest>
 #include <titan/tf2loadout>
 #include <titan/x1000>
+#include <titan/x10>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
@@ -128,6 +132,7 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/events.sp"
 #include "titan-tf2loadout/hats.sp"
 #include "titan-tf2loadout/worn.sp"
+#include "titan-tf2loadout/saxton.sp"
 #include "titan-tf2loadout/give.sp"
 #include "titan-tf2loadout/late.sp"
 #include "titan-tf2loadout/refused.sp"
@@ -330,19 +335,32 @@ PvpOff Tf2L_Off()
 	{
 		return PvpOff_None;
 	}
-	return Tf2L_OffNow();
+	char mode[64];
+	Tf2L_Mode(mode, sizeof(mode));
+	return Pvp_Tf2OffFor(Titan_IsMvM(), mode, Tf2L_IsOn("mp_tournament"), GameRules_GetProp("m_bPlayingMedieval") != 0, Tf2L_IsMeleeOnly());
 }
 
-/** The same, whatever titan_tf2loadout_enabled is. */
+/** Why custom weapons and the random event are off now, whatever titan_tf2loadout_enabled is: also where a TF2 loadout's weapons are on (#7056). */
 PvpOff Tf2L_OffNow()
 {
 	char mode[64];
+	Tf2L_Mode(mode, sizeof(mode));
+	return Pvp_OffFor(Titan_IsMvM(), mode, Tf2L_IsOn("mp_tournament"), GameRules_GetProp("m_bPlayingMedieval") != 0, Tf2L_IsMeleeOnly());
+}
+
+/** The mode of this map (titan-modes), "" for none. */
+void Tf2L_Mode(char[] mode, int maxlen)
+{
+	mode[0] = '\0';
 	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
 	{
-		TitanMode_GetId(mode, sizeof(mode));
+		TitanMode_GetId(mode, maxlen);
 	}
-	return Pvp_OffFor(Titan_IsMvM(), mode, Tf2L_IsOn("mp_tournament"), GameRules_GetProp("m_bPlayingMedieval") != 0,
-		Tf2L_IsOn("mp_stalemate_meleeonly") && GameRules_GetRoundState() == RoundState_Stalemate);
+}
+
+static bool Tf2L_IsMeleeOnly()
+{
+	return Tf2L_IsOn("mp_stalemate_meleeonly") && GameRules_GetRoundState() == RoundState_Stalemate;
 }
 
 bool Tf2L_IsOn(const char[] convar)

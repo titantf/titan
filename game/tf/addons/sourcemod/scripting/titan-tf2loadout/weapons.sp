@@ -403,6 +403,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	if (worn)
 	{
 		SDKCall(g_hSDKEquipWearable, client, weapon);
+		TitanX10_Stats(client, weapon); // #7056
 		s_iKitRef[i] = Weapons_InSlot(client, slot);
 		Items_SetParts(weapon, item);
 		return true;
@@ -415,6 +416,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	TF2Attrib_RemoveAll(weapon);
 	Items_SetLook(weapon, item);
 	TitanX1000_Boost(client, weapon);   // #1601
+	TitanX10_Stats(client, weapon);     // #7056, never on the same map as x1000
 	if (TitanMvm_Carry(client, weapon)) // #1647, after the x1000 stats: an upgrade goes on top of them
 	{
 		Worn_OnUpgraded(client);
@@ -464,8 +466,8 @@ static bool Weapons_IsFull(int client, int weapon)
 		return true;
 	}
 	SetEntProp(client, Prop_Send, "m_iAmmo", before, _, type);
-	// x1000 stats raise what a weapon holds after TF2 filled it.
-	return Tf2L_IsOn("tf2x1000_enabled");
+	// x1000 and x10 stats raise what a weapon holds after TF2 filled it.
+	return Tf2L_IsOn("tf2x1000_enabled") || Tf2L_IsOn("tf2x10_enabled");
 }
 
 /** The weapon of the slot goes, and the boots, shield or backpack worn in it (as TitanFound_ClearSlot). */
@@ -480,8 +482,7 @@ static void Weapons_ClearSlot(int client, int slot)
 	}
 	TF2_RemoveWeaponSlot(client, slot);
 	int worn[8];
-	int count = 0;
-	int entity = -1;
+	int count, entity = -1;
 	while (count < sizeof(worn) && (entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
 	{
 		if (HasEntProp(entity, Prop_Send, "m_iItemDefinitionIndex") && GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client

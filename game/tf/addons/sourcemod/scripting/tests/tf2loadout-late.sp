@@ -29,7 +29,7 @@ public void Test_RefusedText()
 	Tf2L_RefusedText(PvpOff_None, text, sizeof(text));
 	AssertStrEq("nothing is off", text, "");
 	Tf2L_RefusedText(PvpOff_Mode, text, sizeof(text));
-	AssertStrEq("mode", text, "You get the hats and taunts of a TF2 loadout here, not its weapons: this game mode has its own weapons or rules.");
+	AssertStrEq("mode", text, "This mode gives everyone its own weapons. Your loadout's hats and taunts still work.");
 	Tf2L_RefusedText(PvpOff_Medieval, text, sizeof(text));
 	AssertStrEq("Medieval", text, "A TF2 loadout gives no primary or secondary weapon here: this map is in Medieval mode.");
 	Tf2L_RefusedText(PvpOff_Melee, text, sizeof(text));
