@@ -8,6 +8,7 @@ void Cache_Reset(int client)
 	g_Settings[client].itemNotifications = true;
 	g_Settings[client].hideSprays = false;
 	g_Settings[client].lowPerformance = false;
+	g_Settings[client].choseLowPerformance = false;
 	g_Settings[client].contentOff = false;
 	Paint_Reset(client);
 	g_Settings[client].seasonalMusic = false; // until the settings say otherwise: some players turned it off
@@ -141,6 +142,7 @@ void Cache_Load(int client)
 	g_Settings[client].itemNotifications = Cache_Setting(client, "itemNotifications", true);
 	g_Settings[client].hideSprays = Cache_Setting(client, "hideSprays", false);
 	g_Settings[client].lowPerformance = Titan_IsLowPerformance(client);
+	g_Settings[client].choseLowPerformance = Titan_ChoseLowPerformance(client);
 	g_Settings[client].contentOff = Titan_IsContentOff(client);
 	g_Settings[client].seasonalMusic = Cache_Setting(client, "seasonalMusic", true);
 	g_Settings[client].entranceThemes = Cache_Setting(client, "entranceThemes", true);

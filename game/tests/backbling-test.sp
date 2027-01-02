@@ -39,6 +39,7 @@ char g_sClasses[WEARERS + 1][] = { "?", "Scout", "Sniper", "Soldier", "Demoman",
 int g_iBot[BOTS];
 char g_sSlot[MAXPLAYERS + 1][32];
 bool g_bLow[MAXPLAYERS + 1];
+bool g_bOld[MAXPLAYERS + 1];    // their Titan content is outdated
 bool g_bLoaded[MAXPLAYERS + 1];
 GlobalForward g_hOnLoaded, g_hOnSection;
 float g_vStand[BOTS][3];
@@ -72,6 +73,7 @@ public void OnPluginStart()
 	RegServerCmd("bb_round", Command_Round);
 	RegServerCmd("bb_slot", Command_Slot);
 	RegServerCmd("bb_low", Command_Low);
+	RegServerCmd("bb_old", Command_Old);
 	RegServerCmd("bb_do", Command_Do);
 	RegServerCmd("bb_watch", Command_Watch);
 	RegServerCmd("bb_judge", Command_Judge);
@@ -133,11 +135,12 @@ any Native_GetSetting(Handle plugin, int params)
 {
 	char key[32];
 	GetNativeString(2, key, sizeof(key));
-	if (!StrEqual(key, "lowPerformance"))
+	bool old = StrEqual(key, "contentOff");
+	if (!old && !StrEqual(key, "lowPerformance"))
 	{
 		return false;
 	}
-	SetNativeCellRef(3, g_bLow[GetNativeCell(1)]);
+	SetNativeCellRef(3, old ? g_bOld[GetNativeCell(1)] : g_bLow[GetNativeCell(1)]);
 	return true;
 }
 
@@ -181,6 +184,7 @@ public void OnClientDisconnect(int client)
 {
 	g_bLoaded[client] = false;
 	g_bLow[client] = false;
+	g_bOld[client] = false;
 	g_sSlot[client][0] = '\0';
 	for (int who = 0; who < BOTS; who++)
 	{
@@ -360,6 +364,15 @@ Action Command_Slot(int args)
 		GetCmdArg(2, g_sSlot[bot], sizeof(g_sSlot[]));
 	}
 	Tell(bot, "loadout");
+	return Plugin_Handled;
+}
+
+/** bb_old <who> <0|1>: outdated Titan content, as titan-server/contentoff.sp sets it. */
+Action Command_Old(int args)
+{
+	int bot = g_iBot[Who(1)];
+	g_bOld[bot] = GetCmdArgInt(2) != 0;
+	Tell(bot, "settings");
 	return Plugin_Handled;
 }
 

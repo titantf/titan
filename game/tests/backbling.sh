@@ -94,6 +94,9 @@ send "bb_do soldier taunt"; sleep 0.5; see soldier own "in a taunt"
 sleep 6; see soldier others "after the taunt"
 send "bb_low friend 1"; sleep 0.5; see soldier low "a friend in Low Performance Mode"
 send "bb_low friend 0"; sleep 0.5; see soldier others "that mode is off again"
+send "bb_old friend 1"; send "bb_old soldier 1"; sleep 0.5; see soldier others "the wearer and a friend with outdated content" # #7005
+send "bb_do soldier tp"; sleep 0.5; see soldier own "a wearer with outdated content in third person"
+send "bb_do soldier fp"; send "bb_old friend 0"; send "bb_old soldier 0"; sleep 0.5
 
 say "when it goes and comes back"
 send "bb_do spy cloak"; sleep 0.5; see spy none "cloaked"
@@ -107,6 +110,10 @@ send "bb_slot pyro gargoyle"; sleep 1; see pyro others "equipped again"
 send "bb_slot pyro not_a_backbling"; sleep 1; see pyro none "an item that is not one"
 send "bb_low scout 1"; send "bb_slot scout lantern"; sleep 1.5
 check "chat line in Low Performance Mode" "$(smlog | grep -cE 'BB info chat to Test Scout.*Backbling: lantern is on your back, and others see it\. Low Performance Mode hides this')" 1
+send "bb_old engineer 1"; send "bb_slot engineer"; sleep 1
+lines() { smlog | grep -cE 'BB info chat to Test Engineer.*Backbling: lantern is on your back, and others see it\. You see it when' || true; }
+BEFORE=$(lines); send "bb_slot engineer lantern"; sleep 1.5
+check "chat lines with outdated content that say when it shows" "$(($(lines) - BEFORE))" 1
 
 say "the next map"
 send "changelevel $NEXT"

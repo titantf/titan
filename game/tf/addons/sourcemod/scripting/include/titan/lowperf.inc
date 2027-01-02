@@ -5,8 +5,8 @@
 //
 // A player whose Titan content is outdated is not sent them either, until Titan Launcher has
 // updated it (titantf/titan#1442): the setting `contentOff`, which titan-api answers itself.
-// Effects made only of TF2's own files, such as the firework shows, look right with any content and
-// ask Titan_ChoseLowPerformance instead (#1768).
+// Effects made only of TF2's own files, such as the firework shows and Backblings, look right with any
+// content and ask Titan_ChoseLowPerformance instead (#1768, #7005).
 #if defined _titan_lowperf_included
  #endinput
 #endif

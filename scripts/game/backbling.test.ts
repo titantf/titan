@@ -162,6 +162,22 @@ describe("a backbling on a player", () => {
 		}
 	});
 
+	test("is hidden by the player's own choice, not by outdated content", () => {
+		// The models are TF2's own. With `lowPerformance` a wearer whose content
+		// is outdated never saw theirs, and the chat line said otherwise (#7005).
+		for (const part of [
+			"public Action Hook_Backbling(",
+			"static void Backbling_Tell(",
+		]) {
+			expect(body(own, part)).toContain("].choseLowPerformance");
+			expect(body(own, part)).not.toContain("].lowPerformance");
+			expect(body(own, part)).not.toContain("contentOff");
+		}
+		expect(read("titan-effects/cache.sp")).toContain(
+			"g_Settings[client].choseLowPerformance = Titan_ChoseLowPerformance(client);"
+		);
+	});
+
 	test("is never in the view of the wearer or of who spectates them", () => {
 		expect(body(own, "public Action Hook_Backbling(")).toContain(
 			"Titan_SeesFromOutside(viewer, client)"

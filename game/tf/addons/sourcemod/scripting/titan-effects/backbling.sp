@@ -194,10 +194,9 @@ static void Backbling_Tell(int client)
 	{
 		s_hTold.Set(client, slug);
 	}
-	if (g_Settings[client].lowPerformance)
+	if (g_Settings[client].choseLowPerformance)
 	{
-		PrintToChat(client, "%s %s is on your back, and others see it. %s", CHAT_TAG, s_sName[client],
-			g_Settings[client].contentOff ? TITAN_CONTENTOFF_TEXT : TITAN_LOWPERF_TEXT);
+		PrintToChat(client, "%s %s is on your back, and others see it. %s", CHAT_TAG, s_sName[client], TITAN_LOWPERF_TEXT);
 	}
 	else
 	{
@@ -345,12 +344,12 @@ void Backbling_Remove(int client)
 	}
 }
 
-/** Every player who sees the wearer from outside, without Low Performance Mode. */
+/** Every player who sees the wearer from outside, without Low Performance Mode. Outdated content is no reason: the models are TF2's own. */
 public Action Hook_Backbling(int entity, int viewer)
 {
 	Titan_LetHookDecide(entity);
 	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (!Effects_IsHuman(viewer) || g_Settings[viewer].lowPerformance || !Effects_IsHuman(client)
+	if (!Effects_IsHuman(viewer) || g_Settings[viewer].choseLowPerformance || !Effects_IsHuman(client)
 		|| !Titan_SeesFromOutside(viewer, client))
 	{
 		return Plugin_Handled;
