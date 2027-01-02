@@ -1,10 +1,16 @@
 # Backblings (titantf/titan#332) on a real TF2 server with bots: all nine on all nine classes, who is sent them, and when
 # they go. The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it
 # runs only when that code changes, or by hand. Steps: game/tests/backbling.sh.
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
 name: Backblings on a server
 
 on:
   workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
   push:
     branches: [main]
     paths:
@@ -17,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: backbling
+  group: backbling${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   line:
@@ -35,6 +41,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Bots on a server
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/backbling.sh "$RUNNER_TEMP/backbling"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

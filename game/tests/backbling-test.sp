@@ -58,6 +58,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanAPI_GetString", Native_GetString);
 	CreateNative("TitanAPI_GetSetting", Native_GetSetting);
 	CreateNative("TitanAPI_SetSetting", Native_SetSetting);
+	CreateNative("TitanAPI_IsPlayerFromCache", Native_No);
+	CreateNative("TitanAPI_GetBool", Native_No);
 	g_hOnLoaded = new GlobalForward("TitanAPI_OnPlayerLoaded", ET_Ignore, Param_Cell, Param_Cell);
 	g_hOnSection = new GlobalForward("TitanAPI_OnPlayerSectionUpdated", ET_Ignore, Param_Cell, Param_String);
 	return APLRes_Success;
@@ -142,6 +144,12 @@ any Native_GetSetting(Handle plugin, int params)
 any Native_SetSetting(Handle plugin, int params)
 {
 	return 0;
+}
+
+/** Round End Music asks these two. titan-effects does not load without one of them (#7033). */
+any Native_No(Handle plugin, int params)
+{
+	return false;
 }
 
 /** As titan-api tells it: the first time all of it, then the section that changed. */
