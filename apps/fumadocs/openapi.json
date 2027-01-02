@@ -47921,9 +47921,10 @@
 													"name": {"type":"string"},
 													"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-													"protectedUntil": {"type":["string","null"]}
+													"protectedUntil": {"type":["string","null"]},
+													"today": {"type":"boolean"}
 												},
-												"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil"],
+												"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today"],
 												"additionalProperties": false
 											}
 										},
@@ -47943,9 +47944,10 @@
 													"name": {"type":"string"},
 													"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-													"protectedUntil": {"type":["string","null"]}
+													"protectedUntil": {"type":["string","null"]},
+													"today": {"type":"boolean"}
 												},
-												"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil"],
+												"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today"],
 												"additionalProperties": false
 											}
 										},
@@ -47986,6 +47988,7 @@
 										"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"protectedUntil": {"type":["string","null"]},
+										"today": {"type":"boolean"},
 										"battles": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"challenger":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}]},"rounds":{"type":"array","items":{"type":"object","properties":{"challenger":{"type":"string"},"defender":{"type":"string"},"healthLeft":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"won":{"type":"boolean"}},"required":["challenger","defender","healthLeft","won"],"additionalProperties":false}},"won":{"type":"boolean"}},"required":["at","challenger","rounds","won"],"additionalProperties":false}},
 										"defenders": {
 											"type": "array",
@@ -48009,7 +48012,7 @@
 										"now": {"type":"string"},
 										"you": {"anyOf":[{"type":"object","properties":{"barredUntil":{"type":["string","null"]},"here":{"type":"boolean"},"inGuild":{"type":"boolean"},"own":{"type":"boolean"},"todayCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["barredUntil","here","inGuild","own","todayCents"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","battles","defenders","history","inRotation","now","you"],
+									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today","battles","defenders","history","inRotation","now","you"],
 									"additionalProperties": false
 								}
 							}
@@ -48044,6 +48047,7 @@
 										"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"protectedUntil": {"type":["string","null"]},
+										"today": {"type":"boolean"},
 										"battles": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"challenger":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}]},"rounds":{"type":"array","items":{"type":"object","properties":{"challenger":{"type":"string"},"defender":{"type":"string"},"healthLeft":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"won":{"type":"boolean"}},"required":["challenger","defender","healthLeft","won"],"additionalProperties":false}},"won":{"type":"boolean"}},"required":["at","challenger","rounds","won"],"additionalProperties":false}},
 										"defenders": {
 											"type": "array",
@@ -48067,7 +48071,7 @@
 										"now": {"type":"string"},
 										"you": {"anyOf":[{"type":"object","properties":{"barredUntil":{"type":["string","null"]},"here":{"type":"boolean"},"inGuild":{"type":"boolean"},"own":{"type":"boolean"},"todayCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["barredUntil","here","inGuild","own","todayCents"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","battles","defenders","history","inRotation","now","you"],
+									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today","battles","defenders","history","inRotation","now","you"],
 									"additionalProperties": false
 								}
 							}
@@ -48109,6 +48113,7 @@
 												"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"protectedUntil": {"type":["string","null"]},
+												"today": {"type":"boolean"},
 												"battles": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"challenger":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}]},"rounds":{"type":"array","items":{"type":"object","properties":{"challenger":{"type":"string"},"defender":{"type":"string"},"healthLeft":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"won":{"type":"boolean"}},"required":["challenger","defender","healthLeft","won"],"additionalProperties":false}},"won":{"type":"boolean"}},"required":["at","challenger","rounds","won"],"additionalProperties":false}},
 												"defenders": {
 													"type": "array",
@@ -48132,7 +48137,7 @@
 												"now": {"type":"string"},
 												"you": {"anyOf":[{"type":"object","properties":{"barredUntil":{"type":["string","null"]},"here":{"type":"boolean"},"inGuild":{"type":"boolean"},"own":{"type":"boolean"},"todayCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["barredUntil","here","inGuild","own","todayCents"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","battles","defenders","history","inRotation","now","you"],
+											"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today","battles","defenders","history","inRotation","now","you"],
 											"additionalProperties": false
 										}
 									},
@@ -48175,6 +48180,7 @@
 										"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"protectedUntil": {"type":["string","null"]},
+										"today": {"type":"boolean"},
 										"battles": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"challenger":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}]},"rounds":{"type":"array","items":{"type":"object","properties":{"challenger":{"type":"string"},"defender":{"type":"string"},"healthLeft":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"won":{"type":"boolean"}},"required":["challenger","defender","healthLeft","won"],"additionalProperties":false}},"won":{"type":"boolean"}},"required":["at","challenger","rounds","won"],"additionalProperties":false}},
 										"defenders": {
 											"type": "array",
@@ -48198,7 +48204,7 @@
 										"now": {"type":"string"},
 										"you": {"anyOf":[{"type":"object","properties":{"barredUntil":{"type":["string","null"]},"here":{"type":"boolean"},"inGuild":{"type":"boolean"},"own":{"type":"boolean"},"todayCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["barredUntil","here","inGuild","own","todayCents"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","battles","defenders","history","inRotation","now","you"],
+									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today","battles","defenders","history","inRotation","now","you"],
 									"additionalProperties": false
 								}
 							}
@@ -48237,6 +48243,7 @@
 										"pets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"playing": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"protectedUntil": {"type":["string","null"]},
+										"today": {"type":"boolean"},
 										"battles": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"challenger":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}]},"rounds":{"type":"array","items":{"type":"object","properties":{"challenger":{"type":"string"},"defender":{"type":"string"},"healthLeft":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"won":{"type":"boolean"}},"required":["challenger","defender","healthLeft","won"],"additionalProperties":false}},"won":{"type":"boolean"}},"required":["at","challenger","rounds","won"],"additionalProperties":false}},
 										"defenders": {
 											"type": "array",
@@ -48260,7 +48267,7 @@
 										"now": {"type":"string"},
 										"you": {"anyOf":[{"type":"object","properties":{"barredUntil":{"type":["string","null"]},"here":{"type":"boolean"},"inGuild":{"type":"boolean"},"own":{"type":"boolean"},"todayCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["barredUntil","here","inGuild","own","todayCents"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","battles","defenders","history","inRotation","now","you"],
+									"required": ["heldSince","holder","file","lead","map","name","pets","playing","protectedUntil","today","battles","defenders","history","inRotation","now","you"],
 									"additionalProperties": false
 								}
 							}

@@ -151,6 +151,22 @@ petStadiumDaySchema.index(
 	{ partialFilterExpression: { open: true } }
 );
 
+// The stadium of the day of one region: its pets earn double that UTC day. Kept,
+// because the hours of a day are still counted after it is over.
+const petStadiumPickSchema = new Schema(
+	{
+		// "2026-12-28".
+		day: { required: true, type: String },
+		// As PetStadium has it.
+		map: { required: true, type: String },
+		// One of GAME_SERVER_REGIONS.
+		region: { required: true, type: String },
+	},
+	{ collection: "pet_stadium_picks" }
+);
+
+petStadiumPickSchema.index({ day: 1, region: 1 }, { unique: true });
+
 export type PetStadium = InferSchemaType<typeof petStadiumSchema>;
 export const PetStadiumModel = defineModel("PetStadium", petStadiumSchema);
 export const PetStadiumReignModel = defineModel(
@@ -164,4 +180,8 @@ export const PetStadiumBattleModel = defineModel(
 export const PetStadiumDayModel = defineModel(
 	"PetStadiumDay",
 	petStadiumDaySchema
+);
+export const PetStadiumPickModel = defineModel(
+	"PetStadiumPick",
+	petStadiumPickSchema
 );

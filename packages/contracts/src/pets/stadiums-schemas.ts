@@ -49,6 +49,7 @@ const rowSchema = z.object({
 	pets: z.number().int(),
 	playing: z.number().int(),
 	protectedUntil: z.string().nullable(),
+	today: z.boolean(),
 });
 
 const fightSchema = z.object({

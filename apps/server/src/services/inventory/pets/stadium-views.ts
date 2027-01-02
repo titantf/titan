@@ -26,6 +26,7 @@ import { cached } from "../../stats/cache";
 import { InventoryError } from "../errors";
 import type { Owner } from "../items";
 import { familyPet } from "./bred-pets";
+import { stadiumsOfDay } from "./stadium-day";
 import {
 	playedName,
 	playersByMap,
@@ -115,7 +116,8 @@ async function rowsOf(
 	now: Date
 ): Promise<StadiumRow[]> {
 	const ids = maps.map(({ map }) => holderIds(docs.get(map)?.holder ?? null));
-	const [guilds, cards] = await Promise.all([
+	const [days, guilds, cards] = await Promise.all([
+		stadiumsOfDay(now),
 		guildsOf(ids.flatMap(({ guildId }) => guildId ?? [])),
 		cardsOf(ids.flatMap(({ userId }) => userId ?? [])),
 	]);
@@ -137,6 +139,7 @@ async function rowsOf(
 			pets: pets.length,
 			playing,
 			protectedUntil: held ? iso(protectedUntil) : null,
+			today: days.has(map),
 		};
 	});
 }
@@ -197,15 +200,16 @@ async function keysOf(userId: Owner["userId"]): Promise<string[]> {
 	return member ? [guildKey(member.guild._id), playerKey(id)] : [playerKey(id)];
 }
 
-/** Every stadium, the held ones first; `viewer` is null when signed out. */
+/** Every stadium, those of the day and the held ones first; `viewer` is null when signed out. */
 export async function listStadiums(
 	viewer: Owner | null,
 	{ page, q }: { page: number; q: string },
 	now = new Date()
 ): Promise<StadiumsResponse> {
-	const [rotation, playing, held, guilds, here, cents, keys] =
+	const [rotation, days, playing, held, guilds, here, cents, keys] =
 		await Promise.all([
 			rotationMaps(),
+			stadiumsOfDay(now),
 			playersByMap(now),
 			PetStadiumModel.find({ holder: { $type: "string" } }).lean<
 				StadiumDoc[]
@@ -230,6 +234,7 @@ export async function listStadiums(
 		}))
 		.sort(
 			(a, b) =>
+				Number(days.has(b.map)) - Number(days.has(a.map)) ||
 				Number(b.held) - Number(a.held) ||
 				b.playing - a.playing ||
 				a.name.localeCompare(b.name) ||

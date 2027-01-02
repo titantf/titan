@@ -9,6 +9,8 @@ import type { RandomSource } from "./genes";
 export const STADIUM = {
 	/** After losing a stadium its holder cannot come back for this long. */
 	barredHours: 2,
+	/** What the stadium of the day pays, times the usual pay. */
+	dayMapPay: 2,
 	/** The pets one player sends into a battle, at most. */
 	challengePets: 3,
 	/** What a player's pets earn in one UTC day, in cents, all stadiums together. */

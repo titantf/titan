@@ -38,6 +38,7 @@ test("the page says what the server does", () => {
 		row("Each one after it", `${credits(STADIUM_PAY.more)} more`),
 		row("At most", `${credits(STADIUM_PAY.most)} an hour`),
 		`up to **${credits(STADIUM.dayCents)} a day**`,
+		`earns **${STADIUM.dayMapPay} times** as much`,
 		`**1% food every ${STADIUM.foodMinutes} minutes**`,
 		`after **${STADIUM.maxDays} days**`,
 	]) {

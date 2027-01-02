@@ -14,6 +14,7 @@ import {
 	type mongoose,
 	PetStadiumDayModel,
 	PetStadiumModel,
+	PetStadiumPickModel,
 	PetStadiumReignModel,
 } from "@hype/db";
 
@@ -133,9 +134,24 @@ function centsByDay(
 	return days;
 }
 
-/** Count the full hours a pet stayed that are not paid yet. */
+/** The days of these on which `map` was a stadium of the day. */
+async function doubleDays(
+	map: string,
+	days: readonly string[],
+	session: ClientSession
+): Promise<Set<string>> {
+	const picks = await PetStadiumPickModel.find(
+		{ day: { $in: days }, map },
+		{ day: 1 },
+		{ session }
+	).lean<{ day: string }[]>();
+	return new Set(picks.map(({ day }) => day));
+}
+
+/** Count the full hours a pet stayed in the stadium of `map` that are not paid yet. */
 async function payHours(
 	pet: StadiumPetRow,
+	map: string,
 	now: Date,
 	session: ClientSession
 ): Promise<void> {
@@ -143,7 +159,9 @@ async function payHours(
 	const hours = Math.floor((until - pet.placedAt.getTime()) / STADIUM_HOUR_MS);
 	if (hours > pet.paidHours) {
 		const days = centsByDay(pet.placedAt, pet.paidHours, hours);
-		for (const [day, cents] of days) {
+		const double = await doubleDays(map, [...days.keys()], session);
+		for (const [day, usual] of days) {
+			const cents = double.has(day) ? usual * STADIUM.dayMapPay : usual;
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
 			await earn(pet.userId, { cents, day }, payDay(now), session);
 		}
@@ -208,7 +226,7 @@ export async function settleStadium(
 ): Promise<void> {
 	for (const pet of stadium.pets) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
-		await payHours(pet, now, session);
+		await payHours(pet, stadium.map, now, session);
 	}
 	const gone = await sendHome(
 		stadium,

@@ -26,6 +26,8 @@ export interface StadiumRow {
 	/** Players on this map on our servers now. */
 	playing: number;
 	protectedUntil: string | null;
+	/** True for a stadium of the day: its pets earn double today. */
+	today: boolean;
 }
 
 export interface StadiumGuildRank {

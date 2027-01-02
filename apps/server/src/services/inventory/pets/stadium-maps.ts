@@ -45,10 +45,12 @@ export async function playersByMap(now: Date): Promise<Map<string, number>> {
 	return counts;
 }
 
-/** Our own servers of these where play counts. */
-async function countingServers(ids: readonly ObjectId[]): Promise<ObjectId[]> {
+/** Our own servers of these, or of a region, where play counts. */
+export async function countingServers(
+	which: { _id: { $in: ObjectId[] } } | { region: string }
+): Promise<ObjectId[]> {
 	const servers = await GameServerModel.find(
-		{ _id: { $in: ids }, enabled: true, trust: "official" },
+		{ ...which, enabled: true, trust: "official" },
 		{ tags: 1 }
 	).lean<{ _id: ObjectId; tags?: string[] }[]>();
 	return servers
@@ -74,7 +76,9 @@ export async function playersStadium(
 	if (sessions.length === 0) {
 		return null;
 	}
-	const servers = await countingServers(sessions.map((s) => s.serverId));
+	const servers = await countingServers({
+		_id: { $in: sessions.map((s) => s.serverId) },
+	});
 	const live = await loadLive(servers);
 	const on = [...live.values()].find((doc) =>
 		ownSteamIds(doc, now).steamIds.includes(steamId)

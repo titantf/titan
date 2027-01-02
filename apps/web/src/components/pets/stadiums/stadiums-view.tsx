@@ -4,6 +4,7 @@ import type {
 	StadiumRow,
 	StadiumsResponse,
 } from "@hype/contracts/pets/stadiums-api";
+import { Badge } from "@hype/ui/components/badge";
 import {
 	Empty,
 	EmptyDescription,
@@ -23,7 +24,8 @@ import { familyName, stadiumMode } from "./stadium-words";
 
 /** One map: its picture, who holds it and since when, and the first pet. */
 export function StadiumCard({ row }: { row: StadiumRow }) {
-	const { file, heldSince, holder, lead, map, name, pets, playing } = row;
+	const { file, heldSince, holder, lead, map, name, pets, playing, today } =
+		row;
 	return (
 		<li className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-card">
 			<Link
@@ -32,6 +34,9 @@ export function StadiumCard({ row }: { row: StadiumRow }) {
 				prefetch={false}
 			>
 				<MapPicture className="aspect-video w-full" map={file} />
+				{today ? (
+					<Badge className="absolute top-2 left-2">Double credits today</Badge>
+				) : null}
 				{lead ? (
 					<StadiumPetPicture
 						className="absolute right-2 bottom-2 w-16 rounded-xl bg-card p-1"

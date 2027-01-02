@@ -21,7 +21,7 @@ let count = 0;
 /** One of our servers with these maps in its rotation. */
 export async function openServer(
 	maps: readonly string[],
-	fields: { enabled?: boolean; tags?: string[] } = {}
+	fields: { enabled?: boolean; region?: string; tags?: string[] } = {}
 ): Promise<ObjectId> {
 	count += 1;
 	const server = await GameServerModel.create({

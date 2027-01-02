@@ -80,6 +80,7 @@ const HELD: StadiumDetail = {
 	pets: 1,
 	playing: 3,
 	protectedUntil: null,
+	today: false,
 	you: YOU,
 };
 
@@ -186,6 +187,14 @@ describe("what it shows", () => {
 		expect(held).toContain("Rex leads 1 pet");
 		expect(held).toContain("3 players on this map now");
 		expect(html(<StadiumCard row={FREE} />)).toContain("Free.");
+	});
+
+	test("the stadium of the day says so on its card", () => {
+		const words = "Double credits today";
+		expect(html(<StadiumCard row={FREE} />)).not.toContain(words);
+		expect(html(<StadiumCard row={{ ...FREE, today: true }} />)).toContain(
+			words
+		);
 	});
 
 	test("two maps of one name are told apart", () => {
