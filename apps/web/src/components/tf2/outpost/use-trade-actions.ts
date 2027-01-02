@@ -30,7 +30,10 @@ export function useTradeActions(listing: Listing) {
 	const close = useMutation({
 		mutationFn: (answer: CloseAnswer) => closeTrade(listing.id, answer),
 		onError: (error) => toast.error(tradeError(error, "Couldn't close it.")),
-		onSettled: () => refreshTrades(client),
+		// Not waited for: the window closes at the answer, not after the lists.
+		onSettled: () => {
+			refreshTrades(client);
+		},
 		onSuccess: (closed) => {
 			toast.success("Trade closed.");
 			showTrade(client, closed);

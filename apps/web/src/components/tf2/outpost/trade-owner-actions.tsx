@@ -106,7 +106,7 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 				Close
 			</Button>
 			<SoldDialog
-				onAnswer={(answer) => close.mutate(answer)}
+				onAnswer={(answer) => close.mutateAsync(answer)}
 				onOpenChange={setClosing}
 				open={closing}
 				title="Close this trade?"
