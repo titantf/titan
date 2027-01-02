@@ -2,19 +2,11 @@
 
 import { Button } from "@hype/ui/components/button";
 import { PlainInput } from "@hype/ui/components/plain-input";
-import { keepFocusAfterQuestion, keepFocusNear } from "@hype/ui/lib/focus-near";
-import dynamic from "next/dynamic";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { useState } from "react";
-import {
-	preloadChunk,
-	type TriggerElement,
-	useLazyDialogState,
-	useLazyDialogTrigger,
-} from "@/components/core/lazy-dialog";
 import { ApiError } from "@/lib/api-client";
 import { isTagEnd } from "@/lib/keys";
 import { fieldProblem } from "./field-words";
-import type { ReasonDialogText } from "./reason-dialog-view";
 import { cutTags, TAGS_MAX, withTags } from "./tags";
 
 /** Human message for a failed API call. */
@@ -32,61 +24,6 @@ export function errorMessage(error: unknown): string {
 		return error.message;
 	}
 	return "Something went wrong";
-}
-
-const loadReasonView = () => import("./reason-dialog-view");
-
-/* The dialog's code loads on first open (components/core/lazy-dialog.tsx). */
-const ReasonDialogView = dynamic(
-	() => loadReasonView().then((m) => m.ReasonDialogView),
-	{ ssr: false }
-);
-
-/** Confirmation dialog that asks for a reason (close / delete). */
-export function ReasonDialog({
-	trigger,
-	extraAction,
-	onConfirm,
-	...text
-}: ReasonDialogText & {
-	trigger: TriggerElement;
-	onConfirm: (reason: string) => void;
-}) {
-	const { isOpen, mounted, setOpen } = useLazyDialogState();
-	const opener = useLazyDialogTrigger({
-		isOpen,
-		onOpen: () => setOpen(true),
-		preload: preloadChunk(loadReasonView),
-		trigger,
-	});
-	// The row of the button can go away with the answer.
-	const keepPlace = () => keepFocusAfterQuestion(opener.ref.current);
-	return (
-		<>
-			{opener.node}
-			{mounted ? (
-				<ReasonDialogView
-					{...text}
-					extraAction={
-						extraAction && {
-							...extraAction,
-							onConfirm: (reason) => {
-								keepPlace();
-								extraAction.onConfirm(reason);
-							},
-						}
-					}
-					finalFocus={opener.ref}
-					onConfirm={(reason) => {
-						keepPlace();
-						onConfirm(reason);
-					}}
-					open={isOpen}
-					setOpen={setOpen}
-				/>
-			) : null}
-		</>
-	);
 }
 
 /** Editable list of strings (options, tags, …). */

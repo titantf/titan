@@ -7,10 +7,12 @@ import { CheckIcon, PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ReasonDialog } from "@/components/core/reason-dialog";
+import { useReloadAfterAnswer } from "@/hooks/use-reload-after-answer";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { errorMessage, ReasonDialog } from "./client";
+import { errorMessage } from "./client";
 
 const NOUN_LABEL = { submission: "Submission", vote: "Vote" } as const;
 
@@ -41,6 +43,7 @@ export function ReviewActions({
 	permissions: { canAccept?: boolean; canClose: boolean; canEdit: boolean };
 }) {
 	const label = NOUN_LABEL[noun];
+	const { reload, reloading } = useReloadAfterAnswer(onChanged);
 	const accept = useMutation({
 		mutationFn: () => api.post(`${apiPath}/accept`),
 		onError: (error) => toast.error(errorMessage(error)),
@@ -54,9 +57,10 @@ export function ReviewActions({
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success(`${label} closed.`);
-			return onChanged();
+			reload();
 		},
 	});
+	const closing = close.isPending || reloading;
 	return (
 		<div className="flex flex-wrap gap-2">
 			{permissions.canEdit ? (
@@ -71,7 +75,7 @@ export function ReviewActions({
 			{permissions.canAccept ? (
 				<Button
 					busy={accept.isPending}
-					disabled={close.isPending}
+					disabled={closing}
 					onClick={() => accept.mutate()}
 					size="sm"
 					variant="outline"
@@ -84,11 +88,18 @@ export function ReviewActions({
 				<ReasonDialog
 					confirmLabel={`Close ${noun}`}
 					description={closeDescription}
+					destructive
 					onConfirm={(reason) => close.mutateAsync(reason)}
-					pending={close.isPending || accept.isPending}
+					optional
+					pending={closing || accept.isPending}
 					title={`Close ${noun}`}
 					trigger={
-						<Button disabled={accept.isPending} size="sm" variant="destructive">
+						<Button
+							busy={closing}
+							disabled={accept.isPending}
+							size="sm"
+							variant="destructive"
+						>
 							<XIcon />
 							Close
 						</Button>

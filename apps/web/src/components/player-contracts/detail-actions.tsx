@@ -16,6 +16,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { FlagIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
@@ -35,6 +36,7 @@ export function CancelJobButton({
 	itemsHeld: number;
 }) {
 	const router = useRouter();
+	const [open, setOpen] = useState(false);
 	const cancel = useMutation({
 		mutationFn: () =>
 			api.post<{ refundedCents: number; returnedItems: number }>(
@@ -47,6 +49,7 @@ export function CancelJobButton({
 		// Also after a refusal: the contract is not what this page shows.
 		onSettled: () => router.refresh(),
 		onSuccess: (res) => {
+			setOpen(false);
 			toast.success(
 				`Cancelled. ${heldText(res.refundedCents, res.returnedItems)} came back to you.`,
 				{ icon: creditsToastIcon }
@@ -54,7 +57,7 @@ export function CancelJobButton({
 		},
 	});
 	return (
-		<Dialog>
+		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger render={<Button variant="secondary" />}>
 				Cancel contract
 			</DialogTrigger>

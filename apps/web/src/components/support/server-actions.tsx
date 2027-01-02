@@ -14,6 +14,7 @@ import {
 } from "@hype/ui/components/alert-dialog";
 import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import {
 	CopyCheckIcon,
 	useCopied,
@@ -51,13 +52,17 @@ export function CancelServerButton({
 	status: ServerStatus;
 }) {
 	const router = useRouter();
+	const [open, setOpen] = useState(false);
 	const mutate = useSubmit(
 		(cancel: boolean) =>
 			api.post(
 				`/api/support/startups/servers/${number}/${cancel ? "cancel" : "resume"}`
 			),
 		{
-			onSuccess: () => router.refresh(),
+			onSuccess: () => {
+				setOpen(false);
+				router.refresh();
+			},
 			success: "Your sponsored server has been updated.",
 		}
 	);
@@ -77,7 +82,7 @@ export function CancelServerButton({
 		return null;
 	}
 	return (
-		<AlertDialog>
+		<AlertDialog onOpenChange={setOpen} open={open}>
 			<AlertDialogTrigger render={<Button size="sm" variant="destructive" />}>
 				Cancel
 			</AlertDialogTrigger>
@@ -95,7 +100,10 @@ export function CancelServerButton({
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>Keep server</AlertDialogCancel>
-					<AlertDialogAction onClick={() => mutate.mutate(true)}>
+					<AlertDialogAction
+						busy={mutate.isPending}
+						onClick={() => mutate.mutate(true)}
+					>
 						Cancel server
 					</AlertDialogAction>
 				</AlertDialogFooter>

@@ -121,8 +121,8 @@ describe("the place of the keyboard", () => {
 		expect(sourceOf(join(SITE, "core/confirm-button.tsx"))).toContain(
 			"keepFocusAfterQuestion(opener.ref.current)"
 		);
-		expect(sourceOf(join(WEB, "workshop/client.tsx"))).toContain(
-			"keepFocusAfterQuestion(opener.ref.current)"
+		expect(sourceOf(join(SITE, "core/reason-dialog.tsx"))).toContain(
+			"keepFocusAfterQuestion(opener.current)"
 		);
 	});
 

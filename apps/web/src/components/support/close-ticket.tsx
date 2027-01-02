@@ -12,6 +12,7 @@ import {
 	AlertDialogTrigger,
 } from "@hype/ui/components/alert-dialog";
 import { Button } from "@hype/ui/components/button";
+import { useState } from "react";
 
 import { useSubmit } from "@/components/support/use-submit";
 import { ApiError, api } from "@/lib/api-client";
@@ -56,20 +57,26 @@ export function CloseTicketButton({
 	seen?: number | undefined;
 	variant?: "ghost" | "outline";
 }) {
+	const [open, setOpen] = useState(false);
 	const close = useSubmit(() => api.post(closePath(mode, number, seen)), {
-		onSuccess: onClosed,
+		onSuccess: () => {
+			setOpen(false);
+			onClosed();
+		},
 		success: `The ${name} has been closed.`,
 	});
 	const send = () =>
 		close.mutate(undefined, {
 			onError: (error) => {
 				if (isNewAnswer(error)) {
+					// Out of the way of the answer that has to be read first.
+					setOpen(false);
 					onNewAnswer?.();
 				}
 			},
 		});
 	return (
-		<AlertDialog>
+		<AlertDialog onOpenChange={setOpen} open={open}>
 			<AlertDialogTrigger
 				render={
 					<Button
@@ -92,7 +99,9 @@ export function CloseTicketButton({
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>Cancel</AlertDialogCancel>
-					<AlertDialogAction onClick={send}>Close {name}</AlertDialogAction>
+					<AlertDialogAction busy={close.isPending} onClick={send}>
+						Close {name}
+					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

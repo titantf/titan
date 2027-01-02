@@ -19,6 +19,7 @@ import { TicketIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
+import { ReasonDialog } from "@/components/core/reason-dialog";
 import { SendError } from "@/components/core/send-error";
 import { firstLoadError, QueryError } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
@@ -33,12 +34,7 @@ import { toast } from "@/lib/toast";
 import { fromViewerInput } from "@/lib/utc";
 import { viewerZone } from "@/lib/zone";
 
-import {
-	errorMessage,
-	ReasonDialog,
-	StringListInput,
-	TagsInput,
-} from "./client";
+import { errorMessage, StringListInput, TagsInput } from "./client";
 import { FormSection } from "./shared";
 import type { CreateVoteResult, VoteDetail } from "./types";
 import { sentBefore, useVoteForm } from "./use-vote-form";
@@ -72,15 +68,17 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 		<ReasonDialog
 			confirmLabel="Delete"
 			description="The vote will be hidden from the board."
+			destructive
 			extraAction={
 				isRepeating
 					? {
 							label: "Delete all (including repeats)",
-							onConfirm: (reason) => remove.mutate({ all: true, reason }),
+							onConfirm: (reason) => remove.mutateAsync({ all: true, reason }),
 						}
 					: undefined
 			}
 			onConfirm={(reason) => remove.mutateAsync({ all: false, reason })}
+			optional
 			pending={remove.isPending}
 			title="Delete vote"
 			trigger={

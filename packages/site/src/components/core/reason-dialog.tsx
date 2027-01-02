@@ -13,7 +13,14 @@ import {
 } from "@hype/ui/components/dialog";
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
-import { type ReactElement, type ReactNode, useId, useState } from "react";
+import { keepFocusAfterQuestion } from "@hype/ui/lib/focus-near";
+import {
+	type ReactElement,
+	type ReactNode,
+	useId,
+	useRef,
+	useState,
+} from "react";
 
 import { useDialogAnswer } from "@/hooks/use-dialog-answer";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -27,7 +34,9 @@ export const MIN_REASON_LENGTH = 3;
  * least MIN_REASON_LENGTH characters; a promise it returns keeps the dialog
  * open until it went through, so a refused request leaves the text where it
  * was. `label` and `emptyError` are for a note that is not a reason; `tick` is
- * something the staff member must tick as well.
+ * something the staff member must tick as well. `optional` takes an empty
+ * reason too, `extraAction` is a second way to confirm ("Delete all"), and
+ * `pending` locks both while the page still loads what an answer changed.
  */
 export function ReasonDialog({
 	children,
@@ -35,10 +44,13 @@ export function ReasonDialog({
 	description,
 	destructive = false,
 	emptyError = "Give a reason for the audit log.",
+	extraAction,
 	label = "Reason",
 	onConfirm,
 	onOpenChange,
 	open,
+	optional = false,
+	pending = false,
 	tick,
 	title,
 	trigger,
@@ -48,10 +60,13 @@ export function ReasonDialog({
 	description?: ReactNode;
 	destructive?: boolean;
 	emptyError?: string;
+	extraAction?: { label: string; onConfirm: (reason: string) => unknown };
 	label?: string;
 	onConfirm: (reason: string) => unknown;
 	onOpenChange?: (open: boolean) => void;
 	open?: boolean;
+	optional?: boolean;
+	pending?: boolean;
 	tick?: string;
 	title: ReactNode;
 	trigger?: ReactElement;
@@ -63,7 +78,9 @@ export function ReasonDialog({
 	const [reason, setReason] = useState("");
 	const [ticked, setTicked] = useState(false);
 	const form = useFormErrors();
+	const opener = useRef<HTMLButtonElement>(null);
 	const { busy, forget, wait } = useDialogAnswer();
+	const locked = busy || pending;
 	const isOpen = open ?? ownOpen;
 	const setOpen = (next: boolean) => {
 		setOwnOpen(next);
@@ -74,17 +91,19 @@ export function ReasonDialog({
 			setTicked(false);
 		}
 	};
-	const submit = form.onSubmit(
-		() => {
-			if (!busy) {
-				wait(onConfirm(reason.trim()), () => setOpen(false));
-			}
-		},
-		() => ({
-			[fieldId]: reason.trim().length >= MIN_REASON_LENGTH ? null : emptyError,
-			[tickId]: tick && !ticked ? "Tick this to go on." : null,
-		})
-	);
+	const send = (confirm: (reason: string) => unknown) => {
+		if (!locked) {
+			// The row of the button can go away with the answer.
+			keepFocusAfterQuestion(opener.current);
+			wait(confirm(reason.trim()), () => setOpen(false));
+		}
+	};
+	const faults = () => ({
+		[fieldId]:
+			optional || reason.trim().length >= MIN_REASON_LENGTH ? null : emptyError,
+		[tickId]: tick && !ticked ? "Tick this to go on." : null,
+	});
+	const submit = form.onSubmit(() => send(onConfirm), faults);
 	return (
 		<Dialog
 			onOpenChange={(next) => {
@@ -97,7 +116,9 @@ export function ReasonDialog({
 			open={isOpen}
 		>
 			{trigger ? (
-				<DialogTrigger render={trigger}>{children}</DialogTrigger>
+				<DialogTrigger ref={opener} render={trigger}>
+					{children}
+				</DialogTrigger>
 			) : null}
 			<DialogContent>
 				<form
@@ -158,8 +179,23 @@ export function ReasonDialog({
 						>
 							Cancel
 						</Button>
+						{extraAction ? (
+							<Button
+								busy={locked}
+								onClick={(e) => {
+									const own = e.currentTarget.form;
+									if (own && form.check(own, faults())) {
+										send(extraAction.onConfirm);
+									}
+								}}
+								type="button"
+								variant={destructive ? "destructive" : "default"}
+							>
+								{extraAction.label}
+							</Button>
+						) : null}
 						<Button
-							busy={busy}
+							busy={locked}
 							type="submit"
 							variant={destructive ? "destructive" : "default"}
 						>

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { workshopReviewHref } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { Num } from "@/components/core/num";
+import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { SIDE_TITLE } from "@/components/site/section-title";
@@ -19,7 +20,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
-import { errorMessage, ReasonDialog } from "./client";
+import { errorMessage } from "./client";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
 import { AuthorChip, TagList } from "./shared";
@@ -129,7 +130,9 @@ function Toolbar({
 			{hasRole(roleOf(me), "mod") && !submission.deleted ? (
 				<ReasonDialog
 					confirmLabel="Delete"
+					destructive
 					onConfirm={(reason) => remove.mutateAsync(reason)}
+					optional
 					pending={remove.isPending}
 					title="Delete submission"
 					trigger={
