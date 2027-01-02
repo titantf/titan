@@ -372,6 +372,11 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 			Format(sound, sizeof(sound), "vo/halloween_merasmus/sf14_merasmus_minigame_duckhunt_bonusducks_0%d.mp3", GetRandomInt(1, 3));
 			Preview_Sound(client, sound);
 		}
+		else if (StrEqual(itemFn, "1776"))
+		{
+			Format(sound, sizeof(sound), "vo/halloween_scream%d.mp3", GetRandomInt(1, 8));
+			Preview_Sound(client, sound);
+		}
 		else if (StrEqual(itemFn, "101"))
 		{
 			Format(sound, sizeof(sound), "Titan2.1/Content/Items/7/101_%d.mp3", GetRandomInt(1, 2));

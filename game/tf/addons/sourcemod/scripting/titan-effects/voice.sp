@@ -95,6 +95,7 @@ static const char g_VoiceTable[][] =
 	"medic|3496|2|Titan2.1/Content/Items/7/3496/sniper%i.mp3|2",
 	"medic|3496|8|Titan2.1/Content/Items/7/3496/spy%i.mp3|3",
 	"battle|82|0|vo/halloween_merasmus/sf14_merasmus_minigame_duckhunt_bonusducks_0%i.mp3|3",
+	"battle|1776|0|vo/halloween_scream%i.mp3|8", // its own file never existed (#639)
 	"battle|1400|1|Titan2.1/Content/Items/6/1400/scout0%i.mp3|4",
 	"battle|1400|3|Titan2.1/Content/Items/6/1400/soldier0%i.mp3|3",
 	"battle|1400|7|Titan2.1/Content/Items/6/1400/pyro0%i.mp3|2",

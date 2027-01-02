@@ -64,7 +64,7 @@ describe("every sound item has something to play", () => {
 
 describe("TF2's own sounds", () => {
 	test("each copy has a file on FastDL", () => {
-		expect(STOCK_SOUND_NAMES.size).toBe(100);
+		expect(STOCK_SOUND_NAMES.size).toBe(108);
 		for (const name of STOCK_SOUND_NAMES) {
 			expect(tf2SoundSource(`${name}.mp3`)).toBe(
 				`https://zeus.titan.tf/tf/resource/hype-web/sounds/game/${name}.mp3`

@@ -27,11 +27,16 @@ const DUCKS =
 
 /**
  * The game files of each, relative to `sound/`, by "<type>/<function>". Bonus
- * Ducks plays Merasmus's duck hunt lines, the Taunt Music "Explosion" is a
+ * Ducks plays Merasmus's duck hunt lines, "Clowns Are Scary" a Halloween scream
+ * (its own file never existed, #639), the Taunt Music "Explosion" is a
  * blast (#2277), and the first Upgrade Station Music is TF2's own unused track.
  */
 const STOCK_SOUNDS: ReadonlyMap<string, readonly string[]> = new Map([
 	["Battle Call/82", [1, 2, 3].map((line) => `${DUCKS}${line}.mp3`)],
+	[
+		"Battle Call/1776",
+		[1, 2, 3, 4, 5, 6, 7, 8].map((line) => `vo/halloween_scream${line}.mp3`),
+	],
 	["Taunt Reaction/143", ["weapons/explode3.wav"]],
 	[
 		"Upgrade Station Music/tf_music_upgrade_machine",
