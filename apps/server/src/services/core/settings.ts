@@ -182,6 +182,7 @@ export const gameSettingsSchema = z
 		levelUpNotifications: zeroTo(3),
 		levelUpSounds: z.boolean(),
 		loadoutPreset: zeroTo(7),
+		logo: z.boolean(),
 		lootSounds: z.boolean(),
 		// Heavy effects hidden on the game servers (#1646)
 		lowPerformance: z.boolean(),

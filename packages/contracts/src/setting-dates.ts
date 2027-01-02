@@ -79,6 +79,7 @@ export const SETTING_DATES = {
 		"2026-12-19": ["levelHudTitle"],
 		"2026-12-23": ["strangeHud"],
 		"2026-12-24": ["levelHudX", "levelHudY"],
+		"2027-01-02": ["logo"],
 	},
 	items: {
 		"2026-12-22": [

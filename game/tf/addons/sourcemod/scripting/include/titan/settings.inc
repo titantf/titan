@@ -277,6 +277,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "levelHudX", "Level Hud Left", 1, TitanSetting_Integer, TitanAccess_Everyone, 3, false, 0, 100, 1, "%", 0, 0, "", 0 },
 	{ "levelHudY", "Level Hud Top", 1, TitanSetting_Integer, TitanAccess_Everyone, 3, false, 0, 100, 1, "%", 0, 0, "", 0 },
 	{ "strangeHud", "Strange Weapon Hud", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "logo", "titan.tf logo", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "dropXp", "XP", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 10, 4, "", 0 },
 	{ "dropGems", "Gems", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 14, 4, "", 0 },
 	{ "dropLucky", "Lucky Coins", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 18, 4, "", 0 },

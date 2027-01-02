@@ -18,7 +18,7 @@ GlobalForward g_hOnPanelRefresh;
 
 Handle g_hLevelHud[MAXPLAYERS + 1];
 Handle g_hTargetHud[MAXPLAYERS + 1];
-Handle g_hLogoHud[MAXPLAYERS + 1];
+Handle g_hLogoHud[MAXPLAYERS + 1]; // only logo.sp draws with it
 
 bool g_bJustSpawned[MAXPLAYERS + 1];
 float g_flSpawnedAt[MAXPLAYERS + 1];
@@ -49,6 +49,7 @@ enum struct HudCache
 	bool levelHudTitle;
 	int levelHudX;       // left edge of the level HUD, percent of the screen width (#120)
 	int levelHudY;       // top edge, percent of the screen height
+	bool logo;           // "titan.tf" for 5 s after each spawn (#7081)
 	bool hideEffects;    // "Particle Effects" off: no effects of Unusual titles (#1449)
 	bool targetHud;
 	bool targetHudSpawn;
@@ -77,6 +78,7 @@ void Hud_ResetClient(int client)
 	empty.levelHudTitle = true;
 	empty.levelHudX = LEVEL_HUD_PLACE;
 	empty.levelHudY = LEVEL_HUD_PLACE;
+	empty.logo = true;
 	empty.targetHud = true;
 	empty.targetHudSpawn = true;
 	empty.spectators = 1;

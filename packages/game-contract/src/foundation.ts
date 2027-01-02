@@ -79,6 +79,7 @@ export const GAME_SETTINGS_SHAPE = {
 	levelUpNotifications: small,
 	levelUpSounds: flag,
 	loadoutPreset: z.number().int().min(0).max(LOADOUT_PRESET_MAX),
+	logo: flag,
 	lootSounds: flag,
 	lowPerformance: flag,
 	maHints: flag,
@@ -174,7 +175,7 @@ const PATCH_SHAPE = Object.fromEntries(
 };
 
 /** Settings that are gone (#3311). */
-const RETIRED_SETTINGS = new Set(["helpMenu", "logo"]);
+const RETIRED_SETTINGS = new Set(["helpMenu"]);
 
 /** A server with an older plugin may still send one beside others: those count. */
 const dropRetired = (patch: unknown): unknown =>

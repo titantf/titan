@@ -297,6 +297,7 @@
   "Show your rank title after your level.": "Pokazuj tytuł rangi za poziomem.",
   "Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them.": "Pokazuj ikony roli przed nazwą na czacie w grze: gwiazdkę ekipy, serce Titan+ i romb Contributora. Po ukryciu twoja nazwa jest bez nich.",
   "Shows the time of your run in the middle of the screen: the wave and the run in MvM, the course on Deathrun maps. In MvM only won waves count for the run.": "Pokazuje czas twojego przejścia na środku ekranu: w MvM fali i całego przejścia, na mapach Deathrun trasy. W MvM do przejścia liczą się tylko wygrane fale.",
+  "Shows titan.tf at the bottom left of your screen for 5 seconds after you spawn.": "Pokazuje titan.tf w lewym dolnym rogu ekranu przez 5 sekund po każdym odrodzeniu.",
   "Shows your best time (PR) and the best on Titan (WR) in the side panel, in MvM and on Deathrun maps. In MvM also the stars you can still get.": "Pokazuje w panelu bocznym twój najlepszy czas (PR) i najlepszy na Titanie (WR), w MvM i na mapach Deathrun. W MvM także gwiazdki, które możesz jeszcze zdobyć.",
   "Shows your own hud 5 seconds after respawning.": "Pokazuje twój własny HUD 5 sekund po odrodzeniu.",
   "Side Panel": "Panel boczny",
@@ -378,6 +379,7 @@
   "Your level-up sound and other players' voice lines.": "Twój dźwięk nowego poziomu i kwestie głosowe innych graczy.",
   "Your size. On servers with resizing. In game: !resizeme.": "Twój rozmiar. Na serwerach ze zmianą rozmiaru. W grze: !resizeme.",
   "Zombie Skin": "Skórka zombie",
+  "titan.tf logo": "Logo titan.tf",
   "{name} (your order)": "{name} (twoja kolejność)",
   "{setting} opacity": "Krycie: {setting}",
   "{setting}: class": "{setting}: klasa"

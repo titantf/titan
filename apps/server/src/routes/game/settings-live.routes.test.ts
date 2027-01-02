@@ -224,8 +224,8 @@ describe("a setting changed while the player is on a server (#668)", () => {
 
 	test("a removed setting from an older plugin does not stop the others (#3311)", () => {
 		expect(
-			GameSettingsPatchSchema.parse({ helpMenu: 0, logo: 1, volume: 40 })
-		).toEqual({ volume: 40 });
+			GameSettingsPatchSchema.parse({ helpMenu: 0, logo: 0, volume: 40 })
+		).toEqual({ logo: false, volume: 40 });
 		expect(GameSettingsPatchSchema.safeParse({}).success).toBe(false);
 		expect(
 			GameSettingsPatchSchema.safeParse({ noSuchSetting: 1, volume: 40 })

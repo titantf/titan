@@ -145,6 +145,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"On the Idle server, shows the rank, the kills and the next rank of the strange weapon you hold. In game: !strangehud.",
 		}),
+		flag("logo", "titan.tf logo", true, {
+			description:
+				"Shows titan.tf at the bottom left of your screen for 5 seconds after you spawn.",
+		}),
 	]),
 	...rows("center", GAME, [
 		pick("dropXp", "XP", 1, DROPS),

@@ -895,6 +895,21 @@ Payload:
           "minimum": 0,
           "maximum": 99999
         },
+        "logo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "lootSounds": {
           "anyOf": [
             {
@@ -2416,6 +2431,9 @@ Hot paths: none
       "minimum": 0,
       "maximum": 99999
     },
+    "logo": {
+      "type": "boolean"
+    },
     "lootSounds": {
       "type": "boolean"
     },
@@ -2694,6 +2712,7 @@ Hot paths: none
     "levelUpNotifications",
     "levelUpSounds",
     "loadoutPreset",
+    "logo",
     "lootSounds",
     "lowPerformance",
     "maHints",

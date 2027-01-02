@@ -39,6 +39,11 @@ one exception, below.
   any other centred text there, of any plugin or map, for as long as that one shows (`titan-seasonal/newyear_hud.sp`).
 - **Two plugins at the height of the news** (#3423): level-ups and the Team Contract are drawn with
   `include/titan/common/hudnews.inc`. They wait for "Wave 3 of 7", and come back after it when it cut them short.
+- **titan.tf logo** (#7081): "titan.tf" in the site's blue for 5 seconds after each spawn, in every game mode, at 0.22
+  from the left and 0.88 from the top (`TITAN_HUD_LOGO_X`, `TITAN_HUD_LOGO_Y`). On the stock HUD that is right of the
+  class picture and the health, on a 4:3 screen too (there the glow of a full overheal can reach it). On MystHUD it is under the class icon and above
+  the canteens. The old place, 0.13 and 0.91, was on the health cross. When the player moved the level HUD there, it
+  stands right under the level text. Setting `logo`, on by default (`titan-hud/logo.sp`).
 - One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
 - **First steps** (side panel, #2089): a new player's current step, what it asks for with its count and what it pays,
   drawn by `titan-challenges` with an empty line between the parts. It shows by itself, without tracking, once they

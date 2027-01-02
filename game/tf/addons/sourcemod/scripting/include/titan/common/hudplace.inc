@@ -25,6 +25,16 @@
 #define TITAN_HUD_WEAPON_Y      0.76
 #define TITAN_HUD_WEAPON_GOAL_Y 0.62
 
+/** One line of HUD text. */
+#define TITAN_HUD_LINE 0.037
+/**
+ * "titan.tf" for 5 seconds after each spawn (titan-hud/logo.sp, #7081), from the left and the top: right of the class
+ * picture and the health, which end at 20% of the width on a 4:3 screen and at 15% on 16:9 (stock HUD). On MystHUD it
+ * is between the class icon and the canteens.
+ */
+#define TITAN_HUD_LOGO_X 0.22
+#define TITAN_HUD_LOGO_Y 0.88
+
 /** The height for a weapon's name. */
 stock float TitanHud_WeaponY(bool mvm)
 {

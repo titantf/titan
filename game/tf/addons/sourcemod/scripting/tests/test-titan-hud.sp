@@ -23,6 +23,8 @@
 #include "hud-unusual.sp"
 #include "../titan-hud/target-pure.sp"
 #include "hud-target.sp"
+#include "../titan-hud/logo-pure.sp"
+#include "hud-logo.sp"
 
 public Plugin myinfo =
 {
@@ -62,6 +64,8 @@ public void OnPluginStart()
 	Tests_Run("Titan_GradientColor", Test_Gradient);
 	Tests_Run("Titan_LetterLayout", Test_Letters);
 	Tests_Run("Target_Lines", Test_TargetLines);
+	Tests_Run("Logo_Hold", Test_LogoHold);
+	Tests_Run("Logo_Y", Test_LogoPlace);
 	Tests_Run("Unusual_Parse", Test_UnusualParse);
 	Tests_Run("Unusual_Offset", Test_UnusualOffset);
 	Tests_Run("Unusual_Height", Test_UnusualHeight);

@@ -55,10 +55,17 @@ describe("player settings list", () => {
 		}
 	});
 
-	test("the settings that did nothing in the game are gone (#3311)", () => {
-		const keys = LIST.map((setting) => setting.key);
-		expect(keys).not.toContain("helpMenu");
-		expect(keys).not.toContain("logo");
+	test("the setting that did nothing in the game is gone (#3311)", () => {
+		expect(LIST.map((setting) => setting.key)).not.toContain("helpMenu");
+	});
+
+	test("the titan.tf logo is a switch for everyone, on by default (#7081)", () => {
+		expect(LIST.find(({ key }) => key === "logo")).toMatchObject({
+			access: "everyone",
+			default: true,
+			label: "titan.tf logo",
+			section: "hud",
+		});
 	});
 
 	test("Snow/Fog is not a Christmas setting: it hides rain, leaves and fog too", () => {

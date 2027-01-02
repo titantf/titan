@@ -184,6 +184,19 @@ function LevelHudTitle({ on }: DrawingProps) {
 	);
 }
 
+/** "titan.tf" beside the health, where the plugin puts it after a spawn. */
+function Logo({ on }: DrawingProps) {
+	return (
+		<GameScreen>
+			<Part h={13} on={on} w={38} x={25} y={68}>
+				<Word className="fill-brand-text" middle x={44} y={77}>
+					titan.tf
+				</Word>
+			</Part>
+		</GameScreen>
+	);
+}
+
 /* ------------------------------- center panel ------------------------------- */
 
 const DROP_LINES: readonly (readonly string[])[] = [
@@ -458,6 +471,7 @@ export const HUD_DRAWINGS: Record<HudDrawing, ComponentType<DrawingProps>> = {
 	levelHudPercent: LevelHudPercent,
 	levelHudPlace: LevelHudPlace,
 	levelHudTitle: LevelHudTitle,
+	logo: Logo,
 	mvmTimer: MvmTimer,
 	mvmTimes: MvmTimes,
 	panelInterval: PanelInterval,

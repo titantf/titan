@@ -32,6 +32,7 @@ export type HudDrawing =
 	| "levelHudPercent"
 	| "levelHudPlace"
 	| "levelHudTitle"
+	| "logo"
 	| "mvmTimer"
 	| "mvmTimes"
 	| "panelInterval"
@@ -126,6 +127,7 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	levelHudTitle: "levelHudTitle",
 	levelHudX: "levelHudPlace",
 	levelHudY: "levelHudPlace",
+	logo: "logo",
 	strangeHud: "strangeHud",
 	targetHud: "targetHud",
 	targetHudSpawn: "targetHudSpawn",

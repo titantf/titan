@@ -181,7 +181,7 @@ export const coreLegacyTableMap: Record<string, LegacyTableMapping> = {
 			leveltiers: "gameSettings.levelTiers",
 			levelupnotifications: "gameSettings.levelUpNotifications",
 			loadout_preset: "gameSettings.loadoutPreset",
-			logo: null, // dropped: no plugin read it (#3311)
+			logo: "gameSettings.logo",
 			luckycoins: "luckycoins",
 			maxslots: "maxSlots",
 			missionprogress: "gameSettings.missionProgress",

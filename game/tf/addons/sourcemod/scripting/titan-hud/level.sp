@@ -75,6 +75,10 @@ public Action Timer_LevelHud(Handle timer)
 		{
 			Level_Draw(client);
 		}
+		if (Hud_IsHuman(client) && IsPlayerAlive(client))
+		{
+			Logo_Draw(client);
+		}
 		if (g_bJustSpawned[client] && GetGameTime() - g_flSpawnedAt[client] >= JUST_SPAWNED)
 		{
 			g_bJustSpawned[client] = false;
@@ -242,6 +246,6 @@ void Level_Draw(int client)
 	}
 	else if (mode == 5)
 	{
-		ShowSyncHudText(client, g_hLogoHud[client], "Level %s%s%s", levelText, title, afkLine);
+		ShowSyncHudText(client, g_hLevelHud[client], "Level %s%s%s", levelText, title, afkLine);
 	}
 }

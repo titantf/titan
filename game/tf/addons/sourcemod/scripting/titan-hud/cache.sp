@@ -7,7 +7,7 @@
 //   the player spawns as another class;
 // - season: the season level after the level (#914), live on every XP grant;
 // - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
-//   levelHudX, levelHudY, targetHud, targetHudSpawn, spectators, sidePanel, panelMode, panelInterval;
+//   levelHudX, levelHudY, logo, targetHud, targetHudSpawn, spectators, sidePanel, panelMode, panelInterval;
 // - plus: targetHudStatus (#372) and targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
 //   titan/hud.sp:362);
 // - loadout: the badge slot shown on the target HUD, the Hud Title and the
@@ -169,6 +169,10 @@ void Cache_Settings(int client)
 	if (TitanAPI_GetSetting(client, "levelHudY", value))
 	{
 		g_Cache[client].levelHudY = value;
+	}
+	if (TitanAPI_GetSetting(client, "logo", value))
+	{
+		Logo_Set(client, value != 0);
 	}
 	if (TitanAPI_GetSetting(client, "hideEffects", value))
 	{

@@ -58,6 +58,7 @@ export const gameSettingsSchema = new Schema(
 		levelUpNotifications: { default: 1, type: Number }, // levelupnotifications
 		levelUpSounds: { default: true, type: Boolean }, // (new) level-up sounds and voice lines heard
 		loadoutPreset: { default: 0, type: Number }, // loadout_preset
+		logo: { default: true, type: Boolean }, // logo: "titan.tf" on the screen after a spawn (#7081)
 		lootSounds: { default: true, type: Boolean }, // (new) loot sounds heard
 		lowPerformance: { type: Boolean }, // (new) heavy effects hidden on the game servers, off unless turned on (#1646)
 		maHints: { type: Boolean }, // (new) automatic hints on Machine Attacks maps, on unless turned off
