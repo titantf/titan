@@ -26,6 +26,15 @@ export function partnerSlots(slot: number, copy: Copy) {
 	return other === null ? null : { itemId: copy.itemId, slot: other };
 }
 
+/** A slot with the slots a copy in it comes off from (`partnerSlots`). */
+export function slotGroup(slot: number): readonly number[] {
+	if (isMiniHatSlot(slot)) {
+		return MINI_HAT_SLOT_IDS;
+	}
+	const other = otherNameTagSlot(slot);
+	return other === null ? [slot] : [slot, other];
+}
+
 /**
  * A choice made after `at`. The game stamps whole seconds, so a choice on the
  * website within that second is not newer than it (#1166).

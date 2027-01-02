@@ -10,8 +10,7 @@ import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { PictureLabel } from "@/components/core/picture-label";
+import { Fragment, type ReactNode } from "react";
 
 import type { Tf2Look } from "@/components/items/preview/tf2-lines";
 import {
@@ -20,7 +19,6 @@ import {
 	Tf2NameTile,
 } from "@/components/items/tf2-item-tile";
 
-import { ClassPortrait } from "./class-picker";
 import { classTitle } from "./classes";
 import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
@@ -31,7 +29,8 @@ import {
 	type SlotId,
 } from "./loadout-kit";
 import { type RandomView, type RandomViews, randomNote } from "./random-slots";
-import { NO_ROLL, RandomBadge, RandomNote, RandomTile } from "./random-tile";
+import { NO_ROLL, RandomNote, RandomTile } from "./random-tile";
+import { SlotCard } from "./slot-card";
 import { rankedName, strangeLook } from "./strange-pick";
 import { isTauntSlot } from "./taunt-slots";
 import { useLookNames } from "./use-look-names";
@@ -54,6 +53,8 @@ const TWO_ROWS: Readonly<Record<number, string>> = {
 	8: "grid-cols-4",
 };
 
+const LAST_COSMETIC: SlotId = "cosmetic3";
+
 /** What a slot with no pick is, on its tile and for screen readers. */
 const NO_PICK = { name: "Your own", says: "your own item" };
 const NO_TAUNT = { name: "Empty", says: "empty" };
@@ -67,29 +68,6 @@ export interface SlotStandIn {
 	picture: ReactNode;
 	/** The item in words, for screen readers. */
 	says: string;
-}
-
-/** As many faces as fit under a slot; the rest is a number. */
-const FACES = 4;
-
-/** The other classes that wear the same item, small. */
-export function ClassFaces({ classes }: { classes: readonly TfClass[] }) {
-	const shown = classes.length > FACES + 1 ? classes.slice(0, FACES) : classes;
-	const rest = classes.length - shown.length;
-	return (
-		<span aria-hidden className="flex items-center gap-0.5">
-			{shown.map((cls) => (
-				<span className="h-5 w-4 overflow-hidden rounded-sm bg-tint" key={cls}>
-					<ClassPortrait cls={cls} />
-				</span>
-			))}
-			{rest > 0 ? (
-				<span className="text-[11px] text-muted-foreground tabular-nums">
-					+{rest}
-				</span>
-			) : null}
-		</span>
-	);
 }
 
 interface Slot {
@@ -106,6 +84,8 @@ interface SlotsProps {
 	catalog: ClassCatalog | null;
 	/** What the player's own Strange weapons counted. */
 	counts?: WeaponCounts;
+	/** A card of the page's own, right after the cosmetics (#7004). */
+	extra?: ReactNode;
 	/** The weapon slot in the merc's hands. */
 	held: SlotId;
 	/** With what the game put in a random slot last (shownKit). */
@@ -122,12 +102,13 @@ interface SlotsProps {
 	team: TeamId;
 }
 
-export function LoadoutSlots({ slots, ...shared }: SlotsProps) {
+export function LoadoutSlots({ extra, slots, ...shared }: SlotsProps) {
 	const taunts = slots.filter(({ id }) => isTauntSlot(id));
 	return (
 		<div className="min-w-0 space-y-3">
 			<SlotGrid
 				{...shared}
+				extra={extra}
 				label="Slots"
 				slots={slots.filter(({ id }) => !isTauntSlot(id))}
 			/>
@@ -149,6 +130,7 @@ function SlotGrid({
 	at,
 	catalog,
 	counts,
+	extra,
 	held,
 	kit,
 	label,
@@ -160,30 +142,33 @@ function SlotGrid({
 	team,
 }: SlotsProps & { label: string }) {
 	const columns = narrow ? TWO_ROWS : COLUMNS;
+	const count = slots.length + (extra ? 1 : 0);
+	const last = slots.some(({ id }) => id === LAST_COSMETIC)
+		? LAST_COSMETIC
+		: slots.at(-1)?.id;
 	return (
 		<fieldset
 			aria-label={label}
-			className={cn(
-				"grid min-w-0 gap-1",
-				columns[slots.length] ?? "grid-cols-4"
-			)}
+			className={cn("grid min-w-0 gap-1", columns[count] ?? "grid-cols-4")}
 		>
 			{slots.map(({ id, name }) => (
-				<SlotButton
-					alsoOn={standIns[id] ? undefined : alsoOn[id]}
-					catalog={catalog}
-					counts={counts}
-					held={id === held && isWeaponSlot(id)}
-					key={id}
-					name={name}
-					onOpen={() => onOpen(id)}
-					open={id === at}
-					pick={pickShown(kit[id], random[id])}
-					random={random[id]}
-					slot={id}
-					standIn={standIns[id]}
-					team={team}
-				/>
+				<Fragment key={id}>
+					<SlotButton
+						alsoOn={standIns[id] ? undefined : alsoOn[id]}
+						catalog={catalog}
+						counts={counts}
+						held={id === held && isWeaponSlot(id)}
+						name={name}
+						onOpen={() => onOpen(id)}
+						open={id === at}
+						pick={pickShown(kit[id], random[id])}
+						random={random[id]}
+						slot={id}
+						standIn={standIns[id]}
+						team={team}
+					/>
+					{id === last ? extra : null}
+				</Fragment>
 			))}
 		</fieldset>
 	);
@@ -305,56 +290,42 @@ function SlotButton({
 	const none = emptyWords(slot, random);
 	const says = standIn?.says ?? words ?? none.says;
 	return (
-		<button
-			aria-pressed={open}
-			className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
-			onClick={onOpen}
-			type="button"
-		>
-			<PictureLabel
-				label={`${name}: ${slotWords(says, { held, others, random })}`}
-			>
-				<span className="relative block">
-					{standIn?.picture ?? (
-						<SlotTile
-							empty={
-								none === NO_ROLL ? (
-									<RandomTile />
-								) : (
-									<Tf2EmptyTile>
-										{pick ? null : <PlusIcon aria-hidden className="size-5" />}
-									</Tf2EmptyTile>
-								)
-							}
-							item={item}
-							pick={pick}
-							slotName={name}
-							team={team}
-						/>
-					)}
-					{random ? <RandomBadge /> : null}
-					{held ? (
-						<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
-							In hand
-						</span>
-					) : null}
-				</span>
-				<span className="min-w-0">
-					<span className="block truncate font-medium text-[11px] text-muted-foreground uppercase tracking-wide group-aria-pressed/slot:text-brand-text">
-						{name}
-					</span>
-					<span
-						className="line-clamp-3 break-words font-medium text-sm leading-tight lg:line-clamp-2"
-						style={standIn ? undefined : nameColor(pick)}
-					>
-						{standIn?.name ?? picked ?? none.name}
-					</span>
+		<SlotCard
+			alsoOn={alsoOn}
+			item={standIn?.name ?? picked ?? none.name}
+			itemStyle={standIn ? undefined : nameColor(pick)}
+			label={`${name}: ${slotWords(says, { held, others, random })}`}
+			mark={held ? "In hand" : null}
+			name={name}
+			note={
+				<>
 					{standIn?.note}
 					{random ? <RandomNote className="mt-0.5" view={random} /> : null}
-				</span>
-				{others ? <ClassFaces classes={alsoOn} /> : null}
-			</PictureLabel>
-		</button>
+				</>
+			}
+			onOpen={onOpen}
+			open={open}
+			picture={
+				standIn?.picture ?? (
+					<SlotTile
+						empty={
+							none === NO_ROLL ? (
+								<RandomTile />
+							) : (
+								<Tf2EmptyTile>
+									{pick ? null : <PlusIcon aria-hidden className="size-5" />}
+								</Tf2EmptyTile>
+							)
+						}
+						item={item}
+						pick={pick}
+						slotName={name}
+						team={team}
+					/>
+				)
+			}
+			random={random !== undefined}
+		/>
 	);
 }
 

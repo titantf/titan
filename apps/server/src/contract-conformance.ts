@@ -301,6 +301,7 @@ export type ContractConformance = [
 		>
 	>,
 	Expect<Check<Json<"/inventory/loadout/presets/copy", "$post">, PresetUndo>>,
+	Expect<Check<Json<"/inventory/loadout/presets/slot", "$post">, PresetUndo>>,
 	Expect<
 		Check<Json<"/inventory/loadout/:preset/:slot", "$put">, LoadoutSlotResponse>
 	>,

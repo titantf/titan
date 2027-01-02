@@ -2,6 +2,7 @@
 // The TF2 slots of a loadout preset (#1349, #1726): the player's own Steam
 // item until a TF2 item or a kept weapon is picked, per class, slot and preset.
 import { describe, expect, test } from "bun:test";
+import { BACKBLING_SLOT_ID } from "@hype/contracts/backblings";
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
 import type {
 	WeaponCopy,
@@ -21,8 +22,10 @@ import {
 	withPayload,
 } from "@/components/tf2/loadouts/use-preset-loadouts";
 
+import type { BackSlot } from "./backbling-card";
 import { OWN_WEAPONS_KEY, ownWeaponOf } from "./own-tf2-weapons";
 import { sampleLoadout } from "./sample-loadout";
+import type { ItemCopyDef } from "./types";
 import { LOADOUT_QUERY } from "./use-loadout";
 import { type LoadoutStart, useLoadoutStart } from "./use-loadout-start";
 import { pickedIn, WEAPONS_KEY, withPick } from "./use-weapon-loadout";
@@ -84,10 +87,10 @@ const markup = (
 		</PathnameContext.Provider>
 	);
 
-const card = (preset: number) => (
+const card = (preset: number, backbling: BackSlot | null = null) => (
 	<WeaponLoadout
 		activePreset={0}
-		backbling={null}
+		backbling={backbling}
 		cls=""
 		filter={{ search: "", show: "" }}
 		onCls={() => undefined}
@@ -95,12 +98,17 @@ const card = (preset: number) => (
 	/>
 );
 
-const render = (data: WeaponLoadoutData, preset = 0, worn = NOTHING) => {
+const render = (
+	data: WeaponLoadoutData,
+	preset = 0,
+	worn = NOTHING,
+	backbling: BackSlot | null = null
+) => {
 	const client = createQueryClient({ me: null });
 	client.setQueryData(WEAPONS_KEY, data);
 	client.setQueryData(OWN_WEAPONS_KEY, CLASSES);
 	client.setQueryData(presetLoadoutsKey(preset), worn);
-	return markup(client, card(preset));
+	return markup(client, card(preset, backbling));
 };
 
 /** The card under a page that has read `start` on the server. */
@@ -148,6 +156,32 @@ describe("the TF2 slots", () => {
 		}
 		expect(html).toContain('aria-label="Taunt 8: empty"');
 		expect(html).not.toContain('role="meter"');
+	});
+
+	test("the Backbling is the card after the cosmetics (#7004)", () => {
+		const back: BackSlot = {
+			card: true,
+			layer: 0,
+			locked: true,
+			onPick: () => undefined,
+			slot: {
+				category: "Backbling",
+				favourite: false,
+				group: "Backbling",
+				item: { itemId: "b", name: "Jetpack", quality: "Rare" } as ItemCopyDef,
+				label: "Backbling",
+				poolSize: null,
+				random: false,
+				rolled: null,
+				slot: BACKBLING_SLOT_ID,
+			},
+		};
+		const html = render(KEPT, 0, NOTHING, back);
+		const at = html.indexOf('aria-label="Backbling: Rare Jetpack, locked"');
+		expect(at).toBeGreaterThan(html.indexOf('aria-label="Cosmetic 3:'));
+		expect(at).toBeLessThan(html.indexOf('aria-label="Taunt 1:'));
+		const filtered = render(KEPT, 0, NOTHING, { ...back, card: false });
+		expect(filtered).not.toContain('aria-label="Backbling:');
 	});
 
 	test("a picked weapon shows with its wear, in its preset only", () => {

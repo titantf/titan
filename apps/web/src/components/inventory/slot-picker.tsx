@@ -20,6 +20,7 @@ import {
 	ShuffleIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { api } from "@/lib/api-client";
@@ -31,6 +32,11 @@ import type { ShownSlot, SlotChange } from "./loadout-changes";
 import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
 import { MentionSoundChoices } from "./mention-sound-choices";
 import { canShuffle, PICKED_SLOTS } from "./shuffle-slots";
+import {
+	SlotSpreadPanel,
+	SlotSpreadRow,
+	type SpreadStart,
+} from "./spread/slot-spread";
 import type { InventoryRow } from "./types";
 import { useLoadout, usePresetName, useSaveSlots } from "./use-loadout";
 import { useEditPreset } from "./use-presets";
@@ -189,6 +195,11 @@ export function SlotPicker({
 		holds ? apply({ body: null, poolSize: favourites }) : onClose();
 	const nameOf = usePresetName();
 	const edit = useEditPreset();
+	// The choice of classes is of the slot it was opened from.
+	const [spread, setSpread] = useState<{
+		of: typeof target;
+		start: SpreadStart;
+	} | null>(null);
 	const presets = useLoadout().data?.presets;
 	const preset = presetOfLayer(target?.preset ?? 0);
 	const locks = presets?.find(({ id }) => id === preset)?.locks ?? [];
@@ -228,6 +239,16 @@ export function SlotPicker({
 				</p>
 			}
 			error={options.error}
+			instead={
+				target && spread?.of === target ? (
+					<SlotSpreadPanel
+						layer={target.preset}
+						onBack={() => setSpread(null)}
+						slot={slotId}
+						start={spread.start}
+					/>
+				) : undefined
+			}
 			items={options.data?.items}
 			lead={
 				<>
@@ -264,6 +285,15 @@ export function SlotPicker({
 						shared={target?.slot.shared === true}
 						tip={target?.tip}
 					/>
+					{target ? (
+						<div className="pt-3">
+							<SlotSpreadRow
+								layer={target.preset}
+								onChoose={(start) => setSpread({ of: target, start })}
+								slot={slotId}
+							/>
+						</div>
+					) : null}
 				</>
 			}
 			loading={options.isPending}

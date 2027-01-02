@@ -109,13 +109,16 @@ export function LoadoutSlots({
 	const filter = { search: useDeferredValue(search), show };
 	const filtering = isFiltering(filter);
 	const shown = matchingSlots(slots, filter);
-	const groups = byGroup(shown);
+	const back = slots.find((s) => s.slot === BACKBLING_SLOT_ID);
+	// The Backbling has its card next to the cosmetics (#7004).
+	const groups = byGroup(
+		filtering ? shown : shown.filter((slot) => slot !== back)
+	);
 	const clear = () => {
 		setSearch("");
 		memory.set({ show: "" });
 	};
 
-	const back = slots.find((s) => s.slot === BACKBLING_SLOT_ID);
 	const nameGroup = slots.find((s) => s.slot === NAME_TAG_SLOT.front)?.group;
 	const nameSlots = nameGroup && !filtering ? groups.get(nameGroup) : undefined;
 	if (nameSlots && nameGroup) {
@@ -201,7 +204,17 @@ export function LoadoutSlots({
 				<WeaponLoadout
 					activePreset={activePreset}
 					arriving={memory.pending[LIST_MEMORY_ATTRIBUTE] !== undefined}
-					backbling={(back?.random ? back.rolled : back?.item) ?? null}
+					backbling={
+						back
+							? {
+									card: !filtering,
+									layer,
+									locked: locks.includes(back.slot),
+									onPick: () => onPick(back),
+									slot: back,
+								}
+							: null
+					}
 					classRow={picks === ""}
 					cls={cls}
 					filter={filter}

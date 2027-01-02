@@ -204,6 +204,18 @@ export const copyPresetBodySchema = z.object({
 		.max(PRESET_CLASS_MAX + 1),
 });
 
+/**
+ * What one slot of a layer holds, for classes of presets (#7004). Without
+ * classes it comes off every class of those presets that has it.
+ */
+export const copySlotBodySchema = z.object({
+	classes: z.array(classTypeSchema).max(PRESET_CLASS_MAX),
+	from: loadoutLayerSchema,
+	presets: z.array(loadoutPresetSchema).min(1).max(PRESETS_GUARD),
+	slot: slotIdSchema,
+});
+export type CopySlotBody = z.infer<typeof copySlotBodySchema>;
+
 export const shufflePresetBodySchema = z.object({
 	from: shufflePoolSchema,
 	/** The slots to shuffle; without them every slot that can. */

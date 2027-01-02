@@ -39,6 +39,7 @@ static const char g_BuiltinSlots[BUILTIN_SLOTS][] =
  * that page. The first row is no slot: it opens the weapons of titan-robotweapons
  * (SLOTS_WEAPONS, #1851); "-" is no item type. A slot of a newer item type is
  * not added here: the API sends it and it follows on a page of its own (#234).
+ * Only the Backbling comes right after the cosmetics, as on titan.tf (#7004).
  */
 #define SLOTS_WEAPONS "weapons"
 static const char g_MenuSlots[MENU_SLOTS][] =
@@ -77,6 +78,7 @@ enum struct ExtraSlot
 static char g_SlotKeys[SLOT_COUNT][SLOT_KEY_LEN];
 static int g_iSlots;
 static ArrayList g_ExtraSlots; // ExtraSlot, of the slots from BUILTIN_SLOTS on
+static int g_iBackblingRow = -1; // its row without the move, -1 while the API has no such slot
 
 int g_iPreset[MAXPLAYERS + 1];
 bool g_bSlotFilled[MAXPLAYERS + 1][SLOT_COUNT];
@@ -127,6 +129,8 @@ void Slots_SetExtra(ArrayList extra)
 		strcopy(g_SlotKeys[BUILTIN_SLOTS + i], SLOT_KEY_LEN, slot.key);
 	}
 	g_iSlots = BUILTIN_SLOTS + count;
+	int backbling = Slots_IndexOf("backbling");
+	g_iBackblingRow = backbling < 0 ? -1 : MENU_SLOTS + backbling - BUILTIN_SLOTS;
 	if (same)
 	{
 		return;
@@ -157,9 +161,10 @@ int Slots_MenuCount()
 	return MENU_SLOTS + g_iSlots - BUILTIN_SLOTS;
 }
 
-/** Row `row` of the loadout panel; false for a padding row. */
-bool Slots_MenuRow(int row, char[] key, int keyLen, char[] label, int labelLen, char[] filter, int filterLen)
+/** What stands at `place` of the loadout panel; false for a padding row. */
+bool Slots_MenuRow(int place, char[] key, int keyLen, char[] label, int labelLen, char[] filter, int filterLen)
 {
+	int row = LoadoutFind_Row(place, g_iBackblingRow);
 	if (row >= MENU_SLOTS && row < Slots_MenuCount())
 	{
 		ExtraSlot slot;

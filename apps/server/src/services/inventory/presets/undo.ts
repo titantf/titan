@@ -16,12 +16,14 @@ import {
 	Tf2ActiveLoadoutModel,
 	Tf2CreationModel,
 } from "@hype/db";
+import { loadoutSlotKeyOf } from "@hype/game-contract";
 
 import { takeOffPreset } from "../../tf2/creations/drafts";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { InventoryError } from "../errors";
 import type { Owner } from "../items";
 import { pruneLoadout, saveActivePreset } from "../loadout";
+import { rollSlotId } from "../loadout-random";
 import { inWeaponSlots } from "../weapon-slots";
 import { changePresets, type PresetEntry, type PresetList } from "./list";
 
@@ -76,6 +78,8 @@ interface UndoState {
 	deleted: DeletedPreset | null;
 	layers: number[];
 	looks: LookRow[];
+	/** A change of these slots alone (#7004); what the layers hold else stays. */
+	only?: readonly number[];
 	/**
 	 * Whether the classes of these presets had picks of their own. A copy to a
 	 * class switches that on, so its preset is here too (#4450).
@@ -90,23 +94,45 @@ export const rollsOf = (layers: readonly number[]) => ({
 	slot: { $regex: `^(${layers.join("|")}):` },
 });
 
+/** The rolls of some slots, or of all of them, in `layers`. */
+const rollsIn = (layers: readonly number[], only?: readonly number[]) =>
+	only
+		? {
+				slot: {
+					$in: layers.flatMap((layer) =>
+						only.map((slot) => rollSlotId(layer, loadoutSlotKeyOf(slot) ?? ""))
+					),
+				},
+			}
+		: rollsOf(layers);
+
 /** The layers that are a whole preset; only those have TF2 looks. */
 const presetsIn = (layers: readonly number[]) =>
 	layers.filter((layer) => layer <= PRESET_ID_MAX);
 
-/** Keeps what `layers` hold now; call it before the change, in its transaction. */
+/**
+ * Keeps what `layers` hold now; call it before the change, in its transaction.
+ * With `only` it keeps just those slots.
+ */
 export async function keepForUndo(
 	owner: Owner,
 	list: PresetList,
 	layers: readonly number[],
 	session: ClientSession,
-	deleted: DeletedPreset | null = null
+	{
+		deleted = null,
+		only,
+	}: { deleted?: DeletedPreset | null; only?: readonly number[] } = {}
 ): Promise<PresetUndo> {
 	const { userId } = owner;
-	const presets = presetsIn(layers);
-	const touched = new Set(layers.map(presetOfLayer));
+	const presets = only ? [] : presetsIn(layers);
+	const touched = new Set(only ? [] : layers.map(presetOfLayer));
 	const slots = await LoadoutSlotModel.find(
-		{ preset: { $in: layers }, userId },
+		{
+			preset: { $in: layers },
+			userId,
+			...(only ? { slot: { $in: only } } : {}),
+		},
 		{ _id: 0, inventoryId: 1, itemId: 1, preset: 1, slot: 1 },
 		{ session }
 	).lean<SlotRow[]>();
@@ -116,7 +142,7 @@ export async function keepForUndo(
 		{ session }
 	).lean<LookRow[]>();
 	const rolls = await GameLoadoutRollModel.find(
-		{ ...rollsOf(layers), userId },
+		{ ...rollsIn(layers, only), userId },
 		{ _id: 0, inventoryId: 1, itemRef: 1, slot: 1 },
 		{ session }
 	).lean<RollRow[]>();
@@ -124,6 +150,7 @@ export async function keepForUndo(
 		deleted,
 		layers: [...layers],
 		looks,
+		...(only ? { only: [...only] } : {}),
 		perClass: list.presets
 			.filter(({ id }) => touched.has(id))
 			.map(({ id, perClass }) => ({ id, perClass })),
@@ -159,6 +186,24 @@ export async function emptyLayers(
 		{ session }
 	);
 	return cleared;
+}
+
+/** Takes what is in some slots of `layers` off, with its rolls. */
+async function emptySlots(
+	owner: Owner,
+	layers: readonly number[],
+	only: readonly number[],
+	session: ClientSession
+): Promise<void> {
+	const { userId } = owner;
+	await LoadoutSlotModel.deleteMany(
+		{ preset: { $in: layers }, slot: { $in: only }, userId },
+		{ session }
+	);
+	await GameLoadoutRollModel.deleteMany(
+		{ ...rollsIn(layers, only), userId },
+		{ session }
+	);
 }
 
 /** Puts a deleted preset back in its place, with the servers it was tied to. */
@@ -209,14 +254,18 @@ export const undoPresetChange = (
 				"This change cannot be taken back any more."
 			);
 		}
-		const { deleted, layers, looks, perClass, rolls, slots } = kept.state;
+		const { deleted, layers, looks, only, perClass, rolls, slots } = kept.state;
 		if (deleted) {
 			await putBack(owner, list, deleted, session);
 		}
 		// A preset that was deleted since keeps nothing behind.
 		const alive = new Set(list.presets.flatMap(({ id }) => layersOf(id)));
 		const back = layers.filter((layer) => alive.has(layer));
-		await emptyLayers(owner, back, session);
+		if (only) {
+			await emptySlots(owner, back, only, session);
+		} else {
+			await emptyLayers(owner, back, session);
+		}
 		for (const { id, perClass: before } of perClass) {
 			const preset = list.presets.find((one) => one.id === id);
 			if (preset) {

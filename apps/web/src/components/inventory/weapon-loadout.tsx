@@ -47,6 +47,7 @@ import { useOwnedTaunts } from "@/components/tf2/use-owned-taunts";
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { backblingWorn } from "@/lib/backbling-worn";
 
+import { BackblingCard, type BackSlot } from "./backbling-card";
 import {
 	handsOf,
 	keptModelsOf,
@@ -60,11 +61,11 @@ import {
 	matchingClassSlot,
 	type SlotFilter,
 } from "./loadout-filter";
+import { slotItem } from "./loadout-slot-tile";
 import { useOwnTf2Weapons } from "./own-tf2-weapons";
 import { PlayingClass } from "./playing-class";
 import { LoadoutBar } from "./saved-loadouts/loadout-bar";
 import { othersIn } from "./spread/spread-item";
-import type { LoadoutSlotView } from "./types";
 import { useClassKit } from "./use-class-kit";
 import { usePresetName } from "./use-loadout";
 import { useWeaponLoadout } from "./use-weapon-loadout";
@@ -108,6 +109,15 @@ const needsList = (shown: {
 	!shown.arriving &&
 	[shown.kit, shown.random].some((slots) => Object.keys(slots).length > 0);
 
+/** The Backbling as the merc wears it. */
+function onBack(backbling: BackSlot | null, cls: WeaponClassId) {
+	const item = backbling && slotItem(backbling.slot);
+	return {
+		back: backblingWorn(item?.function, cls, item?.paint?.spec),
+		backName: item ? plainText(item.name) : undefined,
+	};
+}
+
 /** The slots once the preset's items are in; what went wrong when they can't
  * be. */
 function WhenLoaded({
@@ -148,7 +158,7 @@ function ClassItems({
 	arriving: boolean;
 	/** The class to show, and the slot the filter found. */
 	at: { cls: WeaponClass; slot: SlotId | null };
-	backbling: LoadoutSlotView["item"];
+	backbling: BackSlot | null;
 	classRow: boolean;
 	data: WeaponLoadoutData;
 	onCls: (cls: WeaponClassId) => void;
@@ -209,12 +219,7 @@ function ClassItems({
 		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 			<div className="space-y-2 md:sticky md:top-20 md:self-start">
 				<WeaponMerc
-					back={backblingWorn(
-						backbling?.function,
-						cls.id,
-						backbling?.paint?.spec
-					)}
-					backName={backbling ? plainText(backbling.name) : undefined}
+					{...onBack(backbling, cls.id)}
 					body={inUse(held)?.body}
 					className="h-64 md:h-[28rem]"
 					cls={cls}
@@ -250,6 +255,7 @@ function ClassItems({
 						at={open ? slot : at.slot}
 						catalog={catalog}
 						counts={counts}
+						extra={backbling?.card ? <BackblingCard {...backbling} /> : null}
 						held={held}
 						kit={shown}
 						narrow
@@ -346,8 +352,8 @@ export function WeaponLoadout({
 	/** True until the class of the last visit is known: the items of the one
 	 * that shows until then, over 2 MB of them, are not loaded. */
 	arriving?: boolean;
-	/** The Backbling this preset wears, on every class. */
-	backbling: LoadoutSlotView["item"];
+	/** The Backbling slot; null while the page has none. */
+	backbling: BackSlot | null;
 	/** False when the page has a row of classes for it already. */
 	classRow?: boolean;
 	/** The class to show, "" for one that has something. */

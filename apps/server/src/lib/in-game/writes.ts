@@ -237,6 +237,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/inventory/loadout/presets/:preset/duplicate",
 	"POST /api/inventory/loadout/presets/:layer/shuffle",
 	"POST /api/inventory/loadout/presets/copy",
+	"POST /api/inventory/loadout/presets/slot",
 	"PUT /api/inventory/loadout/presets/order",
 	"PUT /api/inventory/loadout/presets/random",
 	"POST /api/inventory/loadout/presets/undo",

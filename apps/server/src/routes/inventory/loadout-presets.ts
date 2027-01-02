@@ -9,6 +9,7 @@ import {
 	addPresetBodySchema,
 	changePresetBodySchema,
 	copyPresetBodySchema,
+	copySlotBodySchema,
 	type LoadoutPresetsResponse,
 	loadoutLayerSchema,
 	loadoutPresetSchema,
@@ -43,6 +44,7 @@ import {
 	setRandomPreset,
 } from "../../services/inventory/presets/edit";
 import { shuffleLayer } from "../../services/inventory/presets/shuffle";
+import { copySlot } from "../../services/inventory/presets/slot-copy";
 import { undoPresetChange } from "../../services/inventory/presets/undo";
 import { presetsView } from "../../services/inventory/presets/view";
 import { refreshGameTitles } from "../../services/titles/game-tag";
@@ -157,6 +159,32 @@ export const loadoutPresetRoutes = new Hono<AppEnv>()
 			const owner = me(c);
 			const { from, to } = c.req.valid("json");
 			const undo = await copyPreset(owner, from, to);
+			await refreshGameTitles([owner.steamId]);
+			return c.json(undo);
+		}
+	)
+	.post(
+		"/loadout/presets/slot",
+		describe({
+			description:
+				"Use what is in one slot of a layer on other classes, in one or more presets; without classes it comes off every class that has it. A preset with one set for all classes changes only when every class is chosen. `undoId` takes it back.",
+			errors: [
+				NOT_FOUND,
+				{ code: "INVALID_SLOT", status: 400 },
+				{ code: "SLOT_EMPTY", status: 409 },
+				{ code: "NOTHING_TO_CHANGE", status: 409 },
+			],
+			response: presetUndoSchema,
+			summary: "Use the item of a loadout slot on other classes",
+			tags,
+		}),
+		requireUser,
+		loadoutLimit,
+		idempotent({ required: false }),
+		validate("json", copySlotBodySchema),
+		async (c) => {
+			const owner = me(c);
+			const undo = await copySlot(owner, c.req.valid("json"));
 			await refreshGameTitles([owner.steamId]);
 			return c.json(undo);
 		}

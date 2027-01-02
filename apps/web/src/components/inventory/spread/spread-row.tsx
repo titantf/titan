@@ -5,17 +5,15 @@
 // open preset. A class with no room is asked about in the panel (spread-panel).
 
 import type { TfClass } from "@hype/tf-stage";
-import { Button } from "@hype/ui/components/button";
-import { CheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { CLASSES, classTitle } from "@/components/tf2/classes";
+import { CLASSES } from "@/components/tf2/classes";
 import type { KitItem, SlotId } from "@/components/tf2/loadout-kit";
-import { ClassFaces } from "@/components/tf2/loadout-slots";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 
 import type { ClassWear } from "../class-wear";
+import { ClassRow } from "./class-row";
 import {
 	type Catalogs,
 	cantText,
@@ -127,51 +125,18 @@ export function SpreadRow({
 	};
 
 	const others = wears?.filter((wear) => wear.cls !== cls) ?? [];
-	const wearers = wearersOf(others, item);
 	const looks = lookSwaps(others, item);
-	const done = lists && wears && doneText(lists, item, slot, wears);
-	const busyNow = loading || save.isPending;
 
 	return (
-		<section aria-label="Other classes" className="space-y-2">
-			<div className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
-				<h3 className="font-medium text-sm">Other classes</h3>
-				{wearers.length > 0 ? (
-					<>
-						<ClassFaces classes={wearers} />
-						<span className="sr-only">
-							{wearers.map(classTitle).join(", ")}
-						</span>
-					</>
-				) : null}
-			</div>
-			<div className="flex flex-wrap items-center gap-2">
-				{done ? (
-					<p className="flex items-center gap-1.5 text-muted-foreground text-sm">
-						<CheckIcon aria-hidden className="size-4" />
-						{done}
-					</p>
-				) : (
-					<Button
-						busy={busyNow}
-						disabled={!wears}
-						onClick={pressAll}
-						variant="secondary"
-					>
-						Use on all classes
-					</Button>
-				)}
-				<Button onClick={() => onChoose([])} variant="outline">
-					Choose classes
-				</Button>
-				{looks.length > 0 && !done ? (
-					<Button busy={busyNow} onClick={() => send(looks)} variant="outline">
-						{looks.length === 1
-							? "Update the other class"
-							: `Update the other ${looks.length} classes`}
-					</Button>
-				) : null}
-			</div>
-		</section>
+		<ClassRow
+			busy={loading || save.isPending}
+			disabled={!wears}
+			done={lists && wears && doneText(lists, item, slot, wears)}
+			looks={looks.length}
+			onAll={pressAll}
+			onChoose={() => onChoose([])}
+			onUpdate={() => send(looks)}
+			wearers={wearersOf(others, item)}
+		/>
 	);
 }

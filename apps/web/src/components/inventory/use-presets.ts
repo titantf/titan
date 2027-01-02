@@ -4,6 +4,7 @@
 // delete. What can be taken back says so with an Undo; the server keeps what
 // was there.
 import type {
+	CopySlotBody,
 	LoadoutPresetView,
 	PresetMoment,
 	PresetUndo,
@@ -222,6 +223,21 @@ export function useCopyPreset() {
 		onSaved: (answer, { what }) => told(`Copied to ${what}`, answer),
 		refresh,
 		save: ({ from, to }) => api.post<PresetUndo>(`${PATH}/copy`, { from, to }),
+		scope: LOADOUT_KEY,
+		views: WAIT_VIEWS,
+	});
+}
+
+/** What one slot holds on other classes and presets, or off them (#7004). */
+export function useCopySlot() {
+	const refresh = useRefreshPresets();
+	const told = useUndoToast();
+	return useInstantSave<CopySlotBody & { done: string }, PresetUndo>({
+		failed: () => "Nothing was changed",
+		onSaved: (answer, { done }) => told(done, answer),
+		refresh,
+		save: ({ classes, from, presets, slot }) =>
+			api.post<PresetUndo>(`${PATH}/slot`, { classes, from, presets, slot }),
 		scope: LOADOUT_KEY,
 		views: WAIT_VIEWS,
 	});

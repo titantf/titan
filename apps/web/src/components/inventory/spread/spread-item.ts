@@ -380,17 +380,20 @@ export function othersIn(
 	return shown;
 }
 
+/** What the words need of a step. */
+type Said = Pick<Step, "out" | "preset" | "state">;
+
 const SAYS = {
 	free: () => "Goes in a free slot",
 	has: () => "Has it already",
 	look: () => "Has it, and gets this look",
-	replaces: ({ out }: Step) => `Takes the place of ${out}`,
-} as const satisfies Record<Step["state"], (step: Step) => string>;
+	replaces: ({ out }: Said) => `Takes the place of ${out}`,
+} as const satisfies Record<Step["state"], (step: Said) => string>;
 
 /** What happens to one class, in words: one line, or one for each thing that
  * happens in some of the presets, with their names. */
 export function stepLines(
-	steps: readonly Step[],
+	steps: readonly Said[],
 	nameOf: (preset: number) => string = presetLetter
 ): string[] {
 	const presets = new Map<string, string[]>();
@@ -416,10 +419,13 @@ export function cantText(
 }
 
 /** "3 classes", and in how many presets when there are more. */
-export function countText(swaps: readonly Swap[]): string {
-	const classes = new Set(swaps.map(({ change }) => change.payload.class)).size;
-	const presets = new Set(swaps.map(({ change }) => change.preset)).size;
-	return `${classes} ${classes === 1 ? "class" : "classes"}${
+export const countWords = (classes: number, presets: number): string =>
+	`${classes} ${classes === 1 ? "class" : "classes"}${
 		presets > 1 ? ` in ${presets} presets` : ""
 	}`;
-}
+
+export const countText = (swaps: readonly Swap[]): string =>
+	countWords(
+		new Set(swaps.map(({ change }) => change.payload.class)).size,
+		new Set(swaps.map(({ change }) => change.preset)).size
+	);

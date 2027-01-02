@@ -10,14 +10,12 @@ import {
 	iconUrl,
 	type TfClass,
 } from "@hype/tf-stage";
-import { Button } from "@hype/ui/components/button";
-import { DialogFooter } from "@hype/ui/components/dialog";
 import { useState } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { Choice } from "@/components/tf2/choice";
-import { ClassPortrait, ClassTicks } from "@/components/tf2/class-picker";
+import { ClassTicks } from "@/components/tf2/class-picker";
 import { CLASSES } from "@/components/tf2/classes";
 import { kitEntry } from "@/components/tf2/gold-items";
 import {
@@ -27,6 +25,7 @@ import {
 } from "@/components/tf2/loadout-kit";
 import { presetTitle } from "../equip-words";
 import { useLoadout, usePresetName } from "../use-loadout";
+import { PanelBody, PanelButtons, PanelLine, PresetScope } from "./panel-parts";
 import {
 	cantText,
 	countText,
@@ -88,23 +87,12 @@ export function SpreadPanel({
 
 	return (
 		<>
-			<div className="-mx-1 min-w-0 space-y-4 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
-				<fieldset aria-label="Presets" className="flex flex-wrap gap-1">
-					<Choice
-						className="px-3 py-1.5 text-sm"
-						on={!every}
-						onClick={() => setEvery(false)}
-					>
-						{presetTitle(nameOf(preset))}
-					</Choice>
-					<Choice
-						className="px-3 py-1.5 text-sm"
-						on={every}
-						onClick={() => setEvery(true)}
-					>
-						All presets
-					</Choice>
-				</fieldset>
+			<PanelBody>
+				<PresetScope
+					every={every}
+					onChange={setEvery}
+					title={presetTitle(nameOf(preset))}
+				/>
 				{failed ? (
 					<QueryError
 						error={failed.error}
@@ -147,27 +135,14 @@ export function SpreadPanel({
 						))}
 					</ul>
 				) : null}
-			</div>
-			<DialogFooter className="flex-row flex-wrap justify-end">
-				{off.length > 0 ? (
-					<Button
-						className="mr-auto"
-						onClick={() => send(off, `${name}: taken off`)}
-						variant="ghost"
-					>
-						Take it off {countText(off)}
-					</Button>
-				) : null}
-				<Button onClick={onBack} variant="outline">
-					Back
-				</Button>
-				<Button
-					disabled={swaps.length === 0}
-					onClick={() => send(swaps, `${name}: saved on`, cant)}
-				>
-					{swaps.length > 0 ? `Use on ${countText(swaps)}` : "Use"}
-				</Button>
-			</DialogFooter>
+			</PanelBody>
+			<PanelButtons
+				off={off.length > 0 ? countText(off) : ""}
+				onBack={onBack}
+				onOff={() => send(off, `${name}: taken off`)}
+				onUse={() => send(swaps, `${name}: saved on`, cant)}
+				use={swaps.length > 0 ? countText(swaps) : ""}
+			/>
 		</>
 	);
 }
@@ -198,18 +173,7 @@ function ClassLine({
 		return null;
 	}
 	return (
-		<li className="flex min-w-0 items-center gap-2 rounded-lg bg-tint p-1.5">
-			<span className="h-11 w-9 shrink-0 overflow-hidden rounded-md">
-				<ClassPortrait cls={step.cls} />
-			</span>
-			<div className="min-w-0 flex-1 text-sm">
-				<p className="font-medium">{title}</p>
-				{stepLines(steps, nameOf).map((line) => (
-					<p className="text-pretty text-muted-foreground text-xs" key={line}>
-						{line}
-					</p>
-				))}
-			</div>
+		<PanelLine cls={step.cls} lines={stepLines(steps, nameOf)} title={title}>
 			{steps.some(({ full }) => full) ? (
 				<fieldset
 					aria-label={`What ${title} takes off`}
@@ -227,7 +191,7 @@ function ClassLine({
 					))}
 				</fieldset>
 			) : null}
-		</li>
+		</PanelLine>
 	);
 }
 

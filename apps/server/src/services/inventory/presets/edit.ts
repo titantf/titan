@@ -382,10 +382,7 @@ export const deletePreset = (
 		const place = list.presets.indexOf(entry);
 		const layers = layersOf(id);
 		const undo = await keepForUndo(owner, list, layers, session, {
-			active: current === id,
-			entry,
-			place,
-			servers,
+			deleted: { active: current === id, entry, place, servers },
 		});
 		await emptyLayers(owner, layers, session);
 		list.presets.splice(place, 1);

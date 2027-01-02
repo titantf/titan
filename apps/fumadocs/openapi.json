@@ -34185,6 +34185,25 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/loadout/presets/slot": {
+			"post": {
+				"operationId": "post_api_inventory_loadout_presets_slot",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"undoId":{"type":"string"}},"required":["undoId"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_SLOT`","x-error-codes":["INVALID_SLOT"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLOT_EMPTY`; `NOTHING_TO_CHANGE`","x-error-codes":["SLOT_EMPTY","NOTHING_TO_CHANGE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Use the item of a loadout slot on other classes",
+				"description": "Use what is in one slot of a layer on other classes, in one or more presets; without classes it comes off every class that has it. A preset with one set for all classes changes only when every class is chosen. `undoId` takes it back.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"classes":{"maxItems":9,"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"from":{"type":"integer","minimum":0,"maximum":999999},"presets":{"minItems":1,"maxItems":1000,"type":"array","items":{"type":"integer","minimum":0,"maximum":99999}},"slot":{"type":"integer","minimum":0,"maximum":1000}},"required":["classes","from","presets","slot"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/loadout/presets/undo": {
 			"post": {
 				"operationId": "post_api_inventory_loadout_presets_undo",

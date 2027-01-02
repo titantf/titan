@@ -144,3 +144,17 @@ stock void LoadoutFind_Text(const char[] key, const char[] label, char[] out, in
 		Format(out, maxlen, "%s|%s", out, g_LoadoutWords[i][2]);
 	}
 }
+
+/**
+ * Which row of the slot list stands at place `row` when the slot at place
+ * `moved` comes right after the cosmetics (place 0), as on titan.tf (#7004).
+ * Without such a slot (`moved` below 1) every row stays where it is.
+ */
+stock int LoadoutFind_Row(int row, int moved)
+{
+	if (moved < 1 || row < 1 || row > moved)
+	{
+		return row;
+	}
+	return row == 1 ? moved : row - 1;
+}

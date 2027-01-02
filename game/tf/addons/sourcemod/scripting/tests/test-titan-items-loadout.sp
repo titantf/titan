@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("everyday words", Test_Words);
 	Tests_Run("LoadoutFind_Family", Test_Family);
 	Tests_Run("LoadoutFind_Group", Test_Group);
+	Tests_Run("LoadoutFind_Row", Test_Row);
 	Tests_Run("LoadoutFind_CanBeRandom", Test_Random);
 	Tests_Run("closest slots", Test_Closeness);
 	Tests_End();
@@ -116,6 +117,16 @@ void Test_Group()
 		int group = StringToInt(g_LoadoutWords[i][1]);
 		AssertTrue(g_LoadoutWords[i][0], group >= 0 && group < LoadoutGroup_Count);
 	}
+}
+
+void Test_Row()
+{
+	AssertEq("the cosmetics stay first", LoadoutFind_Row(0, 9), 0);
+	AssertEq("the Backbling comes next", LoadoutFind_Row(1, 9), 9);
+	AssertEq("the rows before it move down", LoadoutFind_Row(2, 9), 1);
+	AssertEq("up to its old place", LoadoutFind_Row(9, 9), 8);
+	AssertEq("the rows after it stay", LoadoutFind_Row(10, 9), 10);
+	AssertEq("no Backbling slot yet", LoadoutFind_Row(3, -1), 3);
 }
 
 void Test_Random()

@@ -251,6 +251,7 @@ export function ItemPickerDialog<T extends PickerItem>({
 	title,
 	description,
 	footer,
+	instead,
 	lead,
 	single = false,
 	...props
@@ -261,6 +262,8 @@ export function ItemPickerDialog<T extends PickerItem>({
 	description?: ReactNode;
 	/** Left of Done: "3 of 5 picked", a total, or a note. */
 	footer?: ReactNode;
+	/** Shown in the window in place of all of it: a step of its own. */
+	instead?: ReactNode;
 	/** Controls above the items that scroll away with them. */
 	lead?: ReactNode;
 	/** A tap picks the item and closes the window: there is nothing to finish. */
@@ -269,17 +272,19 @@ export function ItemPickerDialog<T extends PickerItem>({
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="gap-3 sm:max-w-4xl md:flex md:h-[min(85dvh,48rem)] md:flex-col">
-				{open ? (
-					<DialogBody
-						description={description}
-						footer={footer}
-						lead={lead}
-						onDone={() => onOpenChange(false)}
-						props={props}
-						single={single}
-						title={title}
-					/>
-				) : null}
+				{open
+					? (instead ?? (
+							<DialogBody
+								description={description}
+								footer={footer}
+								lead={lead}
+								onDone={() => onOpenChange(false)}
+								props={props}
+								single={single}
+								title={title}
+							/>
+						))
+					: null}
 			</DialogContent>
 		</Dialog>
 	);
