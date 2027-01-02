@@ -444,6 +444,13 @@ export function parseItemFunction(
 	}
 }
 
+/** The item types that play a sound in game. */
+export const SOUND_ITEM_TYPES: ReadonlySet<string> = new Set(
+	ITEM_KINDS.filter(({ group }) => group === "sound").flatMap(({ types }) => [
+		...types,
+	])
+);
+
 /** The file the game plays for a sound item, or null for other kinds. */
 export function itemSoundPath(kind: ItemKindId, fn: string): string | null {
 	const def = ITEM_KIND_BY_ID[kind];

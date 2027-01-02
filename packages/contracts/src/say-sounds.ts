@@ -17,9 +17,9 @@ export const SAY_SOUND_ITEM_TYPE = "Say Sound";
 export const SAY_SOUND_NAME_PREFIX = "Say Sound: ";
 
 /**
- * Folder under Titan2.1/Content/Items on FastDL for a clip of a sound,
- * `<slug>.mp3`, for the play button on the site. It is empty: Valve's files are
- * not hosted, so these items have no play button (stock-sounds.ts).
+ * The sound folder of the kind under Titan2.1/Content/Items on FastDL. It is
+ * empty: the game plays TF2's own files, and the play button on the site plays
+ * the copies that stock-sounds.ts names.
  */
 export const SAY_SOUND_FOLDER = 84;
 

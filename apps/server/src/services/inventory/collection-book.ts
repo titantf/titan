@@ -39,6 +39,8 @@ export interface CollectionItemView {
 	quality: string;
 	/** The entry to take that copy out of: the owner's own view only. */
 	slotId?: string;
+	/** The type of an item that plays a sound. */
+	soundType?: string;
 }
 
 export interface CollectionSection {
@@ -143,6 +145,7 @@ export async function collectionBook(
 			...(had ? { ownership: had } : {}),
 			quality: d.quality,
 			...(isOwner && entry?.copy ? { slotId: entry.slotId } : {}),
+			...(d.soundType ? { soundType: d.soundType } : {}),
 		};
 	};
 	const members = sectionMembers(catalog);

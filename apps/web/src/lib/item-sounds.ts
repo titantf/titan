@@ -3,11 +3,14 @@
 // folder per sound kind); FastDL keeps it bzip2-packed, and the site's
 // /item-sounds route (app/item-sounds) unpacks it for the browser. Voice
 // packs keep their lines in a folder of their own (lib/item-sound-packs.ts).
+// Items that play TF2's own files have copies of them (contracts
+// stock-sounds.ts), which the /tf2-sounds route passes on.
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KINDS,
+	SOUND_ITEM_TYPES,
 } from "@hype/contracts/staff-item-kinds";
-import { isStockSound } from "@hype/contracts/stock-sounds";
+import { stockSoundFiles, stockSoundName } from "@hype/contracts/stock-sounds";
 
 import { type SoundClipGroup, voicePack } from "./item-sound-packs";
 
@@ -16,7 +19,7 @@ export type { SoundClipGroup } from "./item-sound-packs";
 /** FastDL root of the game content (docs/ops/fastdl.md). */
 export const FASTDL_BASE = "https://zeus.titan.tf/tf";
 
-/** The sound folder of each item type that plays a sound. */
+/** The sound folder of each item type that has one. */
 const FOLDER_BY_TYPE = new Map<string, number>(
 	ITEM_KINDS.flatMap((kind) =>
 		kind.soundDir === undefined
@@ -35,15 +38,14 @@ const SOUND_WITH_LOOP = ITEM_FUNCTION_FORMATS.soundSeconds as RegExp;
 
 export interface ItemSound {
 	/**
-	 * A voice pack's lines, per class, as same-origin URLs; `url` is the
-	 * first. Null for an item with one sound.
+	 * The lines of an item with more than one, a voice pack's per class, as
+	 * same-origin URLs; `url` is the first. Null for an item with one sound.
 	 */
 	clips: SoundClipUrls[] | null;
-	folder: number;
 	/** How long one loop lasts (Dispenser Themes), else null. */
 	loopSeconds: number | null;
 	name: string;
-	/** Same-origin URL of the unpacked .mp3. */
+	/** Same-origin URL of the .mp3. */
 	url: string;
 }
 
@@ -55,24 +57,24 @@ export interface SoundClipUrls extends Omit<SoundClipGroup, "files"> {
 const soundUrl = (folder: number, path: string): string =>
 	`/item-sounds/${folder}/${path}`;
 
+/** Same-origin URL of the copy of one of TF2's own files. */
+const stockSoundUrl = (file: string): string =>
+	`/tf2-sounds/${stockSoundName(file)}.mp3`;
+
 /** Whether items of this type play a sound (and so get a play button). */
 export const isSoundItemType = (type: string | null | undefined): boolean =>
-	type ? FOLDER_BY_TYPE.has(type.trim()) : false;
+	type ? SOUND_ITEM_TYPES.has(type.trim()) : false;
 
 /** Whether a file name is one an item sound may have. */
 export const isItemSoundName = (name: string): boolean => SOUND_NAME.test(name);
 
-/**
- * The sound file of an item, or null when the item plays no sound or only a
- * stock TF2 sound the site cannot serve (contracts stock-sounds.ts).
- */
+/** The sound of an item, or null when it plays none. */
 export function itemSound(
 	type: string | null | undefined,
 	fn: string | null | undefined
 ): ItemSound | null {
-	const folder = type ? FOLDER_BY_TYPE.get(type.trim()) : undefined;
 	const value = (fn ?? "").trim();
-	if (folder === undefined || !value) {
+	if (!(type && isSoundItemType(type) && value)) {
 		return null;
 	}
 	let name = value;
@@ -82,7 +84,20 @@ export function itemSound(
 		name = looped[1] ?? "";
 		loopSeconds = Number(looped[2]) || null;
 	}
-	if (!isItemSoundName(name) || isStockSound(folder, name)) {
+	if (!isItemSoundName(name)) {
+		return null;
+	}
+	const stock = stockSoundFiles(type, name)?.map(stockSoundUrl);
+	if (stock?.[0]) {
+		return {
+			clips: stock.length > 1 ? [{ label: "Lines", urls: stock }] : null,
+			loopSeconds,
+			name,
+			url: stock[0],
+		};
+	}
+	const folder = FOLDER_BY_TYPE.get(type.trim());
+	if (folder === undefined) {
 		return null;
 	}
 	const pack = voicePack(folder, name);
@@ -93,7 +108,6 @@ export function itemSound(
 		}));
 		return {
 			clips,
-			folder,
 			loopSeconds,
 			name,
 			url: clips[0]?.urls[0] ?? soundUrl(folder, `${name}.mp3`),
@@ -101,7 +115,6 @@ export function itemSound(
 	}
 	return {
 		clips: null,
-		folder,
 		loopSeconds,
 		name,
 		url: soundUrl(folder, `${name}.mp3`),

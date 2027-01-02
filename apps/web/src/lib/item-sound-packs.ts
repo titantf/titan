@@ -20,6 +20,9 @@ const CLASS_NAMES: Readonly<Record<number, string>> = {
 	9: "Engineer",
 };
 
+/** The folder of the death cries. */
+const DEATH_CRIES = 15;
+
 /**
  * Rows per pack, keyed "<folder>/<item function>": class (0 = any class),
  * file name in the folder with %i or %02i for the line number, and how many
@@ -178,7 +181,7 @@ export const VOICE_PACKS: Readonly<Record<string, readonly PackRow[]>> = {
 		{
 			[SCOUT]: "scout0%i.mp3",
 			[SOLDIER]: "soldier0%i.mp3",
-			[PYRO]: "pyro0%i.mp3",
+			[PYRO]: "pyro03.mp3",
 			[DEMO]: "demo0%i.mp3",
 			[HEAVY]: "heavy0%i.mp3",
 			[ENGI]: "engie0%i.mp3",
@@ -189,7 +192,6 @@ export const VOICE_PACKS: Readonly<Record<string, readonly PackRow[]>> = {
 		{
 			[SCOUT]: 3,
 			[SOLDIER]: 3,
-			[PYRO]: 3,
 			[DEMO]: 3,
 			[HEAVY]: 3,
 			[ENGI]: 3,
@@ -359,6 +361,10 @@ const lineFile = (format: string, line: number): string =>
 		.replace("%02i", String(line).padStart(2, "0"))
 		.replace("%i", String(line));
 
+/** The Sniper's 2nd death cry never plays in game and has no file (voice.sp). */
+const neverPlays = (folder: number, cls: number, line: number): boolean =>
+	folder === DEATH_CRIES && cls === SNIPER && line === 2;
+
 /** The pack of an item, as groups of lines, or null when it is no pack. */
 export function voicePack(folder: number, fn: string): SoundClipGroup[] | null {
 	const rows = VOICE_PACKS[`${folder}/${fn}`];
@@ -366,7 +372,9 @@ export function voicePack(folder: number, fn: string): SoundClipGroup[] | null {
 		return null;
 	}
 	return rows.map(([cls, format, lines]) => ({
-		files: Array.from({ length: lines }, (_, i) => lineFile(format, i + 1)),
+		files: Array.from({ length: lines }, (_, i) => i + 1)
+			.filter((line) => !neverPlays(folder, cls, line))
+			.map((line) => lineFile(format, line)),
 		label: cls === 0 ? "Lines" : (CLASS_NAMES[cls] ?? "Lines"),
 	}));
 }

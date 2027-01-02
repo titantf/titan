@@ -37,6 +37,13 @@ test("an Unusual copy has the border and its effect's name (#1724)", () => {
 	expect(render([item("four", null)])).not.toContain("data-unusual");
 });
 
+test("a sound item plays beside its tile, without picking it (#7062)", () => {
+	const html = render([{ ...item("ten", null), type: "Say Sound" }]);
+	const play = html.indexOf('aria-label="Play Party Hat"');
+	expect(play).toBeGreaterThan(html.indexOf("</button>"));
+	expect(render([item("eleven", null)])).not.toContain("Play Party Hat");
+});
+
 test("a long name is whole: a tap picks, so nothing else can show it", () => {
 	const name = "Mini Hat: Hat of Undeniable Wealth and Respect";
 	const html = render([{ ...item("nine", null), name }]);

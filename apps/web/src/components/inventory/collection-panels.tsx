@@ -21,6 +21,7 @@ import {
 	ownershipText,
 } from "@/components/items/ownership-line";
 import { useGrowingCount } from "@/components/items/picker/use-chunks";
+import { TileSound } from "@/components/items/preview/tile-sound";
 import {
 	AddMissing,
 	TileHeart,
@@ -85,6 +86,10 @@ export function BookTile({
 				) : (
 					<TileHeart item={item} />
 				)}
+				<TileSound
+					className="inset-x-0 top-0"
+					item={{ itemId: item.itemId, name: item.name, type: item.soundType }}
+				/>
 			</div>
 			<TileLine item={item} />
 			{ownership ? (

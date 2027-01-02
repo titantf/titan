@@ -40,6 +40,13 @@ test("an item in the backpack is slotted in, a slotted one taken out", () => {
 	expect(draw({ owned: true })).not.toContain(CARD_ONLY);
 });
 
+test("a sound item plays from its tile, had or not (#7062)", () => {
+	const label = 'aria-label="Play Trading Card Series 1: Spy"';
+	expect(draw({ soundType: "Battle Call" })).toContain(label);
+	expect(draw({ owned: true, soundType: "Battle Call" })).toContain(label);
+	expect(draw({})).not.toContain(label);
+});
+
 const many = Array.from(
 	{ length: 500 },
 	(_, i): CollectionItem => ({

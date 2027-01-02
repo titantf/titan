@@ -1,9 +1,8 @@
 "use client";
 
-// Play buttons for sound items (Battle Calls, Medic and Death Cries, Taunt
-// and Ubercharge Reactions, round end music, Dispenser Themes) wherever the
-// site shows one. `ItemSoundChip` is the small round button over a tile's
-// picture; `ItemSoundPlayer` (sound-player.tsx) is the full player, kept apart
+// Play buttons for every sound item, wherever the site shows one.
+// `ItemSoundChip` is the small round button over a tile's picture (tile-sound.tsx
+// places it); `ItemSoundPlayer` (sound-player.tsx) is the full player, kept apart
 // so a page of tiles does not load it. Both play the file the game plays
 // (lib/item-sounds.ts); a place that does not know the item's file name passes
 // its `itemId`, and the name is read from the catalog (only when needed: a
@@ -52,9 +51,8 @@ function useSoundPlayer() {
 
 /**
  * A round play and stop button for a sound item's tile. Renders nothing for
- * other items, or when the item's function says the site cannot play it (TF2's
- * own sounds). Place it over the picture, as a sibling of the tile's own link
- * or button (never inside one).
+ * other items, or when the item's function names no sound. Place it over the
+ * picture, as a sibling of the tile's own link or button (never inside one).
  */
 export function ItemSoundChip({
 	item,

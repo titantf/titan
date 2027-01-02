@@ -394,7 +394,7 @@ function SoundItemPreview({
 	if (compact) {
 		return player;
 	}
-	const when = soundWhen(item.type);
+	const when = soundWhen(item.type, item.function);
 	return (
 		<div className={cn(PANEL, "grid gap-2", className)}>
 			{player}

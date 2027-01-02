@@ -53,8 +53,8 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 		soundDir: SAY_SOUND_FOLDER,
 		types: [SAY_SOUND_ITEM_TYPE],
 	},
-	// The rest play Valve's own files, which are not hosted: no soundDir, so
-	// the site shows no play button (#303, #305, #306).
+	// The rest play TF2's own files, so they have no soundDir (#303, #305,
+	// #306). The site plays the copies that ./stock-sounds names (#7062).
 	{
 		functionFormat: ENTRANCE_THEME_FUNCTION_FORMAT,
 		group: "sound",

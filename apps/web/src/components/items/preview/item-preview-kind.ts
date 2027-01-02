@@ -23,9 +23,8 @@ import { effectItemOf } from "../effect-art";
 import { isChatItem } from "./chat-lines";
 
 /**
- * - `sound`: the sound player (Battle Calls, cries, reactions, REM, Dispenser
- *   Themes, Spawn Music, Upgrade Station Music, Say Sounds), with the line of
- *   when it plays.
+ * - `sound`: the sound player of every type that plays a sound in game, with
+ *   the line of when it plays.
  * - `chat`: the chat box (dyes, name tags, divider, Dead and Spectator tags,
  *   join, join team and leave messages).
  * - `effect`: the other text items in their game spot (HUD Title, Death
@@ -286,9 +285,10 @@ export const hasItemPreview = (item: PreviewSubject): boolean =>
 	itemPreviewKind(item) !== "none";
 
 /**
- * When a sound item plays in game. Each `clause` is a part of the type's own
- * explanation (ITEM_TYPE_EXPLANATIONS), so the line never says more than the
- * item type does; the test checks it.
+ * When a sound item plays in game, by type, or by "<type>/<function>" for one
+ * that does not work like the rest. Each `clause` is a part of the item's own
+ * explanation (itemTypeExplanation), so the line never says more than that
+ * does; the test checks it.
  */
 export const SOUND_WHEN: Readonly<
 	Record<string, { clause: string; lead: string }>
@@ -306,6 +306,10 @@ export const SOUND_WHEN: Readonly<
 		clause: "from every dispenser you build, until the dispenser is gone",
 		lead: "Loops",
 	},
+	"Entrance Theme": {
+		clause: "for everyone on the server when you join in game",
+		lead: "Plays",
+	},
 	"Medic Cry": { clause: "when you call for a medic in game", lead: "Plays" },
 	"Mention Sound": {
 		clause: "when somebody mentions you, in game and on titan.tf",
@@ -315,6 +319,15 @@ export const SOUND_WHEN: Readonly<
 		clause: "when your team wins a round",
 		lead: "Can play as the round end music for everyone",
 	},
+	"Round Music": {
+		clause:
+			"for you while you fight in game: outside your spawn room, until you die or the round ends",
+		lead: "Loops",
+	},
+	"Round Start Music": {
+		clause: "for everyone on the server when a round starts in game",
+		lead: "Can play",
+	},
 	"Say Sound": {
 		clause: "type its word in the game chat",
 		lead: "Plays for everyone on the server when you",
@@ -323,10 +336,18 @@ export const SOUND_WHEN: Readonly<
 		clause: "while you are in your team's spawn room in game",
 		lead: "Loops for you",
 	},
+	"Spray Sound": {
+		clause: "in place of the spray can when you spray in game",
+		lead: "Plays",
+	},
 	"Taunt Reaction": {
 		clause:
 			"with the taunt it is made for, the Shred Alert or the Disco Fever, in game",
 		lead: "Plays",
+	},
+	"Taunt Reaction/143": {
+		clause: "in a blast every time you taunt in game",
+		lead: "Goes off",
 	},
 	"Ubercharge Reaction": {
 		clause: "when you deploy an ÜberCharge in game",
@@ -338,11 +359,16 @@ export const SOUND_WHEN: Readonly<
 	},
 };
 
-/** "Plays when you die in game.", or null for a type without the line. */
-export function soundWhen(type: string | null | undefined): string | null {
-	const key = (type ?? "").trim();
+/** "Plays when you die in game.", or null for an item without the line. */
+export function soundWhen(
+	type: string | null | undefined,
+	fn?: string | null
+): string | null {
+	const t = (type ?? "").trim();
+	const own = `${t}/${(fn ?? "").trim()}`;
+	const key = Object.hasOwn(SOUND_WHEN, own) ? own : t;
 	const when = Object.hasOwn(SOUND_WHEN, key) ? SOUND_WHEN[key] : undefined;
-	if (!(when && itemTypeExplanation(key)?.includes(when.clause))) {
+	if (!(when && itemTypeExplanation(t, fn)?.includes(when.clause))) {
 		return null;
 	}
 	const text = when.lead ? `${when.lead} ${when.clause}` : when.clause;

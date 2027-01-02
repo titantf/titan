@@ -1,7 +1,10 @@
 // The Team Fortress 2 sounds the site plays in its own games: Fort Fortune, the
 // jackpot draw, Farm defence, Smissmas Sleigh Run and Hold the Beat. They are Valve's files, so they are not in the repository.
 // FastDL keeps an .mp3 copy of each, and the site's /tf2-sounds route
-// (app/tf2-sounds) passes on these names and no others.
+// (app/tf2-sounds) passes on these names, those of the items that play TF2's
+// own files (contracts stock-sounds.ts) and no others.
+import { STOCK_SOUND_NAMES } from "@hype/contracts/stock-sounds";
+
 import { FASTDL_BASE } from "./item-sounds";
 
 /**
@@ -131,8 +134,19 @@ export const TF2_SOUNDS = Object.keys(TF2_SOUND_VOLUMES) as Tf2Sound[];
 export const tf2SoundUrl = (name: Tf2Sound): string =>
 	`/tf2-sounds/${name}.mp3`;
 
+const MP3 = ".mp3";
+
 /** The FastDL file behind "<name>.mp3", or null when it is not one of ours. */
 export function tf2SoundSource(file: string): string | null {
-	const name = TF2_SOUNDS.find((sound) => file === `${sound}.mp3`);
-	return name ? `${FASTDL_BASE}/resource/hype-web/sounds/${name}.mp3` : null;
+	if (!file.endsWith(MP3)) {
+		return null;
+	}
+	const name = file.slice(0, -MP3.length);
+	const root = `${FASTDL_BASE}/resource/hype-web/sounds`;
+	if (STOCK_SOUND_NAMES.has(name)) {
+		return `${root}/game/${name}${MP3}`;
+	}
+	return TF2_SOUNDS.some((sound) => sound === name)
+		? `${root}/${name}${MP3}`
+		: null;
 }

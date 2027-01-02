@@ -13,10 +13,10 @@ import { stockSoundFunction } from "./stock-sounds";
 /**
  * The function a public item view carries (shop, Black Market): the stored
  * function of a valid text item (a blank one stays `#RRGGBB|`, never an
- * owner's text), of an item that plays TF2's own sound, so its tile shows no
- * play button, of a pet egg, which names its odds (#2001), or of a dye, whose
- * picture is drawn in its colours. Null for every other item or an invalid
- * function.
+ * owner's text), of an item that plays TF2's own sound, so its tile plays it
+ * without a look-up, of a pet egg, which names its odds (#2001), or of a dye,
+ * whose picture is drawn in its colours. Null for every other item or an
+ * invalid function.
  */
 export function publicEffectFunction(item: {
 	function?: string | null;

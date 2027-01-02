@@ -275,6 +275,8 @@ export interface CollectionItem {
 	 * its copy up and has none.
 	 */
 	slotId?: string;
+	/** The item's type when it plays a sound: its tile gets a play button. */
+	soundType?: string;
 }
 
 export interface CollectionSection {

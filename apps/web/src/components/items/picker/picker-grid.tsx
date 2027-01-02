@@ -21,6 +21,7 @@ import {
 import { itemFrame } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { asPresent, insideOf } from "@/components/items/present";
+import { TileSound } from "@/components/items/preview/tile-sound";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { WearMark } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -301,6 +302,11 @@ export function PickerGrid<T extends PickerItem>({
 						onToggle={() => onToggle(item)}
 						pets={pets}
 						picked={picked.has(item.id)}
+					/>
+					{/* The place of the picture: the tile's own padding around it. */}
+					<TileSound
+						className="inset-x-1 top-1 sm:inset-x-1.5 sm:top-1.5"
+						item={{ ...item, itemId: item.itemId ?? null }}
 					/>
 					{steps && picked.has(item.id) ? (
 						<TakeOneChip

@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { SAY_SOUNDS } from "@hype/contracts/say-sounds";
-import { isStockSound } from "@hype/contracts/stock-sounds";
+import { stockSoundName } from "@hype/contracts/stock-sounds";
 
 import { servableSound } from "@/app/item-sounds/serve";
 
@@ -46,30 +46,37 @@ describe("voice packs", () => {
 		expect(rows.length).toBeGreaterThan(100);
 	});
 
-	test("every file the game plays is in the site's table", () => {
-		for (const [, category, fn, , format, lines] of rows) {
+	test("the site plays the files the game plays, and no others", () => {
+		const played = new Map<string, Set<string>>();
+		for (const [, category, fn, cls, format, lines] of rows) {
 			const folder = FOLDER_OF[category ?? ""];
 			expect(folder).toBeDefined();
-			if (!format?.startsWith(PREFIX)) {
-				// A stock TF2 sound (Bonus Ducks): not on FastDL, so no sound
-				// player that could only fail (#639).
-				expect(isStockSound(folder ?? 0, fn ?? "")).toBe(true);
-				expect(itemSound(TYPE_OF[category ?? ""], fn ?? null)).toBeNull();
-				continue;
-			}
-			const inFolder = format
-				.slice(PREFIX.length)
-				.split("/")
-				.slice(1)
-				.join("/");
-			// A pack, or a single "<function>.mp3" the site already plays.
-			const sound = itemSound(TYPE_OF[category ?? ""], fn ?? null);
-			const urls = sound ? itemSoundUrls(sound) : [];
+			// TF2's own files (Bonus Ducks) have a copy each (#7062). The rest is a
+			// pack, or a single "<function>.mp3".
+			const ours = format?.startsWith(PREFIX);
+			const path = ours
+				? (format ?? "").slice(PREFIX.length).split("/").slice(1).join("/")
+				: (format ?? "");
+			const item = `${TYPE_OF[category ?? ""]}|${fn}`;
+			const files = played.get(item) ?? new Set<string>();
+			played.set(item, files);
 			for (let line = 1; line <= Number(lines); line += 1) {
-				expect(urls).toContain(
-					`/item-sounds/${folder}/${lineFile(inFolder, line)}`
+				// The Sniper's 2nd death cry never plays (Voice_SkipsSecond).
+				if (category === "death" && cls === "2" && line === 2) {
+					continue;
+				}
+				const file = lineFile(path, line);
+				files.add(
+					ours
+						? `/item-sounds/${folder}/${file}`
+						: `/tf2-sounds/${stockSoundName(file)}.mp3`
 				);
 			}
+		}
+		for (const [item, files] of played) {
+			const [type, fn] = item.split("|");
+			const sound = itemSound(type, fn);
+			expect(new Set(sound ? itemSoundUrls(sound) : [])).toEqual(files);
 		}
 	});
 
@@ -113,26 +120,31 @@ describe("voice packs", () => {
 });
 
 describe("stock sounds", () => {
-	test("TF2's own upgrade station track has no player (#1448)", () => {
+	test("TF2's own upgrade station track plays from its copy (#1448)", () => {
 		const fn = "tf_music_upgrade_machine";
-		expect(isStockSound(81, fn)).toBe(true);
-		expect(itemSound("Upgrade Station Music", `${fn},60.43`)).toBeNull();
+		expect(itemSound("Upgrade Station Music", `${fn},60.43`)).toMatchObject({
+			loopSeconds: 60.43,
+			url: "/tf2-sounds/items-tf_music_upgrade_machine.mp3",
+		});
 		// A custom track of the same type still plays.
 		expect(itemSound("Upgrade Station Music", "my_track,30")?.url).toBe(
 			"/item-sounds/81/my_track.mp3"
 		);
 	});
 
-	test("say sounds are TF2's own, so none has a player (#1697)", () => {
-		for (const { slug } of SAY_SOUNDS) {
-			expect(itemSound("Say Sound", slug)).toBeNull();
+	test("a say sound plays every one of its files (#1697)", () => {
+		for (const { files, slug } of SAY_SOUNDS) {
+			const sound = itemSound("Say Sound", slug);
+			expect(sound ? itemSoundUrls(sound) : []).toEqual(
+				files.map((file) => `/tf2-sounds/${stockSoundName(file)}.mp3`)
+			);
 			expect(publicEffectFunction({ function: slug, type: "Say Sound" })).toBe(
 				slug
 			);
 		}
 	});
 
-	test("their tiles are told, so they show no play button (#1448)", () => {
+	test("their tiles are told, so they play without a look-up (#1448)", () => {
 		const view = (type: string, fn: string) =>
 			publicEffectFunction({ function: fn, type });
 		const track = "tf_music_upgrade_machine,60.43";

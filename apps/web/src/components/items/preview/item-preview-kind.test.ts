@@ -3,7 +3,7 @@
 /** Which preview each kind of item gets, the same in all four places. */
 import { describe, expect, test } from "bun:test";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
-import { ITEM_KINDS } from "@hype/contracts/staff-item-kinds";
+import { ITEM_KINDS, SOUND_ITEM_TYPES } from "@hype/contracts/staff-item-kinds";
 
 import {
 	hasItemPreview,
@@ -41,18 +41,19 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Mention Sound", "wood_knock", "Wood Knock", "sound"],
 	["Taunt Reaction", "laugh", "Laugh", "sound"],
 	// A blast with TF2's own sound (#2277).
-	["Taunt Reaction", "143", "Explosion", "none"],
+	["Taunt Reaction", "143", "Explosion", "sound"],
 	["Ubercharge Reaction", "power_up", "Power", "sound"],
 	["REM", "victory", "Victory", "sound"],
 	["Dispenser Theme", "lounge,30", "Lounge", "sound"],
 	["Spawn Music", "jingle_bells,30", "Jingle Spawn", "sound"],
 	["Upgrade Station Music", "machine,30", "Machine", "sound"],
-	// TF2's own sounds: the site has no file to play.
-	["Say Sound", "nope", "Say Sound: Nope", "none"],
-	["Entrance Theme", "ship_horn", "Entrance Theme: Ship Horn", "none"],
-	["Spray Sound", "banana_slip", "Spray Sound: Banana Slip", "none"],
-	["Round Start Music", "conga", "Round Start Music: Conga", "none"],
-	["Round Music", "more_gun", "Round Music: More Gun", "none"],
+	// TF2's own sounds, of a list: nothing else has a file to play (#7062).
+	["Say Sound", "nope", "Say Sound: Nope", "sound"],
+	["Entrance Theme", "ship_horn", "Entrance Theme: Ship Horn", "sound"],
+	["Spray Sound", "banana_slip", "Spray Sound: Banana Slip", "sound"],
+	["Round Start Music", "conga", "Round Start Music: Conga", "sound"],
+	["Round Music", "more_gun", "Round Music: More Gun", "sound"],
+	["Round Music", "no_such_track", "Round Music: Nothing", "none"],
 	["Backbling", "lantern", "Backbling: Lantern", "back"],
 	["Backbling", "no_such_thing", "Backbling: Nothing", "none"],
 	["Taunt", "floss", "Taunt: Floss", "taunt"],
@@ -291,14 +292,21 @@ describe("typeMayPreview", () => {
 
 describe("soundWhen", () => {
 	test("every sound type has its line, taken from its own explanation", () => {
-		for (const kind of ITEM_KINDS.filter((k) => k.soundDir !== undefined)) {
-			for (const type of kind.types) {
-				const when = SOUND_WHEN[type];
-				expect(when).toBeDefined();
-				expect(itemTypeExplanation(type)).toContain(when?.clause ?? "?");
-				expect(soundWhen(type)).toEndWith(`${when?.clause}.`);
-			}
+		for (const type of SOUND_ITEM_TYPES) {
+			const when = SOUND_WHEN[type];
+			expect(when).toBeDefined();
+			expect(itemTypeExplanation(type)).toContain(when?.clause ?? "?");
+			expect(soundWhen(type)).toEndWith(`${when?.clause}.`);
 		}
+	});
+
+	test("an item that does not work like its type has its own line", () => {
+		expect(soundWhen("Taunt Reaction", "143")).toBe(
+			"Goes off in a blast every time you taunt in game."
+		);
+		expect(soundWhen("Taunt Reaction", "laugh")).toBe(
+			soundWhen("Taunt Reaction")
+		);
 	});
 
 	test("reads as a sentence", () => {

@@ -61,6 +61,19 @@ describe("GET /tf2-sounds/<name>.mp3", () => {
 		expect(response.headers.get("cache-control")).toBe("no-store");
 	});
 
+	test("the longest item sound fits, a file over 1 MB does not", async () => {
+		const answer = (bytes: number) => {
+			globalThis.fetch = (() =>
+				Promise.resolve(
+					new Response(new Uint8Array(bytes))
+				)) as unknown as typeof fetch;
+		};
+		answer(1024 * 1024 + 1);
+		expect((await get("music-fortress_reel.mp3")).status).toBe(404);
+		answer(806_288);
+		expect((await get("music-fortress_reel.mp3")).status).toBe(200);
+	});
+
 	test("a file is fetched once with the site's referer, then kept", async () => {
 		const asked: [string, unknown][] = [];
 		globalThis.fetch = ((url: string, init: RequestInit) => {

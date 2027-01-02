@@ -1,12 +1,14 @@
 import { tf2SoundSource } from "@/lib/tf2-sounds";
 
 /**
- * A Team Fortress 2 sound for the site's games (lib/tf2-sounds.ts). FastDL
- * lets through requests from this site's pages only, so the server fetches
- * the file. Only the listed names are served, and each stays in memory.
+ * A Team Fortress 2 sound for the site's games and the play button of an item
+ * (lib/tf2-sounds.ts). FastDL lets through requests from this site's pages
+ * only, so the server fetches the file. Only the listed names are served, and
+ * each stays in memory: all of them together are under 20 MB.
  */
 
-const MAX_BYTES = 512 * 1024;
+/** The longest, a minute of music, is 790 KB. */
+const MAX_BYTES = 1024 * 1024;
 const FETCH_TIMEOUT_MS = 15_000;
 const SITE_REFERER = "https://titan.tf/";
 

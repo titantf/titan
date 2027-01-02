@@ -5,6 +5,7 @@
 import type { CollectorSet } from "@hype/contracts/collector-levels";
 import { NEVER_DROPPED_QUALITIES } from "@hype/contracts/items";
 import { isPetType } from "@hype/contracts/pets";
+import { SOUND_ITEM_TYPES } from "@hype/contracts/staff-item-kinds";
 import { CollectionSlotModel, ITEM_QUALITIES, type mongoose } from "@hype/db";
 
 import { staysWithOwner } from "../medals/locked";
@@ -110,10 +111,11 @@ export const COLLECTION_SECTIONS: readonly CollectionSectionDef[] = [
 ];
 
 /** What the book shows of a definition. */
-export type BookDef = Pick<
-	ItemDefView,
-	"image" | "itemId" | "name" | "quality"
->;
+export interface BookDef
+	extends Pick<ItemDefView, "image" | "itemId" | "name" | "quality"> {
+	/** Its type, for an item that plays a sound. */
+	soundType?: string;
+}
 
 const qualityRank = (quality: string): number => {
 	const i = (ITEM_QUALITIES as readonly string[]).indexOf(quality);
@@ -145,11 +147,12 @@ export function sectionMembers(catalog: Map<string, CatalogItem>): BookDef[][] {
 	const members = COLLECTION_SECTIONS.map((s) =>
 		defs
 			.filter(({ item, view }) => s.pick(view, item))
-			.map(({ view: { image, itemId, name, quality } }) => ({
+			.map(({ view: { image, itemId, name, quality, type } }) => ({
 				image,
 				itemId,
 				name,
 				quality,
+				...(SOUND_ITEM_TYPES.has(type) ? { soundType: type } : {}),
 			}))
 	);
 	membership.set(catalog, members);
