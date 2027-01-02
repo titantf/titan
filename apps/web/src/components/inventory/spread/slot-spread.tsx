@@ -1,7 +1,8 @@
 "use client";
 
 // The classes and presets that get what a titan.tf slot holds (#7004): the row
-// in the slot's window, and the panel with the choice of classes in its place.
+// in the footer of the slot's window, and the panel with the choice of classes
+// in place of the items.
 // The TF2 items have the same two (./spread-row, ./spread-panel).
 
 import { plainText } from "@hype/contracts/colour-codes";
@@ -35,13 +36,7 @@ import {
 	slotIn,
 	slotSteps,
 } from "./slot-classes";
-import { countWords, stepLines } from "./spread-item";
-
-/** What the panel starts with. */
-export interface SpreadStart {
-	every: boolean;
-	ticked: readonly TfClass[];
-}
+import { countWords, type SpreadStart, stepLines } from "./spread-item";
 
 interface SpreadSlot {
 	/** The preset, or the layer of one class of it. */

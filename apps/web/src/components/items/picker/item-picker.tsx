@@ -246,6 +246,7 @@ export function ItemPicker<T extends PickerItem>({
  * bottom while the items scroll.
  */
 export function ItemPickerDialog<T extends PickerItem>({
+	actions,
 	open,
 	onOpenChange,
 	title,
@@ -256,6 +257,8 @@ export function ItemPickerDialog<T extends PickerItem>({
 	single = false,
 	...props
 }: ItemPickerProps<T> & {
+	/** Buttons left of Done, in place of `footer`; on a phone too. */
+	actions?: ReactNode;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	title: ReactNode;
@@ -275,6 +278,7 @@ export function ItemPickerDialog<T extends PickerItem>({
 				{open
 					? (instead ?? (
 							<DialogBody
+								actions={actions}
 								description={description}
 								footer={footer}
 								lead={lead}
@@ -291,6 +295,7 @@ export function ItemPickerDialog<T extends PickerItem>({
 }
 
 function DialogBody<T extends PickerItem>({
+	actions,
 	props,
 	title,
 	description,
@@ -299,6 +304,7 @@ function DialogBody<T extends PickerItem>({
 	onDone,
 	single,
 }: {
+	actions?: ReactNode;
 	props: ItemPickerProps<T>;
 	title: ReactNode;
 	description?: ReactNode;
@@ -340,13 +346,17 @@ function DialogBody<T extends PickerItem>({
 					<p className="pt-3 text-muted-foreground text-sm">{footer}</p>
 				) : null}
 			</div>
-			{/* The handle and the X close a phone's drawer. */}
-			{phone && single ? null : (
+			{phone && single && !actions ? null : (
 				<DialogFooter className="flex-row items-center justify-between gap-3 sm:justify-between">
-					<div className="min-w-0 text-muted-foreground text-sm tabular-nums">
-						{footer}
+					<div className="min-w-0 flex-1 text-muted-foreground text-sm tabular-nums">
+						{actions ?? footer}
 					</div>
-					<Button onClick={onDone}>{single ? t("Close") : "Done"}</Button>
+					{/* The handle and the X close a phone's drawer. */}
+					{phone && single ? null : (
+						<Button className="shrink-0" onClick={onDone}>
+							{single ? t("Close") : "Done"}
+						</Button>
+					)}
 				</DialogFooter>
 			)}
 		</>

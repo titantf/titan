@@ -9,7 +9,7 @@
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { WeaponClass, WeaponCopy } from "@hype/contracts/weapon-loadout";
-import type { ClassCatalog, TfClass } from "@hype/tf-stage";
+import type { ClassCatalog } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -32,6 +32,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { FooterActions, FooterPlace } from "@/components/site/footer-actions";
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/site/skullet";
 import { Backpack } from "@/components/tf2/backpack";
 import { SAMPLE_CATALOG } from "@/components/tf2/backpack-sample";
@@ -57,6 +58,7 @@ import { isTauntSlot, type TauntSlot } from "@/components/tf2/taunt-slots";
 import type { TauntsState } from "@/components/tf2/use-kit-catalog";
 
 import { type LeftSelection, RandomPanel } from "./random-panel";
+import type { SpreadStart } from "./spread/spread-item";
 import { SpreadPanel } from "./spread/spread-panel";
 import { SpreadRow } from "./spread/spread-row";
 
@@ -108,8 +110,8 @@ interface PickerProps {
 }
 
 interface ListProps extends PickerProps {
-	/** Opens the choice of classes, with these ticked. */
-	onSpread: (ticked: TfClass[]) => void;
+	/** Opens the choice of classes and presets. */
+	onSpread: (start: SpreadStart) => void;
 }
 
 /** The item as its slot names it. */
@@ -130,20 +132,21 @@ export function Tf2SlotPicker({
 	open: boolean;
 }) {
 	const { catalog, cls, kit, preset, slot } = picker;
-	const [spread, setSpread] = useState<{
-		slot: SlotId;
-		ticked: TfClass[];
-	} | null>(null);
+	const [spread, setSpread] = useState<(SpreadStart & { slot: SlotId }) | null>(
+		null
+	);
+	const [footer, setFooter] = useState<HTMLElement | null>(null);
 	const name = SLOTS.find(({ id }) => id === slot)?.name ?? slot;
 	const item = picker.random[slot] ? undefined : kit[slot];
 	// The choice of classes is of the item in the slot it was opened from.
 	const choosing = item && spread?.slot === slot ? { item, ...spread } : null;
+	const more = choosing?.every ? "in more presets" : "on more classes";
 	const about = choosing
-		? "Each class gets it with this look: paint, effect, spells and all."
+		? "It goes there with this look: paint, effect, spells and all."
 		: note;
 	const lists: ListProps = {
 		...picker,
-		onSpread: (ticked) => setSpread({ slot, ticked }),
+		onSpread: (start) => setSpread({ ...start, slot }),
 	};
 	return (
 		<Dialog
@@ -159,7 +162,7 @@ export function Tf2SlotPicker({
 				<DialogHeader className="gap-2 bg-popover pb-1">
 					<DialogTitle>
 						{choosing
-							? `${nameOf(catalog, choosing.item)} on more classes`
+							? `${nameOf(catalog, choosing.item)} ${more}`
 							: `${cls.name}: ${name}`}
 					</DialogTitle>
 					<DialogDescription>{about}</DialogDescription>
@@ -169,7 +172,9 @@ export function Tf2SlotPicker({
 					className="-mx-1 min-w-0 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain"
 					hidden={choosing !== null}
 				>
-					<SlotLists {...lists} />
+					<FooterPlace value={footer}>
+						<SlotLists {...lists} />
+					</FooterPlace>
 				</div>
 				{choosing ? (
 					<SpreadPanel
@@ -178,11 +183,15 @@ export function Tf2SlotPicker({
 						onBack={() => setSpread(null)}
 						preset={preset}
 						slot={slot}
-						start={choosing.ticked}
+						start={choosing}
 					/>
 				) : (
-					<DialogFooter className="flex-row justify-end">
-						<DialogClose render={<Button />}>Done</DialogClose>
+					<DialogFooter className="flex-row items-end gap-3 md:items-center">
+						{/* The actions of the open list go here. */}
+						<div className="min-w-0 flex-1" ref={setFooter} />
+						<DialogClose render={<Button className="shrink-0" />}>
+							Done
+						</DialogClose>
 					</DialogFooter>
 				)}
 			</DialogContent>
@@ -401,14 +410,17 @@ function ItemList(picker: ListProps) {
 										/>
 									) : null}
 									{slot === "pda2" ? null : (
-										<SpreadRow
-											cls={cls.id}
-											item={pick}
-											name={nameOf(items, pick)}
-											onChoose={onSpread}
-											preset={preset}
-											slot={slot}
-										/>
+										<FooterActions>
+											<SpreadRow
+												catalog={items}
+												cls={cls.id}
+												item={pick}
+												name={nameOf(items, pick)}
+												onChoose={onSpread}
+												preset={preset}
+												slot={slot}
+											/>
+										</FooterActions>
 									)}
 								</div>
 							) : (

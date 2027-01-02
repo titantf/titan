@@ -28,15 +28,12 @@ import { toast } from "@/lib/toast";
 
 import { presetTitle } from "./equip-words";
 import { INVENTORY_KEY } from "./hooks";
-import type { ShownSlot, SlotChange } from "./loadout-changes";
+import { isFilled, type ShownSlot, type SlotChange } from "./loadout-changes";
 import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
 import { MentionSoundChoices } from "./mention-sound-choices";
 import { canShuffle, PICKED_SLOTS } from "./shuffle-slots";
-import {
-	SlotSpreadPanel,
-	SlotSpreadRow,
-	type SpreadStart,
-} from "./spread/slot-spread";
+import { SlotSpreadPanel, SlotSpreadRow } from "./spread/slot-spread";
+import type { SpreadStart } from "./spread/spread-item";
 import type { InventoryRow } from "./types";
 import { useLoadout, usePresetName, useSaveSlots } from "./use-loadout";
 import { useEditPreset } from "./use-presets";
@@ -209,6 +206,15 @@ export function SlotPicker({
 
 	return (
 		<ItemPickerDialog
+			actions={
+				target && isFilled(target.slot) ? (
+					<SlotSpreadRow
+						layer={target.preset}
+						onChoose={(start) => setSpread({ of: target, start })}
+						slot={slotId}
+					/>
+				) : undefined
+			}
 			// The server's order: Unusual copies first, then the rarest (#1724).
 			defaultSort="given"
 			description={
@@ -285,15 +291,6 @@ export function SlotPicker({
 						shared={target?.slot.shared === true}
 						tip={target?.tip}
 					/>
-					{target ? (
-						<div className="pt-3">
-							<SlotSpreadRow
-								layer={target.preset}
-								onChoose={(start) => setSpread({ of: target, start })}
-								slot={slotId}
-							/>
-						</div>
-					) : null}
 				</>
 			}
 			loading={options.isPending}

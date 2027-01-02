@@ -15,6 +15,7 @@ import {
 	cantText,
 	countText,
 	fitsOf,
+	isForOneClass,
 	lookSwaps,
 	offSwaps,
 	othersIn,
@@ -345,5 +346,29 @@ describe("the classes that wear it", () => {
 			{ kept: { secondary: hand } }
 		);
 		expect(wearersOf([pyro], { defindex: 9 })).toEqual([]);
+	});
+});
+
+describe("an item of one class", () => {
+	const only = (items: Record<string, CatalogEntry>) => ({
+		...CATALOGS.pyro,
+		items,
+	});
+
+	test("the list of the class says so", () => {
+		const list = only({
+			"30": { c: 1, n: "Mask", s: "cosmetic" },
+			"31": { c: 2, n: "Gloves", s: "cosmetic" },
+			"378": { n: "Team Captain", s: "cosmetic" },
+		});
+		expect(isForOneClass(list, { defindex: 30 })).toBe(true);
+		expect(isForOneClass(list, { defindex: 31 })).toBe(false);
+		expect(isForOneClass(list, { defindex: 378 })).toBe(false);
+		expect(isForOneClass(list, { defindex: 999 })).toBe(false);
+	});
+
+	test("a Shotgun is not, each class has its own", () => {
+		const list = only({ "12": { c: 1, n: "Shotgun", s: "secondary" } });
+		expect(isForOneClass(list, { defindex: 12 })).toBe(false);
 	});
 });

@@ -1,24 +1,27 @@
 "use client";
 
-// "Use on all classes" (#1912), under what the picked item can have: one press
+// "Use on all classes" (#1912), in the footer of the slot's window: one press
 // gives the item with its whole look to every class that can wear it, in the
 // open preset. A class with no room is asked about in the panel (spread-panel).
 
-import type { TfClass } from "@hype/tf-stage";
+import type { ClassCatalog, TfClass } from "@hype/tf-stage";
 import { useEffect, useRef, useState } from "react";
 
-import { CLASSES } from "@/components/tf2/classes";
+import { CLASSES, classTitle } from "@/components/tf2/classes";
 import type { KitItem, SlotId } from "@/components/tf2/loadout-kit";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 
 import type { ClassWear } from "../class-wear";
+import { useLoadout } from "../use-loadout";
 import { ClassRow } from "./class-row";
 import {
 	type Catalogs,
 	cantText,
 	fitsOf,
+	isForOneClass,
 	lookSwaps,
+	type SpreadStart,
 	type Swap,
 	stepsFor,
 	swapsOf,
@@ -43,23 +46,50 @@ function doneText(
 		: "On every class that can have it";
 }
 
-export function SpreadRow({
-	cls,
-	item,
-	name,
-	onChoose,
-	preset,
-	slot,
-}: {
+interface RowProps {
 	cls: TfClass;
 	item: KitItem;
 	/** The item as its slot names it. */
 	name: string;
-	/** Opens the panel with these classes ticked. */
-	onChoose: (ticked: TfClass[]) => void;
+	/** Opens the panel with the classes. */
+	onChoose: (start: SpreadStart) => void;
 	preset: number;
 	slot: SlotId;
+}
+
+export function SpreadRow({
+	catalog,
+	...row
+}: RowProps & {
+	/** The item list of the class. */
+	catalog: ClassCatalog;
 }) {
+	return isForOneClass(catalog, row.item) ? (
+		<OneClassRow {...row} />
+	) : (
+		<ClassesRow {...row} />
+	);
+}
+
+/** The item of one class has no other class to go to, only other presets. */
+function OneClassRow({ cls, onChoose }: RowProps) {
+	const presets = useLoadout().data?.presets.length ?? 1;
+	const more = () => onChoose({ every: true, ticked: [cls] });
+	return (
+		<ClassRow
+			busy={false}
+			choose="Use in other presets"
+			done={`Only the ${classTitle(cls)} can have it`}
+			looks={0}
+			onAll={more}
+			onChoose={presets > 1 ? more : undefined}
+			onUpdate={more}
+			wearers={[]}
+		/>
+	);
+}
+
+function ClassesRow({ cls, item, name, onChoose, preset, slot }: RowProps) {
 	const { lists, load } = useClassLists(slot, false);
 	const { wears } = useWears([preset]);
 	const save = useSpreadSave([preset]);
@@ -98,7 +128,7 @@ export function SpreadRow({
 		if (!steps.some(({ state }) => state === "replaces")) {
 			send(swapsOf(steps), cantText(fits, now.item));
 		} else if (live.current) {
-			onChoose(steps.map((step) => step.cls));
+			onChoose({ every: false, ticked: steps.map((step) => step.cls) });
 		} else {
 			toast.info("Some classes have no free slot", {
 				description: "Open the item again to choose what it replaces.",
@@ -134,7 +164,7 @@ export function SpreadRow({
 			done={lists && wears && doneText(lists, item, slot, wears)}
 			looks={looks.length}
 			onAll={pressAll}
-			onChoose={() => onChoose([])}
+			onChoose={() => onChoose({ every: false, ticked: [] })}
 			onUpdate={() => send(looks)}
 			wearers={wearersOf(others, item)}
 		/>

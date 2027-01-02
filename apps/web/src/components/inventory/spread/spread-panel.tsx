@@ -4,12 +4,7 @@
 // to it there, and what makes room where three cosmetics are worn. It takes
 // the place of the item list in the slot's window.
 
-import {
-	type ClassCatalog,
-	DEFAULT_ASSET_BASE,
-	iconUrl,
-	type TfClass,
-} from "@hype/tf-stage";
+import { type ClassCatalog, DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { useState } from "react";
 
 import { QueryError } from "@/components/site/query-state";
@@ -32,6 +27,7 @@ import {
 	fitsOf,
 	offSwaps,
 	type Replace,
+	type SpreadStart,
 	type Step,
 	type Swap,
 	stepLines,
@@ -54,11 +50,10 @@ export function SpreadPanel({
 	onBack: () => void;
 	preset: number;
 	slot: SlotId;
-	/** The classes ticked at first. */
-	start: readonly TfClass[];
+	start: SpreadStart;
 }) {
-	const [every, setEvery] = useState(false);
-	const [ticked, setTicked] = useState(start);
+	const [every, setEvery] = useState(start.every);
+	const [ticked, setTicked] = useState(start.ticked);
 	const [replace, setReplace] = useState<Replace>({});
 	const { lists, ...loading } = useClassLists(slot, true);
 	const nameOf = usePresetName();

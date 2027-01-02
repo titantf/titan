@@ -16,6 +16,7 @@ import { Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
 import { Tf2ItemTile, Tf2NameTile } from "@/components/items/tf2-item-tile";
+import { ActionRow, FooterActions } from "@/components/site/footer-actions";
 import { Backpack } from "@/components/tf2/backpack";
 import { kitEntry, sameItem } from "@/components/tf2/gold-items";
 import { cardName, wornName, wornTone } from "@/components/tf2/item-quality";
@@ -178,20 +179,28 @@ export function RandomPanel({
 				</p>
 			) : null}
 			{picks ? (
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-					<Button
-						onClick={() => {
-							onLeft({ items, looks });
-							onRandom(undefined);
-						}}
-						variant="outline"
+				<FooterActions>
+					<ActionRow
+						label="Random"
+						note={<p>Stop random goes back to {instead}.</p>}
 					>
-						Stop random
-					</Button>
-					<p className="text-muted-foreground text-sm">
-						This slot goes back to {instead}.
-					</p>
-				</div>
+						<Button
+							onClick={() => {
+								onLeft({ items, looks });
+								onRandom(undefined);
+							}}
+							variant="secondary"
+						>
+							Stop random
+						</Button>
+						{picks.from === "own" && at ? (
+							<Button onClick={() => remove(at)} variant="outline">
+								<Trash2Icon aria-hidden />
+								Take out of my selection
+							</Button>
+						) : null}
+					</ActionRow>
+				</FooterActions>
 			) : null}
 			{picks?.from === "all" && items.length > 0 ? (
 				<p className="text-pretty text-muted-foreground text-sm">
@@ -220,26 +229,18 @@ export function RandomPanel({
 							slot={slot}
 						/>
 						{at ? (
-							<>
-								<PickDetails
-									catalog={catalog}
-									cls={cls}
-									counts={counts}
-									onChange={(next) => {
-										select(
-											items.map((one) => (sameItem(one, at) ? next : one))
-										);
-										setOpenItem(next);
-									}}
-									pick={at}
-									slot={slot}
-									team="red"
-								/>
-								<Button onClick={() => remove(at)} variant="outline">
-									<Trash2Icon aria-hidden />
-									Take out of my selection
-								</Button>
-							</>
+							<PickDetails
+								catalog={catalog}
+								cls={cls}
+								counts={counts}
+								onChange={(next) => {
+									select(items.map((one) => (sameItem(one, at) ? next : one)));
+									setOpenItem(next);
+								}}
+								pick={at}
+								slot={slot}
+								team="red"
+							/>
 						) : null}
 					</div>
 				</div>
