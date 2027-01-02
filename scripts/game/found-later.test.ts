@@ -5,7 +5,10 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HELD_CODE } from "../../apps/server/src/services/game/core/budget-text";
-import { itemsWeaponKeep } from "../../packages/game-contract/src/domains/items-weapons";
+import {
+	itemsWeaponKeep,
+	KeptWeaponFrom,
+} from "../../packages/game-contract/src/domains/items-weapons";
 
 const DIR = join(import.meta.dir, "../../game/tf/addons/sourcemod/scripting");
 const read = (path: string) =>
@@ -26,6 +29,18 @@ test("a weapon and a robot head that come later say so", () => {
 		expect(source).toContain("StrEqual(code, TITAN_FOUND_LATER_CODE)");
 		expect(source).toContain("comes into your Titan inventory a bit later");
 	}
+});
+
+test("a weapon of a robot without a name still says where it dropped", () => {
+	const source = read("include/titan/found-weapon.inc");
+	const from = source.slice(source.indexOf("JSONObject TitanFound_From("));
+	expect(from).toContain("if (map[0] == '\\0')");
+	expect(from).toContain(
+		"if (weapon.robot.name[0] != '\\0')\n\t{\n\t\tfrom.SetString(\"carrier\", weapon.robot.name);"
+	);
+	const on = (place: object) => KeptWeaponFrom.safeParse(place).success;
+	expect(on({ map: "mvm_decoy", wave: 6 })).toBe(true);
+	expect(on({ carrier: "", map: "mvm_decoy" })).toBe(false);
 });
 
 test("a head that comes later counts as kept", () => {

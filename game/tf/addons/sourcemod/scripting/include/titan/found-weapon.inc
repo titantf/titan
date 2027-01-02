@@ -348,19 +348,24 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 /**
  * Where the weapon dropped as the event takes it (#1652), null when not known.
  * The site refuses the whole weapon for an empty name or a wave 0, so those are
- * left out. A weapon stays on the map it dropped on, so the map is this one.
+ * left out. A robot can have no name at all (a mission that writes it in an old
+ * encoding): the place is still known. A weapon stays on the map it dropped on,
+ * so the map is this one.
  */
 static stock JSONObject TitanFound_From(const TitanKeptWeapon weapon)
 {
 	char path[PLATFORM_MAX_PATH], map[128];
 	GetCurrentMap(path, sizeof(path));
 	GetMapDisplayName(path, map, sizeof(map));
-	if (weapon.robot.name[0] == '\0' || map[0] == '\0')
+	if (map[0] == '\0')
 	{
 		return null;
 	}
 	JSONObject from = new JSONObject();
-	from.SetString("carrier", weapon.robot.name);
+	if (weapon.robot.name[0] != '\0')
+	{
+		from.SetString("carrier", weapon.robot.name);
+	}
 	from.SetString("map", map);
 	if (weapon.robot.mission[0] != '\0')
 	{
@@ -370,7 +375,7 @@ static stock JSONObject TitanFound_From(const TitanKeptWeapon weapon)
 	{
 		from.SetInt("wave", weapon.robot.wave);
 	}
-	LogMessage("kept weapon \"%s\": from %s on %s, mission %s, wave %d", weapon.title, weapon.robot.name, map,
+	LogMessage("kept weapon \"%s\": from %s on %s, mission %s, wave %d", weapon.title, weapon.robot.name[0] != '\0' ? weapon.robot.name : "-", map,
 		weapon.robot.mission[0] != '\0' ? weapon.robot.mission : "-", weapon.robot.wave);
 	return from;
 }
