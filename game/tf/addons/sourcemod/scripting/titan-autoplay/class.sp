@@ -286,6 +286,10 @@ static void Class_Fight(int client, TFClassType class, const float eye[3], Act a
 		return;
 	}
 	Sense_Centre(enemy, act.at);
+	if (!g_Sight[client].visible)
+	{
+		act.at = g_Sight[client].seenPos; // where it went out of sight, not through the wall
+	}
 	float dist = GetVectorDistance(eye, act.at);
 	act.look = g_Sight[client].visible || now - g_Sight[client].seenAt < 1.0;
 

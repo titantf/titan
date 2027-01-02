@@ -43,6 +43,51 @@ bool Hang_Flies(int client, const float from[3])
 	return !TR_DidHit();
 }
 
+/** Did the ask since `fails` find no way? Keeps from where to where for the trial. */
+int Hang_Failed(int fails, const float from[3], const float to[3])
+{
+	if (g_iNavFails == fails)
+	{
+		return 0;
+	}
+	g_vNoWay[0] = from;
+	g_vNoWay[1] = to;
+	return 1;
+}
+
+/**
+ * May it run straight at the enemy in sight? Not after 5 seconds in one place: a fence stands between them, or its route
+ * leads away from where the run leads to. A Heavy went to and fro like that on Orange Plaza (#1417).
+ */
+bool Hang_MayCharge(float stays, float &chargeAt)
+{
+	float now = GetGameTime();
+	if (now < chargeAt)
+	{
+		return false;
+	}
+	if (stays < 5.0 || stays >= now) // since 0 = not measured yet
+	{
+		return true;
+	}
+	chargeAt = now + 8.0;
+	g_iChargeOff++;
+	return false;
+}
+
+/** Does the ground end close by in direction `dir` (level, length 1), with a fall that hurts this player? */
+bool Hang_Edge(int client, const float from[3], const float dir[3])
+{
+	float at[3], low[3];
+	at[0] = from[0] + dir[0] * 64.0;
+	at[1] = from[1] + dir[1] * 64.0;
+	at[2] = from[2] + 40.0; // above a stair or a ramp
+	low = at;
+	low[2] = from[2] - Nav_SafeDrop(client);
+	TR_TraceRayFilter(at, low, MASK_PLAYERSOLID, RayType_EndPoint, Hang_NoPlayers);
+	return !TR_DidHit();
+}
+
 static bool Hang_NoPlayers(int entity, int mask)
 {
 	return entity < 1 || entity > MaxClients;

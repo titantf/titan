@@ -1,6 +1,5 @@
 // titan-autoplay: turns goal, route and class work into the keys of one tick.
 
-#define DRIVE_TURN 9.0        // most degrees of turn per tick
 #define DRIVE_SPEED 450.0
 #define DRIVE_LEAP 200.0      // further than this in one tick is a teleporter or a new life, not a walk
 #define DRIVE_SLOW 8          // measurements in a row without getting nearer to the next point
@@ -70,52 +69,7 @@ void Drive_Reset(int client)
 	Class_Reset(client);
 	Slender_Reset(client);
 	Taunt_Reset(client);
-}
-
-/** Turns part of the way to `want`; returns how many degrees are left. */
-static float Drive_Turn(int client, const float want[3])
-{
-	float left = 0.0;
-	for (int k = 0; k < 2; k++)
-	{
-		float diff = AngleDiff(want[k], g_Walk[client].aim[k]);
-		float step = diff * 0.3;
-		if (step > DRIVE_TURN)
-		{
-			step = DRIVE_TURN;
-		}
-		else if (step < -DRIVE_TURN)
-		{
-			step = -DRIVE_TURN;
-		}
-		g_Walk[client].aim[k] = AngleDiff(g_Walk[client].aim[k] + step, 0.0);
-		diff = FloatAbs(diff - step);
-		left = diff > left ? diff : left;
-	}
-	if (g_Walk[client].aim[0] > 89.0)
-	{
-		g_Walk[client].aim[0] = 89.0;
-	}
-	else if (g_Walk[client].aim[0] < -89.0)
-	{
-		g_Walk[client].aim[0] = -89.0;
-	}
-	return left;
-}
-
-/** `a` minus `b` in degrees, -180 to 180. */
-static float AngleDiff(float a, float b)
-{
-	float diff = a - b;
-	while (diff > 180.0)
-	{
-		diff -= 360.0;
-	}
-	while (diff < -180.0)
-	{
-		diff += 360.0;
-	}
-	return diff;
+	Look_Reset(client);
 }
 
 /** Where to step now: along the route, or straight at the goal when it is near. */
@@ -143,7 +97,7 @@ static bool Drive_Step(int client, const float origin[3], float step[3], int &ho
 	{
 		int fails = g_iNavFails;
 		Nav_Ask(client, origin, goal);
-		g_iNoWay[view_as<int>(g_Goal[client].kind)] += Nav_Failed(fails, origin, goal);
+		g_iNoWay[view_as<int>(g_Goal[client].kind)] += Hang_Failed(fails, origin, goal);
 	}
 	if (Nav_Next(client, origin, step, how, g_Walk[client].stuck > 0))
 	{
@@ -372,7 +326,7 @@ void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angl
 	bool fighting = g_Sight[client].visible && g_Goal[client].kind != Goal_Flee && g_Goal[client].kind != Goal_Exit;
 	int enemy = EntRefToEntIndex(g_Sight[client].enemy);
 	if (fighting && act.near > 0.0 && enemy > 0 && g_Goal[client].kind != Goal_Health && g_Goal[client].kind != Goal_Cart
-		&& g_Goal[client].kind != Goal_Flag && g_Sight[client].dist > act.near && g_Sight[client].dist < 700.0 && Nav_MayCharge(now - g_Walk[client].staySince, g_Walk[client].chargeAt))
+		&& g_Goal[client].kind != Goal_Flag && g_Sight[client].dist > act.near && g_Sight[client].dist < 700.0 && Hang_MayCharge(now - g_Walk[client].staySince, g_Walk[client].chargeAt))
 	{
 		float at[3];
 		GetEntPropVector(enemy, Prop_Data, "m_vecAbsOrigin", at);
@@ -388,8 +342,9 @@ void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angl
 		MakeVectorFromPoints(origin, step, dir);
 	}
 
-	// View: the enemy or the job, else along the way.
+	// View: the enemy or the job, else along the way and around.
 	float want[3];
+	bool fast = true;
 	if (act.look && act.useAngles)
 	{
 		want = act.angles;
@@ -400,17 +355,11 @@ void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angl
 		MakeVectorFromPoints(eye, act.at, to);
 		GetVectorAngles(to, want);
 	}
-	else if (walking)
-	{
-		GetVectorAngles(dir, want);
-		want[0] = how == NAV_HOW_LADDER_UP ? -40.0 : 0.0;
-	}
 	else
 	{
-		want = g_Walk[client].aim;
-		want[0] = 0.0;
+		fast = Look_Around(client, origin, eye, step, walking, how, want);
 	}
-	float left = Drive_Turn(client, want);
+	float left = Look_Turn(client, want, fast);
 
 	int keys = act.buttons;
 	if (act.fire != 0 && left <= act.cone)
@@ -447,7 +396,7 @@ void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angl
 		move[1] = move[1] * 0.3 + x * g_Walk[client].dodgeDir;
 	}
 	NormalizeVector(move, move);
-	if (GetVectorDistance(move, way) > 0.01 && Nav_Edge(client, origin, move))
+	if (GetVectorDistance(move, way) > 0.01 && Hang_Edge(client, origin, move))
 	{
 		move = way; // no sidestep off a narrow ramp: two hurt bots died beside one of Orange Transport (#1417)
 		g_Walk[client].strafeAt = 0.0;

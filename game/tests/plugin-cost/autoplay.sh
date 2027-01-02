@@ -36,7 +36,7 @@ autoplay_scenes() {
 
 autoplay_result() { # the lines of the trial of this session, and what is wrong with it
 	local driven what
-	for what in 'trial (mesh|stock|driven|taunts|hunt|no way):|autoplay stays .* class=' 'trial (bot|fall|place) '; do
+	for what in 'trial (mesh|stock|driven|taunts|hunt|view|no way):|autoplay stays .* class=' 'trial (bot|fall|place) '; do
 		grep -aE "$what" "$LOG" | tr -d '\r' | sed "s/^/$NAME /" >>"$OUT/trials.txt" || true
 	done
 	driven=$(grep -a "^$NAME .*trial driven:" "$OUT/trials.txt" | tail -n 1) || true

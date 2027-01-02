@@ -2,18 +2,17 @@
 //
 // When a player goes AFK (titan-players: idlesystem or !afk) the server fills in their keys: it walks to the
 // objective over the map's own nav mesh, fights what it sees and does the basics of the class. The first key,
-// mouse move or chat line of the player gives control back in the same tick.
-// Server side only. The player stays AFK for everything else: name tag, votes, Medics. While the bot
-// plays nothing counts (titan-api drops it, see include/titan/autoplay.inc).
+// mouse move or chat line of the player gives control back in the same tick. Their own screen turns with the bot (look.sp).
+// The player stays AFK for everything else: name tag, votes, Medics. While the bot plays nothing counts (titan-api
+// drops it, see include/titan/autoplay.inc).
 //
 // Off by default. It plays when titan_autoplay_enabled and the setting of the running mode are on (modes.sp), the
 // map has a nav mesh (Dodgeball needs none) and the player has not turned it off (account setting afkAutoplay).
 // On by default is only that TF2's own bots run from the boss in Slender Fortress (slender_bots.sp).
 //
 // Modules (titan-autoplay/*.sp): modes (list of modes), nav (routes), sense (enemies, pickups), goal
-// (objective), hunt (nearest enemy), hold (a point), class with weapons (what to hold, heal, build, disguise), slender and dodgeball
-// (the bots of those two modes), slender_bots (TF2's own bots there), taunt (ends one), drive (keys of a tick),
-// trial (measuring run with bots on an empty server).
+// (objective), hunt (nearest enemy), hold (a point), class with weapons (what to hold, heal, build, disguise), slender and dodgeball (the bots of
+// those two modes), slender_bots (TF2's own bots there), taunt (ends one), look (the view), drive (keys of a tick), trial (measuring run).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -72,6 +71,7 @@ static Profiler s_hCost;
 #include "titan-autoplay/dodgeball.sp"
 #include "titan-autoplay/taunt.sp"
 #include "titan-autoplay/drive.sp"
+#include "titan-autoplay/look.sp"
 #include "titan-autoplay/trial.sp"
 
 public Plugin myinfo =
@@ -285,6 +285,7 @@ static float Autoplay_Since(float at)
 static void Autoplay_Start(int client)
 {
 	Drive_Reset(client);
+	Look_Begin(client);
 	g_bPlaying[client] = true;
 	s_flPlaySince[client] = GetGameTime();
 	s_iHeld[client] = GetClientButtons(client);
@@ -305,6 +306,7 @@ static void Autoplay_Stop(int client, const char[] why)
 	}
 	g_bPlaying[client] = false;
 	LogMessage("autoplay hand-back %L after %.0fs: %s", client, GetGameTime() - s_flPlaySince[client], why);
+	Look_Log(client, "at the end");
 	Call_StartForward(s_hFwdStop);
 	Call_PushCell(client);
 	Call_Finish();
@@ -391,7 +393,9 @@ public void OnPlayerRunCmdPre(int client, int buttons, int impulse, const float 
 	if (Autoplay_MouseMoved(client, mouse))
 	{
 		Autoplay_Back(client, "mouse");
+		return;
 	}
+	Look_Own(client, angles);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3],
@@ -404,6 +408,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	}
 	s_hCost.Start();
 	Drive_Tick(client, buttons, impulse, vel, angles, weapon, subtype, mouse);
+	Look_Send(client);
 	s_hCost.Stop();
 	Trial_Cost(s_hCost.Time * 1000.0);
 	SlenderBots_Cost(client, s_hCost.Time * 1000.0);

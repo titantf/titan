@@ -336,6 +336,31 @@ stock const char NAV_SCRIPT_BAD[] =
 ... "	return cut.len() > 0 && (r[0] == null || r[1] > 1) ? TA_Route(a, b, s, g, team, drop) : r\n"
 ... "}\n";
 
+// For look.sp: up to 6 places where somebody can come into sight. It goes over the mesh from area to area as far as the
+// bot can see, and where the next area is out of sight, the way into it is such a place: a corner, a door, a side path.
+stock const char NAV_SCRIPT_LOOK[] =
+	"function TA_Look(x, y, z) {\n"
+... "	local s = Vector(x, y, z), e = s + Vector(0, 0, 68), a = TA_Area(s), out = \"\", n = 0, t = 0\n"
+... "	local q = a == null ? [] : [a], seen = {}, dirs = []\n"
+... "	if (a != null) seen[a.GetID()] <- 1\n"
+... "	for (local k = 0; k < q.len(); k++) for (local d = 0; d < 4; d++) for (local i = 0, c; (c = q[k].GetAdjacentArea(d, i)) != null; i++) {\n"
+... "		if (t >= 48 || n >= 6 || (c.GetID() in seen)) continue\n"
+... "		seen[c.GetID()] <- 1\n"
+... "		local m = c.GetCenter() + Vector(0, 0, 55)\n"
+... "		if ((m - e).Length() > 1800) continue\n"
+... "		t++\n"
+... "		if (TraceLine(e, m, null) > 0.99) { q.append(c); continue }\n"
+... "		local p = TA_Portal(q[k], c, q[k].GetCenter()) + Vector(0, 0, 55), v = p - e, far = v.Length(), same = far < 150\n"
+... "		if (!same) v = v * (1.0 / far)\n"
+... "		foreach (o in dirs) if (o.Dot(v) > 0.87) same = true\n"
+... "		if (same) continue\n"
+... "		dirs.append(v)\n"
+... "		out += format(\" %d %d %d\", p.x.tointeger(), p.y.tointeger(), p.z.tointeger())\n"
+... "		n++\n"
+... "	}\n"
+... "	TA_Send(\"tac \" + n + out)\n"
+... "}\n";
+
 // Only for the measuring run: takes links of the mesh away and puts them back as TA_Route does, and asks for routes
 // without a drop of 60 units, because few maps have a deep one. In parts, because TF2 ends a script that runs too long.
 stock const char NAV_CHECK[] =

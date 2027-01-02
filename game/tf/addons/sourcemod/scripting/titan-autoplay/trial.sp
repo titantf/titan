@@ -1,11 +1,10 @@
 // titan-autoplay: the measuring run of #1417. On an empty server
 // `sm_autoplay_trial <bots> <seconds>` adds TFBots and compares two stretches:
-// the bots as they are, then the same bots driven by autoplay the way an AFK
-// player would be. The log gets the time per tick of both, what autoplay itself
-// costs, and whether the driven bots got anywhere.
+// the bots as they are, then the same bots driven by autoplay the way an AFK player would be. The log gets the time per
+// tick of both, what autoplay itself costs, and whether the driven bots got anywhere.
 //
-// TF2 gives no money to its own bots (CCurrencyPack::MyTouch leaves at IsBot), so a driven bot would stand on
-// the first pack forever, which an AFK player does not. Here the pack goes away when a driven bot touches it.
+// TF2 gives no money to its own bots (CCurrencyPack::MyTouch leaves at IsBot), so a driven bot would stand on the first
+// pack forever, which an AFK player does not. Here the pack goes away when a driven bot touches it.
 
 #define TRIAL_MAX_DEFENDERS 10
 /** Seconds of a started wave before the stretches begin: the robots walk in. */
@@ -425,6 +424,7 @@ static void Trial_Report(const char[] name)
 	{
 		Taunt_Report();
 		Hunt_Report();
+		Look_Report();
 		char list[256], word[16];
 		for (int kind = 0; kind <= view_as<int>(Goal_Walk); kind++)
 		{

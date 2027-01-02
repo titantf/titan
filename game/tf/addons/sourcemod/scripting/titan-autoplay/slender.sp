@@ -306,10 +306,10 @@ static void Slender_Away(int client, const float origin[3], const float boss[3],
 		end[0] = origin[0] + dir[0] * free;
 		end[1] = origin[1] + dir[1] * free;
 		from = end;
-		from[0] -= dir[0] * 64.0; // Nav_Edge looks 64 units ahead
+		from[0] -= dir[0] * 64.0; // Hang_Edge looks 64 units ahead
 		from[1] -= dir[1] * 64.0;
 		float dist = GetVectorDistance(boss, end);
-		if (dist > most && !Nav_Edge(client, from, dir) && !Nav_Edge(client, origin, dir))
+		if (dist > most && !Hang_Edge(client, from, dir) && !Hang_Edge(client, origin, dir))
 		{
 			most = dist;
 			best = end;

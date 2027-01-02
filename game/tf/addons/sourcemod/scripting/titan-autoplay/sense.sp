@@ -13,6 +13,8 @@ enum struct Sight
 	float dist;       // distance to it
 	bool visible;     // seen at the last look
 	float seenAt;     // game time of the last look that saw it
+	float seenPos[3]; // where it was then
+	float noticeAt;   // somebody new comes into sight: it takes a moment to see them
 	int hurtMate;     // userid of the team mate a Medic heals, 0 without one
 	float next;
 }
@@ -27,6 +29,7 @@ void Sense_Reset(int client)
 	g_Sight[client].enemy = INVALID_ENT_REFERENCE;
 	g_Sight[client].visible = false;
 	g_Sight[client].seenAt = -10.0;
+	g_Sight[client].noticeAt = -10.0;
 	g_Sight[client].hurtMate = 0;
 	s_flLeftUntil[client] = 0.0;
 	g_Sight[client].next = GetGameTime() + 0.01 * float(client % 20);
@@ -114,6 +117,25 @@ static void Sense_Offer(int entity, float dist, int near[SENSE_TRACES], float ne
 	}
 }
 
+/** After a while without an enemy the first one is seen 0.05 to 0.25 seconds late, as by a person. */
+static bool Sense_Notices(int client, float now)
+{
+	if (now - g_Sight[client].seenAt < 2.0)
+	{
+		return true;
+	}
+	if (now - g_Sight[client].noticeAt > 1.0)
+	{
+		g_Sight[client].noticeAt = now + 0.05 + GetURandomFloat() * 0.2;
+	}
+	if (now >= g_Sight[client].noticeAt)
+	{
+		return true;
+	}
+	g_Sight[client].next = g_Sight[client].noticeAt;
+	return false;
+}
+
 /** Looks for the nearest enemy in sight; a target keeps for a moment behind cover. */
 void Sense_Look(int client, const float eye[3], const float angles[3])
 {
@@ -166,6 +188,12 @@ void Sense_Look(int client, const float eye[3], const float angles[3])
 	{
 		if (Sense_CanSee(eye, near[i]))
 		{
+			if (!Sense_Notices(client, now))
+			{
+				g_Sight[client].visible = false;
+				return;
+			}
+			Sense_Centre(near[i], g_Sight[client].seenPos);
 			g_Sight[client].enemy = EntIndexToEntRef(near[i]);
 			g_Sight[client].dist = nearDist[i];
 			g_Sight[client].visible = true;

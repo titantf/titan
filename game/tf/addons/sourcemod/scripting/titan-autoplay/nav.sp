@@ -162,6 +162,8 @@ static int Nav_Script()
 	AcceptEntityInput(ent, "RunScriptCode");
 	SetVariantString(NAV_SCRIPT_BAD);
 	AcceptEntityInput(ent, "RunScriptCode");
+	SetVariantString(NAV_SCRIPT_LOOK);
+	AcceptEntityInput(ent, "RunScriptCode");
 	s_iScript = EntIndexToEntRef(ent);
 	return ent;
 }
@@ -178,6 +180,22 @@ static bool Nav_Run(const char[] cmd)
 	SetVariantString(cmd);
 	AcceptEntityInput(ent, "RunScriptCode"); // runs in this frame
 	return s_sReply[0] != '\0';
+}
+
+/** A question of look.sp, in a tick without a route, and its answer. */
+bool Nav_Question(const char[] cmd, char[] reply, int maxlen, float &ms)
+{
+	if (s_iAskTick == GetGameTickCount() || Nav_Areas() <= 0)
+	{
+		return false;
+	}
+	s_iAskTick = GetGameTickCount();
+	s_hProf.Start();
+	bool ok = Nav_Run(cmd);
+	s_hProf.Stop();
+	ms = s_hProf.Time * 1000.0;
+	strcopy(reply, maxlen, s_sReply);
+	return ok;
 }
 
 /** Nav areas on this map; 0 without a nav mesh, -1 while TF2 gives no answer. */
@@ -285,38 +303,6 @@ void Nav_Check(char[] text, int maxlen)
 	{
 		FormatEx(text, maxlen, "%s; longest pair %.1f ms", s_sReply[4], worst);
 	}
-}
-
-/** Did the ask since `fails` find no way? Keeps from where to where for the trial. */
-int Nav_Failed(int fails, const float from[3], const float to[3])
-{
-	if (g_iNavFails == fails)
-	{
-		return 0;
-	}
-	g_vNoWay[0] = from;
-	g_vNoWay[1] = to;
-	return 1;
-}
-
-/**
- * May it run straight at the enemy in sight? Not after 5 seconds in one place: a fence stands between them, or its route
- * leads away from where the run leads to. A Heavy went to and fro like that on Orange Plaza (#1417).
- */
-bool Nav_MayCharge(float stays, float &chargeAt)
-{
-	float now = GetGameTime();
-	if (now < chargeAt)
-	{
-		return false;
-	}
-	if (stays < 5.0 || stays >= now) // since 0 = not measured yet
-	{
-		return true;
-	}
-	chargeAt = now + 8.0;
-	g_iChargeOff++;
-	return false;
 }
 
 /** It hangs on its way to the next point: its next routes go another way, if there is one. */
@@ -465,23 +451,30 @@ bool Nav_Next(int client, const float from[3], float point[3], int &how, bool lo
 	return true;
 }
 
+/** The place `range` units further along the route, on the ground, or its end. False without a route. */
+bool Nav_Ahead(int client, const float from[3], float range, float point[3])
+{
+	point = from;
+	for (int i = g_Route[client].at; i < g_Route[client].len; i++)
+	{
+		float way[3];
+		MakeVectorFromPoints(point, s_vPoint[client][i], way);
+		float dist = GetVectorLength(way);
+		ScaleVector(way, dist > range ? range / dist : 1.0);
+		AddVectors(point, way, point);
+		range -= dist;
+		if (range <= 0.0)
+		{
+			break;
+		}
+	}
+	return g_Route[client].at < g_Route[client].len;
+}
+
 /** Is point `at` one to jump up to, and `from` still below it? */
 static bool Nav_Below(int client, int at, const float from[3])
 {
 	return (s_iHow[client][at] & 15) == NAV_HOW_JUMP && s_vPoint[client][at][2] - from[2] > NAV_STEP;
-}
-
-/** Does the ground end close by in direction `dir` (level, length 1), with a fall that hurts this player? */
-bool Nav_Edge(int client, const float from[3], const float dir[3])
-{
-	float at[3], low[3];
-	at[0] = from[0] + dir[0] * 64.0;
-	at[1] = from[1] + dir[1] * 64.0;
-	at[2] = from[2] + 40.0; // above a stair or a ramp
-	low = at;
-	low[2] = from[2] - Nav_SafeDrop(client);
-	TR_TraceRayFilter(at, low, MASK_PLAYERSOLID, RayType_EndPoint, Nav_NoPlayers);
-	return !TR_DidHit();
 }
 
 /** Can a player walk straight from `from` to `to`? Other players do not count, stairs do. */
