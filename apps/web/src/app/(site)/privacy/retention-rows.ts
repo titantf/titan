@@ -33,7 +33,7 @@ export const RETENTION_ROWS: string[][] = [
 	],
 	[
 		"Database backups",
-		"The encrypted backup copies in Cloudflare R2 and Hong Kong, the older copies and some copies on our server have no fixed deletion date today. Of the copies made automatically before each release, only the two newest stay.",
+		"In Cloudflare R2, the encrypted daily backups are deleted after 14 days and the weekly ones after 56 days; it can take a day longer. The encrypted second copies in Hong Kong, the older copies and some copies on our server have no fixed deletion date today. Of the copies made automatically before each release, only the two newest stay.",
 	],
 	[
 		"Support tickets, reports and appeals, with their replies",
