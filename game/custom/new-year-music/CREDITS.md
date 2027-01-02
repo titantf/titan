@@ -1,7 +1,7 @@
 # New Year music (#7052)
 
-Spawn Music and Dispenser Music: Auld Lang Syne, for a jazz band and an
-orchestra. The sound files are not in git (the repo bans .mp3). They ship on
+Spawn, Dispenser and Upgrade Station Music: Auld Lang Syne, for a jazz band
+and an orchestra. The sound files are not in git (the repo bans .mp3). They ship on
 FastDL from a `content-*` GitHub release: a `content.zip` with a copy of this
 file at its root, uploaded by `.github/workflows/fastdl-content.yml`.
 
@@ -16,6 +16,7 @@ arrangement was copied, and no music service made any of it.
 | --- | --- | --- | --- | --- | --- |
 | `sound/Titan2.1/Content/Items/78/newyear_auld_lang_syne.mp3` | Spawn Music: Auld Lang Syne (Titan New Year 2027) | | | | |
 | `sound/Titan2.1/Content/Items/22/newyear_auld_lang_syne.mp3` | Dispenser Music: Auld Lang Syne (Titan New Year 2027) | | | | |
+| `sound/Titan2.1/Content/Items/81/newyear_auld_lang_syne.mp3` | Upgrade Station Music: Auld Lang Syne (Titan New Year 2027) | | | | |
 
 ## The recordings it is played with
 
@@ -33,7 +34,7 @@ without a fee or a credit. The licence files were read at the commits below on
 
 ## How it was made
 
-`.github/workflows/new-year-music.yml` builds both files from this folder; the
+`.github/workflows/new-year-music.yml` builds the files from this folder; the
 numbers in the table above come from its run.
 
 - The score: `score_opening.py` (orchestra, about 80 beats a minute),
@@ -57,7 +58,7 @@ numbers in the table above come from its run.
   the run when one is wrong.
 
 Levels are those of the Christmas music: the spawn file is about -16 LUFS with a
--3.5 dBFS peak, the dispenser file is mono, about -14 LUFS with a -1 dBFS peak.
+-3.5 dBFS peak (the upgrade station plays the same file), the dispenser file is mono, about -14 LUFS with a -1 dBFS peak.
 Both have no tags.
 
 ## Changing it

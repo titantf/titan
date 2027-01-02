@@ -1,4 +1,4 @@
-"""Turns the stems into the two game files and the zip for FastDL, and ends with 1 when a check fails.
+"""Turns the stems into the game files and the zip for FastDL, and ends with 1 when a check fails.
 
     python3 build.py <stems> <out>
 """
@@ -20,6 +20,8 @@ from mix import BALANCE, LOOP, SIZE, balance, finish, glue, section_loudness
 NAME = "newyear_auld_lang_syne.mp3"
 # folder, item, channels, kbit/s, loudness in LUFS, highest peak in dBFS
 FILES = ((78, "Spawn Music", 2, 128, -16.0, -3.5), (22, "Dispenser Music", 1, 80, -14.0, -1.0))
+# Upgrade Station Music is heard by one player in one place, like Spawn Music: the same file again in its own folder.
+AGAIN = (81, "Upgrade Station Music")
 HERE = Path(__file__).parent
 
 
@@ -91,6 +93,10 @@ def main(stems, out):
         rows.append((path.relative_to(out).as_posix(), f"{item}: Auld Lang Syne (Titan New Year 2027)",
                      f"{'stereo' if channels == 2 else 'mono'} 44.1 kHz, {rate} kbps", f"{LOOP:.2f} s", len(data), result["sha256"]))
         if channels == 2:
+            second = f"sound/Titan2.1/Content/Items/{AGAIN[0]}/{NAME}"
+            (out / second).parent.mkdir(parents=True, exist_ok=True)
+            (out / second).write_bytes(data)
+            rows.append((second, f"{AGAIN[1]}: Auld Lang Syne (Titan New Year 2027)", *rows[-1][2:]))
             picture(out / "spectrogram.png", made, each)
     credits = (HERE / "CREDITS.md").read_text(encoding="utf-8")
     for row in rows:

@@ -3,8 +3,8 @@ name: New Year music
 # Plays titan.tf's own arrangement of Auld Lang Syne (titantf/titan#7052) from the score in game/custom/new-year-music
 # on recorded instruments, all CC0 (the list is in its CREDITS.md). Started by hand, and it releases nothing:
 #   gh workflow run new-year-music.yml --repo titantf/titan --ref main
-# The result is the artifact `auld-lang-syne`: content.zip for a content-* release (fastdl-content.yml), the two game
-# files, CREDITS.md with their length, bytes and sha256, a report and a picture of the sound:
+# The result is the artifact `auld-lang-syne`: content.zip for a content-* release (fastdl-content.yml), the three
+# game files, CREDITS.md with their length, bytes and sha256, a report and a picture of the sound:
 #   gh run download <run id> --repo titantf/titan --name auld-lang-syne --dir <folder>
 # Four jobs side by side play one group of instruments each, the fifth mixes. The run fails on a missing recording, a
 # silent part, clipping, a jump at the loop seam, a wrong length, a note an instrument does not have, and a tune whose
