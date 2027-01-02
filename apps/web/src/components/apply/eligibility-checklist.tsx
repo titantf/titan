@@ -3,11 +3,11 @@ import type {
 	Eligibility,
 	EligibilityCheck,
 } from "@hype/contracts/staff-eligibility";
+import { partSegments } from "@hype/contracts/steps";
 import { cn } from "@hype/ui/lib/utils";
 
 import { DoneMark } from "@/components/steps/done-mark";
 import { CountStepper, DoneStepper } from "@/components/steps/stepper";
-import { partSegments } from "@/components/steps/stepper-model";
 
 import { LinkDiscordButton } from "./link-discord-button";
 

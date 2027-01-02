@@ -1,5 +1,6 @@
 "use client";
 
+import { STATE_WORDS } from "@hype/contracts/steps";
 import { Button } from "@hype/ui/components/button";
 import {
 	SheetDescription,
@@ -12,12 +13,12 @@ import type { ReactNode } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { ClassIcon } from "@/components/core/class-icon";
+import { CountStepper } from "@/components/steps/stepper";
 import { formatNumberFull } from "@/lib/format";
 
 import { StepMarker } from "./step-marker";
-import { STATE_WORDS, type StepView } from "./step-model";
+import type { StepView } from "./step-model";
 import { StepSheet } from "./step-sheet";
-import { CountStepper } from "./stepper";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (

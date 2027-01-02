@@ -1,6 +1,5 @@
 import type {
 	BattlepassDetail,
-	BattlepassProgressView,
 	CampaignSummary,
 	DailiesState,
 	DailyClaimResponse,
@@ -10,14 +9,16 @@ import type {
 	WeeklyClaimResponse,
 	WeeklyPlaytimeTier,
 } from "@hype/contracts/progression";
+import { tierSegments } from "@hype/contracts/steps";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "heroui-native/button";
 import { useEffect } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { ContractRow } from "@/components/contract-row";
 import { CurrencyAmount } from "@/components/currency-amount";
 import { DailyTaskRow } from "@/components/daily-task-row";
+import { PassProgress } from "@/components/pass-progress";
+import { StepRow } from "@/components/timeline";
 import {
 	LinkRow,
 	Pill,
@@ -27,25 +28,16 @@ import {
 	SignInPrompt,
 	StateView,
 } from "@/components/ui";
+import { WeeklyPlaytime } from "@/components/weekly-playtime";
 import { rollback, snapshot } from "@/hooks/optimistic";
 import { type ApiState, useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
-import {
-	resetPassed,
-	weeklyClaimPath,
-	weeklyTierView,
-	withWeeklyClaimed,
-} from "@/lib/dailies";
+import { resetPassed, weeklyClaimPath, withWeeklyClaimed } from "@/lib/dailies";
 import { formatCountdown, formatNumber } from "@/lib/format";
 import { openTarget } from "@/lib/navigate";
-import {
-	currentPass,
-	openContracts,
-	passStage,
-	questNote,
-} from "@/lib/progress";
+import { currentPass, openContracts, questNote } from "@/lib/progress";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -128,46 +120,6 @@ function useClaimWeekly() {
 	});
 }
 
-/** One weekly playtime reward: the hours so far, and Claim when it waits. */
-function WeeklyTier({
-	claiming,
-	onClaim,
-	tier,
-	weeklyHours,
-}: {
-	claiming: boolean;
-	onClaim: () => void;
-	tier: WeeklyPlaytimeTier;
-	weeklyHours: number;
-}) {
-	const view = weeklyTierView(tier, weeklyHours);
-	return (
-		<View className="flex-1 items-center gap-2 rounded-lg border border-border bg-surface p-2">
-			<View
-				accessibilityLabel={`${view.label}. Reward: ${tier.reward}`}
-				accessible
-				className="items-center"
-			>
-				<Text className="font-semibold text-foreground">{tier.hours}h</Text>
-				<Text className="text-center text-foreground text-xs">
-					{tier.reward}
-				</Text>
-				<Text className="text-muted text-xs">{view.text}</Text>
-			</View>
-			{view.claim ? (
-				<Button
-					accessibilityLabel={`Claim ${tier.reward} for ${tier.hours} hours played`}
-					isDisabled={claiming}
-					onPress={onClaim}
-					size="sm"
-				>
-					<Button.Label>Claim</Button.Label>
-				</Button>
-			) : null}
-		</View>
-	);
-}
-
 function Dailies({ state }: { state: DailiesState }) {
 	const claim = useClaimDaily();
 	const claimWeekly = useClaimWeekly();
@@ -190,10 +142,9 @@ function Dailies({ state }: { state: DailiesState }) {
 				<Text className="text-foreground text-sm">
 					Streak day {state.streak.day} of {state.streak.maxDay}
 				</Text>
-				<ProgressBar
-					goal={state.streak.maxDay}
-					label="Activity streak"
-					progress={state.streak.day}
+				<StepRow
+					label={`Activity streak: day ${state.streak.day} of ${state.streak.maxDay}`}
+					segments={tierSegments(state.streak.day, state.streak.maxDay, 0)}
 				/>
 			</View>
 			<View className="border-border border-t">
@@ -208,65 +159,12 @@ function Dailies({ state }: { state: DailiesState }) {
 				))}
 			</View>
 			<SectionTitle>Weekly playtime</SectionTitle>
-			<View className="flex-row gap-2 px-4">
-				{state.weekly.map((tier) => (
-					<WeeklyTier
-						claiming={claimWeekly.isPending}
-						key={tier.key}
-						onClaim={() => claimWeekly.mutate(tier.key)}
-						tier={tier}
-						weeklyHours={state.weeklyHours}
-					/>
-				))}
-			</View>
-		</View>
-	);
-}
-
-function PassProgress({
-	detail,
-	progress,
-}: {
-	detail: BattlepassDetail;
-	progress: BattlepassProgressView;
-}) {
-	const { levels, maxLevel } = detail;
-	const stage = passStage(progress, maxLevel);
-	if (stage === "empty") {
-		return (
-			<Text className="px-4 text-muted text-sm">
-				This battle pass has no levels yet.
-			</Text>
-		);
-	}
-	const level = (
-		<Text className="text-foreground text-sm">
-			Level {Math.min(progress.level, maxLevel)} of {maxLevel}
-		</Text>
-	);
-	if (stage === "done") {
-		return (
-			<View className="gap-2 px-4">
-				{level}
-				<Text className="text-muted text-xs">Every level reached.</Text>
-			</View>
-		);
-	}
-	const next = levels.find((l) => l.level === progress.level + 1);
-	return (
-		<View className="gap-2 px-4">
-			{level}
-			<ProgressBar
-				goal={progress.xpPerLevel}
-				label={`XP toward level ${progress.level + 1}`}
-				progress={progress.xp}
+			<WeeklyPlaytime
+				claiming={claimWeekly.isPending}
+				onClaim={(key) => claimWeekly.mutate(key)}
+				tiers={state.weekly}
+				weeklyHours={state.weeklyHours}
 			/>
-			<Text className="text-muted text-xs">
-				{formatNumber(progress.xp)} / {formatNumber(progress.xpPerLevel)} XP
-				{next && next.items.length > 0
-					? ` · next: ${next.items.map((i) => i.name).join(", ")}`
-					: ""}
-			</Text>
 		</View>
 	);
 }

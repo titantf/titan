@@ -1,4 +1,4 @@
-// Test data of the shared progress bar (#5177) for the Web shots workflow,
+// Test data of the shared timeline (#5177, #7003) for the Web shots workflow,
 // sets of web-shots-contracts.mjs over the live contracts and campaigns.
 //   steps-none   three contracts just taken, two class contracts locked and
 //                nothing done for them, campaigns with no step done
@@ -7,8 +7,10 @@
 //                and every campaign finished
 //   withdraw-none, withdraw-part, withdraw-done
 //                what a withdrawal needs, on /bank/withdraw
-// A mission's page has none, two or all four of its chests in the steps sets.
+// A mission's page has none, two or all four of its chests in the steps sets,
+// and web-shots-stages.mjs adds the battle pass, community goals and dailies.
 import { bank } from "./web-shots-bank.mjs";
+import { stages } from "./web-shots-stages.mjs";
 
 const HOUR_MS = 3_600_000;
 const ago = (hours) => new Date(Date.now() - hours * HOUR_MS).toISOString();
@@ -130,7 +132,9 @@ const PAID = { done: [2, 3, 4, 5], none: [], part: [2, 3] };
 const MISSIONS = ["mvm_ma_ep13_3_v3_nor_default"];
 
 const steps = (viewer, state) => () => ({
+	pages: stages(state).pages,
 	reads: {
+		...stages(state).reads,
 		"/api/challenges/hub": (live) => ({
 			...live,
 			categories: campaignsIn(live.categories, state),

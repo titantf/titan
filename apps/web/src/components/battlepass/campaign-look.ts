@@ -149,23 +149,23 @@ export function openingTier(
 	return best;
 }
 
-/** Share of the pass reached, 0 to 100. */
-export function passProgress(reached: number, maxLevel: number): number {
-	if (!(maxLevel > 0)) {
-		return 0;
-	}
-	return Math.min(100, Math.max(0, (reached / maxLevel) * 100));
-}
-
 /**
- * The tiers reached with the part of the next one its XP makes, for the bar:
- * tier 2 with 40 of 100 XP is 2.4.
+ * The XP on the way to the next tier, or null when none counts: signed out, all
+ * tiers reached, or the pass is over or still to come.
  */
-export const tiersWithXp = (
-	reached: number,
-	{ xp, xpPerLevel }: Pick<BattlepassProgressView, "xp" | "xpPerLevel">
-): number =>
-	xpPerLevel > 0 ? reached + Math.min(1, xp / xpPerLevel) : reached;
+export const xpOnWay = (
+	campaign: Pick<CampaignSummary, "ended" | "startsAt">,
+	progress: BattlepassProgressView | null,
+	maxLevel: number,
+	now = Date.now()
+): { have: number; need: number } | null =>
+	progress &&
+	progress.level < maxLevel &&
+	progress.xpPerLevel > 0 &&
+	!campaign.ended &&
+	hasStarted(campaign, now)
+		? { have: progress.xp, need: progress.xpPerLevel }
+		: null;
 
 /** Every reward on the pass. */
 export const countRewards = (levels: readonly BattlepassLevel[]): number =>
@@ -233,19 +233,27 @@ export function passWhen(
 
 const STATE_WORDS: Record<TierState, string> = {
 	ahead: "not reached",
-	earned: "earned",
+	earned: "done",
 	missed: "not reached, the pass has ended",
 	next: "your next tier",
 	open: "",
 	waiting: "the pass has not started",
 };
 
-/** What a screen reader hears for a tier: "Tier 5, earned, 3 rewards: …". */
-export function tierWords(level: BattlepassLevel, state: TierState): string {
+/** What a screen reader hears for a tier: "Tier 5 of 50, done, 3 rewards…". */
+export function tierWords(
+	level: BattlepassLevel,
+	state: TierState,
+	maxLevel: number,
+	here = false
+): string {
 	const top = headline(level.items);
-	const parts = [`Tier ${level.level}`];
+	const parts = [`Tier ${level.level} of ${maxLevel}`];
 	if (STATE_WORDS[state]) {
 		parts.push(STATE_WORDS[state]);
+	}
+	if (here) {
+		parts.push("you are here");
 	}
 	const n = level.items.length;
 	parts.push(

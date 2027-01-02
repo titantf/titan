@@ -1,14 +1,14 @@
 import type { DailiesState } from "@hype/contracts/progression";
-import { Badge } from "@hype/ui/components/badge";
+import { type Level, levelsAt } from "@hype/contracts/steps";
 import { Button } from "@hype/ui/components/button";
 import { TodoMark } from "@/components/site/section-count";
-import { CountStepper } from "@/components/steps/stepper";
+import { Timeline } from "@/components/steps/timeline";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { Section } from "./section";
-import { itemLine, tierProgress } from "./weekly-playtime-model";
+import { itemLine } from "./weekly-playtime-model";
 
-type TierKey = DailiesState["weekly"][number]["key"];
+type Tier = DailiesState["weekly"][number];
 
 /**
  * The weekly 10/25/50 h rewards with the in-game hours so far (#1206). Only
@@ -26,11 +26,53 @@ export function WeeklyPlaytime({
 	/** "Claim all" is collecting these too: no second claim of the same one. */
 	busy?: boolean;
 	/** The tier being claimed, if any. */
-	claiming?: TierKey | null;
-	onClaim?: (tier: TierKey) => void;
+	claiming?: Tier["key"] | null;
+	onClaim?: (tier: Tier["key"]) => void;
 	tiers: DailiesState["weekly"];
 	weeklyHours: number;
 }) {
+	// A collected tier stays reached when the hours of the last 7 days drop.
+	const { lead, levels } = levelsAt(
+		tiers.map(({ hours }) => hours),
+		Math.max(
+			weeklyHours,
+			...tiers.map(({ claimed, hours }) => (claimed ? hours : 0))
+		)
+	);
+	const ahead = levels.findIndex(({ state }) => state === "next");
+	const stops = tiers.map((tier, i) => ({
+		...(levels[i] as Level),
+		id: tier.key,
+		over: (
+			<span className="font-semibold tabular-nums">
+				<TodoMark
+					className="mr-1.5 align-middle"
+					id={tier.key}
+					kinds={["weekly-reward"]}
+				/>
+				{i === ahead ? `${weeklyHours} / ${tier.hours} h` : `${tier.hours} h`}
+			</span>
+		),
+		under: (
+			<>
+				{tier.items.map((item) => (
+					<span
+						className="block font-medium"
+						key={item.name}
+						style={{ color: qualityTextColor(item.quality) }}
+					>
+						{itemLine(item)}
+					</span>
+				))}
+				<TierStatus
+					busy={busy}
+					claiming={claiming ?? null}
+					onClaim={onClaim}
+					tier={tier}
+				/>
+			</>
+		),
+	}));
 	return (
 		<Section
 			action={
@@ -41,59 +83,13 @@ export function WeeklyPlaytime({
 			description="Hours played on titan.tf game servers in the last 7 days. A reward reached while you play is added at once; one that is waiting can be claimed here, no need to join a server. You can get each reward once a week: it opens again every Monday."
 			title="Weekly playtime"
 		>
-			<ul className="divide-y">
-				{tiers.map((tier) => {
-					const progress = tierProgress(tier, weeklyHours);
-					return (
-						<li className="space-y-2 px-3 py-2.5 text-sm" key={tier.key}>
-							<div className="flex items-start justify-between gap-3">
-								<span className="flex min-w-0 flex-col">
-									<span>
-										Play {tier.hours} hours in 7 days
-										<TodoMark
-											className="ml-1.5 align-middle"
-											id={tier.key}
-											kinds={["weekly-reward"]}
-										/>
-									</span>
-									<span className="text-xs">
-										{tier.items.map((item, i) => (
-											<span key={item.name}>
-												{i > 0 ? (
-													<span className="text-muted-foreground"> + </span>
-												) : null}
-												<span
-													className="font-medium"
-													style={{ color: qualityTextColor(item.quality) }}
-												>
-													{itemLine(item)}
-												</span>
-											</span>
-										))}
-									</span>
-								</span>
-								<TierStatus
-									busy={busy}
-									claiming={claiming ?? null}
-									onClaim={onClaim}
-									tier={tier}
-								/>
-							</div>
-							<div className="flex items-center gap-2">
-								<CountStepper
-									className="flex-1"
-									label={`Play ${tier.hours} hours in 7 days`}
-									max={tier.hours}
-									value={progress.hours}
-								/>
-								<span className="w-20 shrink-0 text-right text-muted-foreground text-xs tabular-nums">
-									{progress.text}
-								</span>
-							</div>
-						</li>
-					);
-				})}
-			</ul>
+			<Timeline
+				className="px-3 pb-3"
+				label="Weekly playtime"
+				lead={lead}
+				noun="Tier"
+				stops={stops}
+			/>
 		</Section>
 	);
 }
@@ -105,25 +101,22 @@ function TierStatus({
 	tier,
 }: {
 	busy: boolean;
-	claiming: TierKey | null;
-	onClaim?: (tier: TierKey) => void;
-	tier: DailiesState["weekly"][number];
+	claiming: Tier["key"] | null;
+	onClaim?: (tier: Tier["key"]) => void;
+	tier: Tier;
 }) {
 	if (tier.claimed) {
-		return <Badge>Collected</Badge>;
+		return <span className="block text-muted-foreground">Collected</span>;
 	}
-	if (tier.claimable && onClaim) {
-		return (
-			<Button
-				aria-label={`Claim the ${tier.hours} hour reward`}
-				className="shrink-0"
-				disabled={busy || claiming !== null}
-				onClick={() => onClaim(tier.key)}
-				size="xs"
-			>
-				{claiming === tier.key ? "Claiming…" : "Claim"}
-			</Button>
-		);
-	}
-	return <Badge variant="outline">In progress</Badge>;
+	return tier.claimable && onClaim ? (
+		<Button
+			aria-label={`Claim the ${tier.hours} hour reward`}
+			className="mt-1.5"
+			disabled={busy || claiming !== null}
+			onClick={() => onClaim(tier.key)}
+			size="xs"
+		>
+			{claiming === tier.key ? "Claiming…" : "Claim"}
+		</Button>
+	) : null;
 }

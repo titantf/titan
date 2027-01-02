@@ -1,5 +1,6 @@
 "use client";
 
+import { STATE_WORDS, type StepState, shareOf } from "@hype/contracts/steps";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
@@ -11,14 +12,8 @@ import {
 	StepMarker,
 	TotalMark,
 } from "@/components/steps/step-marker";
-import {
-	foldWindow,
-	STATE_WORDS,
-	type StepState,
-	stepStates,
-} from "@/components/steps/step-model";
+import { foldWindow, stepStates } from "@/components/steps/step-model";
 import { CountStepper, DoneStepper } from "@/components/steps/stepper";
-import { shareOf } from "@/components/steps/stepper-model";
 
 import { LocalTime } from "./hub-clock";
 import { describeRule } from "./law-words";
@@ -140,14 +135,20 @@ function Step({
 	const detail = words ? detailOf(step, words.sentence, words.notes) : "";
 	return (
 		<li className="flex gap-2.5">
-			<div className="flex w-7 shrink-0 flex-col items-center gap-1">
+			<div className="flex w-7 shrink-0 flex-col items-center">
 				<StepMarker
 					goal={task?.goal ?? 0}
 					n={ordered ? n : null}
 					progress={task?.progress ?? 0}
 					state={state}
 				/>
-				{link ? <StepLink solid={state === "done"} /> : null}
+				{link ? (
+					<StepLink
+						goal={task?.goal ?? 0}
+						progress={task?.progress ?? 0}
+						state={state}
+					/>
+				) : null}
 			</div>
 			<div className="min-w-0 flex-1 space-y-1 pt-1 pb-3">
 				<div className="flex items-start justify-between gap-3">
@@ -251,6 +252,7 @@ export function PackSteps({
 						segments={steps.map(({ goal, progress, step }, i) => ({
 							done: states[i] === "done",
 							id: keyOf(step, i),
+							locked: states[i] === "locked",
 							share: states[i] === "current" ? shareOf(progress, goal) : null,
 						}))}
 					/>

@@ -1,7 +1,7 @@
 /*
  * Battle pass, part 1 of 5 (imported in order by battlepass.css): the
  * shared colours of every part and the hero poster (kicker, title, chips,
- * the stamped seal, the buy panel, the ticket and the XP strip).
+ * the stamped seal, the buy panel, the ticket and the tiers).
  */
 @layer components {
 	.bp-hero,
@@ -14,6 +14,17 @@
 		--bp-paper-dim: #f3ede1;
 		--bp-ink: #221d16;
 		--bp-accent-ink: color-mix(in oklab, var(--bp-accent) 52%, #000);
+		/* The timeline (@hype/site steps/timeline.css) in the season's colour. */
+		--tl-now: var(--bp-accent);
+		--tl-done: var(--bp-accent);
+		--tl-on-now: var(--bp-on-accent);
+		--tl-on-done: var(--bp-on-accent);
+	}
+	.bp-hero {
+		--tl-track: rgb(255 255 255 / 0.24);
+		--tl-off: rgb(255 255 255 / 0.6);
+		--tl-ink: #fff;
+		--tl-ink-off: rgb(255 255 255 / 0.85);
 	}
 	.dark :is(.bp-hero, .bp-track, .bpc-pass, .bpc-posters) {
 		--bp-paper: #2c2931;
@@ -334,9 +345,9 @@
 	}
 
 	/*
-	 * XP to the next tier: a punched strip, one notch per tenth, on the poster's
-	 * own dark foot. The slab's art stops above it, so the words, the swords and
-	 * the empty part of the bar are never on a picture.
+	 * XP to the next tier and the tiers round it, on the poster's own dark foot.
+	 * The slab's art stops above it, so the words, the swords and the line are
+	 * never on a picture.
 	 */
 	.bp-hero-xp {
 		display: flex;
@@ -367,38 +378,5 @@
 	}
 	.bp-xp-count {
 		font-variant-numeric: tabular-nums;
-	}
-	.bp-xp {
-		position: relative;
-		height: 0.95rem;
-		overflow: hidden;
-		background: #34343f;
-		border-radius: 9999px;
-	}
-	.bp-xp::after {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		content: "";
-		background: repeating-linear-gradient(
-			90deg,
-			transparent 0 calc(10% - 2px),
-			rgb(0 0 0 / 0.42) calc(10% - 2px) 10%
-		);
-	}
-	.bp-xp-fill {
-		display: block;
-		width: var(--bp-xp);
-		height: 100%;
-		background: var(--bp-accent);
-		border-radius: inherit;
-		box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35);
-		transition: width 600ms var(--micro-out);
-		animation: bp-fill 1100ms var(--micro-out) 150ms backwards;
-	}
-	@keyframes bp-fill {
-		from {
-			width: 0;
-		}
 	}
 }

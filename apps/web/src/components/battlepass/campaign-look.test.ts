@@ -13,14 +13,13 @@ import {
 	headline,
 	isBigTier,
 	openingTier,
-	passProgress,
 	passWhen,
 	qualityRank,
 	rewardWords,
 	tierState,
-	tiersWithXp,
 	tierWords,
 	topRewards,
+	xpOnWay,
 } from "./campaign-look";
 
 const item = (key: string, quality: string, name = key): RewardItem => ({
@@ -156,12 +155,15 @@ describe("counts and progress", () => {
 		expect(countRewards(levels)).toBe(7);
 	});
 
-	test("progress is a clamped share of the pass", () => {
-		expect(passProgress(2, 4)).toBe(50);
-		expect(passProgress(9, 4)).toBe(100);
-		expect(passProgress(1, 0)).toBe(0);
-		expect(tiersWithXp(2, { xp: 40, xpPerLevel: 100 })).toBe(2.4);
-		expect(tiersWithXp(2, { xp: 0, xpPerLevel: 100 })).toBe(2);
+	test("XP counts only while the pass runs and has a tier left", () => {
+		const pass = { ended: false, startsAt: "2026-12-01T00:00:00Z" };
+		const mine = { level: 2, maxSwords: 0, swords: 0, xp: 40, xpPerLevel: 100 };
+		const now = Date.parse("2026-12-09T00:00:00Z");
+		expect(xpOnWay(pass, mine, 4, now)).toEqual({ have: 40, need: 100 });
+		expect(xpOnWay(pass, mine, 2, now)).toBeNull();
+		expect(xpOnWay(pass, null, 4, now)).toBeNull();
+		expect(xpOnWay({ ...pass, ended: true }, mine, 4, now)).toBeNull();
+		expect(xpOnWay(pass, mine, 4, 0)).toBeNull();
 	});
 
 	test("top rewards: rarest first, one per name (its first tier)", () => {
@@ -233,17 +235,17 @@ describe("passWhen", () => {
 describe("tierWords", () => {
 	test("tier, state and the reward it leads with", () => {
 		const [, two] = levels;
-		expect(two && tierWords(two, "earned")).toBe(
-			"Tier 2, earned, 3 rewards, led by Epic b"
+		expect(two && tierWords(two, "earned", 4, true)).toBe(
+			"Tier 2 of 4, done, you are here, 3 rewards, led by Epic b"
 		);
-		expect(two && tierWords(two, "missed")).toBe(
-			"Tier 2, not reached, the pass has ended, 3 rewards, led by Epic b"
+		expect(two && tierWords(two, "missed", 4)).toBe(
+			"Tier 2 of 4, not reached, the pass has ended, 3 rewards, led by Epic b"
 		);
-		expect(two && tierWords(two, "open")).toBe(
-			"Tier 2, 3 rewards, led by Epic b"
+		expect(two && tierWords(two, "open", 4)).toBe(
+			"Tier 2 of 4, 3 rewards, led by Epic b"
 		);
-		expect(two && tierWords(two, "waiting")).toBe(
-			"Tier 2, the pass has not started, 3 rewards, led by Epic b"
+		expect(two && tierWords(two, "waiting", 4)).toBe(
+			"Tier 2 of 4, the pass has not started, 3 rewards, led by Epic b"
 		);
 	});
 });

@@ -236,6 +236,7 @@ describe("LegendsFight", () => {
 		for (const tier of LEGEND_TIERS) {
 			expect(html).toContain(tier.label);
 		}
+		expect(words).toContain("Tier 4 of 4, not started.");
 		expect(html).toContain("Fight news");
 	});
 

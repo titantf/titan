@@ -1,3 +1,4 @@
+import { partSegments } from "@hype/contracts/steps";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -8,7 +9,6 @@ import { Count } from "@/components/contracts-hub/task-bar";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { DoneMark } from "@/components/steps/done-mark";
 import { CountStepper, DoneStepper, Stepper } from "@/components/steps/stepper";
-import { partSegments } from "@/components/steps/stepper-model";
 import { TAP_LINE } from "@/lib/tap-area";
 
 import { Padlock } from "./lock-art";
@@ -143,13 +143,19 @@ function LineBar({ steps }: { steps: readonly LockStep[] }) {
 	const [first] = steps;
 	if (steps.length > 1) {
 		return (
-			<Stepper className="w-16 shrink-0" segments={segmentsOf(steps)} thin />
+			<Stepper
+				className="w-20 shrink-0"
+				room={4}
+				segments={segmentsOf(steps)}
+				thin
+			/>
 		);
 	}
 	return first?.count ? (
 		<CountStepper
-			className="w-16 shrink-0"
+			className="w-20 shrink-0"
 			max={first.count.need}
+			room={4}
 			thin
 			value={first.count.have}
 		/>

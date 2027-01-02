@@ -6,6 +6,7 @@ import type {
 } from "@hype/contracts/guild-contracts";
 import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail, GuildSummary } from "@hype/contracts/guilds";
+import { percentOf } from "@hype/contracts/steps";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
@@ -17,7 +18,6 @@ import { MEDAL_NAMES } from "@/components/guilds-hq/words";
 import type { BrowserResponse } from "@/components/servers/types";
 import { RelativeTime } from "@/components/site/relative-time";
 import { CountStepper } from "@/components/steps/stepper";
-import { percentOf } from "@/components/steps/stepper-model";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";

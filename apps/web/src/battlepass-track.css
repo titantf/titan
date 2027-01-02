@@ -1,19 +1,18 @@
 /*
  * Battle pass, part 2 of 5 (imported in order by battlepass.css): the
- * track of tiers, its lanes, the lit rail with a punched hole per tier,
- * milestone hexes and the you-are-here frame.
+ * track of tiers, its lanes and the column of the current tier. The line and
+ * its nodes are the site's timeline (@hype/site steps/timeline.css).
  */
 @layer components {
 	/* ------------------------------------------------------------------ */
 	/* The track.                                                          */
 	/* ------------------------------------------------------------------ */
 	.bp-track {
-		--bp-mark: 1.6rem;
+		--bp-mark: 1.75rem;
 		--bp-lane: 9.75rem;
-		--bp-railh: 3rem;
+		--bp-railh: 3.5rem;
 		--bp-col: 7.25rem;
-		--bp-tiercol: 3rem;
-		--bp-rail-off: color-mix(in oklab, var(--foreground) 13%, transparent);
+		--bp-tiercol: 3.25rem;
 		position: relative;
 		display: grid;
 		grid-template-columns: 2.75rem minmax(0, 1fr);
@@ -116,121 +115,35 @@
 		background: color-mix(in oklab, var(--bp-accent) 12%, transparent);
 	}
 
-	/* The rail: lit up to the XP earned; each tier a hole punched in it. */
-	.bp-rail {
-		position: relative;
-		display: grid;
-		place-items: center;
-	}
-	.bp-rail::before,
-	.bp-rail::after {
-		position: absolute;
-		top: 50%;
-		left: 0;
-		height: 6px;
-		content: "";
-		translate: 0 -50%;
-	}
-	.bp-rail::before {
-		right: 0;
-		background: var(--bp-rail-off);
-	}
-	.bp-rail::after {
-		width: var(--fill);
-		background: var(--bp-accent);
-	}
-	.bp-hole {
-		position: relative;
-		z-index: 1;
-		display: grid;
-		place-items: center;
-		width: 2.1rem;
-		height: 2.1rem;
-		font-size: 0.8rem;
-		font-weight: 800;
+	/* Over a tier: its number, and on the current one the XP. */
+	.bp-here {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		align-self: center;
+		justify-self: center;
+		font-size: 0.75rem;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
+		line-height: 1rem;
 		color: var(--muted-foreground);
-		background: var(--card);
-		border: 2px dashed color-mix(in oklab, var(--foreground) 26%, transparent);
+		white-space: nowrap;
+	}
+	.bp-here-xp {
+		padding: 0.1rem 0.5rem;
+		font-weight: 700;
+		color: var(--bp-on-accent);
+		background: var(--bp-accent);
 		border-radius: 9999px;
 	}
-	.bp-tier[data-reached] .bp-hole {
-		color: var(--bp-on-accent);
-		background: var(--bp-accent);
-		border: 2px solid var(--bp-accent);
-		box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
+	:is(.bp-tier, .bpc-tier)[data-current] {
+		background: color-mix(in oklab, var(--bp-accent) 12%, var(--card));
+		border-radius: 1rem;
 	}
-	/* Milestones: a struck hex instead of a hole. */
-	.bp-tier[data-milestone] .bp-hole {
-		width: 2.6rem;
-		height: 2.85rem;
-		font-size: 0.95rem;
-		color: var(--foreground);
-		background: color-mix(in oklab, var(--foreground) 16%, var(--card));
-		border: 0;
-		border-radius: 0;
-		clip-path: polygon(
-			50% 0,
-			93.3% 25%,
-			93.3% 75%,
-			50% 100%,
-			6.7% 75%,
-			6.7% 25%
-		);
-	}
-	.bp-tier[data-current] .bp-hole {
-		outline: 3px solid color-mix(in oklab, var(--bp-accent) 38%, transparent);
-		outline-offset: 3px;
-	}
-
-	/* You are here: a frame round the column, a tab on top. */
-	.bp-tier[data-current]::before {
-		position: absolute;
-		inset: calc(var(--bp-mark) - 1px) 0.05rem -0.35rem;
-		z-index: 1;
-		pointer-events: none;
-		content: "";
-		border: 2px solid var(--bp-accent);
-		border-radius: 0.9rem;
-	}
-	.bp-tier[data-current] .bp-here {
-		align-self: end;
-		justify-self: center;
-		padding: 0.2rem 0.6rem 0.18rem;
-		font-size: 0.62rem;
-		font-weight: 800;
-		line-height: 1.2;
-		color: var(--bp-on-accent);
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		white-space: nowrap;
-		background: var(--bp-accent);
-		border-radius: 0.4rem 0.4rem 0 0;
-	}
-
-	/* Newly reached while watching: punched. */
-	.bp-tier[data-punch] .bp-hole {
-		animation: bp-punch 620ms var(--micro-spring) both;
-	}
-	/* A reached milestone: the hex filled in the accent. */
-	.bp-tier[data-milestone][data-reached] .bp-hole {
-		color: var(--bp-on-accent);
-		background:
-			linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 50%),
-			var(--bp-accent);
-		box-shadow: none;
-	}
-	@keyframes bp-punch {
-		0% {
-			opacity: 0.3;
-			scale: 1.7;
-		}
-		60% {
-			opacity: 1;
-			scale: 0.9;
-		}
-		100% {
-			scale: 1;
+	/* Its node has the number: the XP takes the room. */
+	@media (min-width: 40rem) {
+		:is(.bp-tier, .bpc-tier)[data-current] .bp-here-tier {
+			display: none;
 		}
 	}
 }

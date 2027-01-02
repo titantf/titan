@@ -1,4 +1,5 @@
 import { fullNumber } from "@hype/contracts/number-format";
+import { Stepper } from "@hype/site/components/steps/stepper";
 import { cn } from "cn";
 
 import type { LiveGoal } from "../lib/live-events";
@@ -49,12 +50,12 @@ export function GoalCard({
 				aria-valuemin={0}
 				aria-valuenow={shown}
 				aria-valuetext={`${shown}% done`}
-				className="mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10"
+				className="mt-3"
 				role="progressbar"
 			>
-				<span
-					className="ln-live-accent block h-full rounded-full transition-[width] duration-500"
-					style={{ width: `${shown}%` }}
+				<Stepper
+					lead={shown / 100}
+					segments={[{ done: shown >= 100, id: "goal", share: null }]}
 				/>
 			</div>
 			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">

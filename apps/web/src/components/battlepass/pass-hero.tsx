@@ -1,5 +1,6 @@
 "use client";
 
+import { tierSegments } from "@hype/contracts/steps";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
@@ -12,13 +13,16 @@ import {
 	seasonColor,
 	seasonTitle,
 } from "@/components/seasons/season-look";
+import { Stepper } from "@/components/steps/stepper";
 import {
 	formatCountdown,
 	isComplete,
+	isMilestone,
 	PASS_TIERS,
 	tierProgress,
 	unlocksOnPurchase,
 	xpToNext,
+	xpWords,
 } from "./pass-look";
 import type { PassData } from "./types";
 import "@/seasons.css";
@@ -36,8 +40,8 @@ function useNow(): number {
 /**
  * The top of /battlepass, built like a major-update poster: a night stage
  * with a slab of the season's own colour behind, the month in big painted
- * type, the tier reached struck on a paper ticket, the XP bar to the next
- * tier and the true time left. Premium shows as a rubber stamp once owned,
+ * type, the tier reached struck on a paper ticket, the timeline of the
+ * tiers and the true time left. Premium shows as a rubber stamp once owned,
  * else a ticket-shaped button with the credit price.
  *
  * `onBuyPremium` gets the button, so the page can start the purchase and,
@@ -132,38 +136,30 @@ export function PassHero({
 						<strong>Pass complete.</strong> Every tier is yours this season.
 					</p>
 				) : (
-					<>
-						<div className="bp-xp-line">
-							<span>
-								<strong>
-									<CurrencyAmount
-										amount={xpToNext(pass)}
-										currency="battlepass-xp"
-									/>
-								</strong>{" "}
-								to tier {pass.tier + 1}
-							</span>
-							<span className="bp-xp-count">
+					<div className="bp-xp-line">
+						<span>
+							<strong>
 								<CurrencyAmount
-									amount={pass.xpIntoTier}
+									amount={xpToNext(pass)}
 									currency="battlepass-xp"
-								/>{" "}
-								/ <Num value={pass.xpPerTier} />
-							</span>
-						</div>
-						<div
-							aria-label={`Tier ${pass.tier + 1} progress`}
-							aria-valuemax={100}
-							aria-valuemin={0}
-							aria-valuenow={Math.round(pct)}
-							className="bp-xp"
-							role="progressbar"
-							style={{ "--bp-xp": `${pct}%` } as CSSProperties}
-						>
-							<span className="bp-xp-fill" />
-						</div>
-					</>
+								/>
+							</strong>{" "}
+							to tier {pass.tier + 1}
+						</span>
+						<span className="bp-xp-count">
+							<CurrencyAmount
+								amount={pass.xpIntoTier}
+								currency="battlepass-xp"
+							/>{" "}
+							/ <Num value={pass.xpPerTier} />
+						</span>
+					</div>
 				)}
+				<Stepper
+					label={`Tier ${pass.tier} of ${PASS_TIERS}${complete ? "" : `, ${xpWords(pass.xpIntoTier, pass.xpPerTier)}`}`}
+					numbers
+					segments={tierSegments(pass.tier, PASS_TIERS, pct / 100, isMilestone)}
+				/>
 			</div>
 		</header>
 	);

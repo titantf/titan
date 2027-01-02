@@ -1,7 +1,9 @@
-import { PLUS_TIERS, type PlusTier } from "@hype/contracts/plus-tiers";
+import { PLUS_TIERS } from "@hype/contracts/plus-tiers";
+import { type Level, levelsAt } from "@hype/contracts/steps";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
+
+import { Timeline } from "@/components/steps/timeline";
 
 import { crestTint, PlusCrest } from "./plus-crest";
 import {
@@ -20,12 +22,16 @@ export interface PlusLoyaltyProps {
 
 /**
  * Plus page section for a signed-in player: their crest, how long they have
- * had Titan+, and where they stand on the ladder of eight crests from one
+ * had Titan+, and where they stand on the timeline of eight crests from one
  * month to five years. Progress only: reaching a tier grants nothing else.
  */
 export function PlusLoyalty({ months, active }: PlusLoyaltyProps) {
 	const p = plusLoyalty(months);
 	const paused = !active && p.tier !== null;
+	const { levels } = levelsAt(
+		PLUS_TIERS.map((t) => t.months),
+		p.months
+	);
 
 	return (
 		<section
@@ -52,8 +58,32 @@ export function PlusLoyalty({ months, active }: PlusLoyaltyProps) {
 						in advance and the free trial are not included.
 					</p>
 
-					<Ladder loyalty={p} />
-					<PhoneList loyalty={p} />
+					<Timeline
+						className="mt-6 [--tl-min:5rem]"
+						label="Loyalty crests"
+						noun="Crest"
+						stops={PLUS_TIERS.map((t, i) => ({
+							...(levels[i] as Level),
+							art: (
+								<PlusCrest locked={p.months < t.months} size={32} tier={t.id} />
+							),
+							id: t.id,
+							over: <span className="font-semibold">{t.name}</span>,
+							under: (
+								<>
+									<span className="block text-muted-foreground tabular-nums">
+										{milestoneLabel(t.months)}
+									</span>
+									{p.tier?.id === t.id ? (
+										<span className="font-semibold">You</span>
+									) : null}
+									{p.next?.id === t.id
+										? `${formatTenure(p.monthsToNext)} to go`
+										: null}
+								</>
+							),
+						}))}
+					/>
 				</div>
 			</div>
 		</section>
@@ -61,7 +91,7 @@ export function PlusLoyalty({ months, active }: PlusLoyaltyProps) {
 }
 
 /**
- * Your crest, big, on a panel tinted in its metal. Beside the ladder from `lg`
+ * Your crest, big, on a panel tinted in its metal. Beside the timeline from `lg`
  * only: on a tablet the eight crests need the whole width (#5073).
  */
 function Hero({
@@ -128,7 +158,6 @@ function HeroProgress({
 			</p>
 		);
 	}
-	const plural = p.monthsToNext === 1 ? "" : "s";
 	return (
 		<div className="relative w-full max-w-52 space-y-1.5">
 			<div
@@ -150,147 +179,12 @@ function HeroProgress({
 				) : (
 					<>
 						<strong className="font-semibold">
-							{p.monthsToNext} month{plural}
+							{formatTenure(p.monthsToNext)}
 						</strong>{" "}
 						to {p.next.name}
 					</>
 				)}
 			</p>
 		</div>
-	);
-}
-
-/** 0 to 1 along the track, which runs from the first crest's centre to the last one's. */
-export function trackFill(loyalty: PlusLoyaltyState): number {
-	const n = PLUS_TIERS.length;
-	const at = loyalty.tier ? loyalty.tier.index - 1 : -1;
-	if (at < 0) {
-		return 0;
-	}
-	if (at >= n - 1) {
-		return 1;
-	}
-	return (at + loyalty.stepProgress) / (n - 1);
-}
-
-function stepLabel(tier: PlusTier, months: number): string {
-	if (months >= tier.months) {
-		return "Unlocked";
-	}
-	const left = tier.months - months;
-	return `${left} month${left === 1 ? "" : "s"} to go`;
-}
-
-/** Desktop and tablet: eight crests on a track that fills up to you. */
-function Ladder({ loyalty: p }: { loyalty: PlusLoyaltyState }) {
-	return (
-		<div className="relative mt-6 hidden md:block">
-			<div
-				aria-hidden
-				className="absolute top-[22px] right-[calc(100%/16)] left-[calc(100%/16)] h-[3px] rounded-full bg-foreground/10"
-			>
-				<div
-					className="h-full rounded-full bg-foreground/70 transition-[width] duration-700"
-					style={{ width: `${trackFill(p) * 100}%` }}
-				/>
-			</div>
-			<ol aria-label="Loyalty crests" className="relative grid grid-cols-8">
-				{PLUS_TIERS.map((t) => {
-					const reached = p.months >= t.months;
-					const isCurrent = p.tier?.id === t.id;
-					return (
-						<li
-							aria-current={isCurrent ? "step" : undefined}
-							className="flex flex-col items-center gap-1.5 px-1 pb-2"
-							data-tier={t.id}
-							key={t.id}
-						>
-							<span
-								className={cn(
-									"grid size-[46px] place-items-center rounded-full bg-card",
-									isCurrent &&
-										"ring-2 ring-foreground ring-offset-2 ring-offset-card"
-								)}
-							>
-								<PlusCrest
-									className={cn(!reached && "opacity-90")}
-									locked={!reached}
-									size={40}
-									tier={t.id}
-								/>
-							</span>
-							<span
-								className={cn(
-									"font-semibold text-xs",
-									!reached && "text-muted-foreground"
-								)}
-							>
-								{t.name}
-							</span>
-							<span className="text-[11px] text-muted-foreground tabular-nums">
-								{milestoneLabel(t.months)}
-							</span>
-							<span
-								className={cn(
-									"whitespace-nowrap text-[10px] uppercase tracking-wide",
-									isCurrent ? "font-semibold" : "text-muted-foreground",
-									!(isCurrent || p.next?.id === t.id) && "invisible"
-								)}
-							>
-								{isCurrent ? "You" : stepLabel(t, p.months)}
-							</span>
-						</li>
-					);
-				})}
-			</ol>
-		</div>
-	);
-}
-
-/** Phones: the same ladder as a list. */
-function PhoneList({ loyalty: p }: { loyalty: PlusLoyaltyState }) {
-	return (
-		<ol
-			aria-label="Loyalty crests"
-			className="mt-5 divide-y rounded-lg bg-tint md:hidden"
-		>
-			{PLUS_TIERS.map((t) => {
-				const reached = p.months >= t.months;
-				const isCurrent = p.tier?.id === t.id;
-				return (
-					<li
-						aria-current={isCurrent ? "step" : undefined}
-						className={cn(
-							"flex items-center gap-3 px-3 py-2.5",
-							isCurrent && "bg-foreground/[0.05]"
-						)}
-						key={t.id}
-					>
-						<PlusCrest locked={!reached} size={36} tier={t.id} />
-						<div className="min-w-0 flex-1">
-							<p className="flex items-baseline gap-2 font-semibold text-sm">
-								{t.name}
-								<span className="font-normal text-muted-foreground text-xs tabular-nums">
-									after {formatTenure(t.months)}
-								</span>
-								{isCurrent ? (
-									<span className="ml-auto font-medium text-[10px] uppercase tracking-wide">
-										You
-									</span>
-								) : null}
-							</p>
-							{reached ? null : (
-								<p className="text-muted-foreground text-xs">
-									{stepLabel(t, p.months)}
-								</p>
-							)}
-						</div>
-						{reached && !isCurrent ? (
-							<CheckIcon aria-label="Unlocked" className="size-4 shrink-0" />
-						) : null}
-					</li>
-				);
-			})}
-		</ol>
 	);
 }

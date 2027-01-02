@@ -12,6 +12,7 @@ import { PictureLabel } from "@/components/core/picture-label";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type { BattlepassLevel } from "@/components/progression/types";
+import { StepRail } from "@/components/steps/step-node";
 import { prefersReducedMotion } from "@/lib/a11y";
 import {
 	cardName,
@@ -21,6 +22,7 @@ import {
 	tierState,
 	tierWords,
 } from "./campaign-look";
+import { tierStep, xpWords } from "./pass-look";
 import { RewardCard } from "./reward-card";
 import "@/battlepass.css";
 
@@ -49,12 +51,12 @@ const reducedMotion = () =>
 const pickId = (level: number, index: number) => `${level}:${index}`;
 
 /**
- * Every tier of a campaign pass in a row that scrolls sideways (on a phone
- * too): every reward of a tier as a card (reward-card.tsx), and under it the
- * rail, lit up to the player's tier, with the tier's number punched through. A
- * tier is as wide as its rewards need; rare tiers get bigger tiles. Picking
- * a reward shows it in the showcase; the arrow keys step reward by reward,
- * the arrow buttons tier by tier. Styles: `.bpc-track` in
+ * Every tier of a campaign pass on one timeline (#7003): every reward of a
+ * tier as a card (reward-card.tsx), its node under it, and the line filled up
+ * to the XP earned. It scrolls sideways; on a phone it runs down the screen
+ * with the line at the left. A tier is as wide as its rewards need; rare tiers
+ * get bigger tiles. Picking a reward shows it in the showcase; the arrow keys
+ * step reward by reward, the arrow buttons tier by tier. Styles: `.bpc-track` in
  * battlepass-campaign-track.css.
  */
 export function CampaignTrack({
@@ -66,6 +68,7 @@ export function CampaignTrack({
 	selected,
 	picked,
 	onSelect,
+	xp = null,
 	className,
 }: {
 	levels: readonly BattlepassLevel[];
@@ -80,6 +83,8 @@ export function CampaignTrack({
 	/** Key of the reward shown in the showcase. */
 	picked: string | null;
 	onSelect: (level: number, key: string | null) => void;
+	/** On the way to the next tier, null when nothing counts. */
+	xp?: { have: number; need: number } | null;
 	className?: string;
 }) {
 	const scroller = useRef<HTMLDivElement>(null);
@@ -122,13 +127,24 @@ export function CampaignTrack({
 			box.scrollLeft +
 			elRect.width / 2 -
 			box.clientWidth / 2;
+		const top =
+			elRect.top -
+			boxRect.top +
+			box.scrollTop +
+			elRect.height / 2 -
+			box.clientHeight / 2;
 		const first = !shown.current;
 		shown.current = true;
-		const inView = elRect.left >= boxRect.left && elRect.right <= boxRect.right;
+		const inView =
+			elRect.left >= boxRect.left &&
+			elRect.right <= boxRect.right &&
+			elRect.top >= boxRect.top &&
+			elRect.bottom <= boxRect.bottom;
 		if (first || !inView) {
 			box.scrollTo({
 				behavior: first || reducedMotion() ? "instant" : "smooth",
 				left,
+				top,
 			});
 		}
 	}, [selected, picked]);
@@ -194,13 +210,14 @@ export function CampaignTrack({
 							current={current?.level === level.level ? current.key : null}
 							ended={ended}
 							key={level.level}
-							last={level.level === maxLevel}
 							level={level}
+							maxLevel={maxLevel}
 							onKeyDown={onKeyDown}
 							onSelect={onSelect}
 							reached={reached}
 							selected={level.level === selected}
 							started={started}
+							xp={xp}
 						/>
 					))}
 				</ol>
@@ -210,8 +227,8 @@ export function CampaignTrack({
 }
 
 /**
- * One tier on the track: a card per reward (each a button), over its stop on
- * the rail. The last tier's cards wear the 2026 gradient.
+ * One tier on the track: a card per reward (each a button), over its node on
+ * the line. The last tier's cards wear the 2026 gradient.
  */
 function TierStop({
 	level,
@@ -219,43 +236,56 @@ function TierStop({
 	ended,
 	started,
 	big,
-	last,
+	maxLevel,
 	selected,
 	current,
 	onSelect,
 	onKeyDown,
+	xp,
 }: {
 	level: BattlepassLevel;
 	reached: number | null;
 	ended: boolean;
 	started: boolean;
 	big: boolean;
-	/** The pass's last tier. */
-	last: boolean;
+	maxLevel: number;
 	selected: boolean;
 	/** Key of the picked reward when this is the picked tier. */
 	current: string | null;
 	onSelect: (level: number, key: string | null) => void;
 	onKeyDown: (e: KeyboardEvent) => void;
+	xp: { have: number; need: number } | null;
 }) {
 	const state = tierState(level.level, reached, ended, started);
 	const here = reached !== null && level.level === reached;
+	const step = tierStep(
+		level.level,
+		reached,
+		maxLevel,
+		xp ? xp.have / xp.need : 0,
+		ended || !started
+	);
+	const now = step.state === "current";
 	const n = level.items.length;
 	return (
 		<li
-			aria-label={tierWords(level, state)}
+			aria-label={tierWords(level, state, maxLevel, here)}
 			className="bpc-tier"
 			data-big={big ? "" : undefined}
-			data-current={here ? "" : undefined}
-			data-final={last ? "" : undefined}
+			data-current={here || now ? "" : undefined}
+			data-final={level.level === maxLevel ? "" : undefined}
 			data-level={level.level}
-			data-lit={state === "earned" ? "" : undefined}
 			data-selected={selected ? "" : undefined}
 			data-state={state}
 			style={{ "--bpc-n": Math.max(1, n) } as CSSProperties}
 		>
-			<span aria-hidden="true" className="bpc-here">
-				{here ? "You are here" : null}
+			<span aria-hidden="true" className="bp-here">
+				<span className="bp-here-tier">Tier {level.level}</span>
+				{here || now ? (
+					<span className="bp-here-xp">
+						{now && xp ? xpWords(xp.have, xp.need) : "You are here"}
+					</span>
+				) : null}
 			</span>
 			<div className="bpc-card">
 				<ul className="bpc-items">
@@ -288,9 +318,17 @@ function TierStop({
 					))}
 				</ul>
 			</div>
-			<span aria-hidden="true" className="bpc-rail">
-				<span className="bpc-hole">{level.level}</span>
-			</span>
+			<StepRail
+				after={step.after}
+				before={step.before}
+				big={big}
+				className="bpc-rail"
+				down="phone"
+				mark={level.level}
+				reached={step.reached}
+				share={step.share}
+				state={state === "missed" ? "locked" : step.state}
+			/>
 		</li>
 	);
 }

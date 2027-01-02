@@ -3,23 +3,22 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { PlusLoyalty, trackFill } from "./plus-loyalty";
-import { plusLoyalty } from "./plus-loyalty-model";
+import { PlusLoyalty } from "./plus-loyalty";
 
-const CURRENT_TIER = /<li aria-current="step"[^>]*data-tier="([a-z]+)"/g;
+const CURRENT_TIER = /<li aria-current="step"[\s\S]*?data-tier="([a-z]+)"/g;
 const TAGS = /<[^>]+>/g;
 
 const render = (months: number, active = true) =>
 	renderToStaticMarkup(<PlusLoyalty active={active} months={months} />);
 
-/** The desktop ladder's current tier(s), from `aria-current` + `data-tier`. */
+/** The current crest(s), from `aria-current` and the `data-tier` in it. */
 const currentTiers = (html: string) =>
 	[...html.matchAll(CURRENT_TIER)].map((m) => m[1]);
 
 const text = (html: string) => html.replace(TAGS, " ").replace(/\s+/g, " ");
 
 describe("PlusLoyalty", () => {
-	test("marks the player's own place on the ladder", () => {
+	test("marks the player's own place on the timeline", () => {
 		const html = render(14);
 		expect(currentTiers(html)).toEqual(["gold"]);
 		const t = text(html);
@@ -27,7 +26,7 @@ describe("PlusLoyalty", () => {
 		expect(t).toContain("10 months to Platinum");
 		// The next step says how far it is; one marker says "You".
 		expect(t).toContain("10 months to go");
-		expect(html.match(/>You</g)?.length).toBe(2); // ladder + phone list
+		expect(html.match(/>You</g)?.length).toBe(1);
 	});
 
 	test("before the first month: no crest yet, one month to Steel", () => {
@@ -47,8 +46,10 @@ describe("PlusLoyalty", () => {
 
 	test("the top tier", () => {
 		const html = render(61);
-		expect(currentTiers(html)).toEqual(["titan"]);
-		expect(text(html)).toContain("The top crest.");
+		const t = text(html);
+		expect(t).toContain("Crest 8 of 8, done.");
+		expect(t).toContain("The top crest.");
+		expect(html.match(/>You</g)?.length).toBe(1);
 	});
 
 	test("promises no rewards for a tier", () => {
@@ -56,13 +57,5 @@ describe("PlusLoyalty", () => {
 		for (const word of ["reward", "frame", "nameplate", "banner", "trail"]) {
 			expect(t).not.toContain(word);
 		}
-	});
-
-	test("the track fills up to the player", () => {
-		expect(trackFill(plusLoyalty(0))).toBe(0);
-		expect(trackFill(plusLoyalty(1))).toBe(0);
-		expect(trackFill(plusLoyalty(12))).toBeCloseTo(3 / 7);
-		expect(trackFill(plusLoyalty(18))).toBeCloseTo((3 + 0.5) / 7);
-		expect(trackFill(plusLoyalty(99))).toBe(1);
 	});
 });

@@ -4,14 +4,18 @@ import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
+import { StepRail } from "@/components/steps/step-node";
 import { prefersReducedMotion } from "@/lib/a11y";
 import {
 	isMilestone,
-	railFill,
+	PASS_TIERS,
 	rewardState,
 	rippleDelays,
 	tierLabel,
+	tierProgress,
+	tierStep,
 	unlocksOnPurchase,
+	xpWords,
 } from "./pass-look";
 import { PassRewardTile } from "./pass-reward";
 import type { PassData } from "./types";
@@ -24,15 +28,14 @@ const reducedMotion = () =>
 
 /**
  * The 50-tier track, a strip of ticket stubs. On a wide screen it scrolls
- * sideways: Free stubs on top, Premium below, the tier rail between them,
- * lit up to the XP earned. On a phone each tier is a row (tier, free,
+ * sideways: Free stubs on top, Premium below, the timeline between them,
+ * filled up to the XP earned. On a phone each tier is a row (tier, free,
  * premium) in a list that scrolls in its own box, the current tier pinned.
- * Either way it opens on "you are here". Milestones (every tenth tier) are
+ * Either way it opens on the current tier. Milestones (every tenth tier) are
  * wider; tier 50 holds the season badge.
  *
- * Plays two moments by itself when `pass` changes live: tiers newly reached
- * get punched, and when premium arrives the reached premium stubs unlock in
- * a ripple along the track. Styles: `.bp-track` in battlepass.css.
+ * When premium arrives live, the reached premium stubs unlock in a ripple
+ * along the track. Styles: `.bp-track` in battlepass.css.
  */
 export function PassTrack({
 	pass,
@@ -47,7 +50,6 @@ export function PassTrack({
 	// Premium bought while watching: the reached premium stubs ripple open.
 	const before = useRef(pass);
 	const [ripple, setRipple] = useState<Map<number, number> | null>(null);
-	const [punched, setPunched] = useState<Set<number> | null>(null);
 	const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 	useEffect(() => () => timers.current.forEach(clearTimeout), []);
 	useEffect(() => {
@@ -60,14 +62,6 @@ export function PassTrack({
 			timers.current.push(
 				setTimeout(() => setRipple(null), (delays.at(-1) ?? 0) + 900)
 			);
-		}
-		if (pass.tier > prev.tier) {
-			const fresh = new Set<number>();
-			for (let t = prev.tier + 1; t <= pass.tier; t += 1) {
-				fresh.add(t);
-			}
-			setPunched(fresh);
-			timers.current.push(setTimeout(() => setPunched(null), 900));
 		}
 	}, [pass]);
 
@@ -132,7 +126,13 @@ export function PassTrack({
 			>
 				<ol className="bp-tiers">
 					{pass.tiers.map((row) => {
-						const current = row.tier === pass.tier;
+						const step = tierStep(
+							row.tier,
+							pass.tier,
+							PASS_TIERS,
+							tierProgress(pass) / 100
+						);
+						const current = step.state === "current";
 						const reached = row.tier <= pass.tier;
 						const milestone = isMilestone(row.tier);
 						const delay = ripple?.get(row.tier);
@@ -143,17 +143,18 @@ export function PassTrack({
 								data-current={current ? "" : undefined}
 								data-final={row.tier === 50 ? "" : undefined}
 								data-milestone={milestone ? "" : undefined}
-								data-punch={punched?.has(row.tier) ? "" : undefined}
 								data-reached={reached ? "" : undefined}
 								data-tier={row.tier}
 								key={row.tier}
-								style={
-									{ "--fill": `${railFill(row.tier, pass)}%` } as CSSProperties
-								}
 							>
 								<span className="sr-only">{tierLabel(pass, row)}</span>
 								<span aria-hidden="true" className="bp-here">
-									{current ? "You are here" : null}
+									<span className="bp-here-tier">Tier {row.tier}</span>
+									{current ? (
+										<span className="bp-here-xp">
+											{xpWords(pass.xpIntoTier, pass.xpPerTier)}
+										</span>
+									) : null}
 								</span>
 								<span aria-hidden="true" className="bp-cell" data-lane="free">
 									<PassRewardTile
@@ -163,9 +164,17 @@ export function PassTrack({
 										state={rewardState(pass, row, "free")}
 									/>
 								</span>
-								<span aria-hidden="true" className="bp-rail">
-									<span className="bp-hole">{row.tier}</span>
-								</span>
+								<StepRail
+									after={step.after}
+									before={step.before}
+									big={milestone}
+									className="bp-rail"
+									down="phone"
+									mark={row.tier}
+									reached={step.reached}
+									share={step.share}
+									state={step.state}
+								/>
 								<span
 									aria-hidden="true"
 									className="bp-cell"

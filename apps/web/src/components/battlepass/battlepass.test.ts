@@ -9,12 +9,12 @@ import {
 	isMilestone,
 	lockedTiers,
 	REWARD_MARK,
-	railFill,
 	rewardAmount,
 	rewardState,
 	rippleDelays,
 	tierLabel,
 	tierProgress,
+	tierStep,
 	unlocksOnPurchase,
 	xpToNext,
 } from "./pass-look";
@@ -83,14 +83,19 @@ describe("progress", () => {
 		expect(xpToNext(makePass({ xpIntoTier: 2499.2 }))).toBe(1);
 	});
 
-	test("the rail lights up to between the tier reached and the next", () => {
-		const pass = makePass();
-		expect(railFill(1, pass)).toBe(100);
-		expect(railFill(17, pass)).toBe(100);
-		expect(railFill(18, pass)).toBe(12);
-		expect(railFill(19, pass)).toBe(0);
-		expect(railFill(1, makePass({ tier: 0, xpIntoTier: 0 }))).toBe(0);
-		expect(railFill(50, makePass({ tier: 50 }))).toBe(100);
+	test("the line is filled up to the XP earned", () => {
+		const at = (tier: number, here: number | null, share = 0.62) => {
+			const step = tierStep(tier, here, 50, share);
+			return [step.state, step.before, step.after];
+		};
+		expect(at(16, 17)).toEqual(["done", 1, 1]);
+		expect(at(17, 17)).toEqual(["current", 1, 0.62]);
+		expect(at(18, 17)).toEqual(["next", 0.62, 0]);
+		expect(at(19, 17)).toEqual(["next", 0, 0]);
+		expect(at(1, 0)).toEqual(["current", null, 0]);
+		expect(at(1, null)).toEqual(["next", null, 0]);
+		expect(at(50, 50)).toEqual(["done", 1, null]);
+		expect(tierStep(17, 17, 50, 0.62, true).state).toBe("done");
 	});
 });
 
@@ -184,13 +189,13 @@ describe("labels", () => {
 	test("say the tier, whether reached and both rewards", () => {
 		const pass = makePass();
 		expect(tierLabel(pass, row(pass, 16))).toBe(
-			"Tier 16, reached, free reward 500 credits, claimed, premium reward Party Hat, locked"
+			"Tier 16 of 50, done, free reward 500 credits, claimed, premium reward Party Hat, locked"
 		);
 		expect(tierLabel(pass, row(pass, 17))).toBe(
-			"Tier 17, reached, you are here, no free reward, premium reward Party Hat, locked"
+			"Tier 17 of 50, done, you are here, no free reward, premium reward Party Hat, locked"
 		);
 		expect(tierLabel(makePass({ premium: true }), row(pass, 20))).toBe(
-			"Tier 20, not reached, milestone, free reward 500 credits, premium reward Party Hat"
+			"Tier 20 of 50, not reached, milestone, free reward 500 credits, premium reward Party Hat"
 		);
 	});
 });

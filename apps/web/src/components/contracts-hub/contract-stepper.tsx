@@ -1,5 +1,5 @@
+import { partSegments, type Segment } from "@hype/contracts/steps";
 import { CountStepper, Stepper } from "@/components/steps/stepper";
-import { partSegments, type Segment } from "@/components/steps/stepper-model";
 
 import { Count } from "./task-bar";
 import type { HubContract, HubTask } from "./types";

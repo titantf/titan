@@ -111,7 +111,7 @@ async function expectBurning(page: Page, mode: "cpu" | "gpu") {
 					(fire) => fire.mode === mode && fire.filled > 0.12 && !fire.plain
 				).length
 		)
-		.toBeGreaterThanOrEqual(25);
+		.toBeGreaterThanOrEqual(8);
 	const before = await readFires(page);
 	// Each one moves on; a slow machine needs longer for all of them.
 	await expect

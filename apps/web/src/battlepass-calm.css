@@ -7,15 +7,12 @@
 	/* Calm versions.                                                      */
 	/* ------------------------------------------------------------------ */
 	@media (prefers-reduced-motion: reduce) {
-		.bp-xp-fill,
 		.bp-buy,
 		.bp-stub,
 		.bp-stub-art {
 			transition: none;
 		}
-		.bp-xp-fill,
 		.bp-seal[data-stamp],
-		.bp-tier[data-punch] .bp-hole,
 		.bp-stub-unlock,
 		.bp-stub-body::after,
 		:is(.bp-tier, .bpc-tier)[data-final] .bp-stub {
@@ -42,13 +39,7 @@
 	html[data-quiet] :is(.bp-ticket, .bp-seal) {
 		rotate: 0deg;
 	}
-	html[data-quiet]
-		:is(
-			.bp-xp-fill,
-			.bp-seal[data-stamp],
-			.bp-tier[data-punch] .bp-hole,
-			.bp-stub-unlock
-		),
+	html[data-quiet] :is(.bp-seal[data-stamp], .bp-stub-unlock),
 	html[data-quiet] .bp-stub-body::after,
 	html[data-quiet]
 		:is(.bp-tier, .bpc-tier)[data-final]

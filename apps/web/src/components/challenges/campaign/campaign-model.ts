@@ -4,14 +4,13 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { fullNumber } from "@hype/contracts/number-format";
 import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
-
 import {
+	type Segment,
 	STATE_WORDS,
 	type StepState,
-	stepStates,
-	stepsLeft,
-} from "@/components/steps/step-model";
-import type { Segment } from "@/components/steps/stepper-model";
+} from "@hype/contracts/steps";
+
+import { stepStates, stepsLeft } from "@/components/steps/step-model";
 
 import { isIn, startsAt, waitsForEvent } from "../hub-search";
 import type {

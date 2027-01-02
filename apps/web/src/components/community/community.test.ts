@@ -4,17 +4,10 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	boostBannerText,
-	clampPercent,
-	formatCompact,
 	freshlyReached,
 	laggingTrack,
-	meterMax,
-	meterPosition,
 	nextMilestone,
-	nextMilestoneText,
-	passTime,
 	percentOf,
-	qualifyThreshold,
 	seasonQualifyText,
 	shownPercent,
 	weeklyQualifyText,
@@ -38,53 +31,12 @@ const ms = (
 	...extra,
 });
 
-describe("formatCompact", () => {
-	test("small numbers stay whole with commas", () => {
-		expect(formatCompact(0)).toBe("0");
-		expect(formatCompact(1284)).toBe("1,284");
-		expect(formatCompact(9999)).toBe("9,999");
-	});
-	test("thousands, millions, billions", () => {
-		expect(formatCompact(12_400)).toBe("12.4K");
-		expect(formatCompact(31_200_000)).toBe("31.2M");
-		expect(formatCompact(50_000_000)).toBe("50M");
-		expect(formatCompact(2_500_000_000)).toBe("2.5B");
-		// Three digits keep one decimal too (the shared rule).
-		expect(formatCompact(999_999)).toBe("999.9K");
-		expect(formatCompact(150_400_000)).toBe("150.4M");
-	});
-	test("rounds down so a total never reads as the goal early", () => {
-		expect(formatCompact(49_960_000)).toBe("49.9M");
-		expect(formatCompact(1_099_999)).toBe("1M");
-	});
-	test("bad input", () => {
-		expect(formatCompact(Number.NaN)).toBe("0");
-		expect(formatCompact(-12_400)).toBe("-12.4K");
-	});
-});
-
-describe("percent clamping", () => {
+describe("percents", () => {
 	test("percentOf is unclamped and safe", () => {
 		expect(percentOf(31_200_000, 50_000_000)).toBeCloseTo(62.4);
 		expect(percentOf(80, 50)).toBe(160);
 		expect(percentOf(5, 0)).toBe(0);
 		expect(percentOf(-5, 10)).toBe(0);
-	});
-	test("clamps to 0 and the meter's end", () => {
-		expect(clampPercent(-3)).toBe(0);
-		expect(clampPercent(Number.NaN)).toBe(0);
-		expect(clampPercent(62)).toBe(62);
-		expect(clampPercent(130)).toBe(100);
-	});
-	test("stretch: the meter runs past 100", () => {
-		expect(clampPercent(130, 150)).toBe(130);
-		expect(clampPercent(170, 150)).toBe(150);
-		expect(meterMax([ms(50, true), ms(100, false), ms(150, false)])).toBe(150);
-		expect(meterMax([ms(20, true), ms(125, false)])).toBe(125);
-		expect(meterMax([ms(50, false)])).toBe(100);
-		expect(meterPosition(75, 150)).toBe(50);
-		expect(meterPosition(100, 125)).toBe(80);
-		expect(meterPosition(400, 150)).toBe(100);
 	});
 	test("shown percent rounds down", () => {
 		expect(shownPercent(99.6)).toBe(99);
@@ -97,11 +49,9 @@ describe("next milestone", () => {
 	test("the lowest not reached, in any order", () => {
 		const list = [ms(150, false), ms(50, true), ms(100, false)];
 		expect(nextMilestone(list)?.percent).toBe(100);
-		expect(nextMilestoneText(list)).toBe("100%, 100 reward");
 	});
 	test("null once all are reached", () => {
 		expect(nextMilestone([ms(50, true), ms(100, true)])).toBeNull();
-		expect(nextMilestoneText([ms(50, true)])).toBe("All milestones reached");
 	});
 	test("freshly reached since the last look", () => {
 		const list = [ms(20, true), ms(40, true), ms(60, true), ms(80, false)];
@@ -121,11 +71,6 @@ describe("qualify text", () => {
 			YOU_QUALIFY_RE
 		);
 		expect(weeklyQualifyText(null, "damage")).toMatch(SIGN_IN_RE);
-	});
-	test("weekly threshold is max(1, 0.1% of the goal)", () => {
-		expect(qualifyThreshold(50_000_000)).toBe(50_000);
-		expect(qualifyThreshold(300)).toBe(1);
-		expect(qualifyThreshold(0)).toBe(1);
 	});
 	test("season", () => {
 		expect(
@@ -179,10 +124,5 @@ describe("boost banner and tracks", () => {
 		});
 		expect(laggingTrack([t("a", 80), t("b", 75), t("c", 37)])?.id).toBe("c");
 		expect(laggingTrack([t("a", 60), t("b", 62), t("c", 58)])).toBeNull();
-	});
-	test("stamp timing follows the fill", () => {
-		expect(passTime(0, 1800)).toBe(0);
-		expect(passTime(1, 1800)).toBe(1800);
-		expect(passTime(0.5, 1800)).toBeLessThan(900);
 	});
 });

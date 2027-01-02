@@ -1,9 +1,9 @@
 /**
- * Pure helpers for the community goals look: numbers, meter maths and copy.
+ * Pure helpers for the community goals look: numbers and copy.
  * No React here, so `community.test.ts` runs them as is.
  */
 
-import { compactNumber, fullNumber } from "@hype/contracts/number-format";
+import { fullNumber } from "@hype/contracts/number-format";
 import { SEASON_QUALIFY_HOURS } from "@hype/contracts/season-goal";
 
 import type { CommunityMilestone, CommunityTrack } from "./types";
@@ -13,49 +13,12 @@ export function formatWhole(n: number): string {
 	return Number.isFinite(n) ? fullNumber(Math.floor(n)) : "0";
 }
 
-/**
- * 31.2M, 50M, 12.4K, 9,999: the site-wide rule (`@hype/contracts/number-format`).
- * One decimal, rounded down, so a total never reads as the goal before it
- * is: 49,960,000 is "49.9M", not "50M".
- */
-export const formatCompact = (n: number): string => compactNumber(n);
-
 /** How far `current` is towards `goal`, in percent. Unclamped: 160 is fine. */
 export function percentOf(current: number, goal: number): number {
 	if (!(Number.isFinite(current) && Number.isFinite(goal)) || goal <= 0) {
 		return 0;
 	}
 	return Math.max(0, (current / goal) * 100);
-}
-
-/**
- * A percent the meter can draw: 0 to `max`. `max` is the end of the meter,
- * past 100 when there are stretch milestones (150 weekly, 125 season).
- */
-export function clampPercent(percent: number, max = 100): number {
-	if (!Number.isFinite(percent) || percent <= 0) {
-		return 0;
-	}
-	return Math.min(percent, Math.max(max, 0));
-}
-
-/** The meter's end: 100, or the highest stretch milestone past it. */
-export function meterMax(milestones: Pick<CommunityMilestone, "percent">[]) {
-	let max = 100;
-	for (const m of milestones) {
-		if (Number.isFinite(m.percent) && m.percent > max) {
-			max = m.percent;
-		}
-	}
-	return max;
-}
-
-/** Where on the meter (0 to 100% of its width) a percent sits. */
-export function meterPosition(percent: number, max: number): number {
-	if (max <= 0) {
-		return 0;
-	}
-	return (clampPercent(percent, max) / max) * 100;
 }
 
 /** The percent shown in words: rounded down, so 99.6 is "99%". */
@@ -77,12 +40,6 @@ export function nextMilestone<T extends CommunityMilestone>(
 	return sortMilestones(milestones).find((m) => !m.reached) ?? null;
 }
 
-/** "100%, Legendary chest", or "All milestones reached". */
-export function nextMilestoneText(milestones: CommunityMilestone[]): string {
-	const next = nextMilestone(milestones);
-	return next ? `${next.percent}%, ${next.reward}` : "All milestones reached";
-}
-
 /** Milestones reached now that were not in `before` (percents). */
 export function freshlyReached<T extends CommunityMilestone>(
 	before: ReadonlySet<number>,
@@ -91,11 +48,6 @@ export function freshlyReached<T extends CommunityMilestone>(
 	return sortMilestones(milestones).filter(
 		(m) => m.reached && !before.has(m.percent)
 	);
-}
-
-/** The least a player must add to qualify for the weekly goal. */
-export function qualifyThreshold(goal: number): number {
-	return Math.max(1, Math.ceil(Math.max(0, goal) * 0.001));
 }
 
 /** "Add 1,200 more damage to qualify", or the qualified line. */
@@ -185,13 +137,4 @@ export function laggingTrack(tracks: CommunityTrack[]): CommunityTrack | null {
 		}
 	}
 	return avg - (pcts[low] ?? 0) > 10 ? (tracks[low] ?? null) : null;
-}
-
-/**
- * When (ms into a fill of `duration`) the fill passes `at` of its final
- * width, for an ease-out cubic fill. Reached milestones stamp as it passes.
- */
-export function passTime(at: number, duration: number): number {
-	const p = Math.min(1, Math.max(0, at));
-	return Math.round((1 - (1 - p) ** (1 / 3)) * duration);
 }

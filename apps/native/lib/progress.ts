@@ -8,6 +8,7 @@ import type {
 	MyContract,
 	QuestSummary,
 } from "@hype/contracts/progression";
+import { type Level, shareOf, tierSegments } from "@hype/contracts/steps";
 
 import { formatCountdown } from "./format";
 
@@ -40,6 +41,37 @@ export function passStage(
 		return "empty";
 	}
 	return progress.level >= maxLevel ? "done" : "climbing";
+}
+
+/**
+ * The levels of a pass on the timeline: the one reached is the current one,
+ * and the line from it is as full as its XP. Before the first level, `lead` is
+ * how far that one is.
+ */
+export function passStops(
+	{
+		level,
+		xp,
+		xpPerLevel,
+	}: Pick<BattlepassProgressView, "level" | "xp" | "xpPerLevel">,
+	maxLevel: number
+): { lead: number; stops: (Level & { id: string; mark: number })[] } {
+	const way = shareOf(xp, xpPerLevel);
+	return {
+		lead: level > 0 ? 1 : way,
+		stops: tierSegments(level, maxLevel, way).map(
+			({ done, id, reached = false, share }, i) => {
+				const open = share === null ? "next" : "current";
+				return {
+					id,
+					mark: i + 1,
+					reached,
+					share: done ? 1 : (share ?? 0),
+					state: done ? "done" : open,
+				};
+			}
+		),
+	};
 }
 
 const SCOPE_NOTE: Record<NonNullable<QuestSummary["scope"]>, string> = {

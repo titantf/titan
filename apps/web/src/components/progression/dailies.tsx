@@ -7,13 +7,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { CurrencyText } from "@/components/core/currency-amount";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { GemsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { ItemPicture } from "@/components/items/item-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TodoMark } from "@/components/site/section-count";
 import { AuthorAvatar } from "@/components/social/author";
+import { CountStepper } from "@/components/steps/stepper";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 import {
 	streakIntensity,
@@ -52,38 +56,41 @@ const CHEST_IMAGE = "images/items/miscellaneous/chest.png";
 /** How often an open page looks for a reset, and asks for the new state after it. */
 const RESET_CHECK_MS = 30_000;
 
-function StreakPearls({ state }: { state: DailiesState }) {
+/** The day the next post counts as, and what it pays. */
+function PostingStreak({ streak }: { streak: DailiesState["streak"] }) {
+	const day = Math.max(1, streak.day);
+	const next = streak.pearls.find(({ done }) => !done);
 	return (
-		<div className="grid grid-cols-3 gap-2 p-3">
-			{state.streak.pearls.map((p, i) => (
-				<div
-					className={cn(
-						"flex flex-col items-center gap-1 rounded-lg bg-tint px-2 py-3",
-						p.done && "bg-muted"
+		<div className="space-y-2 px-3 pb-3 text-sm">
+			<p className="flex flex-wrap items-baseline justify-between gap-x-3">
+				<span className="font-medium tabular-nums">
+					Day {day} of {streak.maxDay}
+				</span>
+				<span className="text-muted-foreground text-xs">
+					{next?.gems ? (
+						<>
+							Next post: <CurrencyAmount amount={next.gems} currency="gems" />
+						</>
+					) : (
+						"Your first post starts it"
 					)}
-					// biome-ignore lint/suspicious/noArrayIndexKey: day numbers repeat (7 → 1); position is the identity
-					key={i}
+				</span>
+			</p>
+			<CountStepper max={streak.maxDay} value={day - 1} />
+			{next?.chest ? (
+				<p
+					className="flex items-center justify-end gap-2 font-medium text-xs"
+					style={{ color: qualityTextColor(next.chest.quality) }}
 				>
-					<span className="flex size-9 items-center justify-center rounded-full border font-mono text-sm tabular-nums">
-						{p.done ? <CheckIcon className="size-4" /> : p.gems}
-					</span>
-					<span className="text-muted-foreground text-xs">Day {p.day}</span>
-					{p.chest ? (
-						<span
-							className="flex flex-col items-center gap-1 text-center font-medium text-xs"
-							style={{ color: qualityTextColor(p.chest.quality) }}
-						>
-							<ItemPicture
-								alt=""
-								className="size-10"
-								item={{ image: CHEST_IMAGE, itemId: null, ...p.chest }}
-								preview={false}
-							/>
-							+ {p.chest.name}
-						</span>
-					) : null}
-				</div>
-			))}
+					<ItemPicture
+						alt=""
+						className="size-10"
+						item={{ image: CHEST_IMAGE, itemId: null, ...next.chest }}
+						preview={false}
+					/>
+					+ {next.chest.name}
+				</p>
+			) : null}
 		</div>
 	);
 }
@@ -369,7 +376,7 @@ export function Dailies({
 					description={`Post once a day to climb the ${data.streak.maxDay}-day streak. Day 1 pays 10 gems and each day after it 10 more. Day ${data.streak.maxDay} also gives an Uncommon Chest.`}
 					title="Posting streak"
 				>
-					<StreakPearls state={data} />
+					<PostingStreak streak={data.streak} />
 				</Section>
 				{data.battleStreak ? (
 					<BattleStreakCard streak={data.battleStreak} />

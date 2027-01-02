@@ -43,7 +43,6 @@ import {
 } from "./live-card-styles";
 import { GoalCard } from "./live-goal";
 import { Picture } from "./picture";
-import "./home-live.css";
 
 // The site's "Live now" row (apps/web/src/components/servers/play/
 // live-now.tsx), markup and classes copied: the launcher cannot import

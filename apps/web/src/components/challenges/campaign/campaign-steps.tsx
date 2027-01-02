@@ -190,7 +190,13 @@ function StepRow({
 					progress={step.progress}
 					state={step.state}
 				/>
-				{link ? <StepLink solid={step.state === "done"} /> : null}
+				{link ? (
+					<StepLink
+						goal={step.goal}
+						progress={step.progress}
+						state={step.state}
+					/>
+				) : null}
 			</div>
 			<div className={cn("min-w-0 flex-1", link ? "pb-3" : "pb-0")}>
 				<button

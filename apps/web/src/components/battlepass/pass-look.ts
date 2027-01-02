@@ -6,6 +6,7 @@ import { plainText } from "@hype/contracts/colour-codes";
  */
 
 import { compactNumber } from "@hype/contracts/number-format";
+import type { StepState } from "@hype/contracts/steps";
 import type { PassData, PassReward, PassTier } from "./types";
 
 /** Tiers in a season's pass. */
@@ -49,22 +50,55 @@ export function xpToNext(
 	return Math.max(0, Math.ceil(pass.xpPerTier - pass.xpIntoTier));
 }
 
-/**
- * How much of a tier's stretch of rail is lit, 0 to 100, from its start.
- * Tier t's stretch runs from halfway after tier t-1 to halfway before tier
- * t+1, so the lit rail ends exactly between the tier reached and the next
- * one, at the share of XP earned.
- */
-export function railFill(
-	tier: number,
-	pass: Pick<PassData, "tier" | "xpIntoTier" | "xpPerTier">
-): number {
-	if (isComplete(pass)) {
-		return 100;
-	}
-	const at = pass.tier + tierProgress(pass) / 100;
-	return Math.round(clamp(at - (tier - 0.5), 0, 1) * 1000) / 10;
+export interface TierStep {
+	/** How full the line from the tier before is, and the one to the next. */
+	after: number | null;
+	before: number | null;
+	/** The tier the player is on. */
+	reached: boolean;
+	share: number;
+	state: StepState;
 }
+
+/**
+ * Tier `tier` of `max` on the timeline of a pass, for a player on tier `at`
+ * (null signed out) with `share` (0 to 1) of the way to the next one. Before
+ * the first tier that one is being worked on. An `idle` pass (over, or still
+ * to come) has nothing under way.
+ */
+export function tierStep(
+	tier: number,
+	at: number | null,
+	max: number,
+	share: number,
+	idle = false
+): TierStep {
+	const here = at ?? 0;
+	const way = idle ? 0 : clamp(share, 0, 1);
+	const line = (from: number) => {
+		if (from < here) {
+			return 1;
+		}
+		return from === here ? way : 0;
+	};
+	const first = here === 0 && tier === 1 && at !== null && !idle;
+	const reached = tier === here && here < max && !idle;
+	let state: StepState = tier <= here ? "done" : "next";
+	if (first || reached) {
+		state = "current";
+	}
+	return {
+		after: tier >= max ? null : line(tier),
+		before: tier <= 1 ? null : line(tier - 1),
+		reached,
+		share: way,
+		state,
+	};
+}
+
+/** "320 / 500 XP", beside the tier being worked on. */
+export const xpWords = (have: number, need: number): string =>
+	`${formatNumber(have)} / ${formatNumber(need)} XP`;
 
 export type RewardState =
 	/** No reward on this lane at this tier. */
@@ -224,7 +258,7 @@ function rewardWords(
 }
 
 /**
- * What a screen reader hears for a tier: "Tier 17, reached, you are here,
+ * What a screen reader hears for a tier: "Tier 17 of 50, done, you are here,
  * free reward 500 credits, claimed, premium reward Party Hat, locked".
  */
 export function tierLabel(
@@ -232,8 +266,8 @@ export function tierLabel(
 	row: PassTier
 ): string {
 	const parts = [
-		`Tier ${row.tier}`,
-		row.tier <= pass.tier ? "reached" : "not reached",
+		`Tier ${row.tier} of ${PASS_TIERS}`,
+		row.tier <= pass.tier ? "done" : "not reached",
 	];
 	if (row.tier === pass.tier) {
 		parts.push("you are here");

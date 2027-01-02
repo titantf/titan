@@ -1,5 +1,5 @@
 /*
- * Community goals, part 3 of 5 (imported in order by community.css): the
+ * Community goals, part 2 of 4 (imported in order by community.css): the
  * pieces every goal card shares (your part, top contributors) and the
  * weekly goal.
  */
@@ -219,8 +219,7 @@
 
 	/* The live card on /contracts/community: titan blue instead of amber. */
 	.cg-parts,
-	.cg-weekly[data-tone="titan"],
-	.cg-weekly[data-tone="titan"] .cg-meter {
+	.cg-weekly[data-tone="titan"] {
 		--cg-amber-lo: oklch(0.55 0.17 255);
 		--cg-amber-hi: oklch(0.837 0.129 216.1);
 		--cg-amber-ink: oklch(0.5 0.16 250);
@@ -243,8 +242,7 @@
 		color: #04121f;
 	}
 	.dark .cg-parts,
-	.dark .cg-weekly[data-tone="titan"],
-	.dark .cg-weekly[data-tone="titan"] .cg-meter {
+	.dark .cg-weekly[data-tone="titan"] {
 		--cg-amber-ink: oklch(0.837 0.129 216.1);
 	}
 

@@ -1,0 +1,340 @@
+/*
+ * The one timeline of everything with stages (#7003): a thin line, a round
+ * node on it at each stage. Drawn by step-marker.tsx, stepper.tsx and
+ * timeline.tsx.
+ *
+ * Colours, set on any parent: --tl-now (what counts now), --tl-done and
+ * --tl-on-done (finished), --tl-on-now, --tl-track (the empty line) and
+ * --tl-off (the circle of a stage still ahead).
+ */
+@property --tl-p {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
+
+@layer components {
+	.tl-node {
+		--tl-s: 1.75rem;
+		--tl-ring: 0.375rem;
+		--tl-stroke: 2.5px;
+		--tl-edge: 2px;
+		--tl-c: var(--tl-now, var(--step, var(--kind, var(--brand))));
+		position: relative;
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: var(--tl-s);
+		height: var(--tl-s);
+		font-size: 0.75rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		color: var(--tl-ink-off, var(--muted-foreground));
+		border-radius: 9999px;
+		box-shadow: inset 0 0 0 var(--tl-edge)
+			var(
+				--tl-off,
+				color-mix(in oklab, var(--muted-foreground) 70%, transparent)
+			);
+		transition:
+			background-color 240ms ease-out,
+			color 240ms ease-out,
+			box-shadow 240ms ease-out;
+	}
+	.tl-node[data-big] {
+		--tl-s: 2.375rem;
+		font-size: 0.875rem;
+	}
+	/* In a card: a tick, no number. */
+	.tl-node[data-size="sm"] {
+		--tl-s: 0.875rem;
+		--tl-ring: 0.1875rem;
+		--tl-stroke: 1.5px;
+		--tl-edge: 1.5px;
+	}
+	.tl-node[data-size="sm"][data-big] {
+		--tl-s: 1.125rem;
+	}
+	/* In a row or a small card. */
+	.tl-node[data-size="xs"] {
+		--tl-s: 0.625rem;
+		--tl-ring: 0.1563rem;
+		--tl-stroke: 1.5px;
+		--tl-edge: 1.5px;
+	}
+	.tl-mark,
+	.tl-tick {
+		display: grid;
+		grid-area: 1 / 1;
+		place-items: center;
+		transition:
+			opacity 200ms ease-out,
+			scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+	.tl-mark > svg {
+		width: 50%;
+		min-width: 0.5rem;
+		height: auto;
+	}
+	:is(.tl-node[data-size="sm"], .tl-node[data-size="xs"]) .tl-mark {
+		display: none;
+	}
+	.tl-tick {
+		width: 62%;
+		height: auto;
+		opacity: 0;
+		scale: 0.3;
+	}
+
+	.tl-node[data-state="done"] {
+		color: var(--tl-on-done, var(--background));
+		background: var(--tl-done, var(--success));
+		box-shadow: none;
+	}
+	.tl-node[data-state="done"] .tl-tick {
+		opacity: 1;
+		scale: 1;
+	}
+	.tl-node[data-state="done"]:not([data-art]) .tl-mark {
+		opacity: 0;
+	}
+	.tl-node[data-state="locked"] {
+		background: var(--tl-track, var(--tint-strong));
+		box-shadow: none;
+	}
+
+	:is(.tl-node[data-size="sm"], .tl-node[data-size="xs"])[data-state="locked"]
+		.tl-tick {
+		opacity: 1;
+		scale: 1;
+	}
+
+	/* The one that counts now: larger, with a ring that fills. */
+	.tl-node[data-state="current"] {
+		margin: var(--tl-ring);
+		color: var(--tl-ink, var(--foreground));
+		background: color-mix(in oklab, var(--tl-c) 24%, transparent);
+		box-shadow: none;
+	}
+	.tl-node[data-state="current"][data-reached] {
+		color: var(--tl-on-now, var(--background));
+		background: var(--tl-c);
+	}
+	.tl-node[data-state="current"]::before {
+		position: absolute;
+		inset: calc(var(--tl-ring) * -1);
+		pointer-events: none;
+		content: "";
+		background: conic-gradient(
+			var(--tl-c) calc(var(--tl-p) * 360deg),
+			color-mix(in oklab, var(--tl-c) 38%, transparent) 0
+		);
+		border-radius: inherit;
+		-webkit-mask: radial-gradient(
+			farthest-side,
+			transparent calc(100% - var(--tl-stroke) - 0.5px),
+			#000 calc(100% - var(--tl-stroke))
+		);
+		mask: radial-gradient(
+			farthest-side,
+			transparent calc(100% - var(--tl-stroke) - 0.5px),
+			#000 calc(100% - var(--tl-stroke))
+		);
+		transition: --tl-p 500ms ease-out;
+	}
+
+	/* A stage shown by its reward or badge: the state is a chip at its edge. */
+	.tl-node[data-art] {
+		--tl-s: 2.75rem;
+	}
+	.tl-node[data-art][data-state="done"] {
+		background: color-mix(
+			in oklab,
+			var(--tl-done, var(--success)) 20%,
+			transparent
+		);
+		box-shadow: inset 0 0 0 var(--tl-edge) var(--tl-done, var(--success));
+	}
+	.tl-node[data-art][data-state="current"][data-reached] {
+		background: color-mix(in oklab, var(--tl-c) 24%, transparent);
+	}
+	.tl-node[data-art] .tl-mark > * {
+		max-width: 2rem;
+		max-height: 2rem;
+	}
+	.tl-node[data-art] .tl-tick {
+		position: absolute;
+		right: -0.25rem;
+		bottom: -0.25rem;
+		width: 1.125rem;
+		height: 1.125rem;
+		padding: 0.1875rem;
+		color: var(--tl-on-done, var(--background));
+		background: var(--tl-done, var(--success));
+		border-radius: 9999px;
+	}
+	.tl-node[data-art][data-state="locked"] .tl-mark {
+		opacity: 0.55;
+	}
+	.tl-node[data-art][data-state="locked"] .tl-tick {
+		color: var(--background);
+		background: var(--muted-foreground);
+		opacity: 1;
+		scale: 1;
+	}
+
+	/* The line between two nodes, filled as far as the next one is. */
+	.tl-line {
+		--tl-c: var(--tl-now, var(--step, var(--kind, var(--brand))));
+		position: relative;
+		display: block;
+		flex: 1 1 0;
+		min-width: 0.25rem;
+		height: 2px;
+		overflow: hidden;
+		background: var(--tl-track, var(--tint-strong));
+	}
+	.tl-line::after {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: calc(var(--tl-f) * 100%);
+		content: "";
+		background: var(--tl-c);
+		transition:
+			width 300ms ease-out,
+			height 300ms ease-out;
+	}
+	.tl-line[data-done]::after {
+		background: var(--tl-done, var(--success));
+	}
+	/* Stages are left out here. */
+	.tl-line[data-gap] {
+		flex: 0 1 1.5rem;
+		-webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 6px);
+		mask: repeating-linear-gradient(90deg, #000 0 3px, #0000 3px 6px);
+	}
+	/* Nothing to draw before the first and after the last. */
+	.tl-line[data-none] {
+		visibility: hidden;
+	}
+	.tl-line[data-down="always"] {
+		width: 2px;
+		min-width: 0;
+		height: auto;
+		min-height: 0.5rem;
+	}
+	.tl-line[data-down="always"]::after {
+		inset: 0 0 auto;
+		width: auto;
+		height: calc(var(--tl-f) * 100%);
+	}
+
+	/* A new stage: the line fills first, then the tick. */
+	.tl-line[data-half="in"]::after {
+		transition-delay: 300ms;
+	}
+	.tl-node[data-state="done"],
+	.tl-node[data-state="done"] .tl-tick {
+		transition-delay: 300ms;
+	}
+	.tl-rail :is(.tl-node, .tl-node .tl-tick) {
+		transition-delay: 600ms;
+	}
+
+	/* A node with the line on both sides of it. */
+	.tl-rail {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+	}
+
+	.tl-row {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+	}
+
+	/* Stages with their names and rewards (timeline.tsx). */
+	.tl-box {
+		min-width: 0;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+	}
+	.tl-box:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+		border-radius: 0.5rem;
+	}
+	.tl-stops {
+		display: grid;
+		grid-template-rows: auto auto auto;
+		grid-auto-columns: minmax(var(--tl-min, 6rem), 1fr);
+		grid-auto-flow: column;
+		row-gap: 0.5rem;
+		padding-block: 0.25rem;
+	}
+	.tl-stop {
+		display: grid;
+		grid-template-rows: subgrid;
+		grid-row: span 3;
+		min-width: 0;
+		text-align: center;
+	}
+	.tl-stop > :is(.tl-over, .tl-under) {
+		min-width: 0;
+		padding-inline: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1rem;
+		text-wrap: balance;
+	}
+	.tl-over {
+		align-self: end;
+	}
+	/* The line starts at zero: each stage is the end of its own stretch. */
+	.tl-stops[data-ends] .tl-stop {
+		text-align: right;
+	}
+	.tl-stops[data-ends] .tl-over,
+	.tl-stops[data-ends] .tl-under {
+		padding-inline: 0.5rem 0;
+	}
+
+	@media (max-width: 39.99rem) {
+		.tl-rail[data-down="phone"] {
+			flex-direction: column;
+		}
+		.tl-line[data-down="phone"] {
+			width: 2px;
+			min-width: 0;
+			height: auto;
+		}
+		.tl-line[data-down="phone"]::after {
+			inset: 0 0 auto;
+			width: auto;
+			height: calc(var(--tl-f) * 100%);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tl-node,
+		.tl-node::before,
+		.tl-mark,
+		.tl-tick,
+		.tl-line::after {
+			transition: none !important;
+		}
+	}
+	:root:is([data-lite], [data-quiet])
+		:is(.tl-node, .tl-node::before, .tl-mark, .tl-tick, .tl-line::after) {
+		transition: none !important;
+	}
+	@media (forced-colors: active) {
+		.tl-node,
+		.tl-line,
+		.tl-line::after {
+			forced-color-adjust: none;
+		}
+	}
+}

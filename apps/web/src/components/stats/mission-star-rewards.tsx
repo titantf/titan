@@ -1,13 +1,13 @@
 "use client";
 
 import type { MissionTimeMission } from "@hype/contracts/mission-times";
+import { partSegments } from "@hype/contracts/steps";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 
 import { DoneStepper } from "@/components/steps/stepper";
-import { partSegments } from "@/components/steps/stepper-model";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { Stars } from "./mission-team";

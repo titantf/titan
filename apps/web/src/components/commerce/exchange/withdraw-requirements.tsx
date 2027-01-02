@@ -1,5 +1,6 @@
 "use client";
 
+import { partSegments } from "@hype/contracts/steps";
 import { withdrawalRequirementText } from "@hype/contracts/withdrawal-limits";
 import type {
 	WithdrawalRequirement,
@@ -10,7 +11,6 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { QueryView } from "@/components/site/query-state";
 import { DoneMark } from "@/components/steps/done-mark";
 import { CountStepper, DoneStepper } from "@/components/steps/stepper";
-import { partSegments } from "@/components/steps/stepper-model";
 import { api } from "@/lib/api-client";
 
 /** What the player needs to withdraw, as the server checks it (#1695). */

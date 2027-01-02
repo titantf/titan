@@ -46,14 +46,6 @@ describe("streakTier", () => {
 			expect(STREAK_TIERS[i]?.from).toBe((STREAK_TIERS[i - 1]?.to ?? 0) + 1);
 		}
 	});
-
-	test("every sample day falls in its own tier", () => {
-		for (const tier of STREAK_TIERS) {
-			for (const day of tier.samples) {
-				expect(streakTier(day)?.id).toBe(tier.id);
-			}
-		}
-	});
 });
 
 describe("streakIntensity", () => {

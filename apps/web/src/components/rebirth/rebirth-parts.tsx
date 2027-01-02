@@ -4,7 +4,7 @@ import {
 	type RebirthBadge,
 	type RebirthRecord,
 } from "@hype/contracts/rebirth";
-import { cn } from "@hype/ui/lib/utils";
+import { type Level, levelsAt } from "@hype/contracts/steps";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -13,6 +13,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { LevelNum } from "@/components/core/num";
 import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { Timeline } from "@/components/steps/timeline";
 import { formatDate } from "@/lib/format";
 
 export function Panel({
@@ -37,62 +38,45 @@ export function Panel({
 	);
 }
 
-/** Level and boost of every rebirth; the last row stands for all after it. */
-export function RebirthRules({ next }: { next?: number }) {
+/** Level and boost of every rebirth; the last one stands for all after it. */
+export function RebirthRules({
+	have = 0,
+}: {
+	/** Rebirths the player has, with how far the next one is. */
+	have?: number;
+}) {
 	const last = REBIRTH_RULES.length;
+	const { levels } = levelsAt(
+		REBIRTH_RULES.map((_, i) => i + 1),
+		have
+	);
 	return (
 		<Panel
 			hint="The level counts from your last rebirth. XP over that level stays yours."
 			title="Every rebirth"
 		>
-			<table className="w-full text-sm">
-				<thead>
-					<tr className="text-left text-muted-foreground text-xs">
-						<th className="py-1.5 pl-3 font-medium">Rebirth</th>
-						<th className="py-1.5 font-medium">Needs level</th>
-						<th className="py-1.5 pr-3 text-right font-medium">
-							Career XP after it
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{REBIRTH_RULES.map((rule, i) => {
-						const number = i + 1;
-						const current =
-							next !== undefined && Math.min(next, last) === number;
-						return (
-							<tr
-								aria-current={current ? "step" : undefined}
-								className={cn(
-									"*:py-2 *:first:rounded-l-lg *:last:rounded-r-lg",
-									current && "*:bg-tint-strong"
-								)}
-								key={number}
-							>
-								<td className="pl-3">
-									<RebirthMark count={number} size="md" />
-									{number === last ? (
-										<span className="ml-1.5 text-muted-foreground text-xs">
-											and up
-										</span>
-									) : null}
-									{current ? (
-										<span className="ml-1.5 text-muted-foreground text-xs">
-											Next
-										</span>
-									) : null}
-								</td>
-								<td className="font-semibold tabular-nums">
-									<LevelNum value={rule.level} />
-								</td>
-								<td className="pr-3 text-right font-semibold tabular-nums">
-									{rule.boost}x
-								</td>
-							</tr>
-						);
-					})}
-				</tbody>
-			</table>
+			<Timeline
+				label="Every rebirth"
+				noun="Rebirth"
+				stops={REBIRTH_RULES.map((rule, i) => {
+					const number = i + 1;
+					return {
+						...(levels[i] as Level),
+						art: <RebirthMark count={number} size="md" />,
+						id: String(number),
+						over: (
+							<>
+								<span className="block font-semibold">
+									R{number}
+									{number === last ? " and up" : null}
+								</span>
+								Level <LevelNum value={rule.level} />
+							</>
+						),
+						under: `${rule.boost}x career XP`,
+					};
+				})}
+			/>
 		</Panel>
 	);
 }

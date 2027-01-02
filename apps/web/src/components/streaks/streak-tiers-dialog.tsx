@@ -1,5 +1,6 @@
 "use client";
 
+import { type Level, levelsAt } from "@hype/contracts/steps";
 import {
 	Dialog,
 	DialogContent,
@@ -11,6 +12,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { AuthorAvatar } from "@/components/social/author";
 import type { AuthorSummary } from "@/components/social/types";
+import { Timeline } from "@/components/steps/timeline";
 import {
 	STREAK_TIERS,
 	streakIntensity,
@@ -24,6 +26,10 @@ import { StreakFire } from "./streak-fire";
 // is a chunk of its own: the profile's first load carries no dialog code.
 
 export type StreakAuthor = Pick<AuthorSummary, "avatar" | "name" | "plus">;
+
+/** The tiers with a fire. Each burns at its highest here. */
+const FIRES = STREAK_TIERS.filter(({ id }) => id !== "none");
+const MAX_FIRE = 1001;
 
 /** What the next day of play does, under the player's own streak line. */
 function nextStep(days: number): string {
@@ -39,7 +45,7 @@ function nextStep(days: number): string {
 	return `${left} more ${left === 1 ? "day" : "days"} in a row for the ${next?.id ?? "next"} fire.`;
 }
 
-/** The tiers, each with its fire at every height (vephius' streak showcase). */
+/** The tiers on one timeline, each with its fire (vephius' streak showcase). */
 export function StreakTiersDialog({
 	open,
 	onOpenChange,
@@ -52,6 +58,10 @@ export function StreakTiersDialog({
 	author: StreakAuthor;
 }) {
 	const current = streakTier(days);
+	const { levels } = levelsAt(
+		FIRES.map(({ from }) => from),
+		days
+	);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-2xl">
@@ -66,7 +76,7 @@ export function StreakTiersDialog({
 				<div
 					className={cn(
 						"flex items-center gap-3 rounded-2xl bg-muted px-3 py-2.5",
-						// Room above the avatar for its fire, as in the tier cards.
+						// Room above the avatar for its fire, as on the timeline.
 						streakIntensity(days) !== "none" && "pt-8"
 					)}
 				>
@@ -80,36 +90,30 @@ export function StreakTiersDialog({
 						<p className="text-muted-foreground text-xs">{nextStep(days)}</p>
 					</div>
 				</div>
-				<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-					{STREAK_TIERS.filter((tier) => tier.id !== "none").map((tier) => {
-						const here = tier.id === current?.id;
-						return (
-							<li
-								className={cn(
-									"rounded-2xl px-3 pt-8 pb-3 text-center",
-									here ? "bg-muted" : "bg-muted/40",
-									tier.to === null && "col-span-2 sm:col-span-3"
-								)}
-								data-streak-tier={tier.id}
-								key={tier.id}
-							>
-								<div className="flex items-end justify-center gap-4">
-									{tier.samples.map((sample) => (
-										<StreakFire days={sample} key={sample}>
-											<AuthorAvatar author={author} className="size-9" />
-										</StreakFire>
-									))}
-								</div>
-								<p className="mt-3 font-bold text-sm">{tier.label}</p>
-								{here ? (
-									<p className="streak-chip mx-auto mt-1 w-fit rounded-full px-2 font-bold text-xs">
+				<Timeline
+					className="pt-8 [--tl-min:4.75rem]"
+					label="Streak tiers"
+					noun="Tier"
+					stops={FIRES.map((tier, i) => ({
+						...(levels[i] as Level),
+						art: (
+							<StreakFire className="isolate" days={tier.to ?? MAX_FIRE}>
+								<AuthorAvatar author={author} className="size-8" />
+							</StreakFire>
+						),
+						id: tier.id,
+						under: (
+							<div data-streak-tier={tier.id}>
+								<p className="font-bold">{tier.label}</p>
+								{tier.id === current?.id ? (
+									<p className="streak-chip mx-auto mt-1 w-fit rounded-full px-2 font-bold">
 										You are here
 									</p>
 								) : null}
-							</li>
-						);
-					})}
-				</ul>
+							</div>
+						),
+					}))}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

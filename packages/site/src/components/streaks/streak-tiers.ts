@@ -17,8 +17,6 @@ export interface StreakTier {
 	/** Where low ends and medium ends inside the tier (inclusive upper days). */
 	low: number;
 	medium: number;
-	/** Sample days for the tiers dialog: one per height. */
-	samples: number[];
 	to: number | null;
 }
 
@@ -29,7 +27,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "1 day",
 		low: 1,
 		medium: 1,
-		samples: [1],
 		to: 1,
 	},
 	{
@@ -38,7 +35,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "2 to 7 days",
 		low: 3,
 		medium: 5,
-		samples: [3, 5, 7],
 		to: 7,
 	},
 	{
@@ -47,7 +43,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "8 to 14 days",
 		low: 9,
 		medium: 11,
-		samples: [9, 11, 14],
 		to: 14,
 	},
 	{
@@ -56,7 +51,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "15 to 30 days",
 		low: 19,
 		medium: 24,
-		samples: [18, 22, 28],
 		to: 30,
 	},
 	{
@@ -65,7 +59,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "31 to 60 days",
 		low: 39,
 		medium: 49,
-		samples: [35, 45, 55],
 		to: 60,
 	},
 	{
@@ -74,7 +67,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "61 to 120 days",
 		low: 79,
 		medium: 99,
-		samples: [70, 90, 110],
 		to: 120,
 	},
 	{
@@ -83,7 +75,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "121 to 360 days",
 		low: 179,
 		medium: 269,
-		samples: [150, 220, 320],
 		to: 360,
 	},
 	{
@@ -92,7 +83,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "361 to 720 days",
 		low: 479,
 		medium: 599,
-		samples: [420, 540, 660],
 		to: 720,
 	},
 	{
@@ -101,7 +91,6 @@ export const STREAK_TIERS: readonly StreakTier[] = [
 		label: "721 days and up",
 		low: 799,
 		medium: 899,
-		samples: [760, 850, 950, 1500],
 		to: null,
 	},
 ];

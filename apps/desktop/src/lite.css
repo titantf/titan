@@ -8,7 +8,6 @@
 :root[data-lite] .ln-page-veil::after {
 	display: none;
 }
-:root[data-lite] .ln-live-accent::before,
 :root[data-lite] .ctx-menu[data-placed] {
 	animation: none !important;
 }

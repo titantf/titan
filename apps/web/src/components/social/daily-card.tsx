@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CountStepper } from "@/components/steps/stepper";
 import { useMe } from "@/hooks/use-me";
 
 const COOLDOWN_MS = 86_400_000;
@@ -40,18 +41,21 @@ export function DailyCard() {
 		return null;
 	}
 	const daily = (profile.daily ?? {}) as Record<string, string | undefined>;
-	const streak =
-		typeof profile.activityStreak === "number" ? profile.activityStreak : 0;
+	const day = Math.max(
+		1,
+		typeof profile.activityStreak === "number" ? profile.activityStreak : 1
+	);
 	return (
 		<section className="rounded-2xl bg-muted/60 p-4">
-			<div className="mb-3 flex items-baseline justify-between gap-3">
+			<div className="mb-2 flex items-baseline justify-between gap-3">
 				<h2 className="font-display font-extrabold text-[22px] uppercase leading-none">
 					Daily tasks
 				</h2>
 				<span className="shrink-0 font-semibold text-brand-text text-xs">
-					Streak day {Math.max(1, streak)} of 7
+					Streak day {day} of 7
 				</span>
 			</div>
+			<CountStepper className="mb-3" max={7} value={day - 1} />
 			<ul className="space-y-2 text-sm">
 				{TASKS.map((t) => {
 					const last = daily[t.key];

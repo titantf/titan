@@ -1,5 +1,5 @@
 /*
- * Community goals, part 4 of 5 (imported in order by community.css): the
+ * Community goals, part 3 of 4 (imported in order by community.css): the
  * season goal stage, its live boost, the three track gauges and their
  * pipes into the season meter.
  */
@@ -10,6 +10,9 @@
 		--muted-foreground: rgb(255 255 255 / 0.66);
 		--card: #17161c;
 		--border: rgb(255 255 255 / 0.12);
+		--background: #0b0b0d;
+		--tint-strong: rgb(255 255 255 / 0.16);
+		--success: var(--cg-ok);
 		position: relative;
 		min-width: 0;
 		overflow: hidden;
@@ -32,6 +35,18 @@
 		opacity: 0.42;
 		filter: blur(70px);
 		animation: cg-season-drift 40s ease-in-out infinite alternate;
+	}
+	@keyframes cg-season-drift {
+		from {
+			background-position:
+				0 0,
+				var(--season-at, 0%) 0;
+		}
+		to {
+			background-position:
+				0 0,
+				calc(var(--season-at, 0%) + 9%) 0;
+		}
 	}
 	.cg-season .cg-pill {
 		background: rgb(255 255 255 / 0.1);
@@ -109,6 +124,11 @@
 		background: #ff5a3c;
 		border-radius: 9999px;
 		animation: cg-blink 1.6s ease-in-out infinite;
+	}
+	@keyframes cg-blink {
+		50% {
+			opacity: 0.25;
+		}
 	}
 
 	/* Three track gauges. */

@@ -14,7 +14,6 @@ import { GoalMeter } from "./goal-meter";
 import {
 	boostBannerText,
 	laggingTrack,
-	meterMax,
 	seasonQualifyText,
 	shortLeft,
 	shownPercent,
@@ -29,11 +28,9 @@ import "@/community.css";
 
 function TrackGauge({
 	track,
-	max,
 	lagging,
 }: {
 	track: CommunityTrack;
-	max: number;
 	lagging: boolean;
 }) {
 	const pct = trackPercent(track);
@@ -52,9 +49,7 @@ function TrackGauge({
 			<GoalMeter
 				className="mt-2.5"
 				label={`${track.label}: community progress`}
-				max={max}
 				milestones={[]}
-				paint="season"
 				percent={pct}
 				size="sm"
 			/>
@@ -100,7 +95,6 @@ export function SeasonGoal({
 	const left = timeLeft(goal.season.endsAt, now);
 	const banner = boostBannerText(goal.boostActiveUntil, now);
 	const boostLeft = shortLeft(goal.boostActiveUntil, now);
-	const max = meterMax(goal.milestones);
 	const lag = laggingTrack(goal.tracks);
 	useMilestoneToast(goal.milestones, `Season ${goal.season.number} goal`);
 	const { you } = goal;
@@ -162,12 +156,7 @@ export function SeasonGoal({
 
 				<ul className="cg-tracks">
 					{goal.tracks.map((t) => (
-						<TrackGauge
-							key={t.id}
-							lagging={lag?.id === t.id}
-							max={max}
-							track={t}
-						/>
+						<TrackGauge key={t.id} lagging={lag?.id === t.id} track={t} />
 					))}
 				</ul>
 				<Feed />
@@ -181,9 +170,7 @@ export function SeasonGoal({
 					}
 					className="mt-1"
 					label={`Season ${goal.season.number} community goal`}
-					max={max}
 					milestones={goal.milestones}
-					paint="season"
 					percent={goal.percent}
 				/>
 

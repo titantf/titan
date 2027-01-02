@@ -6,6 +6,7 @@ import {
 	type RebirthResult,
 	type RebirthStatus,
 } from "@hype/contracts/rebirth";
+import { shareOf } from "@hype/contracts/steps";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -183,7 +184,12 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 					<YourLevel status={status} />
 					<NextRebirth onOpen={openWindow} status={status} />
 				</section>
-				<RebirthRules next={status.next.number} />
+				<RebirthRules
+					// Never the whole way: the next one is still to be confirmed.
+					have={
+						status.count + Math.min(0.99, shareOf(status.xp, status.next.xp))
+					}
+				/>
 				<RebirthPerksPanel count={status.count} />
 				<PrestigePanel lifetimeLevel={status.lifetimeLevel} />
 			</div>

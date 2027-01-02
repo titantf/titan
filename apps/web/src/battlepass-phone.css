@@ -1,6 +1,6 @@
 /*
  * Battle pass, part 4 of 5 (imported in order by battlepass.css): the
- * phone layout, one row per tier in a scrolling box.
+ * phone layout, one row per tier in a scrolling box, the line at the left.
  */
 @layer components {
 	/* ------------------------------------------------------------------ */
@@ -50,13 +50,12 @@
 		}
 		.bp-here {
 			grid-row: 1;
-			grid-column: 1 / -1;
-		}
-		.bp-tier:not([data-current]) .bp-here {
-			display: none;
+			grid-column: 2 / -1;
+			justify-self: start;
+			padding-top: 0.5rem;
 		}
 		.bp-rail {
-			grid-row: 2;
+			grid-row: 1 / -1;
 			grid-column: 1;
 		}
 		.bp-cell[data-lane="free"] {
@@ -74,21 +73,6 @@
 		}
 		.bp-tier[data-milestone] .bp-cell {
 			height: 8.25rem;
-		}
-		.bp-rail::before,
-		.bp-rail::after {
-			top: 0;
-			left: 50%;
-			width: 6px;
-			translate: -50% 0;
-		}
-		.bp-rail::before {
-			right: auto;
-			bottom: 0;
-			height: auto;
-		}
-		.bp-rail::after {
-			height: var(--fill);
 		}
 		/* The reward cards: smaller art. The name keeps its two lines (#3218). */
 		.bp-stub {
@@ -112,18 +96,6 @@
 			top: 0;
 			bottom: 0;
 			z-index: 2;
-			background: var(--card);
-		}
-		.bp-tier[data-current]::before {
-			inset: 0 -0.4rem;
-		}
-		.bp-tier[data-current] .bp-here {
-			/* Over the rail, which starts behind it. */
-			position: relative;
-			z-index: 2;
-			justify-self: start;
-			margin: 0.45rem 0 0.1rem 0.15rem;
-			border-radius: 0.4rem;
 		}
 	}
 }

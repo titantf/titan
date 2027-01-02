@@ -8,12 +8,14 @@ import {
 	legendTierOf,
 } from "@hype/contracts/legends-hunt";
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
+import { type Level, levelsAt } from "@hype/contracts/steps";
 
 import {
 	CurrencyAmount,
 	CurrencyText,
 } from "@/components/core/currency-amount";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { Timeline } from "@/components/steps/timeline";
 
 import { FIGHT_HREF } from "./legends-fight-text";
 import { LegendsLoadFailed } from "./legends-load-failed";
@@ -75,8 +77,11 @@ function Standing({ legend, you }: { legend: Legend; you?: LegendYou }) {
 export function FightTiers({ legend }: { legend: Legend }) {
 	const { failed, ready, retry, signedIn, you } = useLegendYou(legend.slot);
 	const damage = Math.max(0, you?.damage ?? 0);
-	const reached = legendTierOf(damage);
-	const next = signedIn && ready && !failed ? legendNextTier(damage) : null;
+	const next = legendNextTier(damage);
+	const { lead, levels } = levelsAt(
+		LEGEND_TIERS.map(({ minDamage }) => minDamage),
+		damage
+	);
 	const titleId = "rotl-tiers-title";
 	let standing = <p aria-busy="true" className="rotl-tiers-wait" />;
 	if (failed) {
@@ -100,24 +105,25 @@ export function FightTiers({ legend }: { legend: Legend }) {
 				<p>XP is paid when {legend.name} falls or gets away.</p>
 			</header>
 			{standing}
-			<ol aria-label="Reward track" className="rotl-tier-track">
-				{LEGEND_TIERS.map((tier) => (
-					<li
-						aria-current={reached?.id === tier.id ? "step" : undefined}
-						data-next={next?.tier.id === tier.id ? "" : undefined}
-						data-reached={damage >= tier.minDamage ? "" : undefined}
-						data-tier={tier.id}
-						key={tier.id}
-					>
-						<span aria-hidden="true" className="rotl-tier-medal" />
-						<b>{tier.label}</b>
-						<span>{compactNumber(tier.minDamage)} damage</span>
-						<em>
-							<CurrencyAmount amount={tier.xp} currency="xp" sign="+" />
-						</em>
-					</li>
-				))}
-			</ol>
+			<Timeline
+				label="Reward track"
+				lead={lead}
+				noun="Tier"
+				stops={LEGEND_TIERS.map((tier, i) => ({
+					...(levels[i] as Level),
+					art: <span className="rotl-tier-medal" data-tier={tier.id} />,
+					id: tier.id,
+					over: (
+						<>
+							<b>{tier.label}</b>
+							{damage > 0 && next?.tier.id === tier.id
+								? `${compactNumber(damage)} / ${compactNumber(tier.minDamage)} damage`
+								: `${compactNumber(tier.minDamage)} damage`}
+						</>
+					),
+					under: <CurrencyAmount amount={tier.xp} currency="xp" sign="+" />,
+				}))}
+			/>
 		</section>
 	);
 }

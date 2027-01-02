@@ -3,16 +3,8 @@
 // set on the challenges page. Each page turns its own data into these views;
 // the timeline, the markers and the preview only read them.
 import type { TfClassName } from "@hype/contracts/contracts-hub";
+import type { StepState } from "@hype/contracts/steps";
 import type { ReactNode } from "react";
-
-/**
- * - done: finished (a big check).
- * - current: counting now (a ring that fills with its progress).
- * - next: open, nothing counted yet, or after the current step in a sequence
- *   (a hollow circle).
- * - locked: not open yet, by date or behind another pack (a lock).
- */
-export type StepState = "done" | "current" | "next" | "locked";
 
 export interface StepView {
 	/** The classes the step has to be played as, for the class marks. */
@@ -87,13 +79,6 @@ export function foldWindow(states: readonly StepState[]): [number, number] {
 	);
 	return [from, from + FOLDED];
 }
-
-export const STATE_WORDS: Record<StepState, string> = {
-	current: "in progress",
-	done: "done",
-	locked: "locked",
-	next: "not started",
-};
 
 /** "3 steps to go", "1 step to go", or null once the bonus is earned. */
 export function stepsLeft(done: number, target: number): string | null {

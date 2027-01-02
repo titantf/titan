@@ -1,10 +1,9 @@
 /*
- * Campaign battle pass, part 2 of 3: the tier track. One row of
- * reward cards (battlepass-stubs.css) that scrolls sideways on every screen,
- * the rail under it lit up to the
- * player's tier with each tier's number punched through. A tier is as wide
- * as its rewards (--bpc-n, set per tier); rare tiers have bigger tiles and
- * a hex on the rail; the picked tier lifts, framed in the accent.
+ * Campaign battle pass, part 2 of 3: the tier track. One row of reward cards
+ * (battlepass-stubs.css) over the site's timeline (@hype/site steps/timeline.css), which
+ * scrolls sideways; on a phone it runs down the screen. A tier is as wide as
+ * its rewards (--bpc-n, set per tier); rare tiers have bigger tiles and a
+ * larger node; the picked tier lifts, framed in the accent.
  */
 @layer components {
 	.bpc-track {
@@ -14,28 +13,9 @@
 		--bpc-each: 6.25rem;
 		--bpc-each-big: 7.75rem;
 		--bpc-stub: 9.75rem;
-		--bpc-rail-off: color-mix(in oklab, var(--foreground) 13%, transparent);
 		padding: 1rem 0 0.75rem;
 		background: var(--card);
 		border-radius: 1.5rem;
-	}
-	@media (max-width: 39.99rem) {
-		.bpc-track {
-			--bpc-col: 6.25rem;
-			--bpc-big: 7.75rem;
-			--bpc-each: 5.25rem;
-			--bpc-each-big: 6.5rem;
-			--bpc-stub: 8.75rem;
-		}
-		/* A narrow card gives the name a third line ("Naughty Winter Chest
-		   2018"); data-size outranks the plate of the bigger cards. */
-		.bpc-track .bp-stub[data-size] .bp-stub-plate {
-			height: 3.2rem;
-		}
-		.bpc-track .bp-stub-name {
-			-webkit-line-clamp: 3;
-			line-clamp: 3;
-		}
 	}
 	.bpc-track-head {
 		display: flex;
@@ -106,29 +86,11 @@
 	.bpc-tier {
 		position: relative;
 		display: grid;
-		grid-template-rows: 1.6rem var(--bpc-stub) 3.25rem;
+		grid-template-rows: 1.75rem var(--bpc-stub) 3.5rem;
 		width: calc(var(--bpc-col) + (var(--bpc-n, 1) - 1) * var(--bpc-each));
 	}
 	.bpc-tier[data-big] {
 		width: calc(var(--bpc-big) + (var(--bpc-n, 1) - 1) * var(--bpc-each-big));
-	}
-
-	/* You are here: a tab over the player's tier. */
-	.bpc-here {
-		align-self: end;
-		justify-self: center;
-	}
-	.bpc-tier[data-current] .bpc-here {
-		padding: 0.2rem 0.6rem 0.18rem;
-		font-size: 0.62rem;
-		font-weight: 800;
-		line-height: 1.2;
-		color: var(--bp-on-accent);
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		white-space: nowrap;
-		background: var(--bp-accent);
-		border-radius: 0.4rem 0.4rem 0 0;
 	}
 
 	.bpc-card {
@@ -170,98 +132,53 @@
 		translate: 0 -6px;
 	}
 
-	/* The rail, lit up to the player's tier. */
-	.bpc-rail {
-		position: relative;
-		display: grid;
-		place-items: center;
-	}
-	.bpc-rail::before,
-	.bpc-rail::after {
-		position: absolute;
-		top: 50%;
-		left: 0;
-		height: 6px;
-		content: "";
-		translate: 0 -50%;
-	}
-	.bpc-rail::before {
-		right: 0;
-		background: var(--bpc-rail-off);
-	}
-	.bpc-tier[data-lit] .bpc-rail::after {
-		right: 0;
-		background: var(--bp-accent);
-	}
-	.bpc-tier[data-current] .bpc-rail::after {
-		right: 50%;
-	}
-	.bpc-tier:first-child .bpc-rail::before,
-	.bpc-tier:first-child .bpc-rail::after {
-		left: 50%;
-	}
-	.bpc-tier:last-child .bpc-rail::before {
-		right: 50%;
-	}
-	.bpc-hole {
-		position: relative;
-		z-index: 1;
-		display: grid;
-		place-items: center;
-		min-width: 2.1rem;
-		height: 2.1rem;
-		padding-inline: 0.3rem;
-		font-size: 0.8rem;
-		font-weight: 800;
-		font-variant-numeric: tabular-nums;
-		color: var(--muted-foreground);
-		background: var(--card);
-		border: 2px dashed color-mix(in oklab, var(--foreground) 26%, transparent);
-		border-radius: 9999px;
-		transition: scale 200ms var(--micro-spring);
-	}
-	.bpc-tier[data-lit] .bpc-hole {
-		color: var(--bp-on-accent);
-		background: var(--bp-accent);
-		border: 2px solid var(--bp-accent);
-		box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
-	}
-	/* The pass is over: a filled stop, no open hole left to punch. */
-	.bpc-tier[data-state="missed"] .bpc-hole {
-		background: color-mix(in oklab, var(--foreground) 9%, var(--card));
-		border-color: transparent;
-	}
-	/* Rare tiers: a struck hex instead of a hole. */
-	.bpc-tier[data-big] .bpc-hole {
-		width: 2.7rem;
-		height: 2.95rem;
-		font-size: 0.9rem;
-		color: var(--foreground);
-		background: color-mix(in oklab, var(--foreground) 16%, var(--card));
-		border: 0;
-		border-radius: 0;
-		clip-path: polygon(
-			50% 0,
-			93.3% 25%,
-			93.3% 75%,
-			50% 100%,
-			6.7% 75%,
-			6.7% 25%
-		);
-	}
-	.bpc-tier[data-big][data-lit] .bpc-hole {
-		color: var(--bp-on-accent);
-		background:
-			linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 50%),
-			var(--bp-accent);
-		box-shadow: none;
-	}
-	/* Doubled to outrank the lit and rare tiers above. */
-	.bpc-tier[data-selected][data-selected] .bpc-hole {
-		color: var(--background);
-		background: var(--foreground);
-		border-color: var(--foreground);
-		scale: 1.15;
+	/* A phone: one row per tier, in a box of its own. */
+	@media (max-width: 39.99rem) {
+		.bpc-scroll {
+			max-height: min(72vh, 38rem);
+			overflow-x: hidden;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+		.bpc-tiers {
+			display: block;
+			width: auto;
+			padding: 0.25rem 0.75rem 0.5rem;
+		}
+		.bpc-tier,
+		.bpc-tier[data-big] {
+			grid-template-rows: auto auto;
+			grid-template-columns: 3.25rem minmax(0, 1fr);
+			column-gap: 0.5rem;
+			width: auto;
+			padding-right: 0.25rem;
+		}
+		.bpc-tier .bp-here {
+			grid-column: 2;
+			justify-self: start;
+			padding-top: 0.5rem;
+		}
+		.bpc-rail {
+			grid-row: 1 / -1;
+			grid-column: 1;
+		}
+		.bpc-card {
+			grid-row: 2;
+			grid-column: 2;
+			padding-inline: 0;
+		}
+		.bpc-items {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+			grid-auto-rows: 6.75rem;
+			height: auto;
+		}
+		.bpc-tier[data-big] .bpc-items {
+			grid-auto-rows: 8.25rem;
+		}
+		.bpc-tier[data-selected] .bpc-card {
+			translate: none;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -269,7 +186,6 @@
 			animation: none;
 		}
 		.bpc-card,
-		.bpc-hole,
 		.bpc-poster,
 		.bpc-fan-stub.bp-stub {
 			transition: none;

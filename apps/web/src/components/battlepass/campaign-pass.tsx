@@ -27,6 +27,7 @@ export function CampaignPass({
 	maxLevel,
 	reached,
 	started = true,
+	xp = null,
 }: {
 	campaign: CampaignSummary;
 	/** The tiers shown (a search can hide some). */
@@ -35,6 +36,8 @@ export function CampaignPass({
 	reached: number | null;
 	/** False before the pass begins. */
 	started?: boolean;
+	/** On the way to the next tier, null when nothing counts. */
+	xp?: { have: number; need: number } | null;
 }) {
 	const { ended } = campaign;
 	const [selected, setSelected] = useState(() =>
@@ -88,6 +91,7 @@ export function CampaignPass({
 				reached={reached}
 				selected={level.level}
 				started={started}
+				xp={xp}
 			/>
 		</div>
 	);

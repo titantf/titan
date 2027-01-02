@@ -3,7 +3,13 @@ import { describe, expect, test } from "bun:test";
 
 import type { CampaignSummary, MyContract } from "@hype/contracts/progression";
 
-import { currentPass, openContracts, passStage, questNote } from "./progress";
+import {
+	currentPass,
+	openContracts,
+	passStage,
+	passStops,
+	questNote,
+} from "./progress";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -117,4 +123,28 @@ test("a quest says who fills it together, and that it is for Titan+", () => {
 	expect(questNote({ plusOnly: true, scope: "server" })).toBe(
 		"The whole server fills it together · Titan+ only"
 	);
+});
+
+describe("passStops", () => {
+	const passAt = (level: number, xp = 320) =>
+		passStops({ level, xp, xpPerLevel: 500 }, 4);
+	const states = (level: number) =>
+		passAt(level).stops.map(({ state }) => state);
+
+	test("the first level is under way before any is reached", () => {
+		expect(states(0)).toEqual(["current", "next", "next", "next"]);
+		expect(passAt(0).lead).toBe(0.64);
+		expect(passAt(0).stops[0]?.reached).toBe(false);
+	});
+
+	test("the level reached is the current one, its line as full as the XP", () => {
+		expect(states(2)).toEqual(["done", "current", "next", "next"]);
+		expect(passAt(2).lead).toBe(1);
+		expect(passAt(2).stops.map(({ share }) => share)).toEqual([1, 0.64, 0, 0]);
+		expect(passAt(2).stops[1]?.reached).toBe(true);
+	});
+
+	test("at the last level all are done", () => {
+		expect(states(4)).toEqual(["done", "done", "done", "done"]);
+	});
 });

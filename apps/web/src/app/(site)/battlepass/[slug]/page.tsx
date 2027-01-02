@@ -6,6 +6,7 @@ import { CampaignHero } from "@/components/battlepass/campaign-hero";
 import {
 	countRewards,
 	hasStarted,
+	xpOnWay,
 } from "@/components/battlepass/campaign-look";
 import { CampaignPass } from "@/components/battlepass/campaign-pass";
 import { searchLevels } from "@/components/progression/battlepass-search";
@@ -110,6 +111,7 @@ export default async function BattlepassCampaignPage({
 							maxLevel={detail.maxLevel}
 							reached={reached}
 							started={hasStarted(campaign, now)}
+							xp={xpOnWay(campaign, progress, detail.maxLevel, now)}
 						/>
 					)}
 				</>

@@ -1,18 +1,20 @@
 import {
 	type CommunityOvertime,
+	nextOvertimeStage,
 	overtimeStageText,
 } from "@hype/contracts/community-overtime";
-import { cn } from "@hype/ui/lib/utils";
+import { levelsAt } from "@hype/contracts/steps";
 import { CheckIcon } from "lucide-react";
 import { useId } from "react";
 
 import { Num } from "@/components/core/num";
+import { Timeline } from "@/components/steps/timeline";
 import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
 import "@/community.css";
 
 /**
- * What each stage of Overtime gives (#1970), in pictures and words, with the
- * reached ones marked.
+ * What each stage of Overtime gives (#1970), on a timeline (#7003): its points
+ * above, its chests in pictures and words below.
  */
 export function OvertimeStages({
 	art,
@@ -22,6 +24,12 @@ export function OvertimeStages({
 	overtime: CommunityOvertime;
 }) {
 	const titleId = useId();
+	const { points, stages } = overtime;
+	const next = nextOvertimeStage(overtime);
+	const { lead, levels } = levelsAt(
+		stages.map((stage) => stage.points),
+		points
+	);
 	return (
 		<section aria-labelledby={titleId} className="cg-card">
 			<h3 className="font-bold text-base" id={titleId}>
@@ -33,37 +41,57 @@ export function OvertimeStages({
 				a stage pays when it is reached, and the ones reached before your first
 				point pay when the week ends.
 			</p>
-			<ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-				{overtime.stages.map((stage) => {
-					const reached = overtime.points >= stage.points;
-					return (
-						<li
-							className={cn(
-								"min-w-0 space-y-2 rounded-xl p-3 text-sm",
-								reached ? "bg-brand/20" : "bg-tint"
-							)}
-							key={stage.stage}
-						>
-							<div className="flex flex-wrap items-center justify-between gap-x-3">
-								<p className="text-muted-foreground tabular-nums">
-									Stage {stage.stage}: <Num value={stage.points} />
-								</p>
-								{reached ? (
-									<p className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
-										<CheckIcon aria-hidden="true" className="size-3" />
-										Reached
-									</p>
-								) : null}
-							</div>
-							<CommunityRewardTiles
-								art={art}
-								reward={{ chests: stage.chests, gems: 0 }}
-							/>
-							<p className="font-semibold">{overtimeStageText(stage)}</p>
-						</li>
-					);
+			<Timeline
+				className="mt-3 [--tl-min:8.5rem]"
+				label="Overtime stages"
+				lead={lead}
+				stops={stages.flatMap((stage, i) => {
+					const level = levels[i];
+					return level
+						? [
+								{
+									...level,
+									id: String(stage.stage),
+									over: (
+										<>
+											<span className="block font-semibold text-sm">
+												Stage {stage.stage}
+											</span>
+											<span className="text-muted-foreground tabular-nums">
+												{stage === next ? (
+													<>
+														<b className="text-foreground">
+															<Num value={points} />
+														</b>{" "}
+														/{" "}
+													</>
+												) : null}
+												<Num value={stage.points} /> points
+											</span>
+										</>
+									),
+									under: (
+										<div className="flex flex-col items-end gap-2">
+											<CommunityRewardTiles
+												art={art}
+												reward={{ chests: stage.chests, gems: 0 }}
+											/>
+											<p className="font-semibold text-sm">
+												{overtimeStageText(stage)}
+											</p>
+											{level.state === "next" ? null : (
+												<p className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+													<CheckIcon aria-hidden="true" className="size-3" />
+													Reached
+												</p>
+											)}
+										</div>
+									),
+								},
+							]
+						: [];
 				})}
-			</ul>
+			/>
 		</section>
 	);
 }

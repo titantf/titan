@@ -1,3 +1,4 @@
+import { tierSegments } from "@hype/contracts/steps";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, LayersIcon, SwordIcon } from "lucide-react";
 import Link from "next/link";
@@ -9,22 +10,19 @@ import type {
 	CampaignSummary,
 } from "@/components/progression/types";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
+import { Stepper } from "@/components/steps/stepper";
 import { longestWord } from "@/lib/longest-word";
-import {
-	hasStarted,
-	passProgress,
-	passWhen,
-	tiersWithXp,
-} from "./campaign-look";
+import { passWhen, xpOnWay } from "./campaign-look";
+import { xpWords } from "./pass-look";
 import "@/battlepass.css";
 
 /**
  * The top of a campaign pass, a major-update poster: a night stage with the
  * campaign's banner (or its month's spot of the 2026 gradient) on a skewed
  * slab, the name in big painted type, the tier reached on a paper ticket and
- * a strip of the whole pass lit up to it, with the XP to the next tier while
- * the pass runs and the swords of an old campaign. Signed out, the ticket shows
- * the size of the pass and the strip asks to sign in. Styles: `.bp-hero` in
+ * the tiers round it on a timeline, with the XP to the next one while the
+ * pass runs and the swords of an old campaign. Signed out, the ticket shows
+ * the size of the pass and that place asks to sign in. Styles: `.bp-hero` in
  * battlepass-hero.css, `.bpc-*` in battlepass-campaign.css.
  */
 export function CampaignHero({
@@ -46,7 +44,7 @@ export function CampaignHero({
 	const look = { startsAt: campaign.startsAt };
 	const reached = progress ? Math.min(progress.level, maxLevel) : null;
 	const complete = reached !== null && reached >= maxLevel;
-	const earning = !(complete || campaign.ended) && hasStarted(campaign, now);
+	const xp = xpOnWay(campaign, progress, maxLevel, now);
 	return (
 		<header
 			className={cn("bp-hero bpc-hero", className)}
@@ -116,34 +114,25 @@ export function CampaignHero({
 									</>
 								)}
 							</span>
-							{earning ? (
+							{xp ? (
 								<span className="bp-xp-count">
-									<CurrencyAmount
-										amount={progress.xp}
-										currency="battlepass-xp"
-									/>{" "}
-									/ <Num value={progress.xpPerLevel} /> to tier {reached + 1}
+									<CurrencyAmount amount={xp.have} currency="battlepass-xp" /> /{" "}
+									<Num value={xp.need} /> to tier {reached + 1}
 								</span>
 							) : null}
 							{progress.swords > 0 ? (
 								<Swords count={progress.swords} max={progress.maxSwords} />
 							) : null}
 						</div>
-						<div
-							aria-label="Pass progress"
-							aria-valuemax={maxLevel}
-							aria-valuemin={0}
-							aria-valuenow={reached}
-							className="bp-xp"
-							role="progressbar"
-							style={
-								{
-									"--bp-xp": `${passProgress(tiersWithXp(reached, progress), maxLevel)}%`,
-								} as CSSProperties
-							}
-						>
-							<span className="bp-xp-fill" />
-						</div>
+						<Stepper
+							label={`Tier ${reached} of ${maxLevel}${xp ? `, ${xpWords(xp.have, xp.need)}` : ""}`}
+							numbers
+							segments={tierSegments(
+								reached,
+								maxLevel,
+								xp ? xp.have / xp.need : null
+							)}
+						/>
 					</>
 				) : (
 					<p className="bp-xp-line">

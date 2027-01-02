@@ -1,7 +1,9 @@
 import type { MyContract } from "@hype/contracts/progression";
+import { partSegments, segmentState } from "@hype/contracts/steps";
 import { Button } from "heroui-native/button";
 import { Text, View } from "react-native";
 
+import { TimelineDown } from "@/components/timeline";
 import { ProgressBar } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
 import { openTarget } from "@/lib/navigate";
@@ -14,7 +16,52 @@ function TaskNotes({ task }: { task: MyContract["tasks"][number] }) {
 	) : null;
 }
 
-/** The points of a score contract, or a bar for every task. */
+/** What one task asks and how far it is. */
+function TaskText({ task }: { task: MyContract["tasks"][number] }) {
+	return (
+		<>
+			<Text className="text-muted text-xs">
+				{task.description} · {formatNumber(Math.min(task.progress, task.goal))}/
+				{formatNumber(task.goal)}
+			</Text>
+			<TaskNotes task={task} />
+		</>
+	);
+}
+
+/** Several tasks on one timeline. */
+function Tasks({ tasks }: Pick<MyContract, "tasks">) {
+	const parts = partSegments(
+		tasks.map(({ goal, id, progress }) => ({
+			count: { have: progress, need: goal },
+			done: progress >= goal,
+			id: String(id),
+		}))
+	);
+	return (
+		<TimelineDown
+			label="Tasks"
+			noun="Task"
+			size="sm"
+			stops={parts.flatMap((part, i) => {
+				const task = tasks[i];
+				return task
+					? [
+							{
+								id: part.id,
+								over: <TaskText task={task} />,
+								reached: false,
+								share: part.done ? 1 : (part.share ?? 0),
+								state: segmentState(part),
+							},
+						]
+					: [];
+			})}
+		/>
+	);
+}
+
+/** The points of a score contract, a bar for one task, or a stage for each. */
 function ContractProgress({ run }: { run: MyContract }) {
 	const { score = 0, scoreGoal = 0, tasks } = run;
 	if (scoreGoal > 0) {
@@ -40,24 +87,18 @@ function ContractProgress({ run }: { run: MyContract }) {
 			</View>
 		);
 	}
-	return (
-		<View className="gap-2">
-			{tasks.map((task) => (
-				<View className="gap-1" key={task.id}>
-					<Text className="text-muted text-xs">
-						{task.description} ·{" "}
-						{formatNumber(Math.min(task.progress, task.goal))}/
-						{formatNumber(task.goal)}
-					</Text>
-					<TaskNotes task={task} />
-					<ProgressBar
-						goal={task.goal}
-						label={task.description}
-						progress={task.progress}
-					/>
-				</View>
-			))}
+	const [only] = tasks;
+	return tasks.length === 1 && only ? (
+		<View className="gap-1">
+			<TaskText task={only} />
+			<ProgressBar
+				goal={only.goal}
+				label={only.description}
+				progress={only.progress}
+			/>
 		</View>
+	) : (
+		<Tasks tasks={tasks} />
 	);
 }
 
