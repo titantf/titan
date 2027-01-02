@@ -108,7 +108,11 @@ export function PickDetails({
 			{isWeaponSlot(slot) ? (
 				<>
 					<KillstreakFields onChange={onChange} pick={pick} slot={slot} />
-					<FinishFields onChange={onChange} pick={pick} />
+					<FinishFields
+						lights={Boolean(entry?.l)}
+						onChange={onChange}
+						pick={pick}
+					/>
 				</>
 			) : null}
 			<StyleField entry={entry} onChange={onChange} pick={pick} />
@@ -125,23 +129,31 @@ export function PickDetails({
 	);
 }
 
-/** A weapon in gold, where TF2 has it so, and with holiday lights. The item
- * data does not say which weapons have a lights model, so the words do. */
-function FinishFields({ onChange, pick }: FieldProps) {
+/** A weapon in gold and with festive lights, each where TF2 has it so. Lights
+ * that an old link put on another weapon can still be taken off. */
+function FinishFields({
+	lights,
+	onChange,
+	pick,
+}: FieldProps & { lights: boolean }) {
 	const { festive = false, ...bare } = pick;
 	const australium = pick.australium ?? false;
+	const gold = goldWeapon(pick.defindex) !== undefined;
+	if (!(gold || lights || festive)) {
+		return null;
+	}
 	return (
-		<fieldset aria-label="Finish" className="min-w-0 space-y-1.5">
-			<div className="flex flex-wrap gap-1.5">
-				{goldWeapon(pick.defindex) ? (
-					<Choice
-						className="h-9 px-3 font-medium text-sm"
-						on={australium}
-						onClick={() => onChange(withGold(pick, !australium))}
-					>
-						Australium
-					</Choice>
-				) : null}
+		<fieldset aria-label="Finish" className="flex min-w-0 flex-wrap gap-1.5">
+			{gold ? (
+				<Choice
+					className="h-9 px-3 font-medium text-sm"
+					on={australium}
+					onClick={() => onChange(withGold(pick, !australium))}
+				>
+					Australium
+				</Choice>
+			) : null}
+			{lights || festive ? (
 				<Choice
 					className="h-9 px-3 font-medium text-sm"
 					on={festive}
@@ -149,10 +161,7 @@ function FinishFields({ onChange, pick }: FieldProps) {
 				>
 					Festive
 				</Choice>
-			</div>
-			<p className="text-muted-foreground text-sm">
-				Lights show on the weapons TF2 made Festive.
-			</p>
+			) : null}
 		</fieldset>
 	);
 }

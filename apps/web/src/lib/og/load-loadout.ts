@@ -9,10 +9,12 @@ import type {
 	SharedPreset,
 } from "@hype/contracts/tf2-creations/index";
 import {
+	type CatalogEntry,
 	type ClassCatalog,
 	catalogItem,
 	DATA_FILES_URL,
 	DEFAULT_ASSET_BASE,
+	type ItemPick,
 	iconUrl,
 	type TeamId,
 	type TfClass,
@@ -20,6 +22,7 @@ import {
 
 import { linkTitle } from "@/components/inventory/shared-loadout/asked-link";
 import { classTitle } from "@/components/tf2/classes";
+import { wornEntry } from "@/components/tf2/gold-items";
 import { kitPicks } from "@/components/tf2/loadout-kit";
 import { readLoadout } from "@/components/tf2/loadout-link";
 import { ENV } from "@/env";
@@ -36,11 +39,8 @@ const TIMEOUT_MS = 4000;
 /** The item lists change with a TF2 update; a day old is fine for a picture. */
 const KEEP_MS = 24 * 3600 * 1000;
 
-interface ItemFace {
-	/** Some items have no picture. */
-	icon?: string;
-	name: string;
-}
+/** An item's name (`n`) and picture (`i`); some have no picture. */
+type ItemFace = Pick<CatalogEntry, "i" | "n">;
 type ItemFaces = ReadonlyMap<number, ItemFace>;
 const NO_FACES: ItemFaces = new Map();
 
@@ -60,7 +60,7 @@ async function readFaces(cls: TfClass): Promise<ItemFaces> {
 	return new Map(
 		Object.keys(catalog.items).flatMap((id) => {
 			const entry = catalogItem(catalog, Number(id));
-			return entry ? [[Number(id), { icon: entry.i, name: entry.n }]] : [];
+			return entry ? [[Number(id), { i: entry.i, n: entry.n }]] : [];
 		})
 	);
 }
@@ -90,7 +90,7 @@ const classArt = (cls: TfClass, team: TeamId = "red"): DetailArt => ({
 interface Dressed {
 	cls: TfClass;
 	/** With TF2's number of the effect on it. */
-	items: readonly { defindex: number; unusual?: number }[];
+	items: readonly (ItemPick & { unusual?: number })[];
 	team?: TeamId;
 }
 
@@ -101,11 +101,11 @@ async function dressed({
 	team,
 }: Dressed): Promise<{ art: DetailArt; names: string }> {
 	const faces = items.length > 0 ? await facesOf(cls) : NO_FACES;
-	const worn = items.flatMap(({ defindex, unusual }) => {
-		const face = faces.get(defindex);
-		return face ? { ...face, unusual } : [];
+	const worn = items.flatMap((item) => {
+		const face = faces.get(item.defindex);
+		return face ? { ...wornEntry(item, face), unusual: item.unusual } : [];
 	});
-	const pictures = worn.flatMap(({ icon, unusual }) =>
+	const pictures = worn.flatMap(({ i: icon, unusual }) =>
 		icon
 			? {
 					effect: unusual ? `/art/unusual/${unusual}.webp` : undefined,
@@ -118,7 +118,7 @@ async function dressed({
 			pictures.length > 0
 				? { items: pictures, kind: "items" }
 				: classArt(cls, team),
-		names: worn.map(({ name }) => name).join(", "),
+		names: worn.map(({ n }) => n).join(", "),
 	};
 }
 

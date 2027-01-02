@@ -50,6 +50,10 @@ Renders of the Titan+ player skin models (titan-cosmetics/skin_data.sp) for the 
 | `skins/fridge.webp` | a picture of TF2's own model `models/props_halloween/fridge.mdl`, made 24 December 2026 | 480px webp |
 | `skins/water-barrel.webp` | a picture of TF2's own model `models/props_hydro/water_barrel.mdl`, made 24 December 2026 | 480px webp |
 
+## Festive weapons (`festive/`)
+
+The weapons with the lights of the Festivizer on them, for the TF2 loadout. Each is TF2's own backpack picture of the weapon or its Australium, or the picture of its skin, with TF2's own lights model for that weapon drawn over it on 2 January 2027 by `tools/tf-assets/festive.py`; 192px webp. No AI-generated art.
+
 ## Shop item pictures (`../items/`)
 
 Renders of the Casual rank badge model (`models/vgui/12v12_badge.mdl`), the floor XP badge the Medal Shower drops, downloaded from the Official TF2 Wiki on 21 December 2026 by the Item art workflow (`.github/workflows/item-art.yml`, `apps/web/scripts/item-art/medal-shower-scene.js`).

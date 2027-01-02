@@ -7,12 +7,13 @@ import type { LoadoutSlot } from "@hype/contracts/tf2-creations/loadout-item";
 import { effectsOfKind, skinsOf } from "@hype/contracts/tf2-items/look";
 import { useCallback } from "react";
 
+import { festivePicture } from "./festive-picture";
 import { useSkinsFile, useUnusualsFile } from "./item-look/use-item-look";
 import { type KitItem, type SlotId, slotKind } from "./loadout-kit";
 import type { LookNames } from "./worn-look";
 
 export interface ItemNames extends LookNames {
-	/** The picture of its skin, where there is one. */
+	/** The picture of its skin, where there is one; with its festive lights. */
 	picture?: string;
 }
 
@@ -28,7 +29,7 @@ export function useLookNames(
 		items.some((item) => item?.unusual !== undefined)
 	);
 	return useCallback(
-		(slot, { defindex, skin: skinId, unusual }) => {
+		(slot, { defindex, festive, skin: skinId, unusual }) => {
 			const kind = slotKind(slot);
 			const skin =
 				skins && skinId !== undefined
@@ -38,9 +39,10 @@ export function useLookNames(
 				unusuals && unusual !== undefined
 					? effectsOfKind(unusuals, kind).find(({ id }) => id === unusual)
 					: undefined;
+			const picture = skin?.picture ?? undefined;
 			return {
 				effect: effect?.name,
-				picture: skin?.picture ?? undefined,
+				picture: festive && picture ? festivePicture(picture) : picture,
 				skin: skin?.name,
 			};
 		},

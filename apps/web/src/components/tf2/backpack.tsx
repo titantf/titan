@@ -21,7 +21,7 @@ import {
 } from "@/components/items/tf2-item-tile";
 import { countLabel, formatNumber } from "@/lib/format";
 
-import { sameItem } from "./gold-items";
+import { sameItem, wornEntry } from "./gold-items";
 import { cardName, wornTone } from "./item-quality";
 import {
 	isWeaponSlot,
@@ -177,7 +177,7 @@ export function Backpack({
 										worn ?? { australium, defindex },
 										team
 									)}
-									icon={names?.picture ?? entry.i}
+									icon={names?.picture ?? wornEntry(worn ?? item, entry).i}
 									look={look}
 									name={name}
 									paint={worn?.paint}

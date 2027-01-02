@@ -15,6 +15,8 @@ import {
 	type ItemPick,
 } from "@hype/tf-stage";
 
+import { festivePicture } from "./festive-picture";
+
 const THE = /^The /;
 
 /** The gold version a pick asks for; undefined for one TF2 never made. */
@@ -24,11 +26,14 @@ export const goldOf = ({
 }: ItemPick): GoldWeapon | undefined =>
 	australium ? goldWeapon(defindex) : undefined;
 
+/** What of an entry a look changes. */
+type Face = Pick<CatalogEntry, "i" | "n">;
+
 /** A weapon's entry as its Australium: "Australium Black Box", in gold. */
-export function goldEntry(
+export function goldEntry<E extends Face>(
 	defindex: number,
-	entry: CatalogEntry
-): CatalogEntry | undefined {
+	entry: E
+): E | undefined {
 	const gold = goldWeapon(defindex);
 	return (
 		gold && {
@@ -39,13 +44,20 @@ export function goldEntry(
 	);
 }
 
-/** The entry of a picked item, under the name and picture it is worn in. */
+/** An item's entry under the name and picture it is worn in: gold, with
+ * festive lights, or both. */
+export function wornEntry<E extends Face>(item: ItemPick, entry: E): E {
+	const worn = (item.australium && goldEntry(item.defindex, entry)) || entry;
+	return item.festive ? { ...worn, i: worn.i && festivePicture(worn.i) } : worn;
+}
+
+/** The entry of a picked item, as it is worn. */
 export function kitEntry(
 	catalog: ClassCatalog,
 	item: ItemPick
 ): CatalogEntry | undefined {
 	const entry = catalogItem(catalog, item.defindex);
-	return (entry && item.australium && goldEntry(item.defindex, entry)) || entry;
+	return entry && wornEntry(item, entry);
 }
 
 /** Whether two picks are the same item of the backpack: a weapon and its

@@ -187,6 +187,27 @@ gold textures it names, the gold reflection (`skins/cubemaps/cubemap_gold001`)
 and the gold backpack pictures. The weapons are listed at its top and in
 `packages/contracts/src/tf2-items/gold.ts`: a new Australium goes in both.
 
+## Festive pictures
+
+```sh
+python tools/tf-assets/festive.py --game "<Team Fortress 2>/tf" --data <folder>
+```
+
+TF2 has no picture of a weapon with the Festivizer's lights on it, so this
+draws them: the game's own lights model, over the picture the site shows of
+the weapon, its Australium (the weapons of `gold.py`) and each of its skins.
+`--data` is a folder with `items-<class>.json` and `skins.json`, as
+`/api/tf2-data/files` serves them. Unlike the other files here the pictures are
+in git: `apps/web/public/art/tf2/festive` and the list of their names,
+`apps/web/src/components/tf2/festive-pictures.json`. A weapon that is not in
+the list keeps its plain picture.
+
+To draw the lights it has to know from where the picture of a weapon was taken.
+`lists/festive-cameras.jsonl` has that for each; `picture_camera.py` finds it
+for a new weapon. Look at a new picture before it goes on the site. It needs
+numpy and Pillow, and a minute or two; `--part 0/4` to `--part 3/4` at once are
+faster.
+
 ## War paints and weapon skins
 
 ```sh
