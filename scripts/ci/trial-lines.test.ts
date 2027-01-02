@@ -126,13 +126,13 @@ describe("the line of each job", () => {
 	});
 
 	test("a small trial takes the empty line, not the one behind a large trial", () => {
-		const busy = LINES.filter((line) => line !== 13).map((line) =>
+		const busy = LINES.filter((line) => line !== 12).map((line) =>
 			waiting(`Tests (0), side-${line}`)
 		);
 		for (const turn of [0, 1, 2]) {
 			expect(
 				chooseLines(trialJobs("plugins", []), workInLines(busy), turn)
-			).toEqual({ plugins: 13 });
+			).toEqual({ plugins: 12 });
 		}
 	});
 

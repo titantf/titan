@@ -2,7 +2,7 @@
 // `game-server-tests-<n>` (list in ci.yml). With a fixed line per workflow a push waited
 // 26 minutes behind two others while the line next to it stood empty (#2980). A job gets
 // the line with the fewest jobs in it; a long measurement waits in a line of its own.
-// Three of these tests at once, not six as before: pushes and trials waited for the
+// Two of these tests at once, not six as before: pushes and trials waited for the
 // machines (#991). Workflows with a fixed line count
 // too: theirs is read from their file, that of the others from the end of the job's name
 // ("..., line 3").
@@ -11,15 +11,16 @@ import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 
 import { api, type TrialJob } from "./trial-lines";
 
-export const LINES = {
+type Kind = "long" | "short";
+
+export const LINES: Record<Kind, string[]> = {
 	long: ["long"],
-	short: ["1", "2"],
+	short: ["1"],
 };
-type Kind = keyof typeof LINES;
 
 const FOLDER = ".github/workflows";
 const CHOOSES = "uses: ./.github/workflows/server-lines.yml";
-// Lines 3, 4 and long-2 are closed; runs from before that still name them.
+// Lines 2 to 4 and long-2 are closed; runs from before that still name them.
 const NAMED = /, (?:line )?(long-2|long|[1-4])\)?$/;
 // Not a comment: that of ci.yml names all lines, and all its jobs counted in line 1.
 const IN_LINE = /^ *concurrency: .*game-server-tests-/m;
@@ -78,7 +79,8 @@ export const isOlder = (workflow: string, jobs: TrialJob[]): boolean =>
 export function chooseServerLines(
 	{ own, ...ask }: Ask & { own: number },
 	runs: OpenRun[],
-	workflows: Map<string, string>
+	workflows: Map<string, string>,
+	open: Record<Kind, string[]> = LINES
 ): string[] {
 	const work = new Map<string, number>();
 	const add = (line: string, share: number) =>
@@ -104,7 +106,7 @@ export function chooseServerLines(
 	}
 	const take = ({ count, kind }: Ask): string[] =>
 		Array.from({ length: count }, () => {
-			const line = LINES[kind].reduce((best, next) =>
+			const line = open[kind].reduce((best, next) =>
 				(work.get(next) ?? 0) < (work.get(best) ?? 0) ? next : best
 			);
 			add(line, 1);

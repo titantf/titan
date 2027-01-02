@@ -7,6 +7,7 @@ import {
 	chooseServerLines,
 	inLines,
 	isOlder,
+	LINES,
 	type OpenRun,
 } from "./server-lines";
 
@@ -38,7 +39,11 @@ const choose = (
 	own = 100,
 	count = 1,
 	kind: Ask["kind"] = "short"
-) => chooseServerLines({ count, kind, own }, runs, WORKFLOWS);
+) =>
+	chooseServerLines({ count, kind, own }, runs, WORKFLOWS, {
+		long: ["long"],
+		short: ["1", "2"],
+	});
 
 describe("the line of a game server test", () => {
 	test("is one without a job, whether its jobs have a fixed line or chose one", () => {
@@ -118,6 +123,10 @@ describe("the line of a game server test", () => {
 	test("a run that waits for an older one of its workflow has no line yet", () => {
 		expect(choose([run(1, "five.yml")])).toEqual(["1"]);
 	});
+});
+
+test("no more than two of these tests run at once: a push needs the machines", () => {
+	expect(Object.values(LINES).flat().length).toBeLessThanOrEqual(2);
 });
 
 describe("the workflows that choose", () => {

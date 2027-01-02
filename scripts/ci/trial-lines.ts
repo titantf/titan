@@ -1,23 +1,23 @@
 // The line of each job of a trial run (try.yml, #966): a JSON object such as
-// {"types-web":4,"tests-3":13} for `side-<n>`, the lines only trials use (list in
+// {"types-web":4,"tests-3":12} for `side-<n>`, the lines only trials use (list in
 // ci.yml). Every job gets the line with the least work in it, counted from the
 // jobs of the other trials: with fixed lines by odd and even run numbers one half
 // waited two hours while the other half waited one. Job names end in their line
-// ("Tests (3), side-13"), which is how a later run finds the work in each.
+// ("Tests (3), side-12"), which is how a later run finds the work in each.
 // Between two pushes most machines stood idle while a hundred trial jobs waited in
-// their six lines (#2980), so a job that would wait takes an extra line while enough
+// their lines (#2980), so a job that would wait takes an extra line while enough
 // machines are free beside what a push to main needs.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 /** Lines of trials alone. One more is one machine less for the pushes to main. */
-export const LINES = [3, 4, 5, 6, 12, 13];
+export const LINES = [3, 4, 5, 6, 12];
 
 /** Extra lines of trials, one job at a time, only while more than KEEP machines are free. */
-export const EXTRA = [14, 15, 16, 17, 18, 19];
+export const EXTRA = [13, 14, 15, 16, 17, 18, 19];
 
 /** Jobs GitHub runs at once for us, and how many of them stay free for a push. */
 const MACHINES = 20;
-export const KEEP = 7;
+export const KEEP = 9;
 
 /** Machines a push to main asks for at the same moment: types, tests, build and images. */
 export const PUSH = 11;

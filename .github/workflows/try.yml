@@ -9,12 +9,12 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 #   gh workflow run try.yml -f patch=<base commit>:<blob>
 # After a fix, only the parts that failed:
 #   -f parts="types tests" -f groups="[2,5]"
-# Main's checks get the machines first: the jobs of these runs take turns in six lines
+# Main's checks get the machines first: the jobs of these runs take turns in five lines
 # that only they use, one job per line (list in ci.yml). The job `lines` puts each job in
 # the line with the least work (scripts/ci/trial-lines.ts), so a small run does not wait
 # behind a large one while another line is nearly empty. With eight lines the jobs of a
 # push waited 2 minutes for a machine instead of 10 seconds. A job that would still wait
-# takes one of six extra lines, but only while machines are free beside those a push needs (#2980).
+# takes one of seven extra lines, but only while machines are free beside those a push needs (#2980).
 # There is no limit on whole runs: with one, a run that waited for its last job held
 # up every run behind it while lines stood empty. A run that only repeats the failed
 # parts and groups is through sooner. Restores turbo's caches, saves none; bun's
