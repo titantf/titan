@@ -17,6 +17,7 @@ import {
 	withTaunt,
 } from "./loadout-kit";
 import type { LoadoutLink } from "./loadout-link";
+import type { StageSides } from "./loadout-stage";
 import { MercPoster } from "./merc-poster";
 import { isTauntSlot, TAUNT_SLOTS, type TauntSlot } from "./taunt-slots";
 import { useTauntClip } from "./use-taunt-clip";
@@ -29,6 +30,7 @@ export function LoadoutPoster({
 	loadout,
 	onTaunting,
 	onTeam,
+	slots,
 	taunting,
 }: {
 	/** The open slot: he shows its taunt, else the first one. */
@@ -41,6 +43,8 @@ export function LoadoutPoster({
 	loadout: LoadoutLink;
 	onTaunting: (on: boolean) => void;
 	onTeam: (team: "blu" | "red") => void;
+	/** On both sides of him (slotSides). */
+	slots?: StageSides;
 	/** Plays the taunt, once there is one. */
 	taunting: boolean;
 }) {
@@ -66,6 +70,7 @@ export function LoadoutPoster({
 		<div className={cn("space-y-2", className)}>
 			<MercPoster
 				name={name}
+				slots={slots}
 				spec={spec}
 				taunt={
 					taunt.clip && tauntItem

@@ -3,8 +3,9 @@
 // What the player wears in a loadout preset, per class (#1349, #1726): weapons,
 // hats and eight taunts (#2014), any TF2 item for free and the Titan taunts
 // they own. A weapon kept in MvM goes first in game. An empty weapon or hat
-// slot is the player's own Steam item. The player stands next to the slots in
-// 3D with the chosen weapon (#1642) and their Backbling (#332).
+// slot is the player's own Steam item. The player stands in 3D between their
+// weapons and their cosmetics (#7054), with the chosen weapon (#1642) and their
+// Backbling (#332).
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
@@ -31,7 +32,12 @@ import {
 	slotAt,
 	slotsFor,
 } from "@/components/tf2/loadout-kit";
-import { LoadoutSlots } from "@/components/tf2/loadout-slots";
+import {
+	slotSides,
+	TauntSlots,
+	WAITING_SIDES,
+} from "@/components/tf2/loadout-slots";
+import type { StageSides } from "@/components/tf2/loadout-stage";
 import { usePresetLoadouts } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
 import {
@@ -118,8 +124,8 @@ function onBack(backbling: BackSlot | null, cls: WeaponClassId) {
 	};
 }
 
-/** The slots once the preset's items are in; what went wrong when they can't
- * be. */
+/** What the preset's items are needed for, once they are in; what went wrong
+ * when they can't be. */
 function WhenLoaded({
 	children,
 	worn,
@@ -138,12 +144,30 @@ function WhenLoaded({
 		/>
 	) : (
 		<LoadingPart label="Loading your items" loading>
-			<div className="h-[28rem] rounded-lg" {...SKULLET_BLOCK} />
+			<div className="h-64 rounded-lg" {...SKULLET_BLOCK} />
 		</LoadingPart>
 	);
 }
 
-/** The player in 3D, and next to them their class and its slots. */
+/** No slots to show: the player stays in the middle. */
+const NO_SIDES: StageSides = { cosmetics: null, weapons: null };
+
+/** What stands on both sides of the player. */
+function sidesOf(
+	worn: ReturnType<typeof usePresetLoadouts>,
+	tiles: Parameters<typeof slotSides>[0],
+	backbling: BackSlot | null
+): StageSides {
+	if (!worn.data) {
+		return worn.error ? NO_SIDES : WAITING_SIDES;
+	}
+	return slotSides({
+		...tiles,
+		extra: backbling?.card ? <BackblingCard {...backbling} /> : null,
+	});
+}
+
+/** The player in 3D between the slots of their class, under the classes. */
 function ClassItems({
 	activePreset,
 	arriving,
@@ -215,105 +239,113 @@ function ClassItems({
 		setOpen(true);
 	};
 
+	const tiles = {
+		alsoOn: othersIn(classWears(data, worn.data, preset), cls.id),
+		at: open ? slot : at.slot,
+		catalog,
+		counts,
+		held,
+		kit: shown,
+		onOpen: show,
+		random: views,
+		slots,
+		standIns: standInsOf({ catalog, inUse, items, kit: shown, views }),
+		team,
+	};
 	return (
-		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-			<div className="space-y-2 md:sticky md:top-20 md:self-start">
-				<WeaponMerc
-					{...onBack(backbling, cls.id)}
-					body={inUse(held)?.body}
-					className="h-64 md:h-[28rem]"
-					cls={cls}
-					holding={handsOf({
-						catalog,
-						copy: inUse(held),
-						counts,
-						own: items.find((item) => item.position === held),
-						pick: shown[held],
-						slot: held,
-					})}
-					items={own.isPending || worn.isPending ? undefined : items}
-					kept={keptModelsOf(cls.id, inUse)}
-					kit={shown}
-					slot={keptIn(data, cls, preset, held).place ?? 0}
-					team={team}
+		<div className="space-y-3">
+			{classRow ? (
+				<ClassPicker
+					at={cls.id}
+					filled={filledClasses(data, worn.data, preset)}
+					onPick={onCls}
 				/>
-				<TeamToggle className="justify-center" onChange={setTeam} team={team} />
-			</div>
-			<div className="min-w-0 space-y-3">
-				{classRow ? (
-					<ClassPicker
-						at={cls.id}
-						filled={filledClasses(data, worn.data, preset)}
-						onPick={onCls}
-					/>
-				) : null}
-				<PlayingClass at={cls.id} onPick={onCls} />
-				<WhenLoaded worn={worn}>
-					<LoadoutBar cls={cls} kept={data} preset={preset} worn={row} />
-					<LoadoutSlots
-						alsoOn={othersIn(classWears(data, worn.data, preset), cls.id)}
-						at={open ? slot : at.slot}
-						catalog={catalog}
-						counts={counts}
-						extra={backbling?.card ? <BackblingCard {...backbling} /> : null}
-						held={held}
+			) : null}
+			<div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<div className="min-w-0 space-y-2 lg:[@media(min-height:52rem)]:sticky lg:top-20 lg:self-start">
+					<WeaponMerc
+						{...onBack(backbling, cls.id)}
+						body={inUse(held)?.body}
+						className="min-h-[26rem] sm:min-h-[32rem]"
+						cls={cls}
+						holding={handsOf({
+							catalog,
+							copy: inUse(held),
+							counts,
+							own: items.find((item) => item.position === held),
+							pick: shown[held],
+							slot: held,
+						})}
+						items={own.isPending || worn.isPending ? undefined : items}
+						kept={keptModelsOf(cls.id, inUse)}
 						kit={shown}
-						narrow
-						onOpen={show}
-						random={views}
-						slots={slots}
-						standIns={standInsOf({ catalog, inUse, items, kit: shown, views })}
+						slot={keptIn(data, cls, preset, held).place ?? 0}
+						slots={sidesOf(worn, tiles, backbling)}
 						team={team}
 					/>
-					<LoadoutTools
-						cls={cls}
-						key={`${preset}-${cls.id}`}
-						loadout={{
-							cls: cls.id,
-							effect: "",
-							held: classKit.held,
-							kit,
-							name: row?.saved?.name ?? "",
-							random,
-							team,
-						}}
-						preset={preset}
+					<TeamToggle
+						className="justify-center"
+						onChange={setTeam}
+						team={team}
 					/>
-					<p className="text-pretty text-muted-foreground text-sm">{note}</p>
-				</WhenLoaded>
-				{pickerMounted ? (
-					<Tf2SlotPicker
-						catalog={catalog}
-						cls={cls}
-						counts={counts}
-						keptCount={here.copies.length}
-						keptInUse={here.inUse}
-						kit={kit}
-						listState={isTauntSlot(slot) && state === "ready" ? taunts : state}
-						note={note}
-						onClose={() => setOpen(false)}
-						onMove={(list, from, to) => {
-							save(list, {
-								kit: moveTaunt(kit, from, to),
-								random: moveTaunt(random, from, to),
-							});
-							setOpened({ cls: cls.id, slot: to });
-						}}
-						onPick={(list, pick) => {
-							const next = put(list, slot, pick);
-							setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
-						}}
-						onRandom={(list, picks) => {
-							const next = setRandom(list, slot, picks);
-							setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
-						}}
-						open={open}
-						preset={preset}
-						random={random}
-						slot={slot}
-						views={views}
-					/>
-				) : null}
+				</div>
+				<div className="min-w-0 space-y-3">
+					<PlayingClass at={cls.id} onPick={onCls} />
+					<WhenLoaded worn={worn}>
+						<LoadoutBar cls={cls} kept={data} preset={preset} worn={row} />
+						<TauntSlots {...tiles} />
+						<LoadoutTools
+							cls={cls}
+							key={`${preset}-${cls.id}`}
+							loadout={{
+								cls: cls.id,
+								effect: "",
+								held: classKit.held,
+								kit,
+								name: row?.saved?.name ?? "",
+								random,
+								team,
+							}}
+							preset={preset}
+						/>
+						<p className="text-pretty text-muted-foreground text-sm">{note}</p>
+					</WhenLoaded>
+					{pickerMounted ? (
+						<Tf2SlotPicker
+							catalog={catalog}
+							cls={cls}
+							counts={counts}
+							keptCount={here.copies.length}
+							keptInUse={here.inUse}
+							kit={kit}
+							listState={
+								isTauntSlot(slot) && state === "ready" ? taunts : state
+							}
+							note={note}
+							onClose={() => setOpen(false)}
+							onMove={(list, from, to) => {
+								save(list, {
+									kit: moveTaunt(kit, from, to),
+									random: moveTaunt(random, from, to),
+								});
+								setOpened({ cls: cls.id, slot: to });
+							}}
+							onPick={(list, pick) => {
+								const next = put(list, slot, pick);
+								setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
+							}}
+							onRandom={(list, picks) => {
+								const next = setRandom(list, slot, picks);
+								setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
+							}}
+							open={open}
+							preset={preset}
+							random={random}
+							slot={slot}
+							views={views}
+						/>
+					) : null}
+				</div>
 			</div>
 		</div>
 	);
@@ -404,7 +436,7 @@ export function WeaponLoadout({
 			{waits ? (
 				<LoadingPart label="Loading your items" loading>
 					<div
-						className="h-[48rem] rounded-lg md:h-[36rem]"
+						className="h-[60rem] rounded-lg lg:h-[44rem]"
 						{...SKULLET_BLOCK}
 					/>
 				</LoadingPart>

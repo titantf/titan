@@ -10,6 +10,7 @@ import { MercPoster } from "./merc-poster";
 
 const TITLE_BLOCK = /<div class="([^"]*)" data-poster-title="">/;
 const STAGE_BLOCK = /<div class="([^"]*)" data-poster-stage="">/;
+const EVEN_SIDES = /grid-template-columns:(clamp\([^)]*\)) minmax\(0,1fr\) \1/;
 const POSTER = /<div class="([^"]*\bisolate\b[^"]*)"/;
 
 describe("merc poster", () => {
@@ -44,6 +45,25 @@ describe("merc poster", () => {
 		expect(stage).toContain('fetchPriority="high"');
 		expect(stage).toContain("Getting dressed");
 		expect(stage).not.toContain("<canvas");
+	});
+
+	test("his slots stand on both sides of him (#7054)", () => {
+		expect(html).not.toContain("data-loadout-side");
+		const beside = renderToStaticMarkup(
+			<MercPoster
+				name=""
+				slots={{ cosmetics: <b>Ghastly Gibus</b>, weapons: <b>Revolver</b> }}
+				spec={{ cls: "spy" }}
+			/>
+		);
+		const stage = beside.slice(beside.indexOf("data-poster-stage"));
+		const [, weapons, cosmetics] = stage.split("data-loadout-side=");
+		expect(weapons).toStartWith('"weapons"');
+		expect(weapons).toContain("Revolver");
+		expect(cosmetics).toStartWith('"cosmetics"');
+		expect(cosmetics).toContain("Ghastly Gibus");
+		// As wide as each other: he stays in the middle.
+		expect(stage).toMatch(EVEN_SIDES);
 	});
 
 	test("the class name and the loadout name sit in the title block", () => {

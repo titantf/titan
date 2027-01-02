@@ -1,16 +1,15 @@
 "use client";
 
-// The slots of a class: three weapons and three cosmetics, and under them its
-// eight taunts. Pressing a slot opens it in the backpack; pressing a weapon
-// slot also puts that weapon in the merc's hands. An empty slot is the
-// player's own item in game; an empty taunt slot plays nothing. A random slot
-// shows what the game put there last (#2285).
+// The slots of a class: its weapons and its cosmetics, which stand on both
+// sides of the merc (./loadout-stage), and its eight taunts. Pressing a slot
+// opens it in the backpack; pressing a weapon slot also puts that weapon in the
+// merc's hands. An empty slot is the player's own item in game; an empty taunt
+// slot plays nothing. A random slot shows what the game put there last (#2285).
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
-import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { Tf2Look } from "@/components/items/preview/tf2-lines";
 import {
@@ -18,16 +17,19 @@ import {
 	Tf2ItemTile,
 	Tf2NameTile,
 } from "@/components/items/tf2-item-tile";
+import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
 import { classTitle } from "./classes";
 import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
 import {
+	isCosmeticSlot,
 	isWeaponSlot,
 	type Kit,
 	type KitItem,
 	type SlotId,
 } from "./loadout-kit";
+import type { StageSides } from "./loadout-stage";
 import { type RandomView, type RandomViews, randomNote } from "./random-slots";
 import { NO_ROLL, RandomNote, RandomTile } from "./random-tile";
 import { SlotCard } from "./slot-card";
@@ -36,24 +38,6 @@ import { isTauntSlot } from "./taunt-slots";
 import { useLookNames } from "./use-look-names";
 import { type WornFigure, wornFigure } from "./worn-figure";
 import { wornLook, wornWords } from "./worn-look";
-
-/** Two rows on a phone, one from there up, by how many slots there are. */
-const COLUMNS: Readonly<Record<number, string>> = {
-	5: "grid-cols-3 sm:grid-cols-5",
-	6: "grid-cols-3 sm:grid-cols-6",
-	7: "grid-cols-4 sm:grid-cols-7",
-	8: "grid-cols-4 sm:grid-cols-8",
-};
-
-/** Two rows at every width, for half a page (`narrow`). */
-const TWO_ROWS: Readonly<Record<number, string>> = {
-	5: "grid-cols-3",
-	6: "grid-cols-3",
-	7: "grid-cols-4",
-	8: "grid-cols-4",
-};
-
-const LAST_COSMETIC: SlotId = "cosmetic3";
 
 /** What a slot with no pick is, on its tile and for screen readers. */
 const NO_PICK = { name: "Your own", says: "your own item" };
@@ -90,8 +74,6 @@ interface SlotsProps {
 	held: SlotId;
 	/** With what the game put in a random slot last (shownKit). */
 	kit: Kit;
-	/** They have half a page: two rows of each at every width. */
-	narrow?: boolean;
 	onOpen: (slot: SlotId) => void;
 	/** The slots set to Random. */
 	random?: RandomViews;
@@ -102,76 +84,124 @@ interface SlotsProps {
 	team: TeamId;
 }
 
-export function LoadoutSlots({ extra, slots, ...shared }: SlotsProps) {
-	const taunts = slots.filter(({ id }) => isTauntSlot(id));
-	return (
-		<div className="min-w-0 space-y-3">
-			<SlotGrid
+/**
+ * The slots beside the merc (LoadoutStage), as on the game's own loadout
+ * screen: his weapons on the left, his cosmetics on the right.
+ */
+export function slotSides({ extra, slots, ...shared }: SlotsProps): StageSides {
+	const beside = slots.filter(({ id }) => !isTauntSlot(id));
+	return {
+		cosmetics: (
+			<SlotColumn
 				{...shared}
 				extra={extra}
-				label="Slots"
-				slots={slots.filter(({ id }) => !isTauntSlot(id))}
+				label="Cosmetics"
+				slots={beside.filter(({ id }) => isCosmeticSlot(id))}
 			/>
-			{taunts.length > 0 ? (
-				<div className="space-y-1">
-					<p className="flex flex-wrap items-baseline gap-x-2 px-1.5 text-muted-foreground text-sm">
-						<span className="font-medium text-foreground">Taunts</span>
-						In game, !taunt opens these and !taunt 3 plays the third.
-					</p>
-					<SlotGrid {...shared} label="Taunts" slots={taunts} />
-				</div>
-			) : null}
-		</div>
+		),
+		weapons: (
+			<SlotColumn
+				{...shared}
+				label="Weapons"
+				slots={beside.filter(({ id }) => !isCosmeticSlot(id))}
+			/>
+		),
+	};
+}
+
+const WAITING = ["first", "second", "third"];
+
+/** Both sides while what he wears is being read. */
+export const WAITING_SIDES: StageSides = {
+	cosmetics: <WaitingColumn label="Loading your cosmetics" />,
+	weapons: <WaitingColumn label="Loading your weapons" />,
+};
+
+function WaitingColumn({ label }: { label: string }) {
+	return (
+		<LoadingPart label={label} loading>
+			<div className="grid gap-1.5">
+				{WAITING.map((place) => (
+					<div
+						className="h-32 rounded-xl bg-background"
+						key={place}
+						{...SKULLET_BLOCK}
+					/>
+				))}
+			</div>
+		</LoadingPart>
 	);
 }
 
-function SlotGrid({
+/** The taunts of the class, under or next to the merc; nothing while the
+ * slots have none. */
+export function TauntSlots({ slots, ...shared }: Omit<SlotsProps, "extra">) {
+	const taunts = slots.filter(({ id }) => isTauntSlot(id));
+	return taunts.length > 0 ? (
+		<div className="min-w-0 space-y-1">
+			<p className="flex flex-wrap items-baseline gap-x-2 px-1.5 text-muted-foreground text-sm">
+				<span className="font-medium text-foreground">Taunts</span>
+				In game, !taunt opens these and !taunt 3 plays the third.
+			</p>
+			<fieldset
+				aria-label="Taunts"
+				className="grid min-w-0 grid-cols-4 gap-1 sm:max-lg:grid-cols-8"
+			>
+				<SlotButtons {...shared} slots={taunts} />
+			</fieldset>
+		</div>
+	) : null;
+}
+
+/** One side of the merc, top to bottom in the game's order. */
+function SlotColumn({
+	extra,
+	label,
+	...shared
+}: SlotsProps & { label: string }) {
+	if (shared.slots.length === 0 && !extra) {
+		return null;
+	}
+	return (
+		<fieldset aria-label={label} className="grid min-w-0 gap-1.5">
+			<SlotButtons {...shared} beside />
+			{extra}
+		</fieldset>
+	);
+}
+
+function SlotButtons({
 	alsoOn = {},
 	at,
+	beside = false,
 	catalog,
 	counts,
-	extra,
 	held,
 	kit,
-	label,
-	narrow = false,
 	onOpen,
 	random = {},
 	slots,
 	standIns = {},
 	team,
-}: SlotsProps & { label: string }) {
-	const columns = narrow ? TWO_ROWS : COLUMNS;
-	const count = slots.length + (extra ? 1 : 0);
-	const last = slots.some(({ id }) => id === LAST_COSMETIC)
-		? LAST_COSMETIC
-		: slots.at(-1)?.id;
-	return (
-		<fieldset
-			aria-label={label}
-			className={cn("grid min-w-0 gap-1", columns[count] ?? "grid-cols-4")}
-		>
-			{slots.map(({ id, name }) => (
-				<Fragment key={id}>
-					<SlotButton
-						alsoOn={standIns[id] ? undefined : alsoOn[id]}
-						catalog={catalog}
-						counts={counts}
-						held={id === held && isWeaponSlot(id)}
-						name={name}
-						onOpen={() => onOpen(id)}
-						open={id === at}
-						pick={pickShown(kit[id], random[id])}
-						random={random[id]}
-						slot={id}
-						standIn={standIns[id]}
-						team={team}
-					/>
-					{id === last ? extra : null}
-				</Fragment>
-			))}
-		</fieldset>
-	);
+}: Omit<SlotsProps, "extra"> & { beside?: boolean }) {
+	return slots.map(({ id, name }) => (
+		<SlotButton
+			alsoOn={standIns[id] ? undefined : alsoOn[id]}
+			beside={beside}
+			catalog={catalog}
+			counts={counts}
+			held={id === held && isWeaponSlot(id)}
+			key={id}
+			name={name}
+			onOpen={() => onOpen(id)}
+			open={id === at}
+			pick={pickShown(kit[id], random[id])}
+			random={random[id]}
+			slot={id}
+			standIn={standIns[id]}
+			team={team}
+		/>
+	));
 }
 
 /** An item as its slot shows it. */
@@ -255,6 +285,7 @@ const slotWords = (
 
 function SlotButton({
 	alsoOn = [],
+	beside,
 	catalog,
 	counts,
 	held,
@@ -268,6 +299,8 @@ function SlotButton({
 	team,
 }: {
 	alsoOn?: readonly TfClass[];
+	/** It stands next to the merc. */
+	beside: boolean;
 	catalog: ClassCatalog | null;
 	counts: WeaponCounts | undefined;
 	/** The weapon in the merc's hands. */
@@ -292,6 +325,7 @@ function SlotButton({
 	return (
 		<SlotCard
 			alsoOn={alsoOn}
+			beside={beside}
 			item={standIn?.name ?? picked ?? none.name}
 			itemStyle={standIn ? undefined : nameColor(pick)}
 			label={`${name}: ${slotWords(says, { held, others, random })}`}

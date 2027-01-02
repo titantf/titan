@@ -1,6 +1,6 @@
 "use client";
 
-// The player next to the weapon slots, in 3D (#1642): drag to turn. Drawn by
+// The player between their slots (#7054), in 3D (#1642): drag to turn. Drawn by
 // the site's one stage (@hype/tf-stage), which loads once the card is near
 // the screen, rests off it and holds still for reduced motion. Until the
 // class is in, and for good on a weak phone or without 3D, its still stands
@@ -15,7 +15,12 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
-import { BACKDROP } from "@/components/tf2/merc-poster";
+import type { StageSides } from "@/components/tf2/loadout-stage";
+import {
+	BACKDROP,
+	MercMiddle,
+	SlotsBeside,
+} from "@/components/tf2/merc-poster";
 import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { NormalSize } from "@/components/tf2/normal-size";
@@ -53,17 +58,26 @@ function mercLabel(
 
 /** Which robot the stage shows, and how big. */
 function RobotLabel({
+	beside,
 	cls,
 	name,
 	robot,
 }: {
+	/** The slots stand on both sides: it goes between them. */
+	beside: boolean;
 	cls: WeaponClass;
 	name: string | undefined;
 	robot: MercRobot;
 }) {
 	const size = Math.round(robot.scale * 100) / 100;
 	return (
-		<p className={cn(LABEL, "pointer-events-none bottom-2 left-2 font-medium")}>
+		<p
+			className={cn(
+				LABEL,
+				"pointer-events-none bottom-2 font-medium",
+				beside ? "inset-x-[26%] mx-auto w-fit" : "left-2"
+			)}
+		>
 			{robotName(robot, cls, name)}
 			{size === 1 ? null : `, ${size}× size`}
 		</p>
@@ -102,6 +116,7 @@ export function WeaponMerc({
 	kept,
 	kit,
 	slot,
+	slots,
 	still,
 	team = "red",
 }: Omit<MercWeapons, "cls" | "items"> & {
@@ -113,6 +128,8 @@ export function WeaponMerc({
 	holding: string;
 	/** What the class has equipped in TF2; undefined while it is asked for. */
 	items: MercWeapons["items"] | undefined;
+	/** What stands on both sides of them; they have the whole box without. */
+	slots?: StageSides;
 	/** What stands there until the 3D is drawn; the class when left out. */
 	still?: ReactNode;
 }) {
@@ -174,35 +191,49 @@ export function WeaponMerc({
 			ref={box}
 			style={BACKDROP}
 		>
-			{ready ? null : (
-				<div className="absolute inset-0">
-					{still ?? <ClassStill cls={cls} team={team} />}
-				</div>
-			)}
-			{offer ? (
-				<ShowIn3dButton
-					onClick={() => {
-						setAsked(true);
-						show();
-					}}
+			<MercMiddle slots={slots}>
+				{ready ? null : (
+					<div className="absolute inset-0">
+						{still ?? <ClassStill cls={cls} team={team} />}
+					</div>
+				)}
+				{offer ? (
+					<ShowIn3dButton
+						onClick={() => {
+							setAsked(true);
+							show();
+						}}
+					/>
+				) : null}
+				{normalTop === null ? null : (
+					<NormalSize
+						className="border-brand-foreground/70"
+						labelClassName={slots && "left-[18%]"}
+						top={normalTop}
+					/>
+				)}
+				{spec && wanted ? (
+					<MercStageView
+						className={cn(
+							"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
+							ready || "opacity-0"
+						)}
+						label={mercLabel(cls, robot, body?.name, holding, back && backName)}
+						onFigure={setFigure}
+						onState={onState}
+						spec={spec}
+					/>
+				) : null}
+			</MercMiddle>
+			{robot ? (
+				<RobotLabel
+					beside={slots !== undefined}
+					cls={cls}
+					name={body?.name}
+					robot={robot}
 				/>
 			) : null}
-			{normalTop === null ? null : (
-				<NormalSize className="border-brand-foreground/70" top={normalTop} />
-			)}
-			{spec && wanted ? (
-				<MercStageView
-					className={cn(
-						"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
-						ready || "opacity-0"
-					)}
-					label={mercLabel(cls, robot, body?.name, holding, back && backName)}
-					onFigure={setFigure}
-					onState={onState}
-					spec={spec}
-				/>
-			) : null}
-			{robot ? <RobotLabel cls={cls} name={body?.name} robot={robot} /> : null}
+			<SlotsBeside slots={slots} />
 		</div>
 	);
 }

@@ -1,7 +1,7 @@
 "use client";
 
-// A loadout to look at (#2031): the class in 3D on RED or BLU, and every item
-// it wears. Pressing a weapon puts it in his hands, pressing a taunt plays
+// A loadout to look at (#2031): the class in 3D on RED or BLU, between its
+// weapons and its cosmetics (#7054), and its taunts. Pressing a weapon puts it in his hands, pressing a taunt plays
 // it, and the pressed item says all it has on it.
 
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
@@ -20,7 +20,11 @@ import {
 } from "@/components/tf2/loadout-kit";
 import type { LoadoutLink } from "@/components/tf2/loadout-link";
 import { LoadoutPoster } from "@/components/tf2/loadout-poster";
-import { LoadoutSlots, useSlotItem } from "@/components/tf2/loadout-slots";
+import {
+	slotSides,
+	TauntSlots,
+	useSlotItem,
+} from "@/components/tf2/loadout-slots";
 import {
 	type RandomSlots,
 	type RandomView,
@@ -92,16 +96,33 @@ export function SharedItems({
 	const view = open ? views[open] : undefined;
 	const pick = open && !view ? kit[open] : undefined;
 	const team = link.team ?? "red";
+	const tiles = {
+		at: open,
+		catalog,
+		held: slotAt(slots, held),
+		kit,
+		onOpen: (slot: SlotId) => {
+			setOpen(slot);
+			setTaunting(isTauntSlot(slot));
+			if (isWeaponSlot(slot)) {
+				setHeld(slot);
+			}
+		},
+		random: views,
+		slots,
+		team,
+	};
 	return (
-		<div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+		<div className="grid gap-5 lg:grid-cols-2">
 			<LoadoutPoster
 				at={open}
 				catalog={catalog}
-				className="self-start lg:sticky lg:top-6"
+				className="min-w-0 self-start lg:[@media(min-height:52rem)]:sticky lg:top-6"
 				kit={kit}
 				loadout={{ ...link, held }}
 				onTaunting={setTaunting}
 				onTeam={onTeam}
+				slots={slotSides(tiles)}
 				taunting={taunting}
 			/>
 			<div className="min-w-0 space-y-5">
@@ -109,22 +130,7 @@ export function SharedItems({
 				{state === "failed" ? <CatalogFailed slot="primary" /> : null}
 				{slots.length > 0 ? (
 					<div className="space-y-3">
-						<LoadoutSlots
-							at={open}
-							catalog={catalog}
-							held={slotAt(slots, held)}
-							kit={kit}
-							onOpen={(slot) => {
-								setOpen(slot);
-								setTaunting(isTauntSlot(slot));
-								if (isWeaponSlot(slot)) {
-									setHeld(slot);
-								}
-							}}
-							random={views}
-							slots={slots}
-							team={team}
-						/>
+						<TauntSlots {...tiles} />
 						<MissingTaunts kit={kit} />
 						{view ? <RandomWords view={view} /> : null}
 						{open && pick ? (

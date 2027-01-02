@@ -4,17 +4,19 @@
 // name under it, and the 3D merc on a backdrop in the player's accent (the
 // team colours of the site). The one coloured surface of the builder. The
 // title block sits above the stage, never on it, so a raised weapon or a tall
-// hat cannot cross the class name at any width. Under the poster are the
-// controls of the 3D view, while there is one.
+// hat cannot cross the class name at any width. The slots he wears stand on
+// both sides of him (#7054). Under the poster are the controls of the 3D view,
+// while there is one.
 
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { useStill3d } from "@/hooks/use-lite";
 import { toast } from "@/lib/toast";
 import { classTitle } from "./classes";
+import { LoadoutStage, type StageSides } from "./loadout-stage";
 import { MercStageView } from "./merc-stage-late";
 import type { MercStageState } from "./merc-stage-view";
 import { MercStill } from "./merc-still";
@@ -53,15 +55,53 @@ export const BACKDROP = {
 	].join(", "),
 };
 
+/** Where the merc is drawn: with slots on both sides, the free middle and a
+ * part of what lies under them. He is as wide as this at most, so his slots
+ * never cover him; an effect that is wider fades out under them. */
+export function MercMiddle({
+	children,
+	slots,
+}: {
+	children: ReactNode;
+	slots?: StageSides;
+}) {
+	return (
+		<div
+			className={
+				slots
+					? "absolute inset-x-[9%] inset-y-0 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+					: "absolute inset-0"
+			}
+		>
+			{children}
+		</div>
+	);
+}
+
+/** The slots on both sides, over the merc's backdrop. The box around them is
+ * at least as tall as the taller side. */
+export function SlotsBeside({ slots }: { slots?: StageSides }) {
+	return slots ? (
+		<LoadoutStage
+			{...slots}
+			className="pointer-events-none relative z-2 p-2 sm:p-3"
+			side="clamp(4.75rem, 23%, 6.5rem)"
+		/>
+	) : null;
+}
+
 export function MercPoster({
 	className,
 	name,
+	slots,
 	spec,
 	taunt,
 }: {
 	className?: string;
 	/** The loadout's name; empty while it has none. */
 	name: string;
+	/** What stands on both sides of him; he has the whole poster without. */
+	slots?: StageSides;
 	spec: MercSpec;
 	/** The loadout's taunt, when he can play it. */
 	taunt?: PosterTaunt;
@@ -88,7 +128,10 @@ export function MercPoster({
 		<>
 			<div
 				className={cn(
-					"relative isolate flex aspect-[4/5] max-h-[min(76svh,40rem)] w-full flex-col overflow-hidden rounded-2xl bg-brand text-brand-foreground",
+					"relative isolate flex w-full flex-col overflow-hidden rounded-2xl bg-brand text-brand-foreground",
+					slots
+						? "min-h-[28rem] sm:min-h-[34rem]"
+						: "aspect-[4/5] max-h-[min(76svh,40rem)]",
 					className
 				)}
 				style={BACKDROP}
@@ -107,35 +150,40 @@ export function MercPoster({
 					) : null}
 				</div>
 				<div className="relative min-h-0 flex-1" data-poster-stage="">
-					{hold ? null : (
-						<MercStageView
-							className={cn(
-								"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
-								// A hat's flames are taller than a close-up: they fade out
-								// under the title and are not cut in a straight line.
-								view.closeUp &&
-									"[mask-image:linear-gradient(to_bottom,transparent,black_14%)]"
-							)}
-							closeUp={view.closeUp}
-							label={label}
-							light={view.light}
-							onState={onStage}
-							spec={spec}
-						/>
-					)}
-					{/* In the page's HTML, before anybody knows if this device draws
-					    in 3D: on a phone the scripts took seconds to ask for it. */}
-					{offer || (state === "loading" && !met) ? (
-						<MercStill
-							className="absolute inset-0"
-							cls={spec.cls}
-							effect={spec.unusual}
-							fetchPriority="high"
-							label={offer ? title : ""}
-							team={spec.team}
-						/>
-					) : null}
-					{offer ? <ShowIn3dButton onClick={show} /> : null}
+					<MercMiddle slots={slots}>
+						{hold ? null : (
+							<MercStageView
+								className={cn(
+									"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
+									// A hat's flames are taller than a close-up: they fade out
+									// under the title and are not cut in a straight line.
+									view.closeUp &&
+										"[mask-image:linear-gradient(to_bottom,transparent,black_14%)]"
+								)}
+								closeUp={view.closeUp}
+								label={label}
+								light={view.light}
+								onState={onStage}
+								spec={spec}
+							/>
+						)}
+						{/* In the page's HTML, before anybody knows if this device draws
+						    in 3D: on a phone the scripts took seconds to ask for it. */}
+						{offer || (state === "loading" && !met) ? (
+							<MercStill
+								className="absolute inset-0"
+								cls={spec.cls}
+								effect={spec.unusual}
+								fetchPriority="high"
+								label={offer ? title : ""}
+								team={spec.team}
+							/>
+						) : null}
+						{offer ? <ShowIn3dButton onClick={show} /> : null}
+						{state === "failed" && !offer ? (
+							<NotDrawn beside={slots !== undefined} spec={spec} />
+						) : null}
+					</MercMiddle>
 					{state === "loading" && !offer ? (
 						<>
 							{met ? (
@@ -152,27 +200,42 @@ export function MercPoster({
 							</span>
 						</>
 					) : null}
-					{state === "failed" && !offer ? (
-						<>
-							<div className="absolute inset-x-0 top-0 bottom-20">
-								<MercStill
-									cls={spec.cls}
-									effect={spec.unusual}
-									label={title}
-									team={spec.team}
-								/>
-							</div>
-							<p className="absolute inset-x-4 bottom-4 max-w-xs font-medium text-sm">
-								The 3D merc could not be drawn here. Your picks still work, and
-								the link still opens this loadout.
-							</p>
-						</>
-					) : null}
+					<SlotsBeside slots={slots} />
 				</div>
 			</div>
 			{offer || state === "failed" ? null : (
 				<MercViewBar taunt={taunt} view={view} />
 			)}
+		</>
+	);
+}
+
+/** His class picture, and why he is not in 3D. */
+function NotDrawn({ beside, spec }: { beside: boolean; spec: MercSpec }) {
+	return (
+		<>
+			<div
+				className={cn(
+					"absolute inset-x-0 top-0",
+					beside ? "bottom-36" : "bottom-20"
+				)}
+			>
+				<MercStill
+					cls={spec.cls}
+					effect={spec.unusual}
+					label={classTitle(spec.cls)}
+					team={spec.team}
+				/>
+			</div>
+			<p
+				className={cn(
+					"absolute bottom-4 font-medium",
+					beside ? "inset-x-[22%] text-xs" : "inset-x-4 max-w-xs text-sm"
+				)}
+			>
+				The 3D merc could not be drawn here. Your picks still work, and the link
+				still opens this loadout.
+			</p>
 		</>
 	);
 }

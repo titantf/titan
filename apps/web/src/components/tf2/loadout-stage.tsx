@@ -3,9 +3,18 @@
 // right. Both sides are always as wide as each other, so he stays in the middle
 // when one of them has more slots. They lie over the merc's own backdrop, which
 // fills the whole box; where there is no slot, a press goes to what is behind.
+// The cards of saved loadouts, the builder and the loadout page all use it.
 
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
+
+/** What stands on each side of the merc, top to bottom. */
+export interface StageSides {
+	/** On the right. */
+	cosmetics: ReactNode;
+	/** On the left. */
+	weapons: ReactNode;
+}
 
 const SIDE =
 	"pointer-events-none relative z-2 row-start-1 min-w-0 self-start *:min-w-0";
@@ -18,17 +27,13 @@ export function LoadoutStage({
 	side,
 	weapons,
 	weaponsClassName,
-}: {
-	/** The merc on his backdrop. */
-	children: ReactNode;
+}: StageSides & {
+	/** The merc on his backdrop; left out where he is drawn behind all this. */
+	children?: ReactNode;
 	className?: string;
-	/** The right side, top to bottom. */
-	cosmetics: ReactNode;
 	cosmeticsClassName?: string;
 	/** How wide each side is, as CSS. */
 	side: string;
-	/** The left side, top to bottom. */
-	weapons: ReactNode;
 	weaponsClassName?: string;
 }) {
 	return (
@@ -36,7 +41,9 @@ export function LoadoutStage({
 			className={cn("grid min-w-0", className)}
 			style={{ gridTemplateColumns: `${side} minmax(0,1fr) ${side}` }}
 		>
-			<div className="col-span-full row-start-1 min-w-0">{children}</div>
+			{children ? (
+				<div className="col-span-full row-start-1 min-w-0">{children}</div>
+			) : null}
 			<div
 				className={cn(SIDE, "col-start-1", weaponsClassName)}
 				data-loadout-side="weapons"

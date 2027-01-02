@@ -98,6 +98,7 @@ export function BackblingCard({ layer, locked, onPick, slot }: BackSlot) {
 	return (
 		<SlotCard
 			alsoOn={others}
+			beside
 			item={item ? plainText(item.name).replace(KIND, "") : none}
 			label={label.filter(Boolean).join(", ")}
 			name={slot.label}

@@ -5,6 +5,7 @@
 // Backbling next to them (#7004) are this card.
 
 import type { TfClass } from "@hype/tf-stage";
+import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PictureLabel } from "@/components/core/picture-label";
@@ -20,7 +21,7 @@ export function ClassFaces({ classes }: { classes: readonly TfClass[] }) {
 	const shown = classes.length > FACES + 1 ? classes.slice(0, FACES) : classes;
 	const rest = classes.length - shown.length;
 	return (
-		<span aria-hidden className="flex items-center gap-0.5">
+		<span aria-hidden className="flex flex-wrap items-center gap-0.5">
 			{shown.map((cls) => (
 				<span className="h-5 w-4 overflow-hidden rounded-sm bg-tint" key={cls}>
 					<ClassPortrait cls={cls} />
@@ -35,8 +36,14 @@ export function ClassFaces({ classes }: { classes: readonly TfClass[] }) {
 	);
 }
 
+/** Next to the merc it stands on his backdrop, so it has a ground of its own. */
+const BESIDE =
+	"pointer-events-auto gap-1 bg-background p-1 text-foreground hover:bg-[color-mix(in_oklab,var(--background),var(--foreground)_10%)] aria-pressed:ring-3 aria-pressed:ring-foreground sm:p-1.5";
+const ALONE = "gap-1.5 p-1.5 hover:bg-accent aria-pressed:bg-brand/15";
+
 export function SlotCard({
 	alsoOn = [],
+	beside = false,
 	item,
 	itemStyle,
 	label,
@@ -50,6 +57,8 @@ export function SlotCard({
 }: {
 	/** The other classes that have the same item. */
 	alsoOn?: readonly TfClass[];
+	/** It stands next to the merc (LoadoutStage). */
+	beside?: boolean;
 	/** What is in it, by name. */
 	item: string;
 	itemStyle?: CSSProperties;
@@ -71,7 +80,10 @@ export function SlotCard({
 	return (
 		<button
 			aria-pressed={open}
-			className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
+			className={cn(
+				"group/slot flex w-full min-w-0 flex-col rounded-xl text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
+				beside ? BESIDE : ALONE
+			)}
 			onClick={onOpen}
 			type="button"
 		>
@@ -90,7 +102,10 @@ export function SlotCard({
 						{name}
 					</span>
 					<span
-						className="line-clamp-3 break-words font-medium text-sm leading-tight lg:line-clamp-2"
+						className={cn(
+							"line-clamp-3 break-words font-medium leading-tight lg:line-clamp-2",
+							beside ? "text-xs" : "text-sm"
+						)}
 						style={itemStyle}
 					>
 						{item}
