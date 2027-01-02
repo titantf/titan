@@ -76,7 +76,13 @@ if [[ ! -d $SRC/.git ]]; then
 	git -C "$SRC.new" sparse-checkout set game/custom/mvm
 	mv -T -- "$SRC.new" "$SRC"
 fi
-find "$SRC/.git" -name '*.lock' -type f -delete   # of a run that was killed: git would refuse every later one
+# Of a run that was killed: git would refuse every later one, and keeps what it had not finished for two weeks.
+find "$SRC/.git" \( -name '*.lock' -o -name gc.pid -o -path '*/objects/*/tmp_*' -o -path '*/objects/pack/.tmp-*' \) -type f -delete
+# Each release adds packs. git puts them together in the fetch itself: by default it does that in the background, where
+# systemd kills it when this script ends (#7031). One thread, as a game runs here.
+for set in gc.autoDetach=false maintenance.autoDetach=false gc.autoPackLimit=20 pack.threads=1; do
+	git -C "$SRC" config "${set%%=*}" "${set#*=}"
+done
 git -C "$SRC" fetch -q --no-tags origin main || later "GitHub does not answer"
 git -C "$SRC" merge-base --is-ancestor "$commit" refs/remotes/origin/main || { say "$commit is not on main: refused"; exit 1; }
 was=$(have commit)

@@ -138,9 +138,23 @@ class MissionPull(unittest.TestCase):
         self.run_it()
         for name in ("index.lock", "HEAD.lock", "refs/remotes/origin/main.lock"):
             self.write("missions/src/.git/" + name, "")
+        left = ["missions/src/.git/objects/" + name for name in ("pack/tmp_pack_aB3", "pack/.tmp-71-pack-1f.pack", "1f/tmp_obj_x")]
+        for name in left:
+            self.write(name, "half")
         self.live(self.commit({"population/mvm_ma_ep1.pop": "ep1, better"}))
         self.assertIn("are installed", self.run_it())
         self.assertEqual(self.pop("mvm_ma_ep1"), "ep1, better")
+        self.assertEqual([name for name in left if self.there(name)], [])
+
+    def test_many_releases_leave_few_packs(self):
+        packs = []
+        for release in range(16):
+            self.live(self.commit({"population/mvm_ma_ep1.pop": f"release {release}"}))
+            self.run_it()
+            packs.append(sum(name.endswith(".pack") for name in os.listdir(self.path("missions/src/.git/objects/pack"))))
+        self.assertEqual(self.pop("mvm_ma_ep1"), "release 15")
+        self.assertLess(max(packs), 25, packs)
+        self.assertTrue(any(b < a for a, b in zip(packs, packs[1:])), packs)  # git put them together, before the script ended
 
     def test_a_commit_that_is_not_on_main_is_refused(self):
         self.git("checkout", "-q", "-b", "other")
