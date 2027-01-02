@@ -71,6 +71,14 @@ export const GAME_MACHINES: readonly GameMachine[] = [
 		region: "malaysiawest",
 		size: "Standard_D2as_v5",
 	},
+	// Freak Fortress, since 2 Jan 2027 (titantf/titan#7057).
+	{
+		disk: { gb: 64, sku: "StandardSSD_LRS" },
+		name: "titan-ff2-1-my",
+		publicIps: ["85.211.255.111"],
+		region: "malaysiawest",
+		size: "Standard_D2as_v5",
+	},
 	{
 		disk: { gb: 64, sku: "StandardSSD_LRS" },
 		name: "titan-mvm-1-my",

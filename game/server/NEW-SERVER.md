@@ -42,6 +42,10 @@ To move a server to another machine, use `region-move.sh` instead: it copies the
 
 ## Settings that are easy to miss
 
+- A server of one game mode, such as Freak Fortress (titantf/titan#7057): `/etc/titan/umc_mapcycle.txt` is its own vote
+  list, in the format of `game/custom/hub/umc_mapcycle.txt`, so votes offer no other mode. `/etc/titan/map-cfg/` holds
+  its own map configs, such as `vsh_.cfg` with its `hostname`. They run after the mode's. `setup.sh` installs both on
+  every run. Both must be readable by everyone.
 - `TITAN_CBASENPC=1`: the CBaseNPC extension. Without it Slender Fortress does not load, `slender_` maps play as plain
   maps, and pets fly. A settings file that `setup.sh` writes has it. An older file without the line keeps it off
   (titantf/titan#1289).

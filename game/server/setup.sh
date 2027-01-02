@@ -378,13 +378,14 @@ if [[ $TITAN_GAMEMODES != 0 ]]; then
 	[[ $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-mvm-challenges.sh"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 cp -r "$mc" "$TF/cfg/sourcemod/map-cfg.new"
+	[[ ! -d /etc/titan/map-cfg ]] || as_tf2 cp -r /etc/titan/map-cfg "$TF/cfg/sourcemod/map-cfg.new/zz-server"   # #7057: one server's own lines, run last
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg"
 	as_tf2 mv -T "$TF/cfg/sourcemod/map-cfg.new" "$TF/cfg/sourcemod/map-cfg"
 fi
 # TITAN_HUB_PLUGINS: their configs, and UMC's map cycle (tf/umc_mapcycle.txt, maps grouped by mode)
 if [[ -n $TITAN_HUB_PLUGINS ]]; then
 	tf2_install "$G"/custom/hub/cfg/*.cfg "$TF/cfg/sourcemod/"
-	tf2_install "$G/custom/hub/umc_mapcycle.txt" "$TF/"
+	tf2_install "$G/custom/hub/umc_mapcycle.txt" "$TF/"; [[ ! -s /etc/titan/umc_mapcycle.txt ]] || tf2_write "$TF/umc_mapcycle.txt" 644 < /etc/titan/umc_mapcycle.txt   # a server with its own vote list (#7057)
 fi
 # Machine Attacks (game/custom/mvm/README.md): popfiles, upgrade stations (Ep7, Ep8), soundscapes. The game reads tf/custom first: a ma_pu folder there is set aside (.old).
 as_tf2 mkdir -p "$TF/custom"; as_tf2 find "$TF/custom" -depth -maxdepth 3 -type d -path '*/scripts/ma_pu' -exec mv -T --backup=numbered {} {}.old \;
