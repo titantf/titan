@@ -1,6 +1,10 @@
 "use client";
 
-import type { ServerTemplate } from "@hype/contracts/staff-server-templates";
+import type {
+	ServerTemplate,
+	ServerTemplateList,
+	TemplateServer,
+} from "@hype/contracts/staff-server-templates";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, api, errorMessage } from "@/lib/api-client";
@@ -13,6 +17,34 @@ import {
 	templateQuery,
 	useKeepTemplate,
 } from "./template-queries";
+
+/** The list with the servers as they were just saved. */
+function withServers(
+	list: ServerTemplateList,
+	{ id, serverIds }: ServerTemplate
+): ServerTemplateList {
+	const templateOf = (server: TemplateServer) => {
+		if (serverIds.includes(server.id)) {
+			return id;
+		}
+		return server.templateId === id ? null : server.templateId;
+	};
+	return {
+		...list,
+		items: list.items.map((item) => ({
+			...item,
+			// A server is on one template at most: it left the one it was on.
+			serverIds:
+				item.id === id
+					? serverIds
+					: item.serverIds.filter((serverId) => !serverIds.includes(serverId)),
+		})),
+		servers: list.servers.map((server) => ({
+			...server,
+			templateId: templateOf(server),
+		})),
+	};
+}
 
 /**
  * Saves which servers load a template. The one way to do it: the Servers tab
@@ -51,10 +83,15 @@ export function useAssignServers({
 			}
 			toast.error(errorMessage(error, "Could not save the servers"));
 		},
-		onSuccess: async (saved) => {
-			await keep(saved);
+		onSuccess: (saved) => {
+			// The list shows the save at once, so nothing waits for it to load.
+			queryClient.setQueryData(
+				templateListQuery.queryKey,
+				(list) => list && withServers(list, saved)
+			);
+			keep(saved);
 			if (leaves && leaves !== saved.id) {
-				await queryClient.invalidateQueries({
+				queryClient.invalidateQueries({
 					queryKey: templateQuery(leaves).queryKey,
 				});
 			}

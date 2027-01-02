@@ -43,6 +43,15 @@ import { ServerLevel } from "./server-level";
 const LIST_KEY = [...SERVER_BOOSTS_KEY, "list"] as const;
 const POLL_MS = 60_000;
 
+/** The list without one boost; its server's level comes with the next load. */
+const withoutBoost = (list: ServerBoostList, id: string): ServerBoostList => ({
+	...list,
+	servers: list.servers.map((server) => ({
+		...server,
+		boosts: server.boosts.filter((boost) => boost.id !== id),
+	})),
+});
+
 /** Staff take one boost off; the reason goes into the staff log. */
 function StaffRemove({
 	boost,
@@ -60,9 +69,16 @@ function StaffRemove({
 				serverId: server.serverId,
 			}),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: SERVER_BOOSTS_KEY }),
-		onSuccess: () => toast.success("Boost removed"),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: SERVER_BOOSTS_KEY });
+		},
+		onSuccess: () => {
+			queryClient.setQueryData<ServerBoostList>(
+				LIST_KEY,
+				(list) => list && withoutBoost(list, boost.id)
+			);
+			toast.success("Boost removed");
+		},
 	});
 	return (
 		<ReasonDialog

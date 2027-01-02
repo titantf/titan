@@ -116,7 +116,7 @@ export function OwnerActions({ post }: { post: TradePost }) {
 				</Button>
 				<SoldDialog
 					description="The post leaves the board and nobody can make an offer from it any more. Your items, credits and gems are not affected. Offers you already received stay in your trade offers."
-					onAnswer={(answer) => close.mutate(answer)}
+					onAnswer={(answer) => close.mutateAsync(answer)}
 					onOpenChange={setClosing}
 					open={closing}
 					title="Close this trade post?"

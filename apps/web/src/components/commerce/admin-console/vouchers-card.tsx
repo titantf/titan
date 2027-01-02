@@ -40,6 +40,7 @@ import { Credits, Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
@@ -107,9 +108,16 @@ function EndButton({ row }: { row: AdminVoucher }) {
 		mutationFn: (reason: string) =>
 			api.put<AdminVoucher>(`${VOUCHERS_ADMIN_PATH}/${row.id}/end`, { reason }),
 		onError: (e) => toastError(e),
-		onSuccess: async () => {
+		onSuccess: (saved) => {
 			toast.success(`${row.name} has ended`);
-			await queryClient.invalidateQueries({ queryKey: VOUCHERS_ADMIN_KEY });
+			// The row shows the answer, so the window need not wait for the list.
+			changeLists<AdminVoucher>(
+				queryClient,
+				VOUCHERS_ADMIN_KEY,
+				({ id }) => id === saved.id,
+				() => saved
+			);
+			queryClient.invalidateQueries({ queryKey: VOUCHERS_ADMIN_KEY });
 		},
 	});
 	return (

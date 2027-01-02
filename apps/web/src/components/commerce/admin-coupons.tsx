@@ -45,6 +45,7 @@ import {
 } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
@@ -145,18 +146,25 @@ function ToggleButton({ coupon }: { coupon: AdminCoupon }) {
 	const off = coupon.disabledAt !== null;
 	const toggle = useMutation({
 		mutationFn: (reason: string) =>
-			api.put(`/api/commerce/admin/coupons/${coupon.id}/disabled`, {
-				disabled: !off,
-				reason,
-			}),
+			api.put<{ coupon: AdminCoupon }>(
+				`/api/commerce/admin/coupons/${coupon.id}/disabled`,
+				{ disabled: !off, reason }
+			),
 		onError: (e) => toastError(e),
-		onSuccess: async () => {
+		onSuccess: ({ coupon: saved }) => {
 			toast.success(
 				off
 					? `${coupon.code} can be redeemed again`
 					: `${coupon.code} is switched off`
 			);
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			// The row shows the answer, so the window need not wait for the list.
+			changeLists<AdminCoupon>(
+				queryClient,
+				KEY,
+				({ id }) => id === saved.id,
+				() => saved
+			);
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	return (

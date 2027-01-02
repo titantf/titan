@@ -24,6 +24,7 @@ import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { changeLists } from "@/lib/instant-save";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -86,9 +87,16 @@ function QueueRow({
 			toastError(e);
 			await done();
 		},
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success(`Order of ${order.user.name} rejected. Nothing credited.`);
-			await done();
+			// It leaves the queue now: nobody can confirm it while the list loads.
+			changeLists<MetalQueueRow>(
+				queryClient,
+				KEY,
+				({ id }) => id === order.id,
+				() => null
+			);
+			done();
 		},
 	});
 	const busy = confirm.isPending || reject.isPending;

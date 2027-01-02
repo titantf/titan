@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-query";
 
 import { api, errorMessage } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -52,14 +53,22 @@ function useDecide<T>(
 			),
 		onError: (error) =>
 			toast.error(errorMessage(error, "Your answer was not saved")),
-		onSettled: () =>
-			Promise.all([
-				queryClient.invalidateQueries({
-					queryKey: sponsoredReviewsQuery.queryKey,
-				}),
-				refreshAdds(),
-			]),
-		onSuccess: ({ map }) => toast.success(done(map)),
+		onSettled: () => {
+			queryClient.invalidateQueries({
+				queryKey: sponsoredReviewsQuery.queryKey,
+			});
+			refreshAdds();
+		},
+		onSuccess: (saved) => {
+			// Its buttons go now, so it can't be answered twice while the lists load.
+			changeLists<SponsoredMapReview>(
+				queryClient,
+				sponsoredReviewsQuery.queryKey,
+				(item) => item.id === id,
+				() => saved
+			);
+			toast.success(done(saved.map));
+		},
 	});
 }
 

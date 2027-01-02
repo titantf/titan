@@ -38,6 +38,7 @@ import { Credits, Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { toastError } from "../use-api-error";
@@ -81,14 +82,21 @@ function ToggleButton({ row }: { row: AdminCreatorCode }) {
 	const off = row.disabledAt !== null;
 	const toggle = useMutation({
 		mutationFn: (reason: string) =>
-			api.put(`${CREATOR_CODES_PATH}/${row.id}/disabled`, {
+			api.put<AdminCreatorCode>(`${CREATOR_CODES_PATH}/${row.id}/disabled`, {
 				disabled: !off,
 				reason,
 			}),
 		onError: (e) => toastError(e),
-		onSuccess: async () => {
+		onSuccess: (saved) => {
 			toast.success(`${row.code} is switched ${off ? "on" : "off"}`);
-			await queryClient.invalidateQueries({ queryKey: CREATOR_CODES_KEY });
+			// The row shows the answer, so the window need not wait for the list.
+			changeLists<AdminCreatorCode>(
+				queryClient,
+				CREATOR_CODES_KEY,
+				({ id }) => id === saved.id,
+				() => saved
+			);
+			queryClient.invalidateQueries({ queryKey: CREATOR_CODES_KEY });
 		},
 	});
 	return (
