@@ -24,6 +24,9 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
 - The nomination menu and the admin menu copy the map list a few times per menu (titantf/titan#5833). Upstream copies it
   twice for each map of the group, and the server stood still for 100 to 175 ms. `UMC_<date>.log` has "The server took N ms to put
   the list of N maps together" per menu.
+- `!nominate` shows the maps at once when only one map group has a map that the player can nominate (titantf/titan#7083).
+  `include/umc_groups.inc` works it out each time the menu opens, `tests/test-umc-groups.sp` tests it. Upstream first shows a
+  menu with that one group.
 - A menu row shows the map's name from the list (titantf/titan#5833). Upstream asks the game for the name of each row. For a map
   that is not on the disk the game looks through all of its maps, and can answer with another map of a similar name.
 - Maps that are not on the server's disk can be voted, nominated and picked (titantf/titan#2544): `titan-mapfetch`

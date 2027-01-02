@@ -25,8 +25,7 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 #include <umc_utils>
 #include <umc_season>
 #include <umc_search>
-
-#define NOMINATE_ADMINFLAG_KEY "nominate_flags"
+#include <umc_groups>
 
 //Plugin Information
 public Plugin:myinfo =
@@ -60,6 +59,9 @@ new Handle:vote_catmem_arr = INVALID_HANDLE;
 new Handle:nom_menu_groups[MAXPLAYERS+1]    = { INVALID_HANDLE, ... };
 new Handle:nom_menu_nomgroups[MAXPLAYERS+1] = { INVALID_HANDLE, ... };
 //EACH INDEX OF THE ABOVE TWO ARRAYS CORRESPONDS TO A NOMINATION MENU FOR A PARTICULAR CLIENT.
+
+//titan (#7083): the menu of maps that those two belong to. A new one is built before the client's old one ends.
+new Handle:nom_menu_maps[MAXPLAYERS+1] = { INVALID_HANDLE, ... };
 
 //Has a vote neem completed?
 new bool:vote_completed;
@@ -165,24 +167,9 @@ public OnConfigsExecuted()
 	can_nominate = ReloadMapcycle();
 	vote_completed = false;
 
-	new Handle:groupArray = INVALID_HANDLE;
-	for (new i = 0; i < sizeof(nom_menu_groups); i++)
+	for (new i = 0; i < sizeof(nom_menu_maps); i++)
 	{
-		groupArray = nom_menu_groups[i];
-		if (groupArray != INVALID_HANDLE)
-		{
-			CloseHandle(groupArray);
-			nom_menu_groups[i] = INVALID_HANDLE;
-		}
-	}
-	for (new i = 0; i < sizeof(nom_menu_nomgroups); i++)
-	{
-		groupArray = nom_menu_groups[i];
-		if (groupArray != INVALID_HANDLE)
-		{
-			CloseHandle(groupArray);
-			nom_menu_groups[i] = INVALID_HANDLE;
-		}
+		CloseMenuRows(i, nom_menu_maps[i]);
 	}
 
 	//Grab the name of the current map.
@@ -520,13 +507,13 @@ bool:DisplayNominationMenu(client)
 }
 
 //titan: builds the menu of groups, or of the maps of one group (of all maps without one). The log says how long the
-//server stood still for it (titantf/titan#5833).
+//server stood still for it (titantf/titan#5833). The menu of groups can turn out to be the maps of the only group (#7083).
 Handle:TimedNominationMenu(client, bool:groups, const String:cat[]=INVALID_GROUP)
 {
 	UMC_DropChristmas(umc_mapcycle, map_kv, false); //titan (#6997): the season may have ended on this map
 	new Handle:timer = CreateProfiler();
 	StartProfiling(timer);
-	new Handle:menu = groups ? BuildTieredNominationMenu(client) : BuildNominationMenu(client, cat);
+	new Handle:menu = groups ? BuildTieredNominationMenu(client, groups) : BuildNominationMenu(client, cat);
 	StopProfiling(timer);
 
 	LogUMCMessage("NOMINATE MENU: The server took %.0f ms to put the list of %d %s together.",
@@ -535,8 +522,25 @@ Handle:TimedNominationMenu(client, bool:groups, const String:cat[]=INVALID_GROUP
 	return menu;
 }
 
+//titan (#7083): closes the rows of a menu of maps, unless the client has a newer one: then they are closed already.
+CloseMenuRows(client, Handle:menu)
+{
+	if (menu != INVALID_HANDLE && nom_menu_maps[client] == menu)
+	{
+		CloseHandleEx(nom_menu_groups[client]);
+		CloseHandleEx(nom_menu_nomgroups[client]);
+		nom_menu_maps[client] = INVALID_HANDLE;
+	}
+}
+
+//titan (#7083): what umc_groups.inc asks for each map.
+public bool:IsNominated(const String:map[], const String:group[])
+{
+	return UMC_IsMapNominated(map, group);
+}
+
 //Creates and returns the Nomination menu for the given client.
-Handle:BuildNominationMenu(client, const String:cat[]=INVALID_GROUP)
+Handle:BuildNominationMenu(client, const String:cat[]=INVALID_GROUP, bool:back=true)
 {
 	//Initialize the menu
 	new Handle:menu = CreateMenu(Handle_NominationMenu, MenuAction_Display);
@@ -544,7 +548,7 @@ Handle:BuildNominationMenu(client, const String:cat[]=INVALID_GROUP)
 	//Set the title.
 	SetMenuTitle(menu, "%T", "Nomination Menu Title", LANG_SERVER);
 
-	if (!StrEqual(cat, INVALID_GROUP))
+	if (back && !StrEqual(cat, INVALID_GROUP))
 	{
 		//Make it so we can return to the previous menu.
 		SetMenuExitBackButton(menu, true);
@@ -576,8 +580,8 @@ Handle:BuildNominationMenu(client, const String:cat[]=INVALID_GROUP)
 
 	//Variables
 	new numCells = ByteCountToCells(MAP_LENGTH);
-	nom_menu_groups[client] = CreateArray(numCells);
-	nom_menu_nomgroups[client] = CreateArray(numCells);
+	new Handle:menuGroups = CreateArray(numCells);
+	new Handle:menuNomGroups = CreateArray(numCells);
 	new Handle:menuItems = CreateArray(numCells);
 	new Handle:menuItemDisplay = CreateArray(numCells);
 	decl String:display[MAP_LENGTH];
@@ -636,8 +640,8 @@ Handle:BuildNominationMenu(client, const String:cat[]=INVALID_GROUP)
 		//Add map data to the arrays.
 		PushArrayString(menuItems, mapBuff);
 		PushArrayString(menuItemDisplay, display);
-		PushArrayString(nom_menu_groups[client], groupBuff);
-		PushArrayString(nom_menu_nomgroups[client], group);
+		PushArrayString(menuGroups, groupBuff);
+		PushArrayString(menuNomGroups, group);
 
 		KvRewind(map_kv);
 	}
@@ -658,98 +662,61 @@ Handle:BuildNominationMenu(client, const String:cat[]=INVALID_GROUP)
 	if (GetMenuItemCount(menu) == 0)
 	{
 		CloseHandle(menu);
-		CloseHandleEx(nom_menu_groups[client]);
-		CloseHandleEx(nom_menu_nomgroups[client]);
+		CloseHandle(menuGroups);
+		CloseHandle(menuNomGroups);
 		return INVALID_HANDLE;
 	}
+
+	//titan (#7083): the client's old menu of maps, if one is still open, ends when this one is shown.
+	CloseMenuRows(client, nom_menu_maps[client]);
+	nom_menu_groups[client] = menuGroups;
+	nom_menu_nomgroups[client] = menuNomGroups;
+	nom_menu_maps[client] = menu;
 
 	//Success!
 	return menu;
 }
 
 //Creates the first part of a tiered Nomination menu.
-Handle:BuildTieredNominationMenu(client)
+//titan (#7083): with one group to choose from it is the menu of that group's maps, without a way back, and `groups`
+//becomes false.
+Handle:BuildTieredNominationMenu(client, &bool:groups)
 {
-	//Initialize the menu
-	new Handle:menu = CreateMenu(Handle_TieredNominationMenu, MenuAction_Display);
-
 	KvRewind(map_kv);
 
 	//Get group array.
-	new Handle:groupArray = UMC_CreateValidMapGroupArray(map_kv, umc_mapcycle, true, false);
-
-	new size = GetArraySize(groupArray);
+	new Handle:validArray = UMC_CreateValidMapGroupArray(map_kv, umc_mapcycle, true, false);
 
 	//Log an error and return nothing if the number of maps available to be nominated
-	if (size == 0)
+	if (GetArraySize(validArray) == 0)
 	{
 		LogError("No maps available to be nominated.");
-		CloseHandle(menu);
-		CloseHandle(groupArray);
+		CloseHandle(validArray);
 		return INVALID_HANDLE;
 	}
 
-	//Variables
-	decl String:dAdminFlags[64], String:gAdminFlags[64], String:mAdminFlags[64];
+	//Keep the groups with a map that is not nominated and that the client has the admin flags for.
+	decl String:dAdminFlags[64];
 	GetConVarString(cvar_flags, dAdminFlags, sizeof(dAdminFlags));
-	new clientFlags = GetUserFlagBits(client);
+	new Handle:groupArray = UMC_FreeGroups(map_kv, validArray, GetUserFlagBits(client), dAdminFlags, IsNominated);
+	CloseHandle(validArray);
 
-	new Handle:menuItems = CreateArray(ByteCountToCells(MAP_LENGTH));
-	decl String:groupName[MAP_LENGTH], String:mapName[MAP_LENGTH];
-	new bool:excluded;
-	for (new i = 0; i < size; i++)
+	new Handle:menu = INVALID_HANDLE;
+	decl String:onlyGroup[MAP_LENGTH];
+	if (UMC_OnlyGroup(groupArray, onlyGroup, sizeof(onlyGroup)))
 	{
-		excluded = true; //titan (#3200): for each group, not once for all.
-		GetArrayString(groupArray, i, groupName, sizeof(groupName));
-
-		KvJumpToKey(map_kv, groupName);
-
-		KvGetString(map_kv, NOMINATE_ADMINFLAG_KEY, gAdminFlags, sizeof(gAdminFlags), dAdminFlags);
-
-		KvGotoFirstSubKey(map_kv);
-		do
-		{
-			KvGetSectionName(map_kv, mapName, sizeof(mapName));
-
-			if (UMC_IsMapNominated(mapName, groupName))
-			{
-				continue;
-			}
-
-			KvGetString(map_kv, NOMINATE_ADMINFLAG_KEY, mAdminFlags, sizeof(mAdminFlags), gAdminFlags);
-
-			//Check if admin flag set
-			if (mAdminFlags[0] != '\0')
-			{
-				//Check if player has admin flag
-				if (!(clientFlags & ReadFlagString(mAdminFlags)))
-				{
-					continue;
-				}
-			}
-
-			excluded = false;
-			break;
-		}
-		while (KvGotoNextKey(map_kv));
-
-		if (!excluded)
-		{
-			PushArrayString(menuItems, groupName);
-		}
-
-		KvGoBack(map_kv);
-		KvGoBack(map_kv);
+		groups = false;
+		menu = BuildNominationMenu(client, onlyGroup, false);
+	}
+	else if (GetArraySize(groupArray) > 0) //titan (#3200): a menu without rows is never shown, so there is no menu.
+	{
+		menu = CreateMenu(Handle_TieredNominationMenu, MenuAction_Display);
+		AddArrayToMenu(menu, groupArray);
 	}
 
-	//Add all maps from the nominations array to the menu.
-	AddArrayToMenu(menu, menuItems);
-
-	//No longer need the arrays.
-	CloseHandle(menuItems);
+	//No longer need the array.
 	CloseHandle(groupArray);
 
-	//Success!
 	return menu;
 }
 
@@ -779,8 +746,7 @@ public Handle_NominationMenu(Handle:menu, MenuAction:action, client, param2)
 			}
 
 			//Close handles for stored data for the client's menu.
-			CloseHandleEx(nom_menu_groups[client]);
-			CloseHandleEx(nom_menu_nomgroups[client]);
+			CloseMenuRows(client, menu);
 		}
 		case MenuAction_End: //The client has closed the menu.
 		{
@@ -806,11 +772,14 @@ public Handle_NominationMenu(Handle:menu, MenuAction:action, client, param2)
 				{
 					DisplayMenu(newmenu, client, GetConVarInt(cvar_nominate_time));
 				}
+				else //titan (#7083): others nominated the last maps meanwhile.
+				{
+					PrintToChat(client, "[UMC] %t", "No Nominate Nextmap");
+				}
 			}
 
 			//Close handles for stored data for the client's menu.
-			CloseHandleEx(nom_menu_groups[client]);
-			CloseHandleEx(nom_menu_nomgroups[client]);
+			CloseMenuRows(client, menu);
 		}
 	}
 }
