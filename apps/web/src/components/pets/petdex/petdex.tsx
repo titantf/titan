@@ -6,9 +6,10 @@ import {
 	SPECIAL_EGG_KEYS,
 	SPECIAL_EGGS,
 } from "@hype/contracts/pets/special-eggs";
+import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 import {
 	ListBar,
@@ -132,6 +133,9 @@ export function Petdex({
 	// Not from the server: Back brings the page as it was first sent, while
 	// the address has the choices made since.
 	const params = useSearchParams();
+	// The counts come with the page, so Retry reads the page again.
+	const router = useRouter();
+	const [reading, startReading] = useTransition();
 	const [filters, setFilters] = useState(() =>
 		parseDexFilters(Object.fromEntries(params))
 	);
@@ -229,7 +233,17 @@ export function Petdex({
 						</p>
 					</div>
 					{note ? (
-						<p className="text-muted-foreground text-sm">{note}</p>
+						<div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
+							<p>{note}</p>
+							<Button
+								disabled={reading}
+								onClick={() => startReading(() => router.refresh())}
+								size="sm"
+								variant="outline"
+							>
+								{reading ? "Loading…" : "Retry"}
+							</Button>
+						</div>
 					) : null}
 					{shown.length === 0 ? (
 						<NoMatch onClear={clear} title="No pet matches" />
