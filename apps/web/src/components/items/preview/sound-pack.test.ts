@@ -19,7 +19,8 @@ describe("soundPackSummary", () => {
 				"A different sound for each class, picked at random when a class has several.",
 			sounds: 13,
 		});
-		expect(soundPackSummary("Death Cry", "1395")?.sounds).toBe(36);
+		// The Sniper's 2nd death cry never plays, so it does not count.
+		expect(soundPackSummary("Death Cry", "1395")?.sounds).toBe(35);
 	});
 
 	test("a class the pack has no line for is named", () => {
