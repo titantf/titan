@@ -257,8 +257,11 @@
 	}
 
 	/* Stages with their names and rewards (timeline.tsx). */
+	/* It scrolls: neither its stages nor their hidden labels make the page wider. */
 	.tl-box {
+		position: relative;
 		min-width: 0;
+		contain: inline-size;
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
 	}
