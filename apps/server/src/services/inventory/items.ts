@@ -298,6 +298,7 @@ function sellNow(
 		}
 		assertNotWrapped(row, "sold");
 		assertNotBroken(row, "sold");
+		await refuseIfLent(inventoryId, session);
 		// A copy that was free (a voucher can pay all of it, #202) returns nothing.
 		const payout = sellPrice(item, row.paidPrice);
 		if (payout <= 0) {
