@@ -55,4 +55,4 @@ came from what. Settle that before any of this ships with a game server.
 
 `requirements.txt` holds the exact versions. To renew it: `uv pip compile` for
 Python 3.12 with `kokoro`, `soundfile`, `torch<2.16` (spaCy's tagger needs
-`torch.jit.script`) and `transformers<5`. Kokoro 0.9.4 is from April 2025; `speak.py` stops when the weights no longer fit the packages.
+`torch.jit.script`) and `transformers>=5.25` (older ones have known security problems). Kokoro 0.9.4 is from April 2025; `speak.py` stops when the weights no longer fit the packages.
