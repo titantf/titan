@@ -17,12 +17,11 @@ import {
 	FieldLegend,
 	FieldSet,
 } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-
 import { toastError } from "@/components/commerce/use-api-error";
+import { DateField } from "@/components/core/date-field";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useZonedInput } from "@/hooks/use-zoned-input";
@@ -168,14 +167,13 @@ export function PlusGrantDialog({
 							<FieldLabel htmlFor={UNTIL_FIELD}>
 								Ends ({zonePlace(until.zone)})
 							</FieldLabel>
-							<Input
-								className="tabular-nums"
+							<DateField
 								id={UNTIL_FIELD}
-								onChange={(e) => {
-									until.onChange(e.target.value);
+								kind="datetime"
+								onChange={(typed) => {
+									until.onChange(typed);
 									form.clear(UNTIL_FIELD);
 								}}
-								type="datetime-local"
 								value={until.value}
 								{...form.invalid(UNTIL_FIELD)}
 							/>

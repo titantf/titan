@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { DateField } from "@/components/core/date-field";
 import { SettingsCard } from "@/components/core/setting-controls";
 import { QueryView } from "@/components/site/query-state";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -108,12 +109,11 @@ function EventDateRow({ item }: { item: EventDate }) {
 						<span className="block text-muted-foreground">
 							New end ({zonePlace(zone)})
 						</span>
-						<Input
-							className="tabular-nums"
+						<DateField
 							id={`${fieldId}-end`}
-							onChange={(e) => onChange(e.target.value)}
+							kind="datetime"
+							onChange={onChange}
 							required
-							type="datetime-local"
 							value={value}
 						/>
 					</label>

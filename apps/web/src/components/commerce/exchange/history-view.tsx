@@ -4,12 +4,9 @@ import {
 	ITEM_LEDGER_GROUPS,
 	isItemLedgerGroup,
 } from "@hype/contracts/item-ledger";
-import { Button } from "@hype/ui/components/button";
-import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState } from "react";
-import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
 import { SubNav } from "@/components/site/sub-nav";
@@ -19,25 +16,13 @@ import {
 	HistoryFilterForm,
 	type HistoryFilters,
 	type HistoryParams,
-	queryOf,
 	readFilters,
+	searchOf,
 } from "./history-filters";
 import { HistoryRowsContext, type LedgerScope } from "./history-rows-context";
 import type { LedgerCurrency } from "./types";
 
 export type { HistoryParams } from "./history-filters";
-
-/** The filters as a query string with its "?", or nothing. */
-function searchOf(filters: HistoryFilters): string {
-	const params = new URLSearchParams();
-	for (const [key, value] of Object.entries(queryOf(filters))) {
-		if (value) {
-			params.set(key, value);
-		}
-	}
-	const text = params.toString();
-	return text ? `?${text}` : "";
-}
 
 /** What the other tab knows too; a kind it lacks is left out there. */
 const SHARED_FILTERS = ["kind", "from", "to"];
@@ -64,6 +49,7 @@ export function HistoryView({
 	actions,
 	children,
 	className,
+	csv,
 	description,
 	initial,
 	notice,
@@ -79,6 +65,8 @@ export function HistoryView({
 	 */
 	children: ReactNode;
 	className?: string;
+	/** `LedgerCsvButton` and `LedgerCsvStatus`, from a page with a file. */
+	csv?: { button: ReactNode; status: ReactNode };
 	description: ReactNode;
 	initial: HistoryParams;
 	/** Shown under the header, above the filters (staff: the balance check). */
@@ -135,75 +123,50 @@ export function HistoryView({
 		}),
 		[chartCurrency, filtered, filters, invalidRange, scope]
 	);
-	// The server makes the file, so it does not end with this page (#1721).
-	const csv =
-		view === "wallet" && !invalidRange
-			? { href: `${scope.api}/csv${searchOf(filters)}`, label: "the CSV file" }
-			: null;
 
 	return (
-		<PageContainer className={className}>
-			<PageHeader
-				actions={
-					<>
-						{csv ? (
-							<Button
-								nativeButton={false}
-								onClick={fileClick(csv)}
-								render={<a download href={csv.href} />}
-								variant="outline"
-							>
-								<DownloadIcon />
-								Download CSV
-							</Button>
-						) : null}
-						{view === "wallet" && invalidRange ? (
-							<Button disabled variant="outline">
-								<DownloadIcon />
-								Download CSV
-							</Button>
-						) : null}
-						{actions}
-					</>
-				}
-				description={description}
-				title={title}
-			/>
-			{csv ? (
-				<DownloadStatus
-					className="mb-4 md:max-w-md"
-					file={csv}
-					waitingText="Reading the entries"
+		<HistoryRowsContext value={rows}>
+			<PageContainer className={className}>
+				<PageHeader
+					actions={
+						<>
+							{csv?.button}
+							{actions}
+						</>
+					}
+					description={description}
+					title={title}
 				/>
-			) : null}
-			{notice}
-			{items ? (
-				<SubNav
-					className="mb-4"
-					items={[
-						{ exact: true, href: scope.page, title: "Currencies" },
-						{ href: items.page, title: "Items" },
-					]}
-					keepQuery={SHARED_FILTERS}
-					label="Ledger"
-					scroll={false}
-				/>
-			) : null}
-			<RememberedList
-				choices={view === "items" ? "kind" : "currency kind"}
-				go={show}
-				linkedBy="from to"
-				name={view === "items" ? "ledger-items" : "ledger"}
-			>
-				<HistoryFilterForm
-					currencies={view === "wallet"}
-					filters={filters}
-					invalidRange={invalidRange}
-					kinds={view === "items" ? ITEM_LEDGER_GROUPS : undefined}
-					onChange={update}
-				/>
-				<HistoryRowsContext value={rows}>{children}</HistoryRowsContext>
-			</RememberedList>
-		</PageContainer>
+				{csv?.status}
+				{notice}
+				{items ? (
+					<SubNav
+						className="mb-4"
+						items={[
+							{ exact: true, href: scope.page, title: "Currencies" },
+							{ href: items.page, title: "Items" },
+						]}
+						keepQuery={SHARED_FILTERS}
+						label="Ledger"
+						scroll={false}
+					/>
+				) : null}
+				<RememberedList
+					choices={view === "items" ? "kind" : "currency kind"}
+					go={show}
+					linkedBy="from to"
+					name={view === "items" ? "ledger-items" : "ledger"}
+				>
+					<HistoryFilterForm
+						currencies={view === "wallet"}
+						filters={filters}
+						invalidRange={invalidRange}
+						kinds={view === "items" ? ITEM_LEDGER_GROUPS : undefined}
+						onChange={update}
+					/>
+					{children}
+				</RememberedList>
+			</PageContainer>
+		</HistoryRowsContext>
 	);
 }

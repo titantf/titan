@@ -1,13 +1,13 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { useEffect, useId, useState } from "react";
 
+import { DateField } from "@/components/core/date-field";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { addDays } from "@/components/events/utils";
 import { FiltersButton } from "@/components/site/filters-button";
@@ -93,19 +93,6 @@ export function toDayInput(iso: string, zone: string): string {
 	return wall.toISOString().slice(0, 10);
 }
 
-/** A day with a whole year: while one is typed, the year is 0002, 0020, 0202. */
-const WHOLE_DAY = /^[1-9]\d{3}-\d{2}-\d{2}$/;
-
-/**
- * What a date field says about its filter: that day, "" for no bound, or null
- * while the year is still being typed (#5857).
- */
-export const dayTyped = (
-	value: string,
-	edge: "start" | "end"
-): string | null =>
-	value === "" || WHOLE_DAY.test(value) ? toIso(value, edge) : null;
-
 export const readFilters = (initial: HistoryParams): HistoryFilters => ({
 	currency: isLedgerCurrency(initial.currency) ? initial.currency : "",
 	from: toIso(initial.from, "start"),
@@ -155,10 +142,7 @@ function CurrencyField({
 	);
 }
 
-/**
- * One end of the range. What is typed stays in the field as it is until the
- * player leaves it; the filter changes once the year is whole.
- */
+/** One end of the range; the filter changes once the day is whole. */
 function DayField({
 	edge,
 	error,
@@ -175,25 +159,16 @@ function DayField({
 	onChange: (iso: string) => void;
 	value: string;
 }) {
-	const [typed, setTyped] = useState<string | null>(null);
 	return (
 		<div className="space-y-1">
 			<Label htmlFor={id}>{label}</Label>
-			<Input
+			<DateField
 				aria-describedby={error}
 				aria-invalid={error ? true : undefined}
 				id={id}
-				max="9999-12-31"
-				onBlur={() => setTyped(null)}
-				onChange={(e) => {
-					setTyped(e.target.value);
-					const day = dayTyped(e.target.value, edge);
-					if (day !== null) {
-						onChange(day);
-					}
-				}}
-				type="date"
-				value={typed ?? value}
+				kind="date"
+				onChange={(typed) => onChange(toIso(typed, edge))}
+				value={value}
 			/>
 		</div>
 	);
@@ -336,4 +311,16 @@ export function HistoryFilterForm(props: FormProps) {
 			) : null}
 		</>
 	);
+}
+
+/** The filters as a query string with its "?", or nothing. */
+export function searchOf(filters: HistoryFilters): string {
+	const params = new URLSearchParams();
+	for (const [key, value] of Object.entries(queryOf(filters))) {
+		if (value) {
+			params.set(key, value);
+		}
+	}
+	const text = params.toString();
+	return text ? `?${text}` : "";
 }

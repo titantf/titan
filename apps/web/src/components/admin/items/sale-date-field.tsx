@@ -1,9 +1,9 @@
 "use client";
 
 import { STAFF_ITEM_FIELD_BY_KEY } from "@hype/contracts/staff-item-registry";
-import { Input } from "@hype/ui/components/input";
 import { useEffect, useState } from "react";
 
+import { DateField } from "@/components/core/date-field";
 import { useShownZone } from "@/hooks/use-viewer-zone";
 import { zonePlace } from "@/lib/zone";
 import {
@@ -44,16 +44,16 @@ export function SaleDateField({
 			help={`On your clock (${zonePlace(zone)}). ${STAFF_ITEM_FIELD_BY_KEY[field].help}`}
 			locked={locked}
 		>
-			<Input
-				className="max-w-60 tabular-nums"
+			<DateField
+				className="max-w-60"
 				disabled={locked}
 				id={fieldId(field)}
-				onChange={(e) => {
-					const next = typedDraft(e.target.value, zone);
+				kind="datetime"
+				onChange={(typed) => {
+					const next = typedDraft(typed, zone);
 					setDraft(next);
 					onChange(msOf(next));
 				}}
-				type="datetime-local"
 				value={inZone(draft, zone).text}
 			/>
 		</EditorField>

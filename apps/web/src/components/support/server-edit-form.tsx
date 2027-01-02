@@ -14,6 +14,7 @@ import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useSubmit } from "@/components/support/use-submit";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -197,12 +198,12 @@ export function ServerEditForm({
 							Next payment ({zonePlace(next.zone)})
 						</FieldLabel>
 						<div className="flex flex-wrap gap-2">
-							<Input
+							<DateField
 								className="max-w-64"
 								id="s-next"
-								onChange={(e) => next.onChange(e.target.value)}
+								kind="datetime"
+								onChange={next.onChange}
 								required
-								type="datetime-local"
 								value={next.value}
 							/>
 							<Button

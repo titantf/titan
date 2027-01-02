@@ -7,6 +7,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -198,10 +199,10 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 					htmlFor="set-unlock"
 					label={`Unlocks (${zonePlace(unlock.zone)})`}
 				>
-					<Input
+					<DateField
 						id="set-unlock"
-						onChange={(e) => unlock.onChange(e.target.value)}
-						type="datetime-local"
+						kind="datetime"
+						onChange={unlock.onChange}
 						value={unlock.value}
 					/>
 				</Field>
@@ -210,10 +211,10 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 					htmlFor="set-expire"
 					label={`Expires (${zonePlace(expiry.zone)})`}
 				>
-					<Input
+					<DateField
 						id="set-expire"
-						onChange={(e) => expiry.onChange(e.target.value)}
-						type="datetime-local"
+						kind="datetime"
+						onChange={expiry.onChange}
 						value={expiry.value}
 					/>
 				</Field>

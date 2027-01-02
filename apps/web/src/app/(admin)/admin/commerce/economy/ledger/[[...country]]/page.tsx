@@ -9,6 +9,10 @@ import {
 	economyLedgerHref,
 } from "@/components/commerce/economy-paths";
 import { HistoryView } from "@/components/commerce/exchange/history-view";
+import {
+	LedgerCsvButton,
+	LedgerCsvStatus,
+} from "@/components/commerce/exchange/ledger-csv";
 import { WalletLedger } from "@/components/commerce/exchange/wallet-ledger";
 
 export const metadata: Metadata = { title: "Every player's entries" };
@@ -81,6 +85,7 @@ export default async function AdminEconomyLedgerPage({
 					) : null}
 				</>
 			}
+			csv={{ button: <LedgerCsvButton />, status: <LedgerCsvStatus /> }}
 			description={
 				country
 					? `Every change to the XP, credits, gems, lucky coins and reward tickets of players in ${country}, newest first. Open a player to see only theirs.`

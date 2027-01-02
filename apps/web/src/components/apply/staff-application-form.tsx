@@ -34,6 +34,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
+import { DateField } from "@/components/core/date-field";
 import { ticketPath } from "@/components/support/format";
 import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -44,8 +45,7 @@ import { toast } from "@/lib/toast";
 import { applicationProblems } from "./application-checks";
 import { useApplicationDraft } from "./use-application-draft";
 
-const INPUT_TYPE: Record<Question["kind"], string> = {
-	date: "date",
+const INPUT_TYPE: Record<Exclude<Question["kind"], "date">, string> = {
 	email: "email",
 	line: "text",
 	text: "text",
@@ -209,28 +209,34 @@ export function StaffApplicationForm({
 		const id = `app-${q.key}`;
 		const common = {
 			id,
-			onChange: (e: { target: { value: string } }) => {
-				set(q.key, e.target.value);
-				form.clear(id);
-			},
 			placeholder: q.placeholder,
 			required: !q.optional,
 			value: values[q.key] ?? "",
 			...form.invalid(id),
 		};
+		const change = (value: string) => {
+			set(q.key, value);
+			form.clear(id);
+		};
 		return (
 			<Field key={q.key}>
 				<FieldLabel htmlFor={id}>{q.label}</FieldLabel>
+				{q.kind === "date" ? (
+					<DateField {...common} kind="date" onChange={change} />
+				) : null}
 				{q.kind === "text" ? (
 					<Textarea
 						{...common}
 						maxLength={q.max ?? 8000}
+						onChange={(e) => change(e.target.value)}
 						rows={q.optional ? 3 : 5}
 					/>
-				) : (
+				) : null}
+				{q.kind === "date" || q.kind === "text" ? null : (
 					<Input
 						{...common}
 						maxLength={q.kind === "line" ? (q.max ?? 300) : undefined}
+						onChange={(e) => change(e.target.value)}
 						type={INPUT_TYPE[q.kind]}
 					/>
 				)}
@@ -242,15 +248,15 @@ export function StaffApplicationForm({
 	const time = (label: string, key: string) => {
 		const id = `app-${key}`;
 		return (
-			<Input
+			<DateField
 				aria-label={label}
 				id={id}
-				onChange={(e) => {
-					set(key, e.target.value);
+				kind="time"
+				onChange={(typed) => {
+					set(key, typed);
 					form.clear(id);
 				}}
 				required
-				type="time"
 				value={values[key] ?? ""}
 				{...form.invalid(id)}
 			/>

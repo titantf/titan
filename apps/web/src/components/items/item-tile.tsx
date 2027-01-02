@@ -21,7 +21,7 @@ import { formatNumber } from "@/lib/format";
 
 import { GiftBadge } from "./gift-badge";
 import { giftLabel } from "./gift-line";
-import { InsideMark, insideWords, PresentMark } from "./inside-row";
+import { InsideMark, insideWords, PresentMark } from "./inside-mark";
 import { itemFrame } from "./item-image";
 import { ItemPicture } from "./item-picture";
 import { asPresent, insideOf } from "./present";

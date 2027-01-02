@@ -23,8 +23,8 @@ import {
 import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useId } from "react";
-
 import { Field } from "@/components/challenges/factory/shared";
+import { DateField } from "@/components/core/date-field";
 import type { useZonedInput } from "@/hooks/use-zoned-input";
 import { formatNumberFull } from "@/lib/format";
 import { zonePlace } from "@/lib/zone";
@@ -162,7 +162,7 @@ function OwnReward({
 	);
 }
 
-function DateField({
+function DateRow({
 	hint,
 	label,
 	state,
@@ -178,11 +178,10 @@ function DateField({
 			htmlFor={id}
 			label={`${label} (${zonePlace(state.zone)})`}
 		>
-			<Input
-				className="tabular-nums"
+			<DateField
 				id={id}
-				onChange={(e) => state.onChange(e.target.value)}
-				type="datetime-local"
+				kind="datetime"
+				onChange={state.onChange}
 				value={state.value}
 			/>
 		</Field>
@@ -282,8 +281,8 @@ export function DailyFields({
 			</div>
 			{draft.ownReward ? <OwnReward draft={draft} onChange={onChange} /> : null}
 			<div className="grid gap-4 sm:grid-cols-2">
-				<DateField hint="Empty: right away." label="Starts" state={starts} />
-				<DateField hint="Empty: no end." label="Ends" state={ends} />
+				<DateRow hint="Empty: right away." label="Starts" state={starts} />
+				<DateRow hint="Empty: no end." label="Ends" state={ends} />
 			</div>
 			{group ? null : (
 				<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">

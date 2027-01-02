@@ -23,6 +23,7 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { useId, useState } from "react";
 
+import { DateField } from "@/components/core/date-field";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
 import { formatUtcDate } from "@/lib/utc";
 
@@ -156,13 +157,13 @@ function WhichFigure({ draft, form, ids, set }: PartProps) {
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={ids.day}>Day (UTC)</FieldLabel>
-				<Input
+				<DateField
 					id={ids.day}
-					onChange={(e) => {
-						set({ day: e.target.value });
+					kind="date"
+					onChange={(typed) => {
+						set({ day: typed });
 						form.clear(ids.day);
 					}}
-					type="date"
 					value={draft.day}
 					{...form.invalid(ids.day)}
 				/>

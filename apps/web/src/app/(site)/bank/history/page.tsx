@@ -1,3 +1,7 @@
+import {
+	LedgerCsvButton,
+	LedgerCsvStatus,
+} from "@/components/commerce/exchange/ledger-csv";
 import { LedgerRoute } from "@/components/commerce/exchange/ledger-route";
 import { WalletLedger } from "@/components/commerce/exchange/wallet-ledger";
 import { LEDGER_PAGES } from "@/config/ledger-pages";
@@ -12,7 +16,11 @@ export default function WalletHistoryPage({
 	searchParams: Promise<PageSearchParams>;
 }) {
 	return (
-		<LedgerRoute searchParams={searchParams} view="wallet">
+		<LedgerRoute
+			csv={{ button: <LedgerCsvButton />, status: <LedgerCsvStatus /> }}
+			searchParams={searchParams}
+			view="wallet"
+		>
 			<WalletLedger />
 		</LedgerRoute>
 	);

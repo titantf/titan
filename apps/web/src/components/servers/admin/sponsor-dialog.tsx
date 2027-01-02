@@ -17,7 +17,6 @@ import { Input } from "@hype/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HeartHandshakeIcon, UserXIcon } from "lucide-react";
 import { useId, useState } from "react";
-
 import { Person } from "@/components/admin/kit/person";
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
 import {
@@ -27,6 +26,7 @@ import {
 import { PlayerSearch } from "@/components/admin/pickers/player-search";
 import { SimpleSelect } from "@/components/admin/simple-select";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { DateField } from "@/components/core/date-field";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { formatDate } from "@/lib/format";
@@ -178,10 +178,10 @@ function SponsorForm({
 					</Field>
 					<Field>
 						<FieldLabel htmlFor={`${id}-until`}>Paid until</FieldLabel>
-						<Input
+						<DateField
 							id={`${id}-until`}
-							onChange={(e) => setDay(e.target.value)}
-							type="date"
+							kind="date"
+							onChange={setDay}
 							value={day}
 						/>
 						<FieldDescription>Leave empty for no end date.</FieldDescription>

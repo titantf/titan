@@ -1,9 +1,9 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { useId } from "react";
 
+import { DateField } from "@/components/core/date-field";
 import { useZonePlace } from "@/hooks/use-viewer-zone";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -34,12 +34,13 @@ export function DayRange({
 				htmlFor={`from-${id}`}
 			>
 				{label}
-				<Input
-					className="h-9 w-40 text-foreground tabular-nums max-sm:w-full"
+				<DateField
+					className="w-40 max-sm:w-full"
 					id={`from-${id}`}
+					inputClassName="h-9 text-foreground"
+					kind="date"
 					max={to || undefined}
-					onChange={(e) => onChange({ from: e.target.value })}
-					type="date"
+					onChange={(typed) => onChange({ from: typed })}
 					value={from}
 				/>
 			</label>
@@ -48,12 +49,13 @@ export function DayRange({
 				htmlFor={`to-${id}`}
 			>
 				to
-				<Input
-					className="h-9 w-40 text-foreground tabular-nums max-sm:w-full"
+				<DateField
+					className="w-40 max-sm:w-full"
 					id={`to-${id}`}
+					inputClassName="h-9 text-foreground"
+					kind="date"
 					min={from || undefined}
-					onChange={(e) => onChange({ to: e.target.value })}
-					type="date"
+					onChange={(typed) => onChange({ to: typed })}
 					value={to}
 				/>
 			</label>

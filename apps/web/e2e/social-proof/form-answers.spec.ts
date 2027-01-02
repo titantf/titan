@@ -24,6 +24,8 @@ import {
 
 const CREATE = /^Create \(1 \/ \d+ tickets?\)$/;
 const VOTE_PAGE = /\/forum\/votes\/[a-f0-9]{24}$/;
+const FIFTEENTH = /^15$/;
+const PICKED = /^15 [A-Z][a-z]{2} \d{4}, 18:\d{2}$/;
 const VOTES = "/api/workshop/votes";
 const COLLECTIONS = "/api/workshop/collections";
 const COLLECTION_ITEM =
@@ -90,6 +92,29 @@ walk(
 			.getByText("This end date has passed. Pick a later one.");
 		await expect(past).toBeVisible(SLOW);
 		await shootAt(screen, past, "5195-end-in-the-past");
+
+		// Picked instead of typed (#6992): the 15th of the month after that.
+		const name = "Pick a date and time";
+		await ends.fill(later);
+		await screen.press(page.getByRole("button", { exact: true, name }));
+		const picker = page.getByRole("dialog", { name });
+		await screen.press(
+			picker.getByRole("button", { exact: true, name: "Next month" })
+		);
+		await screen.press(
+			picker.locator("td:not([data-outside]) button", { hasText: FIFTEENTH })
+		);
+		await screen.press(
+			picker
+				.getByRole("group", { name: "Hour" })
+				.getByRole("button", { exact: true, name: "18" })
+		);
+		await expect(ends).toHaveValue(PICKED);
+		await shootAt(screen, picker, "6992-date-picker");
+		await screen.press(
+			picker.getByRole("button", { exact: true, name: "Done" })
+		);
+		await expect(picker).toBeHidden(SLOW);
 		await ends.fill(later);
 
 		await loseNextAnswer(page, VOTES);

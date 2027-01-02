@@ -1,9 +1,8 @@
 "use client";
 
-import { Input } from "@hype/ui/components/input";
 import { useId } from "react";
-
 import { FilterChips } from "@/components/admin/kit/controls";
+import { DateField } from "@/components/core/date-field";
 import { formatViewerDate } from "@/lib/utc";
 
 import {
@@ -61,14 +60,14 @@ export function DurationPicker({
 					>
 						Ends after
 					</label>
-					<Input
-						className="w-44 tabular-nums"
+					<DateField
+						className="w-44"
 						id={id}
+						kind="date"
 						max={dateInputValue(last)}
 						min={dateInputValue(tomorrow)}
 						// Empty while a part of the date is being typed: still a date.
-						onChange={(e) => onChange(`date:${e.target.value}`)}
-						type="date"
+						onChange={(typed) => onChange(`date:${typed}`)}
 						value={value.slice("date:".length)}
 					/>
 				</div>

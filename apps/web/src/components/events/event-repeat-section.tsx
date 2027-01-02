@@ -1,6 +1,6 @@
-import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 
+import { DateField } from "@/components/core/date-field";
 import { zonePlace } from "@/lib/zone";
 
 import { FieldBox, Section } from "./event-form-fields";
@@ -55,11 +55,11 @@ export function EventRepeatSection({
 				label="End repeat"
 				note={repeatEndNote(lastDayZone, zone, hydrated)}
 			>
-				<Input
+				<DateField
 					disabled={values.repeatInterval === "none"}
 					id="repeat-end"
-					onChange={(e) => onChange({ repeatEnd: e.target.value || null })}
-					type="date"
+					kind="date"
+					onChange={(typed) => onChange({ repeatEnd: typed || null })}
 					value={values.repeatEnd ?? ""}
 				/>
 			</FieldBox>

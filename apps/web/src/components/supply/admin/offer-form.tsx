@@ -31,6 +31,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyIcon } from "@/components/core/currency-icon";
+import { DateField } from "@/components/core/date-field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useRecordDraft } from "@/hooks/use-record-draft";
 import { api } from "@/lib/api-client";
@@ -355,13 +356,13 @@ export function OfferForm({
 						) : null}
 						<div className="space-y-1">
 							<Label htmlFor={startsId}>Opens ({zonePlace(draft.zone)})</Label>
-							<Input
+							<DateField
 								id={startsId}
-								onChange={(e) => {
-									set("startsAt", e.target.value);
+								kind="datetime"
+								onChange={(typed) => {
+									set("startsAt", typed);
 									form.clear(startsId);
 								}}
-								type="datetime-local"
 								value={draft.startsAt}
 								{...form.invalid(startsId)}
 							/>
@@ -374,13 +375,13 @@ export function OfferForm({
 						</div>
 						<div className="space-y-1">
 							<Label htmlFor={endsId}>Ends ({zonePlace(draft.zone)})</Label>
-							<Input
+							<DateField
 								id={endsId}
-								onChange={(e) => {
-									set("endsAt", e.target.value);
+								kind="datetime"
+								onChange={(typed) => {
+									set("endsAt", typed);
 									form.clear(endsId);
 								}}
-								type="datetime-local"
 								value={draft.endsAt}
 								{...form.invalid(endsId)}
 							/>

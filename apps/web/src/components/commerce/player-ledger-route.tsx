@@ -3,7 +3,7 @@ import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { requireAdminRole } from "@/components/admin/require-role";
 import { PlayerLedgerCheck } from "@/components/commerce/admin-ledger-check";
@@ -20,12 +20,14 @@ const OBJECT_ID = /^[a-f0-9]{24}$/i;
  */
 export async function PlayerLedgerRoute({
 	children,
+	csv,
 	params,
 	searchParams,
 	view,
 }: {
 	/** The rows of this view (HistoryView). */
 	children: ReactNode;
+	csv?: ComponentProps<typeof HistoryView>["csv"];
 	params: Promise<{ userId: string }>;
 	searchParams: Promise<PageSearchParams>;
 	view: LedgerView;
@@ -65,6 +67,7 @@ export async function PlayerLedgerRoute({
 					</Button>
 				</>
 			}
+			csv={csv}
 			description={`Every change to ${name}'s XP, credits, gems, lucky coins and reward tickets, and every item they got or gave away, newest first.`}
 			initial={{
 				currency: paramOf(query, "currency"),

@@ -17,7 +17,7 @@ import {
 	InsideMark,
 	insideName,
 	PresentMark,
-} from "@/components/items/inside-row";
+} from "@/components/items/inside-mark";
 import { itemFrame } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { asPresent, insideOf } from "@/components/items/present";

@@ -6,10 +6,10 @@
 // Saved with a reason (audited).
 import type { SeasonDto, SeasonsResponse } from "@hype/contracts/progression";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { DateField } from "@/components/core/date-field";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { ApiError, api } from "@/lib/api-client";
@@ -99,12 +99,12 @@ export function SeasonEndAdmin() {
 			<div className="flex flex-wrap items-end gap-3 px-3 py-2.5">
 				<div className="space-y-1">
 					<Label htmlFor="season-end">New end ({zonePlace(zone)})</Label>
-					<Input
+					<DateField
 						aria-invalid={iso !== null && !valid}
-						className="w-56 tabular-nums"
+						className="w-56"
 						id="season-end"
-						onChange={(e) => onChange(e.target.value)}
-						type="datetime-local"
+						kind="datetime"
+						onChange={onChange}
 						value={value}
 					/>
 				</div>

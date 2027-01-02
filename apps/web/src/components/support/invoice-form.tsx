@@ -17,6 +17,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { gatewayName } from "@/components/support/format";
 import { itemOf, priceOf, withOrder } from "@/components/support/invoice-order";
 import { invoiceStatusLabel } from "@/components/support/status-badge";
@@ -178,10 +179,10 @@ export function InvoiceForm({
 							Transaction date ({zonePlace(paid.zone)})
 						</FieldLabel>
 						<div className="flex gap-2">
-							<Input
+							<DateField
 								id="i-paid"
-								onChange={(e) => paid.onChange(e.target.value)}
-								type="datetime-local"
+								kind="datetime"
+								onChange={paid.onChange}
 								value={paid.value}
 							/>
 							<Button

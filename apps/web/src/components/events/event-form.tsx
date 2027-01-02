@@ -193,8 +193,8 @@ export function EventForm({
 		const setTime = key === "startAt" ? times.setStart : times.setEnd;
 		return {
 			...textInput(key, id),
-			onChange: (e: ChangeEvent<HTMLInputElement>) => {
-				setTime(e.target.value);
+			onChange: (value: string) => {
+				setTime(value);
 				form.clear(id);
 			},
 			onNow: () => setTime(toViewerInput(Date.now(), zone)),

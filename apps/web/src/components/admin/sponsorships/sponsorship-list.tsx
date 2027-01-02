@@ -10,7 +10,6 @@ import {
 	type SponsorshipRow,
 	type SponsorshipStatusFilter,
 } from "@hype/contracts/admin-sponsorships";
-import { Input } from "@hype/ui/components/input";
 import { HandCoinsIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -23,6 +22,7 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
 import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { DateField } from "@/components/core/date-field";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
@@ -102,12 +102,12 @@ function FilterControls({
 				htmlFor={`${id}-period`}
 			>
 				<span className="shrink-0 text-muted-foreground">Period</span>
-				<Input
-					className="h-9 w-44"
+				<DateField
+					className="w-44"
 					id={`${id}-period`}
-					onChange={(e) => setPeriod(e.target.value)}
-					placeholder="YYYY-MM"
-					type="month"
+					inputClassName="h-9"
+					kind="month"
+					onChange={setPeriod}
 					value={period}
 				/>
 			</label>

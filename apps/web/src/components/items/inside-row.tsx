@@ -1,111 +1,20 @@
 "use client";
 
-// What is inside a present you wrapped yourself (#1778): the small picture in
-// the corner of its tile, and the row in its window and its preview card.
-// Nobody else is ever sent the item, so there is nothing to draw for them.
-import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { styledName } from "@hype/contracts/item-styles";
+// What is inside a present you wrapped yourself (#1778): the row in its window
+// and its preview card. The marks on its tile are in inside-mark.tsx, so a page
+// with tiles does not load the facts of a copy.
+import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { qualityName } from "@hype/contracts/quality-name";
-import { shinyName } from "@hype/contracts/shiny";
-import { strangePrefix } from "@hype/contracts/strange";
-import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { copyFacts } from "@/components/inventory/copy-facts";
 import { ItemFullName } from "@/components/inventory/item-full-name";
-import { ShinyMark } from "@/components/items/shiny-mark";
 import { LazyPetStatBars } from "@/components/pets/pet-stat-bars-lazy";
 import { qualityTextColor } from "@/lib/name-color";
-import { GiftGlyph } from "./gift-badge";
 import { itemHref } from "./history/item-href";
-import { itemFrame } from "./item-image";
-import { ItemPicture } from "./item-picture";
+import { InsidePicture } from "./inside-mark";
 import type { SiteItem } from "./preview/preview-from";
-
-/** The smallest picture the art comes in. */
-const PICTURE = 48;
-
-/** "Unusual Rare Party Hat", in plain words. */
-export const insideName = (item: SiteItem): string =>
-	shinyName(
-		item.shiny,
-		`${strangePrefix(item.strange, item.customName)}${unusualName(
-			item.unusual,
-			qualityName(
-				item.quality,
-				styledName(plainText(shownName(item)), item.styles, item.customName)
-			)
-		)}`
-	);
-
-/** The same with the effect, where no line under it says that. */
-export const insideWords = (item: SiteItem): string =>
-	[insideName(item), item.unusual ? unusualLine(item.unusual) : null]
-		.filter(Boolean)
-		.join(", ");
-
-/** Top right of a wrapped item, whoever wrapped it. */
-export function PresentMark({ className }: { className?: string }) {
-	return (
-		<span
-			className={cn(
-				"absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded bg-background/90 text-brand-text",
-				className
-			)}
-			data-present=""
-			title="Gift wrapped"
-		>
-			<GiftGlyph />
-		</span>
-	);
-}
-
-/** The item in its own frame, small. What is said for it is next to it. */
-function InsidePicture({
-	className,
-	item,
-}: {
-	className?: string;
-	item: SiteItem;
-}) {
-	const frame = itemFrame(item.quality, { unusual: item.unusual });
-	return (
-		<span
-			className={cn(
-				"item-frame relative flex items-center justify-center overflow-hidden",
-				className
-			)}
-			{...frame}
-			aria-hidden
-		>
-			<ItemPicture
-				className="p-[6%]"
-				item={item}
-				preview={false}
-				size={PICTURE}
-			/>
-			<ShinyMark shiny={item.shiny} />
-		</span>
-	);
-}
-
-/** Bottom right of your own present: what is inside. */
-export function InsideMark({ item }: { item: SiteItem }) {
-	return (
-		<span
-			className="absolute right-0.5 bottom-0.5 size-[42%] rounded-md bg-background/90 shadow-sm"
-			data-inside=""
-			title={`Inside: ${insideWords(item)}`}
-		>
-			<InsidePicture className="size-full" item={item} />
-			{item.unusual ? (
-				<span className="sr-only">{unusualLine(item.unusual)}</span>
-			) : null}
-		</span>
-	);
-}
 
 /** The full name, with its level, serial, effect, paint and wear under it. */
 export function InsideRow({

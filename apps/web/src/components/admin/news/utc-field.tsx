@@ -2,9 +2,9 @@
 
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import type { ReactNode } from "react";
 
+import { DateField } from "@/components/core/date-field";
 import { formatUtcDateTime, fromViewerInput, toUtcInputValue } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
 
@@ -53,12 +53,11 @@ export function ZonedDateTimeField({
 			<FieldLabel htmlFor={id}>
 				{label} ({zonePlace(zone)})
 			</FieldLabel>
-			<Input
-				className="tabular-nums"
+			<DateField
 				id={id}
-				onChange={(e) => onChange(e.target.value)}
+				kind="datetime"
+				onChange={onChange}
 				required
-				type="datetime-local"
 				value={value}
 				{...invalid}
 			/>

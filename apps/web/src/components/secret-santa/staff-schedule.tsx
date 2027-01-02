@@ -13,6 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -94,16 +95,16 @@ export function ScheduleEditor({
 							<Label htmlFor={`${id}-${key}`}>
 								{SANTA_SCHEDULE_LABELS[key]}
 							</Label>
-							<Input
+							<DateField
 								disabled={!open}
 								id={`${id}-${key}`}
-								onChange={(e) =>
+								kind="datetime"
+								onChange={(typed) =>
 									setDraft({
 										...draft,
-										[key]: typedDraft(e.target.value, zone, at),
+										[key]: typedDraft(typed, zone, at),
 									})
 								}
-								type="datetime-local"
 								value={inZone(draft[key] ?? storedDraft(at), zone).text}
 							/>
 							<p className="text-muted-foreground text-xs">

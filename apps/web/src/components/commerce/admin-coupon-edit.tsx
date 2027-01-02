@@ -15,6 +15,7 @@ import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { ApiError, api } from "@/lib/api-client";
@@ -172,14 +173,14 @@ export function CouponEditDialog({
 					</div>
 					<div className="space-y-1.5">
 						<Label htmlFor={IDS.expires}>Expires (your local time)</Label>
-						<Input
+						<DateField
 							disabled={never}
 							id={IDS.expires}
-							onChange={(e) => {
-								setExpires(e.target.value);
+							kind="datetime"
+							onChange={(typed) => {
+								setExpires(typed);
 								form.clear(IDS.expires);
 							}}
-							type="datetime-local"
 							value={never ? "" : expires}
 							{...form.invalid(IDS.expires)}
 						/>

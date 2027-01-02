@@ -9,12 +9,11 @@ import type {
 } from "@hype/contracts/family-photo";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-
 import { toastError } from "@/components/commerce/use-api-error";
+import { DateField } from "@/components/core/date-field";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { EventServerField } from "@/components/events/event-server-field";
 import {
@@ -112,12 +111,12 @@ function StartForm() {
 					Hold one on another date
 				</FieldLabel>
 				<div className="flex flex-wrap gap-2">
-					<Input
+					<DateField
 						className="min-w-0 flex-1"
 						id="family-photo-day"
-						onChange={(e) => setDay(e.target.value)}
+						kind="date"
+						onChange={setDay}
 						required
-						type="date"
 						value={day}
 					/>
 					<Button

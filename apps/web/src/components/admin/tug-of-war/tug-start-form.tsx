@@ -7,9 +7,9 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { type FormEvent, useId, useState } from "react";
-
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { DateField } from "@/components/core/date-field";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { countLabel, formatNumberFull } from "@/lib/format";
 import { zonePlace } from "@/lib/zone";
@@ -67,12 +67,11 @@ export function TugStartForm({ packs }: { packs: TugAdmin["packs"] }) {
 					<FieldLabel htmlFor={`${id}-ends`}>
 						Ends ({zonePlace(ends.zone)})
 					</FieldLabel>
-					<Input
-						className="tabular-nums"
+					<DateField
 						id={`${id}-ends`}
-						onChange={(e) => ends.onChange(e.target.value)}
+						kind="datetime"
+						onChange={ends.onChange}
 						required
-						type="datetime-local"
 						value={ends.value}
 					/>
 					<FieldDescription>

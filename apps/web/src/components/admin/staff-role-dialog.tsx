@@ -14,6 +14,7 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useZonedInput } from "@/hooks/use-zoned-input";
@@ -300,11 +301,10 @@ export function StaffRoleDialog({
 						<FieldLabel htmlFor={END_FIELD}>
 							Ends ({zonePlace(ends.zone)})
 						</FieldLabel>
-						<Input
-							className="tabular-nums"
+						<DateField
 							id={END_FIELD}
-							onChange={(e) => setEnd(e.target.value)}
-							type="datetime-local"
+							kind="datetime"
+							onChange={setEnd}
 							value={ends.value}
 							{...form.invalid(END_FIELD)}
 						/>

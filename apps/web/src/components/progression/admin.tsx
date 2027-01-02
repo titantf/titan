@@ -10,6 +10,7 @@ import {
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
 import { type FormEvent, useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { PictureField } from "@/components/core/picture-field";
 import { PASS_ADMIN_PAGES, type PassAdminTab } from "@/config/admin-tab-pages";
 import { usePageTab } from "@/hooks/use-page-tab";
@@ -71,16 +72,16 @@ function NewCampaignForm() {
 			</div>
 			<div className="space-y-1">
 				<Label htmlFor="bp-start">First day (UTC)</Label>
-				<Input id="bp-start" name="startsAt" required type="date" />
+				<DateField id="bp-start" kind="date" name="startsAt" required />
 			</div>
 			<div className="space-y-1">
 				<Label htmlFor="bp-end">Last day (UTC)</Label>
-				<Input
+				<DateField
 					aria-describedby="bp-end-hint"
 					id="bp-end"
+					kind="date"
 					name="endsAt"
 					required
-					type="date"
 				/>
 				<p className="text-muted-foreground text-xs" id="bp-end-hint">
 					The whole last day counts. The pass ends at midnight UTC.

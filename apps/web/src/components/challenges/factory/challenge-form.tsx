@@ -5,6 +5,7 @@ import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { DateField } from "@/components/core/date-field";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -110,10 +111,10 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				htmlFor="ch-unlock"
 				label={`Unlocks (${zonePlace(unlock.zone)})`}
 			>
-				<Input
+				<DateField
 					id="ch-unlock"
-					onChange={(e) => unlock.onChange(e.target.value)}
-					type="datetime-local"
+					kind="datetime"
+					onChange={unlock.onChange}
 					value={unlock.value}
 				/>
 			</Field>

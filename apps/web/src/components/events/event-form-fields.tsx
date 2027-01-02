@@ -2,11 +2,11 @@
 
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { InfoIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { DateField } from "@/components/core/date-field";
 
 // The building blocks of the event form's layout: numbered sections, labelled
 // fields, switches with a note, and the date-time input with a Now button.
@@ -119,7 +119,7 @@ export function DateTimeField({
 	note,
 	onNow,
 	...input
-}: Omit<ComponentProps<typeof Input>, "type"> & {
+}: Omit<ComponentProps<typeof DateField>, "kind"> & {
 	id: string;
 	label: string;
 	error?: ReactNode;
@@ -130,7 +130,7 @@ export function DateTimeField({
 	return (
 		<FieldBox error={error} htmlFor={input.id} label={label} note={note}>
 			<div className="flex gap-2">
-				<Input disabled={disabled} required type="datetime-local" {...input} />
+				<DateField disabled={disabled} kind="datetime" required {...input} />
 				<Button
 					disabled={disabled}
 					onClick={onNow}

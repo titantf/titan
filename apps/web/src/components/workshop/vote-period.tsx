@@ -1,6 +1,6 @@
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
+import { DateField } from "@/components/core/date-field";
 import { toViewerInput } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
 
@@ -38,12 +38,12 @@ export function VotingPeriod({
 						<Label htmlFor="vote-ends">
 							{hydrated ? `Ends on (${zonePlace(zone)})` : "Ends on"}
 						</Label>
-						<Input
+						<DateField
 							disabled={!hydrated}
 							id="vote-ends"
-							onChange={(e) => onChange({ endsAt: e.target.value })}
+							kind="datetime"
+							onChange={(typed) => onChange({ endsAt: typed })}
 							required
-							type="datetime-local"
 							value={hydrated ? endsAt : ""}
 						/>
 					</div>

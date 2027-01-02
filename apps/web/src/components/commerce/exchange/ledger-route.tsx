@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { HistoryView } from "@/components/commerce/exchange/history-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
@@ -12,11 +12,13 @@ import { type PageSearchParams, paramOf } from "@/lib/search-query";
  */
 export async function LedgerRoute({
 	children,
+	csv,
 	searchParams,
 	view,
 }: {
 	/** The rows of this view (HistoryView). */
 	children: ReactNode;
+	csv?: ComponentProps<typeof HistoryView>["csv"];
 	searchParams: Promise<PageSearchParams>;
 	view: LedgerView;
 }) {
@@ -29,6 +31,7 @@ export async function LedgerRoute({
 			title={LEDGER_PAGES[view].title}
 		>
 			<HistoryView
+				csv={csv}
 				description="Every change to your XP, credits, gems, lucky coins and reward tickets, and every item you got or gave away, newest first. Other players cannot see it."
 				initial={{
 					currency: paramOf(params, "currency"),
