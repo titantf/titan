@@ -36,6 +36,11 @@ def check_weights(loaded: KModel, file: Path) -> None:
         named = {name.removeprefix("module."): value for name, value in saved.items()}
         missing = set(module.load_state_dict(named, strict=False).missing_keys)
         missing &= {name for name, _ in module.named_parameters()}
+        # Kokoro's file leaves these out on purpose (AdaIN1d in its istftnet.py):
+        # a new InstanceNorm1d has weight 1 and bias 0, which changes nothing.
+        for name, layer in module.named_modules():
+            if isinstance(layer, torch.nn.InstanceNorm1d):
+                missing -= {f"{name}.weight", f"{name}.bias"}
         if missing:
             raise SystemExit(f"{part}: no weights for {sorted(missing)[:5]}")
 
