@@ -96,15 +96,15 @@ export const SECTIONS: DownloadSection[] = [
 				links: [
 					[
 						"Download for Android",
-						"https://github.com/titantf/titan/releases/download/android-v1.0.3/titan-tf-1.0.3.apk",
+						"https://github.com/titantf/titan/releases/download/android-v1.0.4/titan-tf-1.0.4.apk",
 					],
 					[
 						"Release notes",
-						"https://github.com/titantf/titan/releases/tag/android-v1.0.3",
+						"https://github.com/titantf/titan/releases/tag/android-v1.0.4",
 					],
 				],
 				name: "titan.tf for Android",
-				released: "1 Jan 2027",
+				released: "2 Jan 2027",
 			},
 		],
 		title: "Phone app",
