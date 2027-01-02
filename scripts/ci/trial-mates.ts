@@ -1,5 +1,5 @@
-// One check of up to four trials in one job (try.yml, #991): a test group, the type check
-// or the build. On 2 January 166 trial jobs waited two hours for their lines, and 9 in 10
+// One check of up to four trials in one job (try.yml, #991): a test group, the type check,
+// the build or the game plugins. On 2 January 166 trial jobs waited two hours for their lines, and 9 in 10
 // pass. So a job that starts takes up to three trials along whose same job still waits:
 // all changes go on the newest of their base commits and are checked once. Passed: each
 // of them has passed, and its own job, when its turn comes, finds the artifact
@@ -32,8 +32,14 @@ const LOOKS = 8;
 /** Trials from before this do not look for the artifact of a test, or of any part: not taken along. */
 const SINCE_TESTS = "2027-01-02T09:30:00Z";
 const SINCE_ALL = "2027-01-02T11:48:00Z";
+const SINCE_PLUGINS = "2027-01-02T09:30:00Z";
 
-/** What a job checks: `tests-<group>`, `types` or `build`, as in trialJobs(). */
+/** What a job checks: `tests-<group>` or one of these, as in trialJobs(). */
+const NAMES: Record<string, string> = {
+	build: "Build,",
+	plugins: "Game plugins",
+	types: "Type check,",
+};
 const groupOf = (part: string): number | null =>
 	part.startsWith("tests-") ? Number(part.slice("tests-".length)) : null;
 
@@ -59,7 +65,8 @@ interface Run {
  */
 export function candidates(runs: Run[], part: string, own: number): Trial[] {
 	const group = groupOf(part);
-	const since = group === null ? SINCE_ALL : SINCE_TESTS;
+	const whole = part === "plugins" ? SINCE_PLUGINS : SINCE_ALL;
+	const since = group === null ? whole : SINCE_TESTS;
 	return runs.flatMap(({ created_at, display_title, id, status }) => {
 		const [, base, blob, parts, groups] = TITLE.exec(display_title) ?? [];
 		const open = status !== "completed" && created_at > since;
@@ -93,7 +100,7 @@ export function waits(
 			(job) => job.name.startsWith(start) && (!status || job.status === status)
 		);
 	if (group === null) {
-		return has(part === "types" ? "Type check," : "Build,", "pending");
+		return has(NAMES[part] ?? part, "pending");
 	}
 	return (
 		has(`Tests (${group}),`, "pending") &&

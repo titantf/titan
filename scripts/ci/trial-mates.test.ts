@@ -43,6 +43,20 @@ describe("the trials that could be tested together", () => {
 		expect(ids("build")).toEqual([2]);
 	});
 
+	test("the game plugins, of trials that started after they were shared", () => {
+		const runs = [
+			run(1, "lint plugins | []"),
+			run(2, "lint auto | auto"),
+			run(3, "types tests | [0]"),
+			{ ...run(4, "plugins | []"), created_at: "2027-01-02T13:00:00Z" },
+		];
+		expect(candidates(runs, "plugins", 9).map((t) => t.id)).toEqual([1, 2]);
+		const job = { name: "Game plugins, side-6", status: "pending" };
+		expect(waits([job], "plugins")).toBe(true);
+		expect(waits([{ ...job, status: "queued" }], "plugins")).toBe(false);
+		expect(waits([job], "types")).toBe(false);
+	});
+
 	test("one that chose its parts or groups itself may have any of them", () => {
 		const runs = [
 			run(1, "lint auto | auto"),
