@@ -13,6 +13,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logEvent } from "../../lib/request-log";
 import type { Owner } from "../inventory/items";
 import { autoMayGoOn } from "./auto";
+import { addOpened } from "./auto-opened";
 import {
 	backOff,
 	LostClaim,
@@ -73,7 +74,10 @@ async function workUnits(work: Work, units: readonly string[]): Promise<void> {
 				$set: {
 					best: stored(bestDrop(job.best, drops)),
 					...(job.autoAt
-						? { runBest: stored(bestDrop(job.runBest ?? null, drops)) }
+						? {
+								runBest: stored(bestDrop(job.runBest ?? null, drops)),
+								runFrom: stored(addOpened(job.runFrom ?? [], worked.gains)),
+							}
 						: {}),
 					tries: 0,
 					...(worked.detail ? { detail: stored(worked.detail) } : {}),

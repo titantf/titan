@@ -71,6 +71,11 @@ export interface ItemCause {
 	origin: ItemHistoryOrigin;
 	/** The order, game event, chest row… that caused it. */
 	ref?: ItemRef;
+	/**
+	 * The game server that prints a find that did not happen there (an opening
+	 * by itself, #7055): the chat line on all servers skips it.
+	 */
+	saidOn?: Id | null;
 	/** Set by game events; null or absent for the website. */
 	server?: CauseServer | null;
 	/** The chest, bundle or fragment the copy came out of. */

@@ -72,6 +72,8 @@ const bulkJobSchema = new Schema(
 		reel: { default: false, type: Boolean },
 		/** Best drop since the last chat line (#2281). */
 		runBest: { default: null, type: Mixed },
+		/** Which chest gave what since the last chat line, by its name (#7029). */
+		runFrom: { default: null, type: Mixed },
 		seen: { default: false, type: Boolean },
 		status: { default: "running", enum: BULK_STATUSES, type: String },
 		stopping: { default: false, type: Boolean },

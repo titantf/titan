@@ -77,6 +77,8 @@ const notUsable = () =>
 export interface UseOrigin {
 	/** Opened by the player's own setting (#2281): it never uses a waiting Golden Key. */
 	auto?: boolean;
+	/** The game server that prints what came out, for an opening by itself (#7055). */
+	saidOn?: Id | null;
 	server?: CauseServer | null;
 	surface?: FoundSurface;
 }

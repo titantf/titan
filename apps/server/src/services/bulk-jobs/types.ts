@@ -33,6 +33,17 @@ export interface BulkPick {
 	series?: number;
 }
 
+/** What the chests of one name gave when they opened by themselves (#7029). */
+export interface OpenedFrom {
+	best: BulkDrop;
+	/** How many items they gave. */
+	given: number;
+	/** The chest: "Rare Chest". */
+	name: string;
+	/** How many of them opened. */
+	qty: number;
+}
+
 /** One `bulk_jobs` row as the services read it (lean). */
 export interface BulkJobRow {
 	_id: ObjectId;
@@ -56,6 +67,8 @@ export interface BulkJobRow {
 	reel: boolean;
 	/** The best drop since the last chat line (#2281). */
 	runBest: BulkDrop | null;
+	/** Which chest gave what since the last chat line (#7029). */
+	runFrom?: OpenedFrom[] | null;
 	seen: boolean;
 	status: BulkStatus;
 	stopping: boolean;
@@ -78,6 +91,8 @@ export interface BulkGain {
 	count?: number;
 	/** Picture of the egg the pet came out of (#2001). */
 	eggImage?: string;
+	/** The name of the chest or egg it came out of, when that opened by itself. */
+	from?: string;
 	item: ItemDef;
 	level?: number | null;
 	/** The paint it came with (#309). */

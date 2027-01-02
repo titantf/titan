@@ -168,6 +168,7 @@ async function grantRoll(
 		cause: {
 			origin: "chest",
 			ref: { id: inventoryId, type: "InventoryItem" },
+			saidOn: origin.saidOn ?? null,
 			server: origin.server,
 			sourceItemId: chestItemId,
 		},

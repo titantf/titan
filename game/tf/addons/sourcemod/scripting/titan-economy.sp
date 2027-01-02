@@ -19,7 +19,7 @@
 // boosts-server (the boost level of the server, #6311), awards, natives,
 // progression (kills/rounds/waves), multikill (double, triple and quad kills, #348), stats (season board stats: damage,
 // healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
-// rebirth notice), levels (who reached a new level, #5080), rebirth (!rebirth), breakthroughs (#150: streaks that pay XP),
+// rebirth notice), levelreward (the rewards and their panel), levelchest (what was in a chest that opens by itself, #7029), levels (who reached a new level, #5080), rebirth (!rebirth), breakthroughs (#150: streaks that pay XP),
 // wallet (drop notices + commands),
 // botlevel (#55: bots on PvP maps level up just for show, never sent to the API).
 #pragma semicolon 1
@@ -47,6 +47,7 @@
 #include <titan/common/loading>
 #include <titan/common/stocks>
 #include <titan/common/tag>
+#include <titan/common/wrap>
 #include <titan/events/economy>
 
 #undef REQUIRE_PLUGIN
@@ -80,6 +81,7 @@
 #include "titan-economy/levels-pure.sp"
 #include "titan-economy/levels.sp"
 #include "titan-economy/levelup.sp"
+#include "titan-economy/levelchest.sp"
 #include "titan-economy/levelreward.sp"
 #include "titan-economy/rebirth.sp"
 #include "titan-economy/breakthroughs.sp"
@@ -193,6 +195,7 @@ public void OnMapEnd()
 public void OnClientPutInServer(int client)
 {
 	Player_Reset(client);
+	LevelChest_Reset(client);
 	Boosts_JoinReset(client);
 	Rebirth_Reset(client);
 	BotLevel_Reset(client);
@@ -205,6 +208,7 @@ public void OnClientDisconnect(int client)
 {
 	Stats_OnDisconnect(client);
 	Player_Reset(client);
+	LevelChest_Reset(client);
 	Rebirth_Reset(client);
 	BotLevel_Reset(client);
 }
@@ -264,6 +268,10 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	else if (StrEqual(kind, "economy.rebirth"))
 	{
 		LevelUp_OnRebirth(client, data);
+	}
+	else if (StrEqual(kind, "economy.welcomeBoost") && data != null && data.HasKey("opened"))
+	{
+		LevelChest_OnOpened(client, data);
 	}
 	else if (StrEqual(kind, "economy.welcomeBoost"))
 	{

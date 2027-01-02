@@ -37,15 +37,16 @@ const rollEffect = () => rollUnusualPet(randomFloat);
  * Use up one egg of `owner` for one pet of its pool, at the odds of ./odds.
  * `effectOf` is there for the tests: the real roll gives one pet in a hundred
  * an effect. `joined`: the transaction of a group of eggs
- * (services/bulk-jobs/eggs.ts).
+ * (services/bulk-jobs/eggs.ts). `saidOn`: the game server that prints the pet.
  */
 export function hatchEgg(
 	owner: Owner,
 	eggId: Id,
 	effectOf: () => number | undefined = rollEffect,
-	joined?: ClientSession
+	joined?: ClientSession,
+	saidOn: Id | null = null
 ): Promise<HatchPetResponse> {
-	return hatch(owner, eggId, { effectOf, joined, started: false });
+	return hatch(owner, eggId, { effectOf, joined, saidOn, started: false });
 }
 
 /** Hatch a special egg that is back from the incubator, in that transaction. */
@@ -62,10 +63,12 @@ function hatch(
 	{
 		effectOf,
 		joined,
+		saidOn = null,
 		started,
 	}: {
 		effectOf: () => number | undefined;
 		joined?: ClientSession;
+		saidOn?: Id | null;
 		started: boolean;
 	}
 ): Promise<HatchPetResponse> {
@@ -106,6 +109,7 @@ function hatch(
 			cause: {
 				origin: "chest",
 				ref: { id: String(eggId), type: "InventoryItem" },
+				saidOn,
 				sourceItemId: item._id,
 			},
 			...madeFrom([used]),

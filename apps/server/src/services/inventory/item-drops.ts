@@ -130,12 +130,18 @@ const SAID_IN_GAME: ReadonlySet<string | undefined> = new Set([
  * The game server that printed the find to everyone on it at that moment, so
  * the all-server line skips it: a drop (titan-supply/loot.sp), a chest or
  * fragment opened in game (titan-store/reveal.sp), an egg basket or a stack of
- * chests (titan-consumables/results.sp). Null when no server did.
+ * chests (titan-consumables/results.sp), what opened by itself
+ * (titan-economy/levelchest.sp). Null when no server did.
  */
-const saidOn = ({ activity, origin, server }: ItemCause): ObjectId | null =>
-	server && (origin === "chest" || SAID_IN_GAME.has(activity))
+function toldOn(cause: ItemCause): ObjectId | null {
+	const { activity, origin, saidOn, server } = cause;
+	if (saidOn) {
+		return oid(saidOn);
+	}
+	return server && (origin === "chest" || SAID_IN_GAME.has(activity))
 		? oid(server.id)
 		: null;
+}
 
 /**
  * One feed row per grant (player, item, quantity; `dropsOf`) when the cause is a drop,
@@ -195,7 +201,7 @@ export async function recordDrops(
 	}
 	const finds = drops.map((drop) => ({ ...drop, quality: quality(drop) }));
 	await logMemberDrops(how, finds, session);
-	await shareFinds(how, finds, { saidOn: saidOn(cause), session });
+	await shareFinds(how, finds, { saidOn: toldOn(cause), session });
 	return drops.length;
 }
 

@@ -36,16 +36,20 @@ export const dropRank = ({
 	unusualRank: effectRank({ pet, unusual }) + (shiny ? 1 : 0),
 });
 
-/** The better of two drops; `a` on a tie, so the first one found stays. */
-function better(a: BulkDrop, b: BulkDrop): BulkDrop {
+/** Sorts drops, the best one first. */
+export function byWorth(a: BulkDrop, b: BulkDrop): number {
 	const left = dropRank(a);
 	const right = dropRank(b);
-	const ahead =
+	return (
 		right.qualityRank - left.qualityRank ||
 		right.unusualRank - left.unusualRank ||
-		right.price - left.price;
-	return ahead > 0 ? b : a;
+		right.price - left.price
+	);
 }
+
+/** The better of two drops; `a` on a tie, so the first one found stays. */
+const better = (a: BulkDrop, b: BulkDrop): BulkDrop =>
+	byWorth(a, b) > 0 ? b : a;
 
 /** The best single item of `best` so far and the new `drops`. */
 export function bestDrop(

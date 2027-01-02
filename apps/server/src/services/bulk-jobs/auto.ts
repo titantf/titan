@@ -16,13 +16,17 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
-import { ECONOMY_WELCOME_BOOST_NOTICE } from "@hype/game-contract";
+import {
+	type AutoOpenedNotice,
+	ECONOMY_WELCOME_BOOST_NOTICE,
+} from "@hype/game-contract";
 
 import { ageChecksOn } from "../../lib/age-checks";
 import { logEvent } from "../../lib/request-log";
 import { queuePlayerPush } from "../game/core/player-push";
 import { AUTO_SETTINGS, type AutoKind } from "../inventory/auto-open";
 import { NOT_WRAPPED } from "../inventory/wrapped";
+import { moreThanBest, openedItems, wholeName } from "./auto-opened";
 import { ownerOfJob } from "./claims";
 import type { BulkJobRow, ObjectId, Session } from "./types";
 
@@ -32,8 +36,6 @@ const LOOK_AT = 50;
 const TAKE = 5000;
 /** A result nobody looked at yet takes new chests this long. */
 const REOPEN_MS = 7 * 24 * 60 * 60 * 1000;
-/** Longest item name in the chat line. */
-const NAME_MAX = 64;
 
 /** Why nothing opens by itself now. */
 type Refusal = "age" | "key" | "off";
@@ -46,18 +48,20 @@ interface AutoState {
 
 const WORDS = {
 	chests: {
-		age: "Your new chest stayed closed. Answer the 18+ question with !chests or on titan.tf.",
+		age: "Your new chest stayed closed in your inventory. Answer the 18+ question with !chests or on titan.tf.",
+		closed: "Your new chest did not open. It is in your inventory.",
 		many: "chests opened by themselves",
 		one: "Your chest opened by itself",
 	},
 	eggs: {
-		age: "Your new Pet Egg did not hatch. Answer the 18+ question on titan.tf.",
+		age: "Your new Pet Egg did not hatch and is in your inventory. Answer the 18+ question on titan.tf.",
+		closed: "Your new Pet Egg did not hatch. It is in your inventory.",
 		many: "Pet Eggs hatched by themselves",
 		one: "Your Pet Egg hatched by itself",
 	},
 } as const;
 const KEY_WAITS =
-	"Your new chest stayed closed: a Golden Key waits for a chest you open yourself.";
+	"Your new chest stayed closed in your inventory: a Golden Key waits for a chest you open yourself.";
 
 async function refusalOf(
 	userId: ObjectId,
@@ -106,10 +110,10 @@ async function stateOf(
 	};
 }
 
-/** A chat line, for a player who is on a server now. */
+/** The notice, for a player who is on a server now. */
 async function tell(
 	userId: ObjectId,
-	text: string,
+	data: AutoOpenedNotice,
 	session: Session
 ): Promise<void> {
 	const owner = await ownerOfJob(userId);
@@ -117,14 +121,21 @@ async function tell(
 		await queuePlayerPush(
 			{
 				hot: [],
-				// The notice that prints its text as one plain chat line.
-				notice: { data: { text }, kind: ECONOMY_WELCOME_BOOST_NOTICE },
+				// What opened is one line for the whole server (#7055), and goes in
+				// the level-up panel that waits for it (#7029). `text` is private.
+				notice: { data, kind: ECONOMY_WELCOME_BOOST_NOTICE },
 				steamId: owner.steamId,
 			},
 			session
 		);
 	}
 }
+
+/** What the notice says when nothing opened. */
+const stayedClosed = (kind: AutoKind, text: string): AutoOpenedNotice => ({
+	opened: { count: 0, items: [], kind, more: 0 },
+	text,
+});
 
 /** The chests and eggs of `ids` the player still has, without presents. */
 async function stillThere(
@@ -232,7 +243,7 @@ async function takeRows(
 	}
 	if (refusal) {
 		const text = refusal === "key" ? KEY_WAITS : WORDS[kind].age;
-		await tell(userId, text, session);
+		await tell(userId, stayedClosed(kind, text), session);
 		return;
 	}
 	await putOnJob(userId, kind, { autoAt, ids }, session);
@@ -294,24 +305,47 @@ export const autoEnd = (job: BulkJobRow) =>
 	job.autoAt
 		? {
 				runBest: null,
+				runFrom: null,
 				told: job.done,
 				// Nothing opened: there is no result to look at.
 				...(job.done === 0 ? { seen: true } : {}),
 			}
 		: {};
 
-/** One chat line for everything this run of the job opened. */
+/** One chat line for everything this run of the job opened, or that nothing did. */
 export async function tellOpened(
 	job: BulkJobRow,
 	session: Session
 ): Promise<void> {
 	const opened = job.done - (job.told ?? 0);
-	if (!job.autoAt || opened < 1) {
+	if (!job.autoAt) {
 		return;
 	}
-	const words = WORDS[job.kind as AutoKind];
-	const name = job.runBest ? bulkDropName(job.runBest).slice(0, NAME_MAX) : "";
+	const kind = job.kind as AutoKind;
+	const words = WORDS[kind];
+	if (opened < 1) {
+		// Not about a chest that was opened or given away in between.
+		const kept = await stillThere(job.userId, job.pick?.ids ?? [], session);
+		if (kept.length > 0) {
+			await tell(job.userId, stayedClosed(kind, words.closed), session);
+		}
+		return;
+	}
+	const name = job.runBest ? wholeName(bulkDropName(job.runBest)) : "";
+	const from = job.runFrom ?? [];
 	const best = opened === 1 ? `: ${name}.` : `. Best: ${name}.`;
 	const what = opened === 1 ? words.one : `${opened} ${words.many}`;
-	await tell(job.userId, `${what}${name ? best : "."}`, session);
+	await tell(
+		job.userId,
+		{
+			opened: {
+				count: opened,
+				items: openedItems(from),
+				kind,
+				more: moreThanBest(from),
+			},
+			text: `${what}${name ? best : "."}`,
+		},
+		session
+	);
 }

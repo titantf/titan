@@ -7,6 +7,7 @@ import { eachInOrder } from "../core/batch-action";
 import { InventoryError } from "../inventory/errors";
 import { hatchEgg } from "../inventory/pets/hatch";
 import { nextEggIds } from "../inventory/pets/stock";
+import { serverOf } from "./auto-opened";
 import { openingPicker } from "./pick";
 import type { BulkGain, BulkHandler } from "./types";
 
@@ -42,6 +43,7 @@ const copyViewOf = (pet: OwnPet): PetCopyView => ({
 const gainOf = ({ eggImage, pet }: HatchPetResponse): BulkGain => ({
 	copyId: pet.id,
 	eggImage,
+	from: "Pet Egg",
 	item: pet.item,
 	pet: copyViewOf(pet),
 	unusual: pet.unusual,
@@ -53,9 +55,11 @@ export const eggsHandler: BulkHandler = {
 	picker: ({ userId }) =>
 		openingPicker((count, itemId) => nextEggIds(userId, count, itemId)),
 	refused: (error): error is InventoryError => error instanceof InventoryError,
-	async work(_job, owner, ids, session) {
+	async work(job, owner, ids, session) {
+		// Everyone there reads which pet hatched by itself (./auto.ts).
+		const saidOn = job.autoAt ? await serverOf(owner.steamId, session) : null;
 		const results = await eachInOrder(ids, (id) =>
-			hatchEgg(owner, id, undefined, session)
+			hatchEgg(owner, id, undefined, session, saidOn)
 		);
 		return { gains: results.map(gainOf), results };
 	},

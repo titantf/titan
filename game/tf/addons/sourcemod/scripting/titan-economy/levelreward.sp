@@ -10,6 +10,7 @@
 // [{rarity, qty}]`, highest rarity first, next to `chest` (the best one) and
 // `cents` (the total). The player reads one line and one panel with all of
 // it, logged as `[level-reward]`; the highest tier passed is announced.
+// A chest that opens by itself (#2281) shows what was in it: levelchest.sp.
 
 /** "Open it now" of the level-up panel. The panel opens by itself, so it uses 7 and 0: 1 to 6 are weapon keys (#4000). */
 #define LEVELUP_KEY_OPEN 7
@@ -55,6 +56,11 @@ void LevelUp_OnReward(int client, JSONObject data)
 		PrintHintText(client, "Reward Earned: %s Chest", chest);
 	}
 	Display_ItemMessage(client, text);
+	bool itself = chest[0] != '\0' && LevelChest_On(client); // #2281
+	if (itself)
+	{
+		LevelChest_Await(client, level, chest, chests, data);
+	}
 
 	int mode = g_iLevelUpMode[client];
 	if (mode != 1 && mode != 2)
@@ -62,44 +68,41 @@ void LevelUp_OnReward(int client, JSONObject data)
 		return;
 	}
 	bool tiers = g_iRebirths[client] == 0;
-	Panel panel = new Panel();
-	Titan_PanelTitle(panel, tiers && LevelUp_PromotionPassed(from, level) ? "PROMOTION\n \n" : "Level Up\n \n");
-	char line[192], formatted[TITAN_LEVEL_TEXT];
+	char title[24], body[LEVELCHEST_BODY], line[192], formatted[TITAN_LEVEL_TEXT];
+	strcopy(title, sizeof(title), tiers && LevelUp_PromotionPassed(from, level) ? "PROMOTION\n \n" : "Level Up\n \n");
 	TitanLevel_Format(level, formatted, sizeof(formatted));
-	Format(line, sizeof(line), "You have reached\nLevel %s!", formatted);
-	panel.DrawText(line);
-	panel.DrawText(" ");
+	FormatEx(body, sizeof(body), "You have reached\nLevel %s!\n \n", formatted);
 	if (levels > 1)
 	{
-		Format(line, sizeof(line), "You gained %d levels at once.", levels);
-		panel.DrawText(line);
-		panel.DrawText(" ");
+		Format(line, sizeof(line), "You gained %d levels at once.\n \n", levels);
+		StrCat(body, sizeof(body), line);
 	}
 	char tier[64], color[16];
 	if (tiers && LevelUp_TierPassed(from, level, tier, sizeof(tier), color, sizeof(color)))
 	{
-		panel.DrawText("Unlocked:");
-		Format(line, sizeof(line), " ⤷ %s", tier);
-		panel.DrawText(line);
-		panel.DrawText(" ");
+		Format(line, sizeof(line), "Unlocked:\n ⤷ %s\n \n", tier);
+		StrCat(body, sizeof(body), line);
 	}
-	panel.DrawText("You have earned:");
-	panel.DrawText(chestLines);
-	Format(line, sizeof(line), " ⤷ %s", credits);
-	panel.DrawText(line);
+	StrCat(body, sizeof(body), "You have earned:\n");
+	StrCat(body, sizeof(body), chestLines);
+	Format(line, sizeof(line), "\n ⤷ %s", credits);
+	StrCat(body, sizeof(body), line);
 	if (perk[0] != '\0')
 	{
-		Format(line, sizeof(line), " ⤷ Rebirth perk: %s", perk);
-		panel.DrawText(line);
+		Format(line, sizeof(line), "\n ⤷ Rebirth perk: %s", perk);
+		StrCat(body, sizeof(body), line);
 	}
+	if (itself)
+	{
+		LevelChest_Panel(client, title, body);
+		LevelUp_Sound(client, LEVELUP_SOUND_PANEL);
+		return;
+	}
+	Panel panel = new Panel();
+	Titan_PanelTitle(panel, title);
+	panel.DrawText(body);
 	char chestName[48];
 	Format(chestName, sizeof(chestName), "%s Chest", chest);
-	int on;
-	if (chest[0] != '\0' && g_bApi && TitanAPI_GetSetting(client, "autoOpenChests", on) && on != 0)
-	{
-		panel.DrawText(chests > 1 ? " \nYour chests open by themselves." : " \nYour chest opens by itself."); // #2281
-		chest[0] = '\0'; // nothing to offer, and no way to titan.tf needed
-	}
 	bool offer = chest[0] != '\0' && LevelUp_CanOfferChest(client, chestName);
 	if (chest[0] != '\0' && !offer)
 	{

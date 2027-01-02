@@ -161,7 +161,7 @@ describe("what stays closed", () => {
 		await grantItems(owner, chest._id, 2);
 		await expectClosed(owner, chest._id, 2);
 		expect(await chatLines()).toEqual([
-			"Your new chest stayed closed: a Golden Key waits for a chest you open yourself.",
+			"Your new chest stayed closed in your inventory: a Golden Key waits for a chest you open yourself.",
 		]);
 		expect(
 			await ProfileModel.exists({
