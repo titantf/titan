@@ -27,7 +27,7 @@ export const me = (c: AppContext): Owner => ownerOf(currentProfile(c));
 
 const LEGACY_USER_ID_RE = /^\d{1,9}$/;
 
-/** Resolve "me", any SteamID format, a legacy numeric user id or a username / custom URL. */
+/** Resolve "me", any SteamID format, a legacy numeric user id, a custom URL or a username. */
 export async function findProfile(
 	c: AppContext,
 	query: string
@@ -51,10 +51,17 @@ export async function findProfile(
 	if (steamId) {
 		return ProfileModel.findOne({ steamId }).lean<ProfileDoc>();
 	}
-	return ProfileModel.findOne({
-		$or: [{ username: q }, { customUrl: q }],
-	})
-		.collation({ locale: "en", strength: 2 })
+	// The custom URL first, then the username: the order of the profile page
+	// (resolveProfile), so both always open the same player.
+	const collation = { locale: "en", strength: 2 } as const;
+	const byUrl = await ProfileModel.findOne({ customUrl: q })
+		.collation(collation)
+		.lean<ProfileDoc>();
+	if (byUrl) {
+		return byUrl;
+	}
+	return ProfileModel.findOne({ username: q })
+		.collation(collation)
 		.lean<ProfileDoc>();
 }
 
