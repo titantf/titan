@@ -24,6 +24,7 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 #include <umc-core>
 #include <umc_utils>
 #include <umc_season>
+#include <umc_search>
 
 #define NOMINATE_ADMINFLAG_KEY "nominate_flags"
 
@@ -248,8 +249,7 @@ public Action:OnPlayerChat(client, const String:command[], argc)
 
 				if (!KvFindGroupOfMap(map_kv, arg, groupName, sizeof(groupName)))
 				{
-					//TODO: Change to translation phrase
-					PrintToChat(client, "[UMC] Could not find map \"%s\"", arg);
+					SearchMap(client, arg, true); //titan (#7047)
 				}
 				else
 				{
@@ -382,8 +382,7 @@ public Action:Command_Nominate(client, args)
 
 			if (!KvFindGroupOfMap(map_kv, arg, groupName, sizeof(groupName)))
 			{
-				//TODO: Change to translation phrase
-				ReplyToCommand(client, "[UMC] Could not find map \"%s\"", arg);
+				SearchMap(client, arg, false); //titan (#7047)
 			}
 			else
 			{
@@ -435,6 +434,49 @@ public Action:Command_Nominate(client, args)
 //************************************************************************************************//
 //                                           NOMINATIONS                                          //
 //************************************************************************************************//
+
+//titan (#7047): no map of the list has the typed name. When it is a part of one map's name, that map is nominated. The
+//command runs again with the map's own name, so titan-mapfetch sees it and can refuse or download it. More maps: the
+//client gets their names.
+SearchMap(client, const String:typed[], bool:chat)
+{
+	ArrayList maps = new ArrayList(ByteCountToCells(MAP_LENGTH));
+	ArrayList names = new ArrayList(ByteCountToCells(MAP_LENGTH));
+	new String:map[MAP_LENGTH], String:line[256];
+	new bool:whole;
+	new count = UMC_SearchMaps(map_kv, typed, maps, names, whole);
+
+	if (count == 1)
+	{
+		GetArrayString(maps, 0, map, sizeof(map));
+	}
+	else if (count > 1)
+	{
+		UMC_SearchLine(names, line, sizeof(line));
+		Format(line, sizeof(line), "%d maps have \"%s\" in their name: %s", count, typed, line);
+	}
+	else
+	{
+		//TODO: Change to translation phrase
+		FormatEx(line, sizeof(line), "Could not find map \"%s\"", typed);
+	}
+	CloseHandle(maps);
+	CloseHandle(names);
+
+	if (count == 1)
+	{
+		LogUMCMessage("\"%s\" is a part of '%s'", typed, map);
+		FakeClientCommand(client, "sm_nominate %s", map);
+	}
+	else if (chat)
+	{
+		PrintToChat(client, "[UMC] %s", line);
+	}
+	else
+	{
+		ReplyToCommand(client, "[UMC] %s", line);
+	}
+}
 
 //titan (#3200): nominates the map for the client and tells everyone. UMC refuses a map that is
 //nominated already and keeps the client's older one: then only the client is told.

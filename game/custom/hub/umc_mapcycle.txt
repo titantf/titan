@@ -233,6 +233,16 @@
         "workshop_2222256262" { "display" "ctf_2fort_destructible_v3" }
     }
     
+    // First of the groups in the vote (#7047): the menu keeps the order of this file, and the last page is hardly seen.
+    // TF2Ware is in 3 of 4 votes, WarioWare Redux in the others.
+    "WarioWare"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_3413262999" { "display" "tf2ware_ultimate_fix" "weight" "3" }
+        "warioware_redux_v6rc" {}
+    }
+    
     "Adventure Classics"
     {
         "maps_invote"   "0"
@@ -1419,13 +1429,5 @@
     "Zombie Escape"
     {
         "maps_invote"   "0"
-    }
-    
-    "WarioWare"
-    {
-        "maps_invote"   "1"
-        
-        "workshop_3413262999" { "display" "tf2ware_ultimate_fix" }
-        "warioware_redux_v6rc" {}
     }
 }

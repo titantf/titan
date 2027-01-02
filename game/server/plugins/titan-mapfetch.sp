@@ -85,6 +85,7 @@ char g_sCurrent[MAP_LEN];
 #include "titan-mapfetch/change.sp"
 #include "titan-mapfetch/workshop.sp"
 #include "titan-mapfetch/workshop-change.sp"
+#include "umc/include/umc_search.inc"
 
 public void OnPluginStart()
 {
@@ -395,9 +396,31 @@ public Action Listen_Admin(int client, const char[] command, int argc)
 	return Hold(client, line, maps, count) ? Plugin_Stop : Plugin_Continue;
 }
 
+// True for a part of a map's name in the vote's map list, false for a full name. Only a server with umc-nominate has one.
+static bool PartOfListed(const char[] typed)
+{
+	if (FindPluginByFile("umc-nominate.smx") == null)
+	{
+		return false;
+	}
+	bool whole, found;
+	KeyValues list = new KeyValues("umc_mapcycle");
+	if (list.ImportFromFile(WORKSHOP_CYCLE))
+	{
+		ArrayList maps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+		ArrayList names = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+		found = UMC_SearchMaps(list, typed, maps, names, whole) > 0 && !whole;
+		delete maps;
+		delete names;
+	}
+	delete list;
+	return found;
+}
+
 // sm_nominate <map>: players. A player may only make us fetch a map of the mapcycle, once per
 // cooldown; any other name goes to nominations.smx untouched, which refuses it. Admins with the
-// change-map flag may nominate any FastDL map.
+// change-map flag may nominate any FastDL map. A part of a name in the vote's map list is for umc-nominate.sp, which
+// finds the map and runs the command again with its full name (#7047).
 public Action Listen_Nominate(int client, const char[] command, int argc)
 {
 	if (client <= 0 || argc < 1)
@@ -432,6 +455,10 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 			return Plugin_Stop;
 		}
 		g_fNextPlayerFetch[client] = now + g_cvCooldown.FloatValue;
+	}
+	else if (PartOfListed(maps[0]))
+	{
+		return Plugin_Continue;
 	}
 	FormatEx(line, sizeof(line), "sm_nominate %s", maps[0]);
 	return Hold(client, line, maps, 1) ? Plugin_Stop : Plugin_Continue;
