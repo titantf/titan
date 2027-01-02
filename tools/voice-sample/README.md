@@ -54,5 +54,5 @@ came from what. Settle that before any of this ships with a game server.
 | [phonemizer](https://github.com/bootphon/phonemizer/blob/master/LICENSE) and [espeak-ng](https://github.com/espeak-ng/espeak-ng/blob/master/COPYING), for words the dictionary does not have | GPL-3.0, used on the build machine only and not handed on |
 
 `requirements.txt` holds the exact versions. To renew it: `uv pip compile` for
-Python 3.12 with `kokoro`, `soundfile`, `torch` and `transformers<5`. Kokoro 0.9.4 is
-from April 2025; `speak.py` stops when the weights no longer fit the packages.
+Python 3.12 with `kokoro`, `soundfile`, `torch<2.16` (spaCy's tagger needs
+`torch.jit.script`) and `transformers<5`. Kokoro 0.9.4 is from April 2025; `speak.py` stops when the weights no longer fit the packages.
