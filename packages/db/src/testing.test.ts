@@ -197,6 +197,8 @@ describe("sweepTestDatabases", () => {
 	const client = () => mongoose.connection.getClient();
 	const seed = async (name: string, owner: Record<string, unknown> | null) => {
 		const db = client().db(name);
+		// The names are fixed: a run that was cut off on this MongoDB left them behind.
+		await db.dropDatabase();
 		await db.collection("probe").insertOne({ at: new Date() });
 		if (owner) {
 			await db
