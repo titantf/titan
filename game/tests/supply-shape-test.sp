@@ -286,7 +286,7 @@ public Action Shape_Walk(int args)
 	{
 		return Plugin_Handled;
 	}
-	g_flWalkUntil = GetGameTime() + 4.0;
+	g_flWalkUntil = GetGameTime() + 5.0; // Shape_Walked ends it: its AI steps aside as soon as nobody steers it
 	g_flWalkJitter = 0.0;
 	CreateTimer(0.5, Shape_Walking, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(4.1, Shape_Walked, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -312,6 +312,7 @@ public Action Shape_Walking(Handle timer)
 public Action Shape_Walked(Handle timer)
 {
 	int prop = EntRefToEntIndex(g_iProp);
+	g_flWalkUntil = 0.0;
 	float pos[3], middle[3];
 	GetClientAbsOrigin(Shape_Bot(), pos);
 	GetEntPropVector(prop, Prop_Data, "m_vecAbsOrigin", middle);
@@ -395,7 +396,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		float moved = GetVectorDistance(pos, g_flWalkLast);
-		if (GetGameTime() > g_flWalkUntil - 1.0 && moved > g_flWalkJitter)
+		if (GetGameTime() > g_flWalkUntil - 2.0 && moved > g_flWalkJitter)
 		{
 			g_flWalkJitter = moved;
 		}
