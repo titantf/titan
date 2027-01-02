@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One part of the type check, for ci.yml's "Type check" jobs:
-#   packages  every package and app except web and server
+# One part of the type check, for ci.yml's "Type check" jobs and its job Build:
+#   packages  every package and app except web and server (in Build)
 #   server    apps/server alone, 3 to 4 minutes: after the packages it uses (45 seconds)
 #             it was often the last job a release waited for (#991). Not through turbo:
 #             without the packages before it, turbo's cache would not see a change in them.

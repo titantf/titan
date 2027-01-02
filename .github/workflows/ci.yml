@@ -72,13 +72,14 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # Two jobs side by side: together they run out of memory, in a row they take 4 minutes (#991).
+  # Two jobs side by side: together they run out of memory (#991). The other packages
+  # are checked in the job Build.
   types:
     name: Type check (${{ matrix.part }})
     concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 19 # normally 5, two cut-off tries 17; a hung runner blocks every later push
-    strategy: { fail-fast: false, matrix: { part: [packages, server, web] } }
+    strategy: { fail-fast: false, matrix: { part: [server, web] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -213,6 +214,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .node-version, package-manager-cache: false }
       - run: bun install --frozen-lockfile
+      # The types of every package but web and server. In a job of its own this took 31 to 80 seconds
+      # and waited up to 5 minutes for a machine (#991). Turbo's cache for it has its own folder, for
+      # turbo-cache-prune.sh keeps only what the build used. A red check does not stop the build.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with: { path: .turbo/types, key: "turbo-types-${{ runner.os }}-packages-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-packages-" }
+      - name: Type check (packages)
+        env: { TURBO_CACHE_DIR: .turbo/types }
+        run: bash scripts/ci/check-types.sh packages
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with: { path: .turbo/types, key: "turbo-types-${{ runner.os }}-packages-${{ github.sha }}" }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (turbo + Next caches, scripts/ci/turbo-cache-prune.sh)
         with:
           path: |
@@ -222,6 +236,7 @@ jobs:
           key: turbo-build-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-build-${{ runner.os }}-
       - name: Build server, web, docs, the desktop UI and the extension
+        if: ${{ !cancelled() }}
         env:
           NODE_ENV: production
           # next build skips its own TypeScript pass (about a minute each for

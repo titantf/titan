@@ -67,10 +67,12 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
+  # Lint and the choice of the lines share a job: a job of its own for each cost a
+  # machine about a minute more (#991). A red lint holds up none of the other jobs.
   lines:
-    name: Choose the lines
+    name: ${{ contains(inputs.parts, 'lint') && 'Lint' || 'Choose the lines' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read # the jobs of the other trials, and how many machines are free
@@ -80,10 +82,37 @@ jobs:
       no_server: ${{ steps.lines.outputs.no_server }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { sparse-checkout: "scripts/ci", persist-credentials: false }
+        with: { sparse-checkout: "${{ !contains(inputs.parts, 'lint') && 'scripts/ci' || '' }}", persist-credentials: false }
+      - name: Keep main's own scripts
+        run: cp -r scripts/ci "$RUNNER_TEMP/ci"
+      - name: Apply the change
+        id: change
+        if: ${{ contains(inputs.parts, 'lint') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: ${{ !cancelled() }}
         with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ contains(inputs.parts, 'lint') }}
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - id: install
+        if: ${{ contains(inputs.parts, 'lint') }}
+        run: bun install --frozen-lockfile
+      - name: Ultracite (Biome)
+        if: ${{ contains(inputs.parts, 'lint') }}
+        # Biome lists 20 findings, notes first: a failure shows its errors again.
+        run: bun x ultracite check || { bun x ultracite check --diagnostic-level=error --max-diagnostics=100; exit 1; }
+      - name: Repository hygiene (scripts/hygiene)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run check:hygiene
+      - name: The CI scripts' own tests (scripts/ci)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun test scripts/ci
       - name: List the files of the change
+        if: ${{ !cancelled() }}
         continue-on-error: true # without the list, all groups run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,43 +123,18 @@ jobs:
             xz -dc | grep -a '^diff --git ' > "$RUNNER_TEMP/part.txt"
           mv "$RUNNER_TEMP/part.txt" "$RUNNER_TEMP/changed.txt"
           head -50 "$RUNNER_TEMP/changed.txt"
+      # Last, so that it sees the lines as they are now. A change that does not apply gets none.
       - id: lines
+        if: ${{ !cancelled() && steps.change.outcome != 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PARTS: ${{ inputs.parts }}
           TEST_GROUPS: ${{ inputs.groups }} # not GROUPS: bash keeps that name for itself
-        run: CHANGED="$RUNNER_TEMP/changed.txt" bun scripts/ci/trial-lines.ts
-
-  lint:
-    name: Lint
-    if: ${{ contains(inputs.parts, 'lint') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Apply the change
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PATCH: ${{ inputs.patch }}
-        run: bash scripts/ci/apply-patch.sh "$PATCH"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version-file: package.json }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version-file: .node-version, package-manager-cache: false }
-      - run: bun install --frozen-lockfile
-      - name: Ultracite (Biome)
-        # Biome lists 20 findings, notes first: a failure shows its errors again.
-        run: bun x ultracite check || { bun x ultracite check --diagnostic-level=error --max-diagnostics=100; exit 1; }
-      - name: Repository hygiene (scripts/hygiene)
-        if: ${{ !cancelled() }}
-        run: bun run check:hygiene
-      - name: The CI scripts' own tests (scripts/ci)
-        if: ${{ !cancelled() }}
-        run: bun test scripts/ci
+        run: CHANGED="$RUNNER_TEMP/changed.txt" bun "$RUNNER_TEMP/ci/trial-lines.ts"
 
   types:
     name: "Type check, side-${{ fromJSON(needs.lines.outputs.lines)['types'] }}"
-    if: ${{ contains(inputs.parts, 'types') }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'types') }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['types'] }}", queue: max }
     runs-on: ubuntu-latest
@@ -150,11 +154,12 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
         # The path must be that of ci.yml, or its caches are never found.
-        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-packages-try", restore-keys: "turbo-types-${{ runner.os }}-packages-" }
+        with: { path: .turbo/types, key: "turbo-types-${{ runner.os }}-packages-try", restore-keys: "turbo-types-${{ runner.os }}-packages-" }
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
         with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-web-try", restore-keys: "turbo-types-${{ runner.os }}-web-" }
       - name: Type check (packages)
+        env: { TURBO_CACHE_DIR: .turbo/types } # as in ci.yml
         run: bash scripts/ci/check-types.sh packages
       - name: Type check (server)
         if: ${{ !cancelled() }}
@@ -165,7 +170,7 @@ jobs:
 
   tests:
     name: "Tests (${{ matrix.group }}), side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}"
-    if: ${{ contains(inputs.parts, 'tests') && needs.lines.outputs.groups != '[]' }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'tests') && needs.lines.outputs.groups != '[]' }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}", queue: max }
     runs-on: ubuntu-latest
@@ -252,7 +257,7 @@ jobs:
 
   build:
     name: "Build, side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}"
-    if: ${{ contains(inputs.parts, 'build') }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'build') }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}", queue: max }
     runs-on: ubuntu-latest
@@ -289,7 +294,7 @@ jobs:
 
   plugins:
     name: "Game plugins and their contract, side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}"
-    if: ${{ contains(inputs.parts, 'plugins') }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'plugins') }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}", queue: max }
     runs-on: ubuntu-latest
