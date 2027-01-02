@@ -30,7 +30,7 @@ int g_iSqHudRobots;               // last robot markers shown at the last refres
 void SideQuestHud_Init()
 {
 	g_cvSqHudMarkers = CreateConVar("titan_sidequests_markers", "1", "Team contract markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).", _, true, 0.0, true, 1.0);
-	g_cvSqHudLastRobots = CreateConVar("titan_sidequests_last_robots", "3", "MvM: mark each robot for RED when this many or fewer are left in the wave (0 off).", _, true, 0.0, true, 8.0);
+	g_cvSqHudLastRobots = CreateConVar("titan_sidequests_last_robots", "3", "MvM, not on Machine Attacks: mark each robot for RED when this many or fewer are left in the wave (0 off).", _, true, 0.0, true, 8.0);
 }
 
 void SideQuestHud_OnMapStart()

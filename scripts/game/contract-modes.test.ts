@@ -22,6 +22,7 @@ const FITS = new Set([
 	"SQ_FIT_NORMAL",
 	"SQ_FIT_MVM",
 	"SQ_FIT_ONETEAM",
+	"SQ_FIT_STORY",
 ]);
 
 const ids = [...(IDS.exec(rules)?.[1] ?? "").matchAll(/"(\w+)"/gu)].map(

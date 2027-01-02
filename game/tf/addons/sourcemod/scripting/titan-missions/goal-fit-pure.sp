@@ -32,6 +32,14 @@ bool GoalFit_NoFilter(const char[] filter)
 	return filter[0] == '\0' || StrEqual(filter, "{}") || StrEqual(filter, "null");
 }
 
+/** A goal a Machine Attacks map can give (#7009): it has no bomb to stop, few or no Tanks and Sentry Busters, and
+ *  its only wave is the whole story. */
+bool GoalFit_Story(const char[] code)
+{
+	return StrContains(code, "bomb") == -1 && StrContains(code, "tank") == -1 && StrContains(code, "wave") == -1
+		&& StrContains(code, "sentrybuster") == -1;
+}
+
 /** How many a goal needs of something that counts once for each player of the team, as a destroyed tank does. */
 int GoalFit_Shared(int goal, int humans)
 {

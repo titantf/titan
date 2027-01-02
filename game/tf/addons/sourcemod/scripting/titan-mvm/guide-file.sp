@@ -20,6 +20,8 @@ enum struct GuideStep
 	bool fight;             // the goal is to kill robots: each one is progress, however long it takes
 	int level;              // units above or below `at` that are still the room of the boss, 0: everywhere
 	bool robots;            // robots must be around: with none, the server is at fault, not the team
+	int alive;              // the markers are on these robots while they live, one GUIDE_ALIVE_*
+	bool marked;            // it has a `mark` for `at`
 	bool once;              // each place of `spots` is done with after its `use` output
 	float at[3];
 	char spots[GUIDE_PLACES]; // the exact places, when there is more than one (GuideSpot)
@@ -98,7 +100,7 @@ void GuideFile_Clear()
 /** Read the step the file stands at. False when it can't be shown or can't end. */
 static bool GuideFile_Step(GuideStep step)
 {
-	char text[GUIDE_TEXT], at[64], parts[3][16];
+	char text[GUIDE_TEXT], at[64], parts[3][16], alive[16], mark[8];
 	s_kvGuide.GetSectionName(step.id, sizeof(step.id));
 	s_kvGuide.GetString("start", step.start, sizeof(step.start));
 	s_kvGuide.GetString("done", step.done, sizeof(step.done));
@@ -113,6 +115,10 @@ static bool GuideFile_Step(GuideStep step)
 	step.level = s_kvGuide.GetNum("level", 0);
 	step.robots = s_kvGuide.GetNum("robots", 1) != 0;
 	step.once = s_kvGuide.GetNum("once", 0) != 0;
+	s_kvGuide.GetString("alive", alive, sizeof(alive));
+	step.alive = Guide_AliveKind(alive);
+	s_kvGuide.GetString("mark", mark, sizeof(mark));
+	step.marked = mark[0] != '\0';
 	s_kvGuide.GetString("spots", step.spots, sizeof(step.spots));
 	if (text[0] == '\0' || step.done[0] == '\0' || ExplodeString(at, " ", parts, sizeof(parts), sizeof(parts[])) != 3)
 	{
@@ -125,7 +131,7 @@ static bool GuideFile_Step(GuideStep step)
 	return true;
 }
 
-/** A text of a step (`say`, `more` or `mark`) in the player's language ("say.de"), else in English. */
+/** A text of a step (`say`, `more`, `before` or `mark`) in the player's language ("say.de"), else in English. */
 bool GuideFile_Text(int client, const char[] id, const char[] key, char[] out, int maxlen)
 {
 	out[0] = '\0';

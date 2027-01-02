@@ -29,6 +29,7 @@ static ConVar s_cvGuideFight, s_cvGuideNew, s_cvGuideNewSteps;
 static Cookie s_hGuideOff, s_hGuideDone;
 
 #include "guide-ask.sp"
+#include "guide-hold.sp"
 
 static bool s_bGuideKnown;     // the round's steps were followed from its start
 static bool s_bGuideStarted;   // the current step has begun
@@ -205,8 +206,12 @@ void Guide_Signal(const char[] sig)
 	{
 		return;
 	}
+	if (s_bGuideStarted && Guide_Holds(sig, s_iGuideStep, s_iGuideCount + 1))
+	{
+		return;
+	}
 	GuideStep step;
-	int found = Guide_Find(sig, true);
+	int found = Guide_Find(s_iGuideStep, sig, true);
 	if (found != -1)
 	{
 		if (found != s_iGuideStep)
@@ -224,7 +229,7 @@ void Guide_Signal(const char[] sig)
 		}
 	}
 	// The end of one step can be the start of the next.
-	found = Guide_Find(sig, false);
+	found = Guide_Find(s_iGuideStep, sig, false);
 	if (found != -1)
 	{
 		if (found != s_iGuideStep)
@@ -242,31 +247,6 @@ void Guide_Signal(const char[] sig)
 	{
 		Guide_Progress();
 	}
-}
-
-/** The first step from the current one on that ends (`done`) or begins at `sig`, -1 for none.
- *  Only in the current step's wave: a tank or a wave start of this wave is not one of a later wave. */
-static int Guide_Find(const char[] sig, bool done)
-{
-	GuideStep step;
-	int wave = 0;
-	for (int i = s_iGuideStep; i < g_GuideSteps.Length; i++)
-	{
-		g_GuideSteps.GetArray(i, step);
-		if (i == s_iGuideStep)
-		{
-			wave = step.wave;
-		}
-		else if (!Guide_SameWave(wave, step.wave))
-		{
-			return -1;
-		}
-		if (Guide_InList(done ? step.done : step.start, sig))
-		{
-			return i;
-		}
-	}
-	return -1;
 }
 
 static void Guide_Finish(GuideStep step)
@@ -301,6 +281,7 @@ static void Guide_Go(int index)
 	s_bGuideStarted = false;
 	g_iGuideShown = GUIDE_QUIET;
 	Guide_AskStep();
+	Guide_HoldClear();
 	Guide_HideAll();
 	GuideStep step;
 	if (g_GuideSteps != null && index < g_GuideSteps.Length)
@@ -379,6 +360,7 @@ GuideWhere Guide_Where(GuideStep step)
 
 public Action Timer_Guide(Handle timer)
 {
+	Guide_HoldRelease();
 	GuideStep step;
 	GuideWhere where = Guide_Where(step);
 	if (where >= GuideWhere_Soon && Guide_SpotsLook(step))

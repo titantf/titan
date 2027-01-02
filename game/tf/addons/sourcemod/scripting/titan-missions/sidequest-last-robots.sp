@@ -1,6 +1,7 @@
 // titan-missions: the "Last robot" markers on MvM (#1094). When a wave is
 // nearly done, RED sees a marker over each robot left
-// (titan_sidequests_last_robots), so nobody has to look for the last one.
+// (titan_sidequests_last_robots), so nobody has to look for the last one. Not
+// on Machine Attacks: there the guide marks what the step needs (#7009).
 // The settings and the marker itself are in sidequest-hud.sp.
 
 /** Robots of one wave icon array that the wave still needs killed (support robots do not count). */
@@ -78,7 +79,8 @@ public Action SideQuestHud_RobotsTimer(Handle timer)
 	limit = limit > SQ_LAST_ROBOTS_MAX ? SQ_LAST_ROBOTS_MAX : limit;
 	int robots[SQ_LAST_ROBOTS_MAX];
 	int count = 0;
-	if (limit > 0 && g_cvSqEnabled.BoolValue && SideQuestHud_MarkersOn() && QL_IsMvM() && SideQuestHud_WaveEnding(limit))
+	if (limit > 0 && g_cvSqEnabled.BoolValue && SideQuestHud_MarkersOn() && QL_IsMvM()
+		&& !QL_IsMachineAttacks() && SideQuestHud_WaveEnding(limit))
 	{
 		count = SideQuestHud_LastRobots(robots, limit);
 	}

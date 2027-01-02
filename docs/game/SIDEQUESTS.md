@@ -43,7 +43,7 @@ the match.
 | `sniper` | MvM only: kill the elite robot Sniper held in a nest over the hatch (#1183) | a defender kills it | the clock runs out (60 s), it dies another way, or it leaves the game |
 | `supply` | Carry the briefcase to the drop zone (#1185; never on CTF maps; MvM: only during a wave) | a quest team player carries it into the drop zone | it lies on the ground 20 s after a drop, or the clock runs out (90 s) |
 | `laststand` | Keep the marked teammate alive (#1187) | the clock runs out (60 s), or on MvM the wave is won, with them alive | they die, or no teammate is left to mark |
-| `fort` | Defend the Fort (#1290): keep your fort, a power core, standing. Starts at the start of setup (a round's, or between MvM waves); no damage and no clock until setup ends | the clock runs out (300 s after setup) or the round is won, or on MvM the wave is won, with it standing | it falls, or on MvM the wave is lost |
+| `fort` | Defend the Fort (#1290, not on Machine Attacks #7009): keep your fort, a power core, standing. Starts at the start of setup (a round's, or between MvM waves); no damage and no clock until setup ends | the clock runs out (300 s after setup) or the round is won, or on MvM the wave is won, with it standing | it falls, or on MvM the wave is lost |
 | `target` | Kill the other team's target (#1588; 180 s clock) | an enemy kills it: that team wins | the clock runs out, or a team has nobody left to be the target |
 | `quiz` | Answer a question from OpenTDB in the menu (#1588; 45 s clock) | the first right answer wins it for that player's team; with one team, everyone who is right in time is paid (#1663) | the clock runs out, or everybody answered and nobody was right |
 | `typeword` | Type the five words in chat (#1370; every quick kind has a 60 s clock) | the first player to do it wins it for their team; with one team, everyone who does it in time is paid (#1663) | the clock runs out |
@@ -338,7 +338,7 @@ team's contributors are paid. Who drops out and is back before the end still cou
 | `titan_sidequests_bots` | `50` | PvP: percent of each team's bots that help with the running contract; 0 none ([contract bots](SIDEQUESTS-BOTS.md), #1960). |
 | `titan_sidequests_bots_kinds` | `escort,protect,defend,destroy,capture,extract,line,crits,medic,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,supply,laststand,fort,target` | PvP: the contracts that bots help with, ids with commas between them, or `all`; a kind goes in when its server test passed (#1960). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
-| `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
+| `titan_sidequests_last_robots` | `3` | MvM, not on Machine Attacks: mark the last N robots of a wave (0 off, up to 8, #1094). |
 | `titan_sidequests_fort_damage` | `0` | The fort's damage factor (#1290): its health is multiplied by it. 0: 11 on x1000 servers (`tf2x1000_enabled`), times the robots' damage multiplier on MvM, else 1. |
 | `titan_sidequests_fort_hit_cap` | `2` | Most damage one hit does to a fort, in percent of its max health; 0 turns the cap off (#1091). |
 | `titan_sidequests_fort_damage_cap` | `5` | Most damage a fort takes in one second, in percent of its max health; 0 turns the cap off. |
@@ -438,7 +438,7 @@ reach a zone fast.
   of sight. When the map has no such spot after 6 tries, escort or protect is skipped with
   that reason.
 - The Civilian is 1.25 times normal size, like Renown's Courier, so it is easy to see and follow.
-- MvM (#1094): the last robots of a wave get a marker with their distance, every 2 seconds.
+- MvM (#1094), not on Machine Attacks (#7009): the last robots of a wave get a marker with their distance, every 2 seconds.
 - Chat at the end: `RED TEAM CONTRACT complete! <styled name>, <styled name> and 3 more earn the
   reward.` or `RED TEAM CONTRACT failed: the Civilian went down. No reward this time.` Each paid
   player also gets a private `You earned 500 XP from the Team Contract.`, and an

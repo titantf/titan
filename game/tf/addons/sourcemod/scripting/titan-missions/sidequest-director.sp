@@ -120,18 +120,17 @@ static void SideQuest_Weights(int weights[SQ_KIND_COUNT])
 	weights[SQ_KIND_ESCORT] *= g_iSqCivilianOften; // he is not on every map
 }
 
-/** `kind` may start by itself: its weight is not 0. */
+/** `kind` may start by itself: it fits this mode (#7009) and its weight is not 0. */
 bool SideQuest_KindOn(int kind)
 {
 	int weights[SQ_KIND_COUNT];
 	SideQuest_Weights(weights);
-	return weights[kind] > 0;
+	return weights[kind] > 0 && SideQuest_FitsMode(kind, SideQuest_ModeNow());
 }
 
 /**
  * May an MvM moment (a new robot, a won wave) start `kind` now? The checks
- * of a random draw: on, nothing running, not the last kind, the draw
- * interval passed, `kind` not off in titan_sidequests_weights, then the chance.
+ * of a random draw: on, nothing running, not the last kind, the draw interval passed, `kind` is on, then the chance.
  */
 static bool SideQuest_CanReact(int kind)
 {
@@ -442,14 +441,15 @@ public Action Command_ForceContract(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Every kind id, for the command's replies: short lines, chat cuts a long one. */
+/** The ids of every kind that fits this mode, for the command's replies: short lines, chat cuts a long one. */
 static void SideQuest_ReplyIds(int client)
 {
 	char line[160] = "";
 	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
 	{
-		Format(line, sizeof(line), "%s%s%s", line, line[0] == '\0' ? "" : ", ", g_sSqKindIds[kind]);
-		if (strlen(line) > 100 || kind == SQ_KIND_COUNT - 1)
+		bool fits = SideQuest_FitsMode(kind, SideQuest_ModeNow());
+		Format(line, sizeof(line), "%s%s%s", line, !fits || line[0] == '\0' ? "" : ", ", fits ? g_sSqKindIds[kind] : "");
+		if (strlen(line) > 100 || (kind == SQ_KIND_COUNT - 1 && line[0] != '\0'))
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Ids: %s", line);
 			line[0] = '\0';

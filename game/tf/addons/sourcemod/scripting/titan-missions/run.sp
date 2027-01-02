@@ -261,10 +261,12 @@ static void Run_GoalText(char[] out, int maxlen)
 	}
 }
 
-/** Can this law code happen here? In Slender only what the players in the round can do (#1732) on this map. */
+/** Can this law code happen here? In Slender only what the players in the round can do (#1732) on this map, on a
+ *  Machine Attacks map nothing about the bomb, Tanks, Sentry Busters or a whole wave (#7009). */
 bool Run_FitsMap(const char[] code)
 {
-	return Law_CodeFitsMap(code) && (!QL_IsSlender() || SlenderGoal_FitsMap(code));
+	return Law_CodeFitsMap(code) && (!QL_IsSlender() || SlenderGoal_FitsMap(code))
+		&& (!QL_IsMachineAttacks() || GoalFit_Story(code));
 }
 
 /** Legacy Server_CheckMissions. */

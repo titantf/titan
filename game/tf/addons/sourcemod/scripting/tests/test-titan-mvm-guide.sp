@@ -26,6 +26,10 @@ public void OnPluginStart()
 	Tests_Run("Guide_NextAsk", Test_NextAsk);
 	Tests_Run("Guide_SpotParse", Test_SpotParse);
 	Tests_Run("Guide_SpotsOpen", Test_SpotsOpen);
+	Tests_Run("Guide_AliveKind", Test_AliveKind);
+	Tests_Run("Guide_LiveSlots", Test_LiveSlots);
+	Tests_Run("Guide_StillLives", Test_StillLives);
+	Tests_Run("Guide_NameStart", Test_NameStart);
 	Tests_Run("Guide_CountsAgain", Test_CountsAgain);
 	Tests_Run("Guide_LineDistance", Test_LineDistance);
 	Tests_Run("Guide_Climb", Test_Climb);
@@ -188,6 +192,54 @@ void Test_SameWave()
 	AssertFalse("a later wave", Guide_SameWave(3, 4));
 	AssertTrue("a step of any wave", Guide_SameWave(3, 0));
 	AssertTrue("a map with one wave", Guide_SameWave(0, 0));
+}
+
+void Test_AliveKind()
+{
+	AssertEq("giants", Guide_AliveKind("giants"), GUIDE_ALIVE_GIANTS);
+	AssertEq("the boss", Guide_AliveKind("boss"), GUIDE_ALIVE_BOSS);
+	AssertEq("tanks", Guide_AliveKind("tanks"), GUIDE_ALIVE_TANKS);
+	AssertEq("no key", Guide_AliveKind(""), GUIDE_ALIVE_NONE);
+	AssertEq("something else", Guide_AliveKind("robots"), GUIDE_ALIVE_NONE);
+}
+
+void Test_LiveSlots()
+{
+	int slots[3];
+	int four[] = { 11, 12, 13, 14 };
+	int later[] = { 13, 15 };
+	int none[1];
+	AssertFalse("nobody is out", Guide_LiveSlots(slots, sizeof(slots), none, 0));
+	AssertTrue("four come", Guide_LiveSlots(slots, sizeof(slots), four, sizeof(four)));
+	AssertEq("the first", slots[0], 11);
+	AssertEq("the third, the fourth has no place", slots[2], 13);
+	AssertTrue("two are down, one is new", Guide_LiveSlots(slots, sizeof(slots), later, sizeof(later)));
+	AssertEq("the new one takes the free place", slots[0], 15);
+	AssertEq("an empty place", slots[1], 0);
+	AssertEq("who lives keeps the marker", slots[2], 13);
+	AssertFalse("nothing new", Guide_LiveSlots(slots, sizeof(slots), later, sizeof(later)));
+	AssertTrue("all are down", Guide_LiveSlots(slots, sizeof(slots), none, 0));
+	AssertEq("no marker is left", slots[2], 0);
+	int mixed[3] = { 7, 0, 0 };
+	AssertTrue("after the places of the file", Guide_LiveSlots(mixed, sizeof(mixed), four, sizeof(four), 1));
+	AssertEq("a place of the file stays", mixed[0], 7);
+	AssertEq("the first robot comes after it", mixed[1], 11);
+}
+
+void Test_StillLives()
+{
+	AssertFalse("never seen", Guide_StillLives(100.0, 0.0, 5.0));
+	AssertTrue("alive now", Guide_StillLives(100.0, 100.0, 5.0));
+	AssertTrue("a comeback joins after 2 s", Guide_StillLives(102.0, 100.0, 5.0));
+	AssertFalse("down for good", Guide_StillLives(105.0, 100.0, 5.0));
+}
+
+void Test_NameStart()
+{
+	AssertEq("a name", Guide_NameStart("Cymanic"), 0);
+	AssertEq("a second one", Guide_NameStart("(1)Cymanic"), 3);
+	AssertEq("no name", Guide_NameStart(""), 0);
+	AssertEq("a name with a bracket", Guide_NameStart("(Cymanic)"), 0);
 }
 
 void Test_Split()

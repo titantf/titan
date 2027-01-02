@@ -17,6 +17,8 @@ Each block of `"guide"` is one step, in the order of the map. Its name shows in 
 | `spots` | no | The exact places when the step has more than one, see below. At most 14. |
 | `once` | no | `1`: a place of `spots` is done with after its `use` output (else when its entity is gone or disabled). |
 | `mark` | no | The short text on the marker ("Capture this point"). At most 40 bytes. |
+| `alive` | no | The robots the step is about: `giants`, `boss` (giants with TF2's boss health bar) or `tanks`. The markers are on each of them while it lives, and `mark` stands at `at` only while there is none (with `spots`, those stay marked too). While one of them lives the step does not end, whatever `done` or a later step says: that is kept until they are down for 5 s (`guide step held` in the log), and no door, stairs or way is shown. Needed with `boss`, unless the boss is no robot. |
+| `before` | no | With `alive`: what happens next, said in place of `say` and `more` while none of the robots is out. At most 160 bytes. |
 | `start` | no | The output that begins the step. Without it, the step begins when the one before it is done. |
 | `wait` | no | Seconds of story after the start in which no help comes, with the shorter story of `../ma-talk` (that file says how much comes sooner), not the times in the map. |
 | `use` | no | Outputs that mean the team works on the goal (a point being captured, a door losing health). |
@@ -40,6 +42,9 @@ disabled; while there is one, only such places are marked. Without an open place
 seen most, and the way there leads to `at`.
 
 A text in another language is the same key with the language code: `say.de`, `more.de`, `mark.de`.
+
+Every marker says something to do and stands where it is done: "Destroy this giant robot", not "Giant robots come
+from here" (`scripts/game/mvm-guide.test.ts` checks the first word). A step without a place to go to has no `mark`.
 
 Rules: read every step from the map's own entities and subtitles. Leave out what you can't be sure of: a map
 without a file and a step without `say`, `at` or `done` show nothing. Never write a guess.

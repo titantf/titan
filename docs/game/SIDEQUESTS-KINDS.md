@@ -7,16 +7,21 @@ The rules and what players see are in [SIDEQUESTS.md](SIDEQUESTS.md).
 The one place that says where a kind runs is the table in `sidequest-modes.sp`. The random draw, the
 staff menu, `sm_forcecontract` and the server log's `Team contract pool` line read it.
 
-| Kinds | Normal | MvM, x10, x1000 | Attack on Teufort | Why |
-| --- | --- | --- | --- | --- |
-| `escort`, `protect`, `defend`, `destroy`, `capture`, `extract`, `line`, `crits`, `medic`, `laststand`, `fort`, `quiz`, `typeword`, `math`, `mathlong`, `taunt`, `killtype`, `pack`, `memory`, `seen`, `unseen`, `sentence`, `reverse` | yes | yes | yes | the quiz and the quick tasks as co-op |
-| `noupgrades`, `giant`, `money`, `buster`, `nest`, `tank`, `sniper` | no | yes | no | needs robots and waves |
-| `hotzone`, `crate`, `wanted`, `king`, `wager`, `pumpkin`, `goldrush`, `ducks`, `heist`, `cart`, `target`, `class`, `build` | yes | no | no | needs two player teams; `class` and `build` a class change, which costs upgrades |
-| `simon` | yes | no | no | the rules of its item, Simon Says (#930, #935) |
-| `defuse`, `supply` | yes | yes | no | with robots only during a wave |
+| Kinds | Normal | MvM, x10, x1000 | Machine Attacks | Attack on Teufort | Why |
+| --- | --- | --- | --- | --- | --- |
+| `quiz`, `typeword`, `math`, `mathlong`, `taunt`, `killtype`, `pack`, `memory`, `seen`, `unseen`, `sentence`, `reverse` | yes | yes | yes | yes | the quiz and the quick tasks as co-op |
+| `escort`, `protect`, `defend`, `destroy`, `capture`, `extract`, `line`, `crits`, `medic`, `laststand`, `fort` | yes | yes | no | yes | a place, a marker or a team that stays in one spot does not go with a story map |
+| `noupgrades`, `giant`, `money`, `buster`, `nest`, `tank`, `sniper` | no | yes | no | no | needs robots and waves |
+| `hotzone`, `crate`, `wanted`, `king`, `wager`, `pumpkin`, `goldrush`, `ducks`, `heist`, `cart`, `target`, `class`, `build` | yes | no | no | no | needs two player teams; `class` and `build` a class change, which costs upgrades |
+| `simon` | yes | no | no | no | the rules of its item, Simon Says (#930, #935) |
+| `defuse`, `supply` | yes | yes | no | no | with robots only during a wave |
 
 "Attack on Teufort" stands for every mode with one player team and no waves. With two teams a
-kind of the first row is a RED and BLU race (#1274).
+kind of the first two rows is a RED and BLU race (#1274).
+
+Machine Attacks (`mvm_ma_` maps, #7009) tells a story from place to place: a fort stood where episode 4's first
+giants come out, and they never came. Goal contracts about the bomb, Tanks, Sentry Busters or a whole wave are left
+out there too (`GoalFit_Story`), and so are the "Last robot" markers: the map's guide marks what the step needs.
 
 ## Adding a kind (#941)
 

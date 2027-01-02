@@ -7,7 +7,7 @@
 
 #include "guide-way.sp"
 
-#define GUIDE_ANNOTATION_WAY 88435 // the second marker, at the next door or stairs
+#define GUIDE_ANNOTATION_WAY 88436 // the second marker, at the next door or stairs
 #define GUIDE_WAY_POINTS 33      // the player and the next 32 points
 #define GUIDE_WAY_TICK 0.1       // seconds between the ways of two players
 #define GUIDE_WAY_WAIT 3.0       // seconds between two ways of one player
@@ -146,7 +146,16 @@ static void Guide_RouteGive(int client)
 {
 	float from[3], goal[3], next[3];
 	GetClientAbsOrigin(client, from);
-	Guide_Nearest(from, goal);
+	if (Guide_LiveCount() > 0 || Guide_Nearest(from, goal) < 0.0)
+	{
+		// The robots of this step are what to do now, no door or stairs (#7009), or they are not out yet.
+		if (s_bWayMarked[client])
+		{
+			Guide_Hide(client, GUIDE_ANNOTATION_WAY);
+			s_bWayMarked[client] = false;
+		}
+		return;
+	}
 	bool walk = Guide_RouteBuild(from, goal, GetClientTeam(client));
 	GuideTurn turn = GuideTurn_None;
 	bool second = walk && Guide_RoutePick(next, turn);

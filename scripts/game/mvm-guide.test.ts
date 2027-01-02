@@ -17,7 +17,9 @@ const OUTPUT =
 const SPOT =
 	/^#\d+(?:>(?<after>\d+))?~? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: (?<label>[^|]{1,39}))?$/u;
 const KEYS = new Set([
+	"alive",
 	"at",
+	"before",
 	"boss",
 	"count",
 	"done",
@@ -34,7 +36,10 @@ const KEYS = new Set([
 	"wait",
 	"wave",
 ]);
-const TEXTS = { mark: 40, more: 160, say: 160 } as const;
+const TEXTS = { before: 160, mark: 40, more: 160, say: 160 } as const;
+/** The first word of every marker: something to do, never what a place is or who comes from there (#7009). */
+const DO =
+	/^(?:Blow|Break|Bring|Capture|Climb|Defeat|Defend|Destroy|Enter|Escape|Fight|Find|Finish|Follow|Get|Go|Hit|Jump|Kill|Land|Melee|Open|Parachute|Pick|Plant|Press|Protect|Reach|Read|Return|Ride|Run|Shoot|Stand|Start|Stay|Step|Stop|Survive|Take|Then|Touch|Turn|Use|Walk) /u;
 const read = (path: string) =>
 	readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
 const rotation = read("game/server/rotations/ma.txt")
@@ -104,6 +109,43 @@ describe("Machine Attacks guide (#1603)", () => {
 						expect(output, `${where}: ${key}`).toMatch(OUTPUT);
 					}
 				}
+			}
+		}
+	});
+
+	test("every marker says something to do, and a step about robots has its markers on them (#7009)", () => {
+		for (const file of files) {
+			const { guide } = parseKeyValues(read(`${FOLDER}/${file}`));
+			for (const [id, step] of Object.entries(
+				typeof guide === "object" ? guide : {}
+			)) {
+				if (typeof step !== "object") {
+					continue;
+				}
+				const where = `${file}: ${id}`;
+				const mark = kvString(step, "mark");
+				const places = kvString(step, "spots")?.split("|") ?? [];
+				const labels = places.map((place) => SPOT.exec(place)?.groups?.label);
+				for (const text of [mark, ...labels]) {
+					if (text !== undefined) {
+						expect(text, where).toMatch(DO);
+					}
+				}
+				const alive = kvString(step, "alive");
+				const boss = kvString(step, "boss") === "1";
+				if (boss && kvString(step, "fight") !== "1" && id !== "gray") {
+					expect(
+						alive,
+						`${where}: a boss fight names its robots`
+					).toBeDefined();
+				}
+				if (alive === undefined) {
+					expect(mark, `${where}: mark`).toBeDefined();
+					expect(kvString(step, "before"), where).toBeUndefined();
+					continue;
+				}
+				expect(["boss", "giants", "tanks"], where).toContain(alive);
+				expect(mark ?? kvString(step, "before"), where).toBeDefined();
 			}
 		}
 	});

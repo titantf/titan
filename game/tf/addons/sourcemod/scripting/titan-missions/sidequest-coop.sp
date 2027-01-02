@@ -11,6 +11,10 @@ int SideQuest_ModeNow()
 	{
 		return SQ_FIT_NORMAL;
 	}
+	if (QL_IsMachineAttacks())
+	{
+		return SQ_FIT_STORY;
+	}
 	return Titan_IsMvM() || QL_MapContains("mvm_") ? SQ_FIT_MVM : SQ_FIT_ONETEAM;
 }
 

@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("GoalFit_Enough", Test_Enough);
 	Tests_Run("GoalFit_Shared", Test_Shared);
 	Tests_Run("GoalFit_Why", Test_Why);
+	Tests_Run("GoalFit_Story", Test_Story);
 	Tests_End();
 }
 
@@ -38,6 +39,17 @@ void Test_Needs()
 	AssertEq("Sentry Busters", GoalFit_Needs("kill", "{\"target\":{\"name\":{\"contains\":\"Sentry Buster\"}}}"), TITAN_LEFT_BUSTERS);
 	AssertEq("any kill", GoalFit_Needs("kill", ""), GOALFIT_ANY);
 	AssertEq("a capture", GoalFit_Needs("capture", ""), GOALFIT_ANY);
+}
+
+void Test_Story()
+{
+	AssertTrue("kills", GoalFit_Story("kill"));
+	AssertTrue("a capture", GoalFit_Story("capture"));
+	AssertFalse("the bomb carrier", GoalFit_Story("kill_bomb_carrier"));
+	AssertFalse("the bomb sent back", GoalFit_Story("reset_bomb"));
+	AssertFalse("a Tank", GoalFit_Story("destroy_tank"));
+	AssertFalse("a won wave", GoalFit_Story("win_wave"));
+	AssertFalse("a Sentry Buster", GoalFit_Story("sentrybuster_detonate"));
 }
 
 void Test_Enough()

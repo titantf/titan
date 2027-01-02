@@ -51,12 +51,17 @@ static void Guide_AskRaise(GuideStep step, int asker)
 {
 	int had = s_iGuideAsked > g_iGuideShown ? s_iGuideAsked : g_iGuideShown;
 	s_iGuideAsked = Guide_NextAsk(had);
+	bool robots = Guide_LiveCount() > 0; // they have the markers, so there is no way to show (#7009)
+	if (robots && s_iGuideAsked > GUIDE_MARK && s_iGuideAsked < GUIDE_ACTION)
+	{
+		s_iGuideAsked = GUIDE_ACTION;
+	}
 	s_fGuideAskedFor = 0.0;
 	Guide_AskGive(step, s_iGuideAsked, asker, asker > 0 ? "" : ", still stuck");
 	static const char more[][] = { "", "", "the way there", "a trail on the ground", "exactly what to do" };
-	if (asker > 0 && s_iGuideAsked < GUIDE_ACTION)
+	if (asker > 0 && s_iGuideAsked < GUIDE_ACTION && Guide_OpenCount() > 0)
 	{
-		Titan_PrintToChat(asker, "Type !hint again for %s.", more[s_iGuideAsked]);
+		Titan_PrintToChat(asker, "Type !hint again for %s.", more[robots ? GUIDE_TRAIL : s_iGuideAsked]);
 	}
 }
 
@@ -85,11 +90,12 @@ static void Guide_AskLog(const char[] step, int stage, int players, const char[]
 void Guide_Give(int client, GuideStep step, int stage, bool asked, bool log)
 {
 	float seconds = g_cvGuideSeconds.FloatValue;
+	bool way = Guide_OpenCount() > 0 && Guide_LiveCount() == 0; // no: the step's robots are out, or not yet
 	if (stage >= GUIDE_ACTION)
 	{
 		Guide_Say(client, step, true);
 	}
-	else if (stage == GUIDE_CHAT || (asked && stage == GUIDE_MARK))
+	else if (stage == GUIDE_CHAT || (asked && stage == GUIDE_MARK) || (stage > GUIDE_MARK && !way))
 	{
 		Guide_Say(client, step, false);
 	}
@@ -105,7 +111,7 @@ void Guide_Give(int client, GuideStep step, int stage, bool asked, bool log)
 	{
 		Guide_Mark(client, seconds);
 	}
-	if (stage >= GUIDE_ROUTE)
+	if (stage >= GUIDE_ROUTE && way)
 	{
 		Guide_RouteAsk(client, seconds, stage >= GUIDE_TRAIL, stage == GUIDE_ROUTE, log);
 	}

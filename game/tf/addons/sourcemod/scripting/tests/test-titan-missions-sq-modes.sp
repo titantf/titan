@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("kinds that need two teams", Test_TwoTeams);
 	Tests_Run("SideQuest_MvMOnly", Test_OnlyMvM);
 	Tests_Run("SideQuest_MisfitWhy", Test_Why);
+	Tests_Run("story maps", Test_Story);
 	Tests_Run("SideQuest_CoopResult", Test_Coop);
 	Tests_Run("SideQuest_AskGoal", Test_Goal);
 	Tests_End();
@@ -84,6 +85,27 @@ void Test_Why()
 	AssertStrEq("waves", why, "it needs a wave, this mode has none");
 	SideQuest_MisfitWhy(SQ_KIND_GIANT, SQ_FIT_NORMAL, why, sizeof(why));
 	AssertStrEq("MvM only", why, "MvM only: this kind needs the robots and waves of Mann vs. Machine");
+}
+
+void Test_Story()
+{
+	static const int out[] = { SQ_KIND_FORT, SQ_KIND_GIANT, SQ_KIND_TANK, SQ_KIND_MONEY, SQ_KIND_ESCORT, SQ_KIND_DEFEND, SQ_KIND_NOUPGRADES, SQ_KIND_CRITS };
+	char name[48], why[96];
+	for (int i = 0; i < sizeof(out); i++)
+	{
+		FormatEx(name, sizeof(name), "no %s on a story map", g_sSqKindIds[out[i]]);
+		AssertFalse(name, SideQuest_FitsMode(out[i], SQ_FIT_STORY));
+		FormatEx(name, sizeof(name), "%s still on MvM", g_sSqKindIds[out[i]]);
+		AssertTrue(name, SideQuest_FitsMode(out[i], SQ_FIT_MVM));
+	}
+	AssertTrue("the quiz runs there", SideQuest_FitsMode(SQ_KIND_QUIZ, SQ_FIT_STORY));
+	AssertTrue("so does a taunt", SideQuest_FitsMode(SQ_KIND_TAUNT, SQ_FIT_STORY));
+	SideQuest_MisfitWhy(SQ_KIND_FORT, SQ_FIT_STORY, why, sizeof(why));
+	AssertStrEq("why no fort", why, "not on a story map: it needs a hatch, a route, waves or the team in one place");
+	SideQuest_MisfitWhy(SQ_KIND_TARGET, SQ_FIT_STORY, why, sizeof(why));
+	AssertStrEq("two teams", why, "it needs two player teams, MvM has one");
+	SideQuest_ModeName(SQ_FIT_STORY, name, sizeof(name));
+	AssertStrEq("its name in the log", name, "story map");
 }
 
 void Test_Coop()

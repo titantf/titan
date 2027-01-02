@@ -1448,7 +1448,7 @@
 		},
 		{
 			"default": "3",
-			"description": "MvM: mark each robot for RED when this many or fewer are left in the wave (0 off).",
+			"description": "MvM, not on Machine Attacks: mark each robot for RED when this many or fewer are left in the wave (0 off).",
 			"max": "8",
 			"min": "0",
 			"name": "titan_sidequests_last_robots",

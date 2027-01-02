@@ -13,8 +13,13 @@
 #define GUIDE_TRAIL 4   // a trail with arrows on the ground
 #define GUIDE_ACTION 5  // all of it, and exactly what to do; every repeat after it is one higher
 
-#define GUIDE_SPOTS 14  // most places in one step
+#define GUIDE_SPOTS 15  // most places in one step: 14 of the file, and a robot
 #define GUIDE_LABEL 40
+
+#define GUIDE_ALIVE_NONE 0   // `alive` of a step: the robots its markers are on (guide-live.sp)
+#define GUIDE_ALIVE_GIANTS 1
+#define GUIDE_ALIVE_BOSS 2
+#define GUIDE_ALIVE_TANKS 3
 
 #define GUIDE_HOW_LADDER_UP 4 // NavTraverseType: how a way enters an area
 #define GUIDE_HOW_LADDER_DOWN 5
@@ -235,6 +240,75 @@ stock int Guide_SpotsOpen(const int[] id, const int[] after, const bool[] there,
 		}
 	}
 	return later != 0 ? later : first;
+}
+
+/** The robots `text` names, one GUIDE_ALIVE_*. */
+stock int Guide_AliveKind(const char[] text)
+{
+	static const char kinds[][] = { "", "giants", "boss", "tanks" };
+	for (int i = 1; i < sizeof(kinds); i++)
+	{
+		if (StrEqual(text, kinds[i]))
+		{
+			return i;
+		}
+	}
+	return GUIDE_ALIVE_NONE;
+}
+
+/** A robot seen alive at `lived` (0 for never) lives, or can still come back: that is less than `quiet` seconds ago. */
+stock bool Guide_StillLives(float now, float lived, float quiet)
+{
+	return lived > 0.0 && now - lived < quiet;
+}
+
+/** Where a robot's own name begins: TF2 can put "(1)" before the name of a second one. */
+stock int Guide_NameStart(const char[] name)
+{
+	return name[0] == '(' && IsCharNumeric(name[1]) && name[2] == ')' ? 3 : 0;
+}
+
+/** Keep each living robot in its own place of `slots` from `first` on (0 is an empty one), so its marker stays its own:
+ *  who is not in `found` any more leaves, who is new takes the first empty place. True when that changed anything. */
+stock bool Guide_LiveSlots(int[] slots, int size, const int[] found, int count, int first = 0)
+{
+	bool changed = false;
+	bool[] had = new bool[count + 1];
+	for (int i = first; i < size; i++)
+	{
+		bool here = false;
+		for (int k = 0; k < count && slots[i] != 0; k++)
+		{
+			if (slots[i] == found[k])
+			{
+				here = true;
+				had[k] = true;
+			}
+		}
+		if (!here && slots[i] != 0)
+		{
+			slots[i] = 0;
+			changed = true;
+		}
+	}
+	for (int k = 0, i = first; k < count; k++)
+	{
+		if (had[k])
+		{
+			continue;
+		}
+		while (i < size && slots[i] != 0)
+		{
+			i++;
+		}
+		if (i == size)
+		{
+			break;
+		}
+		slots[i] = found[k];
+		changed = true;
+	}
+	return changed;
 }
 
 /** How far `p` is from the line between `a` and `b`, seen from above. */
