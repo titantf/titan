@@ -51,6 +51,15 @@ describe("round start music (#305)", () => {
 		expect(play).toContain("g_Settings[i].volume * ROUNDSTART_VOLUME");
 	});
 
+	test("Round End Music stops when other music of the new round begins (#7064)", () => {
+		expect(body(START, "static void RoundStart_Play(")).toContain(
+			"Rem_GiveWay(i);"
+		);
+		expect(body(MUSIC, "static void RoundMusic_Play(")).toContain(
+			"Rem_GiveWay(client);"
+		);
+	});
+
 	test("not while waiting for players, in MvM or in Slender Fortress", () => {
 		const timer = body(START, "public Action Timer_RoundStartMusic(");
 		expect(timer).toContain("Titan_IsMvM()");

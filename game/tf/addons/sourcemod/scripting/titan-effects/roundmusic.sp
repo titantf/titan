@@ -156,6 +156,7 @@ static void RoundMusic_Announce(int client)
 
 static void RoundMusic_Play(int client)
 {
+	Rem_GiveWay(client);
 	Sound_Precache(g_sRoundMusicPlaying[client]);
 	EmitSoundToClient(client, g_sRoundMusicPlaying[client], client, SNDCHAN_ROUNDMUSIC, _, _, g_fRoundMusicVolume[client] * ROUNDMUSIC_VOLUME, 100);
 }

@@ -5,6 +5,8 @@
 // part of their own volume (#5068); the stock
 // win/lose announcer music is blocked. An Encore Ticket (titantf/titan#928,
 // held by titan-consumables) comes first: its holder's REM plays, win or lose.
+// A long one plays on into the next round, until Round Start Music or the
+// player's own Round Music begins (Rem_GiveWay, #7064).
 
 #define REM_DIR_FORMAT "Titan2.1/Content/Items/24/%s.mp3"
 /** Of the listener's own volume: the whole server hears it, unasked (as Round Start Music). */
@@ -133,6 +135,15 @@ void Rem_Silence(int client)
 	s_bRemHears[client] = false;
 }
 
+/** Other music of the new round begins for this player: not two tracks at once. */
+void Rem_GiveWay(int client)
+{
+	if (s_bRemHears[client])
+	{
+		Rem_Silence(client);
+	}
+}
+
 static bool Rem_Has(int client)
 {
 	for (int i = 0; i < EFFECT_SLOTS; i++)
@@ -240,7 +251,7 @@ static bool Rem_Play(int client, bool encore = false)
 	}
 	Format(message, sizeof(message), "%s%sPlaying %s's REM: \x07%s%s", C_WHITE, prefix, name, color, remName);
 
-	SetHudTextParams(-1.0, TITAN_HUD_MUSIC_Y, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
+	SetHudTextParams(-1.0, TITAN_HUD_MUSIC_Y, 5.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
 	Worn_UsedSound(sound); // worn here, also when nobody wants to hear it
 	s_iRemOwner = GetClientUserId(client);
 	int listeners = 0;

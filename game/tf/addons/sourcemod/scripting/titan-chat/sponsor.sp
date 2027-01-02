@@ -86,8 +86,8 @@ public void Event_SponsorRoundOver(Event event, const char[] name, bool dontBroa
 	{
 		if (Sponsor_MayRead(client))
 		{
-			// Spread out, so a full server does not ask in one frame.
-			CreateTimer(GetRandomFloat(0.5, 6.0), Timer_SponsorAsk, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+			// Spread out, so a full server does not ask in one frame. The next round starts after 5 s (#7064).
+			CreateTimer(GetRandomFloat(0.5, 4.0), Timer_SponsorAsk, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 		}
 	}
 }

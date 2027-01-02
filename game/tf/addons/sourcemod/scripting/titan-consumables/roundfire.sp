@@ -11,7 +11,7 @@
 // first it is refunded (Results_RefundHeld).
 // A burst ends with its time, the next round, the map and the plugin.
 
-#define ROUNDFIRE_SHOTS 10
+#define ROUNDFIRE_SHOTS 7      // 4.2 s: the next round starts after 5 (#7064)
 #define ROUNDFIRE_TICK 0.6
 #define ROUNDFIRE_PER_TICK 6   // rockets at once, however many players fire
 #define ROUNDFIRE_LIFE 4.0     // seconds, longer than each effect below

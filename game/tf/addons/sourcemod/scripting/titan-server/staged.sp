@@ -13,7 +13,7 @@
 #define STAGED_WAIT 10800          // seconds an update may wait before the map changes at a round end
 #define STAGED_CHECK 30.0
 #define STAGED_COUNTDOWN 600       // the first warning before a change without a round end
-#define STAGED_ROUND_DELAY 10.0    // after the round end: time to read who won
+#define STAGED_ROUND_DELAY 4.0     // after the round end: time to read who won, and before the next round (5 s, #7064)
 
 static int s_iStagedLoaded = -1;   // file time of this plugin's .smx when it loaded
 static int s_iStagedSince;         // when the update was first seen, 0 = none waits

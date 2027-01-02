@@ -119,6 +119,7 @@ static void RoundStart_Play(int owner)
 		}
 		listeners++;
 		s_bRoundStartHears[i] = true;
+		Rem_GiveWay(i);
 		SpawnMusic_Update(i); // it gives way
 		RoundMusic_Update(i);
 		EmitSoundToClient(i, s_sRoundStartPlaying, i, SNDCHAN_ROUNDSTART, _, _, g_Settings[i].volume * ROUNDSTART_VOLUME, 100);
