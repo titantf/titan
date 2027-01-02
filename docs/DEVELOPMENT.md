@@ -274,6 +274,7 @@ it passes.
 | `bun run game:collisions` | One owner per command/convar/native/library name across the Titan plugins, the Hub plugins `setup.sh` builds, the live snapshot (`docs/game/live-commands/third-party.md`), the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `game:test`; CI `game` adds `--stock`) |
 | `bun run game:includes` | Every file under `scripting/include` is reached by a listed plugin in compile.sh's include order (unused ones live in `scripting/legacy/include`; also in `check:hygiene`) |
 | `bun run test:ops:image` / `test:ops:maintenance` | Runtime checks of the API image layout and of maintenance mode on a standalone web build |
+| `bun scripts/ci/check-times.ts [<day>]` | How long trials and game server tests waited in the last 24 hours or on a UTC day, and how often `ci.yml` was red on main, as Markdown. Needs `GH_TOKEN`; about 16 requests |
 | `bun run smoke:prod -- --base <url>` | Signed-out, read-only smoke of a deployed origin (cutover §4, after deploys) |
 
 There are no git hooks; run `bun run check`, `bun run check-types` and
