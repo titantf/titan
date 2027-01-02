@@ -1,11 +1,13 @@
 "use client";
 
 // A saved loadout as its face: the merc himself, dressed, as a still on the
-// poster's backdrop, the items he wears under him, and the loadout's name.
-// Pressing it opens the loadout in the builder. The still is drawn once the
-// card comes into view; where 3D cannot be drawn the items stand on the
-// backdrop instead, as they do in low performance mode. While the still or the icons come, Skullet draws their
-// skeleton; a skeleton's sample card asks for neither.
+// poster's backdrop, his weapons left and his cosmetics right of him as in the
+// game (#7054), his taunts in a row under him, and the loadout's name.
+// Pressing the merc or the name opens the loadout in the builder; a tile shows
+// what its item is. The still is drawn once the card comes into view; where 3D
+// cannot be drawn, and in low performance mode, his class picture stands
+// there. While the still or the icons come, Skullet draws their skeleton; a
+// skeleton's sample card asks for neither.
 
 import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
@@ -13,7 +15,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import {
 	LoadingPart,
 	SKULLET_BLOCK,
@@ -22,54 +23,21 @@ import {
 
 import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
-import { kitEntry } from "../gold-items";
-import { cardName, wornTone } from "../item-quality";
-import {
-	isCosmeticSlot,
-	type KitItem,
-	SLOTS,
-	type SlotId,
-} from "../loadout-kit";
+import { LoadoutStage } from "../loadout-stage";
 import { BACKDROP } from "../merc-poster";
-import { RandomTile } from "../random-tile";
-import { strangeLook } from "../strange-pick";
+import { MercStill } from "../merc-still";
 import { useKitCatalog } from "../use-kit-catalog";
-import { useLookNames } from "../use-look-names";
-import { wornFigure } from "../worn-figure";
-import { wornLook } from "../worn-look";
-import {
-	type LoadoutPayload,
-	openHref,
-	payloadLoadout,
-	payloadMerc,
-} from "./loadout-payload";
+import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
+import { LoadoutTiles, shownSlots } from "./loadout-tiles";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
-/** Three weapons and three cosmetics. */
-const WORN_SLOTS = 6;
-/** More items than this stand smaller on the backdrop. */
-const BIG_TILES = 9;
+/** Each side of the merc. Four tiles fit under the class name on the
+ * narrowest phone, and a wide card's tiles stay smaller than the merc. */
+const SIDE = "min(26%, 4rem)";
+/** Under the class name. */
+const SIDE_TOP = "pt-9.5";
 /** Cards a little below the fold are shot before they scroll in. */
 const SEEN_MARGIN = "240px";
-
-/** "Primary", "Taunt 3"; a cosmetic says what it is by itself. */
-const slotName = (slot: SlotId): string | undefined =>
-	isCosmeticSlot(slot) ? undefined : SLOTS.find(({ id }) => id === slot)?.name;
-
-/** A tile of the card: an item, or a slot that is random (#2285). */
-interface Shown {
-	id: SlotId;
-	item: KitItem | undefined;
-}
-
-/** The slots in use, in order. */
-function shownOf(payload: LoadoutPayload): Shown[] {
-	const { kit, random = {} } = payloadLoadout(payload, "");
-	return SLOTS.filter(({ id }) => kit?.[id] || random[id]).map(({ id }) => ({
-		id,
-		item: random[id] ? undefined : kit?.[id],
-	}));
-}
 
 /** True once the element has come near the view; it stays true after. */
 function useSeen(ref: RefObject<Element | null>): boolean {
@@ -144,70 +112,53 @@ function useStill(
 	};
 }
 
-/** The items as small tiles, six to a row, or two rows of seven with eight
- * taunts; a skeleton of the rows until the icons are read. */
-function LoadoutItems({
+/** The merc on his backdrop, under his class name. */
+function FacePoster({
 	catalog,
-	className,
-	gridClassName,
 	payload,
-	tileClassName,
+	still,
 }: {
-	/** Null while the catalog loads: the row keeps its height. */
 	catalog: ClassCatalog | null;
-	/** The row's place on the card. */
-	className?: string;
-	/** The grid's own columns and gaps. */
-	gridClassName?: string;
 	payload: LoadoutPayload;
-	tileClassName?: string;
+	still: Still;
 }) {
-	const shown = shownOf(payload);
-	const namesOf = useLookNames(catalog ? shown.map(({ item }) => item) : []);
 	return (
-		<div className={className}>
-			<LoadingPart label="Loading the items" loading={catalog === null}>
-				<span
-					className={cn(
-						"grid gap-1",
-						shown.length > WORN_SLOTS ? "grid-cols-7" : "grid-cols-6",
-						gridClassName
-					)}
-				>
-					{shown.map(({ id, item }) => {
-						if (!item) {
-							return <RandomTile key={id} small />;
-						}
-						const entry = catalog ? kitEntry(catalog, item) : undefined;
-						if (catalog && !entry?.i) {
-							return null;
-						}
-						const names = namesOf(id, item);
-						return entry?.i ? (
-							<Tf2ItemTile
-								className={cn("p-0.5", tileClassName)}
-								figure={wornFigure(catalog, item)}
-								icon={names.picture ?? entry.i}
-								key={id}
-								look={wornLook(item, names, strangeLook(id, item))}
-								name={cardName(item, entry.n, names.skin)}
-								paint={item.paint}
-								slot={slotName(id)}
-								small
-								tone={wornTone(item)}
-							/>
-						) : (
-							// Measured while the icons are read: a block per tile.
-							<span
-								className="aspect-square rounded-md"
-								key={id}
-								{...SKULLET_BLOCK}
-							/>
-						);
-					})}
+		<LoadingPart
+			className="rounded-xl"
+			label="Drawing the merc"
+			loading={still.state === "wait"}
+		>
+			<span
+				className="relative isolate block aspect-[3/4] overflow-hidden rounded-xl bg-brand text-brand-foreground"
+				{...SKULLET_BLOCK}
+				style={BACKDROP}
+			>
+				{still.state === "shown" ? (
+					// biome-ignore lint/performance/noImgElement: a still drawn in this browser, as a blob address
+					<img
+						alt=""
+						className="absolute inset-0 size-full object-cover transition-transform duration-200 group-hover/face:scale-[1.04]"
+						decoding="async"
+						height={PORTRAIT_HEIGHT}
+						src={still.url}
+						width={PORTRAIT_WIDTH}
+					/>
+				) : null}
+				{still.state === "none" ? (
+					<span className="absolute inset-x-0 top-[14%] bottom-0">
+						<MercStill
+							cls={payload.class}
+							effect={
+								catalog ? payloadMerc(payload, catalog).unusual : undefined
+							}
+						/>
+					</span>
+				) : null}
+				<span className="absolute top-2.5 left-3 font-display font-extrabold text-xl uppercase leading-none">
+					{classTitle(payload.class)}
 				</span>
-			</LoadingPart>
-		</div>
+			</span>
+		</LoadingPart>
 	);
 }
 
@@ -225,69 +176,56 @@ export function LoadoutFace({
 	showName?: boolean;
 	slug: string;
 }) {
-	const ref = useRef<HTMLAnchorElement>(null);
+	const ref = useRef<HTMLDivElement>(null);
 	const seen = useSeen(ref);
 	const sample = useIsSample();
 	const { catalog, still } = useStill(payload, seen, sample);
-	const cls = classTitle(payload.class);
+	const { cosmetics, taunts, weapons } = shownSlots(payload);
 	return (
-		<Link
-			aria-label={`Open ${name}, ${cls}`}
-			className={cn(
-				"group/face block min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring",
-				className
-			)}
-			href={openHref(slug) as Route}
-			prefetch={false}
-			ref={ref}
-		>
-			<LoadingPart
-				className="rounded-xl"
-				label="Drawing the merc"
-				loading={still.state === "wait"}
+		<div className={cn("group/face relative min-w-0", className)} ref={ref}>
+			{/* Over the merc and the name, under the tiles. */}
+			<Link
+				aria-label={`Open ${name}, ${classTitle(payload.class)}`}
+				className="absolute inset-0 z-1 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
+				href={openHref(slug) as Route}
+				prefetch={false}
+			/>
+			<LoadoutStage
+				cosmetics={
+					<LoadoutTiles
+						catalog={catalog}
+						label="Loading the cosmetics"
+						slots={cosmetics}
+					/>
+				}
+				cosmeticsClassName={cn(SIDE_TOP, "pr-1.5")}
+				side={SIDE}
+				weapons={
+					<LoadoutTiles
+						catalog={catalog}
+						label="Loading the weapons"
+						slots={weapons}
+					/>
+				}
+				weaponsClassName={cn(SIDE_TOP, "pl-1.5")}
 			>
-				<span
-					className="relative isolate block aspect-[3/4] overflow-hidden rounded-xl bg-brand text-brand-foreground"
-					{...SKULLET_BLOCK}
-					style={BACKDROP}
-				>
-					{still.state === "shown" ? (
-						// biome-ignore lint/performance/noImgElement: a still drawn in this browser, as a blob address
-						<img
-							alt=""
-							className="absolute inset-0 size-full object-cover transition-transform duration-200 group-hover/face:scale-[1.04]"
-							decoding="async"
-							height={PORTRAIT_HEIGHT}
-							src={still.url}
-							width={PORTRAIT_WIDTH}
-						/>
-					) : null}
-					<span className="absolute top-2.5 left-3 font-display font-extrabold text-xl uppercase leading-none">
-						{cls}
-					</span>
-					{still.state === "none" ? (
-						<LoadoutItems
-							catalog={catalog}
-							className="absolute inset-x-3 bottom-3"
-							gridClassName={
-								shownOf(payload).length > BIG_TILES
-									? "grid-cols-4 gap-1"
-									: "grid-cols-3 gap-1.5"
-							}
-							payload={payload}
-							tileClassName="bg-background/90 p-1.5"
-						/>
-					) : null}
-				</span>
-			</LoadingPart>
-			{still.state === "none" ? null : (
-				<LoadoutItems catalog={catalog} className="mt-2" payload={payload} />
-			)}
+				<FacePoster catalog={catalog} payload={payload} still={still} />
+			</LoadoutStage>
+			{taunts.length > 0 ? (
+				<div className="pointer-events-none relative z-2 mt-2">
+					<LoadoutTiles
+						catalog={catalog}
+						className="grid-cols-[repeat(auto-fill,minmax(2rem,1fr))]"
+						label="Loading the taunts"
+						slots={taunts}
+					/>
+				</div>
+			) : null}
 			{showName ? (
 				<span className="mt-2 block truncate font-semibold text-[15px] leading-tight">
 					{name}
 				</span>
 			) : null}
-		</Link>
+		</div>
 	);
 }

@@ -6,7 +6,9 @@
 // Backbling (#332) on each preset too: six plain ones, a painted Lantern on the
 // seventh and none on the last. The set "loadout-random" has random slots
 // (#2285): one with the item it gave last, one of the player's own selection,
-// one with nothing selected, and a random hat and taunt.
+// one with nothing selected, and a random hat and taunt. The set
+// "loadout-cards" has saved loadouts of the classes in My loadouts and Browse
+// (#7054): one with every slot in use and one with few.
 
 const LOADOUTS = "/api/tf2/creations/loadouts";
 const PRESETS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -185,9 +187,89 @@ const loadout =
 		};
 	};
 
+const hatsOf = (defindexes) =>
+	defindexes.map((defindex) => ({ defindex, slot: "cosmetic" }));
+/** Weapons by slot and cosmetics of a class: all slots full, and a few. */
+const SAVED = {
+	engineer: [
+		[
+			["primary", 141],
+			["secondary", 140],
+			["melee", 142],
+		],
+		[48, 378],
+	],
+	soldier: [
+		[
+			["primary", 127],
+			["secondary", 226],
+			["melee", 128],
+		],
+		[378, 30_743],
+	],
+	spy: [
+		[
+			["secondary", 61],
+			["melee", 225],
+			["pda2", 59],
+		],
+		[55, 378],
+	],
+};
+/** Schadenfreude, the Conga, the High Five and the Kazotsky Kick. */
+const TAUNTS = [463, 1118, 167, 1157];
+
+/** Two saved loadouts of `cls`, as a list answers them. */
+function savedOf(cls, owner) {
+	const [weapons, hats] = SAVED[cls] ?? SAVED.soldier;
+	const arms = weapons.map(([slot, defindex]) => ({ defindex, slot }));
+	const [{ slot: held }] = arms;
+	const row = (at, name, list) => ({
+		createdAt: "2027-01-02T08:00:00.000Z",
+		forkedFrom: null,
+		id: `00000000000000000000000${at}`,
+		kind: "loadout",
+		name,
+		owner,
+		payload: { ...payload(cls, list), held },
+		saveCount: 3 - at,
+		slug: `testdata${cls}${at}`,
+		updatedAt: "2027-01-02T08:00:00.000Z",
+		visibility: "public",
+	});
+	const taunts = TAUNTS.map((defindex, at) => ({
+		defindex,
+		place: at + 1,
+		slot: "taunt",
+	}));
+	return [
+		row(1, "TEST DATA full", [...arms, HAT, ...hatsOf(hats), ...taunts]),
+		row(2, "TEST DATA few", [arms[0], HAT]),
+	];
+}
+
+const cards = (viewer) => () => {
+	const set = loadout(viewer)();
+	const owner = { avatar: "", id: "test", name: "TEST DATA", steamId: null };
+	const list = (_live, query) => ({
+		items: savedOf(query.get("class"), owner),
+		nextCursor: null,
+	});
+	return {
+		...set,
+		reads: {
+			...set.reads,
+			[LOADOUTS]: list,
+			[`${LOADOUTS}/mine`]: list,
+			[`${LOADOUTS}/saved`]: () => ({ items: [], nextCursor: null }),
+		},
+	};
+};
+
 /** The sets by name. */
 export const loadoutSets = (viewer) => ({
 	loadout: loadout(viewer),
 	"loadout-backbling": loadout(viewer, { backs: BACKS }),
+	"loadout-cards": cards(viewer),
 	"loadout-random": loadout(viewer, { now: NOW, start: RANDOM }),
 });

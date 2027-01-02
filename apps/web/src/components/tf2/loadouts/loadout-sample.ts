@@ -1,7 +1,7 @@
 // The loadout a wall's skeleton is measured from while the real ones load.
 // It is never shown: Skullet lays it out unseen and draws bars and blocks in
 // its place. Its name and maker are as long as a usual one, so the bars are
-// too; it wears six items, the row a card draws under the merc.
+// too; it wears three weapons and three cosmetics, the two sides of the merc.
 
 import type { LoadoutSummary } from "./loadout-queries";
 
