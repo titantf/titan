@@ -319,7 +319,7 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"Plausible Analytics (Community Edition) at data.amajor.ai, run by A Major on Amazon Web Services in Singapore, behind Cloudflare",
-							"From the production website, the script sends the address of each page you view, the page you came from, and the address of links you click that leave the site; like any web request, this reaches the server with your IP address and browser string. Per page view it stores the time, site, a hashed visitor id, a session id, the page path, the referrer, your country and region, screen size, operating system, browser and campaign tags. It stores no IP address.",
+							"From the production website, the script sends the address of each page you view, the page you came from, and the address of links you click that leave the site; like any web request, this reaches the server with your IP address and browser string. If you are signed out and no other site sent you, it starts only when you move the mouse, touch the page or press a key. Per page view it stores the time, site, a hashed visitor id, a session id, the page path, the referrer, your country and region, screen size, operating system, browser and campaign tags. It stores no IP address.",
 							"Counting visits",
 						],
 						[

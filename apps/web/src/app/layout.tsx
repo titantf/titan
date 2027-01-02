@@ -18,6 +18,7 @@ import { NavigationWatch } from "@/components/site/navigation-watch";
 import { PageThemeScript } from "@/components/site/page-theme-script";
 import { StaffConsoleMark } from "@/components/site/staff-console-mark";
 import { StreamedPartsScript } from "@/components/site/streamed-parts-script";
+import { VisitCounterScript } from "@/components/site/visit-counter-script";
 import { WornSiteTheme } from "@/components/site-themes/worn-site-theme";
 import { ENV } from "@/env";
 import { I18nProvider } from "@/i18n/provider";
@@ -216,14 +217,7 @@ export default async function RootLayout({
 					</>
 				)}
 				{process.env.NODE_ENV === "production" && !bare && (
-					// A plain tag, not next/script: the server writes it, so no client
-					// code ships for it in the shell.
-					<script
-						async
-						data-domain="titan.tf"
-						nonce={nonce}
-						src="https://data.amajor.ai/js/script.outbound-links.js"
-					/>
+					<VisitCounterScript nonce={nonce} signedIn={Boolean(me)} />
 				)}
 			</head>
 			<body className="min-h-svh antialiased">
