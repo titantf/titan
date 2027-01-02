@@ -26,6 +26,10 @@ export interface ProfileVisit {
 	signedIn: boolean;
 }
 
+/** Whether this visit takes turns: a signed-out page load of a profile. */
+export const takesTurns = ({ agent, pathname, signedIn }: ProfileVisit) =>
+	!signedIn && PROFILE.test(pathname) && !isKnownVisitor(agent);
+
 /** One line per web process. The report has counts only, never an address. */
 export function createProfileLine(
 	report: (line: string) => void = () => undefined,
@@ -37,8 +41,8 @@ export function createProfileLine(
 	let reportedAt = 0;
 	return {
 		/** How long this page waits for its turn, in milliseconds. */
-		waitOf({ agent, pathname, signedIn }: ProfileVisit): number {
-			if (signedIn || !PROFILE.test(pathname) || isKnownVisitor(agent)) {
+		waitOf(visit: ProfileVisit): number {
+			if (!takesTurns(visit)) {
 				return 0;
 			}
 			const at = now();

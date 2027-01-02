@@ -47,8 +47,9 @@ import {
 } from "@/lib/maintenance";
 import { maintenanceStatus } from "@/lib/maintenance-status";
 import { createNetworkLimit } from "@/lib/network-limit";
-import { createProfileLine } from "@/lib/profile-line";
+import { createProfileLine, takesTurns } from "@/lib/profile-line";
 import { isPublicFile } from "@/lib/public-file";
+import { startQuietTurn } from "@/lib/quiet-turn";
 import { hasSessionCookie } from "@/lib/session-cookie";
 import { statusPageHtml } from "@/lib/status-html";
 
@@ -146,6 +147,8 @@ const crawlLimit = createCrawlLimit((line) => console.warn(line));
 const networkLimit = createNetworkLimit((line) => console.warn(line));
 /** Many signed-out visits to profiles at the same moment take turns (#2032). */
 const profileLine = createProfileLine((line) => console.warn(line));
+/** One by one, and not while this process is busy with other answers (#2032). */
+const quietTurn = startQuietTurn((line) => console.warn(line));
 
 const clientIp = (request: NextRequest) =>
 	resolveClientIp(request.headers, null, {
@@ -241,14 +244,19 @@ async function takeTurn(request: NextRequest) {
 	if (request.headers.has("rsc") || isRouterPrefetch(request)) {
 		return;
 	}
-	const wait = profileLine.waitOf({
+	const visit = {
 		agent: request.headers.get("user-agent"),
 		pathname: request.nextUrl.pathname,
 		signedIn: hasSessionCookie(request.cookies),
-	});
+	};
+	if (!takesTurns(visit)) {
+		return;
+	}
+	const wait = profileLine.waitOf(visit);
 	if (wait > 0) {
 		await new Promise((resolve) => setTimeout(resolve, wait));
 	}
+	await quietTurn.turn();
 }
 
 /** Headers every 503 status answer carries: never cached, never indexed. */
