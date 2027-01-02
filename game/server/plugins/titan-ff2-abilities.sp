@@ -23,7 +23,8 @@
 //   The Blitzkrieg: "critmulti" and the "damage" of his abilities work without the tf_ontakedamage add-on (titantf/titan#4538)
 //   The Blitzkrieg: his rockets bounce, turn and split without the Custom Attributes add-on (titantf/titan#4539)
 //
-// And it slays a boss who presses nothing in the first 15 seconds of a round, so that nobody waits for them (titantf/titan#5304).
+// And it slays a boss who presses nothing in the first 15 seconds of a round, so that nobody waits for them (titantf/titan#5304),
+// and can make some rounds boss vs boss (titantf/titan#7058, boss_vs_boss.sp).
 //
 // setup-addons.sh builds it into plugins/disabled/freakfortress, map-cfg/freakfortress/vsh_.cfg loads it.
 #pragma semicolon 1
@@ -73,6 +74,7 @@ float g_flDodgeSpeed[MAXPLAYERS + 1];
 
 #include "titan-ff2-abilities/afk_boss.sp"
 #include "titan-ff2-abilities/blitzkrieg.sp"
+#include "titan-ff2-abilities/boss_vs_boss.sp"
 
 public Plugin myinfo =
 {
@@ -95,11 +97,14 @@ public void OnPluginStart()
 	}
 	HookEvent("teamplay_round_win", OnRoundWin, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", AfkBoss_OnRoundStart, EventHookMode_PostNoCopy);
+	HookEvent("arena_round_start", Bvb_OnRoundStart, EventHookMode_PostNoCopy);
+	Bvb_Start();
 }
 
 public void OnPluginEnd()
 {
 	EndAll();
+	Bvb_End();
 }
 
 public void OnClientPutInServer(int client)

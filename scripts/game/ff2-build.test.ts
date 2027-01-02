@@ -66,6 +66,8 @@ describe("Freak Fortress 2 build (#5209)", () => {
 		expect(lines("+").filter((line) => line.startsWith("if("))).toEqual([
 			"if((reason == WINREASON_OPPONENTS_DEAD || reason == WINREASON_STALEMATE) && !Cvar[BossVsBoss].BoolValue)",
 			"if(TotalPlayersAlive() == 0)",
+			"if(GetClientTeam(players[i]) == team)",
+			"if(++team >= maxTeams)",
 			"if(GetClientTeam(players[b]) == MercTeam)",
 			"if(GetClientTeam(players[i]) == MercTeam)",
 			"if(lowest < 0.5)",

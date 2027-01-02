@@ -12,6 +12,7 @@
 native bool FF2_IsFF2Enabled();
 native int FF2_GetBossIndex(int client);
 native int FF2_GetBossTeam();
+native int FF2R_GetClientMinion(int client); // above 0: a boss summoned this player
 native float FF2_GetBossCharge(int boss, int slot);
 native void FF2_SetBossCharge(int boss, int slot, float value);
 // The seconds that the client's outline still shows, and a new time: from now on with time2, or time1 added without it.

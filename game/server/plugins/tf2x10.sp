@@ -174,6 +174,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	MarkNativeAsOptional("FF2_GetClientGlow");
 	MarkNativeAsOptional("FF2_SetBossCharge");
 	MarkNativeAsOptional("FF2_SetClientGlow");
+	MarkNativeAsOptional("FF2R_GetClientMinion");
 	Balance_MarkOptional();
 
 	return APLRes_Success;
@@ -1908,7 +1909,7 @@ bool ShouldDisableWeapons(int client)
 	//this list may get extended as I check out more game mods
 
 	#if defined _FF2_included
-	if (IsFF2Running() && (FF2_GetBossTeam() == GetClientTeam(client) || FF2_GetBossIndex(client) != -1))
+	if (IsFF2Running() && (FF2_GetBossIndex(client) != -1 || IsWithFF2Boss(client)))
 	{
 		return true;
 	}
@@ -1923,6 +1924,24 @@ bool ShouldDisableWeapons(int client)
 
 	return (hiddenRunning && TF2_GetClientTeam(client) == TFTeam_Blue);
 }
+
+#if defined _FF2_included
+// Who fights beside the boss has no x10 weapons. In a round of boss vs boss (ff2_game_bvb) both teams have a boss and
+// players, and only what a boss summoned is on his side (titantf/titan#7058). FF2_IsBossVsBoss always says yes.
+bool IsWithFF2Boss(int client)
+{
+	static ConVar versus;
+	if (versus == null)
+	{
+		versus = FindConVar("ff2_game_bvb");
+	}
+	if (versus == null || versus.IntValue < 1)
+	{
+		return FF2_GetBossTeam() == GetClientTeam(client);
+	}
+	return GetFeatureStatus(FeatureType_Native, "FF2R_GetClientMinion") == FeatureStatus_Available && FF2R_GetClientMinion(client) > 0;
+}
+#endif
 
 // FF2 Rewrite answers FF2_IsFF2Enabled() with false while the server waits for players, and that is when this
 // plugin and FF2 load on an FF2 map. ff2Running stayed false for the whole map, so the boss and its team got

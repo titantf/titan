@@ -20,7 +20,8 @@ on one team. It also respawned each of them there, whether they changed team or 
 respawns in one frame, with everything our plugins do for a respawn. That frame stopped the game for a moment.
 
 Now it leaves those alone who are on the right team already, and the game's own respawn is the only one they get. A player who
-does change team, such as the boss of the round before, is moved and respawned as before.
+does change team, such as the boss of the round before, is moved and respawned as before. The same goes for a round of boss vs
+boss (titantf/titan#7058), where FF2 deals the players out to both teams.
 
 When the last player and the boss died in the same moment, FF2 found no team with somebody alive and ended the round in a draw
 (titantf/titan#5360). The boss is dead then, so the players win now. A round whose time is up still is a draw, and so is one with

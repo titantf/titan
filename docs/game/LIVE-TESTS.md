@@ -176,7 +176,7 @@ Steps: `game/tests/ff2-climb.sh`.
 
 ## Boss abilities without slow motion (throwaway server)
 
-`.github/workflows/ff2-abilities.yml` plays Ninja Spy's strike and Epic Scout's dodge with bots in the real Freak Fortress 2 on a GitHub-hosted runner. The strike slows and hits the player that the boss looks at, no shot hits in the dodge, both end, and the game keeps its speed: slow motion needs cheats on, and that turns achievements off for every player. It runs when `titan-ff2-abilities.sp` or its test changes, or by hand:
+`.github/workflows/ff2-abilities.yml` plays Ninja Spy's strike and Epic Scout's dodge with bots in the real Freak Fortress 2 on a GitHub-hosted runner. The strike slows and hits the player that the boss looks at, no shot hits in the dodge, both end, and the game keeps its speed: slow motion needs cheats on, and that turns achievements off for every player. Then six rounds of boss vs boss with the x10 weapons: each team has a boss when the rule says so, every player but the bosses has the weapons, two players get one boss each, and a round that runs keeps its kind when a setting changes. It runs when `titan-ff2-abilities.sp` or its test changes, or by hand:
 
 ```sh
 gh workflow run ff2-abilities.yml
