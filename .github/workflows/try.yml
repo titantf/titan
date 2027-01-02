@@ -7,8 +7,13 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 #   git diff --binary <base> <commit> | xz -9 | base64 -w0 > patch.b64
 #   gh api repos/titantf/titan/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
 #   gh workflow run try.yml -f patch=<base commit>:<blob>
+# It picks the parts and test groups that its files can break (scripts/ci/trial-scope.ts,
+# #7103) and says which it left out: main checks those after the push. All of them:
+#   -f parts="types tests lint build plugins" -f groups="[0,1,2,3,4]"
 # After a fix, only the parts that failed:
 #   -f parts="types tests" -f groups="[2,5]"
+# With a name for the change (-f change=e20-h7103), a newer trial of that name cancels the
+# older one, waiting or running. Without a name nothing is cancelled.
 # Main's checks get the machines first: the jobs of these runs take turns in five lines
 # that only they use, one job per line (list in ci.yml). The job `lines` puts each job in
 # the line with the least work (scripts/ci/trial-lines.ts), so a small run does not wait
@@ -37,13 +42,23 @@ on:
         required: true
         type: string
       parts:
-        description: Which checks, any of types tests lint build plugins
-        default: types tests lint build plugins
+        description: Which checks, any of types tests lint build plugins; auto adds those that the change can break
+        default: lint auto
         type: string
       groups:
-        description: Groups of scripts/ci/test-group.sh to run, as a JSON list
-        default: "[0,1,2,3,4]"
+        description: Groups of scripts/ci/test-group.sh to run, as a JSON list, or auto
+        default: auto
         type: string
+      change:
+        description: A name for this change that no other change has. A newer trial of the same name cancels the older one
+        default: ""
+        type: string
+
+# One trial per named change (#7103). No `queue: max` here: GitHub refuses it beside
+# cancel-in-progress. A run without a name has a group of its own, so nothing cancels it.
+concurrency:
+  group: ${{ inputs.change && format('try-change-{0}', inputs.change) || format('try-run-{0}', github.run_id) }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -79,13 +94,16 @@ jobs:
       actions: read # the jobs of the other trials, and how many machines are free
     outputs:
       lines: ${{ steps.lines.outputs.lines }}
+      parts: ${{ steps.scope.outputs.parts }}
       groups: ${{ steps.lines.outputs.groups }}
       no_server: ${{ steps.lines.outputs.no_server }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { sparse-checkout: "${{ !contains(inputs.parts, 'lint') && 'scripts/ci' || '' }}", persist-credentials: false }
+        with: { sparse-checkout: "${{ !contains(inputs.parts, 'lint') && !contains(inputs.parts, 'auto') && 'scripts/ci' || '' }}", persist-credentials: false }
       - name: Keep main's own scripts
-        run: cp -r scripts/ci "$RUNNER_TEMP/ci"
+        run: |
+          cp -r scripts/ci "$RUNNER_TEMP/ci"
+          if [ -f .github/paths-filter.yml ]; then cp .github/paths-filter.yml "$RUNNER_TEMP/ci/"; fi
       - name: Apply the change
         id: change
         if: ${{ contains(inputs.parts, 'lint') }}
@@ -114,7 +132,7 @@ jobs:
         run: bun test scripts/ci
       - name: List the files of the change
         if: ${{ !cancelled() }}
-        continue-on-error: true # without the list, all groups run
+        continue-on-error: true # without the list, everything runs
         env:
           GH_TOKEN: ${{ github.token }}
           PATCH: ${{ inputs.patch }}
@@ -124,18 +142,27 @@ jobs:
             xz -dc | grep -a '^diff --git ' > "$RUNNER_TEMP/part.txt"
           mv "$RUNNER_TEMP/part.txt" "$RUNNER_TEMP/changed.txt"
           head -50 "$RUNNER_TEMP/changed.txt"
-      # Last, so that it sees the lines as they are now. A change that does not apply gets none.
-      - id: lines
+      # If this fails, no part has a line and the run is red: nothing passes unseen.
+      - name: Choose the parts and test groups
+        id: scope
         if: ${{ !cancelled() && steps.change.outcome != 'failure' }}
         env:
-          GH_TOKEN: ${{ github.token }}
           PARTS: ${{ inputs.parts }}
           TEST_GROUPS: ${{ inputs.groups }} # not GROUPS: bash keeps that name for itself
-        run: CHANGED="$RUNNER_TEMP/changed.txt" bun "$RUNNER_TEMP/ci/trial-lines.ts"
+        run: CHANGED="$RUNNER_TEMP/changed.txt" bun "$RUNNER_TEMP/ci/trial-scope.ts"
+      # Last, so that it sees the lines as they are now. A change that does not apply gets none.
+      - id: lines
+        if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PARTS: ${{ steps.scope.outputs.parts }}
+          TEST_GROUPS: ${{ steps.scope.outputs.groups }}
+          CHANGED: ${{ steps.scope.outputs.changed }} # empty: with server code
+        run: bun "$RUNNER_TEMP/ci/trial-lines.ts"
 
   types:
     name: "Type check, side-${{ fromJSON(needs.lines.outputs.lines)['types'] }}"
-    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'types') }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(needs.lines.outputs.parts, 'types') }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['types'] }}", queue: max }
     runs-on: ubuntu-latest
@@ -218,7 +245,7 @@ jobs:
 
   tests:
     name: "Tests (${{ matrix.group }}), side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}"
-    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'tests') && needs.lines.outputs.groups != '[]' }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(needs.lines.outputs.parts, 'tests') && needs.lines.outputs.groups != '[]' }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}", queue: max }
     runs-on: ubuntu-latest
@@ -297,7 +324,7 @@ jobs:
 
   build:
     name: "Build, side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}"
-    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'build') }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(needs.lines.outputs.parts, 'build') }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}", queue: max }
     runs-on: ubuntu-latest
@@ -381,7 +408,7 @@ jobs:
 
   plugins:
     name: "Game plugins and their contract, side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}"
-    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(inputs.parts, 'plugins') }}
+    if: ${{ !cancelled() && needs.lines.outputs.lines && contains(needs.lines.outputs.parts, 'plugins') }}
     needs: [lines]
     concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['plugins'] }}", queue: max }
     runs-on: ubuntu-latest

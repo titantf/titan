@@ -41,13 +41,16 @@ const LINE = /, side-(\d+)$/;
 const LAST_GROUP = 4;
 
 // One file of a patch, with both its names in a folder that no server code comes from,
-// or a server test itself. scripts/ci is not one: it runs the tests. A package.json is
-// not such a file either: it can change what the server gets installed.
+// or a server test itself. scripts/ci is not one: it runs the tests, but for its .mjs
+// files, which take pictures and times. A package.json is not such a file either: it can
+// change what the server gets installed.
 const OUTSIDE = `(?:${[
 	"apps/(?:web|native|desktop|extension|fumadocs)/\\S+",
 	"packages/(?:site|ui|tf-stage)/\\S+",
 	"(?:game|docs|\\.github)/\\S+",
 	"scripts/(?!ci/)\\S+",
+	"scripts/ci/[\\w-]+\\.mjs",
+	"[A-Z]+\\.md",
 	"apps/server/\\S+\\.test\\.tsx?",
 ].join("|")})`;
 const OUTSIDE_FILE = new RegExp(`^diff --git a/${OUTSIDE} b/${OUTSIDE}$`);

@@ -30,7 +30,7 @@ const groupOf = (part: string): number | null =>
 	part.startsWith("tests-") ? Number(part.slice("tests-".length)) : null;
 
 const TITLE =
-	/^Try ([0-9a-f]{40}):([0-9a-f]{40}) \| ([a-z ]*) \| (\[[\d, ]*\])$/;
+	/^Try ([0-9a-f]{40}):([0-9a-f]{40}) \| ([a-z ]*) \| (\[[\d, ]*\]|auto)$/;
 
 export interface Trial {
 	base: string;
@@ -45,7 +45,10 @@ interface Run {
 	status: string;
 }
 
-/** The open trials that ask for this part; `own` is the run that asks. */
+/**
+ * The open trials that ask for this part; `own` is the run that asks. One that chose its
+ * parts itself (auto, trial-scope.ts) may have it: waits() sees whether it does.
+ */
 export function candidates(runs: Run[], part: string, own: number): Trial[] {
 	const group = groupOf(part);
 	const since = group === null ? SINCE_ALL : SINCE_TESTS;
@@ -55,9 +58,13 @@ export function candidates(runs: Run[], part: string, own: number): Trial[] {
 		if (!(base && blob && groups && open) || id === own) {
 			return [];
 		}
+		const words = parts?.split(" ") ?? [];
 		const asked =
-			parts?.split(" ").includes(group === null ? part : "tests") &&
-			(group === null || (JSON.parse(groups) as number[]).includes(group));
+			(words.includes("auto") ||
+				words.includes(group === null ? part : "tests")) &&
+			(group === null ||
+				groups === "auto" ||
+				(JSON.parse(groups) as number[]).includes(group));
 		return asked ? [{ base, blob, id }] : [];
 	});
 }

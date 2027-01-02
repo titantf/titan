@@ -43,6 +43,20 @@ describe("the trials that could be tested together", () => {
 		expect(ids("build")).toEqual([2]);
 	});
 
+	test("one that chose its parts or groups itself may have any of them", () => {
+		const runs = [
+			run(1, "lint auto | auto"),
+			run(2, "tests | auto"),
+			run(3, "lint auto | [2]"),
+			run(4, "lint | auto"),
+		];
+		const ids = (part: string) =>
+			candidates(runs, part, 9).map((trial) => trial.id);
+		expect(ids("tests-1")).toEqual([1, 2]);
+		expect(ids("tests-2")).toEqual([1, 2, 3]);
+		expect(ids("build")).toEqual([1, 3]);
+	});
+
 	test("only while their job waits for its line", () => {
 		const job = (name: string, status: string) => ({ name, status });
 		const tests = (name: string, status: string) =>

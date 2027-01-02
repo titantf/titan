@@ -67,6 +67,8 @@ describe("the test groups of a trial", () => {
 			file("apps/fumadocs/content/docs/index.mdx"),
 			file("docs/game/API.md"),
 			file("scripts/game/lint.sh"),
+			file("scripts/ci/web-shots-shop.mjs"),
+			file("README.md"),
 			file(".github/workflows/game.yml"),
 			file("apps/server/src/routes/live.routes.test.ts"),
 		]) {
