@@ -175,6 +175,41 @@ describe("GET /api/medals/players/:steamId", () => {
 		expect(await commits(path)).toBe(0);
 	});
 
+	test("pull requests count when they are more than the commits, never on top of them (#6998)", async () => {
+		const player = await makeUser(env, "user", "medals-landed");
+		const now = new Date();
+		const account = { accountId: "gh-medals-landed", providerId: "github" };
+		// Their work went onto main in commits by others: no commits of their own.
+		await AccountModel.collection.insertOne({
+			...account,
+			createdAt: now,
+			githubMergedPrs: 9,
+			updatedAt: now,
+			userId: new mongoose.Types.ObjectId(player.id),
+			username: "octo-landed",
+		});
+		const cookie = sessionCookie(await mintSession(env, player.id), env.secret);
+		const mine = async () => {
+			const res = await get("/api/medals/progress", cookie);
+			return ((await res.json()) as { commits: number }).commits;
+		};
+		const shown = async () =>
+			playerMedalsSchema.parse(
+				await (await get(`/api/medals/players/${player.steamId}`)).json()
+			).progress.commits;
+		expect(await mine()).toBe(9);
+		expect(await shown()).toBe(9);
+
+		await AccountModel.collection.updateOne(account, {
+			$set: { contributions: [{ commits: 12, repo: "titantf/titan" }] },
+		});
+		expect(await mine()).toBe(12);
+
+		const hide = await changeGitHub("PATCH", cookie, { showOnProfile: false });
+		expect(hide.status).toBe(200);
+		expect(await shown()).toBe(0);
+	});
+
 	test("a medal that was given stays earned, without what the profile hides (#5792)", async () => {
 		const player = await makeUser(env, "user", "medals-granted");
 		const given = ["pass-number", "collector-cards-1", "contributor-1"];

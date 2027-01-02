@@ -20,7 +20,10 @@ export const medalProgressSchema = z.object({
 	),
 	/** Challenge sets with every challenge done. */
 	challengeSets: z.number().int().min(0),
-	/** GitHub commits to titantf's public repos (the linked account's last sync). */
+	/**
+	 * GitHub work in titantf's public repos (the linked account's last sync): the
+	 * commits, or the merged and landed pull requests when those are more.
+	 */
 	commits: z.number().int().min(0),
 	/** Class contract ranks with at least one contract finished. */
 	contractRanks: z.array(z.enum(CLASS_TIERS)),

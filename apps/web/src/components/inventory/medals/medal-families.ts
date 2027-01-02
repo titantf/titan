@@ -64,15 +64,15 @@ function contributorGroup(p: MedalProgress | null): MedalGroup {
 	return group(
 		"contributor",
 		"Contributor",
-		"Commits to Titan's public code on GitHub, from the GitHub account linked in Settings.",
+		"Your commits or your accepted pull requests in Titan's public code on GitHub, whichever is more. Link your GitHub account in Settings.",
 		CONTRIBUTOR_COMMITS.map((need, i) =>
 			kit(
 				`contributor:${i + 1}`,
 				commits >= need,
 				need === 1
-					? "Get a commit into Titan's public code on GitHub."
-					: `Get ${formatNumberFull(need)} commits into Titan's public code on GitHub.`,
-				`${plural(commits, "commit", "commits")} so far`
+					? "Get a commit or a pull request into Titan's public code on GitHub."
+					: `Get ${formatNumberFull(need)} commits or pull requests into Titan's public code on GitHub.`,
+				`${plural(commits, "commit or pull request", "commits or pull requests")} so far`
 			)
 		)
 	);

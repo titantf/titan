@@ -1,6 +1,7 @@
 import { CONTRIBUTORS } from "@hype/contracts/contributors";
 import type { ContributorPlayers } from "@hype/contracts/social";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import {
 	ContributorRow,
@@ -36,6 +37,17 @@ export default async function ContributorsPage() {
 				description="Thank you to everybody who made Titan better. Each line links to the work."
 				title="Contributors"
 			/>
+			<p className="mb-6 max-w-prose text-muted-foreground text-sm">
+				Is your work here? Link your GitHub account in{" "}
+				<Link
+					className="text-foreground underline underline-offset-4"
+					href="/settings/connections"
+				>
+					Settings &gt; Connections
+				</Link>{" "}
+				and turn on &quot;Show on profile&quot; to get your contributor level
+				and medals.
+			</p>
 			<div className="divide-y divide-border border-border border-y">
 				{CONTRIBUTORS.map((person) => (
 					<ContributorRow

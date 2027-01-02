@@ -38,20 +38,30 @@ type Id = mongoose.Types.ObjectId;
 /** The first advent calendar's year: claims start here. */
 const FIRST_ADVENT_YEAR = 2025;
 
-/** The player's commits; `onlyShown`: 0 while their profile hides the link. */
+/**
+ * The player's GitHub work: their commits, or their merged and landed pull
+ * requests (#3276) when those are more. Never the sum: a merged pull request
+ * is in the commits too (#6998). `onlyShown`: 0 while their profile hides the
+ * link.
+ */
 async function commitsOf(userId: Id, onlyShown: boolean): Promise<number> {
 	const row = await AccountModel.findOne(
 		{ providerId: "github", userId },
-		{ contributions: 1, showOnProfile: 1, username: 1 }
+		{ contributions: 1, githubMergedPrs: 1, showOnProfile: 1, username: 1 }
 	).lean<{
 		contributions?: { commits: number }[];
+		githubMergedPrs?: number | null;
 		showOnProfile?: boolean | null;
 		username?: string | null;
 	}>();
 	if (onlyShown && !githubLinkOf(row)) {
 		return 0;
 	}
-	return (row?.contributions ?? []).reduce((s, r) => s + (r.commits || 0), 0);
+	const commits = (row?.contributions ?? []).reduce(
+		(s, r) => s + (r.commits || 0),
+		0
+	);
+	return Math.max(commits, row?.githubMergedPrs ?? 0);
 }
 
 /** Units of `currency` per USD on the stored day nearest `day`, or null. */
@@ -239,7 +249,7 @@ async function memberSinceOf(
 /**
  * A player's progress toward every family medal. The profile's medals
  * (./player.ts) give reads they started themselves, so that nothing is read
- * twice (#4616), and count commits only while the GitHub link is shown.
+ * twice (#4616), and count GitHub work only while the GitHub link is shown.
  */
 export async function medalProgress(viewer: {
 	createdAt: Date | null | Promise<Date | null>;

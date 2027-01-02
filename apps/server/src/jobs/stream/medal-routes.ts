@@ -76,9 +76,9 @@ const SOURCES: readonly PlayerSource[] = [
 	{ model: SeasonRewardModel },
 	{ model: RebirthModel },
 	{ model: CollectionSlotModel },
-	// GitHub commits
+	// GitHub commits and pull requests
 	{
-		fields: ["contributions"],
+		fields: ["contributions", "githubMergedPrs"],
 		model: AccountModel,
 		operations: CHANGED,
 		where: { providerId: "github" },

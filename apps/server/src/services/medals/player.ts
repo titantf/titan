@@ -3,7 +3,7 @@
 // not. The family medals' progress (./progress.ts) and the legacy medals
 // (../flair/legacy.ts), cut to what a medal shows: the
 // donor total becomes the start of its tier and the join date its day.
-// Commits count only while the profile shows the GitHub link, as the
+// GitHub work counts only while the profile shows the GitHub link, as the
 // Contributor badge does (#489). Nothing else of the account leaves here (no
 // ids, emails or amounts). A medal whose item its owner set to "Show level"
 // (#1678) brings that level.

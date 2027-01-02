@@ -86,7 +86,7 @@ export interface KitMedal {
 
 /* --------------------------------- families -------------------------------- */
 
-/** Contributor levels: commits to titantf repos. */
+/** Contributor levels: commits to titantf repos, or pull requests if more. */
 export const CONTRIBUTOR_COMMITS = [1, 10, 50, 150, 500] as const;
 /** Donor levels: lifetime total in US cents. */
 export const DONOR_CENTS = [500, 2500, 5000, 10_000, 25_000, 50_000] as const;

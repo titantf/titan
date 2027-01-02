@@ -291,7 +291,9 @@ describe("medal collection", () => {
 		};
 		expect(byId(s, "contributor-2").earned).toBe(true);
 		expect(byId(s, "contributor-3").earned).toBe(false);
-		expect(byId(s, "contributor-2").detail).toBe("12 commits so far");
+		expect(byId(s, "contributor-2").detail).toBe(
+			"12 commits or pull requests so far"
+		);
 		expect(byId(s, "donor-2").earned).toBe(true);
 		expect(byId(s, "donor-2").detail).toBe("$25 given so far");
 		expect(byId(s, "donor-3").earned).toBe(false);
