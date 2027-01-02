@@ -190,10 +190,10 @@ jobs:
 
   # The React UI in Chromium against the in-memory mock backend at the
   # minimum window size: console errors, axe, busy installs, error states.
-  # Two halves side by side: in one job the 434 tests ran into the 20 minutes,
+  # Two halves: in one job the 434 tests ran into the 20 minutes,
   # and a job that is cut off stops the release, also with ui-e2e-blocks off.
   ui-e2e:
-    concurrency: { group: "suites-${{ matrix.part }}-${{ github.workflow }}-${{ github.ref }}", queue: max }
+    concurrency: { group: "suites-1-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:

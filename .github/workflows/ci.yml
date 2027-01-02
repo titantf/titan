@@ -25,10 +25,11 @@ name: CI
 #   side-14 to -19                 trials too, only while more than 7 machines are free (#2980)
 #   side-8, side-9                 one browser suite (e2e-one), so a slow one never holds up a trial; extension-store in side-8
 #   full-1, full-2                 a hand-started run of this file: 4 hours of work, about 2 hours in all
-#   game-server-tests-1 to -3      the tests on a real game server, each in the emptiest line (server-lines.yml, #2980)
+#   game-server-tests-1, -2        the tests on a real game server, each in the emptiest line (server-lines.yml, #2980)
 #   game-server-tests-long         its long measurements (10 to 90 minutes each)
-#   suites-1, suites-2             the game and desktop suites (suites.yml), own lines per caller
-#   regen-1, regen-2               the generated files (regen.yml)
+#   suites-1                       the game and desktop suites (suites.yml), a line of its own per caller
+#   regen                          the generated files (regen.yml)
+#   pulls-1, pulls-2               the jobs of this file for a pull request: eleven at once held up a push (#991)
 #   web-build-cache                the website's build cache, after a push that found it old (web-cache.yml, #991)
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
 #
@@ -76,7 +77,7 @@ jobs:
   # are checked in the job Build.
   types:
     name: Type check (${{ matrix.part }})
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || github.event_name == 'pull_request' && 'pulls-1' || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 19 # normally 5, two cut-off tries 17; a hung runner blocks every later push
     strategy: { fail-fast: false, matrix: { part: [server, web] } }
@@ -110,7 +111,7 @@ jobs:
     name: Lint & audit
     needs: [build]
     if: ${{ !cancelled() }}
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-audit', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || github.event_name == 'pull_request' && 'pulls-1' || format('ci-{0}-audit', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -171,7 +172,7 @@ jobs:
 
   test:
     name: Tests (MongoDB replica set)
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-tests-{1}', github.run_id, matrix.group) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || github.event_name == 'pull_request' && 'pulls-2' || format('ci-{0}-tests-{1}', github.run_id, matrix.group) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
@@ -201,7 +202,7 @@ jobs:
 
   build:
     name: Build
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-build', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || github.event_name == 'pull_request' && 'pulls-1' || format('ci-{0}-build', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     outputs:

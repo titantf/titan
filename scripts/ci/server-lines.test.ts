@@ -17,7 +17,7 @@ const SHOWS =
 const FIXED = /game-server-tests-[1-4]\b/;
 const CHOOSES = "    uses: ./.github/workflows/server-lines.yml\n";
 const WORKFLOWS = new Map([
-	["ci.yml", "#   game-server-tests-1 to -3   the tests on a server"],
+	["ci.yml", "#   game-server-tests-1, -2   the tests on a server"],
 	["fixed-1.yml", "concurrency: { group: game-server-tests-1, queue: max }"],
 	["fixed-2.yml", "concurrency: { group: game-server-tests-2, queue: max }"],
 	["long.yml", "concurrency: { group: game-server-tests-long, queue: max }"],
@@ -45,10 +45,9 @@ describe("the line of a game server test", () => {
 		expect(
 			choose([
 				run(1, "fixed-1.yml", "arena: in_progress"),
-				run(2, "fixed-2.yml", "law"),
-				run(3, "one.yml", "Choose: completed", "Items, line 4: in_progress"),
+				run(2, "one.yml", "Choose: completed", "Items, line 4: in_progress"),
 			])
-		).toEqual(["3"]);
+		).toEqual(["2"]);
 	});
 
 	test("is that of a running job before that of one that still waits", () => {
@@ -84,7 +83,7 @@ describe("the line of a game server test", () => {
 			run(102, "one.yml", "Choose: queued"),
 		];
 		expect(choose(together, 100)).toEqual(["1"]);
-		expect(choose(together, 101, 5)).toEqual(["2", "3", "1", "2", "3"]);
+		expect(choose(together, 101, 5)).toEqual(["2", "1", "2", "1", "2"]);
 		expect(choose(together, 102)).toEqual(["1"]);
 	});
 
